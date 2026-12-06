@@ -10,16 +10,19 @@ namespace Cards.Effects.PlayerCards.BQ
         public static void RegisterAll()
         {
             BQ001_naoyezhuanjia_Effects.Register();
+            BQ002_minruidemaotouying_Effects.Register();
             BQ003_linghangyuan_Effects.Register();
             BQ004_qishoushejishi_Effects.Register();
             BQ005_duozhongmengjingmigong_Effects.Register();
             BQ006_mengjingsuzaoshi_Effects.Register();
             BQ010_duxinshu_Effects.Register();
+            BQ011_cangyushencengyishi_Effects.Register();
             BQ012_shuijingzhanbu_Effects.Register();
             BQ013_zhaoxianleiting_Effects.Register();
             BQ014_xinlingtuopuxue_Effects.Register();
             BQ017_xingyekui_Effects.Register();
             BQ018_zhongxiahuanyan_Effects.Register();
+            BQ020_yexun_Effects.Register();
             BQ021_huoquzhuangbei_Effects.Register();
             BQ022_hejinzhihu_Effects.Register();
             BQ030_caidingguan_Effects.Register();
@@ -34,6 +37,7 @@ namespace Cards.Effects.PlayerCards.BQ
             BQ068_yiluokuiyizujisi_Effects.Register();
             BQ072_luxianboshi_Effects.Register();
             BQ073_anning_Effects.Register();
+            BQ074_binglitanjiu_Effects.Register();
             BQ075_binglihuayanshi_Effects.Register();
             BQ077_jinhaishirenyu_Effects.Register();
             BQ078_zhuanyeqingliyuan_Effects.Register();
@@ -42,11 +46,13 @@ namespace Cards.Effects.PlayerCards.BQ
             BQ084_zhanlixiongling_Effects.Register();
             BQ087_hequesehuangjinzhishe_Effects.Register();
             BQ089_shenghuagaizaoshoushu_Effects.Register();
+            BQ090_taotairuozhe_Effects.Register();
             BQ091_feiqishourongsuo_Effects.Register();
             BQ093_yangbenchenlieshi_Effects.Register();
             BQ094_feigemabianliangshiyanshi_Effects.Register();
             BQ096_lieyanningfufeizhuola_Effects.Register();
             BQ097_huibai_Effects.Register();
+            BQ102_xinliyinying_Effects.Register();
             BQ103_xueyuanlang_Effects.Register();
             BQ104_lietouguwen_Effects.Register();
             BQ105_jingsuanshiaiwa_Effects.Register();

@@ -9340,7 +9340,7 @@ namespace Script.UI
             // （不是打出目标）⇒ 高亮按激活目标算（服务端投影优先，`ComputeLegalCardTargetUids`），
             // 否则玩家看不到"可以放在哪个角色上"。只手牌行动卡走这条，不影响其余手牌（返回，不做秘社高亮）。
             var dragHandAbility = ActivateEligibility.GetHandScopedActivateAbility(dragging.Instance);
-            if (dragHandAbility != null)
+            if (dragHandAbility != null && ActivateEligibility.IsDraggableAbility(dragHandAbility))
             {
                 var legalTargets = ComputeLegalCardTargetUids(dragging.Instance, dragHandAbility);
                 foreach (var kv in _cardUIMap)

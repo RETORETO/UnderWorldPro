@@ -7,7 +7,7 @@ namespace Script.Tests
 {
     /// <summary>
     /// BH（碧血）已接入卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH010, BH011, BH012, BH013, BH017, BH018, BH020, BH030, BH033, BH034, BH035, BH037, BH039, BH042, BH043, BH045, BH047, BH050, BH052, BH053, BH055`。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH010, BH011, BH012, BH013, BH017, BH018, BH020, BH030, BH033, BH034, BH035, BH037, BH039, BH040, BH042, BH043, BH045, BH046, BH047, BH050, BH052, BH053, BH055`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -265,6 +265,24 @@ namespace Script.Tests
             yield return S("BH043",
                 E("BH043_3_QuickTapDiscardLatent", EffectTiming.CharacterActivated, null,
                     "快速行动发动代价：横置自身并从手牌弃置 1 张牌（CardCost：手牌弃置 1 张），随后潜伏自身。"));
+
+            // BH040 西哈努克唤灵者：现身从本方墓地选目标不死生物角色牌暗藏置入本地区；手牌行动牺牲 1 个角色并弃置本卡进行隐秘对抗
+            yield return S("BH040",
+                E("BH040_1_UncoverReviveUndeadCovert", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectZoneCard,
+                    "现身触发入栈前从本方墓地选定目标不死生物角色牌，以暗藏者状态置于本地区（MysticGambitBatchTests 实测 SelectZoneCard）。"),
+                E("BH040_2_MysticGambitSacrificeCharacter", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectActivationCost,
+                    "神秘学博弈·牺牲一个角色：入栈前选择牺牲 1 个本方正面角色并弃置本卡（MysticGambitBatchTests 实测 SelectActivationCost）。"),
+                E("BH040_2_MysticGambitSacrificeCharacter", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BH040_2_MysticGambitSacrificeCharacter", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
+            // BH046 思绪水母：灵体；现身自动将牌库顶牌封印在自身上；神秘学博弈2（手牌行动2弃置本卡进行隐秘对抗）
+            yield return S("BH046",
+                E("BH046_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：支付 2 费并从手牌弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BH046_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
 
             // BH055 名利场：结附本方秘社；声望/威名放势力标志时将牌库顶正面横置置入资产区
             yield return S("BH055",

@@ -233,6 +233,8 @@ namespace Script.Manager
                 if (ActivateEligibility.HasCharacterSealScopedActivation(c)) yield return c;
             foreach (var c in zm.GetZoneCards(CardZone.Graveyard, viewerPlayerId))
                 if (ActivateEligibility.HasGraveyardScopedActivation(c)) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.Hand, viewerPlayerId))
+                if (ActivateEligibility.HasHandScopedActivation(c)) yield return c;
         }
 
         /// <summary>该卡是否有"双方玩家都能够发动"的激活能力（判定唯一实现＝`ActivateEligibility.IsBothSidesActivatable`）。</summary>

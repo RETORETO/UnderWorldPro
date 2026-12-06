@@ -26,7 +26,7 @@ namespace Script.Tests
         {
             private readonly Queue<int> _values;
             public FixedSequenceRandomSource(params int[] values)
-                => _values = new Queue<int>(values ?? Array.Empty<int>());
+                => _values = new Queue<int>(values ?? System.Array.Empty<int>());
 
             public int Next(int maxExclusive)
             {
@@ -319,7 +319,7 @@ namespace Script.Tests
                 global::TurnManager.TurnPhase.StartPrepare,
                 global::TurnManager.TurnPhase.PreCombat,
                 global::TurnManager.TurnPhase.CombatStrength,
-                global::TurnManager.TurnPhase.EndStep,
+                global::TurnManager.TurnPhase.EndCleanup,
             })
             {
                 g.TurnManager.CurrentPhase = badPhase;
@@ -635,7 +635,7 @@ namespace Script.Tests
                 ClearHandsAndDecks(g);
                 ClearGraveyards(g);
 
-                CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Hidden, 1);
+                CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
                 var host1 = JzWmFixture.Field(g, MakeChar("bq087-h1", "角色甲"), 1, 0);
                 var host2 = JzWmFixture.Field(g, MakeChar("bq087-h2", "角色乙"), 2, 1);
 
@@ -706,7 +706,7 @@ namespace Script.Tests
             Assert.IsFalse(c3.IsCovert);
 
             // 2) 本方秘社置入 1 枚【隐秘】标志：c4/c5 均合法，c6 仍不合法
-            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Hidden, 1);
+            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
             var candOneHidden = MultiTargetSlots.CollectSlot(eff, 1, 1, slot0, g.ZoneManager, g.CardManager,
                 g.PlayerManager, null, g.AreaManager);
             Assert.IsTrue(candOneHidden.Cards.Contains(c4), "有 1 枚【隐秘】时 4 费角色应合法");
@@ -714,8 +714,8 @@ namespace Script.Tests
             Assert.IsFalse(candOneHidden.Cards.Contains(c6), "有 1 枚【隐秘】时 6 费角色仍不得合法");
 
             // 3) 叠至 3 枚【隐秘】标志：仍为阶跃上限 5（非 3+3=6 线性累加）
-            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Hidden, 2);
-            Assert.AreEqual(3, g.PlayerManager.CountCouncilMarks(1, CouncilMarks.Hidden));
+            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 2);
+            Assert.AreEqual(3, g.PlayerManager.CountCouncilMarks(1, CouncilMarks.Secret));
             var candThreeHidden = MultiTargetSlots.CollectSlot(eff, 1, 1, slot0, g.ZoneManager, g.CardManager,
                 g.PlayerManager, null, g.AreaManager);
             Assert.IsTrue(candThreeHidden.Cards.Contains(c5), "有 3 枚【隐秘】时 5 费角色仍合法");

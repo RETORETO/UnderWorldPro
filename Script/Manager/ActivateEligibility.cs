@@ -174,6 +174,10 @@ namespace Script.Manager
             // 横置本角色作为代价 ⇒ 已横置不可再发动
             if (!string.IsNullOrEmpty(e.ActivateCondition) &&
                 e.ActivateCondition.Contains("横置本角色") && card.IsTapped) return (false, "已横置，无法再横置自身");
+            // 【神秘学博弈·手牌弃置自身代价】要求来源卡当前位于手牌区
+            if (!string.IsNullOrEmpty(e.ActivateCondition) &&
+                e.ActivateCondition.Contains("弃置本卡") && card.CurrentZone != CardZone.Hand)
+                return (false, "此牌不在手牌中，无法弃置发动");
             // 【P3·K22】牺牲代价候选
             if (e.SacrificeCost != null && GetSacrificeCandidates(card, e).Count == 0) return (false, "没有可牺牲的候选");
             // 【NP48】"牺牲 N 个角色"：候选**不足 N 个**就不可发动（不是"有几个牺牲几个"）

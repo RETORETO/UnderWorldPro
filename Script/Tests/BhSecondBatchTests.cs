@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Cards.Effects.PlayerCards.BH;
 using Godot;
 using Godot.Collections;
 using Script.Data.Cards;
@@ -210,14 +211,14 @@ namespace Script.Tests
             g.EffectEngine.RegisterPersistent(cOtherArea);
 
             int before = g.AreaManager.GetPowerMark(a0, 1);
-            g.TriggerEmitPoints.OnInvestigationWon(1, a0);
+            g.TurnManager.EmitPoints.OnInvestigationWon(1, a0);
             JzWmFixture.Settle(g);
             Assert.AreEqual(before + 1, g.AreaManager.GetPowerMark(a0, 1),
                 "同地区 2 张智谋在单次调查对抗获胜内只能放置 1 枚势力标志（去重）");
             Assert.AreEqual(0, g.AreaManager.GetPowerMark(a1, 1), "异区智谋角色不得在本地区触发");
 
             // 再次广播调查获胜：去重窗口刷新，可再放 1 枚
-            g.TriggerEmitPoints.OnInvestigationWon(1, a0);
+            g.TurnManager.EmitPoints.OnInvestigationWon(1, a0);
             JzWmFixture.Settle(g);
             Assert.AreEqual(before + 2, g.AreaManager.GetPowerMark(a0, 1),
                 "新一次调查对抗获胜应刷新智谋去重窗口并再放置 1 枚");
@@ -309,7 +310,7 @@ namespace Script.Tests
             var bh001 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh001, 1);
 
-            Assert.IsTrue(g.TurnManager.PlayCard(1, bh001.UID, targetAreaId: a0), "打出 BH001 应成功");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh001.UID, targetUid: a0), "打出 BH001 应成功");
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.AreaZone, bh001.CurrentZone, "BH001 应在争夺区");
@@ -376,7 +377,7 @@ namespace Script.Tests
             g.ZoneManager.MoveToHand(char4, 2);
             string a0 = JzWmFixture.Area(g, 0);
             g.TurnManager.PriorityPlayerId = 2;
-            Assert.IsTrue(g.TurnManager.PlayCard(2, char4.UID, targetAreaId: a0), "P2 打出 4 费角色入栈");
+            Assert.IsTrue(g.TurnManager.PlayCard(2, char4.UID, targetUid: a0), "P2 打出 4 费角色入栈");
             g.TurnManager.PriorityPlayerId = 1;
             Assert.IsTrue(g.EffectEngine.ActivateAbility(bh002, quick, char4, -1, null, null, null, null,
                 new List<string> { discard1.UID }), "发动本身可指定任意堆叠中卡牌");
@@ -423,7 +424,7 @@ namespace Script.Tests
             Assert.IsTrue(ally.HasActiveKeyword("智谋"), "受水晶球结附的角色应获得智谋");
 
             int before = g.AreaManager.GetPowerMark(a0, 1);
-            g.TriggerEmitPoints.OnInvestigationWon(1, a0);
+            g.TurnManager.EmitPoints.OnInvestigationWon(1, a0);
             JzWmFixture.Settle(g);
             Assert.AreEqual(before + 1, g.AreaManager.GetPowerMark(a0, 1),
                 "运行期授予的智谋应在调查对抗获胜时放置 1 枚本方势力标志");
@@ -537,7 +538,7 @@ namespace Script.Tests
 
             var bh009A = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh009A, 1);
-            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009A.UID, targetAreaId: a0), "打出 BH009（无威名）应成功");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009A.UID, targetUid: a0), "打出 BH009（无威名）应成功");
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.Hand, top2.CurrentZone, "无威名时应从顶4中取 1 张匹配牌置入手牌");
@@ -570,7 +571,7 @@ namespace Script.Tests
 
             var bh009B = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh009B, 1);
-            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009B.UID, targetAreaId: a0), "打出 BH009（本地区有威名）应成功");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009B.UID, targetUid: a0), "打出 BH009（本地区有威名）应成功");
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.Hand, c1.CurrentZone, "有本方威名时应取满 2 张匹配牌（第 1 张）");
@@ -591,7 +592,7 @@ namespace Script.Tests
 
             var bh009C = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh009C, 1);
-            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009C.UID, targetAreaId: a0), "打出 BH009（顶4零匹配）应成功");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009C.UID, targetUid: a0), "打出 BH009（顶4零匹配）应成功");
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(0, g.CardManager.GetHandCardsByOwner(1).Count, "顶4无匹配时不应入手任何牌");
@@ -621,7 +622,7 @@ namespace Script.Tests
 
             var bh009 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh009, 1);
-            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009.UID, targetAreaId: a0), "联机打出 BH009 应入栈");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh009.UID, targetUid: a0), "联机打出 BH009 应入栈");
             JzWmFixture.Invoke(g, "ResolveStackTop"); // BH009 进场 → 收集 EnterTrigger 入栈
             JzWmFixture.Invoke(g, "ResolveStackTop"); // 结算 EnterTrigger → 挂起 SelectDeckCard 多选窗
 

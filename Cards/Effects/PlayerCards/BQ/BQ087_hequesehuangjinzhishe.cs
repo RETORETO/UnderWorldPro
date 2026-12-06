@@ -54,7 +54,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 PrereqSpec = new ContinuousPrereqSpec
                 {
                     Kind = PrereqKind.CouncilMark,
-                    Param = CouncilMarks.Hidden,
+                    Param = CouncilMarks.Secret,
                     Amount = 1,
                 },
                 ContinuousEffect = "传闻",

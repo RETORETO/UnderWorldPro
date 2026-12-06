@@ -790,5 +790,58 @@ namespace Script.Data.Effects
                 FaqNote = $"进场后强制给本卡放置 {amount} 个{markerName}。"
             };
         }
+
+        /// <summary>
+        /// 【神秘学博弈·规则书 §12.7】命名手牌行动能力：
+        /// 对应卡文「神秘学博弈N。（手牌行动N，从你手中弃掉此牌：进行一次隐秘对抗。）」
+        /// 以及额外代价变体（如 BH040「神秘学博弈·牺牲一个角色（手牌行动，牺牲一个角色，从你手中弃掉此牌：进行一次隐秘对抗。）」）。
+        ///
+        /// 规则口径（严格对齐全部 13 张 `.tres` 原文与《第12章 隐秘对抗》§12.7）：
+        ///  · `神秘学博弈N` 的 N 为手牌行动费用（`Cost = cost`），不附带隐秘对抗展示牌加成；
+        ///  · 如未来某卡明确写出展示牌加成，可通过 <paramref name="shownBonus"/> 声明（默认 0，严格绑定本次对抗参数，绝不经时效栈泄漏至后续对抗）；
+        ///  · 代价（费用 / 额外牺牲代价 / `ActivateCondition = "弃置本卡"`）均在入堆叠前支付，弃自身走 `TurnManager.DiscardCards(..., byEffect: false)` 移墓并广播 `OnDiscard`；
+        ///  · 适用于角色、事务、附属全部手牌卡型（`Scope = ZoneScope.HandZone` ＋ `Timing = CharacterActivated`）。
+        /// </summary>
+        public static EffectData MysticGambit(int cost = 2, string effectId = "",
+            SacrificeCostSpec sacrificeCost = null, string cardText = null, string faqNote = null,
+            int shownBonus = 0)
+        {
+            var duelArgs = new Array<string>();
+            if (shownBonus != 0)
+                duelArgs.Add($"加成|自己||{(shownBonus > 0 ? "+" : "")}{shownBonus}");
+
+            string defaultCardText = sacrificeCost != null
+                ? "神秘学博弈·牺牲一个角色（手牌行动，牺牲一个角色，从你手中弃掉此牌：进行一次隐秘对抗。）"
+                : $"神秘学博弈{cost}。（手牌行动{cost}，从你手中弃掉此牌：进行一次隐秘对抗。）";
+            string defaultFaqNote = sacrificeCost != null
+                ? "手牌行动：牺牲一个本方正面角色并从手牌弃置本卡作为代价（入栈前付清，广播 OnDiscard），随后进行一次隐秘对抗。"
+                : $"手牌行动{cost}：支付 {cost} 费并从手牌弃置本卡作为代价（入栈前付清，广播 OnDiscard），随后进行一次隐秘对抗。";
+
+            return new EffectData
+            {
+                EffectId = effectId ?? "",
+                Timing = EffectTiming.CharacterActivated,
+                Scope = ZoneScope.HandZone,
+                ActivateWindow = "行动",
+                ActivateCondition = "弃置本卡",
+                Cost = cost,
+                SacrificeCost = sacrificeCost,
+                Forced = false,
+                RequireSourceVersionUnchanged = false,
+                Condition = new EffectCondition { Predicate = "Always" },
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                Actions = new Array<EffectAction>
+                {
+                    new EffectAction
+                    {
+                        Verb = ActionVerb.SecretDuel,
+                        Args = duelArgs,
+                    },
+                },
+                Duration = "瞬时",
+                CardText = string.IsNullOrEmpty(cardText) ? defaultCardText : cardText,
+                FaqNote = string.IsNullOrEmpty(faqNote) ? defaultFaqNote : faqNote,
+            };
+        }
     }
 }

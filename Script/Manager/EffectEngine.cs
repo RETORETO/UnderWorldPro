@@ -4702,23 +4702,33 @@ namespace Script.Manager
                 MarkActionIneffective("Move", "没有相邻地区");
                 return;
             }
+            bool mandatory = HasArg(action, "强制");
             int version = mover.VersionId;
             var choice = await AskAsync(chooser, new Script.Net.ChoiceRequest
             {
                 PlayerId = chooser,
                 SourceUid = source?.UID,
                 RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget,
-                Prompt = "选择要移动到的相邻地区（可取消移动）",
+                Prompt = mandatory ? "选择要移动到的相邻地区" : "选择要移动到的相邻地区（可取消移动）",
                 OptionUids = areas,
-                ForceChoice = false,
+                ForceChoice = mandatory,
             });
-            if (choice == null || choice.Cancelled || mover.VersionId != version
-                || !areas.Contains(choice.SelectedUid) || !IsAreaAdjacentToSource(choice.SelectedUid, mover))
+            if (mover.VersionId != version)
             {
-                MarkActionIneffective("Move", "未选择可移动到的相邻地区");
+                MarkActionIneffective("Move", "移动目标版本已变化");
                 return;
             }
-            ExecuteVerb(action, source, target, targetAreaId: choice.SelectedUid, gatewayResolved: true);
+            string selectedUid = choice != null && !choice.Cancelled ? choice.SelectedUid : null;
+            if (string.IsNullOrEmpty(selectedUid) || !areas.Contains(selectedUid) || !IsAreaAdjacentToSource(selectedUid, mover))
+            {
+                if (!mandatory)
+                {
+                    MarkActionIneffective("Move", "未选择可移动到的相邻地区");
+                    return;
+                }
+                selectedUid = areas[0];
+            }
+            ExecuteVerb(action, source, target, targetAreaId: selectedUid, gatewayResolved: true);
         }
 
         private System.Collections.Generic.List<string> GetAdjacentMoveAreas(CardInstance mover)
@@ -5192,7 +5202,9 @@ namespace Script.Manager
                     string dest = destArg switch
                     {
                         "" => targetAreaId,
-                        "选择相邻地区" => gatewayResolved ? targetAreaId : "",
+                        "选择相邻地区" => gatewayResolved
+                            ? targetAreaId
+                            : (HasArg(action, "强制") ? (GetAdjacentMoveAreas(mover).FirstOrDefault() ?? "") : ""),
                         "目标所在地区" => target?.ZoneDetailId ?? "",
                         "来源所在地区" => source?.ZoneDetailId ?? "",
                         "发动时地区" => _currentSourceAreaAtTrigger ?? "",
@@ -10322,7 +10334,9 @@ namespace Script.Manager
             // 只对**不改宿主**的去向开放（结附/封印要再选宿主、牌库顶内含"先洗牌再放"，多张叠加语义未定义）
             // ⇒ 其余去向按 1 张落地（与无网关路径 `LandSearchPicks` 同口径）。
             int wantCountGw = ParseSearchCount(action, out bool allowFewer);
-            if (!fromGrave && wantCountGw > 1 && (dest == "手牌" || dest == "进场" || dest == "暗藏进场"))
+            bool sealHostFixedGw = dest == "封印"
+                && (extra == "自身" || extra == "本方秘社" || extra == "目标拥有者的秘社" || extra == "其拥有者的秘社");
+            if (!fromGrave && wantCountGw > 1 && (dest == "手牌" || dest == "进场" || dest == "暗藏进场" || sealHostFixedGw))
             {
                 await SearchMultiViaGatewayForAsync(action, source, target, targetAreaId, searcher, allowFewer,
                     sourceAreaAtTrigger);
@@ -10491,7 +10505,9 @@ namespace Script.Manager
                 SourceUid = source?.UID,
                 Prompt = wantCount == int.MaxValue
                     ? $"从牌库中寻找任意数量（至多 {cap} 张）：{DescribeSearchFilter(ArgAt(action, 0, ""))}"
-                    : $"从牌库中寻找至多 {cap} 张：{DescribeSearchFilter(ArgAt(action, 0, ""))}",
+                    : (allowFewer
+                        ? $"从牌库中寻找至多 {cap} 张：{DescribeSearchFilter(ArgAt(action, 0, ""))}"
+                        : $"从牌库中寻找 {cap} 张：{DescribeSearchFilter(ArgAt(action, 0, ""))}"),
                 ForceChoice = true,        // 「至多」＝下限 0，没有"取消"的需要；取消回包仍按"不取"处理
                 SelectCount = cap,
                 SelectMin = allowFewer ? 0 : cap,
@@ -10539,6 +10555,15 @@ namespace Script.Manager
                     return;
                 }
                 landed.Add(inst);
+            }
+            if (!allowFewer && landed.Count < cap)
+            {
+                foreach (var candidate in matches)
+                {
+                    if (landed.Count >= cap) break;
+                    if (StillEligible(candidate) && !landed.Contains(candidate))
+                        landed.Add(candidate);
+                }
             }
 
             GD.Print($"[EffectEngine] 🔍 检索（至多 {cap} 张）：玩家{searcher} 回包 {landed.Count} 张" +
@@ -22834,6 +22859,13 @@ namespace Script.Manager
                 GD.PrintErr($"[EffectEngine] ⛔ {tmpl.CardName} 已横置，不能作为条件发动 {data.EffectId}");
                 return false;
             }
+            if (!string.IsNullOrEmpty(data.ActivateCondition) &&
+                data.ActivateCondition.Contains("弃置本卡") &&
+                source.CurrentZone != CardZone.Hand)
+            {
+                GD.PrintErr($"[EffectEngine] ⛔ {tmpl.CardName} 不在手牌区（当前 {source.CurrentZone}），不能弃置本卡发动 {data.EffectId}");
+                return false;
+            }
 
             // 【NP76·2026-11-21】"移回拥有者手中"代价的**前置门禁**：代价对象必须仍在场上
             // （附属在收附区/争夺区）。已离场就没有"移回"这回事 ⇒ 直接拒绝，而不是付出一个空动作。
@@ -23195,6 +23227,24 @@ namespace Script.Manager
             {
                 cardPayment ??= new ActivationCardPayment("", null, System.Array.Empty<string>());
                 cardPayment = cardPayment with { TappedUid = tapCostUid, TappedVersion = tapCostVersion };
+            }
+
+            // 3.9)【神秘学博弈·手牌弃置自身代价】激活条件：「弃置本卡」：
+            //   在入堆叠前经唯一弃牌出口 `TurnManager.DiscardCards` 将来源卡自身从手牌弃入墓地并广播 `OnDiscard`
+            //   （`causePlayerId: payerId, byEffect: false`＝自己支付代价弃牌，非对手效果弃牌）。
+            //   由于仍在 `BeginAtomicSection` 内，弃牌与牺牲产生的触发将在本条目入栈后统一合并刷出到堆叠上方。
+            if (!string.IsNullOrEmpty(data.ActivateCondition) &&
+                data.ActivateCondition.Contains("弃置本卡"))
+            {
+                int discarded = TurnManagerRef?.DiscardCards(payerId,
+                    new System.Collections.Generic.List<CardInstance> { source },
+                    batchSize: 1, causePlayerId: payerId, byEffect: false) ?? 0;
+                if (discarded < 1)
+                {
+                    GD.PrintErr($"[EffectEngine] ⛔ 弃置本卡代价未付清：{tmpl.CardName}（当前区 {source.CurrentZone}）→ 拒绝激活 {data.EffectId}");
+                    return false;
+                }
+                GD.Print($"[EffectEngine] 🗑 {tmpl.CardName} 因激活弃置自身进墓地（入堆叠前代价，{data.EffectId}）");
             }
 
             // 4) 目标合法性校验：已在**第 2.5 步**完成（付费 / 横置 / 牺牲代价之前）——此处不重复。

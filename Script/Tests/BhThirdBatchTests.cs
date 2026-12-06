@@ -203,7 +203,6 @@ namespace Script.Tests
             var normalInst = new StackEffectInstance
             {
                 Source = src,
-                Timing = EffectTiming.EnterTrigger,
                 EffectDataRef = normalEff,
                 IsAreaTarget = true,
             };
@@ -222,7 +221,6 @@ namespace Script.Tests
             var maneuverInst = new StackEffectInstance
             {
                 Source = src,
-                Timing = EffectTiming.ManeuverTrigger,
                 EffectDataRef = maneuverEff,
                 IsAreaTarget = true,
             };
@@ -242,7 +240,6 @@ namespace Script.Tests
             var exclInst = new StackEffectInstance
             {
                 Source = src,
-                Timing = EffectTiming.EnterTrigger,
                 EffectDataRef = exclEff,
                 IsAreaTarget = true,
             };
@@ -603,7 +600,7 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, enemy2.ControllerId, "宿主带锁定标志时，模式 1 应获得其操控权");
             Assert.AreEqual(CardZone.AttachedZone, sync3.CurrentZone, "夺控后宿主变为本方角色，思维同步仪不得脱落（C-BH034）");
-            Assert.AreSame(enemy2, sync3.AttachedTo, "思维同步仪应保持结附于宿主");
+            Assert.IsTrue(object.ReferenceEquals(enemy2, sync3.AttachedTo), "思维同步仪应保持结附于宿主");
 
             // 思维同步仪离场 → 操控权归还原操控者 P2
             g.CardManager.DestroyInstance(sync3, 2);
@@ -767,7 +764,7 @@ namespace Script.Tests
             gw.AnswerAt(0, gw.PendingRequestAt(0).OptionUids[0]); // 选「执行」
 
             Assert.AreEqual(CardZone.SealedZone, topCard.CurrentZone, "牌库顶牌应被封印进封印区");
-            Assert.AreSame(lady, topCard.SealedBy, "牌库顶牌应封印在摩登女郎上");
+            Assert.IsTrue(object.ReferenceEquals(lady, topCard.SealedBy), "牌库顶牌应封印在摩登女郎上");
             Assert.AreEqual(1, lady.CurrentInvestigation, "身上封印 1 张牌时应获得 1 个［黑眼］（+1 调查）");
 
             // ② 展示后选择「不执行」→ 牌留在牌库顶，不封印

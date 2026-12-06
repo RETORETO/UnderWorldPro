@@ -6,10 +6,11 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）已接线 43 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ013, BQ014, BQ017, BQ018, BQ021, BQ022, BQ030, BQ035,
-    ///       BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ073, BQ075, BQ077, BQ078, BQ080, BQ083,
-    ///       BQ084, BQ087, BQ089, BQ091, BQ093, BQ094, BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// BQ（变迁）已接线 49 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BQ001, BQ002, BQ003, BQ004, BQ005, BQ006, BQ010, BQ011, BQ012, BQ013, BQ014, BQ017, BQ018, BQ020, BQ021,
+    ///       BQ022, BQ030, BQ035, BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ073, BQ074, BQ075,
+    ///       BQ077, BQ078, BQ080, BQ083, BQ084, BQ087, BQ089, BQ090, BQ091, BQ093, BQ094, BQ096, BQ097, BQ102, BQ103,
+    ///       BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -65,6 +66,13 @@ namespace Script.Tests
                     "现身触发后从手牌选择一张【星】领域牌封印在本方秘社上，然后抓一张牌（BqThirdBatchTests 实测 SelectHandCard）。",
                     optional: false));
 
+            // BQ002 敏锐的猫头鹰：持续【隐秘】获［白眼］；神秘学博弈2（手牌行动2弃置本卡进行隐秘对抗）
+            yield return S("BQ002",
+                E("BQ002_2_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：支付 2 费并从手牌弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ002_2_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
             // BQ003 领航员：法术触发自动封印牌库顶；进场检索名为「精神锚点」的牌展示洗牌置顶
             yield return S("BQ003",
                 E("BQ003_2_SearchSpiritAnchorToTop", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectDeckCard,
@@ -99,6 +107,15 @@ namespace Script.Tests
                 E("BQ010_4_OnSealedFriendlyCouncilInspectHand", EffectTiming.OnSealed, ChoiceRequest.Kind.InspectCards,
                     "结算时下发 InspectCards 检视所选目标玩家手牌（BqThirdBatchTests 实测 InspectCards）。"));
 
+            // BQ011 藏于深层意识：行动检索 1 张（有【隐秘】改 3 张）牌封印在本方秘社上并洗牌；神秘学博弈2
+            yield return S("BQ011",
+                E("BQ011_1_SearchDeckSealOnCouncil", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectDeckCard,
+                    "从本方牌库寻找 1 张（本方秘社有【隐秘】时改为 3 张）任意牌封印在本方秘社上然后洗牌（MysticGambitBatchTests 实测 SelectDeckCard）。"),
+                E("BQ011_2_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：事务卡在手牌支付 2 费并弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ011_2_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
             // BQ012 水镜占卜：行动在本方秘社放置 1 个卜卦标志，随后按最新卜卦标志总数 X 预测 X 并抓 X
             yield return S("BQ012",
                 E("BQ012_1_DivinationPredictAndDraw", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.Prediction,
@@ -129,6 +146,19 @@ namespace Script.Tests
             yield return S("BQ018",
                 E("BQ018_3_EnterBuffSpiritIfAnchorSealed", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
                     "若本方秘社封印有「精神锚点」，进场触发入栈前选择目标灵体角色（含自身；BqThirdBatchTests 实测 SelectTarget）。"));
+
+            // BQ020 夜巡：【暴露】非资产；快速行动将目标本方暗藏者移至相邻地区并抓 1；神秘学博弈2
+            yield return S("BQ020",
+                ClientPick(TargetKind.Covert,
+                    "打出时指定目标本方暗藏者（TargetKind.Covert + Friendly）。",
+                    effectId: "BQ020_2_QuickMoveCovertAdjacentAndDraw",
+                    timing: EffectTiming.OnSorceryCast),
+                E("BQ020_2_QuickMoveCovertAdjacentAndDraw", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectTarget,
+                    "结算时强制选择移动到的相邻地区，随后抓一张牌（MysticGambitBatchTests 实测 SelectTarget）。"),
+                E("BQ020_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：事务卡在手牌支付 2 费并弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ020_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
 
             // BQ021 获取装备：非资产 + 行动检索装备/武器/状态附属牌展示置手
             yield return S("BQ021",
@@ -219,6 +249,15 @@ namespace Script.Tests
                     effectId: "BQ073_2_QuickActionPhaseShuffleBladeChar",
                     timing: EffectTiming.OnSorceryCast));
 
+            // BQ074 病理探究：【暴露】非资产；行动抓三张牌然后自选弃一张手牌；神秘学博弈2
+            yield return S("BQ074",
+                E("BQ074_2_Draw3ThenDiscard1", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
+                    "抓三张牌后自选弃置一张手牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ074_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：事务卡在手牌支付 2 费并弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ074_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
             // BQ075 病理化验室：结附目标地区；准备步骤墓地>=7抓1；敌方弃置时可选结附进场于地区一
             yield return S("BQ075",
                 ClientPick(TargetKind.Area,
@@ -266,6 +305,17 @@ namespace Script.Tests
                 E("BQ089_2_ReviveGraveyardCharacterByHiddenCap", EffectTiming.OnSorceryCast, null,
                     "双槽选择目标地区与本方墓地印刷费用<=3（本方秘社有【隐秘】时<=5）的目标角色牌；行为用例直传槽位选择，协议窗型待网关用例确认。"));
 
+            // BQ090 淘汰弱者：非资产；快速行动消灭印刷费用 <= 3 的目标角色；神秘学博弈2
+            yield return S("BQ090",
+                ClientPick(TargetKind.Character,
+                    "打出时指定印刷费用小于或等于 3 的目标角色（TargetKind.Character + CostAtMost=3），结算直接消灭。",
+                    effectId: "BQ090_2_QuickDestroyCostAtMost3",
+                    timing: EffectTiming.OnSorceryCast),
+                E("BQ090_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：事务卡在手牌支付 2 费并弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ090_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
             // BQ091 废弃收容所：结附目标地区；准备阶段自动磨 1；墓地 >= 7 持续获［黑眼］
             yield return S("BQ091",
                 ClientPick(TargetKind.Area,
@@ -290,6 +340,15 @@ namespace Script.Tests
             yield return S("BQ097",
                 E("BQ097_4_GraveyardActionTapMageSealSelfDraw", EffectTiming.CharacterActivated, null,
                     "墓地行动发动前选定横置一个未横置的本方正面法师角色作代价；行为用例由 ActivateAbility 直传代价牌，协议窗型待网关用例确认。"));
+
+            // BQ102 心理阴影：灵体；快速行动封印 1 张手牌至本方秘社每回合 1 次获［黑刀］［黑星］+1防；神秘学博弈2
+            yield return S("BQ102",
+                E("BQ102_2_QuickSealHandBuffSelf", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectZoneCard,
+                    "快速行动入栈前选择 1 张本方手牌封印在本方秘社上作代价（每回合限 1 次；MysticGambitBatchTests 实测 SelectZoneCard）。"),
+                E("BQ102_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：支付 2 费并从手牌弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
+                E("BQ102_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
 
             // BQ103 雪原狼：非资产 + 【隐秘】机动（运行时关键词合成）+ 不能被装备结附 + 现身检索「雪原狼」
             yield return S("BQ103",
