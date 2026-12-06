@@ -1,0 +1,2218 @@
+{
+  "sourceProject": "UndergroundBattle-main",
+  "sourceSha256": {
+    "docs/factions/card-specifications.json": "849fea5cb263bb2322e97c8cb3b3511d8b2f9eeb67c130ebe6d5cd3a5258db89",
+    "rust-game/data/cards.json": "2353482334b212fc410c80f805e35a802211d433eaabfef964bbbb350d60042e",
+    "rust-game/src/society.rs": "4f6bffff994ba5b0ffd1f3f7b6a78f7c78e6fb59a5d286f836ece4f6cbe4a6a7"
+  },
+  "policy": "Match collector codes, normalize zero padding, explicitly map areas; executable subtitles override specifications. Preserve full printed subtitle and main name.",
+  "overrides": [
+    {
+      "sourceId": "JC096",
+      "specification": "塞菲斯先生的化身",
+      "executable": "墨菲斯托的化身"
+    },
+    {
+      "sourceId": "MSJC06",
+      "specification": "辉煌之道",
+      "executable": "热爱之道"
+    }
+  ],
+  "imported": [
+    {
+      "uid": "DQ001_chenmodefeixu",
+      "path": "Cards/Data/AreaCards/DQ001_chenmodefeixu.tres",
+      "cardName": "沉没的废墟",
+      "sourceId": "DQJC107",
+      "name": "沉没的废墟",
+      "subtitle": "探寻深海",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ002_fuluolunsa",
+      "path": "Cards/Data/AreaCards/DQ002_fuluolunsa.tres",
+      "cardName": "佛罗伦萨",
+      "sourceId": "DQJC108",
+      "name": "佛罗伦萨",
+      "subtitle": "家族交锋之处",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ003_jingdu",
+      "path": "Cards/Data/AreaCards/DQ003_jingdu.tres",
+      "cardName": "京都",
+      "sourceId": "DQJC109",
+      "name": "京都",
+      "subtitle": "妖界蛰伏",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ004_lundun",
+      "path": "Cards/Data/AreaCards/DQ004_lundun.tres",
+      "cardName": "伦敦",
+      "sourceId": "DQJC110",
+      "name": "伦敦",
+      "subtitle": "雾都密谋",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ006_niuyue",
+      "path": "Cards/Data/AreaCards/DQ006_niuyue.tres",
+      "cardName": "纽约",
+      "sourceId": "DQJC112",
+      "name": "纽约",
+      "subtitle": "华尔街",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ007_qieernuobeili",
+      "path": "Cards/Data/AreaCards/DQ007_qieernuobeili.tres",
+      "cardName": "切尔诺贝利",
+      "sourceId": "DQJC113",
+      "name": "切尔诺贝利",
+      "subtitle": "水泥石棺",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ008_shanghai",
+      "path": "Cards/Data/AreaCards/DQ008_shanghai.tres",
+      "cardName": "上海",
+      "sourceId": "DQJC114",
+      "name": "上海",
+      "subtitle": "“魔都”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ009_sizhezhicheng",
+      "path": "Cards/Data/AreaCards/DQ009_sizhezhicheng.tres",
+      "cardName": "死者之城",
+      "sourceId": "DQJC115",
+      "name": "死者之城",
+      "subtitle": "生死杂居之地",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ010_xianggang",
+      "path": "Cards/Data/AreaCards/DQ010_xianggang.tres",
+      "cardName": "香港",
+      "sourceId": "DQJC116",
+      "name": "香港",
+      "subtitle": "秘密交易",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ011_lasiweijiasi",
+      "path": "Cards/Data/AreaCards/DQ011_lasiweijiasi.tres",
+      "cardName": "拉斯维加斯",
+      "sourceId": "DQXQ01",
+      "name": "拉斯维加斯",
+      "subtitle": "一场赌局",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ013_ailibosishan",
+      "path": "Cards/Data/AreaCards/DQ013_ailibosishan.tres",
+      "cardName": "埃里伯斯山",
+      "sourceId": "DQWM002",
+      "name": "埃里伯斯山",
+      "subtitle": "极地火山",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ014_guchengwalaita",
+      "path": "Cards/Data/AreaCards/DQ014_guchengwalaita.tres",
+      "cardName": "古城瓦莱塔",
+      "sourceId": "DQWM003",
+      "name": "古城瓦莱塔",
+      "subtitle": "地中海心脏",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ015_yabolahanhu",
+      "path": "Cards/Data/AreaCards/DQ015_yabolahanhu.tres",
+      "cardName": "亚伯拉罕湖",
+      "sourceId": "DQWM004",
+      "name": "亚伯拉罕湖",
+      "subtitle": "冰封奇观",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ016_luoshanji",
+      "path": "Cards/Data/AreaCards/DQ016_luoshanji.tres",
+      "cardName": "洛杉矶",
+      "sourceId": "DQWM005",
+      "name": "洛杉矶",
+      "subtitle": "都会区",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ017_liedibadelanzi",
+      "path": "Cards/Data/AreaCards/DQ017_liedibadelanzi.tres",
+      "cardName": "劣地巴德兰兹",
+      "sourceId": "DQCQ01",
+      "name": "劣地巴德兰兹",
+      "subtitle": "探索荒野",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ018_jiazhouyihaogonglu",
+      "path": "Cards/Data/AreaCards/DQ018_jiazhouyihaogonglu.tres",
+      "cardName": "加州一号公路",
+      "sourceId": "DQCQ02",
+      "name": "加州一号公路",
+      "subtitle": "“在路上”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ019_mengzhihuilang",
+      "path": "Cards/Data/AreaCards/DQ019_mengzhihuilang.tres",
+      "cardName": "梦之回廊",
+      "sourceId": "DQCQ03",
+      "name": "梦之回廊",
+      "subtitle": "梦境守望塔",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ020_luoshanji",
+      "path": "Cards/Data/AreaCards/DQ020_luoshanji.tres",
+      "cardName": "洛杉矶",
+      "sourceId": "DQBQ01",
+      "name": "洛杉矶",
+      "subtitle": "加州理工学院",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ021_moerben",
+      "path": "Cards/Data/AreaCards/DQ021_moerben.tres",
+      "cardName": "墨尔本",
+      "sourceId": "DQBQ02",
+      "name": "墨尔本",
+      "subtitle": "新枢纽",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ022_jitiqianyishizhihai",
+      "path": "Cards/Data/AreaCards/DQ022_jitiqianyishizhihai.tres",
+      "cardName": "集体潜意识之海",
+      "sourceId": "DQBQ03",
+      "name": "集体潜意识之海",
+      "subtitle": "孤屿沉沦",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ023_basailuona",
+      "path": "Cards/Data/AreaCards/DQ023_basailuona.tres",
+      "cardName": "巴塞罗那",
+      "sourceId": "DQBQ04",
+      "name": "巴塞罗那",
+      "subtitle": "“猎场”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ024_bali",
+      "path": "Cards/Data/AreaCards/DQ024_bali.tres",
+      "cardName": "巴黎",
+      "sourceId": "DQBQ05",
+      "name": "巴黎",
+      "subtitle": "名流贵胄荟萃",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ025_riyuetan",
+      "path": "Cards/Data/AreaCards/DQ025_riyuetan.tres",
+      "cardName": "日月潭",
+      "sourceId": "DQBQ06",
+      "name": "日月潭",
+      "subtitle": "海外别一洞天",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ026_hangzhou",
+      "path": "Cards/Data/AreaCards/DQ026_hangzhou.tres",
+      "cardName": "杭州",
+      "sourceId": "DQBQ07",
+      "name": "杭州",
+      "subtitle": "六和塔",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ027_shiluodeshenmiao",
+      "path": "Cards/Data/AreaCards/DQ027_shiluodeshenmiao.tres",
+      "cardName": "失落的神庙",
+      "sourceId": "DQBQ08",
+      "name": "失落的神庙",
+      "subtitle": "探寻密林",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ028_zhangtan",
+      "path": "Cards/Data/AreaCards/DQ028_zhangtan.tres",
+      "cardName": "长滩",
+      "sourceId": "DQBQ09",
+      "name": "长滩",
+      "subtitle": "长滩港码头",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "DQ029_huashengdunDC",
+      "path": "Cards/Data/AreaCards/DQ029_huashengdunDC.tres",
+      "cardName": "华盛顿 D．C．",
+      "sourceId": "DQBQ10",
+      "name": "华盛顿D.C.",
+      "subtitle": "政治角逐",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC001_weimushouwang",
+      "path": "Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres",
+      "cardName": "帷幕守望",
+      "sourceId": "MSJC01",
+      "name": "帷幕守望",
+      "subtitle": "世界守护者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC002_liemoren",
+      "path": "Cards/Data/CouncilCards/JC/MSJC002_liemoren.tres",
+      "cardName": "猎魔人",
+      "sourceId": "MSJC02",
+      "name": "猎魔人",
+      "subtitle": "猎杀异种战团",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC003_wangzuohui",
+      "path": "Cards/Data/CouncilCards/JC/MSJC003_wangzuohui.tres",
+      "cardName": "王座会",
+      "sourceId": "MSJC03",
+      "name": "王座会",
+      "subtitle": "通往至高王座",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC004_mingzhongjiaopai",
+      "path": "Cards/Data/CouncilCards/JC/MSJC004_mingzhongjiaopai.tres",
+      "cardName": "鸣钟教派",
+      "sourceId": "MSJC04",
+      "name": "鸣钟教派",
+      "subtitle": "末日钟的侍奉者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC005_guojiajigou",
+      "path": "Cards/Data/CouncilCards/JC/MSJC005_guojiajigou.tres",
+      "cardName": "国家机构",
+      "sourceId": "MSJC05",
+      "name": "国家机构",
+      "subtitle": "政府权力",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC006_shengxian",
+      "path": "Cards/Data/CouncilCards/JC/MSJC006_shengxian.tres",
+      "cardName": "圣贤",
+      "sourceId": "MSJC06",
+      "name": "圣贤",
+      "subtitle": "热爱之道",
+      "source": "rust-game/src/society.rs"
+    },
+    {
+      "uid": "MSJC007_fangbeixulie",
+      "path": "Cards/Data/CouncilCards/JC/MSJC007_fangbeixulie.tres",
+      "cardName": "方碑序列",
+      "sourceId": "MSJC07",
+      "name": "方碑序列",
+      "subtitle": "恐怖同盟",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC008_mengjingxingzhe",
+      "path": "Cards/Data/CouncilCards/JC/MSJC008_mengjingxingzhe.tres",
+      "cardName": "梦境行者",
+      "sourceId": "MSJC08",
+      "name": "梦境行者",
+      "subtitle": "幻梦呓语",
+      "source": "rust-game/src/society.rs"
+    },
+    {
+      "uid": "MSJC009_mishe",
+      "path": "Cards/Data/CouncilCards/JC/MSJC009_mishe.tres",
+      "cardName": "秘社",
+      "sourceId": "MSJC09",
+      "name": "秘社",
+      "subtitle": "未知的聚会",
+      "source": "rust-game/src/society.rs"
+    },
+    {
+      "uid": "MSJC010_mozu",
+      "path": "Cards/Data/CouncilCards/JC/MSJC010_mozu.tres",
+      "cardName": "貘组",
+      "sourceId": "MSJC10",
+      "name": "貘组",
+      "subtitle": "众梦的牧者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC011_SPTzhixingbu",
+      "path": "Cards/Data/CouncilCards/JC/MSJC011_SPTzhixingbu.tres",
+      "cardName": "S．P．T执行部",
+      "sourceId": "MSJC11",
+      "name": "S.P.T.执行部",
+      "subtitle": "直属特遣队",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC012_aifuluodejiazu",
+      "path": "Cards/Data/CouncilCards/JC/MSJC012_aifuluodejiazu.tres",
+      "cardName": "爱弗罗德家族",
+      "sourceId": "MSJC12",
+      "name": "爱弗罗德家族",
+      "subtitle": "黑色家族",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC013_jishizhe",
+      "path": "Cards/Data/CouncilCards/JC/MSJC013_jishizhe.tres",
+      "cardName": "计时者",
+      "sourceId": "MSJC13",
+      "name": "计时者",
+      "subtitle": "终末的阴谋家",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC014_shaobing",
+      "path": "Cards/Data/CouncilCards/JC/MSJC014_shaobing.tres",
+      "cardName": "哨兵",
+      "sourceId": "MSJC14",
+      "name": "哨兵",
+      "subtitle": "国际超自然监控中心",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC015_yinshi",
+      "path": "Cards/Data/CouncilCards/JC/MSJC015_yinshi.tres",
+      "cardName": "隐士",
+      "sourceId": "MSJC15",
+      "name": "隐士",
+      "subtitle": "独善其身者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC016_songwangzhe",
+      "path": "Cards/Data/CouncilCards/JC/MSJC016_songwangzhe.tres",
+      "cardName": "颂亡者",
+      "sourceId": "MSJC16",
+      "name": "颂亡者",
+      "subtitle": "葬仪主祭",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSJC017_mengyanzuqun",
+      "path": "Cards/Data/CouncilCards/JC/MSJC017_mengyanzuqun.tres",
+      "cardName": "梦魇族群",
+      "sourceId": "MSJC17",
+      "name": "梦魇族群",
+      "subtitle": "深渊异族",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC01_lianxihui",
+      "path": "Cards/Data/CouncilCards/LC/MSLC01_lianxihui.tres",
+      "cardName": "联席会议观察员",
+      "sourceId": "MSLC01",
+      "name": "联席会议观察员",
+      "subtitle": "洛杉矶支部",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC02_jialifuniyalie",
+      "path": "Cards/Data/CouncilCards/LC/MSLC02_jialifuniyalie.tres",
+      "cardName": "加利福尼亚猎团",
+      "sourceId": "MSLC02",
+      "name": "加利福尼亚猎团",
+      "subtitle": "“公路骑士们”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC03_jingchaju",
+      "path": "Cards/Data/CouncilCards/LC/MSLC03_jingchaju.tres",
+      "cardName": "洛杉矶警察局",
+      "sourceId": "MSLC03",
+      "name": "洛杉矶警察局",
+      "subtitle": "LAPD",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC04_shenggonghui",
+      "path": "Cards/Data/CouncilCards/LC/MSLC04_shenggonghui.tres",
+      "cardName": "圣公会",
+      "sourceId": "MSLC04",
+      "name": "圣公会",
+      "subtitle": "天国颂歌",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC05_liedizhanglao",
+      "path": "Cards/Data/CouncilCards/LC/MSLC05_liedizhanglao.tres",
+      "cardName": "劣地长老",
+      "sourceId": "MSLC05",
+      "name": "劣地长老",
+      "subtitle": "梦之回廊的最后守卫",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "MSLC06_juminwuzhuang",
+      "path": "Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
+      "cardName": "居民武装",
+      "sourceId": "MSLC06",
+      "name": "居民武装",
+      "subtitle": "自发组织",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ003_linghangyuan",
+      "path": "Cards/Data/PlayerCards/BQ/BQ003_linghangyuan.tres",
+      "cardName": "领航员",
+      "sourceId": "BQ003",
+      "name": "领航员",
+      "subtitle": "识海引路",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ007_saixiliya",
+      "path": "Cards/Data/PlayerCards/BQ/BQ007_saixiliya.tres",
+      "cardName": "塞西莉亚",
+      "sourceId": "BQ007",
+      "name": "塞西莉亚",
+      "subtitle": "呓语者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ008_feinandierhaliman",
+      "path": "Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres",
+      "cardName": "费南迪尔·哈里曼",
+      "sourceId": "BQ008",
+      "name": "费南迪尔·哈里曼",
+      "subtitle": "梦魇终结者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ015_yuanjing",
+      "path": "Cards/Data/PlayerCards/BQ/BQ015_yuanjing.tres",
+      "cardName": "“愿景”",
+      "sourceId": "BQ015",
+      "name": "“愿景”",
+      "subtitle": "极端状况预案",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ017_xingyekui",
+      "path": "Cards/Data/PlayerCards/BQ/BQ017_xingyekui.tres",
+      "cardName": "星野葵",
+      "sourceId": "BQ017",
+      "name": "星野葵",
+      "subtitle": "矫健高手",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ031_wuyuqianjun",
+      "path": "Cards/Data/PlayerCards/BQ/BQ031_wuyuqianjun.tres",
+      "cardName": "雾羽千军",
+      "sourceId": "BQ031",
+      "name": "雾羽千军",
+      "subtitle": "红色獠牙",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ034_wuyumisheng",
+      "path": "Cards/Data/PlayerCards/BQ/BQ034_wuyumisheng.tres",
+      "cardName": "雾羽弥生",
+      "sourceId": "BQ034",
+      "name": "雾羽弥生",
+      "subtitle": "美浓之鬼",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ036_feinikesi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ036_feinikesi.tres",
+      "cardName": "菲尼克斯",
+      "sourceId": "BQ036",
+      "name": "菲尼克斯",
+      "subtitle": "大判官",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ037_chuancigongfuladesanshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ037_chuancigongfuladesanshi.tres",
+      "cardName": "穿刺公弗拉德三世",
+      "sourceId": "BQ037",
+      "name": "穿刺公弗拉德三世",
+      "subtitle": "“龙之子”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ043_fanrongzheyisenhade",
+      "path": "Cards/Data/PlayerCards/BQ/BQ043_fanrongzheyisenhade.tres",
+      "cardName": "繁荣者伊森哈德",
+      "sourceId": "BQ043",
+      "name": "繁荣者伊森哈德",
+      "subtitle": "修格斯",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ044_yimiezheebeiniya",
+      "path": "Cards/Data/PlayerCards/BQ/BQ044_yimiezheebeiniya.tres",
+      "cardName": "夷灭者厄贝尼亚",
+      "sourceId": "BQ044",
+      "name": "夷灭者厄贝尼亚",
+      "subtitle": "修格斯",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ045_zhuizongzhehekate",
+      "path": "Cards/Data/PlayerCards/BQ/BQ045_zhuizongzhehekate.tres",
+      "cardName": "追踪者赫卡忒",
+      "sourceId": "BQ045",
+      "name": "追踪者赫卡忒",
+      "subtitle": "修格斯",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ046_tanxunzhemojiana",
+      "path": "Cards/Data/PlayerCards/BQ/BQ046_tanxunzhemojiana.tres",
+      "cardName": "探巡者莫佳娜",
+      "sourceId": "BQ046",
+      "name": "探巡者莫佳娜",
+      "subtitle": "修格斯",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ052_yibonaqidefengkuangcidian",
+      "path": "Cards/Data/PlayerCards/BQ/BQ052_yibonaqidefengkuangcidian.tres",
+      "cardName": "伊波·纳契的疯狂词典",
+      "sourceId": "BQ052",
+      "name": "伊波·纳契的疯狂辞典",
+      "subtitle": "呢喃语录",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ055_yanjiuyuandaiweisi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ055_yanjiuyuandaiweisi.tres",
+      "cardName": "研究员戴维斯",
+      "sourceId": "BQ055",
+      "name": "研究员戴维斯",
+      "subtitle": "熬夜工作",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ057_pitegangsaleisi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ057_pitegangsaleisi.tres",
+      "cardName": "皮特·冈萨雷斯",
+      "sourceId": "BQ057",
+      "name": "皮特·冈萨雷斯",
+      "subtitle": "国税局副局长",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ059_yierjizhandoujiqun",
+      "path": "Cards/Data/PlayerCards/BQ/BQ059_yierjizhandoujiqun.tres",
+      "cardName": "伊尔级战斗集群",
+      "sourceId": "BQ059",
+      "name": "伊尔级战斗集群",
+      "subtitle": "泛用人型作战平台",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ072_luxianboshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ072_luxianboshi.tres",
+      "cardName": "卢锡安博士",
+      "sourceId": "BQ072",
+      "name": "卢锡安博士",
+      "subtitle": "遗传病学专家",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ075_binglihuayanshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ075_binglihuayanshi.tres",
+      "cardName": "病理化验室",
+      "sourceId": "BQ075",
+      "name": "病理化验室",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ076_xinnaoxitongzhongsushiyanshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ076_xinnaoxitongzhongsushiyanshi.tres",
+      "cardName": "心脑系统重塑实验室",
+      "sourceId": "BQ076",
+      "name": "心脑系统重塑实验室",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ082_duyaozhuanjiasaibasidian",
+      "path": "Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres",
+      "cardName": "毒药专家塞巴斯蒂安",
+      "sourceId": "BQ082",
+      "name": "毒药专家塞巴斯蒂安",
+      "subtitle": "首席药剂师",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ085_sanhaohaidui",
+      "path": "Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres",
+      "cardName": "三号骸堆",
+      "sourceId": "BQ085",
+      "name": "三号骸堆",
+      "subtitle": "食尸鬼之王",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ086_yajiadadesadijin",
+      "path": "Cards/Data/PlayerCards/BQ/BQ086_yajiadadesadijin.tres",
+      "cardName": "雅加达的萨迪金",
+      "sourceId": "BQ086",
+      "name": "雅加达的萨迪金",
+      "subtitle": "黄衣死神",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ087_hequesehuangjinzhishe",
+      "path": "Cards/Data/PlayerCards/BQ/BQ087_hequesehuangjinzhishe.tres",
+      "cardName": "赫雀瑟，黄金之蛇",
+      "sourceId": "BQ087",
+      "name": "赫雀瑟，黄金之蛇",
+      "subtitle": "魔特之子",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ091_feiqishourongsuo",
+      "path": "Cards/Data/PlayerCards/BQ/BQ091_feiqishourongsuo.tres",
+      "cardName": "废弃收容所",
+      "sourceId": "BQ091",
+      "name": "废弃收容所",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ092_bahamaqundaojijinzhongxin",
+      "path": "Cards/Data/PlayerCards/BQ/BQ092_bahamaqundaojijinzhongxin.tres",
+      "cardName": "巴哈马群岛基金中心",
+      "sourceId": "BQ092",
+      "name": "巴哈马群岛基金中心",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ093_yangbenchenlieshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ093_yangbenchenlieshi.tres",
+      "cardName": "样本陈列室",
+      "sourceId": "BQ093",
+      "name": "样本陈列室",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ094_feigemabianliangshiyanshi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ094_feigemabianliangshiyanshi.tres",
+      "cardName": "费格马变量实验室",
+      "sourceId": "BQ094",
+      "name": "费格马变量实验室",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ095_shengjiachongyaoyejituanzongbu",
+      "path": "Cards/Data/PlayerCards/BQ/BQ095_shengjiachongyaoyejituanzongbu.tres",
+      "cardName": "圣甲虫药业集团总部",
+      "sourceId": "BQ095",
+      "name": "圣甲虫药业集团总部",
+      "subtitle": "圣甲虫产业",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ096_lieyanningfufeizhuola",
+      "path": "Cards/Data/PlayerCards/BQ/BQ096_lieyanningfufeizhuola.tres",
+      "cardName": "烈焰宁芙妃卓拉",
+      "sourceId": "BQ096",
+      "name": "烈焰宁芙妃卓拉",
+      "subtitle": "火舞者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ098_dakeha",
+      "path": "Cards/Data/PlayerCards/BQ/BQ098_dakeha.tres",
+      "cardName": "达｀克哈",
+      "sourceId": "BQ098",
+      "name": "达’克哈",
+      "subtitle": "识海的吞咽者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ105_jingsuanshiaiwa",
+      "path": "Cards/Data/PlayerCards/BQ/BQ105_jingsuanshiaiwa.tres",
+      "cardName": "精算师爱娃",
+      "sourceId": "BQ105",
+      "name": "精算师爱娃",
+      "subtitle": "运营总监",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ106_ruolayaluowenkedashi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ106_ruolayaluowenkedashi.tres",
+      "cardName": "若拉·雅罗文科大师",
+      "sourceId": "BQ106",
+      "name": "若拉·雅罗文科大师",
+      "subtitle": "隐秘的守护者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ107_guyuzhuanjiapeideluo",
+      "path": "Cards/Data/PlayerCards/BQ/BQ107_guyuzhuanjiapeideluo.tres",
+      "cardName": "古语专家佩德罗",
+      "sourceId": "BQ107",
+      "name": "古语专家佩德罗",
+      "subtitle": "监管者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ112_bingfenggulingqin",
+      "path": "Cards/Data/PlayerCards/BQ/BQ112_bingfenggulingqin.tres",
+      "cardName": "冰封古陵寝",
+      "sourceId": "BQ112",
+      "name": "冰封古陵寝",
+      "subtitle": "我们从何而来",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ113_chanwu",
+      "path": "Cards/Data/PlayerCards/BQ/BQ113_chanwu.tres",
+      "cardName": "蝉屋",
+      "sourceId": "BQ113",
+      "name": "蝉屋",
+      "subtitle": "泥土中有位来访的客人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ114_dongyuanshaosuo",
+      "path": "Cards/Data/PlayerCards/BQ/BQ114_dongyuanshaosuo.tres",
+      "cardName": "冻原哨所",
+      "sourceId": "BQ114",
+      "name": "冻原哨所",
+      "subtitle": "求救信息来自无人的站点",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ115_shuimeizhenqu",
+      "path": "Cards/Data/PlayerCards/BQ/BQ115_shuimeizhenqu.tres",
+      "cardName": "水没镇区",
+      "sourceId": "BQ115",
+      "name": "水没镇区",
+      "subtitle": "同类相食",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ116_liulangzhejujudi",
+      "path": "Cards/Data/PlayerCards/BQ/BQ116_liulangzhejujudi.tres",
+      "cardName": "流浪者聚居地",
+      "sourceId": "BQ116",
+      "name": "流浪者聚居地",
+      "subtitle": "生命的意义是什么",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "BQ117_shikongdexiaozhen",
+      "path": "Cards/Data/PlayerCards/BQ/BQ117_shikongdexiaozhen.tres",
+      "cardName": "失控的小镇",
+      "sourceId": "BQ117",
+      "name": "失控的小镇",
+      "subtitle": "丧尸围城",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ001_daolingyuanpeienxi",
+      "path": "Cards/Data/PlayerCards/CQ/CQ001_daolingyuanpeienxi.tres",
+      "cardName": "导灵员裴恩熙",
+      "sourceId": "CQ01",
+      "name": "导灵员裴恩熙",
+      "subtitle": "灵能驭手",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ002_benjiemingfulankelin",
+      "path": "Cards/Data/PlayerCards/CQ/CQ002_benjiemingfulankelin.tres",
+      "cardName": "本杰明·富兰克林",
+      "sourceId": "CQ02",
+      "name": "本杰明·富兰克林",
+      "subtitle": "“闪电君王”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ005_huanshenglingmakeximu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ005_huanshenglingmakeximu.tres",
+      "cardName": "换生灵马克西姆",
+      "sourceId": "CQ05",
+      "name": "换生灵马克西姆",
+      "subtitle": "S.P.T.董事",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ006_maibunvwang",
+      "path": "Cards/Data/PlayerCards/CQ/CQ006_maibunvwang.tres",
+      "cardName": "麦布女王",
+      "sourceId": "CQ06",
+      "name": "麦布女王",
+      "subtitle": "促成者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ007_feibi",
+      "path": "Cards/Data/PlayerCards/CQ/CQ007_feibi.tres",
+      "cardName": "菲碧·π",
+      "sourceId": "CQ07",
+      "name": "菲碧·π",
+      "subtitle": "巡查使",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ009_yiliannafulangsuowa",
+      "path": "Cards/Data/PlayerCards/CQ/CQ009_yiliannafulangsuowa.tres",
+      "cardName": "依莲娜·弗朗索瓦",
+      "sourceId": "CQ09",
+      "name": "依莲娜·弗朗索瓦",
+      "subtitle": "午夜魅影",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ010_zhusudelanapishentimu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ010_zhusudelanapishentimu.tres",
+      "cardName": "朱苏德拉·纳匹什提姆",
+      "sourceId": "CQ10",
+      "name": "朱苏德拉·纳匹什提姆",
+      "subtitle": "永劫的智者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ012_shenyuanjuyinggailuonie",
+      "path": "Cards/Data/PlayerCards/CQ/CQ012_shenyuanjuyinggailuonie.tres",
+      "cardName": "深渊惧影盖罗涅",
+      "sourceId": "CQ12",
+      "name": "深渊惧影盖罗涅",
+      "subtitle": "心之魔音",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ013_mingdingdeweierdandi",
+      "path": "Cards/Data/PlayerCards/CQ/CQ013_mingdingdeweierdandi.tres",
+      "cardName": "命定的薇儿丹迪",
+      "sourceId": "CQ13",
+      "name": "命定的薇儿丹迪",
+      "subtitle": "裁断众生者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ015_yuantuabishuangjian",
+      "path": "Cards/Data/PlayerCards/CQ/CQ015_yuantuabishuangjian.tres",
+      "cardName": "元屠、阿鼻双剑",
+      "sourceId": "CQ15",
+      "name": "元屠、阿鼻双剑",
+      "subtitle": "杀伐至宝",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ017_shaolangzhongwei",
+      "path": "Cards/Data/PlayerCards/CQ/CQ017_shaolangzhongwei.tres",
+      "cardName": "绍朗中尉",
+      "sourceId": "CQ17",
+      "name": "绍朗中尉",
+      "subtitle": "D9部队指挥官",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ018_renqiuyu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ018_renqiuyu.tres",
+      "cardName": "任秋雨",
+      "sourceId": "CQ18",
+      "name": "任秋雨",
+      "subtitle": "“尖刀”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ019_damokelisizhijian",
+      "path": "Cards/Data/PlayerCards/CQ/CQ019_damokelisizhijian.tres",
+      "cardName": "达摩克里斯之剑",
+      "sourceId": "CQ19",
+      "name": "达摩克里斯之剑",
+      "subtitle": "天基动能武器系统",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ020_huzhongfuren",
+      "path": "Cards/Data/PlayerCards/CQ/CQ020_huzhongfuren.tres",
+      "cardName": "湖中夫人",
+      "sourceId": "CQ20",
+      "name": "湖中夫人",
+      "subtitle": "赐剑者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ021_sheshengrengongtailang",
+      "path": "Cards/Data/PlayerCards/CQ/CQ021_sheshengrengongtailang.tres",
+      "cardName": "舍生刃恭太郎",
+      "sourceId": "CQ21",
+      "name": "舍生刃恭太郎",
+      "subtitle": "终末的居合",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ022_feilumengdechaoben",
+      "path": "Cards/Data/PlayerCards/CQ/CQ022_feilumengdechaoben.tres",
+      "cardName": "费卢蒙德抄本",
+      "sourceId": "CQ22",
+      "name": "费卢蒙德抄本",
+      "subtitle": "超几何学范式",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ023_duangangjian",
+      "path": "Cards/Data/PlayerCards/CQ/CQ023_duangangjian.tres",
+      "cardName": "断钢剑",
+      "sourceId": "CQ23",
+      "name": "断钢剑",
+      "subtitle": "王者之剑",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ024_kamen",
+      "path": "Cards/Data/PlayerCards/CQ/CQ024_kamen.tres",
+      "cardName": "卡门",
+      "sourceId": "CQ24",
+      "name": "卡门",
+      "subtitle": "神偷",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ026_mutianshiliruier",
+      "path": "Cards/Data/PlayerCards/CQ/CQ026_mutianshiliruier.tres",
+      "cardName": "暮天使莉芮尔",
+      "sourceId": "CQ26",
+      "name": "暮天使莉芮尔",
+      "subtitle": "执镰者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ027_gugenlingzhu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ027_gugenlingzhu.tres",
+      "cardName": "骨根灵主",
+      "sourceId": "CQ27",
+      "name": "骨根灵主",
+      "subtitle": "遗迹守卫者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ029_yaosenglasipujing",
+      "path": "Cards/Data/PlayerCards/CQ/CQ029_yaosenglasipujing.tres",
+      "cardName": "妖僧拉斯普京",
+      "sourceId": "CQ29",
+      "name": "妖僧拉斯普京",
+      "subtitle": "篡改者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ030_fengkuangzhiyingshaqila",
+      "path": "Cards/Data/PlayerCards/CQ/CQ030_fengkuangzhiyingshaqila.tres",
+      "cardName": "疯狂之影刹奇拉",
+      "sourceId": "CQ30",
+      "name": "疯狂之影刹奇拉",
+      "subtitle": "耳语者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ031_shishaguaike",
+      "path": "Cards/Data/PlayerCards/CQ/CQ031_shishaguaike.tres",
+      "cardName": "嗜杀怪客",
+      "sourceId": "CQ31",
+      "name": "嗜杀怪客",
+      "subtitle": "恐怖面具",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ032_xunyoudeligelaituo",
+      "path": "Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres",
+      "cardName": "巡游的里戈莱托",
+      "sourceId": "CQ32",
+      "name": "巡游的里戈莱托",
+      "subtitle": "幻影嘉年华",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ033_xuerouzhiwu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ033_xuerouzhiwu.tres",
+      "cardName": "血肉之屋",
+      "sourceId": "CQ33",
+      "name": "血肉之屋",
+      "subtitle": "心智吞噬者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ034_lingnenghaitunjisen",
+      "path": "Cards/Data/PlayerCards/CQ/CQ034_lingnenghaitunjisen.tres",
+      "cardName": "灵能海豚基森",
+      "sourceId": "CQ34",
+      "name": "灵能海豚基森",
+      "subtitle": "样本B2388",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ036_fangbaogouzhuangtiba",
+      "path": "Cards/Data/PlayerCards/CQ/CQ036_fangbaogouzhuangtiba.tres",
+      "cardName": "防暴构装体，八",
+      "sourceId": "CQ36",
+      "name": "防暴构装体，八",
+      "subtitle": "强袭级",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ037_nigulasileimeidashi",
+      "path": "Cards/Data/PlayerCards/CQ/CQ037_nigulasileimeidashi.tres",
+      "cardName": "尼古拉斯·勒梅大师",
+      "sourceId": "CQ37",
+      "name": "尼古拉斯·勒梅大师",
+      "subtitle": "魔像困局",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ038_tianzhicongyun",
+      "path": "Cards/Data/PlayerCards/CQ/CQ038_tianzhicongyun.tres",
+      "cardName": "天之丛云",
+      "sourceId": "CQ38",
+      "name": "天之丛云",
+      "subtitle": "三神器",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "CQ039_chaoyuanyu",
+      "path": "Cards/Data/PlayerCards/CQ/CQ039_chaoyuanyu.tres",
+      "cardName": "超元域",
+      "sourceId": "CQ39",
+      "name": "超元域",
+      "subtitle": "虚拟社交平台",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC010_qingshoufeinandier",
+      "path": "Cards/Data/PlayerCards/JC/JC010_qingshoufeinandier.tres",
+      "cardName": "青手费南迪尔",
+      "sourceId": "JC010",
+      "name": "青手费南迪尔",
+      "subtitle": "貘组的统领",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC011_demositinidamofashi",
+      "path": "Cards/Data/PlayerCards/JC/JC011_demositinidamofashi.tres",
+      "cardName": "德莫斯提尼，大魔法师",
+      "sourceId": "JC011",
+      "name": "德莫斯提尼，大魔法师",
+      "subtitle": "法师联合首席",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC012_weimushouwanghuiji",
+      "path": "Cards/Data/PlayerCards/JC/JC012_weimushouwanghuiji.tres",
+      "cardName": "帷幕守望徽记",
+      "sourceId": "JC012",
+      "name": "帷幕守望徽记",
+      "subtitle": "世界法师联会",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC013_mo",
+      "path": "Cards/Data/PlayerCards/JC/JC013_mo.tres",
+      "cardName": "貘",
+      "sourceId": "JC013",
+      "name": "貘",
+      "subtitle": "食梦者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC023_fanmierdun",
+      "path": "Cards/Data/PlayerCards/JC/JC023_fanmierdun.tres",
+      "cardName": "范·弥尔顿",
+      "sourceId": "JC023",
+      "name": "范·弥尔顿",
+      "subtitle": "顶尖猎人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC024_SPTdongshiju",
+      "path": "Cards/Data/PlayerCards/JC/JC024_SPTdongshiju.tres",
+      "cardName": "S．P．T董事局",
+      "sourceId": "JC024",
+      "name": "S.P.T.董事局",
+      "subtitle": "幕后掌权者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC025_lieshouluntanhuiji",
+      "path": "Cards/Data/PlayerCards/JC/JC025_lieshouluntanhuiji.tres",
+      "cardName": "猎手论坛徽记",
+      "sourceId": "JC025",
+      "name": "猎手论坛徽记",
+      "subtitle": "秘密联络方式",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC026_luotenikefu",
+      "path": "Cards/Data/PlayerCards/JC/JC026_luotenikefu.tres",
+      "cardName": "洛特尼科夫",
+      "sourceId": "JC026",
+      "name": "洛特尼科夫",
+      "subtitle": "军械专家",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC037_kelisidinaaifuluode",
+      "path": "Cards/Data/PlayerCards/JC/JC037_kelisidinaaifuluode.tres",
+      "cardName": "克里斯蒂娜·爱弗罗德",
+      "sourceId": "JC037",
+      "name": "克里斯蒂娜·爱弗罗德",
+      "subtitle": "寂静女士",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC038_lieenaifuluode",
+      "path": "Cards/Data/PlayerCards/JC/JC038_lieenaifuluode.tres",
+      "cardName": "列恩·爱弗罗德",
+      "sourceId": "JC038",
+      "name": "列恩·爱弗罗德",
+      "subtitle": "“玛士撒拉”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC039_wangzuohuihuiji",
+      "path": "Cards/Data/PlayerCards/JC/JC039_wangzuohuihuiji.tres",
+      "cardName": "王座会徽记",
+      "sourceId": "JC039",
+      "name": "王座会徽记",
+      "subtitle": "至高王座前卑微的仆人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC040_anpushamingfudeshinv",
+      "path": "Cards/Data/PlayerCards/JC/JC040_anpushamingfudeshinv.tres",
+      "cardName": "安普莎，冥府的侍女",
+      "sourceId": "JC040",
+      "name": "安普莎，冥府的侍女",
+      "subtitle": "赫克缇的仆人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC051_nuoennagesita",
+      "path": "Cards/Data/PlayerCards/JC/JC051_nuoennagesita.tres",
+      "cardName": "诺恩纳格斯塔",
+      "sourceId": "JC051",
+      "name": "诺恩纳格斯塔",
+      "subtitle": "鸣钟人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC052_zhongyandeshikoudi",
+      "path": "Cards/Data/PlayerCards/JC/JC052_zhongyandeshikoudi.tres",
+      "cardName": "终焉的诗寇蒂",
+      "sourceId": "JC052",
+      "name": "终焉的诗寇蒂",
+      "subtitle": "剪断命运者",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC053_mingzhongjiaopaihuiji",
+      "path": "Cards/Data/PlayerCards/JC/JC053_mingzhongjiaopaihuiji.tres",
+      "cardName": "鸣钟教派徽记",
+      "sourceId": "JC053",
+      "name": "鸣钟教派徽记",
+      "subtitle": "末日钟之印",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC055_annisiduola",
+      "path": "Cards/Data/PlayerCards/JC/JC055_annisiduola.tres",
+      "cardName": "安妮斯朵拉",
+      "sourceId": "JC055",
+      "name": "安妮斯朵拉",
+      "subtitle": "灾星",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC066_fengmopingselinna",
+      "path": "Cards/Data/PlayerCards/JC/JC066_fengmopingselinna.tres",
+      "cardName": "封魔瓶瑟琳娜",
+      "sourceId": "JC066",
+      "name": "封魔瓶瑟琳娜",
+      "subtitle": "样本B7021",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC067_yuehanFnateli",
+      "path": "Cards/Data/PlayerCards/JC/JC067_yuehanFnateli.tres",
+      "cardName": "约翰·F·纳特里",
+      "sourceId": "JC067",
+      "name": "约翰·F·纳特里",
+      "subtitle": "刚愎自用的市长",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC068_agesiIV",
+      "path": "Cards/Data/PlayerCards/JC/JC068_agesiIV.tres",
+      "cardName": "阿格斯IV",
+      "sourceId": "JC068",
+      "name": "阿格斯IV",
+      "subtitle": "哨兵专用侦察卫星",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC079_shengying",
+      "path": "Cards/Data/PlayerCards/JC/JC079_shengying.tres",
+      "cardName": "圣婴",
+      "sourceId": "JC079",
+      "name": "圣婴",
+      "subtitle": "天命之子",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC080_kailagediyajiaoshou",
+      "path": "Cards/Data/PlayerCards/JC/JC080_kailagediyajiaoshou.tres",
+      "cardName": "凯拉·歌迪亚教授",
+      "sourceId": "JC080",
+      "name": "凯拉·歌迪亚教授",
+      "subtitle": "神话研究员",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC081_yaluoer",
+      "path": "Cards/Data/PlayerCards/JC/JC081_yaluoer.tres",
+      "cardName": "亚洛尔",
+      "sourceId": "JC081",
+      "name": "亚洛尔",
+      "subtitle": "奉召天使",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC082_suoyazhishu",
+      "path": "Cards/Data/PlayerCards/JC/JC082_suoyazhishu.tres",
+      "cardName": "索亚之书",
+      "sourceId": "JC082",
+      "name": "索亚之书",
+      "subtitle": "神圣箴语",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC094_weidadetingbabadi",
+      "path": "Cards/Data/PlayerCards/JC/JC094_weidadetingbabadi.tres",
+      "cardName": "威达的汀巴巴迪",
+      "sourceId": "JC094",
+      "name": "威达的汀巴巴迪",
+      "subtitle": "巫毒大师",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC095_tanggeluni",
+      "path": "Cards/Data/PlayerCards/JC/JC095_tanggeluni.tres",
+      "cardName": "唐·格鲁尼",
+      "sourceId": "JC095",
+      "name": "唐·格鲁尼",
+      "subtitle": "波士顿之主",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC096_agelipazhiquan",
+      "path": "Cards/Data/PlayerCards/JC/JC096_agelipazhiquan.tres",
+      "cardName": "阿格里帕之犬",
+      "sourceId": "JC096",
+      "name": "阿格里帕之犬",
+      "subtitle": "墨菲斯托的化身",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC104_zhanbushi",
+      "path": "Cards/Data/PlayerCards/JC/JC104_zhanbushi.tres",
+      "cardName": "占卜师",
+      "sourceId": "JC104",
+      "name": "占卜师",
+      "subtitle": "神秘的吉卜赛妇人",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC109_chenlundebadelei",
+      "path": "Cards/Data/PlayerCards/JC/JC109_chenlundebadelei.tres",
+      "cardName": "沉沦的巴德勒",
+      "sourceId": "JC109",
+      "name": "沉沦的巴德勒",
+      "subtitle": "自深渊归来",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC110_xianrendelvdi",
+      "path": "Cards/Data/PlayerCards/JC/JC110_xianrendelvdi.tres",
+      "cardName": "闲人的绿地",
+      "sourceId": "JC110",
+      "name": "闲人的绿地",
+      "subtitle": "午后美梦",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC114_haoqideheike",
+      "path": "Cards/Data/PlayerCards/JC/JC114_haoqideheike.tres",
+      "cardName": "好奇的黑客",
+      "sourceId": "JC114",
+      "name": "好奇的黑客",
+      "subtitle": "无知而无畏",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JC121_kongmingyushou",
+      "path": "Cards/Data/PlayerCards/JC/JC121_kongmingyushou.tres",
+      "cardName": "空鸣御守",
+      "sourceId": "JC121",
+      "name": "空鸣御守",
+      "subtitle": "忠将遗甲",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC122_hakeyadangsi",
+      "path": "Cards/Data/PlayerCards/JC/JC122_hakeyadangsi.tres",
+      "cardName": "哈克·亚当斯",
+      "sourceId": "JC122",
+      "name": "哈克·亚当斯",
+      "subtitle": "通灵侦探",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC123_yinhunzhezhudi",
+      "path": "Cards/Data/PlayerCards/JC/JC123_yinhunzhezhudi.tres",
+      "cardName": "饮魂者朱迪",
+      "sourceId": "JC123",
+      "name": "饮魂者朱迪",
+      "subtitle": "可靠的助手",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JC124_nigulasileimei",
+      "path": "Cards/Data/PlayerCards/JC/JC124_nigulasileimei.tres",
+      "cardName": "尼古拉斯·勒梅",
+      "sourceId": "JC124",
+      "name": "尼古拉斯·勒梅",
+      "subtitle": "炼金术大师",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ001_furuiyadi",
+      "path": "Cards/Data/PlayerCards/JZ/JZ001_furuiyadi.tres",
+      "cardName": "芙瑞雅·迪",
+      "sourceId": "JZ01",
+      "name": "芙瑞雅·迪",
+      "subtitle": "相位专家",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ002_ximusijiaoshou",
+      "path": "Cards/Data/PlayerCards/JZ/JZ002_ximusijiaoshou.tres",
+      "cardName": "西姆斯教授",
+      "sourceId": "JZ02",
+      "name": "西姆斯教授",
+      "subtitle": "相位专家",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JZ009_zhihuiguanxieergaiyousun",
+      "path": "Cards/Data/PlayerCards/JZ/JZ009_zhihuiguanxieergaiyousun.tres",
+      "cardName": "指挥官谢尔盖，“游隼”",
+      "sourceId": "JZ09",
+      "name": "指挥官谢尔盖，“游隼”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ010_bolao",
+      "path": "Cards/Data/PlayerCards/JZ/JZ010_bolao.tres",
+      "cardName": "“伯劳”",
+      "sourceId": "JZ10",
+      "name": "“伯劳”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ015_xianwangaobolong",
+      "path": "Cards/Data/PlayerCards/JZ/JZ015_xianwangaobolong.tres",
+      "cardName": "仙王奥伯龙",
+      "sourceId": "JZ15",
+      "name": "仙王奥伯龙",
+      "subtitle": "仙灵之主",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ016_xianhoutaitanniya",
+      "path": "Cards/Data/PlayerCards/JZ/JZ016_xianhoutaitanniya.tres",
+      "cardName": "仙后泰坦尼亚",
+      "sourceId": "JZ16",
+      "name": "仙后泰坦尼亚",
+      "subtitle": "仙灵之主",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ018_dongjiangjun",
+      "path": "Cards/Data/PlayerCards/JZ/JZ018_dongjiangjun.tres",
+      "cardName": "冬将军",
+      "sourceId": "JZ18",
+      "name": "冬将军",
+      "subtitle": "寒冰的化身",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ027_hadashaaifuluode",
+      "path": "Cards/Data/PlayerCards/JZ/JZ027_hadashaaifuluode.tres",
+      "cardName": "哈达莎·爱弗罗德",
+      "sourceId": "JZ27",
+      "name": "哈达莎·爱弗罗德",
+      "subtitle": "猩红凝视",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "JZ028_huowateaifuluode",
+      "path": "Cards/Data/PlayerCards/JZ/JZ028_huowateaifuluode.tres",
+      "cardName": "霍瓦特·爱弗罗德",
+      "sourceId": "JZ28",
+      "name": "霍瓦特·爱弗罗德",
+      "subtitle": "血宴主人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ034_zhujiyizipapaluote",
+      "path": "Cards/Data/PlayerCards/JZ/JZ034_zhujiyizipapaluote.tres",
+      "cardName": "主祭伊兹帕帕洛特",
+      "sourceId": "JZ34",
+      "name": "主祭伊兹帕帕洛特",
+      "subtitle": "黑曜石蝴蝶",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ052_daweiqiermaihamude",
+      "path": "Cards/Data/PlayerCards/JZ/JZ052_daweiqiermaihamude.tres",
+      "cardName": "大维齐尔迈哈穆德",
+      "sourceId": "JZ52",
+      "name": "大维齐尔迈哈穆德",
+      "subtitle": "魔特之子",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ053_shiwushulamizi",
+      "path": "Cards/Data/PlayerCards/JZ/JZ053_shiwushulamizi.tres",
+      "cardName": "尸舞舒拉密兹",
+      "sourceId": "JZ53",
+      "name": "尸舞舒拉密兹",
+      "subtitle": "死灵术士",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ065_gelitehehansaier",
+      "path": "Cards/Data/PlayerCards/JZ/JZ065_gelitehehansaier.tres",
+      "cardName": "葛丽特和汉塞尔",
+      "sourceId": "JZ65",
+      "name": "葛丽特和汉塞尔",
+      "subtitle": "恐惧双子",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ066_chenmiandehailatemiwosen",
+      "path": "Cards/Data/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.tres",
+      "cardName": "沉眠的海拉忒密沃森",
+      "sourceId": "JZ66",
+      "name": "沉眠的海拉忒密沃森",
+      "subtitle": "沉沦者最终归宿",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ070_fulangxisike",
+      "path": "Cards/Data/PlayerCards/JZ/JZ070_fulangxisike.tres",
+      "cardName": "弗朗西斯科",
+      "sourceId": "JZ70",
+      "name": "弗朗西斯科",
+      "subtitle": "“魅影”纹身店主",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "JZ071_tuyumenzhenzhizi",
+      "path": "Cards/Data/PlayerCards/JZ/JZ071_tuyumenzhenzhizi.tres",
+      "cardName": "土御门真知子",
+      "sourceId": "JZ71",
+      "name": "土御门真知子",
+      "subtitle": "南柯一梦",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "ZHJZ065_gelitehehansaier",
+      "path": "Cards/Data/PlayerCards/JZ/ZHJZ065_gelitehehansaier.tres",
+      "cardName": "葛丽特和汉塞尔",
+      "sourceId": "ZHJZ65",
+      "name": "葛丽特和汉塞尔",
+      "subtitle": "恐惧双子",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC001_xibier",
+      "path": "Cards/Data/PlayerCards/LC/LC001_xibier.tres",
+      "cardName": "西比尔",
+      "sourceId": "LC01",
+      "name": "西比尔",
+      "subtitle": "永生的窥视者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC002_chenganguohuangque",
+      "path": "Cards/Data/PlayerCards/LC/LC002_chenganguohuangque.tres",
+      "cardName": "程安国，“黄雀”",
+      "sourceId": "LC02",
+      "name": "程安国，“黄雀”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC003_xidakelunzeduya",
+      "path": "Cards/Data/PlayerCards/LC/LC003_xidakelunzeduya.tres",
+      "cardName": "希妲·克伦泽，“渡鸦”",
+      "sourceId": "LC03",
+      "name": "希妲·克伦泽，“渡鸦”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC004_kadelandawang",
+      "path": "Cards/Data/PlayerCards/LC/LC004_kadelandawang.tres",
+      "cardName": "卡德兰大王",
+      "sourceId": "LC04",
+      "name": "卡德兰大王",
+      "subtitle": "“残戮沙阿”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC006_waerdexiushi",
+      "path": "Cards/Data/PlayerCards/LC/LC006_waerdexiushi.tres",
+      "cardName": "瓦尔德修士",
+      "sourceId": "LC06",
+      "name": "瓦尔德修士",
+      "subtitle": "苦行先知",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "LC014_midalun",
+      "path": "Cards/Data/PlayerCards/LC/LC014_midalun.tres",
+      "cardName": "米达伦",
+      "sourceId": "LC14",
+      "name": "米达伦",
+      "subtitle": "上帝之声",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC015_lianyueheyi",
+      "path": "Cards/Data/PlayerCards/LC/LC015_lianyueheyi.tres",
+      "cardName": "莲月合一",
+      "sourceId": "LC15",
+      "name": "莲月合一",
+      "subtitle": "超凡入圣",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC016_jiangyue",
+      "path": "Cards/Data/PlayerCards/LC/LC016_jiangyue.tres",
+      "cardName": "江月",
+      "sourceId": "LC16",
+      "name": "江月",
+      "subtitle": "狐之影",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC017_jianglian",
+      "path": "Cards/Data/PlayerCards/LC/LC017_jianglian.tres",
+      "cardName": "江莲",
+      "sourceId": "LC17",
+      "name": "江莲",
+      "subtitle": "八尾狐",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC018_fangbaogouzhuangtijiu",
+      "path": "Cards/Data/PlayerCards/LC/LC018_fangbaogouzhuangtijiu.tres",
+      "cardName": "防暴构装体，九",
+      "sourceId": "LC18",
+      "name": "防暴构装体，九",
+      "subtitle": "突进级·量产型",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC023_angelujingji",
+      "path": "Cards/Data/PlayerCards/LC/LC023_angelujingji.tres",
+      "cardName": "安格鲁，“荆棘”",
+      "sourceId": "LC23",
+      "name": "安格鲁，“荆棘”",
+      "subtitle": "独行德鲁伊",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "LC030_Jluobocihaidiao",
+      "path": "Cards/Data/PlayerCards/LC/LC030_Jluobocihaidiao.tres",
+      "cardName": "J·罗伯茨，“海雕”",
+      "sourceId": "LC30",
+      "name": "J·罗伯茨，“海雕”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "WM003_qianjimiaoli",
+      "path": "Cards/Data/PlayerCards/WM/WM003_qianjimiaoli.tres",
+      "cardName": "千机庙离",
+      "sourceId": "WM003",
+      "name": "千机庙离",
+      "subtitle": "“神算子”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM006_alansituomanv30",
+      "path": "Cards/Data/PlayerCards/WM/WM006_alansituomanv30.tres",
+      "cardName": "阿兰斯托曼v3．0",
+      "sourceId": "WM006",
+      "name": "阿兰斯托曼v3.0",
+      "subtitle": "数据流程序迭代",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM010_jihuasaergongzhidi",
+      "path": "Cards/Data/PlayerCards/WM/WM010_jihuasaergongzhidi.tres",
+      "cardName": "计划：萨尔贡之笛",
+      "sourceId": "WM010",
+      "name": "计划：萨尔贡之笛",
+      "subtitle": "防暴构装体调用申请",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM013_zhihuichejiubao",
+      "path": "Cards/Data/PlayerCards/WM/WM013_zhihuichejiubao.tres",
+      "cardName": "指挥车“鹫堡”",
+      "sourceId": "WM013",
+      "name": "指挥车“鹫堡”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM015_shentanleimengdehamite",
+      "path": "Cards/Data/PlayerCards/WM/WM015_shentanleimengdehamite.tres",
+      "cardName": "神探雷蒙德·哈米特",
+      "sourceId": "WM015",
+      "name": "神探雷蒙德·哈米特",
+      "subtitle": "黑暗正义",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM019_huoliyazhi",
+      "path": "Cards/Data/PlayerCards/WM/WM019_huoliyazhi.tres",
+      "cardName": "火力压制",
+      "sourceId": "WM019",
+      "name": "火力压制",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM023_jinzhidezhenzhu",
+      "path": "Cards/Data/PlayerCards/WM/WM023_jinzhidezhenzhu.tres",
+      "cardName": "尽职的珍珠",
+      "sourceId": "WM023",
+      "name": "尽职的珍珠",
+      "subtitle": "庄园仆役",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "WM025_angelamanniu",
+      "path": "Cards/Data/PlayerCards/WM/WM025_angelamanniu.tres",
+      "cardName": "安哥拉·曼纽",
+      "sourceId": "WM025",
+      "name": "安哥拉·曼纽",
+      "subtitle": "阴影之君",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM026_guniweier",
+      "path": "Cards/Data/PlayerCards/WM/WM026_guniweier.tres",
+      "cardName": "古妮薇尔",
+      "sourceId": "WM026",
+      "name": "古妮薇尔",
+      "subtitle": "卡迪纳家族密使",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM028_manniudeyinyingtingtang",
+      "path": "Cards/Data/PlayerCards/WM/WM028_manniudeyinyingtingtang.tres",
+      "cardName": "曼纽的阴影厅堂",
+      "sourceId": "WM028",
+      "name": "曼纽的阴影厅堂",
+      "subtitle": "阴谋勾画之所",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM034_xiaoshidewuerde",
+      "path": "Cards/Data/PlayerCards/WM/WM034_xiaoshidewuerde.tres",
+      "cardName": "消逝的乌尔德",
+      "sourceId": "WM034",
+      "name": "消逝的乌尔德",
+      "subtitle": "葬送过往者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM035_andongnibuluoke",
+      "path": "Cards/Data/PlayerCards/WM/WM035_andongnibuluoke.tres",
+      "cardName": "安东尼·布洛克",
+      "sourceId": "WM035",
+      "name": "安东尼·布洛克",
+      "subtitle": "艺术品大亨",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM041_aerfaxiansheng",
+      "path": "Cards/Data/PlayerCards/WM/WM041_aerfaxiansheng.tres",
+      "cardName": "阿尔法先生",
+      "sourceId": "WM041",
+      "name": "阿尔法先生",
+      "subtitle": "P.S.C.管理员",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM048_lindongzhifengyingdila",
+      "path": "Cards/Data/PlayerCards/WM/WM048_lindongzhifengyingdila.tres",
+      "cardName": "凛冬之风英迪拉",
+      "sourceId": "WM048",
+      "name": "凛冬之风英迪拉",
+      "subtitle": "易形者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM050_gaowenkaersen",
+      "path": "Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres",
+      "cardName": "高文·卡尔森",
+      "sourceId": "WM050",
+      "name": "高文·卡尔森",
+      "subtitle": "“太阳骑士”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM055_walundingdechucunka",
+      "path": "Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres",
+      "cardName": "瓦伦丁的储存卡",
+      "sourceId": "WM055",
+      "name": "瓦伦丁的储存卡",
+      "subtitle": "“新型魔法书”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM058_tanhuangdaoqiansi",
+      "path": "Cards/Data/PlayerCards/WM/WM058_tanhuangdaoqiansi.tres",
+      "cardName": "“弹簧刀”钱斯",
+      "sourceId": "WM058",
+      "name": "“弹簧刀”钱斯",
+      "subtitle": "“清洁工”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM059_yuyetufu",
+      "path": "Cards/Data/PlayerCards/WM/WM059_yuyetufu.tres",
+      "cardName": "雨夜屠夫",
+      "sourceId": "WM059",
+      "name": "雨夜屠夫",
+      "subtitle": "连环杀手",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "WM060_duoqingdaliya",
+      "path": "Cards/Data/PlayerCards/WM/WM060_duoqingdaliya.tres",
+      "cardName": "多情达莉娅",
+      "sourceId": "WM060",
+      "name": "多情达莉娅",
+      "subtitle": "夜之花",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM066_yuanchumuzhebeilasikesi",
+      "path": "Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres",
+      "cardName": "原初牧者贝拉斯克斯",
+      "sourceId": "WM066",
+      "name": "原初牧者贝拉斯克斯",
+      "subtitle": "河谷祭师",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM068_youmingsheng",
+      "path": "Cards/Data/PlayerCards/WM/WM068_youmingsheng.tres",
+      "cardName": "幽明生",
+      "sourceId": "WM068",
+      "name": "幽明生",
+      "subtitle": "玉中窥鬼神",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM070_siqi",
+      "path": "Cards/Data/PlayerCards/WM/WM070_siqi.tres",
+      "cardName": "丝琪",
+      "sourceId": "WM070",
+      "name": "丝琪",
+      "subtitle": "吸精女妖",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM071_beilandanna",
+      "path": "Cards/Data/PlayerCards/WM/WM071_beilandanna.tres",
+      "cardName": "贝兰丹娜",
+      "sourceId": "WM071",
+      "name": "贝兰丹娜",
+      "subtitle": "梦魇主母",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM079_zhangjiao",
+      "path": "Cards/Data/PlayerCards/WM/WM079_zhangjiao.tres",
+      "cardName": "张角",
+      "sourceId": "WM079",
+      "name": "张角",
+      "subtitle": "天公将军.BETA",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM080_miyagelei",
+      "path": "Cards/Data/PlayerCards/WM/WM080_miyagelei.tres",
+      "cardName": "米娅·格雷",
+      "sourceId": "WM080",
+      "name": "米娅·格雷",
+      "subtitle": "失眠症患者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM093_weimuzhihou",
+      "path": "Cards/Data/PlayerCards/WM/WM093_weimuzhihou.tres",
+      "cardName": "帷幕之后",
+      "sourceId": "WM093",
+      "name": "帷幕之后",
+      "subtitle": "世界的隐秘侧",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "WM094_linshizhihuibu",
+      "path": "Cards/Data/PlayerCards/WM/WM094_linshizhihuibu.tres",
+      "cardName": "临时指挥部",
+      "sourceId": "WM094",
+      "name": "临时指挥部",
+      "subtitle": "前线调度中心",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "ZHWM026_guniweier",
+      "path": "Cards/Data/PlayerCards/WM/ZHWM026_guniweier.tres",
+      "cardName": "古妮薇尔",
+      "sourceId": "ZHWM026",
+      "name": "古妮薇尔",
+      "subtitle": "卡迪纳家族密使",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "ZHWM048_lindongzhifengyingdila",
+      "path": "Cards/Data/PlayerCards/WM/ZHWM048_lindongzhifengyingdila.tres",
+      "cardName": "凛冬之风英迪拉",
+      "sourceId": "ZHWM048",
+      "name": "凛冬之风英迪拉",
+      "subtitle": "易形者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG002_wuxiadesuofeiya",
+      "path": "Cards/Data/PlayerCards/XG/XG002_wuxiadesuofeiya.tres",
+      "cardName": "无瑕的索菲娅",
+      "sourceId": "XG02",
+      "name": "无瑕的索菲娅",
+      "subtitle": "法师联合次席",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG007_yuxianqie",
+      "path": "Cards/Data/PlayerCards/XG/XG007_yuxianqie.tres",
+      "cardName": "余弦切",
+      "sourceId": "XG07",
+      "name": "余弦切",
+      "subtitle": "时间追猎者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG013_malilindeboge",
+      "path": "Cards/Data/PlayerCards/XG/XG013_malilindeboge.tres",
+      "cardName": "玛丽·林德博格",
+      "sourceId": "XG13",
+      "name": "玛丽·林德博格",
+      "subtitle": "狂信者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG016_jishirendaisenpazuo",
+      "path": "Cards/Data/PlayerCards/XG/XG016_jishirendaisenpazuo.tres",
+      "cardName": "计时人戴森·帕佐",
+      "sourceId": "XG16",
+      "name": "计时人戴森·帕佐",
+      "subtitle": "策划阴谋",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG018_oumigaxiaojie",
+      "path": "Cards/Data/PlayerCards/XG/XG018_oumigaxiaojie.tres",
+      "cardName": "欧米伽小姐",
+      "sourceId": "XG18",
+      "name": "欧米伽小姐",
+      "subtitle": "P.S.C.管理员",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG022_matutapadukeni",
+      "path": "Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres",
+      "cardName": "马图塔·帕度柯妮",
+      "sourceId": "XG22",
+      "name": "马图塔·帕度柯妮",
+      "subtitle": "晨曦之女",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG027_hanlangdeyuanling",
+      "path": "Cards/Data/PlayerCards/XG/XG027_hanlangdeyuanling.tres",
+      "cardName": "悍狼的怨灵",
+      "sourceId": "XG27",
+      "name": "悍狼的怨灵",
+      "subtitle": "背叛者等待救赎",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG030_qiaozhipazuohuanxiangdashi",
+      "path": "Cards/Data/PlayerCards/XG/XG030_qiaozhipazuohuanxiangdashi.tres",
+      "cardName": "乔治·帕佐，幻象大师",
+      "sourceId": "XG30",
+      "name": "乔治·帕佐，幻象大师",
+      "subtitle": "迷失自我",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG031_mizhicuimilakuiya",
+      "path": "Cards/Data/PlayerCards/XG/XG031_mizhicuimilakuiya.tres",
+      "cardName": "谜之崔米拉奎亚",
+      "sourceId": "XG31",
+      "name": "谜之崔米拉奎亚",
+      "subtitle": "笑面人",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG037_meizhimixieer",
+      "path": "Cards/Data/PlayerCards/XG/XG037_meizhimixieer.tres",
+      "cardName": "玫之米歇尔",
+      "sourceId": "XG37",
+      "name": "玫之米歇尔",
+      "subtitle": "灵能爆发",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG038_mianyinmaogaoxing",
+      "path": "Cards/Data/PlayerCards/XG/XG038_mianyinmaogaoxing.tres",
+      "cardName": "缅因猫“高兴”",
+      "sourceId": "XG38",
+      "name": "缅因猫“高兴”",
+      "subtitle": "注视每位过路者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XG046_xingguangjulebu",
+      "path": "Cards/Data/PlayerCards/XG/XG046_xingguangjulebu.tres",
+      "cardName": "星光俱乐部",
+      "sourceId": "XG46",
+      "name": "星光俱乐部",
+      "subtitle": "神奇演出开场",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ005_tianhuodejieliewa",
+      "path": "Cards/Data/PlayerCards/XQ/XQ005_tianhuodejieliewa.tres",
+      "cardName": "天火的捷列娃",
+      "sourceId": "XQ05",
+      "name": "天火的捷列娃",
+      "subtitle": "“圣焰”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ006_rumengdefeinandier",
+      "path": "Cards/Data/PlayerCards/XQ/XQ006_rumengdefeinandier.tres",
+      "cardName": "入梦的费南迪尔",
+      "sourceId": "XQ06",
+      "name": "入梦的费南迪尔",
+      "subtitle": "捕梦者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ011_yilishabaizhigengniao",
+      "path": "Cards/Data/PlayerCards/XQ/XQ011_yilishabaizhigengniao.tres",
+      "cardName": "伊丽莎白，“知更鸟”",
+      "sourceId": "XQ11",
+      "name": "伊丽莎白，“知更鸟”",
+      "subtitle": "“猛禽”战术小组",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ015_aifuluodezhuangyuan",
+      "path": "Cards/Data/PlayerCards/XQ/XQ015_aifuluodezhuangyuan.tres",
+      "cardName": "爱弗罗德庄园",
+      "sourceId": "XQ15",
+      "name": "爱弗罗德庄园",
+      "subtitle": "阴谋会聚之所",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ022_zhouyiyuanbeilunxiensi",
+      "path": "Cards/Data/PlayerCards/XQ/XQ022_zhouyiyuanbeilunxiensi.tres",
+      "cardName": "州议员贝伦·希恩斯",
+      "sourceId": "XQ22",
+      "name": "州议员贝伦·希恩斯",
+      "subtitle": "“处事圆滑”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ031_molandazhujiao",
+      "path": "Cards/Data/PlayerCards/XQ/XQ031_molandazhujiao.tres",
+      "cardName": "莫兰大主教",
+      "sourceId": "XQ31",
+      "name": "莫兰大主教",
+      "subtitle": "圣心会的特使",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ038_jinteyibolaxin",
+      "path": "Cards/Data/PlayerCards/XQ/XQ038_jinteyibolaxin.tres",
+      "cardName": "金特·易卜拉欣",
+      "sourceId": "XQ38",
+      "name": "金特·易卜拉欣",
+      "subtitle": "死灵学专家",
+      "source": "rust-game/data/cards.json"
+    },
+    {
+      "uid": "XQ039_fangbeihuiji",
+      "path": "Cards/Data/PlayerCards/XQ/XQ039_fangbeihuiji.tres",
+      "cardName": "方碑徽记",
+      "sourceId": "XQ39",
+      "name": "方碑印记",
+      "subtitle": "方碑序列同盟",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "uid": "XQ051_kaitelinnvshi",
+      "path": "Cards/Data/PlayerCards/XQ/XQ051_kaitelinnvshi.tres",
+      "cardName": "凯特琳女士",
+      "sourceId": "XQ51",
+      "name": "凯特琳女士",
+      "subtitle": "秘社的使节",
+      "source": "docs/factions/card-specifications.json"
+    }
+  ],
+  "unmatched": [
+    {
+      "sourceId": "MSBQ01",
+      "name": "龙之欢宴",
+      "subtitle": "王座逆党",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSBQ02",
+      "name": "修格斯",
+      "subtitle": "神话生物克隆体",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSBQ03",
+      "name": "圣甲虫药业",
+      "subtitle": "斯卡拉跨国集团",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSBQ04",
+      "name": "天闻山庄",
+      "subtitle": "“无所不晓”",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSCQ01",
+      "name": "水月",
+      "subtitle": "消隐的宗门",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSCQ02",
+      "name": "诺尔维隐修会",
+      "subtitle": "时序拨动者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSJZ01",
+      "name": "猛禽战术小组",
+      "subtitle": "精英猎团",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSJZ02",
+      "name": "盛夏王廷",
+      "subtitle": "仙灵秘境",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSJZ03",
+      "name": "末日钟",
+      "subtitle": "熵之声",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSJZ04",
+      "name": "破茧者教团",
+      "subtitle": "阿塞纳卡",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSWM01",
+      "name": "曼纽家族",
+      "subtitle": "不死阴魂",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSWM02",
+      "name": "公众安全委员会",
+      "subtitle": "P.S.C",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSWM03",
+      "name": "冷山帮",
+      "subtitle": "喋血街头",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "MSWM04",
+      "name": "梦魇主母",
+      "subtitle": "贝兰丹娜和其子嗣",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "TEST033",
+      "name": "无形的星野",
+      "subtitle": "不灭者",
+      "source": "docs/factions/card-specifications.json"
+    },
+    {
+      "sourceId": "ZHMSJZ02",
+      "name": "凛冬王廷",
+      "subtitle": "仙灵秘境",
+      "source": "docs/factions/card-specifications.json"
+    }
+  ]
+}

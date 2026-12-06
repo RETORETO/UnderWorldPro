@@ -1,0 +1,29 @@
+﻿缺口族,类别,卡数,覆盖包数,包分布,代表卡,备注
+隐秘对抗,机制缺口,71,6,WM27 BQ18 CQ11 XG9 BH5 TK1,BH020_jihuabishimiyue / BH024_yuguodeshijianliu / BH031_shuixiazuoye,Script/ 零命中；规则书 12_隐秘对抗.md 自标未实现
+暴露,机制缺口,51,5,WM20 BQ14 XG12 BH3 CQ2,BH024_yuguodeshijianliu / BH035_kanhuhalahelindewudougan / BH048_sangdiyamutunyiguai,Script/ 仅注释
+核心角色/核心区,机制缺口,33,3,BQ25 BH6 TK2,BH021_fatiao / BH022_xiuzhengzhetijia / BH025_zhudingdeweixian,PlayerCardData 仅 TODO 注释
+毁灭（地区）,机制缺口,23,7,JZ8 XG6 BH3 WM3 BQ1 CQ1 TK1,BH023_yuguolaolunsi / BH024_yuguodeshijianliu / BH025_zhudingdeweixian,ActionVerb/StaticKind 均无（≠消灭，是地区持续状态）
+神秘学博弈,机制缺口,13,2,BQ10 BH3,BH036_saiyilazhebizhe / BH040_xihanukehuanlingzhe / BH046_sixushuimu,Script/ 零命中
+休整/毁灭标志,机制缺口,5,5,BH1 BQ1 JZ1 TK1 WM1,BH021_fatiao / BQ067_nitai / JZ006_shikonglangchao,新标志类型
+复制,机制缺口,2,2,CQ1 XG1,CQ005_huanshenglingmakeximu / XG002_wuxiadesuofeiya,两种语义：成为复制品 / 复制咒语进堆叠
+跨动作取值,原语缺口,25,10,BQ7 XG4 BH3 JC3 JZ2 WM2 CQ1 LC1 TK1 XQ1,JC018_morenchuanren / JC045_zhongbaijisi / JC048_zuzhoushalou,EffectValueResolver 无 LastActionAmount（能力级）
+生成衍生物,原语缺口,19,6,BQ6 CQ6 JZ3 BH2 WM1 XG1,BH001_xunilangyouzhe / BH052_toulanghuishuang / BQ043_fanrongzheyisenhade,GenerateToken 有枚举无执行体
+终止/反制,原语缺口,18,7,BQ5 BH4 WM3 JZ2 XG2 LC1 XQ1,BH002_tiancaimagelite / BH004_huanmieshizhi / BH036_saiyilazhebizhe,ActionVerb 无对应动词（堆叠机制已在）
+调查对抗,原语缺口,12,6,JC4 JZ3 WM2 BQ1 LC1 XQ1,JC062_diaochadangan / JC072_boxuedexianzhe / JC082_suoyazhishu,Investigate 仅 PrintErr 占位
+对抗发起,原语缺口,12,7,JC4 WM3 BH1 BQ1 LC1 XG1 XQ1,JC022_yinluxianzi / JC023_fanmierdun / JC034_xinshouzhidao,Strength/Power 仅 PrintErr 占位
+饮血N,原语缺口,10,2,BQ7 BH3,BH015_yexinxuetu / BH016_duoluoshenfu / BH019_youyingshaonvadaier,Script/ 零命中（吸血鬼关键词，BH/BQ）
+洗入牌库,原语缺口,9,4,BQ5 XQ2 WM1 XG1,BQ007_saixiliya / BQ033_reyezhimeng / BQ070_mowendewujincangshu,Shuffle 不支持把某张牌洗入某牌库
+秘社转变,原语缺口,6,4,JZ2 WM2 BH1 XG1,BH005_jihuaxunidaoshi / JZ020_qiurizhige / JZ065_gelitehehansaier,PlayerCardData 仅字段注释，无执行器
+手牌行动,原语缺口,5,5,BH1 CQ1 JC1 LC1 XQ1,JC110_xianrendelvdi / BH054_adaierdejiushu / CQ012_shenyuanjuyinggailuonie,JC 仅 JC110 一例，窗口未通用化
+能力封锁,原语缺口,3,2,WM2 XQ1,WM096_hupoqiulong / WM098_kujing / XQ001_lianhuijinyinshi,StaticKind 缺 CannotUseAbility
+不能被指定为目标,原语缺口,2,2,JZ1 XG1,JZ017_yuehuadujiaoshou / XG038_mianyinmaogaoxing,StaticKind.CannotBeTarget 仅注释无 case（声明即静默失效）
+隐秘能力值/标志,数据字段缺口,127,5,WM47 BQ25 XG22 BH19 CQ14,BH003_magelitedenengliangguanzhu / BH004_huanmieshizhi / BH005_jihuaxunidaoshi,PlayerCardData 无隐蔽能力字段（连带快照上行/投影/跨局复位）
+非资产,索引缺口,78,7,BQ28 WM14 XG12 CQ10 BH8 JZ4 LC2,BH009_xianqinshiren / BH024_yuguodeshijianliu / BH035_kanhuhalahelindewudougan,KeywordEffects 有支持，卡文词未进索引
+费用修正,索引缺口,38,9,JC11 XG7 BQ5 WM5 JZ4 BH2 CQ2 LC1 XQ1,JC012_weimushouwanghuiji / JC025_lieshouluntanhuiji / JC026_luotenikefu,EffectData 有字段，卡文词未进索引
+创伤,索引缺口,33,7,LC11 WM7 JZ5 BQ3 XG3 BH2 CQ2,BH025_zhudingdeweixian / BH027_juejuedeshiguan / BQ024_jizhuiqiangzhizhuangjia,引擎已有（DamageRules），未进句式索引
+X取值表达式,索引缺口,27,8,WM11 BQ5 JC3 XG3 JZ2 BH1 CQ1 XQ1,JC040_anpushamingfudeshinv / JC080_kailagediyajiaoshou / JC097_asiwang,ValueExpr 9 种写法覆盖不全（多来自卡面属性）
+传闻,索引缺口,26,5,WM14 CQ5 BQ4 XG2 BH1,BH038_sangeyuanwang / BQ015_yuanjing / BQ047_mieshimo,词条级
+替代式改写,已有机制,28,9,JC9 WM5 BQ4 JZ3 BH2 XG2 CQ1 TK1 XQ1,JC004_lichangfashi / JC005_liejieshu / JC021_xialuxiangfeng,BranchPredicate+ElseBranch 已支持（判据㉔-0）
+闪烁,已有机制,10,6,JZ4 WM2 BH1 BQ1 CQ1 XQ1,BH054_adaierdejiushu / BQ070_mowendewujincangshu / CQ013_mingdingdeweierdandi,语义=翻面+现身，可直接组合
+发动前提,已有机制,1,1,XQ1,XQ019_shanglihuashen,ActivateCondition 已支持 3 种写法
+模式/多选一,已有机制,1,1,CQ1,CQ028_zhouyuzhimen,Modes 机制已有

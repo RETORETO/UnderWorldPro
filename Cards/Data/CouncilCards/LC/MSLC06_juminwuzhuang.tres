@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MSLC06_juminwuzhuang" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC06_juminwuzhuang.cs" id="1_mslc"]
+
+[sub_resource type="Resource" id="Res_MSLC06_juminwuzhuang_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【中立】派系的牌。
+行动，1，横置：自你的牌库中寻找一张名为无知路人的牌，将该牌放置进场且位于目标城市地区，然后洗牌。
+行动，2，横置：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个［黑刀］或+1防御力能力图标标志。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC06_juminwuzhuang.webp"
+StartingHandSize = 6
+SubType = "秘社-团体"
+Colors = Array[int]([0])
+Organization = "中立"
+Restrictions = Array[Resource]([SubResource("Res_MSLC06_juminwuzhuang_Whitelist")])
+
+UID = "MSLC06_juminwuzhuang"
+SubCardName = "自发组织"
+CardName = "居民武装"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

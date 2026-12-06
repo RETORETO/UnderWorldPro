@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MSWM03_lengshanbang" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/WM/MSWM03_lengshanbang.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([7, 0])
+ExceptionMaxCount = 12
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中，非【黑】且非【中立】派系的牌不能超过12张。
+触发：在抓取起始手牌前，从你的牌库中寻找一张名为黑市的附属牌，展示该牌后置于你的手中，然后洗牌。
+行动2，横置，弃一张牌，横置一个本方罪犯角色：抓一张牌。若所弃的是罪犯牌，则令因发动该能力而横置的罪犯角色潜伏。
+初始手牌：5"
+CardImagePath = "res://Cards/Image/CouncilCards/WM/MSWM003_lengshanbang.webp"
+StartingHandSize = 5
+SubType = "秘社-黑帮"
+Colors = Array[int]([7])
+Organization = "方碑序列"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSWM03_lengshanbang"
+SubCardName = "喋血街头"
+CardName = "冷山帮"

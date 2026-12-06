@@ -1,0 +1,1329 @@
+{
+  "schemaVersion": 1,
+  "note": "人工裁定唯一事实源。此处只保存用户／项目已明确作出的结论，不保存推测、待查或实现现状。未在此登记的事项不得被任何代码或测试当作已批准规则；`status=NeedsRuling` 的记录只表示问题编号存在，不能用于覆盖实现。scope.kind=Global 表示明确作用于共享语义（Tap／费用通道等），必须逐条写出 affectedCards 与 forbiddenChanges，禁止向其他卡自动扩张。`contractIds`／`expectationIds` 为关联引用（由 `python 工具/规则契约.py check` 交叉校验存在性），不是规则正文；裁定原文以 sourceDocument＋sourceAnchor 为准。",
+  "rulings": [
+    {
+      "rulingId": "R01",
+      "decision": "索亚之书无卡文外的每回合一次，首次获胜选择不抓牌会消费本次机会",
+      "decisionNormalized": "JC082 每次发动只产生一次『下一次获胜』机会；本回合不额外限制发动次数；首次获胜时即使选择不抓牌，该机会也已消费。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JC082",
+        "effectId": null,
+        "branch": "获胜机会的产生与消费",
+        "affectedCards": [
+          "JC082"
+        ],
+        "forbiddenChanges": [
+          "不得删除次数／机会断言换成弱断言",
+          "不得修改通用能力次数与承诺消费的全局默认"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/JC与XQ卡文实现差异分派报告-2026-11-13.md",
+      "sourceAnchor": "§R01「JC082：次数与下一次」末列用户答复",
+      "status": "Confirmed",
+      "statusReason": "用户在分派报告 R01 行直接给出结论",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R02",
+      "decision": "目标已经横置时，再次横置也算完成'然后／若你如此做'的前段",
+      "decisionNormalized": "Tap／SetTapped 的完成语义按『执行了横置指令即完成』，不要求实际发生未横置→横置的状态变化。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": null,
+        "effectId": null,
+        "branch": "Tap 动作完成语义",
+        "affectedCards": [
+          "JC013",
+          "XQ011"
+        ],
+        "forbiddenChanges": [
+          "禁止修改 Tap／SetTapped 实现为『必须状态变化才算完成』",
+          "禁止把本裁定扩张为其他动作（移动／弃牌／牺牲）也『调用即完成』"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/JC与XQ卡文实现差异分派报告-2026-11-13.md",
+      "sourceAnchor": "§R02「Tap：已横置是否完成横置」末列用户答复",
+      "status": "Confirmed",
+      "statusReason": "用户在分派报告 R02 行直接给出结论，并标注全局影响",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R03",
+      "decision": "JC045效果给自己放置指示物，自身死亡不触发是单独裁定，因为角色死亡后放置指示物无意义，并且要给自身放置指示物的前提是卡片在场",
+      "decisionNormalized": "JC045 的『每当一个角色死亡』不含自身死亡；对自身放置指示物的前提是本卡在场。不改 DiedAnyCharacter 的自身排除默认。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JC045",
+        "effectId": null,
+        "branch": "死亡触发是否含自身",
+        "affectedCards": [
+          "JC045"
+        ],
+        "forbiddenChanges": [
+          "禁止直接移除 DiedAnyCharacter 的自身排除",
+          "禁止把本单卡特例套给其他『一个角色死亡』触发"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/JC与XQ卡文实现差异分派报告-2026-11-13.md",
+      "sourceAnchor": "§R03「JC045：自身死亡」末列用户答复",
+      "status": "Confirmed",
+      "statusReason": "用户在分派报告 R03 行直接给出结论，并标注全局影响",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R04",
+      "decision": "为‘结附于目标地区，持续改写该地区灵体角色’",
+      "decisionNormalized": "XQ043 具现化结附于目标地区并持续改写该地区灵体角色；本条按用户确认的读法保留，不据此扩大图标改写枚举语义。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "XQ043",
+        "effectId": null,
+        "branch": "结附对象与持续效果",
+        "affectedCards": [
+          "XQ043"
+        ],
+        "forbiddenChanges": [
+          "不自动补写其他卡文",
+          "不改目标规则",
+          "不据此扩大图标改写枚举语义"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/JC与XQ卡文实现差异分派报告-2026-11-13.md",
+      "sourceAnchor": "§R04「XQ043：缺失前缀」末列用户答复",
+      "status": "Confirmed",
+      "statusReason": "用户在分派报告 R04 行直接给出结论",
+      "supersedes": []
+    },
+    {
+      "rulingId": "U01",
+      "decision": "确认保留打出与付费现身，两通道共用一次优惠",
+      "decisionNormalized": "JC055 保留『打出』与『付费现身』两条适用通道，两通道共用同一次优惠（只能被消费一次）。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JC055",
+        "effectId": null,
+        "branch": "减费通道与一次性消费",
+        "affectedCards": [
+          "JC055"
+        ],
+        "forbiddenChanges": [
+          "不得缩回打出单通道",
+          "不得拆成两笔各自可用的优惠",
+          "不得扩大为『凡写打出即含现身』的全局解释"
+        ]
+      },
+      "sourceDocument": "文档/设计/卡片规则统一管理完整执行包-2026-11-14.md",
+      "sourceAnchor": "§11 确认表 U01 行",
+      "status": "Confirmed",
+      "statusReason": "本轮用户直接答复，非工具预选或实施者推断",
+      "supersedes": []
+    },
+    {
+      "rulingId": "U02",
+      "decision": "卡池中不存在费用超过20的卡，如果将来出现再放宽门槛，保留",
+      "decisionNormalized": "JC083 选数范围保留 0–20；将来卡池出现费用>20 的真实资源时再由该卡单独放宽，不改通用数字输入默认。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JC083",
+        "effectId": null,
+        "branch": "选数范围与时序",
+        "affectedCards": [
+          "JC083"
+        ],
+        "forbiddenChanges": [
+          "不得首批改通用 NumberInput 值域",
+          "不得允许负数或小数",
+          "不得因本卡结论放宽其他选数能力"
+        ]
+      },
+      "sourceDocument": "文档/设计/卡片规则统一管理完整执行包-2026-11-14.md",
+      "sourceAnchor": "§11 确认表 U02 行",
+      "status": "Confirmed",
+      "statusReason": "本轮用户直接答复，非工具预选或实施者推断",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R05",
+      "decision": "LC009判据认可",
+      "decisionNormalized": "『附属 ＋ 已在墓地』视同「牺牲本卡」代价已由规则支付（同一动作记 Completed）；其余三格（角色在墓地／被 DeathPreventer 拦下仍在场／手牌牌库堆叠）仍记 NotPerformed 并阻断从属段。本口径只放行这一种组合，不改通用牺牲语义。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "LC009",
+        "effectId": null,
+        "branch": "牺牲本卡代价是否已支付（附属＋墓地组合）",
+        "affectedCards": [
+          "LC009"
+        ],
+        "forbiddenChanges": [
+          "不得放行『角色在墓地』那一格（会把 JC114 反例变回静默成功）",
+          "不得把本判据扩张到非附属卡",
+          "不得为了让别的用例变绿而放宽这四格"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/执行记录.md",
+      "sourceAnchor": "§S05「裁定落地（2026-11-14 用户答复）」① 用户原话「LC009判据认可」",
+      "status": "Confirmed",
+      "statusReason": "用户直接答复「LC009判据认可」，原答复保留在执行记录同节",
+      "contractIds": [
+        "ACTION.COMPLETION"
+      ],
+      "expectationIds": [],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R06",
+      "decision": "2.不放行",
+      "decisionNormalized": "「部分完成」（做过但少于要求，PartiallyCompleted）阻断从属段；映射仍只按动作完成类别判，禁止写成 `Actual==0 ⇒ 阻断`；`Completed` 且 `Actual==0`（牺牲费用为 0 的资产）不阻断。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": null,
+        "effectId": null,
+        "branch": "动作完成度 → 从属段是否执行",
+        "affectedCards": [
+          "JC130",
+          "XQ017",
+          "XQ040"
+        ],
+        "forbiddenChanges": [
+          "不得把判据改写成『数量不足就阻断』（会误杀 X=0 的合法业务值）",
+          "不得为放行某张卡而把 PartiallyCompleted 改回不阻断",
+          "不得把本裁定扩张到 DrawTo（补到 N 张，语义本以当前手牌为基准）"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/执行记录.md",
+      "sourceAnchor": "§S05「裁定落地（2026-11-14 用户答复）」② 用户答复原文「1.LC009判据认可 2.不放行」中的第 2 项",
+      "status": "Confirmed",
+      "statusReason": "用户直接答复「不放行」，落地位置 ActionOutcomeRules.BlocksDependent",
+      "contractIds": [
+        "ACTION.COMPLETION"
+      ],
+      "expectationIds": [
+        "EXP-JC130-1",
+        "EXP-XQ017-1",
+        "EXP-XQ040-1"
+      ],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R07",
+      "decision": "第一段效果开始结算后已经不能取消，只有卡文里写『可以』的时候可以取消。此外不需要超时兜底逻辑，兜底靠 3 分钟不行动直接判负。",
+      "decisionNormalized": "结算开始后所有决策窗默认不允许取消；仅卡文写了「可以」才给取消出口；不实现超时兜底，由『3 分钟不行动判负』承担。取消＝一种明确语义（有机会但不做），不是中途退出，也不等于结算 Aborted。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": null,
+        "effectId": null,
+        "branch": "决策窗取消权与超时兜底",
+        "affectedCards": [
+          "XQ021",
+          "XQ044"
+        ],
+        "forbiddenChanges": [
+          "不得给结算期决策窗恢复取消按钮（`ChoiceRequest.ForceChoice` 只认卡文「可以」）",
+          "不得把取消回包当作 Aborted 或整段作废",
+          "不得新增超时兜底分支替代判负"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/执行记录.md",
+      "sourceAnchor": "§S07「裁定落地（2026-11-14 用户答复）」B 条",
+      "status": "Confirmed",
+      "statusReason": "用户直接答复 B 条，落地为所有决策窗的默认口径",
+      "contractIds": [
+        "CHOICE.PROTOCOL",
+        "SETTLEMENT.LIFECYCLE"
+      ],
+      "expectationIds": [
+        "EXP-XQ021-A",
+        "EXP-XQ044-1"
+      ],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R08",
+      "decision": "两项都选择后再支付，任意一项选择了取消不支付任何代价，取消发动。",
+      "decisionNormalized": "XQ021 的两个选择（目标＋牺牲谁）都在支付之前完成；任一项被取消或不合法 ⇒ 整次打出不成立，一笔费用都不付、一个决策窗都不下发。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "XQ021",
+        "effectId": null,
+        "branch": "支付前选择的取消语义与代价",
+        "affectedCards": [
+          "XQ021"
+        ],
+        "forbiddenChanges": [
+          "不得把指示物类别判断提前到支付前（它依赖目标此刻的状态）",
+          "不得在任一项不合法时仍收取部分费用"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/执行记录.md",
+      "sourceAnchor": "§S07「裁定落地（2026-11-14 用户答复）」A 条",
+      "status": "Confirmed",
+      "statusReason": "用户直接答复 A 条",
+      "contractIds": [
+        "CHOICE.PROTOCOL"
+      ],
+      "expectationIds": [
+        "EXP-XQ021-A",
+        "EXP-XQ021-EXTRA"
+      ],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R09",
+      "decision": "不可取消，必须选一张。",
+      "decisionNormalized": "XQ044 的检索窗强制取一张：`allowCancel` 只认卡文「可以」；取消或非法回包走 fail-safe，取第一张匹配，不得留下空窗。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "XQ044",
+        "effectId": null,
+        "branch": "检索窗的可取消性与空回包处理",
+        "affectedCards": [
+          "XQ044"
+        ],
+        "forbiddenChanges": [
+          "不得把检索窗改成可取消并允许『什么都不拿』",
+          "不得把非法回包当成『玩家放弃』"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/执行记录.md",
+      "sourceAnchor": "§S07「裁定落地（2026-11-14 用户答复）」C 条",
+      "status": "Confirmed",
+      "statusReason": "用户直接答复 C 条",
+      "contractIds": [
+        "CHOICE.PROTOCOL"
+      ],
+      "expectationIds": [
+        "EXP-XQ044-1"
+      ],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R10",
+      "decision": "任一图标即可，保留现有 OR 行为",
+      "decisionNormalized": "XQ033 慈悲按黑刀或白刀任一图标命中（OR），不要求同时具有二者。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "XQ033",
+        "branch": "能力图标组合条件",
+        "affectedCards": [
+          "XQ033"
+        ],
+        "forbiddenChanges": [
+          "不得将本卡改成必须同时具有两个图标",
+          "不得据本卡裁定改通用筛选串逗号语义"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XQ测试按新标准接入回执-2026-11-18.md",
+      "sourceAnchor": "人工裁定 R10（本会话用户回复）",
+      "status": "Confirmed",
+      "statusReason": "用户在本次接入工作中直接答复",
+      "contractIds": [
+        "TARGET.ELIGIBILITY"
+      ],
+      "expectationIds": [
+        "EXP-XQ033-ADMISSION-51E5BEDB"
+      ],
+      "supersedes": []
+    },
+    {
+      "rulingId": "R11",
+      "decision": "每枚贡献1是正确的，但是改写图标只改变当前贡献是什么意思我希望确认下，我们会有移除标志和放置标志的需求，这在改写的范围内吗？直接修改图标名称或贡献的方法不存在\n\n保留原标志，仅持续换算提供的能力\n\n卡文里没有“标志”两个字的效果都不涉及标志本体的放置和修改，只涉及属性图标数量计算，这两张卡都不会替换标志，只是影响图标计算",
+      "decisionNormalized": "每枚能力图标标志贡献1；图标转换只换算当前能力，保留原标志。未写标志的效果不放置或修改标志本体，XQ013/XQ043亦如此。",
+      "scope": {
+        "kind": "Global",
+        "branch": "每枚能力图标标志贡献1；图标转换只换算当前能力，保留原标志。未写标志的效果不放置或修改标志本体，XQ013/XQ043亦如此。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得用转换修改标志实体类别或数量",
+          "不得将普通属性图标效果隐式改成标志操作"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§1 对象与动作边界（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R12",
+      "decision": "旧层序文档需要调整顺序，失去所有调整到属性转换之前一层（酒神秘仪之前一层），这样失去所有黑刀就是字面意义的失去所有黑刀，除非最后一层又添加了黑刀",
+      "decisionNormalized": "失去所有位于普通授予及标志贡献之后、属性转换之前紧邻一层；覆盖此前指定类型的全部贡献，最终转换仍可重新产生该类型。旧指南7b失去口径由此替代。",
+      "scope": {
+        "kind": "Global",
+        "branch": "失去所有位于普通授予及标志贡献之后、属性转换之前紧邻一层；覆盖此前指定类型的全部贡献，最终转换仍可重新产生该类型。旧指南7b失去口径由此替代。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得继续把失去所有放在普通授予之前",
+          "不得在最终转换后再次抑制新产出的图标"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§3 唯一计算顺序（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R13",
+      "decision": "是：统一读当前最终结果，先手资格仅影响对抗",
+      "decisionNormalized": "卡文未写印刷的具有、数量、失去和替换查询统一读当前最终结果；白色图标数量不受先手资格影响，先手资格仅影响对抗时的使用。",
+      "scope": {
+        "kind": "Global",
+        "branch": "卡文未写印刷的具有、数量、失去和替换查询统一读当前最终结果；白色图标数量不受先手资格影响，先手资格仅影响对抗时的使用。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得以印刷与原始授予的OR冒充当前结果",
+          "不得因非先手将白色图标查询归零"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§6 三种查询与先手（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R14",
+      "decision": "是，内部保留负值，对外逐类最低0",
+      "decisionNormalized": "内部保留负修正；对外每类最终图标数最低0，先逐类钳制再求和，不同类型不抵消；后续增加先抵消同类内部负值。",
+      "scope": {
+        "kind": "Global",
+        "branch": "内部保留负修正；对外每类最终图标数最低0，先逐类钳制再求和，不同类型不抵消；后续增加先抵消同类内部负值。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得中途丢失负修正",
+          "不得让不同类型图标正负互抵"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§4 内部负值和对外数量（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R15",
+      "decision": "依次计算，后者能接收前者产出",
+      "decisionNormalized": "同层转换按生效先后依次计算；后一个转换读取前一个的产出。黑星转黑刀后再黑刀转黑眼，初始1黑星最终为1黑眼。",
+      "scope": {
+        "kind": "Global",
+        "branch": "同层转换按生效先后依次计算；后一个转换读取前一个的产出。黑星转黑刀后再黑刀转黑眼，初始1黑星最终为1黑眼。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得让每条转换都独立读取转换前的原始值"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§5 转换的计算和时间顺序（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R16",
+      "decision": "算第七种能力图标，参与泛指图标的统计与效果\n\n5：所有防御值都对应防御图标，包括印刷、普通授予和标志",
+      "decisionNormalized": "防御是第七种能力图标，所有防御值均对应防御图标，含印刷、普通授予和标志；泛指能力图标的统计和效果包含防御。印刷3加普通授予1加标志1等于5。",
+      "scope": {
+        "kind": "Global",
+        "branch": "防御是第七种能力图标，所有防御值均对应防御图标，含印刷、普通授予和标志；泛指能力图标的统计和效果包含防御。印刷3加普通授予1加标志1等于5。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得继续将防御排除于泛指能力图标之外",
+          "不得将所有防御来源一律改成标志"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§2 七种能力图标（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R17",
+      "decision": "重新生效时取得新顺序",
+      "decisionNormalized": "连续转换真正因前提不满足而失效后再次生效，取得新生效顺序；普通重算与自愈仍沿用原顺序。",
+      "scope": {
+        "kind": "Global",
+        "branch": "连续转换真正因前提不满足而失效后再次生效，取得新生效顺序；普通重算与自愈仍沿用原顺序。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得每次重算刷新生效顺序",
+          "不得在真正失效后恢复时沿用旧顺序"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§5 转换的计算和时间顺序（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R18",
+      "decision": "+1防御能力图标不是放置标志",
+      "decisionNormalized": "普通+1防御能力图标属于属性计算，不隐含放置标志；明确写标志的卡按其卡文操作实体，不根据内部显示名推导实体操作或合并标志类别。",
+      "scope": {
+        "kind": "Global",
+        "branch": "普通+1防御能力图标属于属性计算，不隐含放置标志；明确写标志的卡按其卡文操作实体，不根据内部显示名推导实体操作或合并标志类别。",
+        "affectedCards": [
+          "JC106",
+          "JC123",
+          "XQ013",
+          "XQ030",
+          "XQ033",
+          "XQ043",
+          "JZ012",
+          "JZ021",
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得把普通+1防御能力图标当作隐式放置标志",
+          "不得仅因贡献相同自动合并标志类别"
+        ],
+        "scopeNote": "全局能力图标规则；affectedCards为已知影响示例，不是适用范围白名单；完整影响面须在实现迁移时扫描。"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§1 对象与动作边界（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R19",
+      "decision": "两项都放标志，因为这张卡明确写了“标志”",
+      "decisionNormalized": "MSLC06居民武装两种选择均放置真实标志，包含黑刀项和+1防御力能力图标项；不得因普通防御授予规则将此卡防御分支改为非标志授予。",
+      "scope": {
+        "kind": "Card",
+        "branch": "MSLC06居民武装两种选择均放置真实标志，包含黑刀项和+1防御力能力图标项；不得因普通防御授予规则将此卡防御分支改为非标志授予。",
+        "affectedCards": [
+          "MSLC06"
+        ],
+        "forbiddenChanges": [
+          "不得将MSLC06防御选择改成普通授予"
+        ],
+        "cardUid": "MSLC06"
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§1 对象与动作边界：MSLC06（2026-11-19本会话用户原文归档于本条decision；多次答复以空行分隔）",
+      "status": "Confirmed",
+      "statusReason": "用户在本会话明确裁定；代码及测试迁移不在本次文档工作范围内",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R20",
+      "decision": "玩家A的某个角色B被对手控制后，LC009结附于角色B，然后角色B死亡，如果玩家A选择触发LC009效果，角色B需要回到对手场上\n提示窗需要修改，提示窗显示的是是否牺牲，改成是否放将死亡角色移回场上（这张卡的卡文有错误，角色死亡时已经无法牺牲LC009，去掉需要牺牲的描述）",
+      "decisionNormalized": "宿主返回死亡前控制者场上原地区并横置；该触发不再要求牺牲LC009，提示询问是否回场。",
+      "scope": {
+        "kind": "Card",
+        "branch": "宿主返回死亡前控制者场上原地区并横置；该触发不再要求牺牲LC009，提示询问是否回场。",
+        "affectedCards": [
+          "LC009"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC009"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R21",
+      "decision": "确认按进场触发",
+      "decisionNormalized": "LC005缺少时机前缀的能力按进场触发制作。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC005缺少时机前缀的能力按进场触发制作。",
+        "affectedCards": [
+          "LC005"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC005"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R22",
+      "decision": "LC010目标丢失依然需要可以预测1",
+      "decisionNormalized": "LC010移除创伤的目标丢失不阻止独立预测1。该裁定不直接扩张为全局目标丢失规则。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC010移除创伤的目标丢失不阻止独立预测1。该裁定不直接扩张为全局目标丢失规则。",
+        "affectedCards": [
+          "LC010"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC010"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R23",
+      "decision": "场上没有LC013的目标合法地区也要需要能打出LC013，场上有目标的时候可选是否封印于目标地区，点选场上高亮并且选是则以地区为目标把效果加入堆叠，选否则不取任何地区对象把卡加入堆叠。",
+      "decisionNormalized": "LC013可无地区目标打出；有合法地区可选择封印，是则锁定地区入栈，否则不取地区对象入栈。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC013可无地区目标打出；有合法地区可选择封印，是则锁定地区入栈，否则不取地区对象入栈。",
+        "affectedCards": [
+          "LC013"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC013"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R24",
+      "decision": "LC015进场触发触发了两次，需要只有一次进场触发\nLC015进场触发不是取目标效果，并且也没有“可以”的描述，进场后直接扫描控制者场上的江莲/江月封印，不需要询问玩家是否封印",
+      "decisionNormalized": "LC015同一进场能力只收集一次，强制非目标扫描控制者场上的江莲和江月封印，不问是否封印。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC015同一进场能力只收集一次，强制非目标扫描控制者场上的江莲和江月封印，不问是否封印。",
+        "affectedCards": [
+          "LC015"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC015"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R25",
+      "decision": "战斗分配伤害有超时逻辑，把超时逻辑删掉",
+      "decisionNormalized": "在线战斗伤害分配不设自动超时，不涉及其他请求默认超时或断线处理。",
+      "scope": {
+        "kind": "Global",
+        "branch": "在线战斗伤害分配不设自动超时，不涉及其他请求默认超时或断线处理。",
+        "affectedCards": [
+          "LC007",
+          "LC021",
+          "LC022",
+          "LC030"
+        ],
+        "forbiddenChanges": [
+          "不得删除其他种类请求的超时或断线兜底"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R26",
+      "decision": "LC014授予角色不会受到伤害的效果，角色版本号更新需要清除不会受到伤害的状态\nLC014防止伤害的效果不能防止创伤",
+      "decisionNormalized": "LC014防伤时效绑定目标版本，版本变化失效；防止伤害不防止创伤。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC014防伤时效绑定目标版本，版本变化失效；防止伤害不防止创伤。",
+        "affectedCards": [
+          "LC014"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC014"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R27",
+      "decision": "LC004现身也需要判定混乱，现在现身直接在原地区现身\n作为暗藏者派遣的时候混乱不生效",
+      "decisionNormalized": "LC004付费及免费现身判定混乱；从手牌派遣为暗藏者时混乱不生效，保留派遣地区。",
+      "scope": {
+        "kind": "Card",
+        "branch": "LC004付费及免费现身判定混乱；从手牌派遣为暗藏者时混乱不生效，保留派遣地区。",
+        "affectedCards": [
+          "LC004"
+        ],
+        "forbiddenChanges": [
+          "不得将本次单卡裁定套用到无关卡或删除其他费用、版本及次数约束"
+        ],
+        "cardUid": "LC004"
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据（2026-11-19本会话）",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确要求；仅登记，不代表实现或测试通过",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R28",
+      "decision": "开局获得，名誉点不生效是桌游的老裁定，已经跟随版本更新移除",
+      "decisionNormalized": "MSLC03对战开局获得1名誉点；原FAQ中的名誉点不生效为已被版本更新移除的桌游旧裁定，不据旧FAQ取消该开局能力。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "MSLC03",
+        "branch": "开局名誉点",
+        "affectedCards": [
+          "MSLC03"
+        ],
+        "forbiddenChanges": [
+          "不得以旧FAQ移除开局获得1名誉点",
+          "不得将此裁定自动扩张至其他战役专用机制"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md",
+      "sourceAnchor": "§用户确认的本轮依据：MSLC03补充裁定",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确确认开局获得，旧桌游裁定已移除",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R29",
+      "decision": "目标角色或附属所在地区",
+      "decisionNormalized": "放置时间标志后，以目标角色或附属所在地区统计标志并判定是否毁灭该地区。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ040",
+        "effectId": "JZ040_1_PlaceTimeMarkerThenMaybeDestroyArea",
+        "branch": "该地区的指代",
+        "affectedCards": [
+          "JZ040"
+        ],
+        "forbiddenChanges": [
+          "裁定适用于本卡列明的能力。"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ最新版十问复核与接入回执-2026-11-21.md",
+      "sourceAnchor": "§2026-11-21 用户补充裁定 · JZ040",
+      "status": "Confirmed",
+      "statusReason": "用户在本次复核会话中明确裁定。",
+      "supersedes": [],
+      "expectationIds": [
+        "EXP-JZ040-TARGET-AREA"
+      ]
+    },
+    {
+      "rulingId": "R30",
+      "decision": "原文有目标",
+      "decisionNormalized": "第二模式取一个本地区已有锁定标志的目标角色或暗藏者，并消灭该目标。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ045",
+        "effectId": "JZ045_1_EnterChooseOne",
+        "branch": "消灭模式的取目标",
+        "affectedCards": [
+          "JZ045"
+        ],
+        "forbiddenChanges": [
+          "裁定适用于本卡列明的能力。"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ最新版十问复核与接入回执-2026-11-21.md",
+      "sourceAnchor": "§2026-11-21 用户补充裁定 · JZ045",
+      "status": "Confirmed",
+      "statusReason": "用户在本次复核会话中明确裁定。",
+      "supersedes": [],
+      "expectationIds": [
+        "EXP-JZ045-LOCKED-TARGET"
+      ]
+    },
+    {
+      "rulingId": "R31",
+      "decision": "效果触发的时候自动根据场景选择分支，选择目标和支付费用的先后和JC061一致",
+      "decisionNormalized": "准备触发时自动确定分支。图标较多时抓牌；图标小于或等于敌方时，先选目标本方角色，再确认支付2，支付后入堆叠。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "WM019",
+        "effectId": "WM019_1_PrepareIconCompare",
+        "branch": "准备触发的图标比较、抓牌与支付分支",
+        "affectedCards": [
+          "WM019"
+        ],
+        "forbiddenChanges": [
+          "裁定适用于本卡列明的能力。"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/WM最新版十问复核与接入回执-2026-11-21.md",
+      "sourceAnchor": "§2026-11-21 用户补充裁定 · WM019",
+      "status": "Confirmed",
+      "statusReason": "用户在本次复核会话中明确裁定。",
+      "supersedes": [],
+      "expectationIds": [
+        "EXP-WM019-ADMISSION-0104B20AB3",
+        "EXP-WM019-PAY-BEFORE-STACK"
+      ]
+    },
+    {
+      "rulingId": "R32",
+      "decision": "可以选自己",
+      "decisionNormalized": "第一次赢得隐秘对抗时可以指定自己或对手，目标玩家从自己的手牌中选择一张弃置。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "WM022",
+        "effectId": "WM022_2_FirstDuelWinDiscard",
+        "branch": "目标玩家的范围",
+        "affectedCards": [
+          "WM022"
+        ],
+        "forbiddenChanges": [
+          "裁定适用于本卡列明的能力。"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/WM最新版十问复核与接入回执-2026-11-21.md",
+      "sourceAnchor": "§2026-11-21 用户补充裁定 · WM022",
+      "status": "Confirmed",
+      "statusReason": "用户在本次复核会话中明确裁定。",
+      "supersedes": [],
+      "expectationIds": [
+        "EXP-WM022-ADMISSION-49C345C620"
+      ]
+    },
+    {
+      "rulingId": "R33",
+      "decision": "jz072/73允许付费现身",
+      "decisionNormalized": "JZ072 可按通常付费现身流程，从场上暗藏状态发动现身。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ072",
+        "effectId": null,
+        "branch": "场上暗藏者付费现身",
+        "affectedCards": [
+          "JZ072"
+        ],
+        "forbiddenChanges": [
+          "公开词条的手牌暗藏派遣限制保持原规则"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ卡包十问持续修复与验收-2026-11-29.md",
+      "sourceAnchor": "补充裁定：JZ072／073 付费现身",
+      "status": "Confirmed",
+      "statusReason": "用户明确允许两张卡付费现身",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R34",
+      "decision": "jz072/73允许付费现身",
+      "decisionNormalized": "JZ073 可按通常付费现身流程，从场上暗藏状态发动现身。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ073",
+        "effectId": null,
+        "branch": "场上暗藏者付费现身",
+        "affectedCards": [
+          "JZ073"
+        ],
+        "forbiddenChanges": [
+          "公开词条的手牌暗藏派遣限制保持原规则"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ卡包十问持续修复与验收-2026-11-29.md",
+      "sourceAnchor": "补充裁定：JZ072／073 付费现身",
+      "status": "Confirmed",
+      "statusReason": "用户明确允许两张卡付费现身",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R35",
+      "decision": "检索由效果发动者作答，牌库归属与作答权分离",
+      "decisionNormalized": "检索类效果的『翻谁的牌库』与『谁挑选』是两个独立事实：作答者默认是牌库拥有者，但卡文显式声明由发动者寻找时（Search 的 Args[7]=\"发动者\"），窗口发给发动者，作答者可以看到该牌库顶被查看牌的正面卡面；摘牌、落位、洗牌仍以牌库拥有者的名义执行，归属不变。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": null,
+        "effectId": null,
+        "branch": "检索动作的作答者解析（Args[4] 牌库归属 vs Args[7] 作答者）",
+        "affectedCards": [
+          "WM027"
+        ],
+        "forbiddenChanges": [
+          "禁止把 Args[4]=\"对手\" 同时解释为作答者（翻谁的牌库不等于谁作答）",
+          "禁止在未写 Args[7] 时改变既有检索卡的作答者（默认仍是牌库拥有者）",
+          "禁止以『避免向对手泄漏牌库』为由把本卡窗口改回牌库拥有者",
+          "禁止把本裁定扩张为『所有检索一律由发动者作答』"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/WM-D01-D05交付回执-2026-12-01.md",
+      "sourceAnchor": "§四 人工裁定 · R35「检索的作答者与牌库归属分离」",
+      "status": "Confirmed",
+      "statusReason": "用户明确答复：由效果发动者进行选择，该效果能看到对手部分卡组是正常情况",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R36",
+      "decision": "WM055 的卡文措辞有误：它是常规触发效果，不是替代式效应",
+      "decisionNormalized": "从手中打出的本方法术牌正常结算结束后，牌照常置于墓地并产生入墓事件，再将该牌从墓地封印在瓦伦丁的储存卡上。按常规触发语义处理，保留先入墓再封印的结算行为。卡面直接表述此顺序。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": "WM055",
+        "effectId": "WM055_2_SealResolvedSorcery",
+        "branch": "结算后处置：替代式改道 vs 常规触发搬运",
+        "affectedCards": [
+          "WM055"
+        ],
+        "forbiddenChanges": [
+          "禁止继续以「替代式效应」实现本卡（在事务结算收尾直接把「送墓」改道为「封印」）",
+          "禁止把本裁定扩张到其他「而非置于墓地」措辞的卡（逐卡按卡文判断是不是替代）",
+          "禁止以本裁定为由取消法术牌进入墓地这一事件（墓地进场触发必须照常收集）"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/NW08-WM055-WM084边界待裁定-2026-12-01.md",
+      "sourceAnchor": "§三 请裁定 1 · WM055",
+      "status": "Confirmed",
+      "statusReason": "用户原话：「触发效果推送的时候在原子锁内，实际结算的时候在原子锁释放后这张卡在墓地。所以这张卡描述是有一些问题的，并不是替代式效应。按常规触发效果处理」",
+      "confirmedAt": "2026-12-01"
+    },
+    {
+      "rulingId": "R37",
+      "decision": "WM084 等待选择期间掉线：保持挂起，重连补发同一请求",
+      "decisionNormalized": "每位玩家逐项答复期间若有人掉线，堆叠不推进、原子锁保持，其余玩家等待；该玩家重连后**重发同一个选择请求**（同一 intentId，幂等）。不带「断线即视为放弃」的语义——放弃必须是玩家自己的选择，系统不得代选。超时兜底另行规定，不属于本裁定。",
+      "scope": {
+        "kind": "Global",
+        "cardUid": "WM084",
+        "effectId": "WM084_1_EachPlayerPickOneOrMore",
+        "branch": "等待玩家逐项答复期间的断线重连",
+        "affectedCards": [
+          "WM084"
+        ],
+        "forbiddenChanges": [
+          "禁止把断线当作「该玩家放弃该项」（与『系统不得代选』冲突）",
+          "禁止在重连后重新收集/重建请求（必须重发同一 intentId，保持幂等）",
+          "禁止把本裁定扩张为「所有等待选择的卡在断线时都不推进」（其他卡按各自超时规则处理）"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/NW08-WM055-WM084边界待裁定-2026-12-01.md",
+      "sourceAnchor": "§三 请裁定 2 · WM084 断线",
+      "status": "Confirmed",
+      "statusReason": "用户原话：「挂起，重连补发同一请求」",
+      "confirmedAt": "2026-12-01"
+    },
+    {
+      "rulingId": "R38",
+      "decision": "每回合只能把三条加入堆叠，第四次效果触发不再能加入堆叠，只看入堆叠不看效果是否实现",
+      "decisionNormalized": "幽明生的指定触发在本回合成功入堆叠时占一次，最多三次。未入堆叠不计；已入堆叠后无论是否结算、是否产生结果均不返还次数。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "WM068",
+        "effectId": "WM068_1_SealedOnSelfPlaceMark",
+        "affectedCards": [
+          "WM068"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/WM整包十问继续修复与验收回执-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · WM068 同一批次的第三次上限 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R39",
+      "decision": "WM064按实例的类别裁定，但是目前游戏中几乎没有能改写暗藏中的角色获得罪犯类别的情况",
+      "decisionNormalized": "WM064 快速行动结算时检查本次选定暗藏者的当前有效实例类别。当前具有罪犯类别才现身；目标候选仍为合法的本方暗藏者。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "WM064",
+        "effectId": "WM064_3_RevealCriminalCovert",
+        "affectedCards": [
+          "WM064"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/WM整包十问继续修复与验收回执-2026-12-02.md",
+      "sourceAnchor": "WM068 与 WM064 裁定落地 · WM064 用户原文",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R40",
+      "decision": "触发时已经进墓地，不是替代式效应，描述错误",
+      "decisionNormalized": "带时间标志死亡后进入墓地，并可由普通死亡触发将该牌置于触发方牌库顶。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG007",
+        "effectId": "XG007_4_DeathToDeckTop",
+        "affectedCards": [
+          "XG007"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · XG007 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R41",
+      "decision": "不是替代式效应，普通触发效果，无目标不能触发",
+      "decisionNormalized": "先进入墓地。没有合法角色宿主则不入堆叠，有合法宿主时由普通死亡触发锁定死者与宿主。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG025",
+        "effectId": "XG025_3_DeathSealSelf",
+        "affectedCards": [
+          "XG025"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · XG025 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R42",
+      "decision": "免费打出与被其他减费降到零时，是否消费打出／付费现身共享的首次减免。答复：消费",
+      "decisionNormalized": "合格免费打出以及被其他减免降到零时，仍消费本回合打出／付费现身共享的第一次减免。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG039",
+        "effectId": "XG039_2_DiscountFirstBigCardPerTurn",
+        "affectedCards": [
+          "XG039"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · XG039 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R43",
+      "decision": "不是替代式效应，普通触发效果，无目标不能触发，首次隐秘对抗结束后入场错过机会",
+      "decisionNormalized": "首次隐秘对抗完成后收集普通触发，展示牌先回到牌库。无合法宿主或首次完成后才入场时不触发。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG030",
+        "effectId": "XG030_2_SealFirstDuelCard",
+        "affectedCards": ["XG030"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · XG030 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R44",
+      "decision": "修改一下设定，前面设定不准确，作为持续效果前应管控重置这个行为的发生，是重置行为执行前付费。而不是入栈时付费",
+      "decisionNormalized": "重置步骤和效果重置均在角色实际重置前由其操控者选择支付。重置步骤先恢复资产，恢复的资产可立即用于支付。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG005",
+        "effectId": "XG005_4_EnemyCharacterResetTax",
+        "affectedCards": ["XG005"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "XG005 后续裁定 · 用户原文",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R45",
+      "decision": "这张卡有2点印刷防御，如果tres模板没有就是tres文件写错了，可以像角色一样被分配伤害，如果伤害分配流程不符合需求则需要修改伤害分配流程，有防御即可分配伤害，不论是附属还是角色",
+      "decisionNormalized": "街垒有2点印刷防御，可作为同地区的败方附属承受战斗伤害，受到致命伤害时被消灭。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG044",
+        "effectId": "XG044_2_Guard",
+        "affectedCards": ["XG044"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "待裁定表 · XG044 · 裁定列",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R46",
+      "decision": "不可以，这实际上是一个效果入堆叠，只是效果的实际生效和复制的法术一致",
+      "decisionNormalized": "在法术打出时捕获快照。复制作为独立效果入栈，不新建实体牌、不再次广播打出。只可终止实体打出牌的效果无法选择该复制条目。",
+      "scope": {
+        "kind": "Effect",
+        "cardUid": "XG002",
+        "effectId": "XG002_2_CopyPlayedSpell",
+        "affectedCards": ["XG002"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/XG实施回执与待裁定-2026-12-02.md",
+      "sourceAnchor": "XG002 后续裁定 · 用户原文",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-03",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R47",
+      "decision": "不能被终止的效果A对有护盾的角色生效，护盾效果照常触发，护盾标记如常去除，但无法终止效果A",
+      "decisionNormalized": "敌方条目不能被终止时，护盾仍触发并移除一个护盾标志；该条目继续结算。",
+      "scope": {
+        "kind": "Global",
+        "branch": "护盾标志与终止保护",
+        "affectedCards": [
+          "BQ007",
+          "BQ045",
+          "BQ059",
+          "BQ060",
+          "BQ065",
+          "BQ099",
+          "BQ106",
+          "BQ112",
+          "BH029"
+        ],
+        "forbiddenChanges": [
+          "不得因终止保护跳过护盾触发或免除标志消耗",
+          "不得让护盾绕过终止保护"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R47 护盾与不能被终止",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R48",
+      "decision": "**BQ095 总部区**  把墓地换了个名字，更改名字后所有对手卡文中描述需要影响我方墓地的效果全部无效，无法取我方墓地的卡为对象，如果有影响我方墓地的效果跳过结算",
+      "decisionNormalized": "BQ095 改名后，按卡文迁移存量并重定向己方引用与后续去向。对手不能选该墓地的牌为目标，影响该墓地的效果跳过结算。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "BQ095",
+        "branch": "总部区改名与对手效果限制",
+        "affectedCards": [
+          "BQ095"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R48 BQ095 集团总部区",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R49",
+      "decision": "**BQ007／BQ076**  是触发效果，不是替代式效应，卡文错误",
+      "decisionNormalized": "BQ007 的隐秘对抗结束后封印与 BQ076 的抓牌关联能力均按触发能力处理；现有卡文的替代措辞有误。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ007 对抗结束与 BQ076 抓牌关联的能力分类",
+        "affectedCards": [
+          "BQ007",
+          "BQ076"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R49 BQ007／BQ076 触发分类",
+      "status": "Confirmed",
+      "statusReason": "用户本轮明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R50",
+      "decision": "**BQ007**  以常规触发效果解释，结算后再做卡牌区域的迁移，BQ076刚才的解读错误，是持续的替代式效果，需要抽牌时提示玩家是否从BQ076的封印区取牌并且置入手中",
+      "decisionNormalized": "BQ007 为常规对抗结束触发，结算后才迁移展示牌。BQ076 的抓牌关联能力为持续替代，抓牌前由玩家选择是否改从该附属的封印区取一张牌置入手中。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "对抗结束触发与抓牌替代",
+        "affectedCards": [
+          "BQ007",
+          "BQ076"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R50 BQ007 对抗结束触发与 BQ076 抓牌替代",
+      "status": "Confirmed",
+      "statusReason": "用户后续明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": [
+        "R49"
+      ]
+    },
+    {
+      "rulingId": "R51",
+      "decision": "被取目标的角色全部强制触发，每个扣1盾，后结算的几个盾会出现空终止时正常情况（或者终止了一个已经被终止的效果也是正常情况）",
+      "decisionNormalized": "同一敌方条目指定多个带盾角色时，每个角色各自强制触发且各扣一个标志。条目已经终止时，后续终止可为空操作。",
+      "scope": {
+        "kind": "Global",
+        "branch": "多目标护盾各自强制触发",
+        "affectedCards": [
+          "BQ007",
+          "BQ045",
+          "BQ059",
+          "BQ060",
+          "BQ065",
+          "BQ099",
+          "BQ106",
+          "BQ112",
+          "BH029"
+        ],
+        "forbiddenChanges": [
+          "不得因同一条目已被终止而跳过其余被取目标角色的扣盾"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R51 一次指定多个带盾角色",
+      "status": "Confirmed",
+      "statusReason": "用户后续明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R52",
+      "decision": "不需要，己方墓地互动完全正常，因为总部区的卡效果表示，会把己方的卡文修改为总部区，逻辑上等效我方卡牌效果对于墓地的使用完全无异常，只有对手有影响",
+      "decisionNormalized": "BQ095 将己方相关墓地引用改读总部，己方的取目标、迁区和监听照常运作。对手仍适用 R48 的限制。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "BQ095",
+        "branch": "己方墓地互动等效",
+        "affectedCards": [
+          "BQ095",
+          "BQ077",
+          "BQ079"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R52 己方互动等效",
+      "status": "Confirmed",
+      "statusReason": "用户后续明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R53",
+      "decision": "允许混付，这方面需要新的UI，需要混付的时候弹出一个新制作的窗口，让玩家选择支付多少名誉点，剩余的部分自动扣费用（注意总体加起来一定要是正确的费用，可能影响一些牌能否打出的判断，还有费用不足的时候打出至少支付多少名誉点，允许取消不支付，不支付的情况下整个效果不入堆叠不进行不付费这样的设定）",
+      "decisionNormalized": "核心区普通打出的休整额可混付。需要选择时，新窗口选择名誉点，剩余自动由费用补足。权威报价计算最低名誉点及可打出资格，合法确认才支付并入栈，取消无支付和入栈。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "TK011 核心区普通打出的休整混付分支",
+        "affectedCards": [
+          "TK011"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R53 休整混付与窗口",
+      "status": "Confirmed",
+      "statusReason": "用户后续明确裁定",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R54",
+      "decision": "BQ078没有持续效果磨四张，检查一下卡文是否阅读错误",
+      "decisionNormalized": "印刷卡图确认 BQ078 磨目标玩家牌库顶四张为进场触发；资源原先误录为持续。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ078 将牌库顶四张置入墓地的执行时机",
+        "affectedCards": [
+          "BQ078"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "R54 BQ078 卡文对照",
+      "status": "Confirmed",
+      "statusReason": "用户指正后对照印刷卡图确认",
+      "confirmedAt": "2026-12-05",
+      "supersedes": []
+    }
+  ]
+}

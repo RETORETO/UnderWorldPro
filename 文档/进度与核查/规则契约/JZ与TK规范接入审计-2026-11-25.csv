@@ -1,0 +1,90 @@
+﻿卡号,包,台账状态,口径A已核查完成,口径B已有实现,顶层效果节点,未登记受管范围,无验收承诺,场景为空,场景不存在,契约为空,会挂起但缺SETTLEMENT,会挂起但缺CHOICE,台账无单测,未注册构建器,卡脚本直连开窗,触发未绑整批交付,缺次数专项,缺毁灭地区声望专项,缺入区现身专项,现状契约
+JZ001,JZ,🟡 已接线×1,否,是,1,JZ001_1_EnemyTapPayFlicker,JZ001_1_EnemyTapPayFlicker,,,,,,,,,,,,,
+JZ002,JZ,✅ 已核查×1,是,是,1,JZ002_1_EnterSearchSpaceSpellSealSelf,JZ002_1_EnterSearchSpaceSpellSealSelf,,,,,,1行,,,,,,,
+JZ003,JZ,✅ 已核查×3,是,是,3,JZ003_K_CannotBeAttached,JZ003_K_CannotBeAttached,,,,,,,,,,,,卡文命中,CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT;IDENTITY.SELECTED_OBJECT;SETTLEMENT.LIFECYCLE
+JZ004,JZ,✅ 已核查×2,是,是,1,JZ004_1_MoveLocalFriendlyToAnotherArea,JZ004_1_MoveLocalFriendlyToAnotherArea,,,,,,,,,,,,,
+JZ005,JZ,✅ 已核查×1,是,是,1,,,,,,,,,,,,,,,TARGET.ELIGIBILITY;VISIBILITY.AUTHORIZATION
+JZ006,JZ,➖ 非效果×1｜🟡 已接线×1,否,是,1,JZ006_1_BounceArea,JZ006_1_BounceArea,,,,,,,,,,,,,
+JZ007,JZ,🟡 已接线×3,否,是,2,JZ007_2_CollectAfterHostFlicker;JZ007_3_ActivatePredict1,JZ007_2_CollectAfterHostFlicker;JZ007_3_ActivatePredict1,,,,,,,,,,,,,
+JZ008,JZ,✅ 已核查×1,是,是,1,JZ008_1_Barrier,JZ008_1_Barrier,,,,,,,,,,,,,
+JZ009,JZ,🟡 已接线×1,否,是,2,,,,,,Search,,,,,,,,,CARD.INHERENT_RULES;CHOICE.PROTOCOL
+JZ010,JZ,✅ 已核查×1｜🟡 已接线×1,否,是,2,,,,,,,,,,,OnCardDied,,,,EVENT.HISTORICAL_FACT
+JZ011,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,IDENTITY.SELECTED_OBJECT;SETTLEMENT.LIFECYCLE
+JZ012,JZ,✅ 已核查×2,是,是,2,JZ012_1_LingTi,JZ012_1_LingTi,,,,,,,,,,,,,CHOICE.PROTOCOL;TARGET.ELIGIBILITY
+JZ013,JZ,✅ 已核查×1,是,是,1,JZ013_1_DrawWhenEnemyWinsInvestigationHere,JZ013_1_DrawWhenEnemyWinsInvestigationHere,,,,,,,,,,,,,
+JZ014,JZ,🟡 已接线×1,否,是,1,,,,,,PlaceHandCardToArea,,,,,,,,,CHOICE.PROTOCOL
+JZ015,JZ,✅ 已核查×3,是,是,4,JZ015_1_SummerCourtFairyDiscount;JZ015_K_Leader;JZ015_K_Spirit,JZ015_1_SummerCourtFairyDiscount;JZ015_K_Leader;JZ015_K_Spirit,,,,,,,,,,,,,CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT
+JZ016,JZ,✅ 已核查×1｜🟡 已接线×2,否,是,4,JZ016_1_Leader;JZ016_2_OberonCondition;JZ016_2_Spirit;JZ016_3_PrepareCreateFairyWarrior,JZ016_1_Leader;JZ016_2_OberonCondition;JZ016_2_Spirit;JZ016_3_PrepareCreateFairyWarrior,,,,,,,,,,,,,
+JZ017,JZ,🟡 已接线×2,否,是,2,,,,,,,,,,,,,,,CONTINUOUS.LIFECYCLE;TARGET.ELIGIBILITY
+JZ018,JZ,✅ 已核查×3｜🟡 已接线×1,否,是,5,,,,,,,,,,,,,,,CHOICE.PROTOCOL;CONTINUOUS.LIFECYCLE;TARGET.ELIGIBILITY
+JZ019,JZ,✅ 已核查×1,是,是,1,JZ019_1_MoveFriendlyThenBlackBlade,JZ019_1_MoveFriendlyThenBlackBlade,,,,,,,,,,,,,
+JZ020,JZ,🟡 已接线×2,否,是,1,,,,,,,Search,,,,,,,,SETTLEMENT.LIFECYCLE
+JZ021,JZ,✅ 已核查×3,是,是,3,JZ021_1_GrantFairySubCategory;JZ021_2_BarrierIfFirstPlayer,JZ021_1_GrantFairySubCategory;JZ021_2_BarrierIfFirstPlayer,,,,,,,,,,,,,CHOICE.PROTOCOL;SETTLEMENT.LIFECYCLE
+JZ022,JZ,✅ 已核查×1,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL
+JZ023,JZ,🟡 已接线×2,否,是,1,,,,,,Discard,,,,,UncoverTriggerOther,,,,CHOICE.PROTOCOL
+JZ024,JZ,✅ 已核查×1,是,是,1,JZ024_1_UncoverForceSacrificeIfFewHands,JZ024_1_UncoverForceSacrificeIfFewHands,,,,,,,,,,,,,
+JZ025,JZ,🟡 已接线×1,否,是,1,JZ025_1_RandomSeal,JZ025_1_RandomSeal,,,,,,,,,,,,,
+JZ026,JZ,✅ 已核查×1｜🟡 已接线×1,否,是,4,JZ026_1_Stealth;JZ026_2_CannotBeAttached;JZ026_3_Destroyed;JZ026_3_Inspected,JZ026_1_Stealth;JZ026_2_CannotBeAttached;JZ026_3_Destroyed;JZ026_3_Inspected,,,,,,,,,,,,,
+JZ027,JZ,🟡 已接线×1,否,是,1,,,,,,,,,,,,,,,CONTINUOUS.LIFECYCLE
+JZ028,JZ,✅ 已核查×1｜🟡 已接线×1,否,是,3,JZ028_1_Leader;JZ028_2_EnemyDiscardSearchTop;JZ028_2_Strike2,JZ028_1_Leader;JZ028_2_EnemyDiscardSearchTop;JZ028_2_Strike2,,,,,,,,,,,,,
+JZ029,JZ,✅ 已核查×4,是,是,3,JZ029_1_NonAsset;JZ029_2_EnterTargetPlayerDiscard,JZ029_1_NonAsset;JZ029_2_EnterTargetPlayerDiscard,,,,Discard,Discard,,,,UncoverTriggerOther,,,,IDENTITY.SELECTED_OBJECT
+JZ030,JZ,✅ 已核查×2,是,是,3,<无ID>#0;<无ID>#1;JZ030_1_DeathPredictByTimeMarkers,<无ID>#0;<无ID>#1;JZ030_1_DeathPredictByTimeMarkers,,,,,,,,,,,,,
+JZ031,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT
+JZ032,JZ,✅ 已核查×2,是,是,2,JZ032_2_SacrificeSelfFetchHourglassAttachArea,JZ032_2_SacrificeSelfFetchHourglassAttachArea,,,,Search,Search,,,,,,,,CONTINUOUS.LIFECYCLE
+JZ033,JZ,🟡 已接线×2,否,是,1,JZ033_2_DamageDestroyedAreas,JZ033_2_DamageDestroyedAreas,,,,,,,,,,,,,
+JZ034,JZ,✅ 已核查×3,是,是,3,JZ034_K_Leader,JZ034_K_Leader,,,,,,,,,,,,,CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT;SETTLEMENT.LIFECYCLE;TARGET.ELIGIBILITY
+JZ035,JZ,🟡 已接线×1,否,是,1,,,,,,,,,,,,,,,ACTION.COMPLETION;SETTLEMENT.LIFECYCLE
+JZ036,JZ,🟡 已接线×2,否,是,1,,,,,,,,,,,,,,,TARGET.ELIGIBILITY
+JZ037,JZ,✅ 已核查×1,是,是,1,JZ037_1_DestroyAllThenAllAreas,JZ037_1_DestroyAllThenAllAreas,,,,,,,,,,,,,
+JZ038,JZ,✅ 已核查×1｜🟡 已接线×1,否,是,1,JZ038_2_AdditionalHostDeath,JZ038_2_AdditionalHostDeath,,,,,,,,,,,,,
+JZ039,JZ,✅ 已核查×3,是,是,2,JZ039_1_GrantToHost;JZ039_2_SacrificeDemonThenEnemySacrifices,JZ039_1_GrantToHost;JZ039_2_SacrificeDemonThenEnemySacrifices,,,,,,,,,,,,,
+JZ040,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,PRODUCTION.REGISTRATION;SETTLEMENT.LIFECYCLE;TARGET.ELIGIBILITY
+JZ041,JZ,✅ 已核查×3,是,是,2,JZ041_1_PredictTwoOnEnter;JZ041_2_ExtraTraumaOnHostDamaged,JZ041_1_PredictTwoOnEnter;JZ041_2_ExtraTraumaOnHostDamaged,,,,,,,,,,,,,
+JZ042,JZ,🟡 已接线×2,否,是,1,,,,,,,,,,,,,,,SETTLEMENT.LIFECYCLE
+JZ043,JZ,✅ 已核查×2,是,是,2,JZ043_1_EnterLockOrDamage;JZ043_K_Public,JZ043_1_EnterLockOrDamage;JZ043_K_Public,,,,,,,,,,,,,
+JZ044,JZ,✅ 已核查×4,是,是,3,JZ044_K_Guard1;JZ044_K_Public,JZ044_K_Guard1;JZ044_K_Public,,,,,,,,,,,,,CHOICE.PROTOCOL;TARGET.ELIGIBILITY
+JZ045,JZ,✅ 已核查×4,是,是,3,,,,,,,,,,,,,,,CARD.INHERENT_RULES;CHOICE.PROTOCOL;SETTLEMENT.LIFECYCLE;TARGET.ELIGIBILITY
+JZ046,JZ,✅ 已核查×2,是,是,1,JZ046_1_InspectCovertThenMaybeTapAndLock,JZ046_1_InspectCovertThenMaybeTapAndLock,,,,,,,,,,,,,
+JZ047,JZ,✅ 已核查×5,是,是,5,JZ047_1_Public;JZ047_2_Maneuver;JZ047_3_Barrier;JZ047_4_NonAsset,JZ047_1_Public;JZ047_2_Maneuver;JZ047_3_Barrier;JZ047_4_NonAsset,,,,,,,,,,,,,CONTINUOUS.LIFECYCLE;TARGET.ELIGIBILITY
+JZ048,JZ,✅ 已核查×1,是,是,1,JZ048_1_BlackStarIfOtherCrook,JZ048_1_BlackStarIfOtherCrook,,,,,,,,,,,,,
+JZ049,JZ,✅ 已核查×2,是,是,2,JZ049_1_Slow;JZ049_2_MillTwoTargetPlayerOnEnter,JZ049_1_Slow;JZ049_2_MillTwoTargetPlayerOnEnter,,,,,,,,,,,,,
+JZ050,JZ,✅ 已核查×1,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL;SETTLEMENT.LIFECYCLE
+JZ051,JZ,🟡 已接线×2,否,是,2,,,,,,"Seal(选牌),Search",,,,,,,,,CHOICE.PROTOCOL;COST.SHARED_ONESHOT
+JZ052,JZ,✅ 已核查×1｜🟡 已接线×2,否,是,3,JZ052_1_Leader;JZ052_2_BlockHandCharacters,JZ052_1_Leader;JZ052_2_BlockHandCharacters,,,,,,,,,,,,,CHOICE.PROTOCOL;VISIBILITY.AUTHORIZATION
+JZ053,JZ,✅ 已核查×2,是,是,2,JZ053_1_DeathCharacterFromGraveToHand,JZ053_1_DeathCharacterFromGraveToHand,,,,,,,,,,,,,CARD.INHERENT_RULES;CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT
+JZ054,JZ,✅ 已核查×1,是,是,1,JZ054_1_TargetPlayerSacrificesCharacter,JZ054_1_TargetPlayerSacrificesCharacter,,,,,,,,,,,,,
+JZ055,JZ,🟡 已接线×2,否,是,1,JZ055_2_DestroyUnique,JZ055_2_DestroyUnique,,,,,,,,,,,,,
+JZ056,JZ,🟡 已接线×3,否,是,3,,,,,,,,,,,,,,,CHOICE.PROTOCOL;CONTINUOUS.LIFECYCLE
+JZ057,JZ,✅ 已核查×3,是,是,2,JZ057_1_GrantDefenseAndUndeadSkull;JZ057_2_SacrificeUndeadMillTwo,JZ057_1_GrantDefenseAndUndeadSkull;JZ057_2_SacrificeUndeadMillTwo,,,,,,,,,,,,,
+JZ058,JZ,✅ 已核查×2,是,是,2,JZ058_1_LingTi,JZ058_1_LingTi,,,,,,,,,,,,,CHOICE.PROTOCOL;SETTLEMENT.LIFECYCLE
+JZ059,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL;TARGET.ELIGIBILITY
+JZ060,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL;EVENT.HISTORICAL_FACT
+JZ061,JZ,✅ 已核查×2,是,是,1,,,,,,,,,,,,,,,CHOICE.PROTOCOL;SETTLEMENT.LIFECYCLE
+JZ062,JZ,✅ 已核查×2,是,是,2,JZ062_1_CannotMove;JZ062_2_EnterSearchPurpleNonHumanSealSelf,JZ062_1_CannotMove;JZ062_2_EnterSearchPurpleNonHumanSealSelf,,,,,,,,,,,,,
+JZ063,JZ,🟡 已接线×2,否,是,2,,,,,,,,,,,,,,,CARD.INHERENT_RULES;CHOICE.PROTOCOL;TARGET.ELIGIBILITY;VISIBILITY.AUTHORIZATION
+JZ064,JZ,✅ 已核查×1｜🟡 已接线×1,否,是,3,JZ064_1_Spirit,JZ064_1_Spirit,,,,,,,,,,,,,EVENT.HISTORICAL_FACT
+JZ065,JZ,✅ 已核查×2,是,是,3,ZHJZ065_1_DefenseEqualsSealedCount,ZHJZ065_1_DefenseEqualsSealedCount,,,,,,,,,,,,,CONTINUOUS.LIFECYCLE;FILTER.CURRENT_KEYWORD;TARGET.ELIGIBILITY
+JZ066,JZ,✅ 已核查×1｜🟡 已接线×3,否,是,4,JZ066_1_Barrier;JZ066_2_BlockDrawOutsideDrawStep;JZ066_3_SealAfterEnteringGraveyard;JZ066_4_SealingAreaSkipsInvestigation,JZ066_1_Barrier;JZ066_2_BlockDrawOutsideDrawStep;JZ066_3_SealAfterEnteringGraveyard;JZ066_4_SealingAreaSkipsInvestigation,,,,,,,,,,,,,
+JZ067,JZ,🟡 已接线×1,否,是,1,,,,,,,RandomHandDisposition(展示置顶),,,,,,,,SETTLEMENT.LIFECYCLE
+JZ068,JZ,✅ 已核查×2｜🟡 已接线×1,否,是,4,,,,,,,,,,,"OnDestroyed,OnInspected",,,,CARD.INHERENT_RULES;EVENT.HISTORICAL_FACT
+JZ069,JZ,✅ 已核查×2｜🟡 已接线×1,否,是,3,JZ069_1_Public;JZ069_2_NonAsset;JZ069_3_CurbLocalHumans,JZ069_1_Public;JZ069_2_NonAsset;JZ069_3_CurbLocalHumans,,,,,,,,,,,,,
+JZ070,JZ,🟡 已接线×2,否,是,2,,,,,,Search,,,,,,,,,CHOICE.PROTOCOL;CONTINUOUS.LIFECYCLE
+JZ071,JZ,🟡 已接线×3,否,是,3,,,,,,,,,,,EnterTriggerOther,,,,CHOICE.PROTOCOL;CONTINUOUS.LIFECYCLE
+JZ072,JZ,✅ 已核查×3｜🟡 已接线×2,否,是,5,,,,,,,,,,,,,,,CARD.INHERENT_RULES;CONTINUOUS.LIFECYCLE
+JZ073,JZ,✅ 已核查×2｜🟡 已接线×1,否,是,4,JZ073_2_DefenseEqualsAreaMarks;JZ073_3_DenyBarrier;JZ073_A_Public;JZ073_B_CannotMove,JZ073_2_DefenseEqualsAreaMarks;JZ073_3_DenyBarrier;JZ073_A_Public;JZ073_B_CannotMove,,,,,,,,,,,,,
+JZ074,JZ,✅ 已核查×1｜➖ 非效果×1,是,是,1,JZ074_1_Curb1ThenDraw,JZ074_1_Curb1ThenDraw,,,,,,,,,,,,,
+JZ075,JZ,✅ 已核查×2,是,是,1,JZ075_1_SkipInvestigationWhileUntapped,JZ075_1_SkipInvestigationWhileUntapped,,,,,,,,,,,,,
+JZ076,JZ,✅ 已核查×3,是,是,2,JZ076_1_GrantGuardAndCrook;JZ076_3_SacrificeCrookPlaceMark,JZ076_1_GrantGuardAndCrook;JZ076_3_SacrificeCrookPlaceMark,,,,,,,,,,,,,
+TK001,TK,🟡 已接线×1,否,是,1,TK001_1_Slow,TK001_1_Slow,,,,,,,,,,,,,
+TK002,TK,🟡 已接线×2,否,是,1,TK002_1_GrantAreaSubCategories,TK002_1_GrantAreaSubCategories,,,,,,,,,,,,,
+TK003,TK,🟡 已接线×1,否,是,1,TK003_1_Public,TK003_1_Public,,,,,,,,,,,,,
+TK004,TK,🟡 已接线×2,否,是,2,TK004_1_CannotBeAttachedAny;TK004_2_SecretDuelAlchemistShownBonus1,TK004_1_CannotBeAttachedAny;TK004_2_SecretDuelAlchemistShownBonus1,,,,,,,,,,,,,
+TK005,TK,🟡 已接线×1,否,是,1,TK005_1_Spirit,TK005_1_Spirit,,,,,,,,,,,,,
+TK006,TK,🟡 已接线×1,否,是,1,TK006_1_Guard1,TK006_1_Guard1,,,,,,,,,,,,,
+TK007,TK,➖ 非效果×1,是,是,0,,,,,,,,,,,,卡文命中,,,
+TK008,TK,⬜ 未开始×1,否,否,0,,,,,,,,1行,,,,,,,
+TK009,TK,🟡 已接线×2,否,是,2,TK009_1_DeathPlaceTimeMarker;TK009_2_BlackStarPerTimeMarker,TK009_1_DeathPlaceTimeMarker;TK009_2_BlackStarPerTimeMarker,,,,,,,,,,,,,
+TK010,TK,⛔ 阻塞×2,否,否,0,,,,,,,,2行,,,,,,,
+TK011,TK,➖ 非效果×4,是,是,0,,,,,,,,,,,,,,,
+TK012,TK,🟡 已接线×1,否,是,0,,,,,,,,,,,,,,,
+TK013,TK,🟡 已接线×1,否,是,1,TK013_1_CannotBeEquipped,TK013_1_CannotBeEquipped,,,,,,,,,,,,,

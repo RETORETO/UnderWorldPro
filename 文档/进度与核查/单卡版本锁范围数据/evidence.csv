@@ -1,0 +1,362 @@
+﻿卡号,卡名,族,源码,行号,证据
+DQ001,沉没的废墟,选卡原语候选,Cards/Effects/AreaCards/DQ001_chenmodefeixu_Effects.cs,40,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { """", ""牌库顶"", """", ""牌库"", ""每位玩家"" }, }"
+DQ002,佛罗伦萨,选卡原语候选,Cards/Effects/AreaCards/DQ002_fuluolunsa_Effects.cs,44,"EachPlayerPick: { Verb = ActionVerb.EachPlayerPick, Args = new Array<string> { ""争夺区"", ""朝向:暗藏"", ""可以"", ""翻面"", ""任意"" }, }"
+DQ005,莫斯科,选卡原语候选,Cards/Effects/AreaCards/DQ005_mosike_Effects.cs,42,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""每位玩家"", ""任意"", ""抓防御力"" }, }"
+DQ006,纽约,选卡原语候选,Cards/Effects/AreaCards/DQ006_niuyue_Effects.cs,40,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""任意"", ""每位玩家"", ""自选"", ""抓等量"" }, }"
+DQ008,上海,选卡原语候选,Cards/Effects/AreaCards/DQ008_shanghai_Effects.cs,61,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""2"", ""每位玩家"", ""自选"" }, }"
+DQ009,死者之城,选卡原语候选,Cards/Effects/AreaCards/DQ009_sizhezhicheng_Effects.cs,45,"EachPlayerPick: { Verb = ActionVerb.EachPlayerPick, Args = new Array<string> { ""墓地"", ""类别:角色"", ""必须"", ""进场"", ""任意"" }, }"
+DQ010,香港,选卡原语候选,Cards/Effects/AreaCards/DQ010_xianggang_Effects.cs,46,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:附属"", ""手牌"", ""展示"", ""牌库"", ""每位玩家"", ""可以"" }, }"
+DQ012,武陵源,选卡原语候选,Cards/Effects/AreaCards/DQ012_wulingyuan_Effects.cs,45,SecretDuel: { Verb = ActionVerb.SecretDuel }
+DQ012,武陵源,动作挂起候选,Cards/Effects/AreaCards/DQ012_wulingyuan_Effects.cs,45,SecretDuel
+DQ014,古城瓦莱塔,选卡原语候选,Cards/Effects/AreaCards/DQ014_guchengwalaita_Effects.cs,54,SecretDuel: { Verb = ActionVerb.SecretDuel }
+DQ014,古城瓦莱塔,动作挂起候选,Cards/Effects/AreaCards/DQ014_guchengwalaita_Effects.cs,54,SecretDuel
+DQ017,劣地巴德兰兹,选卡原语候选,Cards/Effects/AreaCards/DQ017_liedibadelanzi_Effects.cs,46,"SecretDuel: { Verb = ActionVerb.SecretDuel, Optional = true, }"
+DQ017,劣地巴德兰兹,动作挂起候选,Cards/Effects/AreaCards/DQ017_liedibadelanzi_Effects.cs,46,SecretDuel
+DQ019,梦之回廊,选卡原语候选,Cards/Effects/AreaCards/DQ019_mengzhihuilang_Effects.cs,44,SecretDuel: { Verb = ActionVerb.SecretDuel }
+DQ019,梦之回廊,动作挂起候选,Cards/Effects/AreaCards/DQ019_mengzhihuilang_Effects.cs,44,SecretDuel
+DQ021,墨尔本,选卡原语候选,Cards/Effects/AreaCards/DQ021_moerben_Effects.cs,38,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:事务"", ""手牌"", ""展示"", ""牌库"", ""每位玩家"" }, }"
+DQ023,巴塞罗那,选卡原语候选,Cards/Effects/AreaCards/DQ023_basailuona_Effects.cs,40,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""任意"", ""每位玩家"", ""自选"", ""抓等量"" }, }"
+DQ024,巴黎,选卡原语候选,Cards/Effects/AreaCards/DQ024_bali_Effects.cs,48,"SecretDuel: { Verb = ActionVerb.SecretDuel, Optional = true, }"
+DQ024,巴黎,动作挂起候选,Cards/Effects/AreaCards/DQ024_bali_Effects.cs,48,SecretDuel
+DQ025,日月潭,选卡原语候选,Cards/Effects/AreaCards/DQ025_riyuetan_Effects.cs,43,"EachPlayerPick: { Verb = ActionVerb.EachPlayerPick, Args = new Array<string> { ""争夺区"", ""!朝向:暗藏"", ""必须"", ""回手"", ""其他地区"" }, }"
+DQ027,失落的神庙,选卡原语候选,Cards/Effects/AreaCards/DQ027_shiluodeshenmiao_Effects.cs,39,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { """", ""手牌"", """", ""牌库"", ""每位玩家"" }, }"
+DQ028,长滩,选卡原语候选,Cards/Effects/AreaCards/DQ028_zhangtan_Effects.cs,39,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:附属"", ""手牌"", ""展示"", ""牌库"", ""每位玩家"" }, }"
+DQ029,华盛顿 D．C．,选卡原语候选,Cards/Effects/AreaCards/DQ029_huashengdunDC_Effects.cs,45,EachPlayerFreePlaceFromHand: { Verb = ActionVerb.EachPlayerFreePlaceFromHand }
+MSJC001,帷幕守望,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC001_weimushouwang.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:帷幕守望"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC002,猎魔人,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC002_liemoren.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:猎魔人"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC003,王座会,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC003_wangzuohui.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:王座会"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC004,鸣钟教派,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC004_mingzhongjiaopai.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:鸣钟教派"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC005,国家机构,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC005_guojiajigou.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:国家机构"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC006,圣贤,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC006_shengxian.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:圣贤"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC007,方碑序列,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC007_fangbeixulie.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:方碑序列"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC008,梦境行者,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC008_mengjingxingzhe.cs,72,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""独有;组织:梦境行者"", ""手牌"", ""展示"", ""牌库"" }, }"
+MSJC010,貘组,卡目标声明,Cards/Script/CouncilCards/JC/MSJC010_mozu.cs,74,Character
+MSJC010,貘组,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC010_mozu.cs,49,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""手牌"", ""自身"", """", ""领域:星空"" }, }"
+MSJC010,貘组,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC010_mozu.cs,150,"UnsealToArea: { Verb = ActionVerb.UnsealToArea, Args = new Array<string> { ""封印区"", ""正面"", ""自身"", ""类别:角色"", ""由我操控"" }, }"
+MSJC011,S．P．T执行部,卡目标声明,Cards/Script/CouncilCards/JC/MSJC011_SPTzhixingbu.cs,46,Character
+MSJC012,爱弗罗德家族,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC012_aifuluodejiazu.cs,99,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" } }"
+MSJC013,计时者,卡目标声明,Cards/Script/CouncilCards/JC/MSJC013_jishizhe.cs,44,Character/Attachment
+MSJC014,哨兵,卡目标声明,Cards/Script/CouncilCards/JC/MSJC014_shaobing.cs,50,Covert
+MSJC014,哨兵,卡目标声明,Cards/Script/CouncilCards/JC/MSJC014_shaobing.cs,88,Character
+MSJC014,哨兵,卡目标声明,Cards/Script/CouncilCards/JC/MSJC014_shaobing.cs,101,Character
+MSJC015,隐士,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC015_yinshi.cs,54,"PlaceHandCardToArea: { Verb = ActionVerb.PlaceHandCardToArea, Args = new Array<string> { ""类别:角色"", ""暗藏"", ""目标地区"", ""展示"" }, }"
+MSJC016,颂亡者,卡目标声明,Cards/Script/CouncilCards/JC/MSJC016_songwangzhe.cs,69,Graveyard
+MSJC016,颂亡者,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC016_songwangzhe.cs,95,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""自身"" }, }"
+MSJC017,梦魇族群,卡目标声明,Cards/Script/CouncilCards/JC/MSJC017_mengyanzuqun.cs,44,Character
+MSJC017,梦魇族群,卡目标声明,Cards/Script/CouncilCards/JC/MSJC017_mengyanzuqun.cs,66,Graveyard
+MSJC017,梦魇族群,选卡原语候选,Cards/Script/CouncilCards/JC/MSJC017_mengyanzuqun.cs,49,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""牌库顶"", ""目标"" } }"
+MSLC01,联席会议观察员,选卡原语候选,Cards/Script/CouncilCards/LC/MSLC01_lianxihui.cs,74,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""卡名:防暴构装体;类别:角色"", ""进场"", ""敌方角色最多地区"", ""牌库"", }, }"
+MSLC04,圣公会,卡目标声明,Cards/Script/CouncilCards/LC/MSLC04_shenggonghui.cs,48,Character
+MSLC06,居民武装,卡目标声明,Cards/Script/CouncilCards/LC/MSLC06_juminwuzhuang.cs,78,Character
+MSLC06,居民武装,卡目标声明,Cards/Script/CouncilCards/LC/MSLC06_juminwuzhuang.cs,136,Character
+MSLC06,居民武装,选卡原语候选,Cards/Script/CouncilCards/LC/MSLC06_juminwuzhuang.cs,57,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""名称:无知路人"", ""进场"", """", """", """", """", ""1"" }, }"
+JC002,巨石阵看护人,卡目标声明,Cards/Effects/PlayerCards/JC/JC002_jushizhenkanhuren.cs,29,Character
+JC003,帷幕护卫,卡目标声明,Cards/Effects/PlayerCards/JC/JC003_weimuhuwei.cs,30,Character
+JC004,力场法师,卡目标声明,Cards/Effects/PlayerCards/JC/JC004_lichangfashi.cs,48,Character
+JC005,裂解术,卡目标声明,Cards/Effects/PlayerCards/JC/JC005_liejieshu.cs,33,Attachment
+JC006,逆转异界之门,卡目标声明,Cards/Effects/PlayerCards/JC/JC006_nizhuanyijiezhimen.cs,37,Character
+JC007,常春藤派学者,选卡原语候选,Cards/Effects/PlayerCards/JC/JC007_changchuntengpaixuezhe.cs,33,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""费用<=2;子类别:法术,书籍"", ""手牌"", ""展示"", ""牌库"" }, }"
+JC008,灵能激发,卡目标声明,Cards/Effects/PlayerCards/JC/JC008_lingnengjifa.cs,42,Character
+JC008,灵能激发,卡目标规则,Cards/Effects/PlayerCards/JC/JC008_lingnengjifa.cs,30,Character
+JC009,远东六号科研所,卡目标声明,Cards/Effects/PlayerCards/JC/JC009_yuandongliuhaokeyansuo.cs,44,Character
+JC009,远东六号科研所,卡目标规则,Cards/Effects/PlayerCards/JC/JC009_yuandongliuhaokeyansuo.cs,33,Council
+JC009,远东六号科研所,选卡原语候选,Cards/Effects/PlayerCards/JC/JC009_yuandongliuhaokeyansuo.cs,52,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""自身"" } }"
+JC009,远东六号科研所,来源锁声明,Cards/Effects/PlayerCards/JC/JC009_yuandongliuhaokeyansuo.cs,40,RequireSourceVersionUnchanged = true
+JC010,青手费南迪尔,卡目标声明,Cards/Effects/PlayerCards/JC/JC010_qingshoufeinandier.cs,47,Character
+JC012,帷幕守望徽记,卡目标声明,Cards/Effects/PlayerCards/JC/JC012_weimushouwanghuiji.cs,60,Character
+JC012,帷幕守望徽记,卡目标规则,Cards/Effects/PlayerCards/JC/JC012_weimushouwanghuiji.cs,24,Council
+JC012,帷幕守望徽记,选卡原语候选,Cards/Effects/PlayerCards/JC/JC012_weimushouwanghuiji.cs,69,Sacrifice: { Verb = ActionVerb.Sacrifice }
+JC013,貘,卡目标声明,Cards/Effects/PlayerCards/JC/JC013_mo.cs,55,Character/Attachment
+JC015,驱魔人,卡目标声明,Cards/Effects/PlayerCards/JC/JC015_qumoren.cs,46,Character
+JC017,除咒师,卡目标声明,Cards/Effects/PlayerCards/JC/JC017_chuzhoushi.cs,32,Character
+JC019,弥尔顿的镇魔枪,卡目标声明,Cards/Effects/PlayerCards/JC/JC019_mierdundezhenmoqiang.cs,63,Character
+JC019,弥尔顿的镇魔枪,卡目标规则,Cards/Effects/PlayerCards/JC/JC019_mierdundezhenmoqiang.cs,34,Character
+JC020,隐蔽的飞刀,卡目标声明,Cards/Effects/PlayerCards/JC/JC020_yinbidefeidao.cs,44,Covert
+JC020,隐蔽的飞刀,卡目标声明,Cards/Effects/PlayerCards/JC/JC020_yinbidefeidao.cs,71,Character
+JC020,隐蔽的飞刀,卡目标规则,Cards/Effects/PlayerCards/JC/JC020_yinbidefeidao.cs,28,Character
+JC021,狭路相逢,卡目标声明,Cards/Effects/PlayerCards/JC/JC021_xialuxiangfeng.cs,59,Character
+JC021,狭路相逢,卡目标声明,Cards/Effects/PlayerCards/JC/JC021_xialuxiangfeng.cs,72,Character
+JC024,S．P．T董事局,延时指定卡原语,Cards/Effects/PlayerCards/JC/JC024_SPTdongshiju.cs,75,RevealSelfAtNextPrepare = true
+JC024,S．P．T董事局,来源锁声明,Cards/Effects/PlayerCards/JC/JC024_SPTdongshiju.cs,64,RequireSourceVersionUnchanged = true
+JC025,猎手论坛徽记,卡目标规则,Cards/Effects/PlayerCards/JC/JC025_lieshouluntanhuiji.cs,27,Council
+JC025,猎手论坛徽记,选卡原语候选,Cards/Effects/PlayerCards/JC/JC025_lieshouluntanhuiji.cs,66,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:猎手"", ""手牌"", ""展示"", ""牌库"" }, }"
+JC026,洛特尼科夫,选卡原语候选,Cards/Effects/PlayerCards/JC/JC026_luotenikefu.cs,55,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:装备"", ""手牌"", ""展示"", ""牌库"" }, }"
+JC028,鲜血奴仆,卡目标声明,Cards/Effects/PlayerCards/JC/JC028_xianxuenupu.cs,48,Character
+JC031,唤灵师,选卡原语候选,Cards/Effects/PlayerCards/JC/JC031_huanlingshi.cs,53,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" } }"
+JC031,唤灵师,选卡原语候选,Cards/Effects/PlayerCards/JC/JC031_huanlingshi.cs,66,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""随机"" } }"
+JC031,唤灵师,结算前询问,Cards/Effects/PlayerCards/JC/JC031_huanlingshi.cs,46,AskBranch = true
+JC032,血族长老,选卡原语候选,Cards/Effects/PlayerCards/JC/JC032_xuezuzhanglao.cs,39,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:角色;子类别:吸血鬼"", ""暗藏进场"", ""展示"", ""牌库顶:6"" }, }"
+JC033,家族传承,卡目标规则,Cards/Effects/PlayerCards/JC/JC033_jiazuchuancheng.cs,33,Council
+JC033,家族传承,选卡原语候选,Cards/Effects/PlayerCards/JC/JC033_jiazuchuancheng.cs,73,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:吸血鬼;类别:角色"", ""暗藏进场"", ""展示"" }, }"
+JC034,心兽之道,卡目标规则,Cards/Effects/PlayerCards/JC/JC034_xinshouzhidao.cs,44,Council
+JC034,心兽之道,选卡原语候选,Cards/Effects/PlayerCards/JC/JC034_xinshouzhidao.cs,100,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" } }"
+JC038,列恩·爱弗罗德,选卡原语候选,Cards/Effects/PlayerCards/JC/JC038_lieenaifuluode.cs,79,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" } }"
+JC039,王座会徽记,卡目标声明,Cards/Effects/PlayerCards/JC/JC039_wangzuohuihuiji.cs,62,Character
+JC039,王座会徽记,卡目标规则,Cards/Effects/PlayerCards/JC/JC039_wangzuohuihuiji.cs,26,Council
+JC041,禁婆,选卡原语候选,Cards/Effects/PlayerCards/JC/JC041_jinpo.cs,67,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""双方"", ""自选"" } }"
+JC043,纵火狂,卡目标声明,Cards/Effects/PlayerCards/JC/JC043_zonghuokuang.cs,33,Attachment/Attachment
+JC043,纵火狂,卡目标声明,Cards/Effects/PlayerCards/JC/JC043_zonghuokuang.cs,43,Attachment
+JC046,无面屠戮者,选卡原语候选,Cards/Effects/PlayerCards/JC/JC046_wumiantuluzhe.cs,37,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""每位玩家"", ""任意"" }, }"
+JC048,诅咒沙漏,选卡原语候选,Cards/Effects/PlayerCards/JC/JC048_zuzhoushalou.cs,73,"Sacrifice: { Verb = ActionVerb.Sacrifice, RequirePredicate = ""AreaMarkerAtLeast"", RequireParam = ""时间标志,3"", ThenDependent = true, }"
+JC051,诺恩纳格斯塔,选卡原语候选,Cards/Effects/PlayerCards/JC/JC051_nuoennagesita.cs,63,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:徽章"", ""结附"", ""按目标规则"", ""牌库"" }, }"
+JC051,诺恩纳格斯塔,检索后选宿主,Cards/Effects/PlayerCards/JC/JC051_nuoennagesita.cs,63,"{ Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:徽章"", ""结附"", ""按目标规则"", ""牌库"" }, }"
+JC053,鸣钟教派徽记,卡目标规则,Cards/Effects/PlayerCards/JC/JC053_mingzhongjiaopaihuiji.cs,34,Council
+JC055,安妮斯朵拉,卡目标声明,Cards/Effects/PlayerCards/JC/JC055_annisiduola.cs,42,Character/Attachment
+JC058,坚毅的刑警,卡目标声明,Cards/Effects/PlayerCards/JC/JC058_jianyidexingjing.cs,28,Covert
+JC061,危机处理特派小组,卡目标声明,Cards/Effects/PlayerCards/JC/JC061_weijichulitepaixiaozu.cs,75,Covert
+JC062,调查档案,卡目标声明,Cards/Effects/PlayerCards/JC/JC062_diaochadangan.cs,44,Covert
+JC062,调查档案,卡目标声明,Cards/Effects/PlayerCards/JC/JC062_diaochadangan.cs,50,Covert
+JC063,警车追捕,卡目标声明,Cards/Effects/PlayerCards/JC/JC063_jingchezhuibu.cs,54,Character
+JC063,警车追捕,卡目标声明,Cards/Effects/PlayerCards/JC/JC063_jingchezhuibu.cs,61,Covert
+JC063,警车追捕,卡目标规则,Cards/Effects/PlayerCards/JC/JC063_jingchezhuibu.cs,32,Character
+JC063,警车追捕,卡目标规则,Cards/Effects/PlayerCards/JC/JC063_jingchezhuibu.cs,33,Covert
+JC064,戒严,动作挂起候选,Cards/Effects/PlayerCards/JC/JC064_jieyan.cs,67,PayOrSacrificeSelf
+JC065,审问嫌疑人,选卡原语候选,Cards/Effects/PlayerCards/JC/JC065_shenwenxianyiren.cs,50,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""暗藏者"", ""目标玩家"", ""目标地区"" }, }"
+JC066,封魔瓶瑟琳娜,卡目标声明,Cards/Effects/PlayerCards/JC/JC066_fengmopingselinna.cs,42,Character
+JC066,封魔瓶瑟琳娜,选卡原语候选,Cards/Effects/PlayerCards/JC/JC066_fengmopingselinna.cs,54,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""自身"" } }"
+JC066,封魔瓶瑟琳娜,来源锁声明,Cards/Effects/PlayerCards/JC/JC066_fengmopingselinna.cs,38,RequireSourceVersionUnchanged = true
+JC068,阿格斯IV,卡目标规则,Cards/Effects/PlayerCards/JC/JC068_agesiIV.cs,24,Council
+JC068,阿格斯IV,动作挂起候选,Cards/Effects/PlayerCards/JC/JC068_agesiIV.cs,38,PrepareUpkeep
+JC069,警犬,卡目标声明,Cards/Effects/PlayerCards/JC/JC069_jingquan.cs,38,Character
+JC069,警犬,卡目标声明,Cards/Effects/PlayerCards/JC/JC069_jingquan.cs,76,Character
+JC071,阿瓦隆隐士,卡目标声明,Cards/Effects/PlayerCards/JC/JC071_awalongyinshi.cs,33,Character
+JC073,苏族捕梦网,卡目标规则,Cards/Effects/PlayerCards/JC/JC073_suzubumengwang.cs,29,Character
+JC074,天空的教诲,卡目标声明,Cards/Effects/PlayerCards/JC/JC074_tiankongdejiaohui.cs,37,Character
+JC075,雪地救援队,卡目标声明,Cards/Effects/PlayerCards/JC/JC075_xuedijiuyuandui.cs,35,Character
+JC078,光能盾,卡目标声明,Cards/Effects/PlayerCards/JC/JC078_guangnengdun.cs,46,Character
+JC078,光能盾,卡目标规则,Cards/Effects/PlayerCards/JC/JC078_guangnengdun.cs,37,Character
+JC079,圣婴,来源锁声明,Cards/Effects/PlayerCards/JC/JC079_shengying.cs,45,RequireSourceVersionUnchanged = true
+JC082,索亚之书,卡目标规则,Cards/Effects/PlayerCards/JC/JC082_suoyazhishu.cs,33,Character
+JC082,索亚之书,卡目标规则,Cards/Effects/PlayerCards/JC/JC082_suoyazhishu.cs,34,Council
+JC083,睿智的斯芬克司,结算前询问,Cards/Effects/PlayerCards/JC/JC083_ruizhidesifenkesi.cs,37,"ValueExpr = ""玩家选择"""
+JC086,窃尸人,卡目标声明,Cards/Effects/PlayerCards/JC/JC086_qieshiren.cs,34,Graveyard
+JC087,格鲁尼的走私客,卡目标声明,Cards/Effects/PlayerCards/JC/JC087_gelunidezousike.cs,42,Character
+JC088,职业杀手,卡目标声明,Cards/Effects/PlayerCards/JC/JC088_zhiyeshashou.cs,28,Character
+JC089,毒血诅咒,卡目标规则,Cards/Effects/PlayerCards/JC/JC089_duxuezuzhou.cs,31,Character
+JC091,谋杀,卡目标声明,Cards/Effects/PlayerCards/JC/JC091_mousha.cs,41,Character
+JC092,死灵召唤,卡目标声明,Cards/Effects/PlayerCards/JC/JC092_silingzhaohuan.cs,50,Graveyard
+JC093,怨灵咒刃,卡目标规则,Cards/Effects/PlayerCards/JC/JC093_yuanlingzhouren.cs,31,Character
+JC093,怨灵咒刃,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC093_yuanlingzhouren.cs,51,"Gain: { Verb = ActionVerb.Gain, Args = new Array<string> { ""黑刀"", ""1"", ""结附宿主"" } }"
+JC093,怨灵咒刃,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC093_yuanlingzhouren.cs,52,"Gain: { Verb = ActionVerb.Gain, Args = new Array<string> { ""黑星"", ""1"", ""结附宿主"" } }"
+JC094,威达的汀巴巴迪,卡目标声明,Cards/Effects/PlayerCards/JC/JC094_weidadetingbabadi.cs,43,Character
+JC097,阿斯旺,卡目标声明,Cards/Effects/PlayerCards/JC/JC097_asiwang.cs,37,Character
+JC099,徘徊的鬼魂,卡目标声明,Cards/Effects/PlayerCards/JC/JC099_paihuaideguihun.cs,47,Character
+JC099,徘徊的鬼魂,选卡原语候选,Cards/Effects/PlayerCards/JC/JC099_paihuaideguihun.cs,57,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""牌库顶"", ""目标"" } }"
+JC100,尖牙幻象,卡目标声明,Cards/Effects/PlayerCards/JC/JC100_jianyahuanxiang.cs,53,Character
+JC100,尖牙幻象,选卡原语候选,Cards/Effects/PlayerCards/JC/JC100_jianyahuanxiang.cs,62,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""自身"", ""目标"" } }"
+JC100,尖牙幻象,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC100_jianyahuanxiang.cs,81,"Gain: { Verb = ActionVerb.Gain, Args = new Array<string> { ""防御"", ""-1"", ""封印宿主"" }, }"
+JC100,尖牙幻象,来源锁声明,Cards/Effects/PlayerCards/JC/JC100_jianyahuanxiang.cs,49,RequireSourceVersionUnchanged = true
+JC101,直视深渊,卡目标规则,Cards/Effects/PlayerCards/JC/JC101_zhishishenyuan.cs,33,Character
+JC102,妖火,卡目标声明,Cards/Effects/PlayerCards/JC/JC102_yaohuo.cs,34,Character
+JC102,妖火,卡目标规则,Cards/Effects/PlayerCards/JC/JC102_yaohuo.cs,25,Character
+JC105,噩梦领主,卡目标声明,Cards/Effects/PlayerCards/JC/JC105_emenglingzhu.cs,85,Character
+JC105,噩梦领主,选卡原语候选,Cards/Effects/PlayerCards/JC/JC105_emenglingzhu.cs,94,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""触发卡"", ""目标"" }, }"
+JC105,噩梦领主,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC105_emenglingzhu.cs,94,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""触发卡"", ""目标"" }, }"
+JC106,酒神秘仪,卡目标声明,Cards/Effects/PlayerCards/JC/JC106_jiushenmiyi.cs,40,Character
+JC106,酒神秘仪,卡目标规则,Cards/Effects/PlayerCards/JC/JC106_jiushenmiyi.cs,29,Character
+JC107,崩塌的时空,卡目标声明,Cards/Effects/PlayerCards/JC/JC107_bengtadeshikong.cs,38,Attachment/Asset
+JC107,崩塌的时空,卡目标规则,Cards/Effects/PlayerCards/JC/JC107_bengtadeshikong.cs,27,Attachment
+JC107,崩塌的时空,卡目标规则,Cards/Effects/PlayerCards/JC/JC107_bengtadeshikong.cs,28,Asset
+JC108,乔治·帕佐，织梦人,卡目标声明,Cards/Effects/PlayerCards/JC/JC108_qiaozhipazuozhimengren.cs,45,Character
+JC108,乔治·帕佐，织梦人,选卡原语候选,Cards/Effects/PlayerCards/JC/JC108_qiaozhipazuozhimengren.cs,55,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""牌库顶"", ""目标"" } }"
+JC109,沉沦的巴德勒,选卡原语候选,Cards/Effects/PlayerCards/JC/JC109_chenlundebadelei.cs,39,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""关键字:灵体;类别:角色"", ""封印"", ""自身"", ""牌库"" }, }"
+JC109,沉沦的巴德勒,来源锁声明,Cards/Effects/PlayerCards/JC/JC109_chenlundebadelei.cs,32,RequireSourceVersionUnchanged = true
+JC110,闲人的绿地,卡目标声明,Cards/Effects/PlayerCards/JC/JC110_xianrendelvdi.cs,59,Character
+JC110,闲人的绿地,选卡原语候选,Cards/Effects/PlayerCards/JC/JC110_xianrendelvdi.cs,66,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""自身"", ""目标"" } }"
+JC110,闲人的绿地,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC110_xianrendelvdi.cs,100,"Tap: { Verb = ActionVerb.Tap, Args = new Array<string> { ""封印宿主"" } }"
+JC110,闲人的绿地,上下文及宿主指代,Cards/Effects/PlayerCards/JC/JC110_xianrendelvdi.cs,110,"Untap: { Verb = ActionVerb.Untap, Args = new Array<string> { ""封印宿主"" } }"
+JC110,闲人的绿地,来源锁声明,Cards/Effects/PlayerCards/JC/JC110_xianrendelvdi.cs,52,RequireSourceVersionUnchanged = true
+JC113,无形捣蛋精,选卡原语候选,Cards/Effects/PlayerCards/JC/JC113_wuxingdaodanjing.cs,48,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""附属"", ""每位玩家"", ""任意"" }, }"
+JC114,好奇的黑客,动作挂起候选,Cards/Effects/PlayerCards/JC/JC114_haoqideheike.cs,61,SacrificeSelfOptional
+JC114,好奇的黑客,选卡原语候选,Cards/Effects/PlayerCards/JC/JC114_haoqideheike.cs,64,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""由施术者指定"" }, ThenDependent = true, }"
+JC115,备用资金,卡目标规则,Cards/Effects/PlayerCards/JC/JC115_beiyongzijin.cs,35,Council
+JC116,柯尔特巨蟒左轮,卡目标规则,Cards/Effects/PlayerCards/JC/JC116_keertejumangzuolun.cs,27,Character
+JC117,红眼航班,卡目标声明,Cards/Effects/PlayerCards/JC/JC117_hongyanhangban.cs,59,Character
+JC117,红眼航班,卡目标规则,Cards/Effects/PlayerCards/JC/JC117_hongyanhangban.cs,37,Council
+JC119,守秘人,选卡原语候选,Cards/Effects/PlayerCards/JC/JC119_shoumiren.cs,38,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""手牌"", ""自身"", ""背面朝上"" } }"
+JC119,守秘人,选卡原语候选,Cards/Effects/PlayerCards/JC/JC119_shoumiren.cs,65,RevealSealedAndQueueFreePlay: { Verb = ActionVerb.RevealSealedAndQueueFreePlay }
+JC120,庄严圣像,来源锁声明,Cards/Effects/PlayerCards/JC/JC120_zhuangyanshengxiang.cs,39,RequireSourceVersionUnchanged = true
+JC121,空鸣御守,卡目标声明,Cards/Effects/PlayerCards/JC/JC121_kongmingyushou.cs,71,Character
+JC122,哈克·亚当斯,卡目标声明,Cards/Effects/PlayerCards/JC/JC122_hakeyadangsi.cs,36,Character
+JC123,饮魂者朱迪,卡目标声明,Cards/Effects/PlayerCards/JC/JC123_yinhunzhezhudi.cs,34,Character
+JC124,尼古拉斯·勒梅,卡目标声明,Cards/Effects/PlayerCards/JC/JC124_nigulasileimei.cs,63,Character
+JC128,替罪羊,选卡原语候选,Cards/Effects/PlayerCards/JC/JC128_tizuiyang.cs,40,"BribeOrSacrifice: { Verb = ActionVerb.BribeOrSacrifice, Args = new Array<string> { ""3"", ""角色"" }, }"
+JC129,操控心智,卡目标声明,Cards/Effects/PlayerCards/JC/JC129_caokongxinzhi.cs,34,Character
+JC130,深入研究,选卡原语候选,Cards/Effects/PlayerCards/JC/JC130_shenruyanjiu.cs,32,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""自己"", ""自选"" }, ThenDependent = true }"
+JC131,空投物资,选卡原语候选,Cards/Effects/PlayerCards/JC/JC131_kongtouwuzi.cs,31,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { """", ""手牌"", """", ""牌库"" }, }"
+JC133,操控死尸,卡目标声明,Cards/Effects/PlayerCards/JC/JC133_caokongsishi.cs,49,Graveyard
+JC134,审判,选卡原语候选,Cards/Effects/PlayerCards/JC/JC134_shenpan.cs,33,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""资产"", ""每位玩家"", ""任意"" }, }"
+JC135,余震,卡目标声明,Cards/Effects/PlayerCards/JC/JC135_yuzhen.cs,55,Attachment
+JC135,余震,卡目标规则,Cards/Effects/PlayerCards/JC/JC135_yuzhen.cs,45,Attachment
+JZ001,芙瑞雅·迪,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ001_furuiyadi.cs,19,Character
+JZ002,西姆斯教授,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ002_ximusijiaoshou.cs,38,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:空间"", ""封印"", ""自身"", ""牌库"" }, }"
+JZ002,西姆斯教授,来源锁声明,Cards/Effects/PlayerCards/JZ/JZ002_ximusijiaoshou.cs,33,RequireSourceVersionUnchanged = true
+JZ004,传送门,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ004_chuansongmen.cs,48,Character/Covert
+JZ005,闪烁,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ005_shanshuo.cs,58,Character
+JZ005,闪烁,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ005_shanshuo.cs,48,Character
+JZ007,咒法古卷,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ007_zhoufagujuan.cs,22,Character
+JZ007,咒法古卷,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ007_zhoufagujuan.cs,23,Council
+JZ007,咒法古卷,来源锁声明,Cards/Effects/PlayerCards/JZ/JZ007_zhoufagujuan.cs,39,RequireSourceVersionUnchanged = true
+JZ011,幸运兔脚,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ011_xingyuntujiao.cs,34,Character
+JZ011,幸运兔脚,上下文及宿主指代,Cards/Effects/PlayerCards/JZ/JZ011_xingyuntujiao.cs,50,"Gain: { Verb = ActionVerb.Gain, Args = new Array<string> { ""屏障"", ""1"", ""结附宿主"" }, }"
+JZ012,贴心旅伴,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ012_tiexinlvban.cs,52,Character
+JZ019,阿卡迪亚之桥,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ019_akadiyazhiqiao.cs,42,Character
+JZ021,仙子之翼刺青,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ021_xianzizhiyiciqing.cs,108,Character
+JZ021,仙子之翼刺青,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ021_xianzizhiyiciqing.cs,44,Character
+JZ024,卡迪纳追迹人,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ024_kadinazhuijiren.cs,41,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""对手"", ""本地区"" }, }"
+JZ025,卡迪纳猎杀者,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ025_kadinalieshazhe.cs,18,"RandomHandDisposition: { Verb = ActionVerb.RandomHandDisposition, Args = new Array<string> { ""目标玩家"", ""封印自身"" } }"
+JZ026,袖中毒物,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ026_xiuzhongduwu.cs,23,RandomDestroyLowestCost: { Verb = ActionVerb.RandomDestroyLowestCost }
+JZ026,袖中毒物,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ026_xiuzhongduwu.cs,29,RandomDestroyLowestCost: { Verb = ActionVerb.RandomDestroyLowestCost }
+JZ028,霍瓦特·爱弗罗德,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ028_huowateaifuluode.cs,23,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:角色;子类别:吸血鬼"", ""暗藏进场"", ""展示"", ""牌库顶:4"" } }"
+JZ029,锐齿颈环,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ029_ruichijinghuan.cs,40,Council
+JZ029,锐齿颈环,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ029_ruichijinghuan.cs,66,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" }, }"
+JZ032,癫狂的先知,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ032_diankuangdexianzhi.cs,82,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""名称:诅咒沙漏"", ""结附"", ""地区"", ""本方墓地"" }, }"
+JZ034,主祭伊兹帕帕洛特,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ034_zhujiyizipapaluote.cs,59,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""另一个角色"", ""自己"", ""本地区"" }, }"
+JZ038,仪式雕像,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ038_yishidiaoxiang.cs,28,Council
+JZ039,恶魔刺青,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ039_emociqing.cs,39,Character
+JZ039,恶魔刺青,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ039_emociqing.cs,90,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""目标玩家"", ""任意"" }, }"
+JZ040,蚀刻头骨,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ040_shiketougu.cs,51,Character/Attachment
+JZ041,衰败之环,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ041_shuaibaizhihuan.cs,39,Character
+JZ043,武装市民,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ043_wuzhuangshimin.cs,62,Character
+JZ044,洛杉矶巡警,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ044_luoshanjixunjing.cs,50,Character
+JZ045,警用直升机,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ045_jingyongzhishengji.cs,55,Character/Covert
+JZ045,警用直升机,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ045_jingyongzhishengji.cs,75,Character/Covert
+JZ046,狴犴铜雕,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ046_biantongdiao.cs,52,Covert
+JZ050,墓穴食尸鬼,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ050_muxueshishigui.cs,41,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""领域:死亡;类别:角色"", ""墓地"", """", """", """", """", ""1"", }, }"
+JZ053,尸舞舒拉密兹,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ053_shiwushulamizi.cs,46,Graveyard
+JZ054,阿塔玛斯奉献仪式,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ054_atamasifengxianyishi.cs,50,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""目标玩家"", ""任意"" }, }"
+JZ055,传奇落幕,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ055_chuanqiluomu.cs,19,Character
+JZ055,传奇落幕,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ055_chuanqiluomu.cs,14,Character
+JZ057,骷髅纹身,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ057_kulouwenshen.cs,44,Character
+JZ059,骇人畸变体,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ059_hairenjibianti.cs,34,Character
+JZ061,暗夜访客,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ061_anyefangke.cs,40,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""名称:"" + NightmareAfterimageName, ""手牌"", ""展示"", """", """", """", ""1"", }, }"
+JZ062,幻境之茧,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ062_huanjingzhijian.cs,62,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""费用<=3;!子类别:人类;颜色:紫;类别:角色"", ""封印"", ""自身"", ""牌库"", }, }"
+JZ062,幻境之茧,来源锁声明,Cards/Effects/PlayerCards/JZ/JZ062_huanjingzhijian.cs,57,RequireSourceVersionUnchanged = true
+JZ063,噬想兽,卡目标声明,Cards/Effects/PlayerCards/JZ/JZ063_shixiangshou.cs,18,Character
+JZ066,沉眠的海拉忒密沃森,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.cs,50,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""自身"", ""目标地区"" } }"
+JZ066,沉眠的海拉忒密沃森,来源锁声明,Cards/Effects/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.cs,52,RequireSourceVersionUnchanged = true
+JZ067,失忆,选卡原语候选,Cards/Effects/PlayerCards/JZ/JZ067_shiyi.cs,19,"RandomHandDisposition: { Verb = ActionVerb.RandomHandDisposition, Args = new Array<string> { ""目标玩家"", ""展示置顶"" } }"
+JZ076,大天狗纹身,卡目标规则,Cards/Effects/PlayerCards/JZ/JZ076_datiangouwenshen.cs,42,Character
+LC003,希妲·克伦泽，“渡鸦”,卡目标声明,Cards/Effects/PlayerCards/LC/LC003_xidakelunzeduya.cs,39,Character
+LC004,卡德兰大王,选卡原语候选,Cards/Effects/PlayerCards/LC/LC004_kadelandawang.cs,52,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""每位玩家"" } }"
+LC004,卡德兰大王,选卡原语候选,Cards/Effects/PlayerCards/LC/LC004_kadelandawang.cs,53,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""角色"", ""每位玩家"" }, ThenDependent = true }"
+LC004,卡德兰大王,选卡原语候选,Cards/Effects/PlayerCards/LC/LC004_kadelandawang.cs,54,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""附属"", ""每位玩家"" }, ThenDependent = true }"
+LC004,卡德兰大王,选卡原语候选,Cards/Effects/PlayerCards/LC/LC004_kadelandawang.cs,55,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""暗藏者"", ""每位玩家"" }, ThenDependent = true }"
+LC004,卡德兰大王,选卡原语候选,Cards/Effects/PlayerCards/LC/LC004_kadelandawang.cs,56,"SacrificeChoice: { Verb = ActionVerb.SacrificeChoice, Args = new Array<string> { ""资产"", ""每位玩家"" }, ThenDependent = true }"
+LC005,教堂执事,卡目标声明,Cards/Effects/PlayerCards/LC/LC005_jiaotangzhishi.cs,53,Character
+LC007,先人魂魄,卡目标声明,Cards/Effects/PlayerCards/LC/LC007_xianrenhunpo.cs,58,Character
+LC008,破除,卡目标声明,Cards/Effects/PlayerCards/LC/LC008_pochu.cs,59,Character
+LC008,破除,卡目标规则,Cards/Effects/PlayerCards/LC/LC008_pochu.cs,48,Character
+LC009,辟邪十字架,卡目标规则,Cards/Effects/PlayerCards/LC/LC009_bixieshizijia.cs,53,Character
+LC009,辟邪十字架,动作挂起候选,Cards/Effects/PlayerCards/LC/LC009_bixieshizijia.cs,86,SacrificeSelfOptional
+LC010,圣公会教堂,卡目标声明,Cards/Effects/PlayerCards/LC/LC010_shenggonghuijiaotang.cs,87,Character
+LC012,阿瓦隆隐士,卡目标声明,Cards/Effects/PlayerCards/LC/LC012_awalongyinshi.cs,34,Character
+LC013,远古先祖的回应,选卡原语候选,Cards/Effects/PlayerCards/LC/LC013_yuanguxianzudehuiying.cs,52,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""自身"", ""目标地区"" }, Optional = true, }"
+LC014,米达伦,卡目标声明,Cards/Effects/PlayerCards/LC/LC014_midalun.cs,69,Character
+LC015,莲月合一,卡目标声明,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,78,Character
+LC015,莲月合一,卡目标声明,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,107,Character
+LC015,莲月合一,卡目标规则,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,44,Council
+LC015,莲月合一,选卡原语候选,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,91,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""自身"" } }"
+LC015,莲月合一,选卡原语候选,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,120,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""自身"" } }"
+LC015,莲月合一,来源锁声明,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,73,RequireSourceVersionUnchanged = true
+LC015,莲月合一,来源锁声明,Cards/Effects/PlayerCards/LC/LC015_lianyueheyi.cs,102,RequireSourceVersionUnchanged = true
+LC016,江月,选卡原语候选,Cards/Effects/PlayerCards/LC/LC016_jiangyue.cs,51,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:法术,阴"", ""墓地"" }, }"
+LC017,江莲,选卡原语候选,Cards/Effects/PlayerCards/LC/LC017_jianglian.cs,39,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""墓地"", ""自身"", """", ""子类别:法术,阴"" } }"
+LC019,外科医生,卡目标声明,Cards/Effects/PlayerCards/LC/LC019_waikeyisheng.cs,38,Character
+LC020,心理咨询师,卡目标声明,Cards/Effects/PlayerCards/LC/LC020_xinlizixunshi.cs,31,Character
+LC023,安格鲁，“荆棘”,卡目标声明,Cards/Effects/PlayerCards/LC/LC023_angelujingji.cs,34,Character
+LC025,白银匕首,卡目标规则,Cards/Effects/PlayerCards/LC/LC025_baiyinbishou.cs,30,Character
+LC026,莫洛托夫鸡尾酒,卡目标声明,Cards/Effects/PlayerCards/LC/LC026_moluotuofujiweijiu.cs,55,Character
+LC026,莫洛托夫鸡尾酒,卡目标规则,Cards/Effects/PlayerCards/LC/LC026_moluotuofujiweijiu.cs,40,Character
+LC026,莫洛托夫鸡尾酒,上下文及宿主指代,Cards/Effects/PlayerCards/LC/LC026_moluotuofujiweijiu.cs,64,"Tap: { Verb = ActionVerb.Tap, Args = new Array<string> { ""结附宿主"" } }"
+LC027,狙击,卡目标声明,Cards/Effects/PlayerCards/LC/LC027_juji.cs,38,Character
+LC027,狙击,卡目标规则,Cards/Effects/PlayerCards/LC/LC027_juji.cs,30,Character
+LC028,刑讯,卡目标声明,Cards/Effects/PlayerCards/LC/LC028_xingxun.cs,39,Covert
+LC028,刑讯,卡目标规则,Cards/Effects/PlayerCards/LC/LC028_xingxun.cs,31,Covert
+LC029,组织营救,卡目标声明,Cards/Effects/PlayerCards/LC/LC029_zuzhiyingjiu.cs,35,Character
+LC029,组织营救,卡目标规则,Cards/Effects/PlayerCards/LC/LC029_zuzhiyingjiu.cs,65,Character
+WM002,联会观察员,选卡原语候选,Cards/Effects/PlayerCards/WM/WM002_lianhuiguanchayuan.cs,70,SecretDuel: { Verb = ActionVerb.SecretDuel }
+WM002,联会观察员,动作挂起候选,Cards/Effects/PlayerCards/WM/WM002_lianhuiguanchayuan.cs,70,SecretDuel
+WM003,千机庙离,选卡原语候选,Cards/Effects/PlayerCards/WM/WM003_qianjimiaoli.cs,59,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { """", ""手牌"", """", """", """", """", ""1"", }, }"
+WM008,扭曲命运,卡目标声明,Cards/Effects/PlayerCards/WM/WM008_niuqumingyun.cs,47,StackCard
+WM010,计划：萨尔贡之笛,卡目标声明,Cards/Effects/PlayerCards/WM/WM010_jihuasaergongzhidi.cs,81,Character
+WM010,计划：萨尔贡之笛,选卡原语候选,Cards/Effects/PlayerCards/WM/WM010_jihuasaergongzhidi.cs,91,Sacrifice: { Verb = ActionVerb.Sacrifice }
+WM016,跟踪,卡目标声明,Cards/Effects/PlayerCards/WM/WM016_genzong.cs,72,Character
+WM016,跟踪,卡目标声明,Cards/Effects/PlayerCards/WM/WM016_genzong.cs,103,Council
+WM019,火力压制,卡目标声明,Cards/Effects/PlayerCards/WM/WM019_huoliyazhi.cs,67,Character
+WM019,火力压制,动作挂起候选,Cards/Effects/PlayerCards/WM/WM019_huoliyazhi.cs,53,PayOptional
+WM028,曼纽的阴影厅堂,选卡原语候选,Cards/Effects/PlayerCards/WM/WM028_manniudeyinyingtingtang.cs,47,SecretDuel: { Verb = ActionVerb.SecretDuel }
+WM028,曼纽的阴影厅堂,动作挂起候选,Cards/Effects/PlayerCards/WM/WM028_manniudeyinyingtingtang.cs,47,SecretDuel
+WM033,钟楼怪客,卡目标声明,Cards/Effects/PlayerCards/WM/WM033_zhonglouguaike.cs,74,Graveyard
+WM034,消逝的乌尔德,选卡原语候选,Cards/Effects/PlayerCards/WM/WM034_xiaoshidewuerde.cs,43,Sacrifice: { Verb = ActionVerb.Sacrifice }
+WM037,戴森的计谋,卡目标声明,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs,57,Character/Attachment
+WM037,戴森的计谋,选卡原语候选,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs,87,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""自己"" }, }"
+WM037,戴森的计谋,选卡原语候选,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs,98,"SecretDuel: { Verb = ActionVerb.SecretDuel, RequirePredicate = ""BoardMarkerAtLeast"", RequireParam = ""时间标志,4"", Optional = true, }"
+WM037,戴森的计谋,动作挂起候选,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs,98,SecretDuel
+WM038,信徒烙印,上下文及宿主指代,Cards/Effects/PlayerCards/WM/WM038_xintulaoyin.cs,23,"PlaceCounter: { Verb = ActionVerb.PlaceCounter, Args = new Array<string> { ""时间标志"", ""1"", ""结附宿主"" } }"
+WM045,计划：新秩序,选卡原语候选,Cards/Effects/PlayerCards/WM/WM045_jihuaxinzhixu.cs,84,Sacrifice: { Verb = ActionVerb.Sacrifice }
+WM047,计划：贝奥武夫,选卡原语候选,Cards/Effects/PlayerCards/WM/WM047_jihuabeiaowufu.cs,81,Sacrifice: { Verb = ActionVerb.Sacrifice }
+WM052,隐居,选卡原语候选,Cards/Effects/PlayerCards/WM/WM052_yinju.cs,50,"PlaceHandCardToArea: { Verb = ActionVerb.PlaceHandCardToArea, Args = new Array<string> { ""类别:角色"", ""暗藏"", ""目标地区"", ""展示"" }, }"
+WM057,信息掮客,卡目标声明,Cards/Effects/PlayerCards/WM/WM057_xinxiqianke.cs,56,Covert
+WM057,信息掮客,选卡原语候选,Cards/Effects/PlayerCards/WM/WM057_xinxiqianke.cs,43,SecretDuel: { Verb = ActionVerb.SecretDuel }
+WM057,信息掮客,动作挂起候选,Cards/Effects/PlayerCards/WM/WM057_xinxiqianke.cs,43,SecretDuel
+WM059,雨夜屠夫,卡目标声明,Cards/Effects/PlayerCards/WM/WM059_yuyetufu.cs,43,Character
+WM062,跑路,卡目标声明,Cards/Effects/PlayerCards/WM/WM062_paolu.cs,39,Character
+WM063,黑市,卡目标声明,Cards/Effects/PlayerCards/WM/WM063_heishi.cs,111,Character
+WM064,巨蟒纹身,卡目标声明,Cards/Effects/PlayerCards/WM/WM064_jumangwenshen.cs,105,Covert
+WM070,丝琪,选卡原语候选,Cards/Effects/PlayerCards/WM/WM070_siqi.cs,50,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""手牌"", ""自身"", """", ""子类别:人类"" }, }"
+WM083,隐秘对抗,选卡原语候选,Cards/Effects/PlayerCards/WM/WM083_yinmiduikang.cs,44,SecretDuel: { Verb = ActionVerb.SecretDuel }
+WM083,隐秘对抗,动作挂起候选,Cards/Effects/PlayerCards/WM/WM083_yinmiduikang.cs,44,SecretDuel
+WM085,冒失的召唤,选卡原语候选,Cards/Effects/PlayerCards/WM/WM085_maoshidezhaohuan.cs,20,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""类别:角色;子类别:异界"", ""进场"", """", ""牌库"" } }"
+WM087,羔羊之血,延时指定卡原语,Cards/Effects/PlayerCards/WM/WM087_gaoyangzhixue.cs,24,TrackFriendlyDeathsUntilTurnEnd
+WM088,现场调查,卡目标声明,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs,69,Council
+WM088,现场调查,卡目标声明,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs,86,Council
+WM088,现场调查,卡目标规则,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs,47,Council
+WM091,灌顶宝瓶,卡目标声明,Cards/Effects/PlayerCards/WM/WM091_guandingbaoping.cs,28,Character
+WM093,帷幕之后,卡目标规则,Cards/Effects/PlayerCards/WM/WM093_weimuzhihou.cs,13,Council
+WM093,帷幕之后,选卡原语候选,Cards/Effects/PlayerCards/WM/WM093_weimuzhihou.cs,20,SecretDuel: { Verb = ActionVerb.SecretDuel }
+WM093,帷幕之后,动作挂起候选,Cards/Effects/PlayerCards/WM/WM093_weimuzhihou.cs,20,SecretDuel
+WM097,衰变计时器,卡目标声明,Cards/Effects/PlayerCards/WM/WM097_shuaibianjishiqi.cs,72,Character/Attachment
+XQ003,力场束缚,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ003_lichangshufu.cs,33,Character
+XQ004,抹除现实,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ004_mochuxianshi.cs,40,StackCard
+XQ005,天火的捷列娃,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ005_tianhuodejieliewa.cs,46,Character
+XQ006,入梦的费南迪尔,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ006_rumengdefeinandier.cs,78,Character
+XQ006,入梦的费南迪尔,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ006_rumengdefeinandier.cs,94,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""本方秘社"" }, }"
+XQ007,圣水,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ007_shengshui.cs,39,Character
+XQ008,银弹爆头,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ008_yindanbaotou.cs,46,Character
+XQ009,临时征召,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ009_linshizhengzhao.cs,40,Covert
+XQ009,临时征召,延时指定卡原语,Cards/Effects/PlayerCards/XQ/XQ009_linshizhengzhao.cs,50,ScheduleTurnEndLatent
+XQ011,伊丽莎白，“知更鸟”,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ011_yilishabaizhigengniao.cs,50,Character
+XQ012,暴躁血仆,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ012_baozaoxuepu.cs,46,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""目标玩家"", ""自选"" }, }"
+XQ013,焚血之道,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ013_fenxuezhidao.cs,33,Council
+XQ014,鲜血,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ014_xianxue.cs,31,Character
+XQ015,爱弗罗德庄园,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ015_aifuluodezhuangyuan.cs,39,Council
+XQ016,法务部律师团,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ016_fawubulvshituan.cs,53,Character
+XQ017,祭品,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ017_jipin.cs,41,"Discard: { Verb = ActionVerb.Discard, Args = new Array<string> { ""1"", ""自己"", ""自选"" }, ThenDependent = true, }"
+XQ018,计时人,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ018_jishiren.cs,44,Character/Attachment
+XQ019,熵力化身,来源锁声明,Cards/Effects/PlayerCards/XQ/XQ019_shanglihuashen.cs,69,RequireSourceVersionUnchanged = true
+XQ020,灵魂通道,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ020_linghuntongdao.cs,47,Character/Attachment
+XQ020,灵魂通道,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ020_linghuntongdao.cs,62,Character/Attachment
+XQ021,臣服于命运,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ021_chenfuyumingyun.cs,53,Character/Attachment
+XQ021,臣服于命运,动作挂起候选,Cards/Effects/PlayerCards/XQ/XQ021_chenfuyumingyun.cs,67,CopyCounter
+XQ023,谨慎的办事员,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ023_jinshendebanshiyuan.cs,53,Asset
+XQ026,通缉令,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ026_tongjiling.cs,40,Council
+XQ026,通缉令,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ026_tongjiling.cs,82,"Sacrifice: { Verb = ActionVerb.Sacrifice, Args = new Array<string> { ""自身"" } }"
+XQ026,通缉令,结算前询问,Cards/Effects/PlayerCards/XQ/XQ026_tongjiling.cs,48,ChooseCardName = true
+XQ028,冥想者,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ028_mingxiangzhe.cs,41,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:修行"", ""牌库顶"", ""展示"" }, }"
+XQ029,阿塔科拉安魂师,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ029_atakelaanhunshi.cs,43,Graveyard
+XQ030,阿瓦隆岛的迷雾,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ030_awalongdaodemiwu.cs,43,Council
+XQ032,面壁苦修,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ032_mianbikuxiu.cs,46,Council
+XQ035,白骨仆人,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ035_baigupuren.cs,58,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""目标"", ""本方秘社"" }, }"
+XQ038,金特·易卜拉欣,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ038_jinteyibolaxin.cs,70,Graveyard
+XQ039,方碑徽记,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ039_fangbeihuiji.cs,73,Graveyard
+XQ039,方碑徽记,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ039_fangbeihuiji.cs,38,Council
+XQ040,催眠术表演者,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ040_cuimianshubiaoyanzhe.cs,37,Character
+XQ040,催眠术表演者,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ040_cuimianshubiaoyanzhe.cs,51,"Seal: { Verb = ActionVerb.Seal, Args = new Array<string> { ""手牌"", ""目标"" }, ThenDependent = true, }"
+XQ044,随风入梦,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ044_suifengrumeng.cs,36,Character
+XQ044,随风入梦,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ044_suifengrumeng.cs,43,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""子类别:梦境"", ""封印"" }, }"
+XQ045,破颅而出,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ045_poluerchu.cs,36,Character
+XQ047,防弹战术背心,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ047_fangdanzhanshubeixin.cs,46,Character
+XQ047,防弹战术背心,卡目标规则,Cards/Effects/PlayerCards/XQ/XQ047_fangdanzhanshubeixin.cs,34,Character
+XQ048,街头演说家,选卡原语候选,Cards/Effects/PlayerCards/XQ/XQ048_jietouyanshuojia.cs,60,"Search: { Verb = ActionVerb.Search, Args = new Array<string> { ""名称:无知路人"", ""进场"", """", """", """", """", ""至多3"" }, }"
+XQ049,葬礼,卡目标声明,Cards/Effects/PlayerCards/XQ/XQ049_zangli.cs,41,Graveyard

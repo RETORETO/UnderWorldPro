@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MSWM02_gongzhonganquanweiyuanhui" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/WM/MSWM02_gongzhonganquanweiyuanhui.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Exc_0_0"]
+script = ExtResource("2_exc")
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["特工", "媒体", "互联网"])
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([4, 1, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_0_0")])
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【灰】【黄】【中立】派系的牌，以及其他派系的特工、媒体或互联网牌。
+行动，横置：移除目标秘社上的所有【暴露】或【隐秘】标志，该能力每局游戏只能发动一次。
+行动2，横置，弃一张媒体或互联网牌：进行一次隐秘对抗。本次对抗中你获得+X，X等于你所弃掉的牌之印刷费用。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/WM/MSWM002_gongzhonganquanweiyuanhui.webp"
+StartingHandSize = 6
+SubType = "秘社-机构"
+Colors = Array[int]([4])
+Organization = "国家机构"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSWM02_gongzhonganquanweiyuanhui"
+SubCardName = "P.S.C"
+CardName = "公众安全委员会"

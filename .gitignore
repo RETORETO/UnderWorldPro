@@ -1,0 +1,252 @@
+# =============================================================================
+# UWPro —— Git 忽略规则
+# -----------------------------------------------------------------------------
+# 项目技术栈：Godot 4.7.1 (.NET / C#) + MSBuild，跨平台目标 Windows / Android
+# 说明：本文件按「为什么忽略」分组，每组都写明判断依据。
+#      res:// 下的项目资源（*.cs / *.tscn / *.tres / *.import / *.jpg 等）
+#      属于游戏源码与素材，必须纳入版本控制，不在此处忽略。
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 一、Godot 引擎自动生成物（可 100% 由编辑器重新生成，绝不能入库）
+# -----------------------------------------------------------------------------
+# 说明：资源导入缓存、临时编译产物、编辑器缓存。
+#      首次用 Godot 打开工程时会依据 *.import 自动重建，入库只会造成
+#      巨大的二进制噪音与无意义冲突。
+.godot/
+/android/
+
+# 导出/发布产物（体积大，可由 export_presets.cfg + 源码 + 素材完整重现）
+# 说明：当前预设 export_path="./UWPro.exe"，导出三件套直接落在工程根目录：
+#   UWPro.exe                          —— Godot .NET 模板 exe（109MB）
+#   UWPro.pck                          —— 全部资源（含 700+ 卡图，200MB+）
+#   data_UWPro_windows_x86_64/         —— .NET 运行时 + 程序集（190 文件 / 83MB，缺了会
+#                                         "ERROR: .NET: Assemblies not found" 启动失败）
+# 三件套一律不入库：任何一台机器重跑一次导出即可得到同样的东西。
+/UWPro.exe
+/UWPro_single.exe
+/data_UWPro_*/
+# 任何位置的 pck 都不入库（内容已含全部资源）
+*.pck
+# 若把 export_path 改到子目录，这些目录名也一并忽略
+/build/
+/export/
+/dist/
+/release/
+*.tmp
+*.translation
+
+# -----------------------------------------------------------------------------
+# 二、C# / .NET 构建与包管理（可 restore / rebuild 再生）
+# -----------------------------------------------------------------------------
+# 说明：本项目 UWPro.csproj 设置了 <RestorePackagesPath>./packages</RestorePackagesPath>，
+#      因此 NuGet 包被还原到仓库内的 packages/ 目录。
+#      该目录是纯依赖缓存（331MB / 2616 个文件），已实测可由
+#      `dotnet restore` 从 nuget.org 完整还原，属于「依赖清单入库、依赖本体不入库」
+#      的标准实践（等价于 node_modules / vendor 目录）。
+/packages/
+
+# MSBuild / IDE 中间产物
+[Bb]in/
+[Oo]bj/
+*.user
+*.userprefs
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+
+# 构建输出与日志（见第四节）
+*.binlog
+
+# -----------------------------------------------------------------------------
+# 三、IDE 与本地工具状态（与本机环境强绑定，换机器即失效）
+# -----------------------------------------------------------------------------
+# Visual Studio：.suo / *.sqlite / FileContentIndex / DocumentLayout 等
+# 二进制状态文件，每次开 IDE 都会变动，是最大的「虚假 diff」来源。
+/.vs/
+.vs/
+*.vsidx
+*.wsuo
+
+# .NET SDK 本地 HOME（哨兵文件，记录本机 SDK 首次运行状态）
+/.dotnet_home/
+
+# 本机 Godot(mono) 可执行文件路径。
+# 说明：所有启动/打包脚本不再写死绝对路径，改为由 ResolveGodot.ps1 按
+#       「环境变量 GODOT_BIN > GodotPath.txt > 工程相对目录」定位 Godot。
+#       GodotPath.txt 是纯本机配置（同事机器路径不同），不入库也不会脚本失效——
+#       删掉它，脚本会自动回退到 <工程>\..\Godot 等相对位置继续找。
+/GodotPath.txt
+
+# 本机 .NET 9 SDK 目录（Web 导出工具链，含 wasm-tools）。
+# 与 GodotPath.txt 同款：`导出Web版.ps1` 按「-DotNetRoot 参数 > DOTNET9_ROOT > DotNetPath.txt」解析。
+# 公开仓库不携带本机 SDK 路径；删掉它，脚本会回退到 PATH 上的 dotnet 并给出警告。
+/DotNetPath.txt
+
+# AI 辅助工具的历史计划缓存
+/.codebuddy/
+
+# VS Code / JetBrains Rider
+.vscode/
+.idea/
+*.sln.iml
+
+# 编辑器/系统级临时文件
+*~
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# -----------------------------------------------------------------------------
+# 四、运行时日志、联机测试数据与临时产物（每次运行都会重新生成）
+# -----------------------------------------------------------------------------
+# 一键联机脚本（一键联机三开.bat / start_online_3.ps1）产出的进程日志。
+# Godot 自身 file_logging 也写入 user://logs/（即下方 godot_userdata 目录）。
+/logs/
+
+# Godot user:// 目录的本地重定向（联机三开用的 clientA / clientB 独立用户目录）。
+# 内含 online_client.cfg（本机昵称/IP）、shader_cache（着色器缓存）等
+# 每台机器、每次运行都不同的内容。
+# 用通配覆盖所有派生用户目录（联机三开还会按需要新建更多同名前缀目录）
+.godot_userdata*/
+
+# 构建/运行日志转储（曾误入库的最大单体垃圾文件 test_out.txt 达 4MB）
+*_log.txt
+*_log[0-9].txt
+*_log[0-9][0-9].txt
+run_log.txt
+test_out.txt
+build_chk.txt
+build_out.txt
+_analyze_out.txt
+_trigger_out.txt
+_tres_report.txt
+
+# 一次性调试/迁移脚本（生成或校验用，不属于构建流程）
+_gen_restrictions.py
+_gen_cs.ps1
+_rebind_tres.ps1
+_fix_cs.py
+_analyze_full.py
+_analyze_trigger.py
+analyze_effects.py
+_strip_council_ext.py
+_strip_json_keys.py
+_validate_tres.py
+fix_tres_scriptclass.ps1
+AnalyzeEffects.ps1
+
+# 根目录「下划线前缀」= 一次性调试/验证脚本及其输出。
+# 例如 _waset.py / _wself.mjs / _wshot.mjs / _wtrial.sh / _wzoom.mjs
+# 这类浏览器自动化验证脚本用完即弃，统一忽略，避免再次误提交。
+/_*.py
+/_*.mjs
+/_*.js
+/_*.sh
+/_*.ps1
+/_*.txt
+
+# 同上，一次性验证产物：截图 / 分析报告（如 _shot_area.png、_l1_report.md）。
+# 注意 *.png.import 必须一起忽略：否则 .import 会入库而图片不在，
+# 别人拉下来开工程就报 "Cannot open file res://_shot_xxx.png"。
+/_*.md
+/_*.png
+/_*.png.import
+/_*.json
+
+# tmp/ —— 浏览器自动化 / 临时探针脚本与截图（cacheinfo.mjs、sweeptest.mjs、
+# panel*.png、L0.txt 等），全部用完即弃，不属于项目资源。
+# 历史上每次 `git add -A` 后都要再手工 `git restore --staged -- tmp/` 排除，
+# 否则整目录被误暂存；在此统一忽略，从源头杜绝。
+# 注意上面第 36 行的 `*.tmp` 只匹配「文件名以 .tmp 结尾」的文件，
+# 覆盖不到 tmp/ 这个目录本身，故需单列一条。
+/tmp/
+
+# 图标制作中间产物：从整图切图用的原始大图（80MB）与去背景副本（2.7MB）。
+# 二者不被任何代码/场景引用，仅仅是切图源素材，不入库。
+# 正式图标以 Assets/Icons/ 下逐张 webp 资源为准。
+/Assets/所有隐秘世界图标.png
+/Assets/所有隐秘世界图标.png.import
+/Assets/所有隐秘世界图标_stripped.png
+/Assets/所有隐秘世界图标_stripped.png.import
+
+# -----------------------------------------------------------------------------
+# 四·B、本地测试留档截图（只留本机，不入库）
+# -----------------------------------------------------------------------------
+# Docs_TestReports/<日期>_<主题>/ 存的是每轮功能验收的界面截图（目前 9 张 / 约 8.5MB）。
+# 不入库的两个原因：
+#   1) 图片位于工程目录内，Godot 会把它们当资源导入，并被打进每一次导出的 pck；
+#   2) 每轮验收约 9MB，会随轮次线性膨胀，而 Git 历史里的二进制无法瘦身。
+# 需要长期留存的验收结论，请写成 .md 放到 文档/ 下（如 文档/进度与核查/），不要靠截图目录。
+Docs_TestReports/
+# 服务器采购实拍（现场证据，只留本机；已在 文档/ 的 .gdignore 范围内，不会被 Godot 导入）
+/文档/附件/图片/服务器购买/
+
+# 手动复制的备份副本（Godot 不会加载 "* - 副本.godot" 这类文件）
+* - 副本.godot
+*副本*
+
+# -----------------------------------------------------------------------------
+# 五、Python 缓存（本仓库用少量 Python 做数据校验/生成）
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# -----------------------------------------------------------------------------
+# 六、敏感信息（安全红线：任何情况下都不得入库）
+# -----------------------------------------------------------------------------
+# 本项目 UWPro.csproj 引用了 Ater.DeepSeek.Core，若后续接入 LLM / 联机服务，
+# API Key、令牌、证书、本地数据库一律走这些规则，只提交 *.sample 模板。
+.env
+.env.*
+!.env.sample
+*.key
+*.pem
+*.pfx
+*.p12
+secrets.json
+appsettings.*.local.json
+*.local.json
+.credentials/
+
+# -----------------------------------------------------------------------------
+# 七、压缩包与临时交换文件
+# -----------------------------------------------------------------------------
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.zip
+*.bak
+*.orig
+*.rej
+*.log
+
+# 工程配置的手工备份副本（UWPro.csproj.bak-net8 / .old / .old.1 等）
+*.bak-*
+*.old
+*.old.[0-9]*
+
+# 例外：保留 GitHub 约定文件与说明文档
+!/.gitignore
+!/.gitattributes
+!/.editorconfig
+/.edge-debug-9222
+/.edge-debug-9222b
+/.workbuddy
+
+# wrangler 本地缓存（含账号 id），不入库
+deploy/*/.wrangler/
+
+# 【公开仓口径】只在本机使用、不进公开仓（远程端不需要这些脚本；文件仍保留在磁盘上）
+# 公开仓 `UnderWorldPro` 是主同步源，本地工作树与之保持一致，故这里整体忽略。
+/deploy/
+/*.bat
+/*.cmd
+/*.ps1

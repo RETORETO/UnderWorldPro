@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "note": "S10.3 基线：派生影响图出现之前的硬编码表留档（工具/规则契约.py 的 FILE_CONTRACTS / CONTRACT_SUITES）。只用于缩水检测：派生结果缺少基线里的任一条即判红；派生结果多出来的是算得更全（旧表漏项），只提示不阻断。\ncontractSuiteFilters 是旧表原文；contractSuites 是它按套件名子串展开后的真实套件名。\nretired：旧表里本来就写错的条目，逐条写理由后不再参与缩水比对（静默删除与漏算无法区分，所以必须留档）。",
+  "source": "工具/规则契约.py（S10.2 及之前的版本）",
+  "fileContracts": {
+    "Script/Manager/EffectEngine.cs": [
+      "ACTION.COMPLETION",
+      "CHOICE.PROTOCOL",
+      "EVENT.HISTORICAL_FACT",
+      "FILTER.CURRENT_KEYWORD",
+      "IDENTITY.SELECTED_OBJECT",
+      "SETTLEMENT.LIFECYCLE",
+      "TARGET.ELIGIBILITY",
+      "VISIBILITY.AUTHORIZATION"
+    ],
+    "Script/Manager/ActivateEligibility.cs": [
+      "TARGET.ELIGIBILITY"
+    ],
+    "Script/Manager/TargetValidity.cs": [
+      "TARGET.ELIGIBILITY"
+    ],
+    "Script/Manager/TargetZonePool.cs": [
+      "TARGET.ELIGIBILITY"
+    ],
+    "Script/Manager/LegalityProjection.cs": [
+      "TARGET.ELIGIBILITY"
+    ],
+    "Script/Manager/TriggerRegistry.cs": [
+      "EVENT.HISTORICAL_FACT",
+      "EVENT.SEALED_HOST"
+    ],
+    "Script/Manager/TurnManager.cs": [
+      "ACTION.COMPLETION",
+      "COST.SHARED_ONESHOT",
+      "SETTLEMENT.LIFECYCLE"
+    ],
+    "Script/Manager/CardManager.cs": [
+      "ACTION.COMPLETION",
+      "IDENTITY.SELECTED_OBJECT"
+    ],
+    "Script/Manager/CovertInspectRule.cs": [
+      "VISIBILITY.AUTHORIZATION"
+    ],
+    "Script/Manager/DeckTopInspectRule.cs": [
+      "VISIBILITY.AUTHORIZATION"
+    ],
+    "Script/Game/Entities/CardInstance.cs": [
+      "FILTER.CURRENT_KEYWORD",
+      "TARGET.ELIGIBILITY"
+    ]
+  },
+  "contractSuiteFilters": {
+    "TARGET.ELIGIBILITY": [
+      "RuleManagementTargetTests",
+      "TargetLoss",
+      "CompositeTarget",
+      "ActivationAreaTarget"
+    ],
+    "FILTER.CURRENT_KEYWORD": [
+      "RuleManagementKeywordTests"
+    ],
+    "ACTION.COMPLETION": [
+      "RuleManagementActionOutcomeTests"
+    ],
+    "IDENTITY.SELECTED_OBJECT": [
+      "RuleManagementIdentityTests",
+      "BtSourceLock"
+    ],
+    "EVENT.HISTORICAL_FACT": [
+      "RuleManagementIdentityTests"
+    ],
+    "EVENT.SEALED_HOST": [
+      "RuleManagementIdentityTests",
+      "BtSealedHost"
+    ],
+    "SETTLEMENT.LIFECYCLE": [
+      "RuleManagementSettlementTests",
+      "Pending"
+    ],
+    "CHOICE.PROTOCOL": [
+      "ChoiceSpec",
+      "ChoiceSeat",
+      "RuleManagementSettlementTests"
+    ],
+    "VISIBILITY.AUTHORIZATION": [
+      "RuleManagementVisibilityTests",
+      "CovertInspect",
+      "P4Covert"
+    ],
+    "COST.SHARED_ONESHOT": [
+      "RuleManagementCostTests",
+      "BtCostChannel"
+    ]
+  },
+  "contractSuites": {
+    "TARGET.ELIGIBILITY": [
+      "P3ActivationAreaTargetTests",
+      "P3CompositeTargetTests",
+      "RuleManagementTargetTests",
+      "TargetLossBusTests",
+      "TargetLossTests"
+    ],
+    "FILTER.CURRENT_KEYWORD": [
+      "RuleManagementKeywordTests"
+    ],
+    "ACTION.COMPLETION": [
+      "RuleManagementActionOutcomeTests"
+    ],
+    "IDENTITY.SELECTED_OBJECT": [
+      "BtSourceLockReproTests",
+      "RuleManagementIdentityTests"
+    ],
+    "EVENT.HISTORICAL_FACT": [
+      "RuleManagementIdentityTests"
+    ],
+    "EVENT.SEALED_HOST": [
+      "BtSealedHostTests",
+      "RuleManagementIdentityTests"
+    ],
+    "SETTLEMENT.LIFECYCLE": [
+      "P3PendingEffectTests",
+      "RuleManagementSettlementTests"
+    ],
+    "CHOICE.PROTOCOL": [
+      "ChoiceSeatAuditTests",
+      "ChoiceSpecAuditTests",
+      "RuleManagementSettlementTests"
+    ],
+    "VISIBILITY.AUTHORIZATION": [
+      "P4CovertContinuousTests",
+      "P4CovertInspectTests",
+      "RuleManagementVisibilityTests"
+    ],
+    "COST.SHARED_ONESHOT": [
+      "BtCostChannelTests",
+      "RuleManagementCostTests"
+    ]
+  },
+  "retired": [
+    {
+      "kind": "fileContract",
+      "file": "Script/Manager/CardManager.cs",
+      "contract": "ACTION.COMPLETION",
+      "reason": "旧表把卡实例仓库也算作『动作完成』消费者，但 CardManager 不参与任何完成/失效判定（判定在 EffectEngine.RecordActionOutcome/MarkActionIneffective）。派生版按注册表算，故不含；不是漏算。"
+    },
+    {
+      "kind": "fileContract",
+      "file": "Script/Game/Entities/CardInstance.cs",
+      "contract": "TARGET.ELIGIBILITY",
+      "reason": "旧表把 CardInstance 算作目标合法性消费者，但目标合法性判定在 TargetValidity/ActivateEligibility/TargetZonePool；CardInstance 只提供字段（IsCovert 等），改判定不会改 CardInstance.cs。属旧表过宽。"
+    }
+  ]
+}

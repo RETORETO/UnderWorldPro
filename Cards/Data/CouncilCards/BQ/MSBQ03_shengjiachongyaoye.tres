@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MSBQ03_shengjiachongyaoye" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/BQ/MSBQ03_shengjiachongyaoye.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([7, 2, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【黑】、【白】和【中立】派系的牌。名称为无名尸体的牌，构筑时在牌组中的数量没有限制。
+行动，2，横置：将你墓地中的一张名为无名尸体的牌封印在目标副名为圣甲虫产业的本方附属上。
+持续：每有一张角色牌封印在其上，副名为圣甲虫产业的本方附属就获得一个［黑星］。
+行动，3，横置：从你的牌库中寻找一张副名为圣甲虫产业的牌，展示该牌后置于你的手中，然后洗牌。该能力每局游戏只能发动一次。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/BQ/MSBQ003_shengjiachongyaoye.webp"
+StartingHandSize = 6
+SubType = "秘社-企业"
+Colors = Array[int]([7])
+Organization = "方碑序列"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSBQ03_shengjiachongyaoye"
+SubCardName = "斯卡拉跨国集团"
+CardName = "圣甲虫药业"

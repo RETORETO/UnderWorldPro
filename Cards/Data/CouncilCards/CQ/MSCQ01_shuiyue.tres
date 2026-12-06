@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MSCQ01_shuiyue" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/CQ/MSCQ01_shuiyue.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Exc_0_0"]
+script = ExtResource("2_exc")
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["法师", "法术"])
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([1, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_0_0")])
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【黄】和【中立】派系的牌，以及其他派系的法师和法术牌。
+行动2：在水月上放置一个卜卦标志。
+触发：当你打出一张法术牌时，预测X。X等于水月上的卜卦标志数量。
+行动3，横置：若水月上有卜卦标志，进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+X。X等于水月上的卜卦标志数量。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/CQ/MSCQ001_shuiyue.webp"
+StartingHandSize = 6
+SubType = "秘社-法师结社/宗门"
+Colors = Array[int]([1])
+Organization = "昆仑"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSCQ01_shuiyue"
+SubCardName = "消隐的宗门"
+CardName = "水月"

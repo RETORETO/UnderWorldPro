@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MSJZ02_shengxiawangting" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JZ/MSJZ02_shengxiawangting.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Exc_0_0"]
+script = ExtResource("2_exc")
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["仙灵"])
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([3])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_0_0")])
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【绿】派系的牌，以及仙灵牌。
+行动3，横置：若你具有【先手标志】，则在目标地区上生成一个仙灵斗士角色指示物。
+强制触发：当你操控四个或更多仙灵角色时，转变。
+初始手牌：6
+
+FAQ：
+◆在准备阶段若有多个触发能力可生效（如转变为凛冬王庭后己方场上存在仙后泰坦尼亚）玩家可自行决定能力触发的先后顺序。"
+CardImagePath = "res://Cards/Image/CouncilCards/JZ/MSJZ002_shengxiawangting.webp"
+StartingHandSize = 6
+SubType = "秘社-群体/仙灵"
+Colors = Array[int]([3])
+Organization = "仙灵"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSJZ02_shengxiawangting"
+SubCardName = "仙灵秘境"
+CardName = "盛夏王廷"
+AlternateFormPath = "res://Cards/Data/CouncilCards/JZ/ZHMSJZ02_lindongwangting.tres"

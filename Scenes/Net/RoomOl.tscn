@@ -1,0 +1,183 @@
+[gd_scene load_steps=2 format=3 uid="uid://colroomol"]
+
+[ext_resource type="Script" path="res://Script/UI/Online/RoomOl.cs" id="1_roomol"]
+
+[node name="RoomOl" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_roomol")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.1, 0.12, 1)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -470.0
+offset_top = -240.0
+offset_right = 470.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RoomLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 916.0
+offset_bottom = 50.0
+text = "联机对战 · 正在进入房间…"
+
+[node name="HintLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 52.0
+offset_right = 916.0
+offset_bottom = 84.0
+text = "双方就座并准备后由房主开始（对手的卡组内容不可见）。"
+autowrap_mode = 2
+
+[node name="Seat1Panel" type="Panel" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 92.0
+offset_right = 462.0
+offset_bottom = 300.0
+
+[node name="Seat1TitleLabel" type="Label" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 422.0
+offset_bottom = 44.0
+text = "座位 1"
+
+[node name="Seat1Option" type="OptionButton" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 48.0
+offset_right = 422.0
+offset_bottom = 92.0
+
+[node name="Seat1StatusLabel" type="Label" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 422.0
+offset_bottom = 154.0
+text = "卡组：未提交"
+autowrap_mode = 2
+
+[node name="Seat1KickButton" type="Button" parent="Panel/Seat1Panel"]
+visible = false
+layout_mode = 0
+offset_left = 16.0
+offset_top = 160.0
+offset_right = 200.0
+offset_bottom = 198.0
+text = "踢出"
+
+[node name="Seat2Panel" type="Panel" parent="Panel"]
+layout_mode = 0
+offset_left = 478.0
+offset_top = 92.0
+offset_right = 916.0
+offset_bottom = 300.0
+
+[node name="Seat2TitleLabel" type="Label" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 422.0
+offset_bottom = 44.0
+text = "座位 2"
+
+[node name="Seat2Option" type="OptionButton" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 48.0
+offset_right = 422.0
+offset_bottom = 92.0
+
+[node name="Seat2StatusLabel" type="Label" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 422.0
+offset_bottom = 154.0
+text = "卡组：未提交"
+autowrap_mode = 2
+
+[node name="Seat2KickButton" type="Button" parent="Panel/Seat2Panel"]
+visible = false
+layout_mode = 0
+offset_left = 16.0
+offset_top = 160.0
+offset_right = 200.0
+offset_bottom = 198.0
+text = "踢出"
+
+[node name="ReadyButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 312.0
+offset_right = 313.0
+offset_bottom = 358.0
+text = "准备"
+
+[node name="StartButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 325.0
+offset_top = 312.0
+offset_right = 614.0
+offset_bottom = 358.0
+text = "开始对局"
+
+[node name="LeaveButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 626.0
+offset_top = 312.0
+offset_right = 916.0
+offset_bottom = 358.0
+text = "离开房间"
+
+[node name="AddBotButton" type="Button" parent="Panel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 366.0
+offset_right = 300.0
+offset_bottom = 412.0
+text = "加入 BOT"
+
+[node name="HostHintLabel" type="Label" parent="Panel"]
+visible = false
+layout_mode = 0
+offset_left = 312.0
+offset_top = 366.0
+offset_right = 916.0
+offset_bottom = 418.0
+text = "本机已建立主机"
+autowrap_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 424.0
+offset_right = 916.0
+offset_bottom = 472.0
+text = "等待服务端状态…"
+autowrap_mode = 2

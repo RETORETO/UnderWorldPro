@@ -1,0 +1,5286 @@
+{
+  "schemaVersion": 1,
+  "admission": {
+    "activationCommit": "48ceeee13c1ae44b817eeda99224138465ff4359"
+  },
+  "nodes": [
+    {
+      "cardUid": "MSWM03",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "真实资源及房间权威构筑用例"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "真实资源及房间权威构筑用例"
+    },
+    {
+      "cardUid": "WM069",
+      "nodePath": "Effects/WM069_2_BlankSealedHost",
+      "note": "封印宿主事实、临时印刷文本空白及图标失去层"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_4_EndSearchDreamCharacter",
+      "note": "结束步骤从真实资源验检索与去向"
+    },
+    {
+      "cardUid": "WM015",
+      "nodePath": "Effects/WM015_1_UseStrengthIconsForContest",
+      "note": "按当前卡文和生产用例验收"
+    },
+    {
+      "cardUid": "WM026",
+      "nodePath": "Effects/WM026_1_ReturnFromDeathAndTransform",
+      "note": "按当前卡文和生产用例验收"
+    },
+    {
+      "cardUid": "WM058",
+      "nodePath": "Effects/WM058_1_EnemyPlayTax",
+      "note": "按当前卡文和生产用例验收"
+    },
+    {
+      "cardUid": "WM070",
+      "nodePath": "Effects/WM070_2_TransferStarsOnArrival",
+      "note": "按当前卡文和生产用例验收"
+    },
+    {
+      "cardUid": "WM044",
+      "nodePath": "Effects/WM044_2_AllCovertSlow",
+      "note": "双方暗藏者迟缓，验派遣与闪烁"
+    },
+    {
+      "cardUid": "WM006",
+      "nodePath": "Effects/WM006_3_DefenseAndSecretDuelByRoles",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM013",
+      "nodePath": "Effects/WM013_2_FirstRaptorCostMinusTwoPerTurn",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM024",
+      "nodePath": "Effects/WM024_2_UncoverStrikePerExposed",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM029",
+      "nodePath": "Effects/WM029_2_RenownIfHasMarker",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM029",
+      "nodePath": "Effects/WM029_2b_BarrierIfSealed",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM029",
+      "nodePath": "Effects/WM029_3_DeathMassGrants",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM030",
+      "nodePath": "Effects/WM030_1_BlackStarInDestroyedArea",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM040",
+      "nodePath": "Effects/WM040_4_FastActionExposedThenClearTrauma",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Effects/WM041_3_RenownToOwnPublic",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Effects/WM041_3b_DenyRenownToEnemies",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM044",
+      "nodePath": "Effects/WM044_3_WinInspectCovertOrPlan",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Effects/WM050_3_RenownGuardDivineIfDuskDreamOrSealed",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM068",
+      "nodePath": "Effects/WM068_2_SpiritManeuverIfDuskDreamOrSealed",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM077",
+      "nodePath": "Effects/WM077_3_TapAdvanceTargetPlan",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM090",
+      "nodePath": "Effects/WM090_1_NonAsset",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "WM090",
+      "nodePath": "Effects/WM090_2_InspectOrPredict",
+      "note": "WM 卡文优先复核，按独立能力验收"
+    },
+    {
+      "cardUid": "BH002",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH019",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH022",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH023",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH026",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH036",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH042",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH052",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH058",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BH059",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ007",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ008",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ017",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ031",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ034",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ036",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ037",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ043",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ044",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ045",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ046",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ052",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ055",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ057",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ072",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ082",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ085",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ086",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ087",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ095",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ096",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ098",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ105",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ106",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ107",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "BQ116",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ001",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ002",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ005",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ009",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ010",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ010",
+      "nodePath": "Effects/CQ010_1_LeaderIfExposed",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ010",
+      "nodePath": "Effects/CQ010_2_EnterDrawDiscardRepeatPerSecret",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ010",
+      "nodePath": "Effects/CQ010_3_PrepareStepTokenIfMostCardsInHand",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ012",
+      "nodePath": "Cards/ExtraCost",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ012",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ012",
+      "nodePath": "Effects/CQ012_1_OmenCultist",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ013",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ013",
+      "nodePath": "Effects/CQ013_1_DestroyOrPlaceMark",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ013",
+      "nodePath": "Effects/CQ013_2_DuelThenFlicker",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ013",
+      "nodePath": "Effects/CQ013_3_DestroyOtherCharactersLocal",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ014",
+      "nodePath": "Cards/ExtraCost",
+      "note": "NP75 历史节点接入：弃一张【红】手牌作打出费用（只在从墓地打出时收；手牌/按颜色/不展示）"
+    },
+    {
+      "cardUid": "CQ014",
+      "nodePath": "Effects/CQ014_1_PlayFromGraveyardIfGailuonie",
+      "note": "NP75 历史节点接入：有条件墓地自许可（前提＝操控名为盖罗涅的角色；只许可本卡自己）"
+    },
+    {
+      "cardUid": "CQ014",
+      "nodePath": "Effects/CQ014_2_TokensAcrossAreas",
+      "note": "NP79 历史节点接入：按地区分配生成指示物（GenerateToken 的「分配地区」落点＋横置进场；地区与数量由 Kind.AreaAllocation 分配窗给出）"
+    },
+    {
+      "cardUid": "CQ015",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ015",
+      "nodePath": "Effects/CQ015_2_GrantBladesAndAbility",
+      "note": "NP76 历史节点接入：授予宿主［黑刀］×2（图标＋战斗两条通道）与创伤2，并授予一条激活能力"
+    },
+    {
+      "cardUid": "CQ015",
+      "nodePath": "Effects/CQ015_2_GrantBladesAndAbility/GrantedAbility",
+      "note": "NP76/77/78 历史节点接入：横置宿主＋把本附属移回手牌作代价；消灭目标后从其操控者三区检索至多三张同名牌封印到本方秘社"
+    },
+    {
+      "cardUid": "CQ017",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ019",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ022",
+      "nodePath": "Cards/PlayChoice",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ022",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ022",
+      "nodePath": "Effects/CQ022_2_DrawWhenHostBecomesSorceryTarget",
+      "note": "借阅触发接入：入栈事务指定本抄本的角色宿主时收集；收藏宿主不触发"
+    },
+    {
+      "cardUid": "CQ022",
+      "nodePath": "Effects/CQ022_3_ShownWhiteBonusIfCouncil",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ023",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ024",
+      "nodePath": "Cards/ExtraCost",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ024",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ024",
+      "nodePath": "Effects/CQ024_1_NonAsset",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ024",
+      "nodePath": "Effects/CQ024_2_WithdrawIfSecret",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ024",
+      "nodePath": "Effects/CQ024_4_GainAttachmentControl",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ026",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ028",
+      "nodePath": "Effects/CQ028_PickTwo",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ028",
+      "nodePath": "Effects/CQ028_PickTwo/Modes/0",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ028",
+      "nodePath": "Effects/CQ028_PickTwo/Modes/1",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ028",
+      "nodePath": "Effects/CQ028_PickTwo/Modes/2",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ028",
+      "nodePath": "Effects/CQ028_PickTwo/Modes/3",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ029",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ029",
+      "nodePath": "Effects/CQ029_1_RenownIfSecret",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ029",
+      "nodePath": "Effects/CQ029_2_FamousIfSecret",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ029",
+      "nodePath": "Effects/CQ029_3_LoyaltySubstitution",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ029",
+      "nodePath": "Effects/CQ029_4_BarrierOnOtherUniqueAllyEnter",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ030",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ031",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ031",
+      "nodePath": "Effects/CQ031_1_Confusion",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ031",
+      "nodePath": "Effects/CQ031_2_DestroyLowestCost",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ031",
+      "nodePath": "Effects/CQ031_3_PutIntoPlayFromGraveOnDuelWon",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ032",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ033",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ033",
+      "nodePath": "Effects/CQ033_1_SealEachPlayerPick",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ033",
+      "nodePath": "Effects/CQ033_2_WinAreaIfSecretAndSevenSealed",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ034",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_1_Public",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_2_NonAsset",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_3_ChooseBattleMode",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_3_ChooseBattleMode/Modes/0",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_3_ChooseBattleMode/Modes/1",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_3_ChooseBattleMode/Modes/2",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ035",
+      "nodePath": "Effects/CQ035_3_ChooseBattleMode/Modes/3",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ036",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ037",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JC124",
+      "nodePath": "Effects/JC124_2_ReturnPhilosopherStoneDeadToField",
+      "note": "历史能力接入：死亡对象、持有标志快照与入墓后的身份锁"
+    },
+    {
+      "cardUid": "JZ001",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ002",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ003",
+      "nodePath": "Effects/JZ003_1_EnterPredict1",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ003",
+      "nodePath": "Effects/JZ003_2_EnemyNonHumanEntersPayFlicker",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ003",
+      "nodePath": "Effects/JZ003_K_CannotBeAttached",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ005",
+      "nodePath": "Effects/JZ005_1_FlickerOwnCharacter",
+      "note": "2026-11-23 十问报告的生产回归"
+    },
+    {
+      "cardUid": "JZ009",
+      "nodePath": "Cards/UniqueField",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ009",
+      "nodePath": "Effects/JZ009_1_Leader",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ009",
+      "nodePath": "Effects/JZ009_2_RecruitRaptor",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ010",
+      "nodePath": "Cards/UniqueField",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ010",
+      "nodePath": "Effects/JZ010_1_TraumaStrike1",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ010",
+      "nodePath": "Effects/JZ010_2_MoveAndLatentAfterStrike",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ011",
+      "nodePath": "Effects/JZ011_1_SacrificeForBarrierAndPredict",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ012",
+      "nodePath": "Effects/JZ012_2_PlaceBlackBladeOnOtherInLocal",
+      "note": "2026-11-21 JZ 历史已制作能力接入，保留当前红例及未覆盖边界"
+    },
+    {
+      "cardUid": "JZ014",
+      "nodePath": "Effects/JZ014_1_ShowAndPlaceFairy",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ015",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ015",
+      "nodePath": "Effects/JZ015_2_WinterCourtFairyDeathDraw",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ016",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ017",
+      "nodePath": "Effects/JZ017_1_Untargetable",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ017",
+      "nodePath": "Effects/JZ017_2_DeathDomainSluggish",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Effects/JZ018_4_CouncilLegality",
+      "note": "实际秘社牌名与组织的留场差异"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Effects/JZ018_5a_DefenseEqualsFairyCount",
+      "note": "冬将军在合法秘社中的实卡验证"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Effects/JZ018_5b_BladeAndStarPerFairy",
+      "note": "冬将军在合法秘社中的实卡验证"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Effects/JZ018_A_Barrier",
+      "note": "冬将军在合法秘社中的实卡验证"
+    },
+    {
+      "cardUid": "JZ018",
+      "nodePath": "Effects/JZ018_B_Maneuver",
+      "note": "冬将军在合法秘社中的实卡验证"
+    },
+    {
+      "cardUid": "JZ020",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ020",
+      "nodePath": "Effects/JZ020_1_SacrificeSearchAndTransform",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ021",
+      "nodePath": "Effects/JZ021_3_SacrificeFairyPlaceBlackBlade",
+      "note": "取消目标/牺牲选择后必须释放本次持锁（新系统自愈验证，取消落点与成功路径共用清理出口）"
+    },
+    {
+      "cardUid": "JZ022",
+      "nodePath": "Effects/JZ022_1_PlaceMarkerIfEnemyHandLow",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ023",
+      "nodePath": "Effects/JZ023_1_VampireUncover",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ027",
+      "nodePath": "Cards/UniqueField",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ027",
+      "nodePath": "Effects/JZ027_1_ControlHumanUntilLeave",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ028",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ029",
+      "nodePath": "Effects/JZ029_1_NonAsset",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ029",
+      "nodePath": "Effects/JZ029_2_EnterTargetPlayerDiscard",
+      "note": "2026-11-25 P0：进场弃牌会挂起，补 SETTLEMENT.LIFECYCLE + CHOICE.PROTOCOL 与真实卡生命周期用例"
+    },
+    {
+      "cardUid": "JZ029",
+      "nodePath": "Effects/JZ029_3_UncoverAllyVampireReturnSelfToHand",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ031",
+      "nodePath": "Effects/JZ031_1_PlaceMarkerOnDeath",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ032",
+      "nodePath": "Effects/JZ032_1_BlackStarsIfAreaRuined",
+      "note": "已毁灭地区的条件授予与声望触发专项场景"
+    },
+    {
+      "cardUid": "JZ032",
+      "nodePath": "Effects/JZ032_2_SacrificeSelfFetchHourglassAttachArea",
+      "note": "2026-11-25 P0：牺牲代价 + 墓地检索会挂起，补结算生命周期与选择协议契约"
+    },
+    {
+      "cardUid": "JZ034",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ034",
+      "nodePath": "Effects/JZ034_1_EnterSacrificeOtherThenDestroyArea",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ034",
+      "nodePath": "Effects/JZ034_2_PlaceMarkOnDestroyedAreaOnOtherDeath",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ034",
+      "nodePath": "Effects/JZ034_K_Leader",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ035",
+      "nodePath": "Effects/JZ035_1_SacrificeAndReturnHosts",
+      "note": "JZ 五张卡工单：先牺牲所有本方宿主，再把仍具合法身份且存在原地区的角色牌放回各自原地区。"
+    },
+    {
+      "cardUid": "JZ036",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ036",
+      "nodePath": "Effects/JZ036_1_BloodRitual",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ040",
+      "nodePath": "Effects/JZ040_1_PlaceTimeMarkerThenMaybeDestroyArea",
+      "note": "2026-11-21 用户补充裁定及真实卡回归"
+    },
+    {
+      "cardUid": "JZ042",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ042",
+      "nodePath": "Effects/JZ042_1_ReplaceCouncil",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ043",
+      "nodePath": "Effects/JZ043_K_Public",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ044",
+      "nodePath": "Effects/JZ044_1_EnterLatentCriminalThenDraw",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ045",
+      "nodePath": "Effects/JZ045_1_EnterChooseOne",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ045",
+      "nodePath": "Effects/JZ045_1_EnterChooseOne/Modes/0",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ045",
+      "nodePath": "Effects/JZ045_1_EnterChooseOne/Modes/1",
+      "note": "2026-11-21 用户补充裁定及真实卡回归"
+    },
+    {
+      "cardUid": "JZ045",
+      "nodePath": "Effects/JZ045_K_Maneuver",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ045",
+      "nodePath": "Effects/JZ045_K_Public",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ047",
+      "nodePath": "Effects/JZ047_1_Public",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ047",
+      "nodePath": "Effects/JZ047_3_Barrier",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ047",
+      "nodePath": "Effects/JZ047_4_NonAsset",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ047",
+      "nodePath": "Effects/JZ047_5_CannotBeAttached",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ050",
+      "nodePath": "Effects/JZ050_1_UncoverSearchDeathToGraveyard",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ051",
+      "nodePath": "Effects/JZ051_1_SearchNamelessCorpses",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ051",
+      "nodePath": "Effects/JZ051_2_SealThreeCorpsesToReturn",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ052",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ052",
+      "nodePath": "Effects/JZ052_3_DeathCharactersFromGrave",
+      "note": "JZ-F03 接入：墓地来源许可（PlayPermissionZone=墓地）的逐座位投影与真实手势入栈"
+    },
+    {
+      "cardUid": "JZ053",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ053",
+      "nodePath": "Effects/JZ053_2_RaiseZombieWhenCharacterLeavesGrave",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ056",
+      "nodePath": "Effects/JZ056_1_ChooseUndeadCategory",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ056",
+      "nodePath": "Effects/JZ056_2_ChosenCategoryDefense",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ056",
+      "nodePath": "Effects/JZ056_3_GraveyardCategoryTrauma",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ058",
+      "nodePath": "Effects/JZ058_2_Curb1",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ059",
+      "nodePath": "Effects/JZ059_1_TraumaOnDeath",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ060",
+      "nodePath": "Effects/JZ060_1_DeathSpawnNightmare",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ061",
+      "nodePath": "Effects/JZ061_1_SearchAfterimageOnDeath",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ062",
+      "nodePath": "Effects/JZ062_1_CannotMove",
+      "note": "P3 补登记：前缀/静止声明节点，行为由共享关键词与静止规则提供（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ063",
+      "nodePath": "Effects/JZ063_1_TapLocalEyes",
+      "note": "JZ 五张卡工单：结算进场后，独立选择本地区实际有黑眼或白眼的目标角色。"
+    },
+    {
+      "cardUid": "JZ063",
+      "nodePath": "Effects/JZ063_2_PlayWhileSealed",
+      "note": "JZ 五张卡工单：本方封印面板双击可进入正常打出的地区选择。确认前牌仍在封印区且费用未付；对手不可见背面封印的身份或许可。"
+    },
+    {
+      "cardUid": "JZ064",
+      "nodePath": "Effects/JZ064_2_SelfTriggerOnOtherSpiritEnter",
+      "note": "2026-11-23 十问报告的生产回归"
+    },
+    {
+      "cardUid": "JZ064",
+      "nodePath": "Effects/JZ064_3_SelfTriggerOnOwnSpiritSealed",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ065",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ065",
+      "nodePath": "Effects/JZ065_1_TransformWhenThreeSealed",
+      "note": "封印阈值状态触发：第三张封印后随最近安全提交点收集一次转变（PM 直调与生产同出口）"
+    },
+    {
+      "cardUid": "JZ065",
+      "nodePath": "Effects/ZHJZ065_1_DefenseEqualsSealedCount",
+      "note": "P3 补登记：转变面持续防御力=封印数（2026-11-25）"
+    },
+    {
+      "cardUid": "JZ065",
+      "nodePath": "Effects/ZHJZ065_2_PrepareTraumaNonSpirit",
+      "note": "JZ 十问复核确认差异修复"
+    },
+    {
+      "cardUid": "JZ066",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "JZ067",
+      "nodePath": "Effects/JZ067_1_RandomTopPredict",
+      "note": "2026-11-21 JZ 历史已制作能力接入，保留当前红例及未覆盖边界"
+    },
+    {
+      "cardUid": "JZ068",
+      "nodePath": "Effects/JZ068_1_Stealth",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ068",
+      "nodePath": "Effects/JZ068_2_NonAsset",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ068",
+      "nodePath": "Effects/JZ068_3_Inspected",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ068",
+      "nodePath": "Effects/JZ068_4_Destroyed",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ070",
+      "nodePath": "Cards/UniqueField",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ070",
+      "nodePath": "Effects/JZ070_1_TattooScaling",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ070",
+      "nodePath": "Effects/JZ070_2_SearchTattoo",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ071",
+      "nodePath": "Cards/UniqueField",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ071",
+      "nodePath": "Effects/JZ071_1_ShikigamiDiscount",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ071",
+      "nodePath": "Effects/JZ071_2_SelfPredictAndSeal",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ071",
+      "nodePath": "Effects/JZ071_3_ShikigamiPredictAndSeal",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ072",
+      "nodePath": "Effects/JZ072_1_Public",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ072",
+      "nodePath": "Effects/JZ072_2_CannotMove",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ072",
+      "nodePath": "Effects/JZ072_3_Guard1",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "JZ072",
+      "nodePath": "Effects/JZ072_4_ShrineCombat",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "JZ072",
+      "nodePath": "Effects/JZ072_5_BlockOwnDeckSearch",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ01",
+      "nodePath": "Cards/RequiredSubtitle",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ01",
+      "nodePath": "Options/0/Effects/MSJZ01_1_RecruitRaptor",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ01",
+      "nodePath": "Options/1/Effects/MSJZ01_2_NextEquipmentDiscount",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ02",
+      "nodePath": "Options/0/Effects/MSJZ02_1_SummonFairy",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ02",
+      "nodePath": "Static/MSJZ02_2_SummerToWinter",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ03",
+      "nodePath": "Cards/CanBeInitialCouncil",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "MSJZ03",
+      "nodePath": "Cards/RequiredPlayAndUncoverSubCategory",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ03",
+      "nodePath": "Cards/ScoreAndVictory",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ03",
+      "nodePath": "Options/0/Effects/MSJZ03_1_TimeMarker",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ03",
+      "nodePath": "Options/1/Effects/MSJZ03_2_PendulumPriest",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ04",
+      "nodePath": "Cards/BeforeOpeningHandSearch",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSJZ04",
+      "nodePath": "Static/MSJZ04_2_ConcealNightmare",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "MSWM03",
+      "nodePath": "Cards/StartingHandSize",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Cards/StartingHandSize",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "TK002",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM001",
+      "nodePath": "Effects/WM001_2_PredictAfterDuelIfYellow",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM001",
+      "nodePath": "Effects/WM001_3_Public",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM001",
+      "nodePath": "Effects/WM001_4_EnterDrawThenDiscard",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM002",
+      "nodePath": "Effects/WM002_1_StealthWhenExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM002",
+      "nodePath": "Effects/WM002_2_Withdraw",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM002",
+      "nodePath": "Effects/WM002_3_EnterSecretDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM003",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM003",
+      "nodePath": "Effects/WM003_1_PublicWhenExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM003",
+      "nodePath": "Effects/WM003_2_SearchOneToHand",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM004",
+      "nodePath": "Effects/WM004_1_FlickerAfterDuelIfYellow3",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM004",
+      "nodePath": "Effects/WM004_2_QuickFlickerSelf",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM004",
+      "nodePath": "Effects/WM004_3_QuickDiscardReturnSelf",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM005",
+      "nodePath": "Effects/WM005_1_DrawAfterDuelIfYellowBlood",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM005",
+      "nodePath": "Effects/WM005_2_GuardIfExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM005",
+      "nodePath": "Effects/WM005_3_DrawOnWinSecretDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM006",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM006",
+      "nodePath": "Effects/WM006_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM006",
+      "nodePath": "Effects/WM006_2_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM006",
+      "nodePath": "Effects/WM006_4_DrawWhenEnemyDrawsOutsideDrawStep",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM007",
+      "nodePath": "Effects/WM007_2_TapAfterDuelIfYellowOrHeart",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM007",
+      "nodePath": "Effects/WM007_3_QuickDamageTapped",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM008",
+      "nodePath": "Effects/WM008_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM008",
+      "nodePath": "Effects/WM008_2_TerminateStackSorcery",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM009",
+      "nodePath": "Effects/WM009_1_DestroyAttachmentAfterDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM009",
+      "nodePath": "Effects/WM009_2_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM009",
+      "nodePath": "Effects/WM009_3_DestroyAllAttachments",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM010",
+      "nodePath": "Cards/SecretPlan",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM010",
+      "nodePath": "Effects/WM010_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM010",
+      "nodePath": "Effects/WM010_4_Advance2PutCost3OnDeckTop",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM010",
+      "nodePath": "Effects/WM010_5_GraveyardReturnOnDuelWon",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM011",
+      "nodePath": "Effects/WM011_1_Slow",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM011",
+      "nodePath": "Effects/WM011_2_TapForTemporaryMana",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM012",
+      "nodePath": "Effects/WM012_1_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM012",
+      "nodePath": "Effects/WM012_2_EnterGrantBarrier",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM013",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM013",
+      "nodePath": "Effects/WM013_1_Public",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM013",
+      "nodePath": "Effects/WM013_3_MoveSelfAndAllyToAdjacent",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM015",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM016",
+      "nodePath": "Effects/WM016_1_WhiteEyeIfParticipated",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM016",
+      "nodePath": "Effects/WM016_2_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM016",
+      "nodePath": "Effects/WM016_3_RemoveAtMostTwoSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM017",
+      "nodePath": "Effects/WM017_1_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM017",
+      "nodePath": "Effects/WM017_2_ChosenCharacterDealsIconDamage",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM019",
+      "nodePath": "Cards/UniqueField",
+      "note": "真实附属于秘社时按控制者执行独有名额"
+    },
+    {
+      "cardUid": "WM019",
+      "nodePath": "Effects/WM019_1_PrepareIconCompare",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM019",
+      "nodePath": "Effects/WM019_2_PreparePayForIcon",
+      "note": "2026-11-21 用户补充裁定及真实卡回归"
+    },
+    {
+      "cardUid": "WM020",
+      "nodePath": "Effects/WM020_1_HostIconsAndDefense",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM020",
+      "nodePath": "Effects/WM020_2_HostManeuverIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM020",
+      "nodePath": "Effects/WM020_3_HostGuardIfExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM021",
+      "nodePath": "Effects/WM021_1_ShownVampireBonus",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM022",
+      "nodePath": "Effects/WM022_1_UncoverSecretDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM022",
+      "nodePath": "Effects/WM022_2_FirstDuelWinDiscard",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM023",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM023",
+      "nodePath": "Effects/WM023_1_ExposedPublic",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM023",
+      "nodePath": "Effects/WM023_2_Slow",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM023",
+      "nodePath": "Effects/WM023_3_ActionPlayFromHand",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM024",
+      "nodePath": "Effects/WM024_1_ExtraCostPerExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM025",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM025",
+      "nodePath": "Effects/WM025_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM025",
+      "nodePath": "Effects/WM025_2_BarrierIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM025",
+      "nodePath": "Effects/WM025_3_PowerMarkPerVampireArea",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM025",
+      "nodePath": "Effects/WM025_4_VampireRevealCostMinusSecretMarks",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM026",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM027",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM028",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM028",
+      "nodePath": "Effects/WM028_1_PrepareSecretDuelIfFirstPlayer",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM029",
+      "nodePath": "Effects/WM029_1_Public",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM030",
+      "nodePath": "Effects/WM030_2_BlackEyeIfTwoSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM031",
+      "nodePath": "Effects/WM031_1_Trauma1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM031",
+      "nodePath": "Effects/WM031_2_ConfusionIfExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM031",
+      "nodePath": "Effects/WM031_3_FirstCounterTraumaEachPlayer",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM032",
+      "nodePath": "Effects/WM032_1_PowerMarkOnDestroyedAreas",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM033",
+      "nodePath": "Effects/WM033_1_TimeMarker",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM033",
+      "nodePath": "Effects/WM033_2_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM033",
+      "nodePath": "Effects/WM033_3_RemoveTimeToRecoverSpell",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM034",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM034",
+      "nodePath": "Effects/WM034_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM034",
+      "nodePath": "Effects/WM034_1b_Marker",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM034",
+      "nodePath": "Effects/WM034_3_DestroyAllOthers",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM034",
+      "nodePath": "Effects/WM034_3_SacrificeWithoutTimeMarkers",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM035",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM035",
+      "nodePath": "Effects/WM035_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM035",
+      "nodePath": "Effects/WM035_2_AllFriendlyHumansGainHost",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM035",
+      "nodePath": "Effects/WM035_3_AllyHostDiedDraw",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM036",
+      "nodePath": "Effects/WM036_2_TimeMarkerIfChronologist",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM036",
+      "nodePath": "Effects/WM036_3_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM036",
+      "nodePath": "Effects/WM036_4_EachPlayerSacrificesCharacter",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM037",
+      "nodePath": "Effects/WM037_2_TimeMarkerIfChronologist",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM037",
+      "nodePath": "Effects/WM037_3_DiscardThenDrawBottom",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM038",
+      "nodePath": "Effects/WM038_1_HostGainsCultist",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM038",
+      "nodePath": "Effects/WM038_2_EnterHostCounter",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM038",
+      "nodePath": "Effects/WM038_3_TapSacCultistDiscount",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM039",
+      "nodePath": "Effects/WM039_1_Maneuver",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM039",
+      "nodePath": "Effects/WM039_2_RemoveExposedGainBlackEye",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM040",
+      "nodePath": "Effects/WM040_1_ExposedPublic",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM040",
+      "nodePath": "Effects/WM040_2_ExposedManeuver",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM040",
+      "nodePath": "Effects/WM040_3_EnterRemoveExposedThenCurb",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Effects/WM041_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Effects/WM041_2_RenownIfExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM041",
+      "nodePath": "Effects/WM041_4_ExposedOnPublicCharacterPlay",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM042",
+      "nodePath": "Effects/WM042_1_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM042",
+      "nodePath": "Effects/WM042_2_AllCouncilsExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM042",
+      "nodePath": "Effects/WM042_2_AllCouncilsExposed/Modes/0",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM042",
+      "nodePath": "Effects/WM042_2_AllCouncilsExposed/Modes/1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM043",
+      "nodePath": "Effects/WM043_2_LockMarkerIfSentinel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM043",
+      "nodePath": "Effects/WM043_3_ChooseOne",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM043",
+      "nodePath": "Effects/WM043_3_ChooseOne/Modes/0",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM043",
+      "nodePath": "Effects/WM043_3_ChooseOne/Modes/1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM044",
+      "nodePath": "Effects/WM044_4_LockCovertIfSentinel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM045",
+      "nodePath": "Cards/SecretPlan",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM045",
+      "nodePath": "Effects/WM045_4_Advance3LatentAll",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM046",
+      "nodePath": "Cards/SecretPlan",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM046",
+      "nodePath": "Effects/WM046_4_Advance2SacrificeDrawX",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM047",
+      "nodePath": "Cards/SecretPlan",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM047",
+      "nodePath": "Effects/WM047_4_Advance5DestroyMagicDomain",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM048",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM048",
+      "nodePath": "Effects/WM048_1_StealthRenown",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM048",
+      "nodePath": "Effects/WM048_2_QuickTransform",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM049",
+      "nodePath": "Effects/WM049_1_ExposedPublic",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM049",
+      "nodePath": "Effects/WM049_2_UncoverSecretDuelPlus1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM049",
+      "nodePath": "Effects/WM049_3_PrepToScoreIfTripleSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Effects/WM050_1_PublicIfExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Effects/WM050_2_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Effects/WM050_4a_BlackBladesPerOwnExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM050",
+      "nodePath": "Effects/WM050_4b_BlackBladesPerEnemyExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM051",
+      "nodePath": "Effects/WM051_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM051",
+      "nodePath": "Effects/WM051_2_SealAtMostSecretPlusOne",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM052",
+      "nodePath": "Effects/WM052_2_PlaceHandCharacterCovert",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM053",
+      "nodePath": "Effects/WM053_2_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM053",
+      "nodePath": "Effects/WM053_3_DrawToFour",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM055",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM055",
+      "nodePath": "Effects/WM055_3_SacrificeIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM056",
+      "nodePath": "Effects/WM056_1_MoveAdjacentPowerMark",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM057",
+      "nodePath": "Effects/WM057_1_SecretDuelBothSides",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM057",
+      "nodePath": "Effects/WM057_2_WinCurbInspectCovert",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM058",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM058",
+      "nodePath": "Effects/WM058_2_UncoverRemoveEnemyMarksInArea",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM059",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM059",
+      "nodePath": "Effects/WM059_1_Kill1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM059",
+      "nodePath": "Effects/WM059_2_EnterAreaDestroyCheapEnemy",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM060",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM060",
+      "nodePath": "Effects/WM060_1_ExposedPublic",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM060",
+      "nodePath": "Effects/WM060_2_UncoverPlaceTokensByOtherCriminals",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM060",
+      "nodePath": "Effects/WM060_4_EnterDrawDiscardCurb",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM061",
+      "nodePath": "Effects/WM061_2_MillOneAfterSecretDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM061",
+      "nodePath": "Effects/WM061_3_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM061",
+      "nodePath": "Effects/WM061_4_MillFiveEachPlayer",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM062",
+      "nodePath": "Effects/WM062_1_LatentThenOptionalMove",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM063",
+      "nodePath": "Effects/WM063_1_DiscardSorceryDraw",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM063",
+      "nodePath": "Effects/WM063_2_DiscardCharacterCurb",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM063",
+      "nodePath": "Effects/WM063_3_DiscardAttachmentPlaceBlackBlade",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM064",
+      "nodePath": "Effects/WM064_2_HostGrants",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM064",
+      "nodePath": "Effects/WM064_3_RevealCriminalCovert",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM065",
+      "nodePath": "Effects/WM065_1_InvertInvestigation",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM066",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM066",
+      "nodePath": "Effects/WM066_1_SpiritIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM066",
+      "nodePath": "Effects/WM066_2_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM066",
+      "nodePath": "Effects/WM066_3a_NightmareWhenOtherSealed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM066",
+      "nodePath": "Effects/WM066_3b_NightmareWhenSelfSealed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM067",
+      "nodePath": "Effects/WM067_1_SecretTrauma1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM068",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM068",
+      "nodePath": "Effects/WM068_1_SealedOnSelfPlaceMark",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM069",
+      "nodePath": "Effects/WM069_1_SealSelfOnDuelWon",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM069",
+      "nodePath": "Effects/WM069_K_Spirit",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM070",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM070",
+      "nodePath": "Effects/WM070_1_Confusion",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM070",
+      "nodePath": "Effects/WM070_3_SealHumanForManeuver",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_1_Leader",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_1b_Confusion",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_2_ManeuverIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_3_RebirthFromGraveyard",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM071",
+      "nodePath": "Effects/WM071_3b_RebirthFromSealed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM072",
+      "nodePath": "Effects/WM072_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM072",
+      "nodePath": "Effects/WM072_2_SwapEnemyMarksToOwn",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM073",
+      "nodePath": "Effects/WM073_1_FamousIfSecret",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM073",
+      "nodePath": "Effects/WM073_2_TraumaByOwnEyes",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM074",
+      "nodePath": "Effects/WM074_2_AuraLocalSlow",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM074",
+      "nodePath": "Effects/WM074_3_PredictThenExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM075",
+      "nodePath": "Effects/WM075_2_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM075",
+      "nodePath": "Effects/WM075_3_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM075",
+      "nodePath": "Effects/WM075_4a_WhiteEyeForNonHost",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM075",
+      "nodePath": "Effects/WM075_4b_BlackEyeForHost",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM076",
+      "nodePath": "Effects/WM076_1_OpponentTakesControl",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM076",
+      "nodePath": "Effects/WM076_2_ShownPenalty",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM076",
+      "nodePath": "Effects/WM076_3_InspectionPermission",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM077",
+      "nodePath": "Effects/WM077_1_TimeMarker1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM077",
+      "nodePath": "Effects/WM077_2_RemoveMarkerSearchToDeckTop",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM078",
+      "nodePath": "Effects/WM078_1_CannotBeAttached",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM078",
+      "nodePath": "Effects/WM078_1b_Trauma2",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM078",
+      "nodePath": "Effects/WM078_2_LocalEnemyMarker",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM078",
+      "nodePath": "Effects/WM078_3_MoveAdjacentOncePerTurn",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM079",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM080",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM080",
+      "nodePath": "Effects/WM080_1_Slow",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM080",
+      "nodePath": "Effects/WM080_2_QuickSealLocalDomainCharacter",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM080",
+      "nodePath": "Effects/WM080_3_PrepareTraumaIfSealed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM082",
+      "nodePath": "Effects/WM082_1_Maneuver",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM082",
+      "nodePath": "Effects/WM082_1b_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM082",
+      "nodePath": "Effects/WM082_1c_CannotBeAttached",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM082",
+      "nodePath": "Effects/WM082_2_DrawInMatchingArea",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM082",
+      "nodePath": "Effects/WM082_3_DenyBarrier",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM083",
+      "nodePath": "Effects/WM083_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM083",
+      "nodePath": "Effects/WM083_2_SecretDuel",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM085",
+      "nodePath": "Cards/ExtraCost",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM085",
+      "nodePath": "Effects/WM085_1_SearchAfterSacrifice",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM086",
+      "nodePath": "Effects/WM086_1_PlayFromAssetIfPsychic",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM086",
+      "nodePath": "Effects/WM086_2_ReturnEquipmentFromGraveyard",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM087",
+      "nodePath": "Effects/WM087_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM087",
+      "nodePath": "Effects/WM087_2_WatchDeaths",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM088",
+      "nodePath": "Effects/WM088_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM088",
+      "nodePath": "Effects/WM088_2_DrawTwoAndOptionalExposed",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM088",
+      "nodePath": "Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/0",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM088",
+      "nodePath": "Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/1",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM088",
+      "nodePath": "Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/2",
+      "note": "2026-11-20 既有失败修复，独立能力实测。"
+    },
+    {
+      "cardUid": "WM089",
+      "nodePath": "Cards/CannotBePlayedNormally",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM089",
+      "nodePath": "Effects/WM089_1_NonAsset",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM089",
+      "nodePath": "Effects/WM089_2_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM091",
+      "nodePath": "Effects/WM091_2_CollectDeathCounters",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM091",
+      "nodePath": "Effects/WM091_3_SacrificeTransfer",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM092",
+      "nodePath": "Cards/SecretPlan",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM092",
+      "nodePath": "Effects/WM092_4_NextDuelBonus",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM092",
+      "nodePath": "Effects/WM092_5_Destroy",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM092",
+      "nodePath": "Effects/WM092_5_Inspect",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM093",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM093",
+      "nodePath": "Effects/WM093_1_DuelBothSides",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM093",
+      "nodePath": "Effects/WM093_2_DeployByCouncilMarks",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM094",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "WM095",
+      "nodePath": "Effects/WM095_1_Famous",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM097",
+      "nodePath": "Effects/WM097_1_TapPlaceTimeMarker",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "WM097",
+      "nodePath": "Effects/WM097_2_MoveAllTimeMarkersToTarget",
+      "note": "2026-11-19 WM历史节点接入核查；登记不等于验收，未绑定边界及真实红例见本轮报告"
+    },
+    {
+      "cardUid": "XG002",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG007",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG013",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG016",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG018",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG027",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG030",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG037",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG038",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "XG046",
+      "nodePath": "Cards/UniqueField",
+      "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "ZHMSJZ02",
+      "nodePath": "Cards/CanBeInitialCouncil",
+      "note": "JZ 相关历史属性与关键词的验收证据"
+    },
+    {
+      "cardUid": "ZHMSJZ02",
+      "nodePath": "Static/ZHMSJZ02_1_SacrificeAndRevert",
+      "note": "JZ 剩余效果制作与定向回归"
+    },
+    {
+      "cardUid": "CQ025",
+      "nodePath": "Effects/CQ025_3_SealChangguiOnEnemyDeathInArea",
+      "note": "SYS-01 死亡专项·2026-11-25：同批死亡按离场前地区／控制者判监听资格（DiedEnemyCharacterInSourceArea 改读死亡快照）"
+    },
+    {
+      "cardUid": "XQ017",
+      "nodePath": "Effects/XQ017_1_DrawThenDiscardOnSelfDeath",
+      "note": "死亡触发：抓一张牌，然后弃一张手牌（顶层能力节点；原承诺错挂在 /Actions/0）"
+    },
+    {
+      "cardUid": "TK009",
+      "nodePath": "Effects/TK009_1_DeathPlaceTimeMarker",
+      "note": "每当一个角色死亡→本卡放一个时间标志（非强制、不含自身死亡、身份锁）"
+    },
+    {
+      "cardUid": "TK009",
+      "nodePath": "Effects/TK009_2_BlackStarPerTimeMarker",
+      "note": "持续：每个时间标志给一个黑星（图标＋势力两条通道）"
+    },
+    {
+      "cardUid": "JZ030",
+      "nodePath": "Effects/JZ030_1_DeathPredictByTimeMarkers",
+      "note": "死亡触发：预测X＝死亡瞬间身上的时间标志数（走 CountersAtDeath 快照）"
+    },
+    {
+      "cardUid": "JZ030",
+      "nodePath": "Effects/JZ030_2_PublicKeyword",
+      "note": "公开（手牌区持续关键字；2026-11-25 补独立 EffectId）"
+    },
+    {
+      "cardUid": "JZ030",
+      "nodePath": "Effects/JZ030_3_TimeMarkerOnEnter",
+      "note": "时间标志1（进场强制给自己放 1 个；2026-11-25 补独立 EffectId）"
+    },
+    {
+      "cardUid": "CQ002",
+      "nodePath": "Effects/CQ002_1_EnterSearchTopDeckSorcery",
+      "note": "B2-1 现身与进入地区：进场触发真实进场链路（牌库顶 4/8 张受限检索、任意数量、展示）"
+    },
+    {
+      "cardUid": "CQ009",
+      "nodePath": "Effects/CQ009_1_SecretDuelWithBonus3ForThreeSubs",
+      "note": "B2-1 现身与进入地区：现身触发真实付费翻面链路（本次展示加成 +3 后发起隐秘对抗）"
+    },
+    {
+      "cardUid": "CQ011",
+      "nodePath": "Effects/CQ011_1_GenerateCultistLocal",
+      "note": "B2-1 现身与进入地区：进场触发在本地区生成邪教徒指示物（落点＝来源当前地区）"
+    },
+    {
+      "cardUid": "CQ016",
+      "nodePath": "Effects/CQ016_2_PlaceLockOnLocalCharacter",
+      "note": "B2-1 现身与进入地区：进场触发向本地区目标角色放锁定标志（外地区不进候选）"
+    },
+    {
+      "cardUid": "CQ019",
+      "nodePath": "Effects/CQ019_2_ChargeIfCouncilSentinel",
+      "note": "B2-1 现身与进入地区：附属真实进场触发（本方秘社为哨兵才放充能标志）"
+    },
+    {
+      "cardUid": "CQ025",
+      "nodePath": "Effects/CQ025_2_SecretDuelWithBonus2ForCurse",
+      "note": "B2-1 现身与进入地区：进场触发真实进场链路（诅咒展示 +2 后发起隐秘对抗）"
+    },
+    {
+      "cardUid": "CQ032",
+      "nodePath": "Effects/CQ032_2_SecretDuelWithBonus2ForNightmare",
+      "note": "B2-1 现身与进入地区：进场触发真实进场链路（梦魇展示 +2 后发起隐秘对抗）"
+    },
+    {
+      "cardUid": "CQ034",
+      "nodePath": "Effects/CQ034_3_SecretDuelWithBonus2",
+      "note": "B2-1 现身与进入地区：现身触发真实付费翻面链路（本次展示 +2 后发起隐秘对抗）"
+    },
+    {
+      "cardUid": "CQ037",
+      "nodePath": "Effects/CQ037_3_SecretDuelWithBonus4",
+      "note": "B2-1 现身与进入地区：【隐秘】领袖进场触发真实进场链路（展示 +4 后发起隐秘对抗，规则裁决不吞触发）"
+    },
+    {
+      "cardUid": "JZ002",
+      "nodePath": "Effects/JZ002_1_EnterSearchSpaceSpellSealSelf",
+      "note": "B2-1 现身与进入地区：进场触发真实进场后从牌库找「空间＋法术」封印在自身"
+    },
+    {
+      "cardUid": "JZ024",
+      "nodePath": "Effects/JZ024_1_UncoverForceSacrificeIfFewHands",
+      "note": "B2-1 现身与进入地区：现身触发真实付费翻面后按对手手牌数强制牺牲"
+    },
+    {
+      "cardUid": "JZ025",
+      "nodePath": "Effects/JZ025_1_RandomSeal",
+      "note": "B2-1 现身与进入地区：进场触发真实进场后问目标玩家并随机封印其一张手牌"
+    },
+    {
+      "cardUid": "JZ033",
+      "nodePath": "Effects/JZ033_2_DamageDestroyedAreas",
+      "note": "B2-1 现身与进入地区：进场强制触发（真实打出）只伤害已毁灭地区的角色"
+    },
+    {
+      "cardUid": "JZ041",
+      "nodePath": "Effects/JZ041_1_PredictTwoOnEnter",
+      "note": "B2-1 现身与进入地区：附属真实进场触发预测2"
+    },
+    {
+      "cardUid": "JZ043",
+      "nodePath": "Effects/JZ043_1_EnterLockOrDamage",
+      "note": "B2-1 现身与进入地区：进场触发取目标后按是否已有锁定标志分支"
+    },
+    {
+      "cardUid": "JZ049",
+      "nodePath": "Effects/JZ049_2_MillTwoTargetPlayerOnEnter",
+      "note": "B2-1 现身与进入地区：进场触发问目标玩家并磨其牌库顶两张"
+    },
+    {
+      "cardUid": "JZ053",
+      "nodePath": "Effects/JZ053_1_DeathCharacterFromGraveToHand",
+      "note": "B2-1 现身与进入地区：进场触发从本方墓地取回【死】领域角色牌"
+    },
+    {
+      "cardUid": "JZ062",
+      "nodePath": "Effects/JZ062_2_EnterSearchPurpleNonHumanSealSelf",
+      "note": "B2-1 现身与进入地区：进场触发从牌库找≤3费非人类紫角色封印在自身"
+    },
+    {
+      "cardUid": "JZ069",
+      "nodePath": "Effects/JZ069_3_CurbLocalHumans",
+      "note": "B2-1 现身与进入地区：进场触发遏制量按本地区人类角色数"
+    },
+    {
+      "cardUid": "XG011",
+      "nodePath": "Effects/XG011_4_StrikeExtraIfSecret3",
+      "note": "B2-1 现身与进入地区：现身触发按隐秘数分档追加独立袭击（第三档）"
+    },
+    {
+      "cardUid": "XG013",
+      "nodePath": "Effects/XG013_1_TimeCounterOnOtherCultistEnter",
+      "note": "B2-1 现身与进入地区：旁观进场触发，标志落在进场的那个邪教徒身上（本批修 TargetIsEventCard）"
+    },
+    {
+      "cardUid": "XG016",
+      "nodePath": "Effects/XG016_2_TimeMarkerOnEnter",
+      "note": "B2-1 现身与进入地区：卡面词条「时间标志1」＝强制进场触发给自己放一个"
+    },
+    {
+      "cardUid": "XG048",
+      "nodePath": "Effects/XG048_4_SecretDuelOnEnter",
+      "note": "B2-1 现身与进入地区：附属真实进场后发起隐秘对抗"
+    },
+    {
+      "cardUid": "JZ052",
+      "nodePath": "Effects/JZ052_2_BlockHandCharacters",
+      "note": "B2-2 非手牌打出：领袖禁本方手牌正面打出角色（与墓地许可成对）"
+    },
+    {
+      "cardUid": "JZ007",
+      "nodePath": "Effects/JZ007_2_CollectAfterHostFlicker",
+      "note": "B3-1 身份锁：宿主闪烁致其进墓才收集，来源离墓后整条跳过（真实闪烁链路）"
+    },
+    {
+      "cardUid": "JZ047",
+      "nodePath": "Effects/JZ047_2_Maneuver",
+      "note": "B3-1 身份锁：机动条目带来源版本锁，翻面/离场后结算跳过"
+    },
+    {
+      "cardUid": "JZ066",
+      "nodePath": "Effects/JZ066_3_SealAfterEnteringGraveyard",
+      "note": "B3-1 身份锁：任何区域进墓后封印水域地区，来源离墓后跳过"
+    },
+    {
+      "cardUid": "WM048",
+      "nodePath": "Effects/ZHWM048_1_StealthManeuver",
+      "note": "B3-1 身份锁：背面机动的【隐秘】前提与版本锁（真实 ManeuverTrigger 收集）"
+    },
+    {
+      "cardUid": "JZ033",
+      "nodePath": "Cards/ExtraCost",
+      "note": "B2-4 费用与适用入口：额外费用声明（真实打出走同一 PlayCard 入口）"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Cards/ExtraCost",
+      "note": "B2-4 费用与适用入口：额外费用声明（真实打出走同一 PlayCard 入口）"
+    },
+    {
+      "cardUid": "CQ001",
+      "nodePath": "Effects/CQ001_3a_BarrierIfControlsAndroid",
+      "note": "B3-2 条件授予：操控人工智能角色才有屏障"
+    },
+    {
+      "cardUid": "CQ001",
+      "nodePath": "Effects/CQ001_3b_ManeuverIfControlsConstruct",
+      "note": "B3-2 条件授予：操控机械／魔像角色才有机动"
+    },
+    {
+      "cardUid": "CQ025",
+      "nodePath": "Effects/CQ025_1_SpiritIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有灵体"
+    },
+    {
+      "cardUid": "CQ026",
+      "nodePath": "Effects/CQ026_2_BlackEyeBlackBladeIfGrave7",
+      "note": "B3-2 条件授予：本方墓地至少 7 张才有【黑眼】【黑刀】"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Effects/CQ027_3_NonAssetIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才是非资产"
+    },
+    {
+      "cardUid": "CQ030",
+      "nodePath": "Effects/CQ030_2_SpiritIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有灵体"
+    },
+    {
+      "cardUid": "CQ030",
+      "nodePath": "Effects/CQ030_3_BarrierIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有屏障"
+    },
+    {
+      "cardUid": "CQ034",
+      "nodePath": "Effects/CQ034_2_FamousIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有传闻"
+    },
+    {
+      "cardUid": "CQ037",
+      "nodePath": "Effects/CQ037_1_LeaderIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有领袖"
+    },
+    {
+      "cardUid": "CQ037",
+      "nodePath": "Effects/CQ037_2_FamousIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有传闻"
+    },
+    {
+      "cardUid": "JZ015",
+      "nodePath": "Effects/JZ015_1_SummerCourtFairyDiscount",
+      "note": "B3-2 条件授予：秘社为盛夏王廷时正面打出仙灵牌减 2"
+    },
+    {
+      "cardUid": "JZ016",
+      "nodePath": "Effects/JZ016_2_OberonCondition",
+      "note": "B3-2 条件授予：操控仙王奥伯龙才有屏障"
+    },
+    {
+      "cardUid": "JZ021",
+      "nodePath": "Effects/JZ021_2_BarrierIfFirstPlayer",
+      "note": "B3-2 条件授予：具有【先手标志】才有屏障"
+    },
+    {
+      "cardUid": "JZ048",
+      "nodePath": "Effects/JZ048_1_BlackStarIfOtherCrook",
+      "note": "B3-2 条件授予：本地区另有本方罪犯才有【黑星】与+1防御"
+    },
+    {
+      "cardUid": "JZ075",
+      "nodePath": "Effects/JZ075_1_SkipInvestigationWhileUntapped",
+      "note": "B3-2 条件授予：未横置时受结附地区略过调查对抗"
+    },
+    {
+      "cardUid": "XG002",
+      "nodePath": "Effects/XG002_1_LeaderIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才有领袖"
+    },
+    {
+      "cardUid": "XG011",
+      "nodePath": "Effects/XG011_1_SpiritIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有灵体"
+    },
+    {
+      "cardUid": "XG016",
+      "nodePath": "Effects/XG016_1_LeaderIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才有领袖"
+    },
+    {
+      "cardUid": "XG018",
+      "nodePath": "Effects/XG018_1_ManeuverIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才有机动"
+    },
+    {
+      "cardUid": "XG018",
+      "nodePath": "Effects/XG018_2_PlayRenownFromAsset",
+      "note": "B2-2 补项：从本方资产区打出声望角色牌（PlayPermissionZone=资产区）"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Effects/XG031_3_WithdrawIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有撤回"
+    },
+    {
+      "cardUid": "XG036",
+      "nodePath": "Effects/XG036_3_BlackEyeInWildMountainRuined",
+      "note": "B3-2 条件授予：所在地区为荒野／山脉／已毁灭才有【黑眼】"
+    },
+    {
+      "cardUid": "XG039",
+      "nodePath": "Effects/XG039_1_RenownIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有声望"
+    },
+    {
+      "cardUid": "XG043",
+      "nodePath": "Effects/XG043_1_NonAssetIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才是非资产"
+    },
+    {
+      "cardUid": "XG048",
+      "nodePath": "Effects/XG048_1_FamousIfSecret",
+      "note": "B3-2 条件授予：本方秘社有【隐秘】才有传闻"
+    },
+    {
+      "cardUid": "XG048",
+      "nodePath": "Effects/XG048_2_NonAssetIfExposed",
+      "note": "B3-2 条件授予：本方秘社有【暴露】才是非资产"
+    },
+    {
+      "cardUid": "CQ016",
+      "nodePath": "Effects/CQ016_1_Public",
+      "note": "B4-1 挂起原语：公开词条真实拦派遣"
+    },
+    {
+      "cardUid": "CQ016",
+      "nodePath": "Effects/CQ016_3_SearchCost1SoldierIntoPlay",
+      "note": "B4-1 挂起原语：快速行动检索士兵真实落点"
+    },
+    {
+      "cardUid": "CQ017",
+      "nodePath": "Effects/CQ017_1_Public",
+      "note": "B4-1 挂起原语：公开词条真实拦派遣"
+    },
+    {
+      "cardUid": "CQ017",
+      "nodePath": "Effects/CQ017_2_Guard1",
+      "note": "B4-1 挂起原语：护卫1 真实落到属性"
+    },
+    {
+      "cardUid": "CQ017",
+      "nodePath": "Effects/CQ017_3_AuraGrayAlliesLocal",
+      "note": "B4-1 挂起原语：颜色光环真实生效与排除"
+    },
+    {
+      "cardUid": "CQ017",
+      "nodePath": "Effects/CQ017_4_SearchCost2SoldierIntoPlay",
+      "note": "B4-1 挂起原语：快速行动2 检索真实落点"
+    },
+    {
+      "cardUid": "CQ034",
+      "nodePath": "Effects/CQ034_1_NonAsset",
+      "note": "B4-1 挂起原语：非资产真实拦建立资产"
+    },
+    {
+      "cardUid": "CQ034",
+      "nodePath": "Effects/CQ034_4_PrepareInspectEnemyHandAndTop",
+      "note": "B4-1 挂起原语：准备步骤条件收集与私密检视"
+    },
+    {
+      "cardUid": "JZ026",
+      "nodePath": "Effects/JZ026_1_Stealth",
+      "note": "B3-4 静态：隐匿词条作用域"
+    },
+    {
+      "cardUid": "JZ026",
+      "nodePath": "Effects/JZ026_2_CannotBeAttached",
+      "note": "B3-4 静态：不能被结附实例标记"
+    },
+    {
+      "cardUid": "JZ026",
+      "nodePath": "Effects/JZ026_3_Destroyed",
+      "note": "B3-4 静态：检视消灭按事件地区快照"
+    },
+    {
+      "cardUid": "JZ026",
+      "nodePath": "Effects/JZ026_3_Inspected",
+      "note": "B3-4 静态：检视对象选择口径"
+    },
+    {
+      "cardUid": "JZ028",
+      "nodePath": "Effects/JZ028_1_Leader",
+      "note": "B3-4 静态：领袖词条授予"
+    },
+    {
+      "cardUid": "JZ028",
+      "nodePath": "Effects/JZ028_2_EnemyDiscardSearchTop",
+      "note": "B3-4 静态：牌库顶检索与公开范围"
+    },
+    {
+      "cardUid": "JZ028",
+      "nodePath": "Effects/JZ028_2_Strike2",
+      "note": "B3-4 静态：袭击2 收集口径"
+    },
+    {
+      "cardUid": "JZ039",
+      "nodePath": "Effects/JZ039_1_GrantToHost",
+      "note": "B4-1 挂起原语：授予落点为宿主"
+    },
+    {
+      "cardUid": "JZ039",
+      "nodePath": "Effects/JZ039_2_SacrificeDemonThenEnemySacrifices",
+      "note": "B4-1 挂起原语：牺牲代价与目标玩家自选"
+    },
+    {
+      "cardUid": "JZ046",
+      "nodePath": "Effects/JZ046_1_InspectCovertThenMaybeTapAndLock",
+      "note": "B4-1 挂起原语：检视后按正面类别判条件"
+    },
+    {
+      "cardUid": "JZ054",
+      "nodePath": "Effects/JZ054_1_TargetPlayerSacrificesCharacter",
+      "note": "B4-1 挂起原语：目标玩家自选牺牲真实落地"
+    },
+    {
+      "cardUid": "JZ066",
+      "nodePath": "Effects/JZ066_1_Barrier",
+      "note": "B3-4 静态：屏障词条生效区"
+    },
+    {
+      "cardUid": "JZ066",
+      "nodePath": "Effects/JZ066_2_BlockDrawOutsideDrawStep",
+      "note": "B3-4 静态：抓牌限制范围"
+    },
+    {
+      "cardUid": "JZ066",
+      "nodePath": "Effects/JZ066_4_SealingAreaSkipsInvestigation",
+      "note": "B3-4 静态：封印地区跳过调查范围"
+    },
+    {
+      "cardUid": "JZ073",
+      "nodePath": "Effects/JZ073_A_Public",
+      "note": "B3-4 静态：公开词条真实拦派遣"
+    },
+    {
+      "cardUid": "JZ073",
+      "nodePath": "Effects/JZ073_B_CannotMove",
+      "note": "B3-4 静态：不能移动行为级验收"
+    },
+    {
+      "cardUid": "JZ073",
+      "nodePath": "Effects/JZ073_2_DefenseEqualsAreaMarks",
+      "note": "B3-4 静态：动态防御实时跟随且只数本方"
+    },
+    {
+      "cardUid": "JZ073",
+      "nodePath": "Effects/JZ073_3_DenyBarrier",
+      "note": "B3-4 静态：禁止屏障范围与到期"
+    },
+    {
+      "cardUid": "TK004",
+      "nodePath": "Effects/TK004_1_CannotBeAttachedAny",
+      "note": "B3-4 静态：拦所有附属"
+    },
+    {
+      "cardUid": "TK004",
+      "nodePath": "Effects/TK004_2_SecretDuelAlchemistShownBonus1",
+      "note": "B3-4 静态：展示加成按筛选命中"
+    },
+    {
+      "cardUid": "TK013",
+      "nodePath": "Effects/TK013_1_CannotBeEquipped",
+      "note": "B3-4 静态：只拦装备"
+    },
+    {
+      "cardUid": "WM026",
+      "nodePath": "Effects/ZHWM026_1_Spirit",
+      "note": "B3-4 静态：灵体词条授予"
+    },
+    {
+      "cardUid": "WM026",
+      "nodePath": "Effects/ZHWM026_2_PrepTransformIfOpponentHandLe3",
+      "note": "B3-4 转变：条件转变真实执行"
+    },
+    {
+      "cardUid": "XG016",
+      "nodePath": "Effects/XG016_3_TimeMarkersByDestroyedAreas",
+      "note": "B3-4 静态：标志数由已毁灭地区数决定"
+    },
+    {
+      "cardUid": "XG016",
+      "nodePath": "Effects/XG016_4_DefensePerTimeMarker",
+      "note": "B3-4 静态：按标志数缩放防御"
+    },
+    {
+      "cardUid": "XG043",
+      "nodePath": "Effects/XG043_2_TargetPlayerDiscardsTwo",
+      "note": "B4-1 挂起原语：目标玩家自选弃两张"
+    },
+    {
+      "cardUid": "XG018",
+      "nodePath": "Effects/XG018_3_ExposedOnBothCouncils",
+      "note": "B4-1 挂起原语：双方秘社各放暴露"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Effects/CQ006_1_NonAsset",
+      "note": "B3-3 词条族：非资产（手牌期门禁）"
+    },
+    {
+      "cardUid": "CQ026",
+      "nodePath": "Effects/CQ026_1_NonAsset",
+      "note": "B3-3 词条族：非资产（手牌期门禁）"
+    },
+    {
+      "cardUid": "CQ030",
+      "nodePath": "Effects/CQ030_1_NonAsset",
+      "note": "B3-3 词条族：非资产（手牌期门禁）"
+    },
+    {
+      "cardUid": "JZ069",
+      "nodePath": "Effects/JZ069_2_NonAsset",
+      "note": "B3-3 词条族：非资产（手牌期门禁）"
+    },
+    {
+      "cardUid": "XG036",
+      "nodePath": "Effects/XG036_2_NonAsset",
+      "note": "B3-3 词条族：非资产（手牌期门禁）"
+    },
+    {
+      "cardUid": "JZ044",
+      "nodePath": "Effects/JZ044_K_Public",
+      "note": "B3-3 词条族：公开（手牌期拦暗藏派遣）"
+    },
+    {
+      "cardUid": "JZ069",
+      "nodePath": "Effects/JZ069_1_Public",
+      "note": "B3-3 词条族：公开（手牌期拦暗藏派遣）"
+    },
+    {
+      "cardUid": "TK003",
+      "nodePath": "Effects/TK003_1_Public",
+      "note": "B3-3 词条族：公开（手牌期拦暗藏派遣）"
+    },
+    {
+      "cardUid": "XG036",
+      "nodePath": "Effects/XG036_1_Public",
+      "note": "B3-3 词条族：公开（手牌期拦暗藏派遣）"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Effects/CQ006_2_Leader",
+      "note": "B3-3 词条族：领袖（规则级唯一性）"
+    },
+    {
+      "cardUid": "JZ015",
+      "nodePath": "Effects/JZ015_K_Leader",
+      "note": "B3-3 词条族：领袖（规则级唯一性）"
+    },
+    {
+      "cardUid": "JZ016",
+      "nodePath": "Effects/JZ016_1_Leader",
+      "note": "B3-3 词条族：领袖（规则级唯一性）"
+    },
+    {
+      "cardUid": "JZ052",
+      "nodePath": "Effects/JZ052_1_Leader",
+      "note": "B3-3 词条族：领袖（规则级唯一性）"
+    },
+    {
+      "cardUid": "JZ012",
+      "nodePath": "Effects/JZ012_1_LingTi",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "JZ015",
+      "nodePath": "Effects/JZ015_K_Spirit",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "JZ016",
+      "nodePath": "Effects/JZ016_2_Spirit",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "JZ058",
+      "nodePath": "Effects/JZ058_1_LingTi",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "JZ064",
+      "nodePath": "Effects/JZ064_1_Spirit",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "TK005",
+      "nodePath": "Effects/TK005_1_Spirit",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Effects/XG031_1_Spirit",
+      "note": "B3-3 词条族：灵体（无工厂，手写同款）"
+    },
+    {
+      "cardUid": "CQ023",
+      "nodePath": "Effects/CQ023_1_Barrier",
+      "note": "B3-3 词条族：屏障（取目标门禁）"
+    },
+    {
+      "cardUid": "JZ008",
+      "nodePath": "Effects/JZ008_1_Barrier",
+      "note": "B3-3 词条族：屏障（取目标门禁）"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Effects/CQ027_1_Confusion",
+      "note": "B3-3 词条族：混乱（进场随机落点）"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Effects/XG031_2_Confusion",
+      "note": "B3-3 词条族：混乱（进场随机落点）"
+    },
+    {
+      "cardUid": "JZ044",
+      "nodePath": "Effects/JZ044_K_Guard1",
+      "note": "B3-3 词条族：护卫1（属性通道）"
+    },
+    {
+      "cardUid": "TK006",
+      "nodePath": "Effects/TK006_1_Guard1",
+      "note": "B3-3 词条族：护卫1（属性通道）"
+    },
+    {
+      "cardUid": "JZ049",
+      "nodePath": "Effects/JZ049_1_Slow",
+      "note": "B3-3 词条族：迟缓（进场即横置）"
+    },
+    {
+      "cardUid": "TK001",
+      "nodePath": "Effects/TK001_1_Slow",
+      "note": "B3-3 词条族：迟缓（进场即横置）"
+    },
+    {
+      "cardUid": "CQ032",
+      "nodePath": "Effects/CQ032_1_Famous",
+      "note": "B3-3 词条族：传闻（卡面固有触发）"
+    },
+    {
+      "cardUid": "CQ001",
+      "nodePath": "Effects/CQ001_1_AuraBlackEyeToAndroids",
+      "note": "光环：本方人工智能角色获得［黑眼］"
+    },
+    {
+      "cardUid": "CQ001",
+      "nodePath": "Effects/CQ001_2_AuraBlackBladeToConstructs",
+      "note": "光环：本方机械和魔像角色获得［黑刀］"
+    },
+    {
+      "cardUid": "CQ002",
+      "nodePath": "Effects/CQ002_2_DamageOnSorceryPlayed",
+      "note": "触发：本方打出法术牌时对目标角色 1 点伤害"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Effects/CQ006_3_AuraBlackEyeToSprites",
+      "note": "光环：其他本方仙灵角色获得［黑眼］"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Effects/CQ006_4a_TokenOnSorceryPlayed",
+      "note": "触发：打出法术牌时在目标地区生成仙灵斗士"
+    },
+    {
+      "cardUid": "CQ006",
+      "nodePath": "Effects/CQ006_4b_TokenOnSecretDuelWon",
+      "note": "触发：赢得隐秘对抗时在目标地区生成仙灵斗士"
+    },
+    {
+      "cardUid": "CQ009",
+      "nodePath": "Effects/CQ009_2_ReanimateFromGraveIfWonDuelThisTurn",
+      "note": "结束步骤触发：本回合赢过隐秘对抗则墓地复活"
+    },
+    {
+      "cardUid": "CQ019",
+      "nodePath": "Effects/CQ019_3_TapAddCharge",
+      "note": "行动，横置：在本卡上放一个充能标志"
+    },
+    {
+      "cardUid": "CQ019",
+      "nodePath": "Effects/CQ019_4_RemoveChargesDealX",
+      "note": "行动，横置，移除 X 个充能标志：造成 X 点伤害"
+    },
+    {
+      "cardUid": "CQ023",
+      "nodePath": "Effects/CQ023_2_GrantToHost",
+      "note": "持续：受结附角色获得［黑刀］［黑星］+1防御与领袖"
+    },
+    {
+      "cardUid": "CQ023",
+      "nodePath": "Effects/CQ023_3_CopyMarkerOnHost",
+      "note": "强制触发：宿主被放指示物时额外放一个同类"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Effects/CQ027_2_CannotMove",
+      "note": "不能移动"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Effects/CQ027_4_PrepareStepGraveCardToDeckBottom",
+      "note": "准备步骤触发：墓地角色牌置牌库底，然后生成行尸"
+    },
+    {
+      "cardUid": "CQ027",
+      "nodePath": "Effects/CQ027_5_GraveyardActionSacrificeThree",
+      "note": "墓地行动，牺牲三个角色：从墓地放置进场"
+    },
+    {
+      "cardUid": "CQ032",
+      "nodePath": "Effects/CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare",
+      "note": "触发：赢得隐秘对抗时封印墓地牌，梦魇则夺控"
+    },
+    {
+      "cardUid": "CQ036",
+      "nodePath": "Effects/CQ036_1_BlackBladeOnSorceryPlayed",
+      "note": "触发：打出法术牌时在自身放黑刀图标标志"
+    },
+    {
+      "cardUid": "CQ036",
+      "nodePath": "Effects/CQ036_2_BlackBladeOnDuelWon",
+      "note": "触发：赢得隐秘对抗时在自身放黑刀图标标志"
+    },
+    {
+      "cardUid": "CQ037",
+      "nodePath": "Effects/CQ037_4_GolemTokenOnDuelWon",
+      "note": "触发：赢得隐秘对抗时在目标地区生成炼金巨像"
+    },
+    {
+      "cardUid": "CQ039",
+      "nodePath": "Effects/CQ039_2_AuraEngineersLocal",
+      "note": "持续：本地区所有工程师获得白眼黑星"
+    },
+    {
+      "cardUid": "CQ039",
+      "nodePath": "Effects/CQ039_3_VirtualAttachmentInScoreZone",
+      "note": "持续：在计分区时视作操控一个互联网/媒体附属"
+    },
+    {
+      "cardUid": "JZ001",
+      "nodePath": "Effects/JZ001_1_EnemyTapPayFlicker",
+      "note": "触发：敌方角色被横置时付2令本方法师闪烁"
+    },
+    {
+      "cardUid": "JZ004",
+      "nodePath": "Effects/JZ004_1_MoveLocalFriendlyToAnotherArea",
+      "note": "行动，横置：本地区本方角色/暗藏者移到另一地区"
+    },
+    {
+      "cardUid": "JZ006",
+      "nodePath": "Effects/JZ006_1_BounceArea",
+      "note": "行动：地区角色暗藏者回手，再清非势力标志"
+    },
+    {
+      "cardUid": "JZ007",
+      "nodePath": "Effects/JZ007_3_ActivatePredict1",
+      "note": "收藏形态：行动1，横置：预测1"
+    },
+    {
+      "cardUid": "JZ013",
+      "nodePath": "Effects/JZ013_1_DrawWhenEnemyWinsInvestigationHere",
+      "note": "触发：敌方赢下本地区调查时抓一张"
+    },
+    {
+      "cardUid": "JZ016",
+      "nodePath": "Effects/JZ016_3_PrepareCreateFairyWarrior",
+      "note": "准备步骤触发：本地区生成仙灵斗士"
+    },
+    {
+      "cardUid": "JZ019",
+      "nodePath": "Effects/JZ019_1_MoveFriendlyThenBlackBlade",
+      "note": "行动：移动本方角色，仙灵则获得黑刀至回合结束"
+    },
+    {
+      "cardUid": "JZ021",
+      "nodePath": "Effects/JZ021_1_GrantFairySubCategory",
+      "note": "持续：受结附角色额外具有仙灵类别"
+    },
+    {
+      "cardUid": "JZ037",
+      "nodePath": "Effects/JZ037_1_DestroyAllThenAllAreas",
+      "note": "行动：消灭所有角色暗藏者附属，毁灭所有地区"
+    },
+    {
+      "cardUid": "JZ038",
+      "nodePath": "Effects/JZ038_2_AdditionalHostDeath",
+      "note": "触发：本方宿主角色死亡时其死亡触发额外一次"
+    },
+    {
+      "cardUid": "JZ041",
+      "nodePath": "Effects/JZ041_2_ExtraTraumaOnHostDamaged",
+      "note": "触发：宿主受伤时额外 1 点创伤"
+    },
+    {
+      "cardUid": "JZ055",
+      "nodePath": "Effects/JZ055_2_DestroyUnique",
+      "note": "快速行动：消灭目标独有角色，不能被响应"
+    },
+    {
+      "cardUid": "JZ057",
+      "nodePath": "Effects/JZ057_1_GrantDefenseAndUndeadSkull",
+      "note": "持续：宿主+1防御并追加不死生物与骷髅类别"
+    },
+    {
+      "cardUid": "JZ057",
+      "nodePath": "Effects/JZ057_2_SacrificeUndeadMillTwo",
+      "note": "行动1，横置，牺牲不死生物：目标玩家磨两张"
+    },
+    {
+      "cardUid": "JZ074",
+      "nodePath": "Effects/JZ074_1_Curb1ThenDraw",
+      "note": "快速行动：遏制1，然后抓一张"
+    },
+    {
+      "cardUid": "JZ076",
+      "nodePath": "Effects/JZ076_1_GrantGuardAndCrook",
+      "note": "持续：宿主获得护卫1并追加罪犯类别"
+    },
+    {
+      "cardUid": "JZ076",
+      "nodePath": "Effects/JZ076_3_SacrificeCrookPlaceMark",
+      "note": "行动，横置，牺牲罪犯：该地区无本方势力标志则放置一个"
+    },
+    {
+      "cardUid": "TK002",
+      "nodePath": "Effects/TK002_1_GrantAreaSubCategories",
+      "note": "持续：受结附地区追加黄昏与异界类别"
+    },
+    {
+      "cardUid": "WM048",
+      "nodePath": "Effects/ZHWM048_2_QuickTransform",
+      "note": "快速行动1：转变"
+    },
+    {
+      "cardUid": "XG001",
+      "nodePath": "Effects/XG001_1_DrawOnSorcery",
+      "note": "触发：本方打出法术牌时抓一张"
+    },
+    {
+      "cardUid": "XG002",
+      "nodePath": "Effects/XG002_3_BarrierByDiscardingSpell",
+      "note": "快速行动，弃一张法术：获得屏障并横置自身"
+    },
+    {
+      "cardUid": "XG011",
+      "nodePath": "Effects/XG011_2_Strike1IfSecret",
+      "note": "现身：秘社有隐秘则袭击1（第一档）"
+    },
+    {
+      "cardUid": "XG011",
+      "nodePath": "Effects/XG011_3_StrikeExtraIfSecret2",
+      "note": "现身：秘社有两个隐秘则再袭击1（第二档）"
+    },
+    {
+      "cardUid": "XG013",
+      "nodePath": "Effects/XG013_2_CostReduceForBellOrBlood",
+      "note": "快速行动，牺牲邪教徒：下一张鸣钟/血牌减2"
+    },
+    {
+      "cardUid": "XG031",
+      "nodePath": "Effects/XG031_5_TraumaIconCharacter",
+      "note": "行动，横置：对带黑眼/白眼图标的角色造成1点创伤"
+    },
+    {
+      "cardUid": "XG039",
+      "nodePath": "Effects/XG039_2_DiscountFirstBigCardPerTurn",
+      "note": "持续：每回合第一张≥6费牌减2"
+    },
+    {
+      "cardUid": "XG048",
+      "nodePath": "Effects/XG048_5_ShownOutlawBonus",
+      "note": "持续：隐秘对抗展示的罪犯角色牌获得+X"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Cards/UniqueField",
+      "note": "独有：同一控制者的第二个同名正面角色／附属进场后规则牺牲至一个（卡级规则节点，非能力）"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Effects/JC121_0_Public",
+      "note": "前缀「公开」：手牌期不可被秘密派遣为暗藏者（`KeywordEffects.Public()`，词条族同口径）"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Effects/JC121_A_Spirit",
+      "note": "前缀「灵体」：持续关键字授予，消费点 `DamageRules.IsSpirit`"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Effects/JC121_B_RedirectHostDamageToSelf",
+      "note": "持续：宿主将受到的伤害改由本卡承受（`DamageRedirect = AttachedHost`）"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Effects/JC121_C_EnterAttachToLocalAlly",
+      "note": "进场触发：将本卡结附于位于本地区的目标本方角色；无合法宿主则留在场上（用户口径 A18）"
+    },
+    {
+      "cardUid": "JC121",
+      "nodePath": "Effects/JC121_D_CannotMoveWhileUnattached",
+      "note": "前缀「不能移动」：只在未结附（位于争夺区）时生效；结附后随宿主移动"
+    },
+    {
+      "cardUid": "TK008",
+      "nodePath": "Effects/TK008_1_SacrificeThreeDestroyArea",
+      "note": "行动：牺牲三个邪教徒角色（发动代价 `SacrificeManyCost`，可含自身）→ 毁灭由发动者选定的目标地区"
+    },
+    {
+      "cardUid": "WM027",
+      "nodePath": "Effects/WM027_1_UniquePathAtMostOne",
+      "note": "『道途』独有身份裁决（至多一个）"
+    },
+    {
+      "cardUid": "WM027",
+      "nodePath": "Effects/WM027_2_WinDuelSealEnemyTopCard",
+      "note": "赢隐秘对抗后从敌方牌库顶十张选一张封印到其拥有者秘社"
+    },
+    {
+      "cardUid": "WM055",
+      "nodePath": "Effects/WM055_2_SealResolvedSorcery",
+      "note": "从手中打出的本方法术牌结算后正常进墓，再从墓地封印在本卡上"
+    },
+    {
+      "cardUid": "WM079",
+      "nodePath": "Effects/WM079_1_Confusion",
+      "note": "关键词『混乱』进场落点重定向"
+    },
+    {
+      "cardUid": "WM079",
+      "nodePath": "Effects/WM079_2_PrepareSearchUnknownPasserby",
+      "note": "准备步骤检索无知路人并放进目标地区"
+    },
+    {
+      "cardUid": "WM079",
+      "nodePath": "Effects/WM079_3_JoinPowerContestWherePasserby",
+      "note": "有本方无知路人的地区，本卡跨地区计入势力对抗"
+    },
+    {
+      "cardUid": "WM094",
+      "nodePath": "Effects/WM094_1_LockCovertX",
+      "note": "行动X横置：在目标暗藏者上放 X 个锁定标志（不能被响应）"
+    },
+    {
+      "cardUid": "WM094",
+      "nodePath": "Effects/WM094_2_RevealLockTax",
+      "note": "现身按锁定标志付费，否则终止"
+    },
+    {
+      "cardUid": "WM098",
+      "nodePath": "Effects/WM098_2_SealEnemyLegendInsteadOfGraveyard",
+      "note": "敌方传闻牌进墓地改为封印在本卡上"
+    },
+    {
+      "cardUid": "WM098",
+      "nodePath": "Effects/WM098_3_SealsToOwnerDeckOnLeave",
+      "note": "离场时封印在本卡上的敌方牌洗回拥有者牌库"
+    },
+    {
+      "cardUid": "MSWM03",
+      "nodePath": "Cards/BeforeOpeningHandSearch",
+      "note": "抓取起始手牌前的检索黑市"
+    },
+    {
+      "cardUid": "WM095",
+      "nodePath": "Effects/WM095_2_GrantFamousToOwnedSubCategories",
+      "note": "2026-11-30 跨卡授予【传闻】接入（GrantLegendToOwnedSubCategories）；登记不等于整卡验收。"
+    },
+    {
+      "cardUid": "WM014",
+      "nodePath": "Effects/WM014_1_BuffIfSptOrBehindOnScore",
+      "note": "持续：秘社为执行部 或 分数落后 ⇒ +1防御/杀伤1/撤回"
+    },
+    {
+      "cardUid": "WM014",
+      "nodePath": "Effects/WM014_2_ReplaceCombatDamageWithDestroyCovert",
+      "note": "持续·直接结算（CombatWonBeforeDamage）：赢得本卡参与的战斗对抗 ⇒ 可不造成战斗伤害，改为消灭本地区目标暗藏者"
+    },
+    {
+      "cardUid": "WM018",
+      "nodePath": "Effects/WM018_3_GraveyardLock",
+      "note": "墓地全局封锁：目标资格/墓地行动/墓地触发/从墓地进场"
+    },
+    {
+      "cardUid": "WM096",
+      "nodePath": "Effects/WM096_2_LockAttachedHost",
+      "note": "受结附宿主四禁：不能移动／三项对抗贡献归零（不参战）／行动能力不能发动"
+    },
+    {
+      "cardUid": "WM067",
+      "nodePath": "Effects/WM067_2_BlankSecretBox",
+      "note": "未横置时双方隐秘能力框视作空白（计分 0 ＋ 【隐秘】授予失效）"
+    },
+    {
+      "cardUid": "WM067",
+      "nodePath": "Effects/WM067_3_QuickSealOntoIconCharacter",
+      "note": "快速行动横置：封印到具[黑眼]/[白眼]图标的角色，有【隐秘】可横置该角色并抓牌"
+    },
+    {
+      "cardUid": "WM081",
+      "nodePath": "Effects/WM081_1_Spirit",
+      "note": "灵体关键词授予"
+    },
+    {
+      "cardUid": "WM081",
+      "nodePath": "Effects/WM081_1_CannotMove",
+      "note": "不能移动"
+    },
+    {
+      "cardUid": "WM081",
+      "nodePath": "Effects/WM081_2_GraveyardActionUnsealByWell",
+      "note": "墓地行动2，横置枯井：从墓地进场到该枯井所在地区"
+    },
+    {
+      "cardUid": "WM081",
+      "nodePath": "Effects/WM081_3_ActionTraumaByWellSeals",
+      "note": "行动横置：按本地区本方枯井封印数造成创伤"
+    },
+    {
+      "cardUid": "MSWM03",
+      "nodePath": "Options/0",
+      "note": "2026-12-01 横置代价与潜伏消费在入栈前完成，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM03",
+      "nodePath": "Options/0/Effects/MSWM03_3_DiscardTapCriminalDraw",
+      "note": "2026-12-01 弃罪犯牌后潜伏本次横置角色，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/0",
+      "note": "2026-12-01 第一行动放置复苏标志（上限 8），按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/0/Effects/MSWM04_3_PlaceRecoveryMark",
+      "note": "2026-12-01 复苏标志上限与放置，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/1",
+      "note": "2026-12-01 第二行动免费打出/现身，每回合一次，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/1/Effects/MSWM04_4_FreePlayOrUncover",
+      "note": "2026-12-01 免费通道与免费现身的锁定税联动，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/2",
+      "note": "2026-12-01 第三行动移除复苏标志检索贝兰丹娜，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Options/2/Effects/MSWM04_5_SearchBeilandanna",
+      "note": "2026-12-01 检索入手，按本次变更节点验收"
+    },
+    {
+      "cardUid": "MSWM04",
+      "nodePath": "Static/MSWM04_S_IgnorePurpleLoyalty",
+      "note": "2026-12-01 忽略紫色忠诚需求（仅本方卡牌），按本次变更节点验收"
+    },
+    {
+      "cardUid": "XG009",
+      "nodePath": "Effects/XG009_1_SearchCosineAfterDuel",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG009",
+      "nodePath": "Effects/XG009_2_DestroyMageOrNonhuman",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG010",
+      "nodePath": "Effects/XG010_1_SearchBlood",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG010",
+      "nodePath": "Effects/XG010_2_SearchEmbrace",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG012",
+      "nodePath": "Effects/XG012_2_HostIconsAndBat",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG012",
+      "nodePath": "Effects/XG012_2_HostManeuver",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG012",
+      "nodePath": "Effects/XG012_3_Reattach",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG014",
+      "nodePath": "Cards/ExtraCost",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG014",
+      "nodePath": "Effects/XG014_1_Confusion",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG014",
+      "nodePath": "Effects/XG014_2_SpiritIfSecret",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG014",
+      "nodePath": "Effects/XG014_3_TimeMarker",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG014",
+      "nodePath": "Effects/XG014_5_DisasterPlacesPower",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG017",
+      "nodePath": "Effects/XG017_1_Public",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG017",
+      "nodePath": "Effects/XG017_2_Renown",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG017",
+      "nodePath": "Effects/XG017_2_RenownTrigger",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG017",
+      "nodePath": "Effects/XG017_3_RenownAura",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG017",
+      "nodePath": "Effects/XG017_4_AdvanceOnRenownEntry",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_1_Slow",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_2_Renown",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_2_RenownTrigger",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_3_Famous",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_4_LoseSlow",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG022",
+      "nodePath": "Effects/XG022_5_TapFindShield",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG026",
+      "nodePath": "Effects/XG026_1_Guard",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG026",
+      "nodePath": "Effects/XG026_2_WhiteStar",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG026",
+      "nodePath": "Effects/XG026_3_SacrificeForBarrier",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG028",
+      "nodePath": "Effects/XG028_1_MillDuringPreparation",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG028",
+      "nodePath": "Effects/XG028_2_ReturnCharacterAndUntap",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG038",
+      "nodePath": "Effects/XG038_2_Withdraw",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG038",
+      "nodePath": "Effects/XG038_3_NoEquipment",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG038",
+      "nodePath": "Effects/XG038_4_EnterDuel",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG038",
+      "nodePath": "Effects/XG038_5_SorceryTargetProtection",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG045",
+      "nodePath": "Effects/XG045_2_ChangeRenown",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG045",
+      "nodePath": "Effects/XG045_2_ChangeRenown/Modes/0",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG045",
+      "nodePath": "Effects/XG045_2_ChangeRenown/Modes/1",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG045",
+      "nodePath": "Effects/XG045_3_TapRenownForExposure",
+      "note": "DS4.1F 真实场景验收节点"
+    },
+    {
+      "cardUid": "XG002",
+      "nodePath": "Effects/XG002_2_CopyPlayedSpell",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG003",
+      "nodePath": "Effects/XG003_2_PreventTermination",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG003",
+      "nodePath": "Effects/XG003_3_BottomDeck",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG005",
+      "nodePath": "Effects/XG005_3_SearchDemostini",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG005",
+      "nodePath": "Effects/XG005_4_EnemyCharacterResetTax",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG006",
+      "nodePath": "Effects/XG006_3_ChooseDomain",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG006",
+      "nodePath": "Effects/XG006_4_DiscountSelectedDomain",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG007",
+      "nodePath": "Effects/XG007_2_TimeMarker",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG007",
+      "nodePath": "Effects/XG007_4_DeathToDeckTop",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG008",
+      "nodePath": "Effects/XG008_1_BattleAtTargetArea",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG015",
+      "nodePath": "Effects/XG015_5_DoubleIconsInWater",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG019",
+      "nodePath": "Effects/XG019_2_SelectAreaThenModes/Modes/0",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG019",
+      "nodePath": "Effects/XG019_2_SelectAreaThenModes/Modes/1",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG019",
+      "nodePath": "Effects/XG019_2_SelectAreaThenModes",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG020",
+      "nodePath": "Effects/XG020_2_ChoosePrintedCost",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG020",
+      "nodePath": "Effects/XG020_3_BlockRememberedCost",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG023",
+      "nodePath": "Effects/XG023_2_BarrierDuelAndPredict",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG024",
+      "nodePath": "Effects/XG024_2_DrawIfSecret",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG024",
+      "nodePath": "Effects/XG024_3_SuppressHostAbilities",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG025",
+      "nodePath": "Effects/XG025_2_MoveAdjacentEnemy",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG025",
+      "nodePath": "Effects/XG025_3_DeathSealSelf",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG027",
+      "nodePath": "Effects/XG027_3_PaidGraveyardEntry",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG029",
+      "nodePath": "Effects/XG029_1_Spirit",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG029",
+      "nodePath": "Effects/XG029_2_TransferSealedCard",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG030",
+      "nodePath": "Effects/XG030_1_TapEnemySealHost",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG030",
+      "nodePath": "Effects/XG030_2_SealFirstDuelCard",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG032",
+      "nodePath": "Effects/XG032_2_TapAndRecover",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG033",
+      "nodePath": "Effects/XG033_1_TraumaDuelAndDestroy",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG034",
+      "nodePath": "Effects/XG034_2_SearchDreams",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG035",
+      "nodePath": "Effects/XG035_2_SearchOnHostDeath",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG040",
+      "nodePath": "Effects/XG040_2_DestroyHost",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG040",
+      "nodePath": "Effects/XG040_3_HostWater",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG041",
+      "nodePath": "Effects/XG041_2_DuelWithPaidMarkers",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG042",
+      "nodePath": "Effects/XG042_2_ChooseAttachmentHosts/Modes/0",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG042",
+      "nodePath": "Effects/XG042_2_ChooseAttachmentHosts/Modes/1",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG042",
+      "nodePath": "Effects/XG042_2_ChooseAttachmentHosts",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG044",
+      "nodePath": "Effects/XG044_2_Guard",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG046",
+      "nodePath": "Effects/XG046_2_DiscardToPlaceOwnPower",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG046",
+      "nodePath": "Effects/XG046_3_RewardDuelWinner",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG046",
+      "nodePath": "Effects/XG046_4_CountPowerForAreaWin",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG047",
+      "nodePath": "Effects/XG047_2_SkipResetAtAttachedArea",
+      "note": "恢复已通过实卡生产场景的受管登记"
+    },
+    {
+      "cardUid": "XG003",
+      "nodePath": "Effects/XG003_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG004",
+      "nodePath": "Effects/XG004_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG006",
+      "nodePath": "Effects/XG006_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG019",
+      "nodePath": "Effects/XG019_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG020",
+      "nodePath": "Effects/XG020_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG023",
+      "nodePath": "Effects/XG023_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG034",
+      "nodePath": "Effects/XG034_1_NonAssetIfExposed",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG037",
+      "nodePath": "Effects/XG037_2_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG042",
+      "nodePath": "Effects/XG042_1_NonAsset",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG004",
+      "nodePath": "Effects/XG004_2_DuelThenTerminate",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG027",
+      "nodePath": "Effects/XG027_1_Spirit",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG027",
+      "nodePath": "Effects/XG027_2_CurseDiscount",
+      "note": "实卡生产场景及验收承诺"
+    },
+    {
+      "cardUid": "XG007",
+      "nodePath": "Effects/XG007_3_EnemyLocalDeathDraw",
+      "note": "本地区敌方角色死亡抓牌：地区判定与「每回合一次」"
+    },
+    {
+      "cardUid": "XG015",
+      "nodePath": "Cards/ExtraCost",
+      "note": "每有一个已毁灭地区，正面打出费用减2（付费现身不减）"
+    },
+    {
+      "cardUid": "XG015",
+      "nodePath": "Effects/XG015_1_Confusion",
+      "note": "混乱：进入地区时随机决定落点"
+    },
+    {
+      "cardUid": "XG015",
+      "nodePath": "Effects/XG015_2_NoEquipment",
+      "note": "不能被装备结附（只拦装备类）"
+    },
+    {
+      "cardUid": "XG015",
+      "nodePath": "Effects/XG015_4_DestroyAreaOnReveal",
+      "note": "现身触发：毁灭最终所在地区"
+    },
+    {
+      "cardUid": "XG025",
+      "nodePath": "Effects/XG025_1_Spirit",
+      "note": "灵体：按本地区领域图标数防止伤害"
+    }
+  ],
+  "note": "受管迁移范围：覆盖检查的唯一范围来源。Managed＝本批承诺必须覆盖该卡每个真实节点（能力／模式／卡级规则）；Pending＝已知但尚未迁移，只计数不判违规。不要把未迁移卡写成 Managed 再假填承诺。",
+  "cards": [
+    {
+      "cardUid": "WM015",
+      "status": "Managed",
+      "note": "正面能力首次完整落地"
+    },
+    {
+      "cardUid": "WM026",
+      "status": "Managed",
+      "note": "正面能力首次完整落地"
+    },
+    {
+      "cardUid": "WM054",
+      "status": "Managed",
+      "note": "占位首次实现，按整卡验收"
+    },
+    {
+      "cardUid": "WM090",
+      "status": "Managed",
+      "note": "占位首次实现，按整卡验收"
+    },
+    {
+      "cardUid": "CQ004",
+      "status": "Managed",
+      "note": "NP69 门禁接入：非资产／【隐秘】秘密计划（需本方秘社隐秘）／可推进／结附本方秘社。④ 因两条原语缺口未落地（目标大类只能一种／结算中选目标无通道），已由用例反向钉住"
+    },
+    {
+      "cardUid": "CQ008",
+      "status": "Managed",
+      "note": "NP69 门禁接入：现身检索同名牌以暗藏者置于本地区／准备步骤三同名检索独有吸血鬼（按实例次数＋按卡名去重）"
+    },
+    {
+      "cardUid": "CQ018",
+      "status": "Managed",
+      "note": "NP69 门禁接入：哨兵前提放锁定标志／进场对本地区全体敌方放标志／带标志的敌方离场（含死亡）抓一张"
+    },
+    {
+      "cardUid": "CQ020",
+      "status": "Managed",
+      "note": "NP69 门禁接入：非资产／【隐秘】传闻／操控阿瓦隆隐士条件减费 2／行动0 三选一放图标标志（每回合一次、不可指定自己）"
+    },
+    {
+      "cardUid": "CQ021",
+      "status": "Managed",
+      "note": "NP69 门禁接入：【隐秘】声望＋显式触发条目／【隐秘】威名／抓牌放黑刀标志／死亡触发按死亡快照抓 X"
+    },
+    {
+      "cardUid": "CQ038",
+      "status": "Managed",
+      "note": "NP69 门禁接入：非资产／授予宿主［黑刀］［黑星］与声望（随结附撤销）／宿主离场（含死亡）回手并视【隐秘】抓一张"
+    },
+    {
+      "cardUid": "JC013",
+      "status": "Managed",
+      "note": "横置代价与关键词授予"
+    },
+    {
+      "cardUid": "JC031",
+      "status": "Managed",
+      "note": "死亡触发的控制者／关键词事实"
+    },
+    {
+      "cardUid": "JC039",
+      "status": "Managed",
+      "note": "激活目标限制（S03 修复）"
+    },
+    {
+      "cardUid": "JC045",
+      "status": "Managed",
+      "note": "自身死亡不触发（R03）"
+    },
+    {
+      "cardUid": "JC055",
+      "status": "Managed",
+      "note": "费用共享一次（U01）"
+    },
+    {
+      "cardUid": "JC057",
+      "status": "Managed",
+      "note": "查看授权与文本失活"
+    },
+    {
+      "cardUid": "JC082",
+      "status": "Managed",
+      "note": "打出二选一与秘密计划"
+    },
+    {
+      "cardUid": "JC083",
+      "status": "Managed",
+      "note": "数值域 0–20（U02）"
+    },
+    {
+      "cardUid": "JC090",
+      "status": "Managed",
+      "note": "死亡事实"
+    },
+    {
+      "cardUid": "JC100",
+      "status": "Managed",
+      "note": "封印宿主身份"
+    },
+    {
+      "cardUid": "JC105",
+      "status": "Managed",
+      "note": "当前关键词光环"
+    },
+    {
+      "cardUid": "JC110",
+      "status": "Managed",
+      "note": "封印宿主事件"
+    },
+    {
+      "cardUid": "JC114",
+      "status": "Managed",
+      "note": "选择后挂起与从属失败"
+    },
+    {
+      "cardUid": "JC117",
+      "status": "Managed",
+      "note": "激活目标与地区目的"
+    },
+    {
+      "cardUid": "JC130",
+      "status": "Managed",
+      "note": "抓后弃的真实完成"
+    },
+    {
+      "cardUid": "XQ002",
+      "status": "Managed",
+      "note": "事务清理不被送墓覆盖"
+    },
+    {
+      "cardUid": "XQ008",
+      "status": "Managed",
+      "note": "墓地检索"
+    },
+    {
+      "cardUid": "XQ011",
+      "status": "Managed",
+      "note": "已横置再横置（R02）"
+    },
+    {
+      "cardUid": "XQ017",
+      "status": "Managed",
+      "note": "死亡触发抓弃"
+    },
+    {
+      "cardUid": "XQ021",
+      "status": "Managed",
+      "note": "指示物与快照变化"
+    },
+    {
+      "cardUid": "XQ031",
+      "status": "Managed",
+      "note": "关键词光环转换"
+    },
+    {
+      "cardUid": "XQ039",
+      "status": "Managed",
+      "note": "墓地类别与本方限制"
+    },
+    {
+      "cardUid": "XQ040",
+      "status": "Managed",
+      "note": "抓后封印手牌"
+    },
+    {
+      "cardUid": "XQ043",
+      "status": "Managed",
+      "note": "结附地区的持续改写"
+    },
+    {
+      "cardUid": "XQ044",
+      "status": "Managed",
+      "note": "检索与结算会话"
+    },
+    {
+      "cardUid": "XQ001",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ003",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ004",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ005",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ006",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ007",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ009",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ010",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ012",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ013",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ014",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ015",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ016",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ018",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ019",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ020",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ022",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ023",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ024",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ025",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ026",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ027",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ028",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ029",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ030",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ032",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ033",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ034",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ035",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ036",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ037",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ038",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ041",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ042",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ045",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ046",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ047",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ048",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ049",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ050",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ051",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "XQ052",
+      "status": "Managed",
+      "note": "XQ 整包按新标准接入；结构状态不代表行为通过"
+    },
+    {
+      "cardUid": "LC001",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC002",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC003",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC004",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC005",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC006",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC007",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC008",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC009",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC010",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC011",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC012",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC013",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC014",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC015",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC016",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC017",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC018",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC019",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC020",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC021",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC022",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC023",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC024",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC025",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC026",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC027",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC028",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC029",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "LC030",
+      "status": "Managed",
+      "note": "2026-11-19整卡接入；保留红用例，登记不代表语义通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC01",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC02",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC03",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC04",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC05",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "MSLC06",
+      "status": "Managed",
+      "note": "LC同包秘社20覆盖单元接入；结构/局部测试不代表整卡十问已通过，见LC核查报告"
+    },
+    {
+      "cardUid": "CQ003",
+      "status": "Managed",
+      "note": "额外费用（可选横置一个法师、不减费、留凭据）＋ 移动分支横置"
+    },
+    {
+      "cardUid": "CQ007",
+      "status": "Managed",
+      "note": "进场触发：秘社无【隐秘】则放一个（②「成为目标」未落地，见 NP65）"
+    },
+    {
+      "cardUid": "WM001",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM002",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM003",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM004",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM005",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM006",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM007",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM008",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM009",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM010",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM011",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM012",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM013",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM016",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM017",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM019",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM020",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM021",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM022",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM023",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM024",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM025",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM028",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM029",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM030",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM031",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM032",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM033",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM034",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM035",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM036",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM037",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM038",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM039",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM040",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM041",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM042",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM043",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM044",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM045",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM046",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM047",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM048",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM049",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM050",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM051",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM052",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM053",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM055",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM056",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM057",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM058",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM059",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM060",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM061",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM062",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM063",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM064",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM065",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM066",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM067",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM068",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM069",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM070",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM071",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM072",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM073",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM074",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM075",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM076",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM077",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM078",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM080",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM082",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM083",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM085",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM086",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM087",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM088",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM089",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM091",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM092",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM093",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM095",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "WM097",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "MSWM03",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "MSWM04",
+      "status": "Pending",
+      "note": "2026-11-19整卡未验收；本轮已制作效果按nodes接入，未实现/待裁决/测试缺口见WM核查报告"
+    },
+    {
+      "cardUid": "BH032",
+      "status": "Managed",
+      "note": "NP25 计划推进（《计划：创世纪》）：结附本方秘社／【隐秘】秘密计划／可推进／行动＝牺牲计划后从牌库顶 X 张找费用≤X 的角色牌进场到目标地区、其余随机置底"
+    },
+    {
+      "cardUid": "XG021",
+      "status": "Managed",
+      "note": "NP25 计划推进（《计划：幻影英雄》）：结附本方秘社／【隐秘】秘密计划／可推进／行动＝牺牲计划后从牌库找费用<X 的声望角色牌进场到地区一"
+    },
+    {
+      "cardUid": "TK009",
+      "status": "Managed",
+      "note": "指示物角色；死亡监听＋持续缩放"
+    },
+    {
+      "cardUid": "JZ030",
+      "status": "Managed",
+      "note": "公开／时间标志1／死亡预测三节点全部接入（2026-11-25 补 EffectId 后逐节点登记）"
+    },
+    {
+      "cardUid": "WM027",
+      "status": "Managed",
+      "note": "2026-11-30 WM 收尾批新建卡，整卡两节点均已实现并绑定场景（道途至多一个／赢隐秘对抗封印敌方牌库顶牌）。"
+    },
+    {
+      "cardUid": "WM079",
+      "status": "Managed",
+      "note": "2026-11-30 WM 收尾批新建卡，整卡三节点均已实现并绑定场景（混乱／准备步骤检索无知路人／跨地区参与势力对抗）。"
+    },
+    {
+      "cardUid": "WM094",
+      "status": "Managed",
+      "note": "2026-11-30 WM 收尾批新建卡，整卡两节点均已实现并绑定场景（行动X放锁定标志／现身按锁定标志收税否则终止）。"
+    },
+    {
+      "cardUid": "WM098",
+      "status": "Managed",
+      "note": "2026-11-30 WM 收尾批新建卡，整卡两节点均已实现并绑定场景（敌方传闻改封印／离场时封印牌洗回拥有者牌库）。"
+    },
+    {
+      "cardUid": "WM014",
+      "status": "Managed",
+      "note": "2026-11-30 新建卡：①持续授予（执行部或分数落后 ⇒ +1防御/杀伤1/撤回）；②2026-12-01 战斗伤害替代窗（CombatWonBeforeDamage ＋ Destroy 目标暗藏者）。两节点均已实现并绑定场景。"
+    },
+    {
+      "cardUid": "WM018",
+      "status": "Managed",
+      "note": "2026-11-30 WM 第二批新建卡：结附本方秘社 ＋ 墓地三禁（目标/行动/触发/进场）四道门禁全部实现并绑定场景。"
+    },
+    {
+      "cardUid": "WM081",
+      "status": "Managed",
+      "note": "2026-11-30 WM 第二批新建卡：灵体/不能移动 ＋ 墓地行动2（横置枯井，落点＝该枯井所在地区）＋ 行动创伤X 全部实现并绑定场景。"
+    },
+    {
+      "cardUid": "WM096",
+      "status": "Managed",
+      "note": "2026-12-01 接入：①结附于目标角色（TargetRule）②受结附宿主四禁（新 StaticKind.LockAttachedHost ＋ EffectEngine.IsHostLocked 四个消费点）。"
+    },
+    {
+      "cardUid": "WM084",
+      "status": "Managed",
+      "note": "2026-12-01 WM084 命运无常首次完整落地：每位玩家逐项询问/至少一项/第三项取本方墓地角色，按整卡验收"
+    },
+    {
+      "cardUid": "MSWM01",
+      "status": "Managed",
+      "note": "2026-12-01 MSWM01 曼纽家族首次完整落地：本局阴魂授予、展示加值、入栈前横置代价，按整卡验收"
+    },
+    {
+      "cardUid": "MSWM02",
+      "status": "Managed",
+      "note": "2026-12-01 MSWM02 公众安全委员会首次完整落地：清标志每局一次、弃牌后隐秘对抗，按整卡验收"
+    },
+    {
+      "cardUid": "XG009",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG010",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG012",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG014",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG017",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG022",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG026",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG028",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG038",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG045",
+      "status": "Managed",
+      "note": "XG 下一轮 DS4.1F 实卡验收（承诺 × 真实场景齐备）"
+    },
+    {
+      "cardUid": "XG005",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG008",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG024",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG029",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG030",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG044",
+      "status": "Managed",
+      "note": "恢复上一批受管状态及对应场景承诺"
+    },
+    {
+      "cardUid": "XG003",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG004",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG006",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG019",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG020",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG023",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG027",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG034",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG037",
+      "status": "Managed",
+      "note": "恢复历史独有及真实手牌非资产场景的整卡登记"
+    },
+    {
+      "cardUid": "XG042",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG033",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG041",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG046",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG007",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG032",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG035",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG040",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG047",
+      "status": "Managed",
+      "note": "按实卡场景及节点验收登记"
+    },
+    {
+      "cardUid": "XG015",
+      "status": "Managed",
+      "note": "正面打出动态减费、混乱落点、装备结附禁令与现身毁灭本地区"
+    },
+    {
+      "cardUid": "XG025",
+      "status": "Managed",
+      "note": "灵体防止、相邻敌方机动与死亡封印"
+    }
+  ]
+}

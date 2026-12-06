@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MSWM04_mengyanzhumu" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/WM/MSWM04_mengyanzhumu.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([5])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【紫】派系的牌。
+持续：忽略所有本方卡牌上的所有【紫】忠诚需求。
+行动，横置：在本方秘社上放置一个复苏标志。
+行动0：从你手中打出一张印刷费用小于或等于X的牌，或令一个印刷费用小于或等于X的本方角色从暗藏者状态现身，你无需支付该牌费用，但需要满足其忠诚需求。X为本方秘社上的复苏标志数量。该能力每回合只能发动一次。
+行动，横置，从本方秘社上移除一个复苏标志：从你的牌库中寻找一张名为贝兰丹娜的牌，展示该牌后置于你的手中，然后洗牌。
+复苏标志上限：8
+初始手牌：2"
+CardImagePath = "res://Cards/Image/CouncilCards/WM/MSWM004_mengyanzhumu.webp"
+StartingHandSize = 2
+SubType = "秘社-神话"
+Colors = Array[int]([5])
+Organization = "梦境行者"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSWM04_mengyanzhumu"
+SubCardName = "贝兰丹娜和其子嗣"
+CardName = "梦魇主母"

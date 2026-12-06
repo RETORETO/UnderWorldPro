@@ -1,0 +1,108 @@
+[gd_scene format=3 uid="uid://colonline_strength"]
+
+[ext_resource type="Script" path="res://Script/UI/OnlineStrengthWindow.cs" id="1_ols"]
+
+[node name="OnlineStrengthWindow" type="Window"]
+oversampling_override = 1.0
+title = "战斗对抗"
+size = Vector2i(800, 340)
+min_size = Vector2i(540, 300)
+script = ExtResource("1_ols")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="TitleLabel" type="Label" parent="RootControl"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 30.0
+offset_right = 470.0
+offset_bottom = 58.0
+text = "⚔️ 战斗对抗 - 分配伤害"
+
+[node name="RemainingLabel" type="Label" parent="RootControl"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 62.0
+offset_right = 620.0
+offset_bottom = 86.0
+text = "剩余可分配：0 点"
+
+[node name="HintLabel" type="Label" parent="RootControl"]
+autowrap_mode = 3
+layout_mode = 0
+offset_left = 170.0
+offset_top = 88.0
+offset_right = 640.0
+offset_bottom = 110.0
+text = "💡 点击敌方角色分配伤害（右键减少）"
+
+[node name="TraumaStatusLabel" type="Label" parent="RootControl"]
+autowrap_mode = 3
+visible = false
+layout_mode = 0
+offset_left = 170.0
+offset_top = 112.0
+offset_right = 640.0
+offset_bottom = 134.0
+text = "⚔️ 当前：伤害分配模式"
+
+[node name="TraumaBox" type="HBoxContainer" parent="RootControl"]
+visible = false
+layout_mode = 0
+offset_left = 170.0
+offset_top = 140.0
+offset_right = 400.0
+offset_bottom = 174.0
+theme_override_constants/separation = 8
+
+[node name="TraumaMinusButton" type="Button" parent="RootControl/TraumaBox"]
+custom_minimum_size = Vector2(34, 32)
+layout_mode = 2
+tooltip_text = "减少创伤转换点数（已分配的创伤不能撤回成伤害）"
+text = "−"
+
+[node name="TraumaConvertedLabel" type="Label" parent="RootControl/TraumaBox"]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+text = "转换 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TraumaPlusButton" type="Button" parent="RootControl/TraumaBox"]
+custom_minimum_size = Vector2(34, 32)
+layout_mode = 2
+tooltip_text = "增加创伤转换点数（伤害分满后不可再加）"
+text = "＋"
+
+[node name="ModeButton" type="Button" parent="RootControl"]
+visible = false
+layout_mode = 0
+offset_left = 410.0
+offset_top = 140.0
+offset_right = 570.0
+offset_bottom = 174.0
+text = "切换到「创伤」分配"
+
+[node name="ClearButton" type="Button" parent="RootControl"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 190.0
+offset_right = 290.0
+offset_bottom = 225.0
+text = "清空分配"
+
+[node name="ConfirmButton" type="Button" parent="RootControl"]
+layout_mode = 0
+offset_left = 510.0
+offset_top = 190.0
+offset_right = 630.0
+offset_bottom = 225.0
+disabled = true
+text = "确认分配"

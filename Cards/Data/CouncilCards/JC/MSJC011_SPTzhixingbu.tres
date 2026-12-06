@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MSJC011_SPTzhixingbu" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JC/MSJC011_SPTzhixingbu.cs" id="1_msjc"]
+
+
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="6_exc"]
+
+[sub_resource type="Resource" id="Exc_MSJC011_SPTzhixingbu_011_BladeHuman"]
+script = ExtResource("6_exc")
+FilterByCategory = true
+TargetCategoryFlag = 1
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["人类"])
+FilterByAbilityIcon = true
+TargetAbilityIcon = "黑刀"
+
+[sub_resource type="Resource" id="Res_MSJC011_SPTzhixingbu_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([3, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_MSJC011_SPTzhixingbu_011_BladeHuman")])
+
+[resource]
+script = ExtResource("1_msjc")
+CardText = "持续：构筑时你的牌组中只能包含【绿】和【中立】派系的牌，以及其他派系带有［黑刀］能力图标的人类角色牌。
+行动，3，横置：目标角色获得杀伤1直到回合结束。
+行动，3，横置：选择目标地区，所有位于该地区，且带有［黑刀］能力图标的本方角色获得撤回直到回合结束。
+初始手牌：6
+
+FAQ：
+◆若 S．P．T执行部秘社的二能力已经发动且目标地区牌被赢取时，玩家通过其他能力使位于其他地区的角色移动进入被赢取地区，这些角色不会获得撤回。"
+CardImagePath = "res://Cards/Image/CouncilCards/JC/MSJC011_SPTzhixingbu.webp"
+StartingHandSize = 6
+SubType = "秘社-企业/部门"
+Colors = Array[int]([3])
+Organization = "猎魔人"
+Restrictions = Array[Resource]([SubResource("Res_MSJC011_SPTzhixingbu_Whitelist")])
+
+UID = "MSJC011_SPTzhixingbu"
+SubCardName = "直属特遣队"
+CardName = "S．P．T执行部"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

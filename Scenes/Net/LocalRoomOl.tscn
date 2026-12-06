@@ -1,0 +1,139 @@
+[gd_scene load_steps=2 format=3 uid="uid://locroomol"]
+
+[ext_resource type="Script" path="res://Script/UI/Online/LocalRoomOl.cs" id="1_locroom"]
+
+[node name="LocalRoomOl" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_locroom")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.1, 0.12, 1)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -470.0
+offset_top = -240.0
+offset_right = 470.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RoomLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 916.0
+offset_bottom = 50.0
+text = "单机对战 · 正在建立房间…"
+
+[node name="HintLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 52.0
+offset_right = 916.0
+offset_bottom = 84.0
+text = "两侧卡组都通过校验后才能开始（卡组规则由服务端裁决）。"
+autowrap_mode = 2
+
+[node name="Seat1Panel" type="Panel" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 92.0
+offset_right = 462.0
+offset_bottom = 300.0
+
+[node name="Seat1TitleLabel" type="Label" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 422.0
+offset_bottom = 44.0
+text = "玩家甲（座位 1）"
+
+[node name="Seat1Option" type="OptionButton" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 48.0
+offset_right = 422.0
+offset_bottom = 92.0
+
+[node name="Seat1StatusLabel" type="Label" parent="Panel/Seat1Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 422.0
+offset_bottom = 154.0
+text = "卡组：未提交"
+autowrap_mode = 2
+
+[node name="Seat2Panel" type="Panel" parent="Panel"]
+layout_mode = 0
+offset_left = 478.0
+offset_top = 92.0
+offset_right = 916.0
+offset_bottom = 300.0
+
+[node name="Seat2TitleLabel" type="Label" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 422.0
+offset_bottom = 44.0
+text = "玩家乙（座位 2）"
+
+[node name="Seat2Option" type="OptionButton" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 48.0
+offset_right = 422.0
+offset_bottom = 92.0
+
+[node name="Seat2StatusLabel" type="Label" parent="Panel/Seat2Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 422.0
+offset_bottom = 154.0
+text = "卡组：未提交"
+autowrap_mode = 2
+
+[node name="BeginButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 312.0
+offset_right = 462.0
+offset_bottom = 360.0
+disabled = true
+text = "开始对战"
+
+[node name="BackButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 478.0
+offset_top = 312.0
+offset_right = 916.0
+offset_bottom = 360.0
+text = "返回主菜单"
+
+[node name="StatusLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 372.0
+offset_right = 916.0
+offset_bottom = 438.0
+text = "正在建立本地对局…"
+autowrap_mode = 2

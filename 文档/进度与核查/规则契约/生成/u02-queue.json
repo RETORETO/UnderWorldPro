@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "note": "U02 待更新队列。**这是队列不是豁免**：条目存在即表示 U02 的范围假设已经不可信，不得用旧证据合成通过；处理完（重新裁定范围并重跑 export）后条目应自动消失。\n本文件由 `python 工具/规则契约.py verify-evidence` 写出，禁止手改。",
+  "costRange": {
+    "recorded": {
+      "min": 0,
+      "max": 19
+    },
+    "current": {
+      "min": 0,
+      "max": 19
+    }
+  },
+  "entries": []
+}

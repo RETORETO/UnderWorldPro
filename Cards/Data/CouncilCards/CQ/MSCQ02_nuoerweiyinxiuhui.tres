@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MSCQ02_nuoerweiyinxiuhui" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/CQ/MSCQ02_nuoerweiyinxiuhui.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Exc_0_0"]
+script = ExtResource("2_exc")
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["灾难", "时间", "命运"])
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([8, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_0_0")])
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【红】或【中立】派系的牌，以及灾难、时间和命运牌。
+触发：在游戏开始时，设置初始地区牌后，毁灭地区三。
+持续：如有地区上有四个或更多时间标志，毁灭该地区。
+触发：当你赢得一个已毁灭的地区时，抓一张牌。
+初始手牌：5"
+CardImagePath = "res://Cards/Image/CouncilCards/CQ/MSCQ002_nuoerweiyinxiuhui.webp"
+StartingHandSize = 5
+SubType = "秘社-秘密教派"
+Colors = Array[int]([8])
+Organization = "鸣钟教派"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSCQ02_nuoerweiyinxiuhui"
+SubCardName = "时序拨动者"
+CardName = "诺尔维隐修会"

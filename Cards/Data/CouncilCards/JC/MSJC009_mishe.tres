@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MSJC009_mishe" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JC/MSJC009_mishe.cs" id="1_msjc"]
+
+[resource]
+script = ExtResource("1_msjc")
+CardText = "行动3，横置：若你具有【先手标志】，则抓一张牌。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/JC/MSJC009_mishe.webp"
+StartingHandSize = 6
+SubType = "秘社"
+Colors = Array[int]([0])
+Organization = "中立"
+
+UID = "MSJC009_mishe"
+SubCardName = "未知的聚会"
+CardName = "秘社"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

@@ -1,0 +1,127 @@
+[gd_scene format=3 uid="uid://ceg4cdd535f3q"]
+
+[ext_resource type="Script" uid="uid://bawbnpbguxwsj" path="res://Script/UI/TriggerEntryUI.cs" id="1_tri"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.054902, 0.0588235, 0.0705882, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.788235, 0.654902, 0.360784, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.0431373, 0.0470588, 0.0588235, 0.88)
+border_width_top = 1
+border_color = Color(0.788235, 0.654902, 0.360784, 0.55)
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="TriggerEntryUI" type="Control" unique_id=200000010 node_paths=PackedStringArray("NameLabel", "EffectText", "MandatoryBadge", "CardArt")]
+custom_minimum_size = Vector2(110, 150)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 110.0
+offset_bottom = 150.0
+mouse_filter = 1
+size_flags_horizontal = 0
+size_flags_vertical = 4
+script = ExtResource("1_tri")
+NameLabel = NodePath("TextScrim/NameLabel")
+EffectText = NodePath("TextScrim/EffectText")
+MandatoryBadge = NodePath("TextScrim/MandatoryBadge")
+CardArt = NodePath("CardArt")
+
+[node name="Bg" type="Panel" parent="." unique_id=200000011]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+
+[node name="CardArt" type="TextureRect" parent="." unique_id=200000035]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextScrim" type="Panel" parent="." unique_id=200000015]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.42
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_band")
+
+[node name="NameLabel" type="Label" parent="TextScrim" unique_id=200000012]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = 19.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.968627, 0.835294, 0.470588, 1)
+theme_override_font_sizes/font_size = 11
+text = "触发名称"
+mouse_filter = 0
+clip_text = true
+
+[node name="EffectText" type="Label" parent="TextScrim" unique_id=200000013]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 19.0
+offset_right = -4.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.917647, 0.917647, 0.941176, 1)
+theme_override_font_sizes/font_size = 9
+text = "效果描述"
+mouse_filter = 0
+autowrap_mode = 2
+clip_text = true
+
+[node name="MandatoryBadge" type="Label" parent="TextScrim" unique_id=200000014]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -17.0
+offset_right = -4.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 9
+text = "强制"
+mouse_filter = 0

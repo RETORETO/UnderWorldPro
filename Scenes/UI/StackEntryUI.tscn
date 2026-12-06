@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://bsk8olkglkr6o"]
+
+[ext_resource type="Script" uid="uid://btig1e12qdo0t" path="res://Script/UI/StackEntryUI.cs" id="1_stack"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.0431373, 0.0470588, 0.0588235, 0.86)
+border_width_top = 1
+border_color = Color(0.788235, 0.654902, 0.360784, 0.55)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="StackEntryUI" type="Control" unique_id=200000001]
+custom_minimum_size = Vector2(150, 206)
+layout_mode = 2
+anchors_preset = 0
+offset_right = 150.0
+offset_bottom = 206.0
+script = ExtResource("1_stack")
+
+[node name="TriggerCardArt" type="TextureRect" parent="." unique_id=200000050]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EffectPanel" type="Panel" parent="." unique_id=200000003]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.46
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_band")
+
+[node name="EffectBadge" type="Label" parent="EffectPanel" unique_id=200000004]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = 20.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.968627, 0.835294, 0.470588, 1)
+theme_override_font_sizes/font_size = 11
+text = "效果发动"
+
+[node name="EffectText" type="Label" parent="EffectPanel" unique_id=200000005]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 21.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.917647, 0.917647, 0.941176, 1)
+theme_override_font_sizes/font_size = 10
+text = "效果描述"
+autowrap_mode = 2
+clip_text = true

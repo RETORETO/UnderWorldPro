@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MSWM01_manniujiazu" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/WM/MSWM01_manniujiazu.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Exc_0_0"]
+script = ExtResource("2_exc")
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["吸血鬼", "阴魂"])
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([6, 1, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_0_0")])
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【蓝】【黄】【中立】派系的牌，以及其他派系的吸血鬼或阴魂牌。
+持续：在进行隐秘对抗时，你所展示的阴魂牌获得+1。
+行动4，横置：本局游戏中，所有你拥有的吸血鬼和法师角色牌，额外具有阴魂类别。
+行动，横置，横置一个本方阴魂角色：若本方秘社上没有【暴露】，抓一张牌。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/WM/MSWM001_manniujiazu.webp"
+StartingHandSize = 6
+SubType = "秘社-家族/吸血鬼"
+Colors = Array[int]([6])
+Organization = "王座会"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSWM01_manniujiazu"
+SubCardName = "不死阴魂"
+CardName = "曼纽家族"

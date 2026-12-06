@@ -1,0 +1,825 @@
+using System;
+using Godot;
+using Script.IO;
+using Script.Manager;
+using Script.Net.Lobby;
+
+namespace Script.Net.Godot
+{
+    /// <summary>
+    /// 【单机改造 · 批 2】**本地对局启动器**：把"单机"变成"本机内嵌服务端 + 两条真实客户端连接"。
+    ///
+    /// 为什么要这么做（用户 2026-10-27 定）：单机热座（一个进程两套 UI、点谁算谁）无法验证联机链路的
+    /// 真实行为，且热座逻辑与联机逻辑是两份实现。改为"本地服务器 + 双客户端"后：
+    ///   · 规则只在服务端跑一份（`MatchHost`），客户端只做快照投影——与真实联机**完全同一条代码路径**；
+    ///   · `F1/F2` 切视角（`ArenaOl.SwitchViewSeat`）、空格=当前行动权玩家让过（`PassAsPriority`）才有意义；
+    ///   · 热座战场 `Arena` 全族（约 6,000 行）随之可以删除（批 4）。
+    ///
+    /// 生命周期（本类挂 `GameManager` 子树，随进程存活、不随切场景释放）：
+    ///   `Start()` → 起内嵌服务端 → 建 2 条 `ClientSession` → 自动走完 `Hello → CreateRoom → JoinRoom`
+    ///   → **停在 `WaitingDecks`（等玩家在单机房间页给两个座位各选一份卡组）**
+    ///   → 玩家点「开始」调 `BeginMatch()` → `SelectDeck ×2 → SetReady ×2 → StartMatch`
+    ///   → 房间进入 `InMatch` → 切到 `OnlineArena` 场景（`OnlineArenaEntry` 把两条会话交给 `ArenaOl`）。
+    ///
+    /// 【为什么中间要停一拍（2026-10-29 用户口径）】原实现点「单机测试模式」后一路自动开局，
+    /// 双方卡的组都是"上次使用的卡组"，玩家无法在开打前分别指定 P1/P2 的卡组。
+    /// 现在插入一个与联机房间同款的**单机房间页**（`Scenes/Net/LocalRoomOl.tscn`）：
+    /// 两个座位各自一个卡组下拉框、没有「准备」按钮、选好卡组点「开始对战」直接进战场。
+    /// 卡组仍然**由服务端校验**（`LobbyServer.HandleSelectDeck`），本类只负责转发与汇总，不裁决。
+    ///
+    /// **为什么本类自己 Poll 两条会话**：`ClientSession.Poll()` 每帧只能被驱动一次（WebSocket peer 的
+    /// 收包是"每次 Poll 取增量"）。两条会话都属于本类，故由本类统一驱动；`OnlineArenaEntry` 在本地模式下
+    /// **不再 Poll**（见其 `_localMode` 分支），否则同一 peer 一帧 poll 两次。
+    ///
+    /// 服务端侧不需要本类驱动：`LobbyServerHost` 挂上树后由引擎每帧调 `_Process`（含 `Tick`）。
+    /// 帧序为"服务端先 poll（收上帧客户端发的包）→ 客户端 poll"，故一次往返跨一帧，属于可接受延迟（见文档 R1）。
+    /// </summary>
+    public partial class LocalMatchLauncher : Node
+    {
+        /// <summary>挂到 `GameManager` 子树时的节点名。</summary>
+        public const string NodeName = "LocalMatchLauncher";
+        /// <summary>客户端连接目标（内嵌服务端恒在本机回环）。</summary>
+        public const string HostAddress = "127.0.0.1";
+        public const string Seat1Name = "玩家甲";
+        public const string Seat2Name = "玩家乙";
+
+        /// <summary>单个阶段的超时（秒）。正常握手 + 建房 + 开局在 1 秒内完成，20 秒只是兜底防挂死。</summary>
+        private const double StageTimeoutSeconds = 20.0;
+        /// <summary>房间初始地区数（与既有 `SetupInitialAreas(3)` 口径一致）。</summary>
+        private const int InitialAreaCount = 3;
+
+        private enum Stage
+        {
+            Idle,
+            Connecting,        // 等两条会话 Hello 应答
+            CreatingRoom,      // 座位1 建房
+            JoiningRoom,       // 座位2 加入
+            WaitingDecks,      // 双方已入房，等玩家在单机房间页给两个座位各选一份卡组（**不计超时**）
+            SubmittingDecks,   // 两侧提交卡组
+            WaitingReady,      // 两侧准备
+            StartingMatch,     // 房主开始对局
+            InMatch,           // 已进战场（保持 Poll，直到 Stop）
+            Failed,
+        }
+
+        private static LocalMatchLauncher _instance;
+
+        /// <summary>当前活着的启动器（未启动/已释放时为 null）。</summary>
+        public static LocalMatchLauncher Instance
+        {
+            get
+            {
+                if (_instance == null) return null;
+                if (!GodotObject.IsInstanceValid(_instance)) { _instance = null; return null; }
+                return _instance;
+            }
+        }
+
+        /// <summary>本进程是否正处于"本地对局"（启动中或进行中）。</summary>
+        public static bool IsActive
+        {
+            get
+            {
+                var inst = Instance;
+                if (inst == null) return false;
+                return inst._stage != Stage.Idle && inst._stage != Stage.Failed;
+            }
+        }
+
+        /// <summary>本进程是否已在本地对局中（战场已可挂载）。</summary>
+        public static bool IsInLocalMatch => Instance != null && Instance._stage == Stage.InMatch;
+
+        /// <summary>本进程是否正停在"单机房间页"阶段（双方已入房，等玩家给两个座位选卡组）。</summary>
+        public static bool IsWaitingDecks => Instance != null && Instance._stage == Stage.WaitingDecks;
+
+        /// <summary>
+        /// 进入对局时是否自动切到 `OnlineArena` 场景。
+        /// **仅测试置 false**：单测在 `TestsRunner` 里手动 Pump，不能真的切场景（会拆掉测试运行器）。
+        /// </summary>
+        public static bool AutoEnterArena { get; set; } = true;
+
+        /// <summary>
+        /// 【诊断/冒烟】进入单机房间页后**自动用默认卡组点「开始」**（`--wp-auto=local` 置位，一次性消费）。
+        ///
+        /// 为什么需要：`--wp-auto=local` 是"生产入口无头冒烟"的唯一开关，它必须能在没有鼠标的
+        /// headless 环境里把「进房间 → 选卡组 → 开始 → 进战场」整条链走完；否则冒烟会停在房间页
+        /// （看起来像"卡住了"）。正常游玩恒为 false，玩家自己点「开始对战」。
+        /// </summary>
+        public static bool AutoBeginWithDefaultDecks { get; set; }
+
+        // ==================== 状态 ====================
+
+        private ClientSession _seat1;
+        private ClientSession _seat2;
+        private Stage _stage = Stage.Idle;
+        private double _stageElapsed;
+        private string _roomId;
+        private Action<string> _onFailed;
+        private bool _stopping;
+
+        private RoomState _room1;
+        private RoomState _room2;
+
+        /// <summary>座位1 会话（视角 F1 = 玩家甲）。未启动时为 null。</summary>
+        public ClientSession Seat1 => _seat1;
+        /// <summary>座位2 会话（视角 F2 = 玩家乙）。未启动时为 null。</summary>
+        public ClientSession Seat2 => _seat2;
+
+        /// <summary>
+        /// 【人机对战】座位2 是否交给 Bot 操作。由单机房间页的「座位2 由电脑操作」勾选框置位（开局前有效）。
+        ///
+        /// 为什么挂在这里而不是另起一条启动路径：本地对局已经是"内嵌服务端 + 两条真实会话"，
+        /// 人机对战跟双人热座**只差"谁来回座位2 的决策"**——大厅流程（选卡组/准备/开局）本来就由本类代跑，
+        /// 所以只需在进对局后把 `SmartBotClient` 挂到 `_seat2` 上（`autoLobby=false` 跳过大厅、
+        /// `autoPoll=false` 因为会话本来就由本类每帧驱动，重复 Poll 同一 peer 会丢包）。
+        /// </summary>
+        public bool Seat2IsBot { get; set; }
+
+        /// <summary>
+        /// 【双 Bot 对战/观战】座位1 是否也交给 Bot。由单机房间页的「座位1 由电脑操作」勾选框置位。
+        ///
+        /// 用途：**不需要人参与的整局对战**——两个座位都由 <see cref="SmartBotClient"/> 驾驶，
+        /// 玩家只是"看"，用于验证"Bot 能不能把一局正常打下去"（这是调试 Bot 决策最快的手段：
+        /// 玩家自己坐一边时，节奏被自己的点击节奏拖着，看不到 Bot 的真实连续行为）。
+        ///
+        /// 与 <see cref="Seat2IsBot"/> 可独立开关：只开座位1 ＝ 玩家当"后手"；两个都开 ＝ 观战。
+        /// </summary>
+        public bool Seat1IsBot { get; set; }
+
+        /// <summary>两个座位都由 Bot 操作（观战模式）。</summary>
+        public bool BothSeatsAreBots => Seat1IsBot && Seat2IsBot;
+
+        /// <summary>某座位是否由 Bot 驾驶（供战场页判断"要不要弹决策窗 / 要不要接受人类输入"）。</summary>
+        public bool IsBotSeat(int seat)
+            => (seat == 1 && Seat1IsBot) || (seat == 2 && Seat2IsBot);
+
+        /// <summary>
+        /// 【诊断/冒烟】进房间页后**自动勾上**「座位2 由电脑操作」（`--wp-auto=botmatch` 置位，一次性消费）。
+        ///
+        /// 与 <see cref="AutoBeginWithDefaultDecks"/> 同款用途：无鼠标环境（headless 冒烟）也要能把
+        /// "单机 → 房间页 → 勾人机 → 开始 → Bot 接管座位2"整条链走完；正常游玩恒为 false。
+        /// </summary>
+        public static bool AutoBotSeat2 { get; set; }
+
+        /// <summary>
+        /// 【诊断/冒烟】进房间页后**自动勾上**「座位1 也由电脑操作」（`--wp-auto=botvsbot` 置位，一次性消费）。
+        /// 与 <see cref="AutoBotSeat2"/> 合用时＝双 Bot 观战：无鼠标环境也能跑"两个 Bot 自己打完一局"。
+        /// </summary>
+        public static bool AutoBotSeat1 { get; set; }
+
+        /// <summary>座位2 的 Bot（仅 `Seat2IsBot` 且已开局时非 null；诊断与测试观测用，保留原名字以兼容既有用例）。</summary>
+        public SmartBotClient Bot { get; private set; }
+
+        /// <summary>座位1 的 Bot（仅 `Seat1IsBot` 且已开局时非 null）。</summary>
+        public SmartBotClient Seat1Bot { get; private set; }
+
+        /// <summary>本地房间号（建房应答后回填）。</summary>
+        public string RoomId => _roomId;
+        /// <summary>最近一次失败原因（成功时为 null）。</summary>
+        public string LastError { get; private set; }
+
+        /// <summary>当前阶段的中文名（房间页用来显示"连接中/建房中/等待选卡组/正在开始…"）。</summary>
+        public string StageName => StageLabel(_stage);
+
+        /// <summary>是否已失败（房间页据此显示错误并只留「返回主菜单」）。</summary>
+        public bool IsFailed => _stage == Stage.Failed;
+
+        /// <summary>是否为「等玩家选卡组」阶段（实例版，房间页拿到实例后直接用，避免再判一次静态 Instance）。</summary>
+        public bool IsWaitingDecksStage => _stage == Stage.WaitingDecks;
+
+        /// <summary>是否已进入对局（实例版；与静态 <see cref="IsInLocalMatch"/> 同义）。</summary>
+        public bool IsInMatchStage => _stage == Stage.InMatch;
+
+        // ==================== 单机房间页接口（给 `LocalRoomOl` 用） ====================
+        //
+        // 【为什么房间页不直接订阅 `ClientSession` 的事件】两条会话的 Poll 归本类独占
+        // （同一个 WebSocket peer 一帧只能 poll 一次，见类头）。房间页只做"读状态 + 发请求"，
+        // 状态由本类在 Pump 时更新，避免出现两个节点各自持有半份房间状态而漂移。
+        // 也正因为不订阅，房间页切走时不需要反订阅（不存在悬空回调）。
+
+        /// <summary>
+        /// 取某个座位**自己视角**下的卡组状态（`null` = 该座位尚未入房）。
+        ///
+        /// 【关键】`RoomState.ForViewer` 会把**对手**的卡组名/张数/违规原因裁掉（联机 D7 口径）。
+        /// 单机两个座位都在本进程，所以座位1 读 `_room1.SeatState(1)`、座位2 读 `_room2.SeatState(2)`——
+        /// 各自都是"本人视角"，因此两个座位的卡组信息都能真实显示，不需要放宽服务端的可见性规则。
+        /// </summary>
+        public RoomSeatState DeckStateOfSeat(int seat)
+        {
+            var room = seat == 2 ? _room2 : _room1;
+            return room?.SeatState(seat);
+        }
+
+        /// <summary>
+        /// 为某个座位提交卡组（服务端权威校验，结果异步体现在 <see cref="DeckStateOfSeat"/> 上）。
+        /// 仅在 <see cref="WaitingDecks"/> 阶段可用；失败返回 false 并给出可直接展示的原因。
+        /// </summary>
+        public bool SubmitDeckForSeat(int seat, string path, out string error)
+        {
+            error = null;
+            if (_stage != Stage.WaitingDecks)
+            {
+                error = "当前阶段不能更换卡组。";
+                return false;
+            }
+            var session = seat == 2 ? _seat2 : _seat1;
+            if (session == null) { error = $"座位{seat} 会话不可用。"; return false; }
+            if (string.IsNullOrEmpty(path)) { error = "未选择卡组。"; return false; }
+
+            var deck = DeckListLoader.Load(path);
+            if (deck == null) { error = $"卡组文件无法读取：{path}"; return false; }
+
+            session.Send(new LobbyRequest
+            {
+                Kind = LobbyRequestKind.SelectDeck,
+                DeckName = deck.DeckName,
+                DeckJson = DeckListLoader.ToJsonText(deck),
+            });
+            return true;
+        }
+
+        /// <summary>两个座位是否都已提交**且通过服务端校验**（房间页据此启用「开始对战」）。</summary>
+        public bool BothDecksReady
+        {
+            get
+            {
+                var a = DeckStateOfSeat(1);
+                var b = DeckStateOfSeat(2);
+                return a != null && b != null && a.HasDeck && a.DeckValid && b.HasDeck && b.DeckValid;
+            }
+        }
+
+        /// <summary>
+        /// 单机房间页点「开始对战」：给两个座位各提交一份卡组（若传 `null` 则沿用已提交/解析默认），
+        /// 然后交给状态机走 `提交卡组 → 双方准备 → 房主开始` —— **没有「准备」按钮**，
+        /// 「准备」在这里是开局流程的内部一步，玩家不需要理解它（服务端要求 Ready 才能开局）。
+        /// </summary>
+        /// <param name="seat1DeckPath">座位1（玩家甲）卡组路径；为空表示"用该座位已提交的，否则用默认卡组"。</param>
+        /// <param name="seat2DeckPath">座位2（玩家乙）卡组路径；同上。</param>
+        public bool BeginMatch(string seat1DeckPath, string seat2DeckPath, out string error)
+        {
+            error = null;
+            if (_stage != Stage.WaitingDecks)
+            {
+                error = $"当前阶段无法开始对局（{StageName}）。";
+                return false;
+            }
+            if (!EnsureDeck(1, seat1DeckPath, out error)) return false;
+            if (!EnsureDeck(2, seat2DeckPath, out error)) return false;
+
+            GD.Print($"[LocalMatchLauncher] 玩家已确认卡组：座位1={DescribeDeckPath(seat1DeckPath)}，"
+                     + $"座位2={DescribeDeckPath(seat2DeckPath)}，开始开局流程");
+
+            // 【人机 / 双 Bot】必须在"开局流程"之前把 Bot 挂上：服务端在建局的同一拍就会下发
+            // 调度（Mulligan）决策请求，晚挂一步就要等服务端超时。
+            if (Seat1IsBot) EnsureSeatBot(1);
+            if (Seat2IsBot) EnsureSeatBot(2);
+
+            Enter(Stage.SubmittingDecks);
+            return true;
+        }
+
+        /// <summary>把 Bot 挂到座位2（幂等）。托管模式：不自己 Poll 传输层、不跑大厅流程。</summary>
+        private void EnsureBot() => EnsureSeatBot(2);
+
+        /// <summary>
+        /// 把 Bot 挂到指定座位（幂等）。托管模式：`autoLobby=false`（大厅由本类代跑）、
+        /// `autoPoll=false`（会话由本类每帧驱动，重复 Poll 同一 peer 会丢包）。
+        /// </summary>
+        private void EnsureSeatBot(int seat)
+        {
+            var session = seat == 1 ? _seat1 : _seat2;
+            if (session == null) return;
+            if ((seat == 1 ? Seat1Bot : Bot) != null) return;
+
+            var bot = new SmartBotClient(session, isHost: seat == 1, deckPath: null, autoLobby: false, autoPoll: false)
+            {
+                Verbose = true,
+                Tag = seat == 1 ? "P1" : "P2",
+            };
+            if (seat == 1) Seat1Bot = bot; else Bot = bot;
+
+            string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
+            GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（会话座位 {bot.MySeat}），{mode}就绪");
+        }
+
+        /// <summary>确保某座位有卡组：显式路径 → 总是重提（玩家可能刚改过）；空路径 → 已通过校验则不重提。</summary>
+        private bool EnsureDeck(int seat, string path, out string error)
+        {
+            error = null;
+            if (string.IsNullOrEmpty(path))
+            {
+                var st = DeckStateOfSeat(seat);
+                if (st != null && st.HasDeck && st.DeckValid) return true;
+                if (!TryResolveDeck(null, out _, out var resolved, out var resolveError))
+                {
+                    error = resolveError;
+                    return false;
+                }
+                path = resolved;
+            }
+            return SubmitDeckForSeat(seat, path, out error);
+        }
+
+        private static string DescribeDeckPath(string path)
+            => string.IsNullOrEmpty(path) ? "（沿用已提交/默认）" : DeckCatalog.DisplayName(path);
+
+        // ==================== 启动 / 停止 ====================
+
+        /// <summary>
+        /// 启动本地对局（**同步部分**：平台检查 + 起服务端 + 挂节点；建房/入房是异步的，靠每帧推进）。
+        /// 返回 false 时 <paramref name="error"/> 给出可直接展示给玩家的原因。
+        ///
+        /// 本方法**不解析卡组**：卡组由单机房间页（`LocalRoomOl`）给两个座位分别选择，
+        /// 选择后在房间页点「开始对战」才走 <see cref="BeginMatch"/>（见类头说明）。
+        /// </summary>
+        /// <param name="onFailed">异步阶段失败回调（启动器已自动清理；调用方只需提示玩家）。</param>
+        /// <param name="basePort">监听端口基数（仅测试用于错开端口；正式流程用默认值）。</param>
+        public static bool Start(out string error, Action<string> onFailed = null,
+            ushort basePort = LocalHostServer.DefaultBasePort)
+        {
+            error = null;
+
+            // 幂等：已在启动/进行中则不重复起服务端（重复点「单机测试模式」不会开第二局）
+            var existing = Instance;
+            if (existing != null)
+            {
+                if (existing._stage != Stage.Failed) return true;
+                existing.Stop();
+            }
+
+            // 【重开局崩溃修复 · 必须在任何 ResourceLoader.Load 之前】同步排空一次（受 `_pending` 门控，
+            // 首局零开销；有上一局残留时在 Load 前先终结干净）。
+            DrainRefCountedFinalizers();
+
+            // 【Web 口径 · 2026-10-27 用户定】Web 版没有单机模式：浏览器不能 listen，本地服务端天然不成立。
+            // 不做"连远程服务器开单机房"兜底，也不保留离线热座分支 —— 只给一句可读提示。
+            if (OS.HasFeature("web"))
+            {
+                error = "Web 版不支持单机模式：浏览器无法在本机建立对局服务端。"
+                      + "（单机模式需要本地服务器 + 两个客户端会话；Web 版请使用「联机对战」。）";
+                GD.PrintErr("[LocalMatchLauncher] " + error);
+                return false;
+            }
+
+            if (!LocalHostServer.Start(out var hostError, basePort))
+            {
+                error = hostError;
+                return false;
+            }
+
+            var parent = GameManager.Instance != null && GodotObject.IsInstanceValid(GameManager.Instance)
+                ? (Node)GameManager.Instance
+                : (Engine.GetMainLoop() as SceneTree)?.Root;
+            if (parent == null)
+            {
+                LocalHostServer.StopIfRunning();
+                error = "场景树不可用，无法挂载本地对局启动器";
+                return false;
+            }
+
+            var node = new LocalMatchLauncher
+            {
+                Name = NodeName,
+                _onFailed = onFailed,
+            };
+            parent.AddChild(node);                     // 触发 _Ready（登记静态实例）
+
+            // 【重开局崩溃修复 · 延迟兜底】本帧末尾（上一局 `TeardownArena` 的 `QueueFree` 与
+            // `GoToStateDeferred(MainMenu)` 在**帧末**才真正释放）再无条件排空一次孤儿包装，
+            // 收掉同步排空时还挂着树、GC 收不走的残留（见 <see cref="DeferredDrainFinalizers"/>）。
+            node.CallDeferred(nameof(LocalMatchLauncher.DeferredDrainFinalizers));
+
+            if (!node.Boot(out var bootError))
+            {
+                node.Stop();
+                error = bootError;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>停止本地对局（拆两条会话 + 释放内嵌服务端 + 自摘节点）。幂等。</summary>
+        public void Stop()
+        {
+            if (_stopping) return;
+            _stopping = true;
+            try
+            {
+                DetachSeatEvents();
+                Bot = null;                       // 会话即将释放，Bot 跟着丢弃（它非 Node，无需显式销毁）
+                Seat1Bot = null;
+                try { _seat1?.Dispose(); } catch { /* 已释放则忽略 */ }
+                try { _seat2?.Dispose(); } catch { /* 已释放则忽略 */ }
+                _seat1 = null;
+                _seat2 = null;
+                _room1 = null;
+                _room2 = null;
+                _roomId = null;
+                _stage = Stage.Idle;
+                LocalHostServer.StopIfRunning();
+            }
+            finally
+            {
+                _stopping = false;
+            }
+
+            if (_instance == this) _instance = null;
+            if (GodotObject.IsInstanceValid(this)) QueueFree();
+            GD.Print("[LocalMatchLauncher] 本地对局已停止");
+        }
+
+        /// <summary>仅在运行时停止（收口点用，避免各处重复判空）。</summary>
+        public static void StopIfRunning()
+        {
+            var inst = Instance;
+            inst?.Stop();
+        }
+
+        /// <summary>
+        /// 【重开局崩溃修复】把上一局遗留的 RefCounted 终结器排空。
+        /// 机理、症状与"为什么必须在 Load 之前"见 <see cref="RefCountedFinalizerGuard"/>。
+        ///
+        /// 同步版（受 `_pending` 门控，首局零开销），在 <see cref="Start"/> 里于任何 `ResourceLoader.Load`
+        /// 之前调用一次。它**只兜底已彻底释放的残留**——上一局 `QueueFree`/场景切换在帧末才真正释放的那批
+        /// 包装此刻还挂着树、GC 收不走。真正收它们的见 <see cref="DeferredDrainFinalizers"/>。
+        /// </summary>
+        private static void DrainRefCountedFinalizers() => RefCountedFinalizerGuard.Drain();
+
+        /// <summary>
+        /// 【2026-11-04 加固 · 延迟兜底排空】由 <see cref="Start"/> 通过 `CallDeferred` 在本帧末尾调用。
+        ///
+        /// 此时上一局的 `TeardownArena().QueueFree()` 与 `GoToStateDeferred(MainMenu)`（都是**延迟**到帧末执行）
+        /// 已经真正释放了战场子树，那些 100+ 张 `CardUI`/卡图包装才变得可回收；**无条件** `DrainNow()`
+        /// 把这批"首轮同步排空收不走"的孤儿包装在二次 Load 之前终结干净（不受 `_pending` 门控，
+        /// 即使首轮 `Drain()` 已把标记清掉也照样兜底）。
+        /// </summary>
+        private void DeferredDrainFinalizers() => RefCountedFinalizerGuard.DrainNow();
+
+        // ==================== 节点生命周期 ====================
+
+        public override void _Ready()
+        {
+            _instance = this;
+        }
+
+        public override void _Process(double delta) => PumpOnce(delta);
+
+        /// <summary>
+        /// 推进一帧：Poll 两条会话 + 状态机。
+        ///
+        /// 【为什么单独暴露】`TestsRunner` 的套件是**同步执行**的（在 `_Ready` 里跑完就 quit），
+        /// 引擎不会调 `_Process`；单测要验证"起服务端 → 建房 → 开局"这条异步链，只能自己手动 Pump。
+        /// 生产路径下 `_Process` 就是本方法（不存在第二份实现）。
+        /// </summary>
+        public void PumpOnce(double delta)
+        {
+            if (_stage == Stage.Idle || _stage == Stage.Failed) return;
+
+            // 两条会话都由本类驱动（`OnlineArenaEntry` 在本地模式下不再 Poll，见其 `_localMode` 分支）。
+            _seat1?.Poll();
+            _seat2?.Poll();
+
+            // 【人机 / 双 Bot】Bot 跟着本类每帧推进一步（它自己不 Poll 传输层，见 `Seat2IsBot` 说明）。
+            // 放在两条会话都 Poll 完之后：这一帧收到的快照已经落地，Bot 的决策当帧就能上行。
+            // 两个 Bot 顺序驱动（座位1 先）：两条会话各自独立，顺序不影响正确性，只影响同帧内的相对先后。
+            Seat1Bot?.Poll(delta);
+            Bot?.Poll(delta);
+
+            // 【为什么 InMatch 不参与超时计时】InMatch 是本状态机的**成功终态**：
+            // 进到这一阶段后不会再有下一个阶段，`_stageElapsed` 只增不减，20 秒后必然触发
+            // "启动超时"并把一局**已经在正常运行**的对局连同两条会话一起拆掉
+            //（真机冒烟实测：对局正常开始、战场已按快照重建，第 20 秒被自己判超时）。
+            // 所以超时只约束"过渡阶段"，终态一律不计时。
+            //
+            // 【WaitingDecks 同理】那是"等玩家在房间页选卡组"的**人机交互等待**，
+            // 快慢由玩家决定（翻卡组、试读卡片都可能耗上几分钟），绝不能用启动超时去催。
+            if (_stage != Stage.InMatch && _stage != Stage.WaitingDecks)
+            {
+                _stageElapsed += delta;
+                if (_stageElapsed > StageTimeoutSeconds)
+                {
+                    Fail($"本地对局启动超时（卡在阶段「{StageLabel(_stage)}」，已等待 {StageTimeoutSeconds:0} 秒）。"
+                         + "常见原因：卡组校验未通过、端口被占用或本机防火墙拦截回环端口。");
+                    return;
+                }
+            }
+
+            AdvanceStage();
+        }
+
+        public override void _ExitTree()
+        {
+            DetachSeatEvents();
+            try { _seat1?.Dispose(); } catch { /* 忽略 */ }
+            try { _seat2?.Dispose(); } catch { /* 忽略 */ }
+            _seat1 = null;
+            _seat2 = null;
+            if (_instance == this) _instance = null;
+            base._ExitTree();
+        }
+
+        // ==================== 装配 ====================
+
+        /// <summary>建立两条客户端会话并进入握手段。失败返回 false 并给出原因（调用方负责清理）。</summary>
+        private bool Boot(out string error)
+        {
+            error = null;
+            if (!LocalHostServer.IsRunning)
+            {
+                error = "本地服务端未就绪（无法取得监听端口）";
+                return false;
+            }
+            ushort port = LocalHostServer.Port;
+
+            try
+            {
+                _seat1 = ClientSession.Connect(HostAddress, port, Seat1Name);
+                _seat2 = ClientSession.Connect(HostAddress, port, Seat2Name);
+            }
+            catch (Exception ex)
+            {
+                error = "建立本地客户端连接失败：" + ex.Message;
+                return false;
+            }
+
+            AttachSeatEvents();
+            Enter(Stage.Connecting);
+            GD.Print($"[LocalMatchLauncher] 本地对局启动中：内嵌服务端端口 {port}，两条客户端会话已创建（座位1={Seat1Name}，座位2={Seat2Name}）");
+            return true;
+        }
+
+        private void AttachSeatEvents()
+        {
+            if (_seat1 != null)
+            {
+                _seat1.OnRoomState += OnSeat1RoomState;
+                _seat1.OnLobbyResponse += OnSeat1LobbyResponse;
+                _seat1.OnNotice += OnSeat1Notice;
+                _seat1.OnDisconnected += OnSeat1Disconnected;
+            }
+            if (_seat2 != null)
+            {
+                _seat2.OnRoomState += OnSeat2RoomState;
+                _seat2.OnLobbyResponse += OnSeat2LobbyResponse;
+                _seat2.OnNotice += OnSeat2Notice;
+                _seat2.OnDisconnected += OnSeat2Disconnected;
+            }
+        }
+
+        /// <summary>反订阅（幂等）。`ClientSession` 的 `Dispose` 会清空自己的事件表，但显式反订阅可避免"释放前一刻"的重入。</summary>
+        private void DetachSeatEvents()
+        {
+            if (_seat1 != null)
+            {
+                try
+                {
+                    _seat1.OnRoomState -= OnSeat1RoomState;
+                    _seat1.OnLobbyResponse -= OnSeat1LobbyResponse;
+                    _seat1.OnNotice -= OnSeat1Notice;
+                    _seat1.OnDisconnected -= OnSeat1Disconnected;
+                }
+                catch { /* 已释放则忽略 */ }
+            }
+            if (_seat2 != null)
+            {
+                try
+                {
+                    _seat2.OnRoomState -= OnSeat2RoomState;
+                    _seat2.OnLobbyResponse -= OnSeat2LobbyResponse;
+                    _seat2.OnNotice -= OnSeat2Notice;
+                    _seat2.OnDisconnected -= OnSeat2Disconnected;
+                }
+                catch { /* 已释放则忽略 */ }
+            }
+        }
+
+        // ==================== 会话事件 ====================
+
+        private void OnSeat1RoomState(RoomState state) { _room1 = state; }
+        private void OnSeat2RoomState(RoomState state) { _room2 = state; }
+
+        private void OnSeat1LobbyResponse(LobbyResponse res) => LogResponse(1, res);
+        private void OnSeat2LobbyResponse(LobbyResponse res) => LogResponse(2, res);
+
+        private void LogResponse(int seat, LobbyResponse res)
+        {
+            if (res == null) return;
+            if (res.Ok) return;
+            GD.PrintErr($"[LocalMatchLauncher] 座位{seat} 的大厅请求被拒：{res.ErrorCode} {res.ErrorText}");
+        }
+
+        private void OnSeat1Notice(ServerNotice notice) => LogNotice(1, notice);
+        private void OnSeat2Notice(ServerNotice notice) => LogNotice(2, notice);
+
+        private void LogNotice(int seat, ServerNotice notice)
+        {
+            if (notice == null) return;
+            GD.Print($"[LocalMatchLauncher] 座位{seat} 收到服务端通知：{notice.Text}");
+        }
+
+        private void OnSeat1Disconnected() => OnSeatDisconnected(1);
+        private void OnSeat2Disconnected() => OnSeatDisconnected(2);
+
+        private void OnSeatDisconnected(int seat)
+        {
+            if (_stopping) return;                        // 主动 Stop 时的正常断开
+            if (_stage == Stage.Failed || _stage == Stage.Idle) return;
+            Fail($"座位{seat} 的连接已断开（本地服务端可能已退出）");
+        }
+
+        // ==================== 状态机 ====================
+
+        private void Enter(Stage stage)
+        {
+            _stage = stage;
+            _stageElapsed = 0;
+        }
+
+        private void AdvanceStage()
+        {
+            switch (_stage)
+            {
+                case Stage.Connecting:
+                    if (_seat1 == null || _seat2 == null) return;
+                    if (!_seat1.IsHelloAcked || !_seat2.IsHelloAcked) return;
+                    GD.Print("[LocalMatchLauncher] 两条会话均已登录大厅，开始建房");
+                    _seat1.Send(new LobbyRequest
+                    {
+                        Kind = LobbyRequestKind.CreateRoom,
+                        RoomSettings = new RoomSettings { InitialAreaCount = InitialAreaCount },
+                    });
+                    Enter(Stage.CreatingRoom);
+                    break;
+
+                case Stage.CreatingRoom:
+                    if (_room1 == null || string.IsNullOrEmpty(_room1.RoomId) || _room1.ViewerSeat != 1) return;
+                    _roomId = _room1.RoomId;
+                    GD.Print($"[LocalMatchLauncher] 房间已建立：{_roomId}（房主=座位1），座位2 正在加入");
+                    _seat2.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = _roomId });
+                    Enter(Stage.JoiningRoom);
+                    break;
+
+                case Stage.JoiningRoom:
+                    if (_room2 == null || _room2.ViewerSeat != 2) return;
+                    // 【2026-10-29 用户口径】不再自动提交卡组/准备/开局：房间建好后**停在房间页**，
+                    // 由玩家给 P1、P2 各选一份卡组，点「开始对战」才继续（见 BeginMatch）。
+                    GD.Print("[LocalMatchLauncher] 双方均已入房，等待玩家在单机房间页为两个座位选择卡组");
+                    Enter(Stage.WaitingDecks);
+                    break;
+
+                case Stage.WaitingDecks:
+                    // 等人：**本阶段什么都不做**，只靠 `BeginMatch()` 推进（房间页按钮）。
+                    // 会话仍每帧 Poll，所以玩家在房间页换卡组的校验结果能实时回来。
+                    break;
+
+                case Stage.SubmittingDecks:
+                    {
+                        // 卡组违规要立刻报错（`DeckValid` 对双方可见，`DeckError` 仅本人可见）
+                        string invalid = FirstDeckError();
+                        if (invalid != null) { Fail(invalid); return; }
+                        if (!DeckAccepted(_room1, 1) || !DeckAccepted(_room2, 2)) return;
+                        GD.Print("[LocalMatchLauncher] 双方卡组均通过校验，提交准备");
+                        _seat1.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+                        _seat2.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+                        Enter(Stage.WaitingReady);
+                        break;
+                    }
+
+                case Stage.WaitingReady:
+                    if (_room1 == null || _room1.Phase != RoomPhase.Ready) return;
+                    GD.Print("[LocalMatchLauncher] 房间进入 Ready，房主开始对局");
+                    _seat1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+                    Enter(Stage.StartingMatch);
+                    break;
+
+                case Stage.StartingMatch:
+                    if (_room1 == null || _room1.Phase != RoomPhase.InMatch) return;
+                    Enter(Stage.InMatch);
+                    GD.Print($"[LocalMatchLauncher] 本地对局已开始（房间 {_roomId}）：F1/F2 切视角，空格=当前行动权玩家让过");
+                    // 延迟切场景：此处位于 `_Process`（节点处理期），直接 `ChangeSceneToFile` 会撞 "Parent node is busy"。
+                    if (AutoEnterArena) GameManager.Instance?.GoToStateDeferred(GameManager.GameState.OnlineArena);
+                    break;
+            }
+        }
+
+        /// <summary>某座位的卡组是否已被服务端接受（本会话视角下自身座位的字段可见）。</summary>
+        private static bool DeckAccepted(RoomState room, int seat)
+        {
+            var st = room?.SeatState(seat);
+            return st != null && st.HasDeck && st.DeckValid;
+        }
+
+        /// <summary>取第一条卡组违规原因（仅本人可见，故分别在自己的房间视图里查）。</summary>
+        private string FirstDeckError()
+        {
+            var a = _room1?.SeatState(1);
+            if (a != null && !string.IsNullOrEmpty(a.DeckError)) return $"座位1 卡组校验失败：{a.DeckError}";
+            var b = _room2?.SeatState(2);
+            if (b != null && !string.IsNullOrEmpty(b.DeckError)) return $"座位2 卡组校验失败：{b.DeckError}";
+            return null;
+        }
+
+        // ==================== 卡组 ====================
+
+        /// <summary>
+        /// 解析本局双方使用的卡组：
+        /// 显式传入 > 本场已选（`GameManager.SelectedDeck` 内存态）> `SelectedDeckPath` > 上次使用/内置默认。
+        ///
+        /// 注意（与原热座单机的行为差异）：单机热座允许"硬编码卡组"，而**联机必须提交 JSON 卡组**，
+        /// 故本地联机恒走 JSON；玩家没选过时用 `DeckSelection.ResolveDefault()`（上次使用 &gt; default_deck.json）。
+        /// </summary>
+        private static bool TryResolveDeck(string deckPath, out DeckList deck, out string resolvedPath, out string error)
+        {
+            deck = null;
+            resolvedPath = null;
+            error = null;
+
+            var gm = GameManager.Instance;
+            deck = gm?.SelectedDeck;
+            if (deck != null)
+            {
+                resolvedPath = gm.SelectedDeckPath;
+                return true;
+            }
+
+            string path = deckPath;
+            if (string.IsNullOrEmpty(path) && gm != null && gm.UseSelectedDeck) path = gm.SelectedDeckPath;
+            if (string.IsNullOrEmpty(path)) path = DeckSelection.ResolveDefault();
+            if (string.IsNullOrEmpty(path))
+            {
+                error = "找不到可用卡组：请先在「编辑卡组」里保存一份卡组。";
+                return false;
+            }
+
+            deck = DeckListLoader.Load(path);
+            if (deck == null)
+            {
+                error = $"卡组文件无法读取：{path}";
+                return false;
+            }
+            resolvedPath = path;
+            return true;
+        }
+
+        // ==================== 失败 ====================
+
+        private void Fail(string reason)
+        {
+            if (_stage == Stage.Failed || _stage == Stage.Idle) return;
+            _stage = Stage.Failed;
+            LastError = reason;
+            GD.PrintErr($"[LocalMatchLauncher] 本地对局启动失败：{reason}");
+
+            var cb = _onFailed;
+            _onFailed = null;
+
+            // 【为什么要 _stopping 包一层】下面 `Dispose()` 会**同步**触发两条会话的 `OnDisconnected`，
+            // 而 `OnlineArenaEntry` 也订阅了它，会在本方法中途回调进来 `StopIfRunning()` → `Stop()`。
+            // 不加保护时两个收口会交织执行（`_seat1/_seat2` 边清边用），日志里表现为
+            // "失败"与"已停止"交替出现。这里把清理段整体置于 `_stopping` 保护下，让重入直接返回。
+            _stopping = true;
+            try
+            {
+                DetachSeatEvents();
+                try { _seat1?.Dispose(); } catch { /* 忽略 */ }
+                try { _seat2?.Dispose(); } catch { /* 忽略 */ }
+                _seat1 = null;
+                _seat2 = null;
+                _room1 = null;
+                _room2 = null;
+                LocalHostServer.StopIfRunning();
+            }
+            finally
+            {
+                _stopping = false;
+            }
+
+            if (_instance == this) _instance = null;
+            if (GodotObject.IsInstanceValid(this)) QueueFree();
+
+            // 【回调可能落在已经释放的节点上】`cb` 是调用方（MainMenu）的闭包，而失败往往发生在
+            // 场景已经切走之后（本地对局启动成功进战场，随后才失败），此时 MainMenu 已被 `Free`，
+            // 直接在回调里操作 UI 会抛 `ObjectDisposedException: 'MainMenu'`。
+            // 回调本身无返回值、也无法在 `Action<string>` 上判断宿主有效性，因此这里只保证"不在
+            // 已死节点上调用"由调用方自行守卫（见 `MainMenu.OnLocalMatchFailed`）。
+            cb?.Invoke(reason);
+        }
+
+        private static string StageLabel(Stage stage) => stage switch
+        {
+            Stage.Connecting => "连接",
+            Stage.CreatingRoom => "建房",
+            Stage.JoiningRoom => "入房",
+            Stage.WaitingDecks => "选择卡组",
+            Stage.SubmittingDecks => "提交卡组",
+            Stage.WaitingReady => "准备",
+            Stage.StartingMatch => "开始对局",
+            Stage.InMatch => "对局中",
+            // 【重要】Idle/Failed 不能只说"未知"：房间页会把 StageName 直接展示给玩家
+            Stage.Failed => "启动失败",
+            Stage.Idle => "未启动",
+            _ => "未知",
+        };
+    }
+}

@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Enums;
+using Script.Game.Entities;
+using Script.Net;
+
+namespace Script.Manager
+{
+    /// <summary>
+    /// 【P2·合法性投影】服务端为某个查看者预先算好"操作合法性"（可发动 / 合法目标），随快照下发。
+    ///
+    /// 目的（消灭两套判定）：客户端原先自己调 `CardManager.IsLegalPlayTarget` / `ActivateEligibility.CanActivate`
+    /// 做提前判断。这些函数本身是**同一份实现**，但客户端要把服务端全部输入投影齐（本局 PlayerManager、
+    /// 静止标记、运行时授予、候选范围…）才能得到同解，漏一项就漂移（JC005 有【心】被挡、JC001 装备结附被放行…）。
+    /// 改为服务端算好候选集合下发后：
+    ///   · 客户端只做"渲染 + 成员判断"，不再需要自己拼输入；
+    ///   · 候选范围由服务端决定（客户端不再有自己的枚举范围，消除"只扫争夺区"这类结构性缺口）；
+    ///   · 规则实现只剩服务端一份，新增限制/状态天然同步。
+    ///
+    /// 纪律：本类**只调用**生产规则函数（IsLegalPlayTarget / CanActivate / IsLegalActivateTarget），
+    /// 不复制任何判定逻辑；客户端在无投影时退回调用同一批函数（见 ArenaOl 的包装方法）。
+    /// </summary>
+    public static class LegalityProjection
+    {
+        /// <summary>为 viewerPlayerId 生成合法性投影；viewerPlayerId &lt;= 0 或依赖缺失时返回 null（客户端将退回本地判定）。</summary>
+        public static GameViewSnap Build(CardManager cm, PlayerManager pm, TurnManager tm, ZoneManager zm,
+            int viewerPlayerId)
+        {
+            if (cm == null || pm == null || tm == null || zm == null || viewerPlayerId <= 0) return null;
+
+            var view = new GameViewSnap { ViewerPlayerId = viewerPlayerId };
+
+            // 候选池：争夺区 + 附属区 + 秘社 + **资产区** + **墓地**。
+            // 与单机 `Arena.BeginSorceryTargetSelection` / 联机事务卡选目标窗口的候选范围一致，
+            // 由服务端统一决定，客户端不再各自枚举。
+            // 【K14】补 资产区/墓地：供"消灭目标附属或资产"（JC107）等以资产/墓地为目标的卡选到目标。
+            var candidates = new List<CardInstance>();
+            candidates.AddRange(cm.GetAreaCards() ?? new List<CardInstance>());
+            candidates.AddRange(zm.GetZoneCards(CardZone.AttachedZone, 0));
+            candidates.AddRange(zm.GetZoneCards(CardZone.CouncilZone, 0));
+            candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 1));
+            candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 2));
+            candidates.AddRange(zm.GetZoneCards(CardZone.Graveyard, 1));
+            candidates.AddRange(zm.GetZoneCards(CardZone.Graveyard, 2));
+            // 【XQ004·2026-11-11】**堆叠区**：XQ004 抹除现实「终止目标堆叠中的卡牌」的目标就是
+            // 响应窗口里还没结算的卡本体。漏了这一块 ⇒ 服务端投影 `PlayTargets` 恒空 ⇒
+            // 客户端判"无合法目标"，玩家明明看见堆叠上有卡却打不出（用户实测）。
+            // `playerId = 0` ⇒ 不过滤控制者：双方堆叠卡都可被终止（堆叠是公开区）。
+            candidates.AddRange(zm.GetZoneCards(CardZone.Stack, 0));
+
+            // ---------- 1) 打出的合法卡目标（事务/附属/角色的"卡目标"）----------
+            // 【K27】"墓地行动"（`PlayableFromGraveyard`）：墓地中声明该标志的卡**同为可打出源**
+            // （"就如同其在你的手上一样"）→ 也为其枚举合法卡目标，供客户端拖拽/选择。
+            var playSources = new List<CardInstance>();
+            playSources.AddRange(zm.GetZoneCards(CardZone.Hand, viewerPlayerId));
+            // 【JZ-F03·2026-11-24】**墓地可打出源＝印刷 `PlayableFromGraveyard` ∪ 效果授予的
+            // `PlayPermissionZone`**（JZ052 大维齐尔迈哈穆德「你可以从墓地中正面打出【死】领域的角色牌」、
+            // CQ014 盖罗涅类"许可受前提门控"）。旧写法只认印刷标志 ⇒ 效果授予的卡在投影里没有来源记录：
+            // 客户端 `PlayTargets` 里查不到它、墓地面板双击也不给操作（用户报障"JZ052 在场，墓地里的
+            // 【死】角色双击没反应"）。
+            // 权威判定仍是同一份 `EffectEngine.HasPlaySourcePermission`（本类只调用生产规则函数）；
+            // 结论逐**座位**投影（`GraveyardPlayUids`），客户端只做成员判断、不重算前提。
+            bool GraveyardSourceAuthorized(CardInstance c)
+                => c?.PlayerTemplate != null
+                   && (c.PlayerTemplate.PlayableFromGraveyard
+                       || tm.EffectEngineRef?.HasPlaySourcePermission(c, viewerPlayerId) == true);
+
+            foreach (var gy in zm.GetZoneCards(CardZone.Graveyard, viewerPlayerId))
+                if (GraveyardSourceAuthorized(gy))
+                {
+                    // 字段语义＝「该查看者**实际**可从墓地打出的卡」（两种来源合一），
+                    // 客户端只做成员判断；印刷标志保留为离线/旧快照的兜底判据。
+                    view.GraveyardPlayUids.Add(gy.UID);
+                    playSources.Add(gy);
+                }
+
+            foreach (var sealedCard in zm.GetZoneCards(CardZone.SealedZone, viewerPlayerId))
+                if (tm.EffectEngineRef?.HasPlaySourcePermission(sealedCard, viewerPlayerId) == true)
+                {
+                    view.SealedPlayUids.Add(sealedCard.UID);
+                    playSources.Add(sealedCard);
+                }
+
+            // 【WM086·2026-12-01】**资产区可打出源**：`PlayPermissionZone="资产区"`（WM086 隔空御物
+            // 「若你操控超能力者，可从本方资产区打出」）。与墓地/封印同一条权威判据，结论逐座位投影
+            // （`AssetPlayUids`）。同时把它并入 `playSources` ⇒ 下面的 `PlayTargets` 会为它枚举合法卡目标
+            // （WM086 的目标是「你墓地中的装备附属牌」，客户端必须从投影里拿到候选，不能自己算）。
+            foreach (var asset in zm.GetZoneCards(CardZone.AssetZone, viewerPlayerId))
+                if (tm.EffectEngineRef?.HasPlaySourcePermission(asset, viewerPlayerId) == true)
+                {
+                    view.AssetPlayUids.Add(asset.UID);
+                    if (!tm.CheckAssetPlayPreparation(viewerPlayerId, asset, out string reason))
+                        view.AssetPlayBlockReasons[asset.UID] = reason;
+                    playSources.Add(asset);
+                }
+
+            foreach (var hand in playSources)
+            {
+                if (hand?.PlayerTemplate == null) continue;
+                var entry = new PlayTargetSnap { SourceUid = hand.UID };
+                foreach (var t in candidates)
+                {
+                    if (t == null || t == hand) continue;
+                    if (t.IsDying) continue;   // 【触发语义】正在死亡的卡不再是合法目标（与 GetLocalZoneTargets 同判据）
+                    if (cm.IsLegalPlayTarget(hand, t)) entry.TargetUids.Add(t.UID);
+                }
+                view.PlayTargets.Add(entry);
+            }
+
+            // ---------- 2) 可发动 + 3) 激活类效果的合法目标 ----------
+            foreach (var card in EnumerateViewerFieldCards(cm, zm, viewerPlayerId))
+            {
+                // 可发动：与客户端高亮/拖拽起手同一门禁，**测试/投影不设任何放宽**。
+                // （`ignoreAtomicLock` 已于 2026-11-03 撤销：最终态快照恒在锁外生成，锁内只有
+                //   "逐人决策中间态"快照，而那一刻玩家本就该冻结 —— 显示不可发动是真相。）
+                // 【2026-11-17·R01】**必须按查看者判"谁在发动"**：投影是逐座位生成的
+                // （`Build(viewerPlayerId)`），而"双方可发动"的卡（XQ022）不属于查看者时，
+                // 若发动者仍取 `PriorityPlayerId`，那么"优先权在 P1"时 P2 那份投影也会把它标成可发动
+                // ⇒ P2 视角亮绿框却按不动（用户实测：F1/F2 切视角后 XQ022 高亮不随视角更新）。
+                bool activatable = ActivateEligibility.CanActivate(card, tm, pm, cm, viewerPlayerId);
+                if (activatable) view.ActivatableUids.Add(card.UID);
+
+                // 【WM010·2026-11-30】**付费推进**：判据与 `TurnManager.AdvancePlan` 同一份
+                //（`CanAdvancePlan` 已含阶段/行动权/原子锁/归属秘社/费用），客户端只做成员判断。
+                // 只投影"查看者自己控制的、卡面声明可推进的附属"——别人的计划既不可推进、也不该亮。
+                if (card.CurrentZone == CardZone.AttachedZone
+                    && card.ControllerId == viewerPlayerId
+                    && (card.PlayerTemplate?.CanAdvance ?? false)
+                    && tm.CanAdvancePlan(viewerPlayerId, card.UID, out _))
+                {
+                    view.AdvancePlanUids.Add(card.UID);
+                }
+
+                // 【2026-09 修复·JC019 宿主无法拖拽】"能否用拖拽表达"由服务端算一次并投影：
+                // 客户端拿不到"运行期授予"表（服务端 EffectEngine 才有），
+                // 故必须把结论（含 EffectId）下发，否则客户端的 `GetAllActivateAbilities` 只有模板项
+                // ⇒ JC019 授予宿主的能力在客户端**不可见**（拖拽起手直接 return false）。
+                bool canDrag = ActivateEligibility.CanDragActivate(card, out var dragAbility);
+                foreach (var e in EnumerateActivationEffects(card))
+                {
+                    if (e == null) continue;
+                    // 【2026-11-01 收敛】**不再**用"前置不满足就不下发"来表达置灰（那只是 12 条门禁里的 1 条）：
+                    // 全部能力都下发，并逐条带上服务端权威结论 `Activatable`（与 `CanActivate` 同一实现
+                    // `CanActivateEffect`）。客户端据此精确置灰，不再自己拼规则（客户端没有 EffectEngine）。
+                    // 时序门禁照实反映（不放宽）：最终态快照在锁外生成，锁内快照对应"玩家本就该冻结"的时刻。
+                    bool effectActivatable = ActivateEligibility.CheckActivateEffect(
+                        card, e, tm, pm, cm, out string blockReason, viewerPlayerId);
+                    if (!effectActivatable)
+                        Godot.GD.Print($"[LegalityProjection] 能力不可发动（置灰）：{card.PlayerTemplate?.CardName ?? card.CouncilTemplate?.CardName} {e.EffectId} → {blockReason}");
+                    view.ActivationAbilities.Add(new ActivationAbilitySnap
+                    {
+                        SourceUid = card.UID,
+                        EffectId = e.EffectId,
+                        Draggable = canDrag && ReferenceEquals(dragAbility, e),
+                        Label = string.IsNullOrEmpty(e.FaqNote) ? e.EffectId : e.FaqNote,
+                        Activatable = effectActivatable,
+                        BlockReason = effectActivatable ? null : blockReason,
+                        NeedsSelection = e.Target?.NeedsSelection == true,
+                        TargetKindValue = (int)(e.Target?.Kind ?? TargetKind.None),
+                        PlayerTarget = PlayerTargetPool.IsPlayerSpec(e.Target),
+                    });
+                    if (e.Target == null || !e.Target.NeedsSelection) continue;
+                    var entry = new AbilityTargetSnap { SourceUid = card.UID, EffectId = e.EffectId };
+                    foreach (var t in candidates)
+                    {
+                        // 【2026-10 用户口径·JC108】声明"目标含自身"（`Target.CanTargetSelf`）的能力，
+                        // **来源卡本身也是合法目标** ⇒ 投影必须一并下发，否则客户端拿不到"自己"这个候选
+                        // （`IsLegalActivateTarget` 本就按 CanTargetSelf 放行，此处跳过自身会与之分叉）。
+                        if (t == null) continue;
+                        if (t == card && e.Target?.CanTargetSelf != true) continue;
+                        if (ActivateEligibility.IsLegalActivateTarget(card, e, t, cm, pm))
+                            entry.TargetUids.Add(t.UID);
+                    }
+                    if (entry.TargetUids.Count > 0) view.AbilityTargets.Add(entry);
+                }
+            }
+
+            // ---------- 4) 地区行动能力（双击地区发动）----------
+            // 【2026-11-02·参照玩家卡标准】玩家卡的可发动走 `ActivatableUids`（服务端结论），地区卡此前
+            // 完全没有对应条目 ⇒ 客户端只能自己粗筛、也无法显示不可发动的原因。这里按同一标准补齐：
+            // 可发动与否**只由服务端算一次**，客户端只负责显示 + 上行意图。
+            var ee = tm.EffectEngineRef ?? EffectEngine.Instance;
+            var am = tm.AreaManagerRef;
+            if (ee != null && am != null)
+            {
+                var areaUids = am.GetOrderedAreaUids();
+                if (areaUids != null)
+                {
+                    foreach (var areaUid in areaUids)
+                    {
+                        if (string.IsNullOrEmpty(areaUid)) continue;
+                        var declared = ee.GetAreaActivatedEffect(areaUid);   // 该地区是否声明了「行动」能力
+                        if (declared == null) continue;
+                        var ok = ee.GetAreaActivatableEffect(areaUid, viewerPlayerId, out string blockReason);
+                        view.AreaAbilities.Add(new AreaAbilitySnap
+                        {
+                            AreaUid = areaUid,
+                            EffectId = declared.EffectId,
+                            Activatable = ok != null,
+                            BlockReason = ok != null ? null : (blockReason ?? "不可发动"),
+                            TapAreaCharacterCost = declared.TapAreaCharacterCost,
+                            UsesThisTurn = ee.AreaAbilityUsesThisTurn(areaUid, declared.EffectId, viewerPlayerId),
+                            MaxUsesPerTurn = declared.MaxUsesPerTurn,
+                        });
+                    }
+                }
+            }
+
+            return view;
+        }
+
+        /// <summary>
+        /// 查看者**需要看到/能操作**的场上卡（争夺区 + 附属区 + 秘社），与客户端高亮遍历范围一致。
+        ///
+        /// 【2026-11-16·XQ022】**额外纳入"对手控制、但声明了『双方玩家都能够发动此能力』的卡"**：
+        /// 卡文（XQ022 州议员贝伦·希恩斯「快速行动1：横置或重置…双方玩家都能够发动此能力」）要求
+        /// 对手也能看到高亮、点得动。旧实现只枚举查看者自己的卡 ⇒ 对手那张卡既不在 `ActivatableUids`
+        /// 也不在 `ActivationAbilities` 里 ⇒ 客户端"点了没反应"（用户实测日志
+        /// `双击激活忽略：… 控制者=1 ≠ 本方=2`）。
+        /// 可发动性仍由 `ActivateEligibility.CanActivate` 逐条判定（它已按 `IsBothSidesActivatable`
+        /// 放行"发动者≠控制者"），这里只解决"卡根本没被枚举到"。
+        /// </summary>
+        private static IEnumerable<CardInstance> EnumerateViewerFieldCards(CardManager cm, ZoneManager zm, int viewerPlayerId)
+        {
+            foreach (var c in cm.GetAreaCards() ?? new List<CardInstance>())
+                if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, 0))
+                if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.CouncilZone, 0))
+                if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.SealedZone, viewerPlayerId))
+                if (ActivateEligibility.HasCharacterSealScopedActivation(c)) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.Graveyard, viewerPlayerId))
+                if (ActivateEligibility.HasGraveyardScopedActivation(c)) yield return c;
+        }
+
+        /// <summary>该卡是否有"双方玩家都能够发动"的激活能力（判定唯一实现＝`ActivateEligibility.IsBothSidesActivatable`）。</summary>
+        private static bool HasBothSidesAbility(CardInstance card)
+        {
+            if (card == null) return false;
+            foreach (var e in EnumerateActivationEffects(card))
+            {
+                if (e == null) continue;
+                if (e.Timing is not (EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated
+                    or EffectTiming.CouncilActivated)) continue;
+                if (ActivateEligibility.IsBothSidesActivatable(e)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>一张卡的激活类效果（角色/附属 ActivationOptions 与秘社 ActivationOptions 统一枚举）。
+        /// 【2026-09 修复·JC019】玩家卡侧改用 `ActivateEligibility.GetAllActivateAbilities`
+        /// （**模板 ∪ 运行期授予**）——此前只读模板 `EffectDataList` ⇒ JC019 授予宿主的激活能力
+        /// **完全不在投影里**（实测：宿主有 1 条授予能力，投影 `AbilityTargets` 为 0 条）。</summary>
+        private static IEnumerable<EffectData> EnumerateActivationEffects(CardInstance card)
+        {
+            if (card == null) yield break;
+            if (card.PlayerTemplate is PlayerCardData)
+            {
+                foreach (var e in ActivateEligibility.GetAllActivateAbilities(card))
+                    if (e != null) yield return e;
+                yield break;
+            }
+            if (card.CouncilTemplate is CouncilCardData council && council.ActivationOptions != null)
+            {
+                foreach (var opt in council.ActivationOptions)
+                {
+                    if (opt?.EffectDataList == null) continue;
+                    foreach (var e in opt.EffectDataList)
+                        if (e != null && e.Timing == EffectTiming.CouncilActivated) yield return e;
+                }
+            }
+        }
+    }
+}

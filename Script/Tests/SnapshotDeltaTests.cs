@@ -1,0 +1,572 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text;
+using Godot;
+using Script.Enums;
+using Script.Net;
+using Script.Net.Godot;
+
+namespace Script.Tests
+{
+    /// <summary>
+    /// 【B-2 增量快照 · 2026-11-10】服务端只发 `Zones` 的差量、客户端还原成完整快照。
+    ///
+    /// 背景：整份快照 ~103KB，实测单张 `ZoneCardRef` 序列化 **957 字节**、场内 **116~147 张**
+    /// ⇒ `Zones` 就吃掉 95% 上下。把 `Zones` 做成增量后，单次意图的报文能降到个位数 KB。
+    ///
+    /// 与已被撤回的 B-3（同帧合并推送）的区别，也是本套件守的核心性质：**无损**。
+    /// 增量只是"同样的状态用更少字节表达"，客户端还原后才进既有链路，
+    /// 不存在"丢掉爆发中的中间态"（那条路让 `ArenaPoseLedger`/`CardTransitionPlanner` 的起点判据失效）。
+    ///
+    /// 守门清单：
+    ///  1. 指纹覆盖 `ZoneCardRef` **全部** public 字段（反射逐个改值，漏一个就报字段名）；
+    ///  2. 增量还原结果与全量**逐字相同**（构造 增/改/删 三种变化）；
+    ///  3. 连续增量链（含关键帧插入）逐步都能还原成同一时刻的全量；
+    ///  4. 报文体积：120 张卡改 1 张 ⇒ 增量显著小于全量；
+    ///  5. 缺基准 / 基准失配时**拒绝**该包（宁可停在上一帧，不拼脏状态）；
+    ///  6. 座位重绑后第一包必为全量（新客户端没有基准）；
+    ///  7. 真实 `MatchHost` 链路：第一包 `SNAP:`、第二包 `SNAPD:`，客户端还原与过滤后快照一致；
+    ///  8. **信息隔离**：增量里不得出现对手隐藏手牌的卡面字段；
+    ///  9. 源码契约：两条下发路径与客户端分发都必须走统一入口。
+    /// </summary>
+    public class SnapshotDeltaTests : TestRunner
+    {
+        // ==================== 1) 指纹必须覆盖全部字段 ====================
+
+        /// <summary>
+        /// 🔴 本套件最重要的一条：`ZoneCardRef` 以后每加一个字段，`ZoneCardHash` 必须同步加一行。
+        /// 做法：反射取出全部 public 实例字段，逐个在新实例上改成"非默认值"，断言指纹必须变化。
+        /// 某字段没进指纹 ⇒ 两卡指纹相同 ⇒ 这里直接报出字段名。
+        /// </summary>
+        public void Test指纹覆盖ZoneCardRef全部字段()
+        {
+            var fields = typeof(ZoneCardRef).GetFields(BindingFlags.Public | BindingFlags.Instance);
+            Assert.IsTrue(fields.Length >= 40, "前置：ZoneCardRef 应有 40+ 个 public 字段，实际 " + fields.Length);
+
+            var missing = new List<string>();
+            foreach (var f in fields)
+            {
+                var a = new ZoneCardRef();
+                var b = new ZoneCardRef();
+                Mutate(f, b);
+                if (ZoneCardHash.Of(a) == ZoneCardHash.Of(b)) missing.Add(f.Name);
+            }
+
+            Assert.AreEqual(0, missing.Count,
+                "以下字段没有进入 `ZoneCardHash`（改动它们不会触发重新下发，客户端会一直显示旧值）："
+                + string.Join(", ", missing));
+        }
+
+        /// <summary>
+        /// 【闪烁·2026-11-22】`Flicker`（潜伏→立刻现身）**净朝向不变**，两份快照的 `IsCovert` 完全相同；
+        /// 唯一变得是累计翻面次数。`Changed` 不认它 ⇒ `cmds` 为空 ⇒ `ArenaOl` 走零变化捷径、
+        /// 整层卡片都不重建 ⇒ 玩家看到"闪烁什么都没发生"（用户报障）。
+        /// ★负例：删掉 `SnapshotDiff.Changed` 里 `p.FaceFlipCount != n.FaceFlipCount` 那一行 ⇒ 本用例红。
+        /// </summary>
+        public void Test闪烁只改翻面计数也必须产出更新指令()
+        {
+            var prev = Snap(1, Card("a", 1, 1));
+            var next = Snap(1, Card("a", 1, 1));
+            next.Zones[0].FaceFlipCount = prev.Zones[0].FaceFlipCount + 2;   // 翻两次、净朝向不变
+            Assert.IsFalse(next.Zones[0].IsCovert, "前置：仍是正面（只比 IsCovert 判不出来）");
+
+            var cmds = SnapshotDiff.Diff(prev, next);
+            Assert.AreEqual(1, cmds.Count,
+                $"只该产出 1 条 `UpdateCard`（实得 {cmds.Count} 条）——"
+                + "零变化捷径会让闪烁**完全没有动画**");
+            Assert.AreEqual(RenderCommand.CmdKind.UpdateCard, cmds[0].Kind, "应为卡面更新");
+        }
+
+        /// <summary>反射改值：给每个字段类型一个"一定与默认值不同"的取值。</summary>
+        private static void Mutate(FieldInfo f, ZoneCardRef target)
+        {
+            var t = f.FieldType;
+            if (Nullable.GetUnderlyingType(t) is Type underlying) { f.SetValue(target, ProbeValue(underlying)); return; }
+            if (t == typeof(string)) { f.SetValue(target, "probe"); return; }
+            if (t == typeof(int)) { f.SetValue(target, 12345); return; }
+            if (t == typeof(bool)) { f.SetValue(target, true); return; }
+            if (t.IsEnum) { f.SetValue(target, Enum.ToObject(t, 1)); return; }
+
+            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>))
+            {
+                var elem = t.GetGenericArguments()[0];
+                var list = (IList)f.GetValue(target);
+                if (list == null)
+                {
+                    list = (IList)Activator.CreateInstance(t);
+                    f.SetValue(target, list);
+                }
+                list.Add(ProbeValue(elem));
+                return;
+            }
+
+            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Dictionary<,>))
+            {
+                var dict = (IDictionary)f.GetValue(target);
+                if (dict == null)
+                {
+                    dict = (IDictionary)Activator.CreateInstance(t);
+                    f.SetValue(target, dict);
+                }
+                dict["__probe"] = 1;
+                return;
+            }
+
+            throw new AssertFailedException($"`{f.Name}` 的类型 {t.Name} 未纳入本用例的改值方案 —— 请在此补一条，否则该字段是否进入指纹无法被证明");
+        }
+
+        private static object ProbeValue(Type t)
+        {
+            if (t == typeof(string)) return "probe";
+            if (t == typeof(int)) return 7;
+            if (t.IsEnum) return Enum.ToObject(t, 1);
+            throw new AssertFailedException("列表元素类型 " + t.Name + " 未纳入改值方案");
+        }
+
+        // ==================== 2) 还原结果 == 全量（增/改/删 全覆盖） ====================
+
+        public void Test增量还原与全量逐字相同()
+        {
+            var v1 = Snap(1, Card("a", 1, 3), Card("b", 2, 4));
+            var stream = new SnapshotStreamState();
+            string m1 = stream.BuildWire(v1);
+            Assert.IsTrue(m1.StartsWith(SnapshotSerializer.SnapPrefix, StringComparison.Ordinal),
+                "第一包必须是全量（客户端没有基准）");
+
+            // 第二份：a 改数值、b 移区、c 新增、a 之外都没删（再补一份把 b 删掉的验删除）
+            var v2 = Snap(2, Card("a", 1, 9), Card("c", 3, 5));
+            string m2 = stream.BuildWire(v2);
+            Assert.IsTrue(m2.StartsWith(SnapshotSerializer.DeltaPrefix, StringComparison.Ordinal),
+                "第二包必须是增量");
+
+            var asm = new SnapshotStreamAssembler();
+            Assert.IsTrue(asm.TryAccept(m1, out var got1), "全量应被采纳：" + asm.LastError);
+            Assert.IsTrue(asm.TryAccept(m2, out var got2), "增量应被采纳：" + asm.LastError);
+
+            Assert.AreEqual(Bundle(v1), Bundle(got1), "第一包还原结果应与全量逐字相同");
+            Assert.AreEqual(Bundle(v2), Bundle(got2), "增量还原结果应与全量逐字相同（含新增/变化/删除）");
+        }
+
+        // ==================== 3) 连续增量链（含关键帧插入） ====================
+
+        public void Test连续增量链每一步都与全量一致()
+        {
+            var stream = new SnapshotStreamState { KeyframeEvery = 5 };
+            var asm = new SnapshotStreamAssembler();
+            int keyframes = 0, deltas = 0;
+
+            var cards = new List<ZoneCardRef> { Card("k0", 1, 1), Card("k1", 1, 2) };
+            for (int step = 0; step < 40; step++)
+            {
+                // 每步都动一点：改数值、隔几步加卡、隔几步删卡（覆盖三种差量的交织）
+                cards[0].Damage = step;
+                if (step % 3 == 0) cards.Add(Card("n" + step, 1 + step % 2, step));
+                if (step % 7 == 6 && cards.Count > 3) cards.RemoveAt(1);
+
+                var view = Snap(step, cards.ToArray());
+                string wire = stream.BuildWire(view);
+                if (stream.LastWasDelta) deltas++; else keyframes++;
+
+                Assert.IsTrue(asm.TryAccept(wire, out var got), "第 " + step + " 步应能还原：" + asm.LastError);
+                Assert.AreEqual(Bundle(view), Bundle(got), "第 " + step + " 步还原结果应与该步全量一致");
+            }
+
+            Assert.IsTrue(deltas > 20, "绝大多数包应为增量（实际增量 " + deltas + " / 关键帧 " + keyframes + "）");
+            Assert.IsTrue(keyframes >= 7, "按 KeyframeEvery=5 应插入多个关键帧（自愈机制），实际 " + keyframes);
+        }
+
+        // ==================== 4) 体积 ====================
+
+        public void Test增量报文远小于全量()
+        {
+            var cards = new List<ZoneCardRef>();
+            for (int i = 0; i < 120; i++) cards.Add(Card("big" + i, 1 + i % 2, i));
+
+            var stream = new SnapshotStreamState();
+            string full = stream.BuildWire(Snap(10, cards.ToArray()));
+            Assert.IsTrue(full.Length > 60000, "前置：120 张卡的全量应有数十 KB，实际 " + full.Length);
+
+            cards[7].Damage = 99;                    // 只改一张卡
+            string delta = stream.BuildWire(Snap(11, cards.ToArray()));
+            Assert.IsTrue(stream.LastWasDelta, "第二包应为增量");
+            Assert.AreEqual(1, stream.LastChangedCount, "只改了一张卡 ⇒ 变化数应为 1");
+
+            Assert.IsTrue(delta.Length * 5 < full.Length,
+                "增量应远小于全量：增量 " + delta.Length + " / 全量 " + full.Length
+                + "（判据 < 1/5；实际倍数 " + (full.Length / Math.Max(1, delta.Length)) + "）");
+        }
+
+        // ==================== 4b) 地区牌堆：未变即复用 ====================
+
+        /// <summary>
+        /// 实测：116 张卡的场面，过滤后快照 128.5KB 里 `Zones` 102.7KB、**地区牌堆 25.0KB**，
+        /// 其余合计只有 1.7KB。地区牌堆是隐藏占位、只在抽/还地区卡时才变，故未变就不重发。
+        /// 这条用例同时锁住"复用后客户端拿到的仍是完整状态"（不能少一个字段）。
+        /// </summary>
+        public void Test地区牌堆未变时复用且还原仍完整()
+        {
+            var deck = new List<ZoneCardRef>();
+            for (int i = 0; i < 60; i++) deck.Add(HiddenWorldDeckCard(i));
+
+            var stream = new SnapshotStreamState();
+            var asm = new SnapshotStreamAssembler();
+
+            var v1 = Snap(1, Card("a", 1, 1));
+            v1.WorldDeckCards = deck;
+            string m1 = stream.BuildWire(v1);
+            Assert.IsTrue(asm.TryAccept(m1, out var got1), "全量：" + asm.LastError);
+            Assert.AreEqual(Bundle(v1), Bundle(got1), "全量还原一致");
+
+            // 只改一张场上卡（地区牌堆没动）⇒ 这一包不该再带 25KB 的地区牌堆
+            var v2 = Snap(2, Card("a", 1, 7));
+            v2.WorldDeckCards = deck;
+            string m2 = stream.BuildWire(v2);
+            Assert.IsTrue(stream.LastWasDelta, "第二包应为增量");
+            Assert.IsTrue(stream.LastWorldDeckReused, "地区牌堆未变 ⇒ 应标记复用（不重发）");
+            Assert.IsTrue(m2.Length < m1.Length / 4,
+                "复用后增量应远小于全量：增量 " + m2.Length + " / 全量 " + m1.Length);
+
+            Assert.IsTrue(asm.TryAccept(m2, out var got2), "增量：" + asm.LastError);
+            Assert.AreEqual(Bundle(v2), Bundle(got2), "复用地区牌堆后，还原结果仍须与全量逐字相同");
+
+            // 地区牌堆真的变了 ⇒ 必须重发
+            var deck2 = new List<ZoneCardRef>(deck);
+            deck2.RemoveAt(0);
+            var v3 = Snap(3, Card("a", 1, 8));
+            v3.WorldDeckCards = deck2;
+            stream.BuildWire(v3);
+            Assert.IsFalse(stream.LastWorldDeckReused, "地区牌堆变了 ⇒ 不得复用");
+
+            var v3again = Snap(3, Card("a", 1, 8));
+            v3again.WorldDeckCards = deck2;
+            Assert.AreEqual(deck2.Count, v3again.WorldDeckCards.Count, "（自检）牌堆张数");
+        }
+
+        // ==================== 4c) 新增"大部门"必须显式决策 ====================
+
+        /// <summary>
+        /// 目前只有 `Zones`（增量）与 `WorldDeckCards`（未变复用）做了体积优化，其余字段一律全量。
+        /// 这条用例把"决策边界"钉住：`GameSnapshot` 以后加了**非标量**字段，必须在此显式登记 ——
+        /// 否则可能出现"某天多了一个几十 KB 的部门，全量重发悄悄回来，而没人发现"。
+        /// </summary>
+        public void Test快照新增非标量部门必须显式登记()
+        {
+            // 已登记的部门（＝现有的全部非标量字段）
+            var known = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "Players", "Zones", "Stack", "WorldDeckCards", "AreaMarks", "AreaCards",
+                "PendingInput", "Random", "CostMods", "InvestigationCards", "DeckTopPeekPlayers",
+                "DeckTopReveal", "RevealLog", "View",
+                // 固定上限的公开移动事件，与 RevealLog 一样随非 Zones 部门传输。
+                "PublicZoneMoves",
+                "CovertShuffles", // 少量公开动画事实，有限长度事件表随完整快照头发送。
+            };
+
+            var unknown = new List<string>();
+            foreach (var f in typeof(GameSnapshot).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var t = f.FieldType;
+                bool scalar = t == typeof(int) || t == typeof(bool) || t == typeof(string);
+                if (scalar) continue;
+                if (!known.Contains(f.Name)) unknown.Add(f.Name + ":" + t.Name);
+            }
+
+            Assert.AreEqual(0, unknown.Count,
+                "GameSnapshot 新增了未登记的非标量字段：" + string.Join(", ", unknown)
+                + " —— 请判断它要不要像 Zones/WorldDeckCards 那样做增量或未变复用，"
+                + "登记进本用例的 known 表并写清理由");
+        }
+
+        // ==================== 5) 失配必须拒绝（不拼脏状态） ====================
+        public void Test缺基准时增量被拒绝()
+        {
+            var stream = new SnapshotStreamState();
+            stream.BuildWire(Snap(1, Card("a", 1, 1)));          // 全量
+            string delta = stream.BuildWire(Snap(2, Card("a", 1, 2)));   // 增量
+
+            var asm = new SnapshotStreamAssembler();             // 没有基准
+            Assert.IsFalse(asm.TryAccept(delta, out var snap), "没有基准时必须拒绝增量");
+            Assert.IsTrue(snap == null, "拒绝时不得产出快照");
+            Assert.AreEqual(1, asm.RejectedCount, "拒绝计数应 +1");
+            Assert.IsTrue(asm.LastError != null && asm.LastError.Contains("无基准"),
+                "错误文本应说明是缺基准，实际：" + asm.LastError);
+        }
+
+        public void Test基准失配后拒绝并等关键帧()
+        {
+            var stream = new SnapshotStreamState { KeyframeEvery = 6 };
+            var asm = new SnapshotStreamAssembler();
+
+            string m1 = stream.BuildWire(Snap(1, Card("a", 1, 1)));       // 关键帧
+            Assert.IsTrue(asm.TryAccept(m1, out _), "全量应被采纳");
+
+            string m2 = stream.BuildWire(Snap(2, Card("a", 1, 2)));       // 关键帧后第一包：本地还没有序号可比
+            Assert.IsTrue(asm.TryAccept(m2, out _), "关键帧后第一包增量应被采纳：" + asm.LastError);
+
+            stream.BuildWire(Snap(3, Card("a", 1, 3)));                    // 这一包"丢了"
+            string m4 = stream.BuildWire(Snap(4, Card("a", 1, 4)));       // base=3、本地=2 ⇒ 失配
+            Assert.IsFalse(asm.TryAccept(m4, out var bad), "基准对不上时必须拒绝（否则会拼出脏状态）");
+            Assert.IsTrue(bad == null, "拒绝时不得产出快照");
+            Assert.IsTrue(asm.LastError.Contains("失配"), "错误文本应说明失配，实际：" + asm.LastError);
+            Assert.IsTrue(asm.NeedsKeyframe, "失配后应转入「等关键帧」状态");
+
+            // 🔴 失配之后**不能再采纳任何增量**（哪怕它的 base 看上去"刚好接上"）——
+            // 否则会拿一份错的基准拼出"看起来正常、其实是脏的"状态。
+            string m5 = stream.BuildWire(Snap(5, Card("a", 1, 5)));
+            if (stream.LastWasDelta)
+            {
+                Assert.IsFalse(asm.TryAccept(m5, out _), "等关键帧期间增量必须继续拒收");
+                Assert.IsTrue(asm.LastError.Contains("等关键帧"), "错误文本应说明在等关键帧，实际：" + asm.LastError);
+            }
+
+            // 一直推到下一个关键帧
+            string keyframe = null;
+            for (int i = 0; i < 12 && keyframe == null; i++)
+            {
+                var w = stream.BuildWire(Snap(100 + i, Card("a", 1, 100 + i)));
+                if (!stream.LastWasDelta) keyframe = w;
+            }
+            Assert.IsNotNull(keyframe, "应在有限步内出现关键帧（自愈机制）");
+            Assert.IsTrue(asm.TryAccept(keyframe, out var back), "关键帧到来后应恢复：" + asm.LastError);
+            Assert.IsFalse(asm.NeedsKeyframe, "恢复后应退出等关键帧状态");
+            Assert.IsTrue(back != null && back.Zones.Count == 1, "恢复后应产出完整快照");
+        }
+
+        // ==================== 6) 座位重绑 ⇒ 下一包必为全量 ====================
+
+        public void Test座位重绑后第一包必为全量()
+        {
+            var loop = new LoopbackTransport();
+            loop.Start();
+            var inbox = new List<string>();
+            loop.RegisterSession("s1", m => inbox.Add(m));
+
+            var game = NewGame(77);
+            var host = new MatchHost("room_rebind", game, loop);
+            host.StartServing();
+            host.BindSeat(1, "s1");
+
+            host.PushSnapshot();
+            Assert.IsTrue(inbox.Count >= 1 && inbox[0].StartsWith(SnapshotSerializer.SnapPrefix, StringComparison.Ordinal),
+                "绑定后第一包必须是全量");
+
+            host.PushSnapshot();
+            Assert.IsTrue(inbox.Count >= 2 && inbox[1].StartsWith(SnapshotSerializer.DeltaPrefix, StringComparison.Ordinal),
+                "同一座位第二包应是增量（默认开启增量下发）");
+
+            // 重绑（等价于客户端换了/重连）⇒ 基准作废
+            inbox.Clear();
+            host.BindSeat(1, "s1");
+            host.PushSnapshot();
+            Assert.IsTrue(inbox.Count >= 1 && inbox[0].StartsWith(SnapshotSerializer.SnapPrefix, StringComparison.Ordinal),
+                "重绑后第一包必须回到全量（新客户端没有基准）");
+
+            host.StopServing();
+        }
+
+        // ==================== 7) 真实链路：增量还原 == 服务端过滤后快照 ====================
+
+        public void Test真实链路增量还原与服务端过滤后快照一致()
+        {
+            var loop = new LoopbackTransport();
+            loop.Start();
+            var inbox = new List<string>();
+            loop.RegisterSession("p1", m => inbox.Add(m));
+
+            var game = NewGame(78);
+            var host = new MatchHost("room_real", game, loop);
+            host.StartServing();
+            host.BindSeat(1, "p1");
+
+            host.PushSnapshot();
+            game.PlayerActionService.DrawCards(1, 1);
+            game.PlayerActionService.DrawCards(2, 1);
+            host.PushSnapshot();
+
+            Assert.IsTrue(inbox.Count >= 2, "应至少下发两包");
+            Assert.IsTrue(inbox[0].StartsWith(SnapshotSerializer.SnapPrefix, StringComparison.Ordinal), "第一包全量");
+            Assert.IsTrue(inbox[1].StartsWith(SnapshotSerializer.DeltaPrefix, StringComparison.Ordinal), "第二包增量");
+
+            var asm = new SnapshotStreamAssembler();
+            Assert.IsTrue(asm.TryAccept(inbox[0], out _), "全量：" + asm.LastError);
+            Assert.IsTrue(asm.TryAccept(inbox[1], out var got), "增量：" + asm.LastError);
+
+            // 独立算出"服务端此刻应发给座位1的过滤后快照"作对照
+            var expect = SnapshotFilter.ForPlayer(game.BuildSnapshot(), 1,
+                Script.Manager.LegalityProjection.Build(game.CardManager, game.PlayerManager,
+                    game.TurnManager, game.ZoneManager, 1));
+
+            Assert.AreEqual(expect.Zones.Count, got.Zones.Count, "还原后的卡数应与服务端过滤后快照一致");
+            Assert.AreEqual(expect.TurnCount, got.TurnCount, "回合数一致");
+            Assert.AreEqual(expect.CurrentPhase, got.CurrentPhase, "阶段一致");
+            Assert.AreEqual(expect.PriorityPlayerId, got.PriorityPlayerId, "优先权一致");
+            for (int i = 0; i < expect.Zones.Count; i++)
+            {
+                Assert.AreEqual(expect.Zones[i].Uid, got.Zones[i].Uid, "第 " + i + " 条的 uid 与顺序都必须一致");
+                Assert.AreEqual(ZoneCardHash.Of(expect.Zones[i]), ZoneCardHash.Of(got.Zones[i]),
+                    "第 " + i + " 条卡的指纹必须一致（内容全等）");
+            }
+
+            host.StopServing();
+        }
+
+        // ==================== 8) 信息隔离：增量不得带对手隐藏手牌的卡面 ====================
+
+        public void Test增量不得泄露对手隐藏手牌的卡面()
+        {
+            var loop = new LoopbackTransport();
+            loop.Start();
+            var inbox = new List<string>();
+            loop.RegisterSession("p1", m => inbox.Add(m));
+
+            var game = NewGame(79);
+            var host = new MatchHost("room_leak", game, loop);
+            host.StartServing();
+            host.BindSeat(1, "p1");
+
+            host.PushSnapshot();
+            game.PlayerActionService.DrawCards(2, 2);   // 对手抽两张 ⇒ Zones 必然变化
+            host.PushSnapshot();
+
+            var deltaMsg = inbox.Find(m => m.StartsWith(SnapshotSerializer.DeltaPrefix, StringComparison.Ordinal));
+            Assert.IsNotNull(deltaMsg, "第二包应是增量（前置条件）");
+            var delta = SnapshotSerializer.DeserializeDelta(
+                deltaMsg.Substring(SnapshotSerializer.DeltaPrefix.Length));
+            Assert.IsNotNull(delta, "增量应能反序列化");
+
+            int checkedCards = 0;
+            foreach (var z in delta.ZoneAdded) AssertNoHiddenLeak(z, ref checkedCards);
+            foreach (var z in delta.ZoneChanged) AssertNoHiddenLeak(z, ref checkedCards);
+
+            // 对手手牌必须仍以**占位**形式出现（数量/顺序语义不能因为增量而丢失）
+            int hiddenOppHand = 0;
+            foreach (var uid in delta.ZoneOrder)
+                if (uid.StartsWith(SnapshotFilter.HiddenUidPrefix, StringComparison.Ordinal)) hiddenOppHand++;
+            Assert.IsTrue(hiddenOppHand > 0, "增量的 uid 全序里必须仍带对手手牌的占位条目（否则客户端会少算手牌数）");
+
+            host.StopServing();
+        }
+
+        /// <summary>增量条目里，凡是座位1看不到的区域（对手手牌 / 任何牌库）都必须是占位（无模板）。</summary>
+        private static void AssertNoHiddenLeak(ZoneCardRef z, ref int checkedCards)
+        {
+            if (z == null) return;
+            checkedCards++;
+            bool invisibleToSeat1 =
+                (z.Zone == CardZone.Hand && z.ZoneOwnerId != 1) || z.Zone == CardZone.Deck;
+            if (!invisibleToSeat1) return;
+
+            Assert.IsTrue(z.IsHidden && string.IsNullOrEmpty(z.TemplateUid),
+                "增量泄露了隐藏区的卡面：uid=" + z.Uid + " template=" + (z.TemplateUid ?? "null")
+                + "（基准必须建立在**过滤后**快照上，不能拿服务端完整真相做差分）");
+        }
+
+        // ==================== 9) 源码契约：下发/分发都必须走统一入口 ====================
+
+        public void Test契约_下发与分发都走统一入口()
+        {
+            string host = StripCommentLines(Read("res://Script/Net/Godot/MatchHost.cs"));
+            Assert.IsTrue(host.Contains("SnapshotStreamState"), "MatchHost 必须持有座位快照流");
+            Assert.IsFalse(host.Contains("SnapPrefix + SnapshotSerializer.Serialize("),
+                "MatchHost 不得再自己拼全量报文（必须走 SnapshotStreamState.BuildWire，否则增量永远发不出去）");
+
+            string view = StripCommentLines(Read("res://Script/Net/Godot/ClientMatchView.cs"));
+            Assert.IsTrue(view.Contains("SnapshotStreamAssembler.IsSnapshotMessage("),
+                "客户端分发必须用统一判定（含 SNAPD 增量前缀）");
+            Assert.IsFalse(view.Contains("SnapshotSerializer.Deserialize(message.Substring(SnapshotSerializer.SnapPrefix.Length))"),
+                "客户端不得再把单条报文当全量反序列化（增量包会得到 Zones 为空的空快照）");
+
+            // 【2026-11-10·Web「进对局就完全卡死」的病灶】`ClientSession` 是**另一条**分发路径
+            // （联机房间走它、单场热座走 ClientMatchView）。旧写法只认 `SNAP:`，拿到 `SNAPD:` 时
+            // 既不进对局通道也不报错 ⇒ 整包被当未知消息静默丢弃 ⇒ 战场停在第 1 帧。
+            // 两端只要有一条路径漏了统一判定，表现就是"没报错但不动"，排查代价极高。
+            string session = StripCommentLines(Read("res://Script/Net/Godot/ClientSession.cs"));
+            Assert.IsTrue(session.Contains("SnapshotStreamAssembler.IsSnapshotMessage("),
+                "ClientSession 的快照族判定也必须走统一入口（只认 `SNAP:` 会把 SNAPD 增量静默丢掉）");
+            Assert.IsFalse(session.Contains("message.StartsWith(SnapshotSerializer.SnapPrefix"),
+                "ClientSession 不得再手写 `StartsWith(SnapPrefix)` —— 它不认 `SNAPD:`");
+
+            string filter = StripCommentLines(Read("res://Script/Net/Godot/MatchHost.cs"));
+            Assert.IsTrue(filter.Contains("SnapshotFilter.ForPlayer(snap, seat"),
+                "增量基准必须来自**过滤后**的视图（信息隔离红线）");
+        }
+
+        // ==================== 工具 ====================
+
+        /// <summary>造一份"够用手工快照"：除 Zones 之外只放几个会被比较的标量。</summary>
+        private static GameSnapshot Snap(int turn, params ZoneCardRef[] cards)
+        {
+            var s = new GameSnapshot
+            {
+                TurnCount = turn,
+                FirstPlayerId = 1,
+                PriorityPlayerId = 1 + turn % 2,
+                CurrentPhase = 3,
+                CombatAreaNo = turn % 2,
+            };
+            s.Zones = new List<ZoneCardRef>(cards);
+            s.Players.Add(new PlayerSnapshot { PlayerId = 1, AvailableMana = 3, StorybookCount = turn });
+            s.Players.Add(new PlayerSnapshot { PlayerId = 2, AvailableMana = 2, StorybookCount = 1 });
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area_1", P1 = turn % 3, P2 = 1 });
+            return s;
+        }
+
+        private static ZoneCardRef Card(string uid, int owner, int power) => new ZoneCardRef        {
+            Uid = uid,
+            StableId = Math.Abs(uid.GetHashCode() % 1000),
+            TemplateUid = "T_" + uid,
+            OwnerId = owner,
+            ControllerId = owner,
+            ZoneOwnerId = owner,
+            Zone = CardZone.AreaZone,
+            CurrentPower = power,
+            CurrentInvestigation = 1,
+            CurrentStrength = 1,
+            CurrentDefense = 1,
+            BaseTemplateUid = "T_" + uid,
+        };
+
+        /// <summary>一条地区牌堆占位引用（形状对齐 `SnapshotFilter.MakeHiddenRef`，用于体积/复用判定）。</summary>
+        private static ZoneCardRef HiddenWorldDeckCard(int index) => new ZoneCardRef
+        {
+            Uid = SnapshotFilter.HiddenUidPrefix + "8_-1_" + index,
+            StableId = 90000 + index,
+            Zone = CardZone.AreaZone,
+            ZoneOwnerId = -1,
+            OwnerId = -1,
+            ControllerId = -1,
+            IsHidden = true,
+        };
+
+        /// <summary>把快照压成可逐字比对的字符串（统一走生产序列化器，避免自己写比较漏字段）。</summary>
+        private static string Bundle(GameSnapshot snap) => SnapshotSerializer.Serialize(snap);
+
+        private static GameInitializer NewGame(int seed)
+        {
+            var g = new GameInitializer { DebugSeed = seed };
+            g.InitializeAll();
+            g.StartMatch();
+            return g;
+        }
+
+        private static string StripCommentLines(string src)
+        {
+            var sb = new StringBuilder(src.Length);
+            foreach (var line in src.Split('\n'))
+            {
+                if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+                sb.Append(line).Append('\n');
+            }
+            return sb.ToString();
+        }
+
+        private static string Read(string resRelative)
+        {
+            using var f = FileAccess.Open(resRelative, FileAccess.ModeFlags.Read);
+            if (f == null) return "";
+            return f.GetAsText();
+        }
+    }
+}

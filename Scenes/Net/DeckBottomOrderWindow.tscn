@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://colonline_deckbottomorder"]
+
+[ext_resource type="Script" path="res://Script/UI/DeckBottomOrderWindow.cs" id="1_dbw"]
+
+[node name="DeckBottomOrderWindow" type="Window" node_paths=PackedStringArray("CardZone", "TitleLabel", "HintLabel", "ConfirmButton", "CancelButton")]
+oversampling_override = 1.0
+title = "归位顺序"
+position = Vector2i(160, 200)
+size = Vector2i(900, 360)
+script = ExtResource("1_dbw")
+CardZone = NodePath("RootControl/Panel/CardZone")
+TitleLabel = NodePath("RootControl/Panel/TitleLabel")
+HintLabel = NodePath("RootControl/Panel/HintLabel")
+ConfirmButton = NodePath("RootControl/Panel/ConfirmButton")
+CancelButton = NodePath("RootControl/Panel/CancelButton")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BlockLayer" type="ColorRect" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Panel" type="Panel" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="TitleLabel" type="Label" parent="RootControl/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 22.0
+offset_right = 852.0
+offset_bottom = 54.0
+text = "归位顺序"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="RootControl/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 56.0
+offset_right = 852.0
+offset_bottom = 84.0
+text = "拖动排列。左 → 右 ＝ 放回牌库底的先后（越靠左越接近牌库顶，越早摸到）"
+horizontal_alignment = 1
+
+[node name="CardZone" type="Control" parent="RootControl/Panel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 92.0
+offset_right = 852.0
+offset_bottom = 310.0
+mouse_filter = 2
+
+[node name="ConfirmButton" type="Button" parent="RootControl/Panel"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 330.0
+offset_right = 430.0
+offset_bottom = 374.0
+text = "确定顺序"
+
+[node name="CancelButton" type="Button" parent="RootControl/Panel"]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 330.0
+offset_right = 670.0
+offset_bottom = 374.0
+text = "按原顺序"

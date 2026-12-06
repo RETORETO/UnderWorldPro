@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MSLC02_jialifuniyalie" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC02_jialifuniyalie.cs" id="1_mslc"]
+
+[sub_resource type="Resource" id="Res_MSLC02_jialifuniyalie_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([3, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【绿】和【中立】派系的牌。
+持续：你可以额外进行一个支线剧情。（将该支线剧情放置于你的秘社区。）
+触发：当你完成一个支线剧情或赢取一个地区时，你可以支付1，若你如此做，则抓一张牌。
+初始手牌：6
+
+FAQ：
+◆支线剧情为洛城惊变战役模式专用，故加利福尼亚猎团的持续能力及触发能力中完成支线剧情的条件均无法生效和触发。"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC02_jialifuniyalie.webp"
+StartingHandSize = 6
+SubType = "秘社-团体"
+Colors = Array[int]([3])
+Organization = "猎魔人"
+Restrictions = Array[Resource]([SubResource("Res_MSLC02_jialifuniyalie_Whitelist")])
+
+UID = "MSLC02_jialifuniyalie"
+SubCardName = "“公路骑士们”"
+CardName = "加利福尼亚猎团"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

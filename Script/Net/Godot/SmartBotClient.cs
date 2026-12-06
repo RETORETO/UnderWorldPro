@@ -1,0 +1,545 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Script.Data.Cards;
+using Script.Net.Lobby;
+
+namespace Script.Net.Godot
+{
+    /// <summary>
+    /// 【对战自动机 · 路线B】**会真实决策的客户端 Bot**（升级版 `NetBotClient` 的并列实现，不改动压测那条路）。
+    ///
+    /// 与 `NetBotClient` 的区别：
+    ///   · `NetBotClient`：进对局后**只发 Pass**、收到决策请求一律 `Cancelled=true`（纯冒烟/压测）；
+    ///   · 本类：读**客户端快照**（`ClientMatchView.LastSnapshot`，含服务端算好的合法性投影 `View`），
+    ///     调 <see cref="BotBrain"/> 做出真实意图（出牌 / 建立资产 / 让过）与真实决策回包。
+    ///
+    /// 为什么走"客户端 + 真实传输"（路线B）而不是服务端注入网关（路线A）：
+    ///   复用 `LocalHostServer` / `ClientSession` / `ClientMatchView` / 意图通道 / 决策通道全部既有管线，
+    ///   跑出来的对局与真实联机**同一条代码路径**（真实校验、真实快照、真实 C/S 一致性），
+    ///   只需补"大脑"这一层，风险最低。批量 fuzz（数千局）再考虑路线A 的纯进程内同步驱动器。
+    ///
+    /// 纪律：本类只用于**开发/冒烟/自动对战验证**，不参与正式玩法；一切操作都走真实协议。
+    /// </summary>
+    public class SmartBotClient
+    {
+        private readonly ClientSession _session;
+        private readonly bool _isHost;
+        private readonly string _deckPath;
+        /// <summary>是否由本类自己跑大厅流程。托管模式（`LocalMatchLauncher` 带 bot 座位）为 false。</summary>
+        private readonly bool _autoLobby;
+        /// <summary>是否由本类驱动传输层 `Poll()`。托管模式为 false（会话由启动器每帧驱动，重复 Poll 会丢包）。</summary>
+        private readonly bool _autoPoll;
+
+        // ---- 大厅流程（与 NetBotClient 同构）----
+        private bool _helloed, _listed;
+        private double _timer;
+        private RoomState _room;
+        private string _roomId;
+        private string _deckSentRoom, _readySentRoom, _startSentRoom;
+        private int _failCount;
+        private const int MaxRetryOnFailure = 12;
+
+        // ---- 智能对局 ----
+        private bool _subscribed;
+        private readonly HashSet<string> _blacklist = new HashSet<string>();
+        private readonly Dictionary<string, string> _keyById = new Dictionary<string, string>();
+        private string _actedSignature;
+        private string _windowKey;
+        /// <summary>最近一次已回答的决策请求 id（事件/快照兜底两条路去重）。</summary>
+        private string _answeredRequestId;
+        /// <summary>本回合已发动能力的次数（防"零费可无限发动"的能力把一回合烧穿）。</summary>
+        private int _activationTurn = int.MinValue;
+        private int _activationsThisTurn;
+        private const int MaxActivationsPerTurn = 8;
+
+        /// <summary>已放弃（连续失败过多）。</summary>
+        public bool GaveUp { get; private set; }
+        /// <summary>是否打印逐条流程日志。</summary>
+        public bool Verbose { get; set; }
+        /// <summary>日志前缀。</summary>
+        public string Tag { get; set; }
+
+        public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
+        public string RoomId => _roomId;
+        public RoomState Room => _room;
+        public bool InMatch => (_room != null && _room.Phase == RoomPhase.InMatch)
+                               || _session?.MatchView?.LastSnapshot != null;
+        public int MySeat => _session?.MySeat ?? 0;
+        public string LastStage { get; private set; } = "connecting";
+
+        /// <summary>底层会话（测试收尾时释放用）。</summary>
+        public ClientSession Session => _session;
+        /// <summary>最近一次收到的对局快照（诊断/测试观测用）。</summary>
+        public GameSnapshot LastSnapshot => _session?.MatchView?.LastSnapshot;
+
+        // ---- 观测计数（测试/诊断用）----
+        public int ActionsSent { get; private set; }
+        public int CardsPlayed { get; private set; }
+        public int AssetsEstablished { get; private set; }
+        public int PassesSent { get; private set; }
+        public int ChoicesAnswered { get; private set; }
+        public int IntentRejections { get; private set; }
+        /// <summary>发动场上能力的次数（`ActivateAbility`）。</summary>
+        public int AbilitiesActivated { get; private set; }
+
+        /// <summary>进程启动以来的毫秒数（日志时间戳用）。只看相对差值，不受系统时钟调整影响。</summary>
+        private static readonly long ClockOrigin = System.Environment.TickCount64;
+
+        /// <summary>
+        /// 打一条 Bot 日志。**带相对毫秒前缀**：`[SMARTBOT#J +1234ms] ...`。
+        ///
+        /// 为什么必须带时间：判断"Bot 半天不动"到底是"决策慢"还是"服务端不推进"，
+        /// 只能靠两个动作之间的真实时间差（2026-11-06 实测 45 秒只走十步，加时间戳才定位到阻塞点）。
+        /// 只在 Verbose 下打，不污染正常运行日志。
+        /// </summary>
+        private void Log(string msg)
+        {
+            if (Verbose) GD.Print($"[{TagPrefix} +{System.Environment.TickCount64 - ClockOrigin}ms] {msg}");
+        }
+        private void LogErr(string msg) => GD.PrintErr($"[{TagPrefix} +{System.Environment.TickCount64 - ClockOrigin}ms] {msg}");
+
+        public SmartBotClient(ClientSession session, bool isHost, string deckPath = null,
+            bool autoLobby = true, bool autoPoll = true)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _isHost = isHost;
+            _deckPath = string.IsNullOrEmpty(deckPath) ? "res://Decks/default_deck.json" : deckPath;
+            _autoLobby = autoLobby;
+            _autoPoll = autoPoll;
+
+            _session.OnLobbyResponse += OnResponse;
+            _session.OnRoomState += OnRoomState;
+            _session.OnRoomList += OnRoomList;
+            _session.OnConnected += OnConnected;
+            _session.OnNotice += n => Log($"通知：{n.Text}");
+        }
+
+        // ==================== 主循环 ====================
+
+        public void Poll(double delta)
+        {
+            if (GaveUp) return;
+
+            // 【必须先订阅再收包】对局开始那一帧，服务端会**同时**下发首帧快照与调度/先行决策请求。
+            // 若先 `Poll()` 再订阅，这一帧的 `ChoiceRequest` 就没有订阅者（Bot 不答 ⇒ 只能等服务端超时）。
+            if (!_subscribed) EnsureSubscribed();
+
+            if (_autoPoll) _session.Poll();
+            if (_session.LinkFailed) return;
+
+            if (InMatch)
+            {
+                EnsureSubscribed();
+                TryAct();
+                return;
+            }
+
+            // 托管模式：大厅（SelectDeck/Ready/StartMatch）由调用方代跑，本类只负责"进局之后"的决策。
+            if (!_autoLobby) return;
+
+            _timer += delta;
+            if (_timer < 0.5) return;
+            _timer = 0;
+
+            if (!_helloed) return;
+            if (!_listed) { ListRooms(); return; }
+            if (_roomId == null) return;
+            if (_deckSentRoom != _roomId) { SendDeck(); return; }
+            if (_readySentRoom != _roomId && _room != null && _room.Phase != RoomPhase.InMatch) { SetReady(); return; }
+            if (_isHost && _startSentRoom != _roomId && _room != null && _room.SeatsReadyForStart()) { StartMatch(); return; }
+        }
+
+        /// <summary>订阅客户端对局视图事件（幂等）。</summary>
+        private void EnsureSubscribed()
+        {
+            if (_subscribed) return;
+            var mv = _session.MatchView;
+            if (mv == null) return;
+            mv.OnClientSnapshot += OnSnapshot;
+            mv.OnClientChoiceRequest += OnChoiceRequest;
+            mv.OnClientIntentRejected += OnIntentRejected;
+            _subscribed = true;
+            Log($"已接入对局（座位 {MySeat}），开始自动对战");
+        }
+
+        // ==================== 对局决策 ====================
+
+        /// <summary>基于最新快照做一次决策并上行（同一"局面签名"只做一次，避免重复发）。</summary>
+        private void TryAct()
+        {
+            var mv = _session.MatchView;
+            var snap = mv?.LastSnapshot;
+            if (snap == null) return;
+
+            // 【快照兜底回答】`GameSnapshot.PendingInput` 就是完整的 `ChoiceRequest`。
+            // 事件可能因为"订阅晚了一帧"或"断线重连"而漏掉，但快照每帧都在——靠它把待决问题补答掉，
+            // 对局才不会卡在"等某个座位回答"上（ArenaOl 的调度窗也是同一思路：快照驱动、可再生）。
+            var pending = snap.PendingInput;
+            if (pending != null && pending.PlayerId == MySeat
+                && !string.IsNullOrEmpty(pending.RequestId)
+                && pending.RequestId != _answeredRequestId)
+            {
+                Log($"快照补答待决请求 {pending.RequestKind}（{pending.RequestId}）");
+                Answer(pending, snap);
+            }
+
+            string sig = Signature(snap);
+            if (sig == _actedSignature) return;   // 这一帧局面没变，别重复发
+            _actedSignature = sig;
+
+            if (snap.TurnCount != _activationTurn) { _activationTurn = snap.TurnCount; _activationsThisTurn = 0; }
+            // 能力盲发有次数闸门：本回合已发够就一律不发（防"零费无限发动"型能力把一回合烧穿）。
+            Func<string, string, bool> safeFilter = _activationsThisTurn >= MaxActivationsPerTurn
+                ? (u, e) => false
+                : AbilityIsSafe;
+
+            var action = BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
+                PlayTargetOf);
+            if (action == null) return;
+            if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
+            SendAction(action.Value);
+        }
+
+        private void OnSnapshot(GameSnapshot snap)
+        {
+            if (snap == null) return;
+
+            // 窗口变化（回合/阶段/优先权）→ 清空本轮黑名单（新窗口重新尝试）。
+            string win = $"{snap.TurnCount}:{snap.CurrentPhase}:{snap.PriorityPlayerId}";
+            if (win != _windowKey)
+            {
+                _windowKey = win;
+                _blacklist.Clear();
+                Log($"新窗口 {win}（手牌 {CountMyHand(snap)}，堆叠 {snap.Stack?.Count ?? 0}）");
+            }
+
+            TryAct();
+        }
+
+        private void OnChoiceRequest(ChoiceRequest req)
+        {
+            if (req == null || string.IsNullOrEmpty(req.RequestId)) return;
+            if (req.RequestId == _answeredRequestId) return;   // 事件与快照兜底两条路都会到 ⇒ 只答一次
+            if (req.PlayerId > 0 && req.PlayerId != MySeat) return;   // 不是问本座位（快照里也能看到对方待决）
+            Answer(req, _session.MatchView?.LastSnapshot);
+        }
+
+        /// <summary>回一个决策（统一入口：事件驱动与快照补答都走这里，避免同一请求答两次）。</summary>
+        private void Answer(ChoiceRequest req, GameSnapshot snap)
+        {
+            _answeredRequestId = req.RequestId;
+            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf);
+            _session.SendChoiceResult(result);
+            ChoicesAnswered++;
+            Log($"决策 {req.RequestKind} → {DescribeChoice(result)}");
+        }
+
+        private void OnIntentRejected(IntentResult res)
+        {
+            IntentRejections++;
+            string rejectedKey = "-";
+            if (res?.IntentId != null && _keyById.TryGetValue(res.IntentId, out var key))
+            {
+                rejectedKey = key;
+                _blacklist.Add(key);
+                _keyById.Remove(res.IntentId);
+            }
+            // 允许在同一局面上重试（用更新后的黑名单挑下一条）。
+            _actedSignature = null;
+            LogErr($"意图被拒（{res?.Error}），拉黑 {rejectedKey}，改试下一条");
+        }
+
+        private void SendAction(BotBrain.PlannedAction a)
+        {
+            string id = _session.SendMatchIntent(a.Kind, a.Args);
+            if (!string.IsNullOrEmpty(id)) _keyById[id] = a.Key;
+
+            ActionsSent++;
+            switch (a.Kind)
+            {
+                case PlayerIntent.Kind.PlayCard: CardsPlayed++; break;
+                case PlayerIntent.Kind.EstablishAsset: AssetsEstablished++; break;
+                case PlayerIntent.Kind.ActivateAbility: AbilitiesActivated++; _activationsThisTurn++; break;
+                case PlayerIntent.Kind.Pass: PassesSent++; break;
+            }
+            LastStage = $"{a.Kind}";
+            Log($"上行 {a.Kind}（{a.Key}）");
+        }
+
+        /// <summary>
+        /// 决策依据快照（仅 Verbose）：**为什么要打牌/建立资产/让过**必须能从日志读出来，
+        /// 否则"Bot 只会建立资产"这类现象只能靠猜。打印：优先权/阶段/费用/手牌逐张（费用 + 投影目标数）。
+        /// </summary>
+        private string Diagnose(GameSnapshot snap)
+        {
+            var sb = new System.Text.StringBuilder();
+            int seat = MySeat;
+            int mana = 0;
+            int est = -1;
+            if (snap?.Players != null)
+                foreach (var p in snap.Players)
+                    if (p != null && p.PlayerId == seat) { mana = p.AvailableMana; est = p.EstablishAssetCount; }
+
+            sb.Append($"依据 [座位{seat} 优先={snap.PriorityPlayerId} 阶段={snap.CurrentPhase} 费用={mana} 资产次数={est} 黑名单={_blacklist.Count}] 手牌：");
+            int affordable = 0, withTargets = 0;
+            var map = new Dictionary<string, int>();
+            if (snap.View?.PlayTargets != null)
+                foreach (var pt in snap.View.PlayTargets)
+                    if (pt?.SourceUid != null) map[pt.SourceUid] = pt.TargetUids?.Count ?? 0;
+
+            if (snap.Zones != null)
+                foreach (var z in snap.Zones)
+                {
+                    if (z == null || z.Zone != Script.Enums.CardZone.Hand || z.ZoneOwnerId != seat || z.IsHidden) continue;
+                    int? c = CostOf(z.Uid);
+                    bool ok = c == null || c < 0 || mana >= c.Value;
+                    if (ok) affordable++;
+                    map.TryGetValue(z.Uid, out int tn);
+                    if (tn > 0) withTargets++;
+                    var inst = _session.MatchView?.ClientCardManager?.GetInstance(z.Uid);
+                    string nm = inst?.PlayerTemplate?.CardName ?? "?";
+                    sb.Append($"{nm}({(c.HasValue ? c.Value.ToString() : "?")}费/目标{tn}) ");
+                }
+            sb.Append($" ⇒ 可支付 {affordable} 张，投影有卡目标 {withTargets} 张；投影条目 {map.Count} 条");
+            sb.Append($"，地区 {snap.AreaCards?.Count ?? 0} 个");
+
+            int abTotal = snap.View?.ActivationAbilities?.Count ?? 0, abReady = 0, abSafe = 0;
+            if (snap.View?.ActivationAbilities != null)
+                foreach (var ab in snap.View.ActivationAbilities)
+                {
+                    if (ab == null || !ab.Activatable) continue;
+                    abReady++;
+                    if (AbilityIsSafe(ab.SourceUid, ab.EffectId)) abSafe++;
+                }
+            sb.Append($"，能力 可发 {abReady}/{abTotal}（可盲发 {abSafe}，本回合已发 {_activationsThisTurn}）");
+            return sb.ToString();
+        }
+
+        /// <summary>手牌 UID → 印刷费用（未知返回 -1，Bot 视为"付得起"）。</summary>
+        private int? CostOf(string uid)
+        {
+            var inst = _session.MatchView?.ClientCardManager?.GetInstance(uid);
+            var cost = inst?.PlayerTemplate?.Cost;
+            return cost ?? -1;
+        }
+
+        /// <summary>手牌 UID → `CardCategory` 位掩码（决定打出时该填"地区"还是"卡目标"）。未知返回 0。</summary>
+        private int CategoryOf(string uid)
+        {
+            var inst = _session.MatchView?.ClientCardManager?.GetInstance(uid);
+            return inst?.PlayerTemplate != null ? (int)inst.PlayerTemplate.CategoryFlag : 0;
+        }
+
+        /// <summary>
+        /// 手牌 UID → 该卡"打出时目标"的形态（见 `BotBrain.PlayTargetInfo`）。
+        ///
+        /// 这里只做"取模板"这一步（需要会话里的 `ClientCardManager`），判定全部交给
+        /// <see cref="BotPlayProfile.Describe"/>：那是纯函数，可以用真 `.tres` 直接断言。
+        /// </summary>
+        private BotBrain.PlayTargetInfo? PlayTargetOf(string uid)
+        {
+            var inst = _session.MatchView?.ClientCardManager?.GetInstance(uid);
+            return BotPlayProfile.Describe(inst?.PlayerTemplate);   // 拿不到模板 ⇒ null ⇒ 不筛（交服务端裁决）
+        }
+
+        /// <summary>
+        /// 这条能力能不能**盲发**（不回问人类、不当场评估）。
+        ///
+        /// 为什么需要这道筛：服务端投影里的 `Activatable` 只保证**合法**（费用够、次数没超、代价候选存在），
+        /// 不保证**划算**——「牺牲一个角色：……」/「从手牌弃一张牌：……」这类能力照样是合法的。
+        /// 盲发等于拿场上的角色或手里的牌去换，而 Bot 现在没有能力评估收益（UWM 那边靠
+        /// `actionEffectForecast` + `fastRemovalDue` 之类的预测函数，UWPro 没有对应物）。
+        /// ⇒ 判据取最保守的一条：**带任何"以卡为代价"的能力一律不发**（牺牲 / 牌作代价 / 移除标志）。
+        /// 费用型（`Cost`）不用管：费用已被服务端门禁校验过。
+        ///
+        /// 模板里查不到 ⇒ 视为"运行期授予的能力"⇒ 同样不发（宁可不发动，也不乱付代价）。
+        /// </summary>
+        private bool AbilityIsSafe(string uid, string effectId)
+        {
+            var inst = _session.MatchView?.ClientCardManager?.GetInstance(uid);
+            if (inst == null) return false;   // 拿不到模板就别猜
+
+            var player = inst.PlayerTemplate;
+            if (player?.EffectDataList != null)
+            {
+                foreach (var e in player.EffectDataList)
+                    if (e != null && e.EffectId == effectId) return HasNoCardCost(e);
+                return false;
+            }
+            var council = inst.CouncilTemplate;
+            if (council?.ActivationOptions != null)
+            {
+                foreach (var opt in council.ActivationOptions)
+                {
+                    if (opt?.EffectDataList == null) continue;
+                    foreach (var e in opt.EffectDataList)
+                        if (e != null && e.EffectId == effectId) return HasNoCardCost(e);
+                }
+            }
+            return false;
+        }
+
+        /// <summary>该效果是否**不**以卡/标志为代价（牺牲角色、牌作代价、移除标志 一律算"有代价"）。</summary>
+        private static bool HasNoCardCost(Script.Data.Effects.EffectData e)
+            => e.SacrificeCost == null && e.CardCost == null && string.IsNullOrEmpty(e.TapCharacterCostFilter) && e.CounterCost == null;
+
+        /// <summary>
+        /// 手牌 UID → 该卡的**势力值**（`Power` ＋ 先手时的 `FirstStrikePower`）。
+        /// 只用于"角色该落在哪个地区"的打分；拿不到模板时返回 1（＝退化成"不区分卡"）。
+        /// </summary>
+        private int PowerOf(string uid)
+        {
+            var inst = _session.MatchView?.ClientCardManager?.GetInstance(uid);
+            var t = inst?.PlayerTemplate;
+            if (t == null) return 1;
+            bool isFirst = _session.MatchView?.LastSnapshot?.FirstPlayerId == MySeat;
+            return Math.Max(1, t.GetTotalPower(isFirst));
+        }
+
+        private static int CountMyHand(GameSnapshot snap)
+        {
+            int n = 0;
+            if (snap?.Zones == null) return 0;
+            // 手牌数：这里只用于日志/签名，任意负数都不影响主逻辑
+            foreach (var z in snap.Zones) if (z != null && z.Zone == Script.Enums.CardZone.Hand) n++;
+            return n;
+        }
+
+        private static string Signature(GameSnapshot snap)
+        {
+            int hand = 0;
+            if (snap.Zones != null) foreach (var z in snap.Zones) if (z != null && z.Zone == Script.Enums.CardZone.Hand) hand++;
+            return $"{snap.TurnCount}:{snap.CurrentPhase}:{snap.PriorityPlayerId}:{hand}:{snap.Stack?.Count ?? 0}:{snap.PendingInput?.RequestId}";
+        }
+
+        private static string DescribeChoice(ChoiceResult r)
+        {
+            if (r == null) return "null";
+            if (r.Cancelled) return "取消";
+            if (r.Confirmed) return $"确认(uids={r.SelectedUids?.Count ?? 0})";
+            if (!string.IsNullOrEmpty(r.SelectedUid)) return $"选 {r.SelectedUid}";
+            if (r.SelectedPlayerId > 0) return $"选玩家 {r.SelectedPlayerId}";
+            if (r.SelectedUids != null && r.SelectedUids.Count > 0) return $"多选 {r.SelectedUids.Count}";
+            if (r.Pay) return "支付";
+            return "默认";
+        }
+
+        // ==================== 大厅流程（与 NetBotClient 同构）====================
+
+        private void OnConnected()
+        {
+            _helloed = true;
+            LastStage = "hello-sent";
+            Log("已连接，等待大厅应答…");
+        }
+
+        private void ListRooms()
+        {
+            _listed = true;
+            LastStage = "list-rooms";
+            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.ListRooms });
+        }
+
+        private void SendDeck()
+        {
+            _deckSentRoom = _roomId;
+            LastStage = "select-deck";
+            var deck = Script.IO.DeckListLoader.Load(_deckPath);
+            if (deck == null)
+            {
+                LogErr($"卡组加载失败：{_deckPath}，提交空 JSON（预期被服务端判违规）");
+                _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = "{}" });
+                return;
+            }
+            _session.Send(new LobbyRequest
+            {
+                Kind = LobbyRequestKind.SelectDeck,
+                DeckName = deck.DeckName,
+                DeckJson = Script.IO.DeckListLoader.ToJsonText(deck),
+            });
+        }
+
+        private void SetReady()
+        {
+            _readySentRoom = _roomId;
+            LastStage = "ready";
+            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+        }
+
+        private void StartMatch()
+        {
+            _startSentRoom = _roomId;
+            LastStage = "start-match";
+            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+        }
+
+        private void OnResponse(LobbyResponse res)
+        {
+            if (res == null) return;
+            if (!res.Ok)
+            {
+                _failCount++;
+                LogErr($"请求失败 {res.ErrorCode}：{res.ErrorText}（连续第 {_failCount} 次）");
+                if (_failCount > MaxRetryOnFailure)
+                {
+                    GaveUp = true;
+                    LogErr($"连续失败超过 {MaxRetryOnFailure} 次，放弃重试");
+                    return;
+                }
+                _roomId = null;
+                _room = null;
+                _listed = false;
+                return;
+            }
+
+            _failCount = 0;
+            if (res.RoomList != null) { HandleRoomList(res.RoomList); return; }
+            if (res.RoomState != null)
+            {
+                _roomId = res.RoomState.RoomId;
+                _room = res.RoomState;
+            }
+        }
+
+        private void OnRoomState(RoomState state)
+        {
+            if (state == null) return;
+            _room = state;
+            _roomId = state.RoomId;
+            LastStage = $"room-{state.Phase}";
+            Log($"房间 {state.RoomId} 阶段={state.Phase}");
+        }
+
+        private void OnRoomList(RoomListSnapshot list) => HandleRoomList(list);
+
+        private void HandleRoomList(RoomListSnapshot list)
+        {
+            if (list == null) return;
+            Log($"房间列表：{list.Rooms.Count} 间");
+
+            if (_isHost)
+            {
+                _session.Send(new LobbyRequest
+                {
+                    Kind = LobbyRequestKind.CreateRoom,
+                    RoomSettings = new RoomSettings { InitialAreaCount = 3 },
+                });
+                return;
+            }
+
+            RoomBrief target = null;
+            for (int i = 0; i < list.Rooms.Count; i++)
+            {
+                var r = list.Rooms[i];
+                if (r == null || string.IsNullOrEmpty(r.RoomId)) continue;
+                if (r.Phase != RoomPhase.Waiting) continue;
+                if (r.PlayerCount >= r.MaxPlayers) continue;
+                target = r;
+                break;
+            }
+            if (target == null) { _listed = false; return; }   // 房主还没建好，稍后重试
+            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = target.RoomId });
+        }
+    }
+}

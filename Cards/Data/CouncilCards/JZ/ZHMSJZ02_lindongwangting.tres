@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ZHMSJZ02_lindongwangting" format=3]
+
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JZ/ZHMSJZ02_lindongwangting.cs" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+CardText = "准备步骤强制触发：每位玩家牺牲一个角色，然后若场上没有角色，转变。"
+CardImagePath = "res://Cards/Image/CouncilCards/JZ/MSJZ002_shengxiawangting.webp"
+CanBeInitialCouncil = false
+SubType = "秘社-群体/仙灵"
+Colors = Array[int]([3])
+Organization = "仙灵"
+UID = "ZHMSJZ02_lindongwangting"
+CardName = "凛冬王廷"

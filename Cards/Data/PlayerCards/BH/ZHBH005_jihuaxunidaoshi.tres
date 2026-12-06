@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="PlayerCardData" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/PlayerCardData.cs" id="1"]
+[ext_resource type="Script" path="res://Script/Data/Cards/ColorLoyaltyRequirement.cs" id="2"]
+[ext_resource type="Script" path="res://Script/Data/Cards/DomainLoyaltyRequirement.cs" id="3"]
+
+[sub_resource type="Resource" id="Resource_color_0"]
+script = ExtResource("2")
+Color = 1
+Amount = 1
+
+[resource]
+script = ExtResource("1")
+Cost = 1
+ColorLoyaltyRequirements = Array[ExtResource("2")]([SubResource("Resource_color_0")])
+DomainLoyaltyRequirements = Array[ExtResource("3")]([])
+CategoryFlag = 1
+SubCategories = Array[String](["人工智能", "互联网"])
+Colors = Array[int]([1])
+MagicDomains = Array[int]([-1])
+Organization = "帷幕守望"
+Investigation = 0
+Strength = 0
+Power = 0
+FirstStrikeInvestigation = 0
+FirstStrikeStrength = 0
+FirstStrikePower = 0
+Defense = 1
+Effects = Array[String](["智谋 可推进", "持续：计划：虚拟导师上每有一个推进标志，就获得额外的［白眼］。"])
+AlternateFormPath = "res://Cards/Data/PlayerCards/BH/BH005_jihuaxunidaoshi.tres"
+AlternateFormUid = "BH005_jihuaxunidaoshi"
+UID = "ZHBH005_jihuaxunidaoshi"
+CardName = "计划：虚拟导师"

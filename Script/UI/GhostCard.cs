@@ -1,0 +1,89 @@
+using Godot;
+
+namespace Script.UI
+{
+    /// <summary>
+    /// 【2026-11-07·P2a】预测表现用的**轻量飞行卡**：只画"正面卡图 / 卡背"两张贴图。
+    ///
+    /// ## 为什么不直接复制一个 `CardUI`
+    /// 副本会重跑 `_Ready`：重复订阅 `MouseEntered/MouseExited`、重复注册 `CardPreviewBus`、
+    /// 重复挂 `_Process`。飞行结束销毁后留下**悬空订阅**，下一次快照重建就可能对已释放节点回调。
+    /// 而预测卡根本不需要数值、角标、悬浮、拖拽 —— 它只需要一张图。
+    ///
+    /// ## 与 `CardFlyLayer` 的关系
+    /// 它就是个普通 `Control`，可以直接交给 `CardFlyLayer.Adopt` 接管（飞行层只要求 Control + 在树内）。
+    /// 翻面曲线由飞行层统一写 `Scale`，本类只需在 `SetFace` 里切换贴图可见性。
+    ///
+    /// ## 不接收鼠标
+    /// `MouseFilter = Ignore`：预测卡浮在战场上方，绝不能挡住拖拽/点选/双击。
+    /// </summary>
+    public partial class GhostCard : Control
+    {
+        public const string CardBackPath = "res://Assets/CardBacks/card_back.jpg";
+
+        private static Texture2D _cachedBack;
+
+        private TextureRect _front;
+        private TextureRect _back;
+
+        /// <summary>当前朝上的是否正面。</summary>
+        public bool IsFaceUp { get; private set; } = true;
+
+        /// <summary>预测卡对应的稳定身份（用于"这张卡的预测该撤了"的匹配）。</summary>
+        public string SourceStableKey { get; set; }
+
+        /// <summary>
+        /// 造一张预测卡。`faceTexture` 为空时只显示卡背（调用方拿不到卡图时的兜底）。
+        /// 尺寸取 `CardLayoutHelper` 的单一真源，与真卡完全一致 —— 否则落地瞬间会有一次可见的缩放跳变。
+        /// </summary>
+        public static GhostCard Create(Texture2D faceTexture, bool faceUp, string sourceStableKey = null)
+        {
+            var ghost = new GhostCard
+            {
+                Name = "GhostCard",
+                Size = new Vector2(CardLayoutHelper.CARD_WIDTH, CardLayoutHelper.CARD_HEIGHT),
+                CustomMinimumSize = new Vector2(CardLayoutHelper.CARD_WIDTH, CardLayoutHelper.CARD_HEIGHT),
+                MouseFilter = MouseFilterEnum.Ignore,
+                SourceStableKey = sourceStableKey,
+            };
+
+            ghost._front = MakeLayer("Frontface", faceTexture);
+            ghost._back = MakeLayer("Backface", LoadBackTexture());
+            ghost.AddChild(ghost._front);
+            ghost.AddChild(ghost._back);
+            ghost.SetFace(faceUp);
+            return ghost;
+        }
+
+        /// <summary>切面（只切可见性，不做动画；动画由 `CardFlyLayer` 的 `Flips` 驱动 `Scale`）。</summary>
+        public void SetFace(bool faceUp)
+        {
+            IsFaceUp = faceUp;
+            if (_front != null) _front.Visible = faceUp && _front.Texture != null;
+            if (_back != null) _back.Visible = !faceUp;
+        }
+
+        private static TextureRect MakeLayer(string name, Texture2D tex)
+        {
+            return new TextureRect
+            {
+                Name = name,
+                Texture = tex,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                MouseFilter = MouseFilterEnum.Ignore,
+                // 铺满整张预测卡（与 `CardUI.Frontface/Backface` 同款布局）
+                AnchorRight = 1f,
+                AnchorBottom = 1f,
+                OffsetRight = 0f,
+                OffsetBottom = 0f,
+            };
+        }
+
+        private static Texture2D LoadBackTexture()
+        {
+            if (_cachedBack == null) _cachedBack = ResourceLoader.Load<Texture2D>(CardBackPath);
+            return _cachedBack;
+        }
+    }
+}

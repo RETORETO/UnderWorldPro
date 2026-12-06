@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MSJZ04_pojianzhejiaotuan" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JZ/MSJZ04_pojianzhejiaotuan.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([8, 5, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【红】，【紫】和【中立】派系的牌。
+触发：在抓取起始手牌前，从你的牌库中寻找至多五张梦魇角色牌，且他们的名称不能相同，将这些牌封印在破茧者教团上，然后洗牌。
+触发：当一个本方宿主角色死亡时，你可以支付1然后将一张封印在破茧者教团上的梦魇角色牌以暗藏者状态置于该地区。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/JZ/MSJZ004_pojianzhejiaotuan.webp"
+StartingHandSize = 6
+SubType = "秘社-秘密教派"
+Colors = Array[int]([8])
+Organization = "破茧者"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSJZ04_pojianzhejiaotuan"
+SubCardName = "阿塞纳卡"
+CardName = "破茧者教团"

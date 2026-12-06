@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MSJZ03_morizhong" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JZ/MSJZ03_morizhong.cs" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+CardText = "不能作为初始秘社牌。
+持续：你不能打出或现身非灾难类别的牌。
+持续：你不能获得分数。若你的计分区中有三个或更多毁灭标志，则你赢得本局游戏的胜利。
+行动，横置：在目标角色、附属或地区上放置一个时间标志，然后若该地区上有四个或更多时间标志，则毁灭该地区。
+行动，横置，弃一张【鸣钟教派】牌：在目标地区上生成一个钟摆祭司角色指示物。"
+CardImagePath = "res://Cards/Image/CouncilCards/JZ/MSJZ003_morizhong.webp"
+StartingHandSize = 6
+CanBeInitialCouncil = false
+SubType = "秘社-圣物/永恒意志"
+Colors = Array[int]([8])
+Organization = "鸣钟教派"
+
+UID = "MSJZ03_morizhong"
+SubCardName = "熵之声"
+CardName = "末日钟"

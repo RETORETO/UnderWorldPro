@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MSLC01_lianxihui" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC01_lianxihui.cs" id="1_mslc"]
+
+[sub_resource type="Resource" id="Res_MSLC01_lianxihui_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([1, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【黄】和【中立】派系的牌。
+准备步骤触发：若你具有【先手标志】，则你可以检视危机方手牌区顶的一张牌。
+行动2，横置：预测1。
+行动6，横置：若敌方角色数量大于本方角色，则从你的牌库中寻找一张名为防暴构装体的角色牌，将该牌放置于敌方角色最多的地区，然后洗牌。
+初始手牌：6
+
+FAQ：
+◆危机方为洛城惊变战役模式专用，故联席会议观察员秘社的准备步骤触发能力在对战中无法生效。"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC01_lianxihui.webp"
+StartingHandSize = 6
+SubType = "秘社-法师结社/机构"
+Colors = Array[int]([1])
+Organization = "帷幕守望"
+Restrictions = Array[Resource]([SubResource("Res_MSLC01_lianxihui_Whitelist")])
+
+UID = "MSLC01_lianxihui"
+SubCardName = "洛杉矶支部"
+CardName = "联席会议观察员"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

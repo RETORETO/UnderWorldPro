@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MSJC013_jishizhe" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JC/MSJC013_jishizhe.cs" id="1_msjc"]
+
+
+[sub_resource type="Resource" id="Res_MSJC013_jishizhe_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([8, 0])
+ExceptionMaxCount = 12
+
+[resource]
+script = ExtResource("1_msjc")
+CardText = "持续：构筑时你的牌组中，非【红】且非【中立】派系的牌不能超过12张。
+行动2，横置：在目标角色或附属上放置一个时间标志。
+行动3，横置：消灭所有其上有三个或更多时间标志的角色和附属，然后每有一个角色或附属因此法被消灭，就抓一张牌。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/JC/MSJC013_jishizhe.webp"
+StartingHandSize = 6
+SubType = "秘社-秘密教派/分支"
+Colors = Array[int]([8])
+Organization = "鸣钟教派"
+Restrictions = Array[Resource]([SubResource("Res_MSJC013_jishizhe_Whitelist")])
+
+UID = "MSJC013_jishizhe"
+SubCardName = "终末的阴谋家"
+CardName = "计时者"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

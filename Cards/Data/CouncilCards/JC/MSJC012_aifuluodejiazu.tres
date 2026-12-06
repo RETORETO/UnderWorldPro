@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MSJC012_aifuluodejiazu" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JC/MSJC012_aifuluodejiazu.cs" id="1_msjc"]
+
+
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="6_exc"]
+
+[sub_resource type="Resource" id="Exc_MSJC012_aifuluodejiazu_012_VampireServant"]
+script = ExtResource("6_exc")
+FilterByCategory = true
+TargetCategoryFlag = 1
+FilterBySubCategories = true
+TargetSubCategories = Array[String](["吸血鬼", "奴仆"])
+
+[sub_resource type="Resource" id="Res_MSJC012_aifuluodejiazu_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([6, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_MSJC012_aifuluodejiazu_012_VampireServant")])
+
+[resource]
+script = ExtResource("1_msjc")
+CardText = "持续：构筑时你的牌组中只能包含【蓝】和【中立】派系的牌，以及其他派系的吸血鬼或奴仆角色牌。
+持续：所有印刷费用小于或等于2的本方人类角色额外具有奴仆类别。
+行动，1，横置，横置三个本方奴仆角色：抓一张牌。
+行动，2，横置，横置三个本方吸血鬼角色：目标敌方玩家弃一张牌。
+初始手牌：6
+
+FAQ：
+◆当你的秘社是爱弗罗德家族时，只有在场上的 2 费及以下人类角色才额外具有奴仆类别。在牌库、 手牌以及墓地等其他区域的人类角色牌，都不具有奴仆类别。"
+CardImagePath = "res://Cards/Image/CouncilCards/JC/MSJC012_aifuluodejiazu.webp"
+StartingHandSize = 6
+SubType = "秘社-家族/吸血鬼"
+Colors = Array[int]([6])
+
+Organization = "王座会"
+Restrictions = Array[Resource]([SubResource("Res_MSJC012_aifuluodejiazu_Whitelist")])
+
+UID = "MSJC012_aifuluodejiazu"
+SubCardName = "黑色家族"
+CardName = "爱弗罗德家族"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

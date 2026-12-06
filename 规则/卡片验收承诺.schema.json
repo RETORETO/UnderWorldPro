@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uwpro.local/schema/卡片验收承诺.json",
+  "title": "UWPro 卡级独立语义验收承诺（schemaVersion=1）",
+  "description": "只登记『这张卡的这一能力对外承诺什么』与验收所需的最小场景集合。卡名、卡文、印刷属性以 .tres 为唯一事实源；本文件不得复制整段卡文或完整 EffectData。字段与引用完整性由 RuleManagementValidator 校验。",
+  "type": "object",
+  "required": ["schemaVersion", "expectations"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "note": { "type": "string" },
+    "expectations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/CardExpectation" }
+    }
+  },
+  "$defs": {
+    "CardExpectation": {
+      "type": "object",
+      "required": [
+        "expectationId",
+        "cardUid",
+        "effectId",
+        "nodePath",
+        "contractIds",
+        "semanticClaims",
+        "sourceRefs",
+        "requiredScenarios",
+        "decisionStatus"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "expectationId": {
+          "type": "string",
+          "pattern": "^EXP-[A-Z0-9]+-[A-Za-z0-9_-]+$",
+          "description": "稳定编号，形如 EXP-JC039-2。"
+        },
+        "cardUid": { "type": "string", "pattern": "^(?:[A-Z]{2}[0-9]{3}|MS[A-Z]{2}[0-9]{2,3})$" },
+        "effectId": {
+          "type": "string",
+          "description": "卡级规则（构筑限制、额外费用等）无独立 EffectId 时用 cardRuleKey 字段替代，二者必居其一。"
+        },
+        "cardRuleKey": { "type": "string" },
+        "nodePath": {
+          "type": "string",
+          "pattern": "^(?:Effects|Cards)/",
+          "description": "真实结构路径，如 Effects/<EffectId>/Modes/0/Actions/1；秘社支持 Options/<n>、Options/<n>/Effects/<EffectId>、Opening/<EffectId>、Static/<EffectId>。模式无独立 EffectId 时用父 ID＋节点路径，秘社顶层选项用 cardRuleKey=Option；存在与归属均按真实索引复检。"
+        },
+        "contractIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "必须存在于 EffectContractRegistry；未注册的契约视为绑定失败。"
+        },
+        "semanticClaims": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 4 },
+          "description": "独立承诺，一条一句。不得写『与实现一致』这类自证句。"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "卡文句子要点／清单索引／裁定编号；不复制整段卡文。"
+        },
+        "requiredScenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^SCN-" },
+          "description": "验收所需最小场景集合。缺任一场景的用例结果 ⇒ 该承诺不得判 Passed。"
+        },
+        "admissionProfiles": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^SCN-" },
+          "description": "专项编号到同一承诺 requiredScenarios 中等用途场景的映射。"
+        },
+        "decisionStatus": {
+          "enum": ["Confirmed", "NeedsRuling"],
+          "description": "NeedsRuling 时不得用于判定实现正确，也不得出具 Passed。"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uwpro.local/schema/裁定记录.json",
+  "title": "UWPro 人工裁定记录（schemaVersion=1）",
+  "description": "人工裁定唯一事实源。本文件只作字段说明；首版必要字段与引用完整性由 Script/Data/Effects/Contracts/RuleManagementValidator.cs 与 工具/规则契约.py check 实现校验。",
+  "type": "object",
+  "required": ["schemaVersion", "rulings"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "note": { "type": "string" },
+    "rulings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Ruling" }
+    }
+  },
+  "$defs": {
+    "Ruling": {
+      "type": "object",
+      "required": [
+        "rulingId",
+        "decision",
+        "scope",
+        "sourceDocument",
+        "sourceAnchor",
+        "status",
+        "supersedes"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "rulingId": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]*$",
+          "description": "稳定编号。R01–R04 保留原 ID 不得重编号；本轮用户确认用 U01/U02。"
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 4,
+          "description": "用户答复原文（不改写、不摘编）。"
+        },
+        "decisionNormalized": {
+          "type": "string",
+          "description": "可选：把原文落成可执行口径的规范化表述，不得改变原文含义。"
+        },
+        "scope": { "$ref": "#/$defs/Scope" },
+        "sourceDocument": {
+          "type": "string",
+          "minLength": 1,
+          "description": "裁定所在文档路径（相对项目根）。"
+        },
+        "sourceAnchor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "文档内锚点（章节号／表格行），行号漂移不算错误。"
+        },
+        "status": {
+          "enum": ["Confirmed", "NeedsRuling"],
+          "description": "NeedsRuling 只表示问题已登记，不得作为规则覆盖实现或测试。"
+        },
+        "statusReason": { "type": "string" },
+        "supersedes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "被本裁定取代的旧 rulingId；不得留空指向自己。"
+        }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": { "enum": ["Card", "Effect", "Branch", "Global"] },
+        "cardUid": { "type": "string", "description": "kind=Card 必填。" },
+        "effectId": { "type": "string", "description": "kind=Effect 必填。" },
+        "branch": { "type": "string" },
+        "affectedCards": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "kind=Global 必填：本裁定实际影响的卡；空数组视为范围未说明。"
+        },
+        "forbiddenChanges": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "本裁定明确禁止的改动，供门禁与复查引用。"
+        }
+      }
+    }
+  }
+}

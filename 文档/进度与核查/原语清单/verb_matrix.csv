@@ -1,0 +1,103 @@
+﻿类型,原语,命中卡数,覆盖包数,包分布,代表卡,候选动词
+动作,结附,191,10,BQ37 JC36 WM28 BH21 JZ21 XG18 XQ12 CQ7 LC7 TK4,JC001_tonglingmaotouying / JC005_liejieshu / JC009_yuandongliuhaokeyansuo,Attach
+动作,放置标志,140,10,BQ32 WM24 BH16 CQ16 JC15 JZ15 XG10 XQ8 LC2 TK2,JC018_morenchuanren / JC035_chuanmeimozhou / JC045_zhongbaijisi,PlaceToken / PlaceCounter
+动作,横置,125,9,JC30 WM22 BQ18 JZ13 XQ12 XG10 CQ7 LC7 BH6,JC002_jushizhenkanhuren / JC003_weimuhuwei / JC004_lichangfashi,Tap
+动作,展示,121,10,BQ28 JC22 WM14 BH12 JZ12 CQ11 XQ9 XG7 LC3 TK3,JC007_changchuntengpaixuezhe / JC014_gongluqishi / JC025_lieshouluntanhuiji,Reveal
+动作,抓牌,93,9,BQ24 WM15 BH13 JC10 CQ9 JZ7 XQ7 XG5 LC3,JC022_yinluxianzi / JC038_lieenaifuluode / JC049_shenyuanxiyu,Draw
+动作,牺牲,90,10,JC22 BQ17 JZ14 WM13 BH9 XQ5 CQ3 LC3 XG3 TK1,JC012_weimushouwanghuiji / JC013_mo / JC015_qumoren,Sacrifice
+动作,封印,79,9,BQ26 WM14 JC10 JZ9 XQ6 BH4 CQ4 LC3 XG3,JC009_yuandongliuhaokeyansuo / JC013_mo / JC066_fengmopingselinna,Seal
+动作,洗牌,65,8,BQ19 JZ10 JC9 XG8 WM7 CQ6 XQ5 LC1,JC007_changchuntengpaixuezhe / JC025_lieshouluntanhuiji / JC026_luotenikefu,Shuffle
+动作,置入区域,65,9,BQ17 JC12 BH9 JZ8 WM8 XG5 CQ2 LC2 XQ2,JC007_changchuntengpaixuezhe / JC025_lieshouluntanhuiji / JC026_luotenikefu,MoveToZone / MillTopToGraveyard / PutCardOnDeckTop
+动作,属性增减,62,10,BQ14 WM10 JC8 CQ7 XG7 BH6 XQ4 JZ2 LC2 TK2,JC008_lingnengjifa / JC059_anquanbaoweibumen / JC071_awalongyinshi,Gain / Lose
+动作,检索,60,9,BQ13 JZ10 JC8 XG7 CQ6 WM6 BH5 XQ4 LC1,JC007_changchuntengpaixuezhe / JC025_lieshouluntanhuiji / JC026_luotenikefu,Search
+动作,现身,59,9,JC14 BQ10 WM10 BH7 JZ6 CQ5 XQ3 LC2 XG2,JC002_jushizhenkanhuren / JC011_demositinidamofashi / JC024_SPTdongshiju,Uncover
+动作,消灭,58,9,JC18 BQ8 WM8 XQ6 JZ5 XG5 CQ4 BH2 LC2,JC005_liejieshu / JC010_qingshoufeinandier / JC013_mo,Destroy / DestroyOnTarget / DestroyWithMinCounters
+动作,翻面/潜伏,49,9,JC17 BH8 JZ5 WM5 XG4 XQ4 BQ3 CQ2 LC1,JC012_weimushouwanghuiji / JC024_SPTdongshiju / JC025_lieshouluntanhuiji,Latent
+动作,弃牌,47,9,BQ10 WM8 BH7 JC7 XQ5 CQ3 JZ3 XG3 LC1,JC031_huanlingshi / JC034_xinshouzhidao / JC038_lieenaifuluode,Discard
+动作,造成伤害,42,9,JC10 WM8 JZ5 LC5 BQ4 XG4 BH3 CQ2 XQ1,JC008_lingnengjifa / JC019_mierdundezhenmoqiang / JC020_yinbidefeidao,DealDamage
+动作,移除标志,38,9,WM11 BH7 JC6 BQ3 JZ3 LC3 XG2 XQ2 CQ1,JC044_zainanshizhe / JC053_mingzhongjiaopaihuiji / JC055_annisiduola,RemoveToken
+动作,支付,34,10,JC8 BQ7 WM4 BH3 JZ3 CQ2 LC2 XG2 XQ2 TK1,JC024_SPTdongshiju / JC061_weijichulitepaixiaozu / JC064_jieyan,Pay / PayOptional / PayOrSacrificeSelf
+动作,移回手牌,26,7,JC8 WM4 CQ3 JZ3 LC3 XQ3 BQ2,JC004_lichangfashi / JC006_nizhuanyijiezhimen / JC009_yuandongliuhaokeyansuo,Bounce
+动作,移动到地区,24,8,BQ8 WM6 JC3 JZ3 BH1 CQ1 XG1 XQ1,JC021_xialuxiangfeng / JC069_jingquan / JC117_hongyanhangban,Move
+动作,预测,23,7,JZ7 BQ5 LC4 WM4 BH1 JC1 XG1,JC104_zhanbushi / BH004_huanmieshizhi / BQ009_jingshenmaodian,Predict
+动作,取牌库底,20,8,BQ6 BH4 JC3 WM2 XQ2 CQ1 JZ1 XG1,JC049_shenyuanxiyu / JC079_shengying / JC083_ruizhidesifenkesi,DrawFromBottom / MoveToZone / PutCardOnDeckTop
+动作,遏制,18,5,BQ6 JC4 WM4 JZ3 XQ1,JC009_yuandongliuhaokeyansuo / JC040_anpushamingfudeshinv / JC044_zainanshizhe,Curb
+动作,属性代用,17,7,JC4 BQ3 WM3 CQ2 JZ2 XG2 TK1,JC009_yuandongliuhaokeyansuo / JC085_fushengxingshi / JC101_zhishishenyuan,Gain / Lose
+动作,检视,15,6,WM5 JC3 JZ3 BQ2 CQ1 LC1,JC057_jiankongyuan / JC062_diaochadangan / JC111_hundunhudie,Inspect
+动作,放进地区,13,6,BQ4 JC3 WM3 BH1 CQ1 JZ1,JC033_jiazuchuancheng / JC092_silingzhaohuan / JC133_caokongsishi,PutToArea / PlaceHandCardToArea / UnsealToArea
+动作,略过对抗,10,7,BQ2 JC2 JZ2 BH1 LC1 XG1 XQ1,JC098_xianrufengkuangderenqun / JC118_tingzhanxieyi / BH048_sangdiyamutunyiguai,SkipAreaCombat
+动作,重置,9,4,BQ3 XG3 JC2 XQ1,JC108_qiaozhipazuozhimengren / JC110_xianrendelvdi / BQ005_duozhongmengjingmigong,Untap
+动作,替换图标,6,5,XQ2 BH1 BQ1 JC1 JZ1,JC106_jiushenmiyi / BH043_diyage / BQ107_guyuzhuanjiapeideluo,ReplaceIcon
+动作,防止伤害,5,4,JC2 BQ1 LC1 XQ1,JC019_mierdundezhenmoqiang / JC078_guangnengdun / BQ024_jizhuiqiangzhizhuangjia,PreventDamage
+动作,获得控制权,2,1,JC2,JC036_chuyong / JC129_caokongxinzhi,GainControl
+动作,洗混,1,1,WM1,WM045_jihuaxinzhixu,Shuffle
+缺口,隐秘能力值/标志,127,5,WM47 BQ25 XG22 BH19 CQ14,BH003_magelitedenengliangguanzhu / BH004_huanmieshizhi / BH005_jihuaxunidaoshi
+缺口,非资产,78,7,BQ28 WM14 XG12 CQ10 BH8 JZ4 LC2,BH009_xianqinshiren / BH024_yuguodeshijianliu / BH035_kanhuhalahelindewudougan
+缺口,隐秘对抗,71,6,WM27 BQ18 CQ11 XG9 BH5 TK1,BH020_jihuabishimiyue / BH024_yuguodeshijianliu / BH031_shuixiazuoye
+缺口,暴露,51,5,WM20 BQ14 XG12 BH3 CQ2,BH024_yuguodeshijianliu / BH035_kanhuhalahelindewudougan / BH048_sangdiyamutunyiguai
+缺口,费用修正,38,9,JC11 XG7 BQ5 WM5 JZ4 BH2 CQ2 LC1 XQ1,JC012_weimushouwanghuiji / JC025_lieshouluntanhuiji / JC026_luotenikefu
+缺口,创伤,33,7,LC11 WM7 JZ5 BQ3 XG3 BH2 CQ2,BH025_zhudingdeweixian / BH027_juejuedeshiguan / BQ024_jizhuiqiangzhizhuangjia
+缺口,核心角色/核心区,33,3,BQ25 BH6 TK2,BH021_fatiao / BH022_xiuzhengzhetijia / BH025_zhudingdeweixian
+缺口,替代式改写,28,9,JC9 WM5 BQ4 JZ3 BH2 XG2 CQ1 TK1 XQ1,JC004_lichangfashi / JC005_liejieshu / JC021_xialuxiangfeng
+缺口,X取值表达式,27,8,WM11 BQ5 JC3 XG3 JZ2 BH1 CQ1 XQ1,JC040_anpushamingfudeshinv / JC080_kailagediyajiaoshou / JC097_asiwang
+缺口,传闻,26,5,WM14 CQ5 BQ4 XG2 BH1,BH038_sangeyuanwang / BQ015_yuanjing / BQ047_mieshimo
+缺口,跨动作取值,25,10,BQ7 XG4 BH3 JC3 JZ2 WM2 CQ1 LC1 TK1 XQ1,JC018_morenchuanren / JC045_zhongbaijisi / JC048_zuzhoushalou
+缺口,毁灭（地区）,23,7,JZ8 XG6 BH3 WM3 BQ1 CQ1 TK1,BH023_yuguolaolunsi / BH024_yuguodeshijianliu / BH025_zhudingdeweixian
+缺口,生成衍生物,19,6,BQ6 CQ6 JZ3 BH2 WM1 XG1,BH001_xunilangyouzhe / BH052_toulanghuishuang / BQ043_fanrongzheyisenhade
+缺口,终止/反制,18,7,BQ5 BH4 WM3 JZ2 XG2 LC1 XQ1,BH002_tiancaimagelite / BH004_huanmieshizhi / BH036_saiyilazhebizhe
+缺口,神秘学博弈,13,2,BQ10 BH3,BH036_saiyilazhebizhe / BH040_xihanukehuanlingzhe / BH046_sixushuimu
+缺口,对抗发起,12,7,JC4 WM3 BH1 BQ1 LC1 XG1 XQ1,JC022_yinluxianzi / JC023_fanmierdun / JC034_xinshouzhidao
+缺口,调查对抗,12,6,JC4 JZ3 WM2 BQ1 LC1 XQ1,JC062_diaochadangan / JC072_boxuedexianzhe / JC082_suoyazhishu
+缺口,闪烁,10,6,JZ4 WM2 BH1 BQ1 CQ1 XQ1,BH054_adaierdejiushu / BQ070_mowendewujincangshu / CQ013_mingdingdeweierdandi
+缺口,饮血N,10,2,BQ7 BH3,BH015_yexinxuetu / BH016_duoluoshenfu / BH019_youyingshaonvadaier
+缺口,洗入牌库,9,4,BQ5 XQ2 WM1 XG1,BQ007_saixiliya / BQ033_reyezhimeng / BQ070_mowendewujincangshu
+缺口,秘社转变,6,4,JZ2 WM2 BH1 XG1,BH005_jihuaxunidaoshi / JZ020_qiurizhige / JZ065_gelitehehansaier
+缺口,休整/毁灭标志,5,5,BH1 BQ1 JZ1 TK1 WM1,BH021_fatiao / BQ067_nitai / JZ006_shikonglangchao
+缺口,手牌行动,5,5,BH1 CQ1 JC1 LC1 XQ1,JC110_xianrendelvdi / BH054_adaierdejiushu / CQ012_shenyuanjuyinggailuonie
+缺口,能力封锁,3,2,WM2 XQ1,WM096_hupoqiulong / WM098_kujing / XQ001_lianhuijinyinshi
+缺口,不能被指定为目标,2,2,JZ1 XG1,JZ017_yuehuadujiaoshou / XG038_mianyinmaogaoxing
+缺口,复制,2,2,CQ1 XG1,CQ005_huanshenglingmakeximu / XG002_wuxiadesuofeiya
+缺口,发动前提,1,1,XQ1,XQ019_shanglihuashen
+缺口,模式/多选一,1,1,CQ1,CQ028_zhouyuzhimen
+目标,Character,416,10,JC81 BQ74 JZ57 WM56 BH35 CQ32 XQ30 XG28 LC19 TK4,JC002_jushizhenkanhuren / JC003_weimuhuwei / JC004_lichangfashi,
+目标,Area,276,10,JC52 BQ50 JZ46 WM32 BH22 CQ20 XG18 XQ17 LC14 TK5,JC002_jushizhenkanhuren / JC004_lichangfashi / JC011_demositinidamofashi,
+目标,Council,172,9,BQ50 WM41 BH19 XG18 CQ12 JC12 JZ9 XQ8 LC3,JC009_yuandongliuhaokeyansuo / JC012_weimushouwanghuiji / JC025_lieshouluntanhuiji,
+目标,PlaceToken,140,10,WM34 BQ22 BH17 JZ17 JC13 XG12 CQ10 XQ7 LC5 TK3,JC035_chuanmeimozhou / JC044_zainanshizhe / JC045_zhongbaijisi,
+目标,Deck,122,9,BQ32 JC16 JZ15 BH12 XG12 XQ12 WM11 CQ10 LC2,JC007_changchuntengpaixuezhe / JC025_lieshouluntanhuiji / JC026_luotenikefu,
+目标,Asset,112,9,BQ30 WM22 BH13 XG13 CQ12 JC9 JZ6 LC5 XQ2,JC001_tonglingmaotouying / JC005_liejieshu / JC018_morenchuanren,
+目标,Hand,99,9,BQ24 JC18 WM15 JZ12 XQ8 BH6 CQ6 XG6 LC4,JC007_changchuntengpaixuezhe / JC025_lieshouluntanhuiji / JC026_luotenikefu,
+目标,Attachment,96,10,BQ31 BH16 JC12 WM12 XG8 JZ6 CQ4 XQ4 LC2 TK1,JC005_liejieshu / JC013_mo / JC017_chuzhoushi,
+目标,Graveyard,92,9,BQ24 WM13 BH11 JZ11 CQ9 XQ9 JC7 LC4 XG4,JC085_fushengxingshi / JC086_qieshiren / JC092_silingzhaohuan,
+目标,Player,89,9,JZ17 WM17 BQ13 JC11 XG9 XQ9 CQ7 BH5 LC1,JC031_huanlingshi / JC040_anpushamingfudeshinv / JC041_jinpo,
+目标,Seal,79,9,BQ26 WM14 JC10 JZ9 XQ6 BH4 CQ4 LC3 XG3,JC009_yuandongliuhaokeyansuo / JC013_mo / JC066_fengmopingselinna,
+目标,Covert,78,9,JC23 WM13 BQ12 JZ9 BH7 XQ5 CQ3 LC3 XG3,JC003_weimuhuwei / JC020_yinbidefeidao / JC023_fanmierdun,
+目标,PlaceCounter,26,7,CQ7 BQ6 JZ4 WM4 BH2 XQ2 XG1,BH001_xunilangyouzhe / BH052_toulanghuishuang / BQ043_fanrongzheyisenhade,
+目标,StackCard,10,6,BH3 JC2 XG2 BQ1 WM1 XQ1,JC063_jingchezhuibu / JC115_beiyongzijin / BH002_tiancaimagelite,
+前缀,持续,174,10,JC34 BQ28 WM28 JZ19 XG18 BH17 CQ10 XQ9 LC7 TK4,JC001_tonglingmaotouying / JC016_zhixingbujingrui / JC018_morenchuanren,
+前缀,触发,168,10,BQ42 WM28 JZ20 JC19 CQ17 BH13 XG13 XQ8 LC5 TK3,JC009_yuandongliuhaokeyansuo / JC022_yinluxianzi / JC031_huanlingshi,
+前缀,行动,165,10,WM36 JC29 BQ27 JZ20 XG19 XQ11 CQ9 BH7 LC6 TK1,JC013_mo / JC015_qumoren / JC021_xialuxiangfeng,
+前缀,快速行动,130,9,JC42 BQ20 WM18 BH15 XQ15 XG7 JZ6 LC4 CQ3,JC003_weimuhuwei / JC005_liejieshu / JC006_nizhuanyijiezhimen,
+前缀,进场触发,110,9,BQ29 JZ17 CQ14 JC14 BH11 XQ11 WM6 XG6 LC2,JC004_lichangfashi / JC007_changchuntengpaixuezhe / JC009_yuandongliuhaokeyansuo,
+前缀,现身触发,39,9,JC11 BQ7 BH6 JZ4 WM4 CQ3 XG2 LC1 XQ1,JC002_jushizhenkanhuren / JC011_demositinidamofashi / JC051_nuoennagesita,
+前缀,死亡触发,20,9,JZ6 BH3 BQ3 XG2 XQ2 CQ1 JC1 LC1 WM1,JC119_shoumiren / BH019_youyingshaonvadaier / BH021_fatiao,
+前缀,准备步骤触发,18,8,CQ4 BQ3 LC3 WM3 JC2 BH1 JZ1 XG1,JC055_annisiduola / JC083_ruizhidesifenkesi / BH026_yuguodesushizhuangzhi,
+前缀,准备步骤强制触发,12,5,BH3 JC3 WM3 BQ2 CQ1,JC048_zuzhoushalou / JC064_jieyan / JC068_agesiIV,
+前缀,墓地行动,7,7,BQ1 CQ1 JC1 JZ1 LC1 WM1 XQ1,JC085_fushengxingshi / BQ097_huibai / CQ027_gugenlingzhu,
+前缀,进场强制触发,7,6,LC2 BQ1 JC1 JZ1 WM1 XG1,JC113_wuxingdaodanjing / BQ047_mieshimo / JZ033_shirixingmo,
+前缀,手牌行动,5,5,BH1 CQ1 JC1 LC1 XQ1,JC110_xianrendelvdi / BH054_adaierdejiushu / CQ012_shenyuanjuyinggailuonie,
+前缀,结束步骤触发,5,5,BH1 BQ1 CQ1 JC1 WM1,JC109_chenlundebadelei / BH041_tubianshishigui / BQ072_luxianboshi,
+前缀,现身强制触发,4,2,JC2 WM2,JC041_jinpo / JC046_wumiantuluzhe / WM022_yinyingzhizi,
+前缀,结束步骤强制触发,3,3,BH1 CQ1 JC1,JC054_menggusiwangruchong / BH056_jiuchanjiegou / CQ033_xuerouzhiwu,
+前缀,快速暗藏者行动,1,1,JC1,JC041_jinpo,
+前缀,潜伏强制触发,1,1,JC1,JC054_menggusiwangruchong,
+词条,词条,249,10,BQ50 JC45 WM35 JZ27 BH21 XG21 XQ17 CQ15 LC13 TK5,JC010_qingshoufeinandier / JC011_demositinidamofashi / JC013_mo,
+词条,能力图标,125,10,JC26 BQ23 WM17 BH16 JZ13 CQ12 XG7 XQ6 TK3 LC2,JC001_tonglingmaotouying / JC008_lingnengjifa / JC016_zhixingbujingrui,
+词条,FAQ,40,7,JC17 XQ7 WM5 XG4 LC3 CQ2 JZ2,JC008_lingnengjifa / JC009_yuandongliuhaokeyansuo / JC019_mierdundezhenmoqiang,
+词条,次数限制,25,9,BQ5 WM5 JC4 CQ3 XQ3 XG2 JZ1 LC1 TK1,JC031_huanlingshi / JC032_xuezuzhanglao / JC069_jingquan,
+词条,模式/选项,23,8,BQ7 WM4 CQ3 BH2 JC2 JZ2 XG2 LC1,JC063_jingchezhuibu / JC082_suoyazhishu / BH031_shuixiazuoye,
+词条,名誉点,16,4,BQ9 BH5 LC1 TK1,BH028_shujuqiequzhe / BH029_yitizhiyuanzu / BH030_yinjiucizhi,
+词条,袭击,15,7,JC5 BQ4 JZ2 BH1 LC1 WM1 XG1,JC023_fanmierdun / JC029_xinshengxuezu / JC030_juxingbianfu,
+词条,阶段限制,10,6,JC5 BH1 BQ1 CQ1 LC1 XQ1,JC021_xialuxiangfeng / JC091_mousha / JC102_yaohuo,
+词条,构筑限制,5,5,BQ1 CQ1 JC1 XG1 XQ1,JC125_wuzhiluren / BQ009_jingshenmaodian / CQ039_chaoyuanyu,
+词条,能力归属,4,4,CQ1 JC1 WM1 XQ1,JC124_nigulasileimei / CQ031_shishaguaike / WM093_weimuzhihou,
+词条,繁体卡文,1,1,TK1,TK011_xiugesidehexinqu,

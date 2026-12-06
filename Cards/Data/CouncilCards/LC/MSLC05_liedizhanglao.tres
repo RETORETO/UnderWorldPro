@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MSLC05_liedizhanglao" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC05_liedizhanglao.cs" id="1_mslc"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="6_exc"]
+
+[sub_resource type="Resource" id="Exc_MSLC05_liedizhanglao_Star"]
+script = ExtResource("6_exc")
+FilterByDomain = true
+TargetDomains = Array[int]([2])
+
+[sub_resource type="Resource" id="Res_MSLC05_liedizhanglao_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([2, 0])
+ExceptionMaxCount = 0
+ExceptionRules = Array[Resource]([SubResource("Exc_MSLC05_liedizhanglao_Star")])
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【白】和【中立】派系的牌，以及其他派系【星】领域的牌。
+行动，3，横置：若你具有【先手标志】，则在目标地区上生成一个黄昏界域独有附属指示物。
+持续：若你手牌数量比对手的更多，则所有黄昏地区略过战斗对抗步骤。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC05_liedizhanglao.webp"
+StartingHandSize = 6
+SubType = "秘社-法师结社"
+Colors = Array[int]([2])
+Organization = "圣贤"
+Restrictions = Array[Resource]([SubResource("Res_MSLC05_liedizhanglao_Whitelist")])
+
+UID = "MSLC05_liedizhanglao"
+SubCardName = "梦之回廊的最后守卫"
+CardName = "劣地长老"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

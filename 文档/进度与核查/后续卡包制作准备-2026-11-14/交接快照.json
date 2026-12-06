@@ -1,0 +1,1304 @@
+{
+  "date": "2026-11-14",
+  "timezone": "Asia/Hong_Kong",
+  "purpose": "交接时只读输入摘要；不是编译/机器测试/人工测试证据，不表示文件不再变化",
+  "observedHead": "fce5c490e5b41b0795d3ef2135270b7e721d04b6",
+  "workingTreeEntriesAtSnapshot": [
+    " M 文档/进度与核查/后续卡包制作准备-2026-11-14/README.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/00-接手入口.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/01-实施路线与首批任务.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/03-交付与验证.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/04-给接手智能体的任务提示词.md",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/交接快照.json",
+    "?? 文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/"
+  ],
+  "scope": {
+    "playerCards": 276,
+    "packages": {
+      "TK": 13,
+      "CQ": 39,
+      "BH": 59,
+      "BQ": 117,
+      "XG": 48
+    },
+    "primitiveCandidateUnits": 39,
+    "machineTestsRunByPreparation": false,
+    "humanTestsRunByPreparation": false
+  },
+  "originalSnapshotPreserved": true,
+  "differencesFromOriginalSnapshot": [
+    {
+      "path": "制作指南/卡文落地十问.md",
+      "oldSha256": "31a1cd344b6d66239f0ddeca6732bf0cfa3849a32ba50da8b2448f04e2c42253",
+      "currentSha256": "29101cfaa376f5bcd9cdcc19a1cb6ec4315213268f604079d767b5e4157f45c3",
+      "reason": "用户授权按报告优化十问"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "Cards/Data/CouncilCards/BQ/MSBQ01_longzhihuanyan.tres",
+      "sha256": "350803c1fef85dac51d75ba0cbcdccc83350a99ea57dd309c79bc97fd9559068"
+    },
+    {
+      "path": "Cards/Data/CouncilCards/BQ/MSBQ02_xiugesi.tres",
+      "sha256": "a04bae874371d0635130c82e17635feb014c76ed0054758e684953a9575e59fc"
+    },
+    {
+      "path": "Cards/Data/CouncilCards/BQ/MSBQ03_shengjiachongyaoye.tres",
+      "sha256": "5089c0e77b9f64b827d174c557a3bede0532c8b7e2e08c2b204c09fb4961705d"
+    },
+    {
+      "path": "Cards/Data/CouncilCards/BQ/MSBQ04_tianwenshanzhuang.tres",
+      "sha256": "81701e7816c39ce9778d0b31eb01b56c518b2961239958c62dc6fec3fcf50797"
+    },
+    {
+      "path": "Cards/Data/CouncilCards/CQ/MSCQ01_shuiyue.tres",
+      "sha256": "852cdd917cd15b3493d520b7592ae29614d1bb2e554c6a21c33fe3d170f8810d"
+    },
+    {
+      "path": "Cards/Data/CouncilCards/CQ/MSCQ02_nuoerweiyinxiuhui.tres",
+      "sha256": "da7029ebf58e4be32a45229911e3e7e06b3aa456eeae882a1c32eaf474118397"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH001_xunilangyouzhe.tres",
+      "sha256": "e7ecc31adc3d6b4f56438e7fd5828b78a271ed49cd562d6d688a0647f1d267e3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH002_tiancaimagelite.tres",
+      "sha256": "dc72ad93815d6f66df48d77eaf4377055ef2843e699fcf16d5d658044874c2c6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH003_magelitedenengliangguanzhu.tres",
+      "sha256": "cc4f0cf22a2cc3dd36da609604a9bf253462d6432bfc8cf6f544f6efa83c280b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH004_huanmieshizhi.tres",
+      "sha256": "3a028f315abcd441c2c18fb7cf38bbba45345077750fa763b7e95281550787e6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH005_jihuaxunidaoshi.tres",
+      "sha256": "6ee5fdee4fb80fbc2475ebc3560f0fea842aa9393cc53905f2b6af42381ce1fc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH006_shuijingqiu.tres",
+      "sha256": "19ae566c94a3930dadaff99b2938815dc9401846053caa2f3189fa474d5ff18e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH007_quanjishou.tres",
+      "sha256": "596626296853a5d32507c3365d293634dd86ab625a3f8a88a9f8fb012f96ebfb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH008_zhuizonggaoshou.tres",
+      "sha256": "42fb22f8d4b6e84c39024c2b2c46ff44143921d20af3d9570386e3223decf1d6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH009_xianqinshiren.tres",
+      "sha256": "73e95c21915cae73257c40d7457aad0eb551a38e17e7d59480054e461128a10c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH010_moqidadang.tres",
+      "sha256": "c2f42d00ccca3aac2a34375ad05072452dd7a6449420b414b5f24fe7cf709441"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH011_kuimilingnengzhe.tres",
+      "sha256": "f69ce0c8405d560eb5520a5be17f1d332b5ed5b98a572c1d0d9cbb2df0d75fc7"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH012_yebanyuangong.tres",
+      "sha256": "9297254fec5ddffed269461b4075f42bdfad13fe5b12edd85645c9b5731558a7"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH013_xingyedejueyi.tres",
+      "sha256": "95451e653bedadf769d34de8447ead005a128975c31cca8d8ca677558732201b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH014_budongmingwangwenshen.tres",
+      "sha256": "2a2f711d8691bf3ef51a4239801813ad05d9c26780000e7402a46d0e50af87af"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH015_yexinxuetu.tres",
+      "sha256": "d58eb2c1cfa4dc7bcb56f748217afe08c2c2354505b2ef57fd7371ccdd78addb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH016_duoluoshenfu.tres",
+      "sha256": "4d18fba1c7870e41fe1cc1a51b6adf5c6595733cbb035c0c0dc168be7a48cbc8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH017_mixuezhe.tres",
+      "sha256": "56ef4893dadafe853e748a8fe396c0870cbe4fbea4195e3621f3ae02fecc3390"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH018_yihuaegui.tres",
+      "sha256": "5bc2f411b99d14679b65e77dc26f093c297c16f11f4838bc119614aaf7a1b4bb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH019_youyingshaonvadaier.tres",
+      "sha256": "e4699cec47826e1a9b238c49329ffa2251ace0115d81a1ae535e8e729ae301f6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH020_jihuabishimiyue.tres",
+      "sha256": "54941522640fb007d859ab30f6632d6b9f54e1bc489b683fa23866ba095a66f4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH021_fatiao.tres",
+      "sha256": "5c76c5f2fa6f8a3a1138dd99f14d093bbc32a69e3ef2252b04eb52b97215092f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH022_xiuzhengzhetijia.tres",
+      "sha256": "b714fb7a05085161fd5574a5bc277a39bba4faa7993e4d4245a959ed2c3bc3bc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH023_yuguolaolunsi.tres",
+      "sha256": "9280f263b2e07beb70ee4b0d2395bcb72edd63f989d234ae833e7ab62b65adec"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH024_yuguodeshijianliu.tres",
+      "sha256": "3e7f94b56119ae2a509026efd408690491830ff1e78bb7224a60dba9b11d661f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH025_zhudingdeweixian.tres",
+      "sha256": "fcdd69076a84a9e7d94141318f5b98a7cadef2b008edc15e2c98e2fc3a493aaf"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH026_yuguodesushizhuangzhi.tres",
+      "sha256": "92708a3b9f4f5802bba246f2a08efa982167f6f624628154439af3a2cbc82cd0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH027_juejuedeshiguan.tres",
+      "sha256": "b3b5b85b32ecf5e0334efc8b2a3b7064624477e4bcd31c796b602fa4a22d4600"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH028_shujuqiequzhe.tres",
+      "sha256": "ee49d8394a4da0024ab482aecf32f82ddcd601351caf1f2fcce24a430b52780a"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH029_yitizhiyuanzu.tres",
+      "sha256": "6d28dba30fa969b0502129501d4ee1998a51f25383a13107d6d1e63096df01ea"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH030_yinjiucizhi.tres",
+      "sha256": "fa2df8e960f939b435ec0e47a29a79f975bcd506040946dabc7fc0b3a97a749c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH031_shuixiazuoye.tres",
+      "sha256": "f77e549f6bb48bd127391b93ee2fe4c32dbeeec95c9198d230450b4592a456d9"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH032_jihuachuangshiji.tres",
+      "sha256": "b0504a98c72331765651d36a8980920715a8e0d95d7ffdc50dc8c10abbbdf314"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH033_wuzhongguankongzhongxin.tres",
+      "sha256": "5bcef82bef6c838db4e9a907eec4862d88f6043e2966b0d629e44b4b8aed1a6d"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH034_siweitongbuyi.tres",
+      "sha256": "51786134a18126ee255e6e1fb743645e2ba3bd586c6da7aab3fbe68d555b65f5"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH035_kanhuhalahelindewudougan.tres",
+      "sha256": "79b3c6907ea1aec6f451b53603a8d2f8af0c941f4b885482bfef341ed422c2e7"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH036_saiyilazhebizhe.tres",
+      "sha256": "0a5c92de0dc0836ef5fad7b1d106514a09c059f0085759e6b08d8f9d0ce43e72"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH037_saiyiladeyunshifengbao.tres",
+      "sha256": "4e8bc0a04268022cc07a475b927d8e3808c721d9762e8ce1c2852bcca0af6975"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH038_sangeyuanwang.tres",
+      "sha256": "9930f5a1c771f877a396ca4bd12b0650cf6f95c6fb3918677c685f990ab6a531"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH039_yunhepandeliulanger.tres",
+      "sha256": "9348f73ba744c729964ad22c566c7f9b273eb3ec7fa65b6ba2d6bfce83284794"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH040_xihanukehuanlingzhe.tres",
+      "sha256": "ee5f4d938b6764f3566c6e4c6e56efe7632f5556e2e45b39e5e9120faf0fdbb1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH041_tubianshishigui.tres",
+      "sha256": "fbc98051d4ace00eaad7b947e1e1e83ccdd4422b4261c4f874245ab9adf75873"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH042_weilianfufu.tres",
+      "sha256": "8c0b0619340b7a9cbaf1f73545e854067bb546dcba90ecbe9cf08e0389fb4e24"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH043_diyage.tres",
+      "sha256": "24ddcb367999f64e25f0810e45e3135a8e906c5953903881ecaff8eefd3bdaf3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH044_mianyitiyangben.tres",
+      "sha256": "9bb9f5b0d10a0c61b4e50371b6a8d0a754a6e2583e8f6faad216e9f8f46b3297"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH045_zousichuan.tres",
+      "sha256": "af2770a76e49dba4d1601e777b00cfb8e7509e1b0ec7e2723c17c36858b52de6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH046_sixushuimu.tres",
+      "sha256": "93a290a2892a52091898135b7cffff56005b88f2ad25f174579bb03c51393cc4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH047_shimianzhenghuanzhehuzhuzu.tres",
+      "sha256": "dd51e84463366e7edfcaad09eb1459c248832203c54535828b152e9300cdc448"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH048_sangdiyamutunyiguai.tres",
+      "sha256": "12fa13e34776af7753cbc746f95fc880be60229cf1c13bea2647fde54e377c47"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH049_mitulaozhe.tres",
+      "sha256": "91762b436816cbe4b46790bf94f974d4e6ca16860cc8e72cebc4d05201469ebd"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH050_modengnvlang.tres",
+      "sha256": "e96c5bf9f6bbc928874aedd081b515ca6d2e4d5344bd918dec7e15bd057486b3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH051_yuanchulieyanzengli.tres",
+      "sha256": "56cdf0c46f9ff329817b3ec0df94b1af558eca3ccce74c6cf4282457e4194772"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH052_toulanghuishuang.tres",
+      "sha256": "709008fcd51438f3554543bbe5427232fab8088ad7fb363eb5278cd034ade00b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH053_chenguangxiwei.tres",
+      "sha256": "b28c14a056ee56a7c15b3d5d58b5f07b58756607c58ea39f8eb705815b4519de"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH054_adaierdejiushu.tres",
+      "sha256": "61b32ec51cdee79fc726fc9e100eef3bdfe47851d3fd455ee8f870005523a94c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH055_minglichang.tres",
+      "sha256": "c182e5cb97648944959acc2b3e2e3d463202e334f45b8b4638d1d445d99b6e7c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH056_jiuchanjiegou.tres",
+      "sha256": "dd1f691c51e63bdd690dd85213fcd6f9fa2177abef78e6cbcc6b8fb0f1979363"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH057_yuangusudi.tres",
+      "sha256": "b8ced14268c03cd0469c61f31e3aa4dbb9cd1357e13012a2975ceabad9ad9ff4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH058_huangjiaojiayouzhan.tres",
+      "sha256": "b0f50c000a95dd84db22c75c51960cb852afdcf6e735020c7ce947cc3020413d"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BH/BH059_peideluodecangshenchu.tres",
+      "sha256": "27435bfdd1b772ebe1b2210b37fc687e9a63ea13cf1ffcd9e906f4e7a25f82d3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ001_naoyezhuanjia.tres",
+      "sha256": "01b440e6fc52140c293d4bdbc006581a184268ffe879fca9d57815f2c7b78083"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ002_minruidemaotouying.tres",
+      "sha256": "bed85da06a82c5b2ddbaaab35b4cab45e8e23290a445b0121751968dc71bde24"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ003_linghangyuan.tres",
+      "sha256": "5d57b1d3d4d0fd685b75bd2c37a19d4010f7d0b0c4b780c73f65cc78bc5f7e84"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ004_qishoushejishi.tres",
+      "sha256": "014ad16539f8588740b53c9b2ae3827fd1a7710ff391eeda87f6d40f903ccd0b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ005_duozhongmengjingmigong.tres",
+      "sha256": "6b6aacd3957f109ca944f0417c38c8001618dc305b36f0c65ed379b2d0caa9d7"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ006_mengjingsuzaoshi.tres",
+      "sha256": "a14a82f504c417b5258f0cc2ceeb0ede5d28dea566765c960050397ff49e0fec"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ007_saixiliya.tres",
+      "sha256": "0a38d8bc223e5357898a920f903fb7b4405e8f2a2223a3bf5cf3af243577ff9f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres",
+      "sha256": "cafea063cd79728916b6069c1caf43d0e61dccc837b125378539017edb2525cd"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ009_jingshenmaodian.tres",
+      "sha256": "c2736b768d0e3a29e94cae8c8f48ea6a71c973cccccda98c969d52a58d94a783"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ010_duxinshu.tres",
+      "sha256": "6b7280122231ad1daa5ec4f71240d4a6ec3ce8c539f77e80304e30fb421c5895"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ011_cangyushencengyishi.tres",
+      "sha256": "eb5f45745ddbda0b6e306f4d86eef9482fddf541b30c0ef67a636f33fe1f0e75"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ012_shuijingzhanbu.tres",
+      "sha256": "5d76c789129487531478ceb9271978cfe7658e116624b263a380c58145891475"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ013_zhaoxianleiting.tres",
+      "sha256": "960f1ddb4709296a1caeaafdaa0b755011af5c15b40750e9be2649d2408a3f9c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ014_xinlingtuopuxue.tres",
+      "sha256": "5187fde2ffb868dc8c23d51d9a08ae7662c3df72bc5f3e894b7da054252bb245"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ015_yuanjing.tres",
+      "sha256": "56e298ed406ae9a206511c4a3693f877dde7b271afa7348a85da82b17f7105e7"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ016_shoukunxianzi.tres",
+      "sha256": "6d7bd9654231663353cf2812a47a2ad460e990d915b637761a5b3ca226f04534"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ017_xingyekui.tres",
+      "sha256": "60df02e6fd91b2a2bb668d4350a243cc2c60312362f1985a58b11aa1dbbd6ab8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ018_zhongxiahuanyan.tres",
+      "sha256": "b3bbdd521ab63704c869667e7c4baacfc032e302f947548aa1101af11a192689"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ019_chaoyuejixian.tres",
+      "sha256": "99a14baa5e6685588906faf2f07e3af95fca5d5b5d81d96f2ba51372df6b092b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ020_yexun.tres",
+      "sha256": "5547fde479bb9adda4a8a74870af895658bd8cbff3c211e84727d6bfcec0e5bf"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ021_huoquzhuangbei.tres",
+      "sha256": "50612a210b2ca63249b394c54228ea22d5f52d77ecb13bea4e8496adf13b00d6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ022_hejinzhihu.tres",
+      "sha256": "c1269935e07fb8a886258d40cf6bde6acba7c96b48dfaba37675939d9273b7fa"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ023_sirenjunxieku.tres",
+      "sha256": "50c417e032c00f3a33aedd87f8dca44ea7c72dddd551d9d4b466530e1e06c206"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ024_jizhuiqiangzhizhuangjia.tres",
+      "sha256": "6abbf974a5845c0d5092d13ef2b367ef8a49e2ba3243f567bef0115e7d9cd7d0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ025_baibianwangpai.tres",
+      "sha256": "4ddadd3c94ee4ba02f2fd5e798787533ba8dfb139c8a9c96e5e871e23d29421c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ026_xixuebianfuqun.tres",
+      "sha256": "be3be3771cbcb8f1e14749e9e59418ce944712564d878ef153cce58f786db345"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ027_xuechu.tres",
+      "sha256": "00542faf06f91a56c4006318758c4e8dfc5191d4a23ee1518868332b01f9aad2"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ028_shuigoushuqunmitan.tres",
+      "sha256": "9af0520d91495620b8ed91a1113f33fc817b54a9d125453e4d532b023b8a041b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ029_chilinjinwei.tres",
+      "sha256": "3bb1a08f316d7d9745f7e47f6f88bdcc91faac5be45bfeeda94c3c5882141d94"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ030_caidingguan.tres",
+      "sha256": "763b5b97e7ac9608e7b0671716a75a1c67ec4f020df6c6864d2c186eed19129a"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ031_wuyuqianjun.tres",
+      "sha256": "4ea940d015e5dc43cf8ba7e22d385fc7ae2d6ff47acc2d9df5a07b36210c69be"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ032_yanhuisiyi.tres",
+      "sha256": "20cda2a6649efd90adc3e47436fffc3aecded1c5ce97204aadcc333581ed6290"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ033_reyezhimeng.tres",
+      "sha256": "d7cb6781ef2ec9def135e9966b9a5b0f04228f3763b66e399590f2822aa90d4f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ034_wuyumisheng.tres",
+      "sha256": "c6e6624c9b2a7864ca5a2c8d31663832e1e955a6f6ca4f85e655e4d35504d320"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ035_youmingqishi.tres",
+      "sha256": "b1c6b4b53d70cb6fadfb17bd25d09940bb46fa3c5e3737f06c0109c2885ee853"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ036_feinikesi.tres",
+      "sha256": "86213c832a745cba3bde95c4a2e4bfa1df9df070cbba4db3ac1bc263240bc1e0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ037_chuancigongfuladesanshi.tres",
+      "sha256": "decfe2c7f8a87141bf7cd4bc87f5656b4aab24ac2626d2c37172a6b9fbc2b524"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ038_lveshishike.tres",
+      "sha256": "ad7f1c6c0291a91b77436abcfbb831b2312e84e0f41411baae46008da767c950"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ039_donghezhitong.tres",
+      "sha256": "422d4025053c5c321bfaeda8ecac140f995953ef2534943d5195db198901b67b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ040_xianxue.tres",
+      "sha256": "87cd96388a32470c0ab3bd955ca0ef82d7476b46e3a98da5e317bd9ef1ff0bbe"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ041_huanyan.tres",
+      "sha256": "c40c24a331a6718f17617b8c9709ba51dedfb7d049fa36526ac4513d7be2b0bc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ042_maodunti.tres",
+      "sha256": "7c162fad7af2ecfe89ed82b6739420c9d3916999afe68b7260b2cb99dd9fd1db"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ043_fanrongzheyisenhade.tres",
+      "sha256": "f7d7ad96543a2a91c405838280126aea50636de69d5db9939b55431bb72283b6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ044_yimiezheebeiniya.tres",
+      "sha256": "7402bc74afe410c194e81689e7830feec0f2b2b761d8a6cc114541f233d3a82a"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ045_zhuizongzhehekate.tres",
+      "sha256": "68cf82d3187de1c4a1935c49af389adbc34c8589da7b2afda658061ed77a2e95"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ046_tanxunzhemojiana.tres",
+      "sha256": "424e4c6b2b4cf554eaf41b69071c476539d7e4d20dcc22b2473123eb236c64fe"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ047_mieshimo.tres",
+      "sha256": "c12e26c32ed195c3439e9cf60b552de41dbfb235f053cda931409580faa4dc48"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ048_weigeyapo.tres",
+      "sha256": "66f50a737f6326ebe8af2026b0a14054da2ed6db142faac2705c06f8b9c544e9"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ049_tunshimanyan.tres",
+      "sha256": "ad0f0d28fb3fc5ce137cb8f99281b9c5b054bd35dfe8c5f08721d8ec2bcfe3f5"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ050_pohuaiyu.tres",
+      "sha256": "7297c39d755aebec15805a62be2c037aa3b37dd8d7e190f9a716853878bea68b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ051_dabaozou.tres",
+      "sha256": "704a2fbf927ddc24d01f88054206a84c96443748feb10f2b6c3711e1027b8bac"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ052_yibonaqidefengkuangcidian.tres",
+      "sha256": "c0a427bb10bef7f05c3c8fd267b5796b91b6c9e712b8cc1877d009cdf9737853"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ053_laokanshou.tres",
+      "sha256": "ad360836320d97fd1e2fa6c8056cdc6e60a6b208b29de541c84a2c39b84f0fa2"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ054_shaditezhongbing.tres",
+      "sha256": "1218ddc3b235e3ba619215a800797e57c47d2f2c4902b064471cb209aecf74c1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ055_yanjiuyuandaiweisi.tres",
+      "sha256": "1ccdb10bd8adfe1ea293ac9aeb4b2140e2698a91730d6cf5681c0908a8a5fead"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ056_bianyijingtan.tres",
+      "sha256": "e927a98acd75a40069ca01e2cb68fbf6e2f9e36e44d5e6f9fa1c5421b74e13dd"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ057_pitegangsaleisi.tres",
+      "sha256": "cfb73684f15d055e2ae0ad5e03a0da110257ab62921c2bc1cb689dba816f3620"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ058_kongzhixiaozu.tres",
+      "sha256": "f4a73f5d1a438124d5deaee9692db05288b62f323fcde974821756e808bb61ec"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ059_yierjizhandoujiqun.tres",
+      "sha256": "028126f20c3057f888cf8bcaedd650bcf71dbf803a91e829d62dc07cab61314f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ060_liebian.tres",
+      "sha256": "eb1162b4c4c3c7e01984c03b5cd4d17c6a247ab44e5b06e76c281cfbc30279cc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ061_zuanyanguzhidui.tres",
+      "sha256": "ea4e2de287c64c6f5051410e4412738c5eb72a103f76836a38fdd9cdbea66fea"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ062_xinxiguanzhu.tres",
+      "sha256": "21ed53fcf7b3aa6794102ae14af688bac1f876cae4e14ea84e53ecd2379e7b7f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ063_shenhuaweiyan.tres",
+      "sha256": "4eec4bf9859b015a9291eed7d8fbf3790b77f9e0f297b84e0ac62d840e17ae8b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ064_tiquyangben.tres",
+      "sha256": "5e48f409f3387fea2dd341e2537acc1165ecaac2e9c692f49affdb1301a2df1e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ065_jihuaxiugesi.tres",
+      "sha256": "8b21d6f780422c54d7f578ffc37fbfb2904488349d6b0da6d281f73ca3f45dc5"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ066_jietouxianren.tres",
+      "sha256": "7e41e4ebe0e5ca82e56de4ff9f829866b32715bf87e399c2e934654e723030e4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ067_nitai.tres",
+      "sha256": "9cac43de8a0dedc41cbd1591fd54f35961482e12c16eb79b5a68e19e1d7feb69"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ068_yiluokuiyizujisi.tres",
+      "sha256": "b95eff41b332dc285900070bcadbdb0640b95fa54548855a9310cc0a6eb5ab47"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ069_zhongxinliequan.tres",
+      "sha256": "975d91b344a5c4bfe554b2d5c06d13ed1c93570cafe444342b952eb77d216391"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ070_mowendewujincangshu.tres",
+      "sha256": "ef80e39861247512d4c722479111d9702ce8e6adc7a88b91baa78ec7cdcae5e8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ071_laomaidekaoguxuejia.tres",
+      "sha256": "46f868701bb381f61e19c6026afdd7c18f7b306aa06da708a318008ed8429897"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ072_luxianboshi.tres",
+      "sha256": "d7af7b23865aefa8f8428eca051e0bb068f3ad043b78718f40bbbf21725f407a"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ073_anning.tres",
+      "sha256": "6fd0fe84ac1fd875d8a7e79958ead200bf83c696eb4fcb836931558120a3fb59"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ074_binglitanjiu.tres",
+      "sha256": "9c4be966f68c44abc197601b80a2e055bd2d6106ee7001cd5819c76ffb5bd023"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ075_binglihuayanshi.tres",
+      "sha256": "f0c1dfbb79c6b86e86ec8d074fcb2c4bcd493550a52c6871f1d3664b60578cd3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ076_xinnaoxitongzhongsushiyanshi.tres",
+      "sha256": "5db626c996ff123b8c40f128fdf1646bd851f71575f6c74fd764b77905c2fb4c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ077_jinhaishirenyu.tres",
+      "sha256": "d281c57c56ecdfd22ced1bdd756a1f06b442fab3acfb9e68f1184973799149d8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ078_zhuanyeqingliyuan.tres",
+      "sha256": "90c3cb8de75df04833db878114fda3cb2450d7b40775c39d51ac5e713068faac"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ079_wanghaoshishigui.tres",
+      "sha256": "db89d9249a5548658e7b62ce4c564c84317332ed71e84aa0ab1495bb44a4e406"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ080_huishouzhuanyuan.tres",
+      "sha256": "080f9b2f3288d3277641213da91f740c72846cb376ce2c6e5215f4ca1284a5ec"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ081_diaolingshifuguai.tres",
+      "sha256": "b83e48c6321ac883f34fa399b32f5c05332d9077d68e9896da37b65ea2fcbc81"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres",
+      "sha256": "e9c46593df8380e0272912ddfae23561d036ea2e55685215b822827149df6bdb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ083_suomingkulou.tres",
+      "sha256": "453ef22a00c2398b5a37ad2a9d643648dbd397168222ce0603f527a31fdf42f0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ084_zhanlixiongling.tres",
+      "sha256": "db6f47963479206272c53089bc9c53805a24641611ca96cb2bccde09e19ae05b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres",
+      "sha256": "0b429262dcaf81cc301cc3cd73e470fe8ef8cca086c86e2151d2e56c7649171f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ086_yajiadadesadijin.tres",
+      "sha256": "b48b2ad51b4b170b7bfa6e83ddcbb9ae3fe9caf19c27173c3eba7611e87125b1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ087_hequesehuangjinzhishe.tres",
+      "sha256": "fa76e7708dca75d151fe1c86b543e0e30273f5ea1fb322beb28a789c3944effe"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ088_shenghuaxielou.tres",
+      "sha256": "ff97cb617e2547e96dbf98749fa66205890739cb53c3b00d839f5529094b8782"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ089_shenghuagaizaoshoushu.tres",
+      "sha256": "f5c46fbe5939df217573fc560332e3a9e1663b7d13a7da73c8ddc20e1fe2eadc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ090_taotairuozhe.tres",
+      "sha256": "57197a8fd6a2de2fa88afa03cafa49c5ad7b75a917125537618b0a201c8bdc42"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ091_feiqishourongsuo.tres",
+      "sha256": "2d2824ef79f5350065800d82ad628ba140f05aaf860e8d098f8f9ee1a3160875"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ092_bahamaqundaojijinzhongxin.tres",
+      "sha256": "3cee6e3c67d15366b8ea781dc43114a8ac79de1d4270b77e8d6f120885bca15d"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ093_yangbenchenlieshi.tres",
+      "sha256": "fdb2343d73276a7d17e050f0b43536d0e7d696a9db09cdc1879b4620ad4cf15a"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ094_feigemabianliangshiyanshi.tres",
+      "sha256": "fdc93f6abf40585b657a67d0c894cc8b45bc6eb81dd4e5c3e5460c58c48042e1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ095_shengjiachongyaoyejituanzongbu.tres",
+      "sha256": "c05f0be06a3144eb7a193c93696c7864ce01f2666c21411a00a3f6ad9988088e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ096_lieyanningfufeizhuola.tres",
+      "sha256": "f382a1fe66dae853bc568676d615f7de3a1b7d0e1d370a1accfc3dfb142e0dde"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ097_huibai.tres",
+      "sha256": "266a904cf97ef8538f4c0184be4c638a622176dd08497ce051d281185177b9c1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ098_dakeha.tres",
+      "sha256": "74106beca4ce2e951f9fa9b1c88eb77dcb39e387c0b8e3d742f26f3b2f0334f6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ099_younianbimengjushou.tres",
+      "sha256": "383d0d8fdecddf5178400735d9bf4858e7986569e6246bac53c9641672093094"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ100_wuyingongdian.tres",
+      "sha256": "2f3356b3d5b1136e34c2721a094dd68d2c4b35457ca57f36eaeaf76159e18920"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ101_xuanwotizhi.tres",
+      "sha256": "a1e3cef1799b2a879d71713688d253eaa33891f16c30df50d7f30ceb4fd4e27b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ102_xinliyinying.tres",
+      "sha256": "d140261ae07ce61cdc4572b7c96fe77c45aa3a899cc20a7155c75344469daa29"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ103_xueyuanlang.tres",
+      "sha256": "eaafe7f2c8c164051cc2c6bb24ef1119ec6a5f25c5145d259df8f869b6d013f4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ104_lietouguwen.tres",
+      "sha256": "66567e503ff4cc556b749d561ffbf120b459db71f39330d52ccd340594da15e2"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ105_jingsuanshiaiwa.tres",
+      "sha256": "bd5cd3c822f4be0e641c471c49368fccf58a11a4d5d3c598d5655e6e01c67ab6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ106_ruolayaluowenkedashi.tres",
+      "sha256": "14a667134a48ea574ad8aed53a1296202e4a9f979c485d17a640916ab0be1856"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ107_guyuzhuanjiapeideluo.tres",
+      "sha256": "0352acb8a4b822591dfdd45969c65ea05c65139b2b9b0c1183344b7a8b3980be"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ108_shanhuo.tres",
+      "sha256": "83a61404150972c2be098a89765b159c38fc25f9598d508000a7caa540c64b44"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ109_jichuceshi.tres",
+      "sha256": "f2499087c1d6beffa62c1408548ce3fb16be327f5e2e41659b025a7826e015a4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ110_M16buqiang.tres",
+      "sha256": "552c50229a296c3c1280f4bf63a599cfaf15d5a0f6c423a7c8b93ea45a743c33"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ111_shenghuafangdumianju.tres",
+      "sha256": "8cd61527d24f42871af9a2d37b9a825ae4cd7d8b97f4892d346da2fd30f5c6ca"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ112_bingfenggulingqin.tres",
+      "sha256": "9a59d66ad357dc67e473a451fec9972e9f7ee836149d8b428d4e64ee004e0b82"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ113_chanwu.tres",
+      "sha256": "fc131267c63eebbabc1f94338f5deea22b9e25e3ca9ce8ac73ea3a78d93d536e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ114_dongyuanshaosuo.tres",
+      "sha256": "f4afb134453ce1bb7ffd8316f6b8fc4d6e53a4375218ec129c9b5665d02eb640"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ115_shuimeizhenqu.tres",
+      "sha256": "547d3f0909a992ce5baf71fc01745c97f96a44ce89012afa434a1ca8bbe79c00"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ116_liulangzhejujudi.tres",
+      "sha256": "5194457e942b8f75cf35b8edcd0e2b730edbef880fcf0b8ec772cb322e8a7136"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/BQ/BQ117_shikongdexiaozhen.tres",
+      "sha256": "f9e9294980287469f6403ae6a256dca5fba8d506be0c4d2693af9bda3ea34e68"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ001_daolingyuanpeienxi.tres",
+      "sha256": "aead9fbdc34be023d2c4e5502446b91da29ae210ad68cafb8c537ed1e699951f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ002_benjiemingfulankelin.tres",
+      "sha256": "09c4ddda73aa3611d5b6ab4214a25bf6c886a6821c808cd66d0e780344fad9af"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ003_kongjianzhuanyishu.tres",
+      "sha256": "4226e86b96ecb5c57eae8afda721e27929ba757970fefb2ed29addf61c8d2fd4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ004_jihuazhujiebowuxue.tres",
+      "sha256": "c1bb845013896d8a0952aa63ba3565bab1bc0317bfc4fc344ed60ecbf57a9c69"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ005_huanshenglingmakeximu.tres",
+      "sha256": "82dfc02db711eff7d93109a73085dd151c491c7d782cabe4097085c0a0b4cb82"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ006_maibunvwang.tres",
+      "sha256": "3d87e41a5f2d8e51e44a7766da85e692ad912baebac36ab3d74beddf7a432787"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ007_feibi.tres",
+      "sha256": "f77f5d477014eee16568afcf7991d02e6dfecbdc9cd2fd7128254eb3756909d1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ008_guiyisanjiemei.tres",
+      "sha256": "d9ea281f6c799a872cfe04df6d1344620430fde8a3a1b7ff3c0f012d461633ec"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ009_yiliannafulangsuowa.tres",
+      "sha256": "0a0880ab66e37c6a1aaea9d9d40cc334031723c4e334a3fc5a42d38e7e1b2aa4"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ010_zhusudelanapishentimu.tres",
+      "sha256": "46e83ba37836b6bbfa215d7ece52bda8d82f4917407370b90ada0c3745db7c08"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ011_baoluanshandongzhe.tres",
+      "sha256": "83e6b6cb6185cbe3b13234cc5d1066ae683fe35aa48c93a941a1527dcd033eb1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ012_shenyuanjuyinggailuonie.tres",
+      "sha256": "e7112eb4f95807ede128dfcd97c7e8ce02970630de1820d9bbc18f34f14c1934"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ013_mingdingdeweierdandi.tres",
+      "sha256": "b4c48f042d9e801fa7d572ea8c7c2e41e51b75b007fbccce2abda06ef09eceb9"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ014_gailuoniedezhaoling.tres",
+      "sha256": "d43017ef235d71b1b82c1f68c1f0fbf70744db00fe798bc813d82a8ce70a59e3"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ015_yuantuabishuangjian.tres",
+      "sha256": "24911c681a0a8bef25706a73c83674afdb5b547c218f46a19660c1fde26f20a0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ016_qianxianshiguan.tres",
+      "sha256": "00309044cfbb13687dd351138f0ee66500f9bf678b786cea68e8b0135e3c0263"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ017_shaolangzhongwei.tres",
+      "sha256": "78e4c97d9bf9c92232c46aae79eff87ba6397d158648b8dbdafc65537fdb936c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ018_renqiuyu.tres",
+      "sha256": "02dfd213b9f1d84ab9666ea84e1730a1bdcf7ed31f9b11a9aa06122f8c9c82b6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ019_damokelisizhijian.tres",
+      "sha256": "9e346e0a3f713eae0c7e575cd6b417bdec6f8a10a0e53e032d7c2423fda2c493"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ020_huzhongfuren.tres",
+      "sha256": "c80ac4f5f6d83e4bb30f3d7a9e69e27c035d7a55add15759ad36208efc8ef7cd"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ021_sheshengrengongtailang.tres",
+      "sha256": "40c64202a23b91f9f6678a50d774cfe6b68132572a137de3a7a91e89cc46338e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ022_feilumengdechaoben.tres",
+      "sha256": "d8f2938b4513d5fe41ca790e878df4d9768aeaba805d0b4e45241256961635a6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ023_duangangjian.tres",
+      "sha256": "ef1ad99cac816cfe67b9b12ca3fdc4460c9ea6c1f8fa38ee3ad795f23a6bf66c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ024_kamen.tres",
+      "sha256": "4835b4fae98fc8bd547fe5d353fdf50f8d22463b7f583a677c08579b05f73751"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ025_changhu.tres",
+      "sha256": "c35f442f9aaa5743cd0c8d1ffba4c473a60d1c682dd13c24ce93e9834e47229c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ026_mutianshiliruier.tres",
+      "sha256": "6e7590f69ab515c2faa57e7e8ab3cac0c13be0ed45912e2e89329e4dec859b85"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ027_gugenlingzhu.tres",
+      "sha256": "dae2a268d5eab746069d426f917deb413d98a375dea8f224ea74cd8da2ac5689"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ028_zhouyuzhimen.tres",
+      "sha256": "051705a20336884e81ec8159ecb34b72fc14f34510f4b1fab77f0665cae7b354"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ029_yaosenglasipujing.tres",
+      "sha256": "d7b63427d43e6f6e0d344da4d3b35359026d285382b6155155c4121215b704d9"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ030_fengkuangzhiyingshaqila.tres",
+      "sha256": "3298d042dce11bde19619a12948885b69596966393a60e79b3113b9b951c79ca"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ031_shishaguaike.tres",
+      "sha256": "aa15f220ecc244a1595a2a6a5795c7e6be129d230b522306da8fb06e037051c6"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres",
+      "sha256": "c80ba20bf9d7ce8f968c8c2dee63d3eb7ad7a369118636e197d295a5aefac490"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ033_xuerouzhiwu.tres",
+      "sha256": "b35bc61577489e33f04f6d938d411a172c1c84d8ab23518f83ea5fa0e7b164f1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ034_lingnenghaitunjisen.tres",
+      "sha256": "4c00a559ac179acbee7b655c1a169f5f1d85e340c19559205bd2901a4b4d8785"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ035_duogongnengrenxingzuozhanpingtai.tres",
+      "sha256": "702f1eb5ca1d1157f201c3ed6ac016858c4581f41b24c82d4844fabeea8c7ee2"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ036_fangbaogouzhuangtiba.tres",
+      "sha256": "fd51a1a12ea2bdbfc9417efd6c7f167acbcc966748f20d5be28ff426d068e9c1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ037_nigulasileimeidashi.tres",
+      "sha256": "8b3d1dfeb9dbd76d5c68d04149a51481003519f9b23f33781c827d7275aa214b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ038_tianzhicongyun.tres",
+      "sha256": "16bb24be7e89b9ab9731f4c25bd8da3756132602b31495a3636c058e5eb3ba60"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/CQ/CQ039_chaoyuanyu.tres",
+      "sha256": "85eae42550dc0a69fd65d3755757bf85470e02ed71b3a75f37ffd13823674d68"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK001_xingshi.tres",
+      "sha256": "b37200acb7daec29bc15f1ab6b83cbe1f464be124db6b5556d235786e13081ee"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK002_huanghunjieyu.tres",
+      "sha256": "e8c0a77557d29965ceb9f1ec5ec9299222e3e115ab21d47ded074a76f64d0efb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK003_jingcha.tres",
+      "sha256": "5a6bb59269ede5ae53cf5d41f7fd58cc7bb861e336acebbf7495151fd554716b"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK004_lianjinjuxiang.tres",
+      "sha256": "6600a969494ba1636aa0f4f2def6c7f55e5eb720d0380a09c1fab05200655a01"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK005_mengyan.tres",
+      "sha256": "34fb001cf45f51c30507036b5834d091721f72f25a9d32851fb537155a0aabcd"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK006_xianlingdoushi.tres",
+      "sha256": "13e8735073dcd23db4b367afc909819b355e2ff858e88d218ed92f78188e64e9"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK007_xianshoubiaozhi.tres",
+      "sha256": "f427119052b6cc04eb6162703d3c90287e9b4dce0d1ea1aac085988564e4cb3c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK008_xiejiaotu.tres",
+      "sha256": "4f07f847b73506a8ef4831d197d6b7d98643023366d16d89871451a33d953e9c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK009_zhongbaijisi.tres",
+      "sha256": "bdcb1c1e01dffc8c70cbde85cb17aa4a058dbe848ff910f577f2066f090d6668"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK010_chushou.tres",
+      "sha256": "0957909cc209b6395a3f9de803e1bb74e69b57ed8625dd4844d31dec2b935861"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK011_xiugesidehexinqu.tres",
+      "sha256": "8d01d0e2c8f02ded6576caf62e9077b7dbea356ccd7bec79c1f7a6af82aeed63"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK012_wangzhan.tres",
+      "sha256": "4fa63e0c7342fca18203d3faf6cdeb31c385b23b358b854d27de147aaaaf53c5"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/TK/TK013_yelang.tres",
+      "sha256": "84e91771d018186639b353d0a732d0fe5f71c3d71cd4b1a6d5345c85f9c86d56"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG001_yinyaotanqiuzhe.tres",
+      "sha256": "edafac7afcd0b9197593f144e53e9452e9de7abdb59048219fca51eb935f5e07"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG002_wuxiadesuofeiya.tres",
+      "sha256": "ece9682d1bcea25c253acf98654c2b6e81c1abe6730f6871bd879ad6860cba95"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG003_aliadeniedemozhou.tres",
+      "sha256": "5c2314c8a4738cbba2caaed3df0e5ba03b8ffed4540646a8fa2db3f7bc6e2379"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG004_zhanduanyinguo.tres",
+      "sha256": "dd7eccc32579d22aad17ccdab84c1c24201511eb58bbd59e5c5b4fc101984687"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG005_demositinidemofalifang.tres",
+      "sha256": "dc048212ef65abea61c926d76a555b70a464a76cf538abef111fa0588bfb539c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres",
+      "sha256": "15b90881825cfadabb04f05d3f98449f9641eb34aee8fa4987a08fe7e997457e"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG007_yuxianqie.tres",
+      "sha256": "c2f01f404a027b811aef14ec0b6776ba88f49720310d49bbfcd3b1491d6a2966"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG008_shayijinran.tres",
+      "sha256": "5ca4e44fab1d17ecfb4511afbbacf4093c9b30c466b084b5f36992ccd5d3ab18"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG009_disiqiansanbaiershicichangshi.tres",
+      "sha256": "6fa623510921f5133502641e54d7af49971e452e5defe9eb6699e55fa97d89af"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG010_lingdixunchashi.tres",
+      "sha256": "a8d684bf3e76a94c34ae91ab855df90bed568d95c404c52d59db23a007df6e73"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG011_yinhunshushi.tres",
+      "sha256": "c7f7c00ea26f9c7a5c1bcbeae0d45ea50dfff46142673badb7e2b50b7fcfdcef"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG012_shouxingbianhua.tres",
+      "sha256": "277122435eed10eab601ee3f5c61f5f121cf8aadab63427a41a30439abaf3c43"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG013_malilindeboge.tres",
+      "sha256": "ff6911a69097d4b4afd6cbc02d43b71955c4f3e7a3dbb08fb71aa601020cb7c8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG014_xiumiezhe.tres",
+      "sha256": "b039ae6eed0f73098d5297379527ceb8240ad30ddf627057407e0b2bbdf41617"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG015_wuyonghaiguai.tres",
+      "sha256": "164b1c95bc03908c79bf976df6c3a95a78c92b1b0c1ca316dea1aa19437b6295"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG016_jishirendaisenpazuo.tres",
+      "sha256": "3d8f61a1d2654fed82604e04086ba9bb85f1e8a2f5c1d4a0ec988595bdb5def0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres",
+      "sha256": "b1ea14aac47737b422344f9b9b5c3c04cd5e445ea0af6c89ba1750bc21ed6c58"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG018_oumigaxiaojie.tres",
+      "sha256": "b13d92a9c69bb1eaff40b0dea4fa48250664a3974f92b4c4a402f3b102c23c6c"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG019_qianghuotanpan.tres",
+      "sha256": "78a389fdcdbd7bd5a59e76640c3e52de441c1e5ff60139d05c27924bd167fd99"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG020_jinling.tres",
+      "sha256": "5207feb24ded64b2d9810051a5ae9d308d695c5d812e04378e4902c823984cd1"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG021_jihuahuanyingyingxiong.tres",
+      "sha256": "ae0fa05dd73fbd0a9be7f51ad3625a3e38b328fc2c6bf23dcf33edb4efa5ad68"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres",
+      "sha256": "c4deceb11964dd4cb912eb74a34520a172bf7884a4cef2b8ce05b55f1150de4f"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG023_abaiduosidewange.tres",
+      "sha256": "83a58c767bc37a6a665443410188ee78efb2f5643da8678fb2b043a25b938aa0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG024_jijingdeshangu.tres",
+      "sha256": "831b352cfd2f8c303935da5485dec403f8b2605f9330fd10e6f80a75f0346adc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG025_changgui.tres",
+      "sha256": "ac05c50cc58311b9b922e5c94ee6a67155f62908cdd893fdab51c69f0929b226"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG026_kanchangdashou.tres",
+      "sha256": "87f4ae0d544a608a085b2acc562bd583be9e9e89eb15463a0b9ff36ac0ebb8d5"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG027_hanlangdeyuanling.tres",
+      "sha256": "2f1e5c44ba3a5f7e0afafa5a05932b939999624c717aa0a1ec70a28a14e664fe"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG028_weijinpinlinshishourongsuo.tres",
+      "sha256": "800e44ea09fe0244e280b463fbf21709bd42de3c16460db2036f26582dc27d62"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG029_xiriyinying.tres",
+      "sha256": "309092d47e1361f377dcc08b772b96464d146a56c35fe79fd39ae7bfc608b6dc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG030_qiaozhipazuohuanxiangdashi.tres",
+      "sha256": "c05945a49d8f08c2594ca7b304888fedcedd744b93dda36b753474e3aa248c40"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG031_mizhicuimilakuiya.tres",
+      "sha256": "62c7c63a2063ddc56ba70da9c3f460e9aaa2c487459e4d9f59e48bbf980428cf"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG032_beilandannadefuchu.tres",
+      "sha256": "be53efc578ff6280d2ede4dd6d1e93064547e6493d25fd3542bf18a89183e567"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG033_jingshenzhemo.tres",
+      "sha256": "311d95eef12d27568384ad5ab46a5420060657bb3b7c971f1e38f283ca313223"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG034_xuezhongyunsheng.tres",
+      "sha256": "f27e07197ac0836b9ae94128a40b250c580f0a3e7e6c2d45b5e4e17fbc9a87be"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG035_tongkudezhuanbian.tres",
+      "sha256": "2e709a05b367a3731ea1ae37842282e715dcb388b2d73d294e5273715edfb659"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG036_baoliudilieren.tres",
+      "sha256": "3796edf9d72634dc8d19d20becbda599c634c663e2782d2fcc1bd2894dc682ef"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG037_meizhimixieer.tres",
+      "sha256": "edbd67afcca9e3ec1c60688a78d6577c09c96e17752dc76055459d791782e0fb"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG038_mianyinmaogaoxing.tres",
+      "sha256": "08d91b498955c0c81d589b89ca0a6cafa81c63c1c53a2c3926760ada507b2ab8"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG039_zhuchanggeshou.tres",
+      "sha256": "55fc9a2f00ce576afe3c90c564484d82e4b8957fb5529ae9952c894df9812e40"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG040_haixiao.tres",
+      "sha256": "684719a397ceee122f1c17dba5c45050f4b9a01708bd73384681e1ecc82f3b03"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG041_yushiqingling.tres",
+      "sha256": "d63beca5e6675dac0162da97fbb6d6593159127dc83488f70208176d2cdca087"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG042_lianhuanbaozha.tres",
+      "sha256": "0fbbf3a7c16be2926f145bc7fd2dfe2f78c5aaf0637d1c14b086aabf0e815640"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG043_anyemimou.tres",
+      "sha256": "8a7a6d7ff4b2a5637d536f0cdba8bdbcbc060fa0d969baccc13e322b5ce925e2"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG044_jielei.tres",
+      "sha256": "b5bcdced43938183f8d0750bf77db92a694faf16d07e84d59314713b538c1d0d"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG045_toubantoutiao.tres",
+      "sha256": "76bcf0516714189088be59e943c8af9f3e0fab6e84aab7d7cddbcbd4c2d25ffc"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG046_xingguangjulebu.tres",
+      "sha256": "ce9f1520602efd3e7d0d0006cef29e062d9704905c59f32edb2a65781ea4ac02"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG047_shishuizhenghouqun.tres",
+      "sha256": "1e9c6efde8b1d9875bb05154937cd0145eca1d9e2086133bd4589c7ec977cdd0"
+    },
+    {
+      "path": "Cards/Data/PlayerCards/XG/XG048_tielongquanjisaichang.tres",
+      "sha256": "eea67441e34be24f69410b57cc12846c2921122d7e5b30f5a36a0b6b8edab500"
+    },
+    {
+      "path": "制作指南/README.md",
+      "sha256": "62ec224b45e3ddb6b5f32f680a69203b058686020f395fb73c32f1b5caf5136b"
+    },
+    {
+      "path": "制作指南/人工快速验证清单.md",
+      "sha256": "2c0964cadb4a61bcbc681e47a9d8b431b9e61bbe1da51663fb2c80ad2a631852"
+    },
+    {
+      "path": "制作指南/副卡名导入.md",
+      "sha256": "8aae599672cefa370dd48f0fa8f49263e3d1330b0b885263e6ea7c88d873bd7e"
+    },
+    {
+      "path": "制作指南/卡文落地十问.md",
+      "sha256": "29101cfaa376f5bcd9cdcc19a1cb6ec4315213268f604079d767b5e4157f45c3"
+    },
+    {
+      "path": "制作指南/测试规范.md",
+      "sha256": "15bc7ec4aa82012a8df028c55e6794d9dd817ecebe6fb297c4c4c3b0cd1034ff"
+    },
+    {
+      "path": "工具/affected-suites.sh",
+      "sha256": "21a11835ec32dc17b6906e28c3d3ed7fabf9b4ddbafb67a334a14e3543a1b667"
+    },
+    {
+      "path": "工具/build-and-test.sh",
+      "sha256": "b53e62fa129ff2450b0a47bc8240b9f5c6ba714d104d1074dce63dcc3438e4b5"
+    },
+    {
+      "path": "文档/规则书/11_地区对抗.md",
+      "sha256": "a2c65c720f3d5d577819506cc6ac6d722f19e53c926155891c6eaf87ce5761d7"
+    },
+    {
+      "path": "文档/规则书/17_专门机制.md",
+      "sha256": "0646987cf2f21b12ddd8e2dfa0e717ff4bdbaa9b38e558836e36eaa744b734ed"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/00-接手入口.md",
+      "sha256": "bac3e8684c55b50f54903039830c8a9bbfd16adcedc6b7e819ec8393e5252257"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/01-实施路线与首批任务.md",
+      "sha256": "29ca6f580ccb18050797166a81c6c29f88bc4fb46547c65db8c8e3d8469a59a8"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+      "sha256": "76bb5895bc7afdd799b63e60b0cace48b64f111c065063d4ee0d127380eab962"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/03-交付与验证.md",
+      "sha256": "6839b9595fb8fceb80de7c19b50fb46dd62e3c09165b60b72e4b8e388b12c3aa"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/04-给接手智能体的任务提示词.md",
+      "sha256": "d6daedb2ad26a72733b5d48bde0c7516178977c25e33db8146a4df531a821a2a"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/BH-BQ-XG制作单.md",
+      "sha256": "aed2a2f9ebf0fb43765d8d0d592846cc420cd20fe3b392e3c41bd41b4b5e9706"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/BH候选批次与原文.md",
+      "sha256": "60931a89879e3c7c7afabe12b1ea0d91ec5e15e86f57a010e6a9d14be8628416"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/BQ候选批次与原文.md",
+      "sha256": "ca20c604de9b87aa17460d59849f3db389de18dca44fa67f48810e4428397bbd"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/CQ候选批次与原文.md",
+      "sha256": "71f2f4dbe7c3457f5cd57dbc1ba4c4dfb9359eb2ea528874fb3220147e0c7361"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/CQ制作单.md",
+      "sha256": "d148b61984a32ca437ce1b2d5af0929c87048079355c4b6d767c5ab91cb59b88"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/README.md",
+      "sha256": "1cdff018c494a478858d4c305880fe0484f39b3c1f254683a807b79d9fa72c0b"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/TK候选批次与原文.md",
+      "sha256": "f390b66c529833ed1888bb8c47242777d1f1cc81f26cdf186b9771d8f8ba643b"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/TK制作单.md",
+      "sha256": "5f1598be6b8c1333f6c0b8fc86af1088325dfb50fec04f73d2e64da0111d95cc"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/XG候选批次与原文.md",
+      "sha256": "62f8147361e7bd60e8421f0c68c2d54ed08fe8997e98eaf612e02f0ac539f62f"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/人工验证与施工交接.md",
+      "sha256": "92cc70ad443efeb7cb9316b0a66525ce45a3966d52f452dc9083b855cd34dd1b"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sha256": "6b869044309a4f9bdddf2a929bea18977a79819a6c389d7750508bd94d9cde60"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/十问与制作规划核对报告-2026-11-14.md",
+      "sha256": "126594b4ce2f126d23c320f454c510b515524001e971e5fe2574272acbc35389"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/原语优先施工总表.md",
+      "sha256": "5d815475ceae31131b584f4d5d22a8267c86ea9fc115690e045c97345dde18eb"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/原语工单与单卡交接规格.md",
+      "sha256": "1c98e7cc36cf4f05fc9ef98bb39556ff15fcd5fd418aa2f5c483a30b541cdc80"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/README.md",
+      "sha256": "dc9a3dcf486e8eb89c496f93a6c216fa186a4bbfd96b37f206b3f728dbc08e8b"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/单卡工作台.csv",
+      "sha256": "5bdd44c7b5435aef205d95def1bcca98c91bf73cce706391b66350b03189d662"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/原语工作台.csv",
+      "sha256": "58ae452656644b7e99180bc7f9217505f2838240b0599faeb44d719a8a2ec0b3"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/逐能力十问判读模板.md",
+      "sha256": "cd45479728b7aeef947cd0635412b350e2bd0320ea39ae7990322d77979597e6"
+    },
+    {
+      "path": "文档/进度与核查/后续卡包制作准备-2026-11-14/配套秘社原文.md",
+      "sha256": "44a06c078c179470a2ae32371bd7f58aa30ec599a745e40dcec83c11b875ae87"
+    },
+    {
+      "path": "文档/进度与核查/规则契约/执行记录.md",
+      "sha256": "50bd9f87a67daa6f4cc3c2b9416665b6bbb0d10a334235bb18c63b0a331f2cd0"
+    }
+  ]
+}

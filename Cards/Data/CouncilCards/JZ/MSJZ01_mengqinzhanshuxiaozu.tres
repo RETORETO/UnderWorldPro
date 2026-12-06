@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MSJZ01_mengqinzhanshuxiaozu" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JZ/MSJZ01_mengqinzhanshuxiaozu.cs" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中需至少包含15张副名为“猛禽”战术小组的牌。
+行动2，横置，牺牲一个资产：从你的牌库中寻找一张副名为“猛禽”战术小组的牌，展示该牌后置于你的手中，然后洗牌。
+行动，横置：本回合中你所打出的下一张装备附属牌，若其结附的目标是副名为“猛禽”战术小组的角色，则所需费用减少1。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/JZ/MSJZ001_mengqinzhanshuxiaozu.webp"
+StartingHandSize = 6
+SubType = "秘社-团体"
+Colors = Array[int]([3])
+Organization = "猎魔人"
+
+UID = "MSJZ01_mengqinzhanshuxiaozu"
+SubCardName = "精英猎团"
+CardName = "猛禽战术小组"

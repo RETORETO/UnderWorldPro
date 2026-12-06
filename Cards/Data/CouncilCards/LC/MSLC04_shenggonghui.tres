@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MSLC04_shenggonghui" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC04_shenggonghui.cs" id="1_mslc"]
+
+[sub_resource type="Resource" id="Res_MSLC04_shenggonghui_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([2, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【白】和【中立】派系的牌。
+行动，2，横置：威胁进度-1。
+行动，3，横置：横置一个本方僧侣，然后若其所在地区上没有势力标志，则放置一个本方势力标志。
+初始手牌：7
+
+FAQ：
+◆威胁进度为洛城惊变战役模式专用，故圣公会一行动能力在对战中无法生效。"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC04_shenggonghui.webp"
+StartingHandSize = 7
+SubType = "秘社-教派"
+Colors = Array[int]([2])
+Organization = "圣贤"
+Restrictions = Array[Resource]([SubResource("Res_MSLC04_shenggonghui_Whitelist")])
+
+UID = "MSLC04_shenggonghui"
+SubCardName = "天国颂歌"
+CardName = "圣公会"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

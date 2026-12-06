@@ -1,0 +1,2248 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
+  "counts": {
+    "suites": 489,
+    "contracts": 14,
+    "consumers": 203,
+    "deadFilters": 0
+  },
+  "suites": [
+    "AccountTests",
+    "ActivationRequesterChainTests",
+    "ActualAbilityIconFilterTests",
+    "ArenaAttachMoveProbeTests",
+    "ArenaBucketReachProbeTests",
+    "ArenaDrawAnimTests",
+    "ArenaInputFocusTests",
+    "ArenaMoveMatrixProbeTests",
+    "ArenaZoneChangeAnimTests",
+    "AssetLoyaltyPredicateTests",
+    "AttachFallbackNotUsedTests",
+    "AutoPassTests",
+    "BadgePeekTests",
+    "BarrierTargetSemanticsMatrixTests",
+    "BotBrainTests",
+    "BotPlayProfileTests",
+    "BtCostChannelTests",
+    "BtOpportunityReproTests",
+    "BtOptionalPayTests",
+    "BtPaymentCostReproTests",
+    "BtPrintedDomainTests",
+    "BtSealedHostTests",
+    "BtSourceLockReproTests",
+    "BugIndexAuditTests",
+    "CandidateEntryExhaustiveTests",
+    "CardArtPathTests",
+    "CardArtStoreTests",
+    "CardArtWebpTests",
+    "CardDrawRealSnapshotTests",
+    "CardFlipAnimTests",
+    "CardHoverTests",
+    "CardMarkerEqualsTests",
+    "CardMoveAnimTests",
+    "CardPickChannelTests",
+    "CardPoseLedgerTests",
+    "CardRotatedPoseTests",
+    "CardStableIdTests",
+    "CardTapRotationTests",
+    "CardTemplateLookupTests",
+    "CardTransformTests",
+    "CardTransitionAnimTests",
+    "CardTransitionPlannerTests",
+    "CardVisualChangeTests",
+    "CardZoneScaleAnimTests",
+    "ChoiceLifecycleTests",
+    "ChoicePickOrderAuditTests",
+    "ChoiceRealCardCoverageTests",
+    "ChoiceSeatAuditTests",
+    "ChoiceSpecAuditTests",
+    "ChoiceWindowContractsTests",
+    "ChoiceWindowLayoutTests",
+    "ClientServerParityTests",
+    "CombatParticipationTests",
+    "ContinuousRegistryTests",
+    "CouncilActivateEligibilityTests",
+    "CouncilAssignTests",
+    "CouncilBatch3Tests",
+    "CouncilBatch4Tests",
+    "CouncilBatch5Tests",
+    "CouncilDisplayProbeTests",
+    "CouncilEffectAuditTests",
+    "CouncilEffectBatch2Tests",
+    "CouncilEffectTests",
+    "CouncilLcBatch1Tests",
+    "CouncilLcBatch2Tests",
+    "CouncilOrganizationLegalityTests",
+    "CouncilOrganizationNotTests",
+    "CounterLifetimeTests",
+    "Cq005CopyF01Tests",
+    "Cq014AreaAllocNp79Tests",
+    "Cq014GraveCastNp75Tests",
+    "Cq015BladesNp76Tests",
+    "Cq029LoyaltySubstitutionTests",
+    "Cq033HouseOfFleshTests",
+    "CqAdmissionNp69Tests",
+    "CqAdmissionTests",
+    "CqBecomeTargetTests",
+    "CqNp68Tests",
+    "CqNp70Tests",
+    "CqPickTwoNp02eTests",
+    "CqPlanAdvanceNp25Tests",
+    "CqRulings20261119Tests",
+    "CqSecondBatchTests",
+    "CqTkFourthBatchTests",
+    "CqTkThirdBatchTests",
+    "CrossActionOutcomeTests",
+    "DeathBatchEntryAuditTests",
+    "DeathBatchListenerTests",
+    "DeathEntryMatrixTests",
+    "DeckBackIncrementalTests",
+    "DeckBoardLayoutTests",
+    "DeckBottomOrderTests",
+    "DeckBuilderSmokeTests",
+    "DeckCopyLimitTests",
+    "DeckFilterIconsTests",
+    "DeckFilterLiveTests",
+    "DeckFilterTests",
+    "DeckInstanceBindingTests",
+    "DeckStorageTests",
+    "DestructionMarkTests",
+    "DiscardCauseAttributionTests",
+    "DrawToAtMostRemoveTests",
+    "EffectDisplayTextTests",
+    "EffectLedgerAuditTests",
+    "EffectSchemaTests",
+    "EffectStackTests",
+    "EngineErrorGateTests",
+    "FamousKeywordTests",
+    "FontSubsetTests",
+    "GuiInputSmokeTests",
+    "HostSubCategoryPrereqTests",
+    "IconCountAndBothSidesTests",
+    "InherentKeywordRuleTests",
+    "JC001Tests",
+    "JC002003LostTargetTests",
+    "JC002TriggerChainTests",
+    "JC005Tests",
+    "JC012Tests",
+    "JC014Tests",
+    "JC015Tests",
+    "JC020Tests",
+    "JC030Tests",
+    "JC035Tests",
+    "JC051Tests",
+    "JC060Tests",
+    "JC068Tests",
+    "JC127To133FixTests",
+    "JCBrownBatchTests",
+    "JCBugfixBatch2Tests",
+    "JCBugfixBatch3Tests",
+    "JCBugfixBatch4Tests",
+    "JCBugfixBatchTests",
+    "JCCardTextAuditTests",
+    "JCContinuousGrantAuditTests",
+    "JCDataTests",
+    "JCEffectSelfAuditTests",
+    "JCEnginePathContractTests",
+    "JCRealCardChoiceTests",
+    "JCRealCardTableTests",
+    "JZCardBatchATests",
+    "JZCardBatchB3Tests",
+    "JZCardBatchBTests",
+    "JZCardBatchCTests",
+    "JZCardBatchDTests",
+    "JZCardBatchETests",
+    "JZCardBatchGTests",
+    "JZCardBatchHTests",
+    "JZCardBatchITests",
+    "JZCardBatchJTests",
+    "JZCardBatchKTests",
+    "JZCardBatchLTests",
+    "JZCardBatchMTests",
+    "JZCardGapFillTests",
+    "JZFeedback20261123Tests",
+    "JZFlickerTests",
+    "Jz021ActivationCancelTests",
+    "Jz021CancelUiTests",
+    "Jz034SacrificeThenDestroyTests",
+    "Jz064DrawFromBottomTests",
+    "Jz065SealThresholdTests",
+    "Jz067RevealThenMoveTests",
+    "JzBatch8FixTests",
+    "JzContractCompletionTests",
+    "JzDualCategoryTargetTests",
+    "JzPackageAuditTests",
+    "JzRemainderCardTests",
+    "JzResidualFixTests",
+    "JzSettlementUiTests",
+    "JzWmCardWiringTests",
+    "JzWmContinuousPrimitiveTests",
+    "JzWmDeathCounterTransferTests",
+    "JzWmEventPrimitiveTests",
+    "JzWmGroupPrimitiveTests",
+    "JzWmLifecyclePrimitiveTests",
+    "JzWmMultiSacrificeTests",
+    "JzWmPermissionAndValueTests",
+    "JzWmSearchCostAndDuelTests",
+    "LC028CannotBeRespondedTests",
+    "LCCardBatchATests",
+    "LCCardBatchB2Tests",
+    "LCCardBatchB3Tests",
+    "LCCardBatchB4Tests",
+    "LCCardBatchB5Tests",
+    "LCCardBatchB7Tests",
+    "LCCardBatchBTests",
+    "LCEffectSelfAuditTests",
+    "LCGuardAllocationTests",
+    "LCTraumaAllocationTests",
+    "LcAdmissionCoverageTests",
+    "LcAdmissionUiTests",
+    "LcFeedbackRegressionTests",
+    "LcFeedbackUiTests",
+    "LcFixBoundaryTests",
+    "LeaderCrossSideSacrificeTests",
+    "LeaderGatewayChoiceTests",
+    "LeaderWindowPriorityTests",
+    "LobbyFlowTests",
+    "LobbyProtocolTests",
+    "LocalHostTests",
+    "LocalMatchFlowTests",
+    "LocalPresentationTests",
+    "MatchIsolationTests",
+    "ModStackTests",
+    "ModalityConsistencyAuditTests",
+    "MswmCouncilTests",
+    "NetCSTests",
+    "NetChoicePanelTests",
+    "NetCrossProcessSimTests",
+    "NetGodotTests",
+    "NetP1Batch1MatchTests",
+    "NetP1Batch1Tests",
+    "NetP2Tests",
+    "NetP3BTests",
+    "NetP3CTests",
+    "NetP3ETests",
+    "NetPhaseBTests",
+    "Np40MarkerCopyTests",
+    "Np41Tests",
+    "Np42PrereqKeywordTests",
+    "Np44DeathAreaTests",
+    "Np47Np49Tests",
+    "Np48Np51Tests",
+    "Np63Tests",
+    "Np64Tests",
+    "Np67Tests",
+    "OnlineBotRoomTests",
+    "OnlineEffectChainTests",
+    "OnlineViewMirrorTests",
+    "OpponentAnimMatrixTests",
+    "OpponentAttachAnimTests",
+    "OpponentSeatProbeTests",
+    "P1EffectFoundationsTests",
+    "P1NewCardsTests",
+    "P2DiscardTests",
+    "P2MoreCardsTests",
+    "P2SealSearchShuffleTests",
+    "P2SearchCardsTests",
+    "P3ActionOutcomeTests",
+    "P3ActivationAreaTargetTests",
+    "P3AreaActivatedTests",
+    "P3AreaAuditTests",
+    "P3AreaBatch3Tests",
+    "P3AreaStaticEffectsTests",
+    "P3AreaWinTriggerEffectsTests",
+    "P3AreaWinTriggerTests",
+    "P3AtomicDecisionLockTests",
+    "P3AttachSelfTests",
+    "P3AuraFilterTests",
+    "P3CombatWonAllyTests",
+    "P3CompositeTargetTests",
+    "P3ConditionalBranchTests",
+    "P3ControlTransferTests",
+    "P3CounterCostTests",
+    "P3CounterTargetTests",
+    "P3CovertPowerExclusionTests",
+    "P3DamageRedirectTests",
+    "P3DeathBranchTests",
+    "P3DeathSealTests",
+    "P3DestroyOnTargetTests",
+    "P3DomainSuppressionTests",
+    "P3DrawBatchTests",
+    "P3DrawFromBottomTests",
+    "P3DynamicValueTests",
+    "P3EmbraceTests",
+    "P3ExtraPowerContestTests",
+    "P3FieldZoneGateTests",
+    "P3GrantToHostTests",
+    "P3GrantedAbilityTests",
+    "P3GraveyardPlayTests",
+    "P3HandActivateTests",
+    "P3HourglassTests",
+    "P3IconReplaceTests",
+    "P3IconSuppressionTests",
+    "P3InspectTests",
+    "P3InvestigationWonTests",
+    "P3KeywordsTests",
+    "P3LatentTests",
+    "P3MarkerAreaTests",
+    "P3MassTests",
+    "P3MirrorSealedIconsTests",
+    "P3ModeBranchTests",
+    "P3MultiSacrificeTests",
+    "P3MultiTargetTests",
+    "P3NoUntapSealedTests",
+    "P3OptionalPayTests",
+    "P3PathUniquenessTests",
+    "P3PendingEffectTests",
+    "P3PhaseGateTests",
+    "P3PlayerTargetTests",
+    "P3PrereqKindTests",
+    "P3PreventDamageTests",
+    "P3PutToAreaTests",
+    "P3RemoveTokenTests",
+    "P3RenewableCostModTests",
+    "P3RevealCostTests",
+    "P3RulingBatchTests",
+    "P3RuntimeKeywordTests",
+    "P3SacrificeCost2Tests",
+    "P3SacrificeCostTests",
+    "P3ScaledGrantTests",
+    "P3SimultaneousDamageTests",
+    "P3SkipAreaCombatTests",
+    "P3SpiritKeywordTests",
+    "P3StepPledgeTests",
+    "P3StrikeStackingTests",
+    "P3TargetZoneTests",
+    "P3TemporaryManaTests",
+    "P3TextBlankTests",
+    "P3TriggerModeChoiceTests",
+    "P3TurnAreaCombatSkipTests",
+    "P3TurnMemoryTests",
+    "P3TwoPlayerDiscardTests",
+    "P3UseLimitTests",
+    "P3ZoneConvertTests",
+    "P4AttachWhitelistTests",
+    "P4ChooseNumberTests",
+    "P4CounterCostXTEsts",
+    "P4CovertContinuousTests",
+    "P4CovertInspectTests",
+    "P4CurbTests",
+    "P4ExtraCostTests",
+    "P4FlipTappedSealTests",
+    "P4FormChangeTests",
+    "P4HackerTests",
+    "P4KeeperTests",
+    "P4LeaderTests",
+    "P4MartialLawTests",
+    "P4OnlineActivationTests",
+    "P4OnlineGatewayWiringTests",
+    "P4OnlineGuardTests",
+    "P4PhilosopherStoneTests",
+    "P4PredictionTests",
+    "P4RevealExtraCostTests",
+    "P4WaterRevealTests",
+    "P5CouncilRestrictionTests",
+    "P5FlowOptimizationTests",
+    "P5LayoutMathTests",
+    "P5VictoryAndUniqueTests",
+    "PMCommandTests",
+    "PartialRebuildTests",
+    "PickPresentationTests",
+    "PlanAdvanceTests",
+    "PlayGateDiagnosticsTests",
+    "PmNewCommandTests",
+    "PmPadContractTests",
+    "PmPadIntentTests",
+    "PmPadSpecTests",
+    "PmPadViewTests",
+    "QuickNonResponsivePlayTests",
+    "RebuildTimingTests",
+    "RenownPointTests",
+    "RevealCovertTests",
+    "RuleManagementActionOutcomeTests",
+    "RuleManagementArchitectureTests",
+    "RuleManagementCostTests",
+    "RuleManagementEvidenceTests",
+    "RuleManagementExportTests",
+    "RuleManagementIdentityTests",
+    "RuleManagementKeywordTests",
+    "RuleManagementMigrationTests",
+    "RuleManagementScenarioGapTests",
+    "RuleManagementSchemaTests",
+    "RuleManagementSettlementTests",
+    "RuleManagementTargetTests",
+    "RuleManagementVisibilityTests",
+    "RuleSacrificeLockTests",
+    "ScopedZoneCountTests",
+    "SecretDuelAfterEffectTests",
+    "SecretDuelTests",
+    "SecretPlanTests",
+    "SessionGuardTests",
+    "SessionRoutingTests",
+    "ShardPlanTests",
+    "SmartBotMatchTests",
+    "SnapshotDeltaTests",
+    "SnapshotRoundTripTests",
+    "StackArrowColorTests",
+    "StackEntryDiffTests",
+    "StateTriggerTests",
+    "StatsAnchorHoverInfoTests",
+    "SubCategoryEffectiveFilterTests",
+    "SubCategoryRefreshTests",
+    "Sys02EnterRevealTests",
+    "Sys02NonHandPlayTests",
+    "Sys03GrantTests",
+    "Sys03VersionLockTests",
+    "Sys04Batch3Tests",
+    "Sys05KeywordFamilyTests",
+    "Sys06PrimitiveBatchBTests",
+    "Sys06PrimitiveBatchTests",
+    "TargetInterceptTests",
+    "TargetLossBusTests",
+    "TargetLossTests",
+    "TenSystemGuaranteeTests",
+    "TestTierAuditTests",
+    "TimingEmitCoverageTests",
+    "TkCqFirstBatchTests",
+    "TokenLifecycleTests",
+    "TransmigrationTests",
+    "TraumaMarkerTests",
+    "TriggerChooserControllerTests",
+    "TriggerEntryHoverTests",
+    "TriggerSceneSemanticsTests",
+    "TriggerSystemBatchTests",
+    "TriggerWindowBatchTests",
+    "UiPilePickTests",
+    "UiTextFixTests",
+    "UniqueTargetRestrictionTests",
+    "WMCardBatchATests",
+    "WMCardBatchB2Tests",
+    "WMCardBatchBTests",
+    "WMCardBatchDTests",
+    "WMCardBatchETests",
+    "WMCardBatchFTests",
+    "WMCardBatchGTests",
+    "WMCardBatchHTests",
+    "WMCardBatchITests",
+    "WMCardBatchJTests",
+    "WMCardBatchKTests",
+    "WMCardBatchLTests",
+    "WMCardBatchMTests",
+    "WMCardBatchNTests",
+    "WMCardBatchOTests",
+    "WMCardBatchPTests",
+    "WebSafeNumberFormatTests",
+    "WebSocketUrlTests",
+    "Wm084ReconnectTests",
+    "WmAbilityEvidenceTests",
+    "WmAdmissionCoverageTests",
+    "WmCardTextGapTests",
+    "WmD04D07GrantTests",
+    "WmFeedbackD2Tests",
+    "WmFeedbackD3Tests",
+    "WmFeedbackD4Tests",
+    "WmFeedbackD5Tests",
+    "WmFeedbackFollowupGuiTests",
+    "WmGapCardTests",
+    "WmModalityAuditTests",
+    "WmPlanAdvanceTimingTests",
+    "WmPlanGestureGuiTests",
+    "WmResidualEvidenceTests",
+    "WmSettlementUiTests",
+    "WmSnapshotFactsTests",
+    "XQ004StackTargetTests",
+    "XQ008ShotTests",
+    "XQ008TriggerBufferTests",
+    "XQ009TurnEndLatentOrderTests",
+    "XQ010DiscardAttributionTests",
+    "XQ015SnapshotSubCategoryTests",
+    "XQ029OptionalTargetTests",
+    "XQCardBatchBTests",
+    "XQCardBatchC1Tests",
+    "XQCardBatchC2Tests",
+    "XQCardBatchDTests",
+    "XQCardBatchETests",
+    "XQCardBatchFTests",
+    "XQCardBatchGTests",
+    "XQCardBatchH1Tests",
+    "XQCardBatchH2Tests",
+    "XQCardBatchH3Tests",
+    "XQCardBatchH4Tests",
+    "XQCardBatchH5Tests",
+    "XQCardBatchITests",
+    "XQCardBatchJTests",
+    "XQCardBatchKTests",
+    "XQCardBatchLTests",
+    "XQCardBatchMTests",
+    "XQCardBatchNTests",
+    "XQCardTests",
+    "XQEffectSelfAuditTests",
+    "XQLCBarrierMassTests",
+    "XQLCCardTextAuditTests",
+    "XQLCPlayPathTests",
+    "XQLCQuickActionWindowTests",
+    "XQPrimitiveTests",
+    "XgFirstBatchTests",
+    "XgNextRoundDsTests",
+    "XgRoundThreeDsTests",
+    "XgRoundThreeGuiTests",
+    "XgRoundTwoDsTests",
+    "XgRoundTwoGuiTests",
+    "XgSecondBatchTests",
+    "XgSharedRegressionTests",
+    "XgStackAndResetTests",
+    "XgThirdBatchTests",
+    "Xq011KeywordTimingTests",
+    "XqAdmissionCoverageTests",
+    "XqChoiceWindowTests",
+    "ZeroDiffSnapshotPresentationTests"
+  ],
+  "contracts": [
+    {
+      "contractId": "ACTION.COMPLETION",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-ACTION-FAILURE-PROPAGATION",
+        "SCN-SYS04-PLACECOUNTER-NO-FALLBACK",
+        "SCN-JZ034-SACRIFICE-REQUIRED",
+        "SCN-JZ064-BOTTOM-PLACE-NOT-DRAW",
+        "SCN-JZ066-REAL-DRAW-LIMIT",
+        "SCN-JZ023-UNCOVERED-ROLE-VERSION",
+        "SCN-JZ006-EMPTY-OR-TOKEN-BOUNCE",
+        "SCN-JZ006-PARTIAL-BOUNCE-BLOCKS-CLEAR",
+        "SCN-JZ035-PARTIAL-SACRIFICE-BLOCKS-RETURN",
+        "SCN-WM097-BOUNDARY-D40C9650EC",
+        "SCN-WM034-BOUNDARY-D0F670EC36",
+        "SCN-WM063-BOUNDARY-B9F15E1300",
+        "SCN-WM063-BOUNDARY-BE9607561E",
+        "SCN-WM063-BOUNDARY-867D17D0E3",
+        "SCN-WM-S06-CURB-ACTIVE-INCOMPLETE-REJECTED",
+        "SCN-CURB-ACTIVE-INVALID-REJECTED"
+      ],
+      "relatedSuiteFilters": [
+        "ActionOutcome",
+        "WmAdmissionCoverage",
+        "P3TargetZone",
+        "BtSourceLockRepro"
+      ],
+      "relatedSuites": [
+        "CrossActionOutcomeTests",
+        "P3ActionOutcomeTests",
+        "RuleManagementActionOutcomeTests",
+        "WmAdmissionCoverageTests",
+        "P3TargetZoneTests",
+        "BtSourceLockReproTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveMoveAllCounters",
+          "wired": true,
+          "note": "\u5B9E\u65F6\u6807\u5FD7\u642C\u79FB\u652F\u6301\u660E\u786E\u6307\u5B9A\u4E00\u79CD\u6807\u5FD7\uFF0C\u672A\u6307\u5B9A\u65F6\u6CBF\u7528\u539F\u6574\u7EC4\u642C\u79FB"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CurbRule.ResolveAsync",
+          "wired": true,
+          "note": "\u6309\u5165\u6808\u6548\u679C\u63A7\u5236\u8005\u89E3\u6790\u904F\u5236\u5BF9\u8C61\uFF0C\u518D\u7531\u88AB\u904F\u5236\u8005\u9009\u62E9\u79FB\u9664\u54EA\u4E9B\u6807\u5FD7"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.RecordActionOutcome",
+          "wired": true,
+          "note": "S05\uFF1A\u6269\u51FA\u7ED3\u679C\u7C7B\u522B\uFF08Completed\uFF0FPartiallyCompleted\uFF0FNotPerformed\uFF0FBlocked\uFF0FCancelled\uFF09\uFF0B\u671F\u671B/\u5B9E\u9645/\u539F\u56E0/\u5BF9\u8C61\uFF1B\u672A\u7EB3\u5165\u5951\u7EA6\u7684\u52A8\u8BCD\u663E\u5F0F\u7559 null"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectAction.Verb",
+          "wired": false,
+          "note": "\u58F0\u660E\u5C42\u9009\u62E9\u52A8\u4F5C\u53CA\u4ECE\u5C5E\u5173\u7CFB\uFF1B\u7531 EffectEngine \u6267\u884C\u52A8\u4F5C\u5E76\u8BB0\u5F55\u5B9E\u9645\u7ED3\u679C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.MarkActionIneffective",
+          "wired": true,
+          "note": "S05\uFF1A\u4E09\u53C2\u7248\u533A\u5206 NotPerformed\uFF0FBlocked\uFF0FCancelled\uFF0C\u5747\u7ECF \u0060ActionOutcomeRules\u0060 \u963B\u65AD\u4ECE\u5C5E\u6BB5"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine\uFF08PlaceCounter \u663E\u5F0F\u5BF9\u8C61\uFF09",
+          "wired": true,
+          "note": "SYS-04\uFF1A\u5BF9\u8C61\u5199 \u0060\u76EE\u6807\u0060 \u800C\u7ED3\u7B97\u65F6\u76EE\u6807\u4E3A\u7A7A \u21D2 NotPerformed\uFF08\u7EDD\u4E0D \u0060target ?? source\u0060 \u843D\u5230\u6765\u6E90\uFF09\uFF1B\u53EA\u6709**\u672A\u58F0\u660E**\u5BF9\u8C61\u624D\u53D6\u7F3A\u7701 \u0060\u81EA\u8EAB\u0060\uFF1B\u89E6\u53D1\u5361\u5DF2\u6709\u5165\u6808\u7248\u672C\u9501\u65F6\uFF0C\u5931\u914D\u963B\u65AD\u4ECE\u5C5E\u6BB5"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveBounceAreaAndClearMarkers",
+          "wired": true,
+          "note": "\u7FA4\u4F53\u56DE\u624B\u5FC5\u987B\u5168\u6570\u5B8C\u6210\u624D\u6E05\u9664\u5730\u533A\u6807\u5FD7\uFF0C\u5408\u6CD5\u7A7A\u96C6\u4E0E\u6307\u793A\u7269\u6309\u89C4\u5219\u6D88\u5931\u5747\u8BA1\u5165\u5B8C\u6210"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveSacrificeAndReturnGroup",
+          "wired": true,
+          "note": "\u5148\u6309\u6B7B\u4EA1\u6536\u53E3\u786E\u8BA4\u6240\u6709\u727A\u7272\u6210\u529F\uFF0C\u518D\u590D\u6838\u5B9E\u9645\u5165\u5893\u7684\u5361\u548C\u7248\u672C\u4EE5\u8FD4\u56DE\u539F\u5730\u533A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolvePlaceCountersFromDeath",
+          "wired": true,
+          "note": "\u4ECE\u5F53\u524D\u6B7B\u4EA1\u4E8B\u4EF6\u7684\u4E0D\u53EF\u53D8\u4E8B\u5B9E\u8BFB\u53D6\u6807\u5FD7\u79CD\u7C7B\u4E0E\u6570\u91CF\uFF0C\u9010\u7C7B\u901A\u8FC7\u6807\u5FD7\u653E\u7F6E\u5165\u53E3"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ChooseAttachmentDestinationAsync",
+          "wired": true,
+          "note": "\u9009\u5B9A\u5408\u6CD5\u5BBF\u4E3B\u540E\u6838\u9A8C\u9644\u5C5E\u548C\u5BBF\u4E3B\u7684\u7248\u672C\uFF0C\u5B8C\u6210\u7ED3\u9644\u540E\u767B\u8BB0\u7ED3\u679C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.DestroyLowestCostCharacterAsync",
+          "wired": true,
+          "note": "\u5E76\u5217\u6700\u4F4E\u65F6\u53EA\u5141\u8BB8\u4ECE\u5B9E\u9645\u5019\u9009\u4E2D\u9009\u4E00\u5F20\uFF0C\u6D88\u706D\u540E\u767B\u8BB0\u7ED3\u679C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.Draw",
+          "wired": true,
+          "note": "S05\uFF1A\u4E0D\u518D\u4E22\u5F03\u56DE\u6267\u2014\u2014\u7981\u6293\u8BB0 Blocked \u5E76\u963B\u65AD\u4ECE\u5C5E\u6BB5\uFF1B\u724C\u5E93\u4E0D\u8DB3\u8BB0 PartiallyCompleted \u4E0E\u771F\u5B9E\u5F20\u6570\uFF082026-11-14 \u7528\u6237\u88C1\u5B9A\u300C\u4E0D\u653E\u884C\u300D\u21D2 \u540C\u6837\u963B\u65AD\u4ECE\u5C5E\u6BB5\uFF1B\u4E0D\u6539 15.6 \u5224\u8D1F\u53E3\u5F84\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.SacrificeSelfOptional",
+          "wired": true,
+          "note": "S05\u00B7J02\uFF1A\u6D88\u8D39 \u0060ResolveDeath\u0060 \u8FD4\u56DE\u503C\u2014\u2014\u88AB\u9632\u6B62/\u5DF2\u79BB\u573A\u8BB0 NotPerformed\uFF0C\u0060\u82E5\u4F60\u5982\u6B64\u505A\u0060 \u540E\u6BB5\u4E0D\u6267\u884C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.DrawCardsForPlayer",
+          "wired": true,
+          "note": "S05\uFF1Avoid \u2192 int\uFF08\u8FD4\u56DE\u5B9E\u9645\u5F20\u6570\uFF09\uFF1B\u672A\u7EB3\u5165\uFF1ADrawTo\uFF0FDrawFromBottom \u7B49\u5176\u5B83\u53D6\u724C\u70B9\u4ECD\u4E0D\u56DE\u62A5\u7ED3\u679C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.CollectSacrificePicks/LandSacrifice\uFF08RequireActualSacrifice\uFF09",
+          "wired": true,
+          "note": "JZ-F07\uFF1A\u58F0\u660E\u300C\u727A\u7272\u5B9E\u9645\u6210\u529F\u624D\u7EE7\u7EED\u300D\u65F6\u4F1A\u8BDD**\u843D\u5730\u8BA1\u6570**\uFF1B\u7A7A\u5019\u9009\uFF0F\u7A97\u53E3\u671F\u88AB\u642C\u8D70\uFF0F\u53D6\u6D88\uFF0F\u975E\u6CD5\u56DE\u5305\u4E00\u5F8B \u0060MarkActionIneffective\u0060 \u21D2 \u963B\u65AD \u0060ThenDependent\u0060\uFF08\u9009\u62E9\u8BB0\u5F55\u672C\u8EAB\u4E0D\u7B97\u5B8C\u6210\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.DrawFromBottom\uFF08Args\u300C\u4E0D\u8BA1\u6293\u724C\u300D\uFF09",
+          "wired": true,
+          "note": "JZ-F08\uFF1A\u724C\u5E93\u5E95**\u7F6E\u4E8E\u624B\u4E2D**\u58F0\u660E\u4E3A\u975E\u6293\u724C\uFF0C\u4E0D\u88AB JZ066 \u7C7B\u300C\u975E\u6293\u724C\u6B65\u9AA4\u7684\u6293\u724C\u300D\u9650\u5236\u62E6\u622A\uFF1B\u4ECD\u7167\u5E38\u8FD4\u56DE\u5B9E\u9645\u53D6\u5230\u7684\u5F20\u6570"
+        }
+      ]
+    },
+    {
+      "contractId": "CARD.INHERENT_RULES",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-XQ-ADMISSION-KW-RUNTIME",
+        "SCN-XQ013-ADMISSION-PATH",
+        "SCN-XQ052-ADMISSION-DECK",
+        "SCN-TOKEN-LEAVES-PLAY-VANISHES",
+        "SCN-TOKEN-TYPE-MATRIX",
+        "SCN-TOKEN-VERSION-CHANGE-VANISHES",
+        "SCN-KWFAM-NONASSET",
+        "SCN-KWFAM-PUBLIC",
+        "SCN-KWFAM-LEADER",
+        "SCN-KWFAM-SPIRIT",
+        "SCN-KWFAM-BARRIER",
+        "SCN-KWFAM-CONFUSION",
+        "SCN-KWFAM-GUARD",
+        "SCN-KWFAM-SLOW",
+        "SCN-KWFAM-FAMOUS",
+        "SCN-WM085-REAL-DUEL-PRINTED-BONUS",
+        "SCN-JZ062-FORCED-MOVE-REFUSED",
+        "SCN-WM-S04-FAMOUS-EFFECT-CAUSE-POSITIVE",
+        "SCN-WM-S04-FAMOUS-EXPLICIT-ENTRY-CAUSE",
+        "SCN-WM-S04-FAMOUS-NON-EFFECT-CAUSE-NEGATIVE",
+        "SCN-WM-S04-FAMOUS-DISCARD-COST-IS-NOT-AN-EFFECT",
+        "SCN-WM033-FAMOUS-AFTER-JZ050-SEARCH-REPLY",
+        "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER",
+        "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL"
+      ],
+      "relatedSuiteFilters": [
+        "XqAdmissionCoverageTests",
+        "DeckCopyLimitTests",
+        "P3PathUniquenessTests",
+        "P5VictoryAndUniqueTests",
+        "LcFeedback",
+        "WmAdmissionCoverage",
+        "TokenLifecycle"
+      ],
+      "relatedSuites": [
+        "XqAdmissionCoverageTests",
+        "DeckCopyLimitTests",
+        "P3PathUniquenessTests",
+        "P5VictoryAndUniqueTests",
+        "LcFeedbackRegressionTests",
+        "LcFeedbackUiTests",
+        "WmAdmissionCoverageTests",
+        "TokenLifecycleTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "CardInstance.HasActiveKeyword",
+          "wired": true,
+          "note": "\u5F53\u524D\u67E5\u8BE2\u5148\u6D88\u8D39\u538B\u5236\u5C42\uFF0C\u518D\u67E5\u8BE2\u8FD0\u884C\u671F\u53CA\u65E0\u6761\u4EF6\u56FA\u6709\u58F0\u660E"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "FamousKeywordRule",
+          "wired": false,
+          "note": "\u4F20\u95FB\u53EA\u8BFB\u53D6\u5B9E\u9645\u5165\u5893\u4E8B\u4EF6\u7684\u660E\u786E\u6548\u679C\u81F4\u56E0\uFF0C\u6838\u5BF9\u8FC1\u79FB\u524D\u6765\u6E90\u533A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "PlayerCardData.HasUnconditionalInherentKeyword",
+          "wired": true,
+          "note": "\u6A21\u677F\u56DE\u9000\u53EA\u8BFB\u65E0\u6761\u4EF6\u81EA\u8EAB\u8BCD\u6761\uFF1B\u5149\u73AF\u53D7\u76CA\u8005\u7531\u5B9E\u9645\u6388\u4E88\u786E\u5B9A"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "SlowKeywordRule.ApplyOnEntry",
+          "wired": true,
+          "note": "\u8FDB\u573A\u8BFB\u53D6\u6B64\u523B\u6709\u6548\u8FDF\u7F13\uFF0C\u5305\u62EC\u5B9E\u9645\u5149\u73AF\u6388\u4E88\u4E0E\u5173\u952E\u8BCD\u538B\u5236"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardInstance.HasPublicKeyword",
+          "wired": true,
+          "note": "\u6697\u85CF\u6D3E\u9063\u3001\u6295\u5F71\u53CA\u6253\u51FA\u4E8B\u4EF6\u5171\u7528\u5F53\u524D\u516C\u5F00\u5224\u636E"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "CardManager.IsCovertOnFieldForPaidReveal",
+          "wired": true,
+          "note": "\u5730\u533A\u53CC\u7C7B\u522B\u6697\u85CF\u8005\u548C\u666E\u901A\u6697\u85CF\u8005\u5171\u7528\u4ED8\u8D39\u73B0\u8EAB\u6765\u6E90\u8D44\u683C\uFF1B\u516C\u5F00\u4F9D\u65E7\u9650\u5236\u624B\u724C\u6D3E\u9063"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "InherentKeywordRule.HasCouncilGatedPublic",
+          "wired": true,
+          "note": "\u6761\u4EF6\u516C\u5F00\u8BFB\u53D6\u76F8\u5E94\u5B9E\u4F8B\u63A7\u5236\u8005\u7684\u79D8\u793E\u6807\u5FD7"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CouncilMarks.MeetsPrerequisite",
+          "wired": true,
+          "note": "\u79D8\u793E\u6807\u5FD7\u524D\u63D0\u7531\u89C4\u5219\u5224\u5B9A\u53CA\u516C\u5F00\u8D44\u683C\u5171\u7528"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.PlayCard",
+          "wired": true,
+          "note": "\u901A\u5E38\u6253\u51FA\u6D88\u8D39 CannotBePlayedNormally"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "AreaManager.ResolveAreaWon",
+          "wired": true,
+          "note": "\u5730\u533A\u548C\u5176\u6BC1\u706D\u6807\u5FD7\u4E00\u8D77\u8FDB\u5165\u8BA1\u5206\u533A\u540E\u89E6\u53D1\u80DC\u5229\u68C0\u67E5"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "PathRule.EnforceOnEntry",
+          "wired": true,
+          "note": "\u8FDB\u5165\u573A\u4E0A\u540E\u6309\u5F53\u524D\u5B9E\u9645\u64CD\u63A7\u7684\u9053\u9014\u6267\u884C\u4E0A\u9650"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "DeckCopyLimit.Describe",
+          "wired": true,
+          "note": "\u6784\u7B51\u65F6\u6D88\u8D39\u771F\u5B9E\u8D44\u6E90\u7684\u4E0D\u9650\u5F20\u6570\u58F0\u660E"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "UniqueRule.EnforceOnEntry",
+          "wired": true,
+          "note": "\u72EC\u6709\u8EAB\u4EFD\u6309\u5F53\u524D\u63A7\u5236\u8005\u6536\u655B\uFF1B\u8FDB\u573A\u3001\u73B0\u8EAB\u3001\u7ED3\u9644\u53CA\u771F\u5B9E\u593A\u63A7\u843D\u70B9\u5171\u7528\u6B64\u5165\u53E3\uFF0C\u79FB\u52A8\u4E2D\u95F4\u6001\u4E0D\u53E6\u9020\u8FDB\u573A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ConfusionEntryRule.HasConfusion",
+          "wired": true,
+          "note": "\u8FDB\u573A\u4E0E\u73B0\u8EAB\u6309\u538B\u5236\u3001\u8FD0\u884C\u6388\u4E88\u548C\u5370\u5237\u6388\u4E88\u5F53\u524D\u524D\u63D0\u5224\u5B9A\uFF1B\u6697\u85CF\u6D3E\u9063\u4E0D\u6D88\u8D39\u6DF7\u4E71"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TokenLifecycleRule.IsToken",
+          "wired": true,
+          "note": "JZ-F05\uFF1A\u6307\u793A\u7269\u8EAB\u4EFD\u7684**\u552F\u4E00\u5224\u636E**\uFF08UID \u524D\u7F00 \u0060TK\u0060 \u6216\u6A21\u677F\u5728 \u0060PlayerCards/TK/\u0060\uFF0C\u5F62\u6001\u8F6C\u6362\u540E\u57FA\u7840\u6A21\u677F\u4ECD\u7B97\uFF09\uFF1B\u4E0D\u7528 \u0060CardCategory.Token\u0060 \u4F4D\u2014\u2014TK007/TK011 \u8BE5\u4F4D\u4E3A 0\uFF0C\u4E14\u65E2\u6709\u5939\u5177\u628A\u5B83\u5F53\u300C\u6742\u9879\u7C7B\u522B\u300D\u501F\u7528"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.VanishTokenIfLeavingPlay",
+          "wired": true,
+          "note": "JZ-F05\uFF1A\u6307\u793A\u7269**\u79BB\u5F00\u5728\u573A\u533A\u4F4D**\u7684\u6539\u5199\u70B9\u2014\u2014\u0060MoveToHand/Graveyard/Asset/Score/Council/Deck\u0060 \u9996\u884C\u8C03\u7528\uFF08\u5224\u5B9A\u5728 \u0060TokenLifecycleRule.ShouldVanishOnMove\u0060\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.VanishTokenOnVersionChange",
+          "wired": true,
+          "note": "2026-11-25\uFF1A**\u7248\u672C\u53F7\u4E00\u53D8\u5C31\u6D88\u5931**\u7684\u6267\u884C\u4F53\uFF08\u7FFB\u9762\uFF0F\u8F6C\u53D8\uFF0F\u88AB\u5C01\u5370\uFF0F\u7ED3\u9644\uFF0F\u573A\u5185\u6362\u533A\uFF09\u2014\u2014\u7531 \u0060CardInstance.AdvanceVersion\u0060 \u7684\u552F\u4E00\u540E\u7F6E\u94A9\u5B50\u89E6\u53D1\uFF1B\u5224\u636E\u8BFB\u0060ZoneBeforeVersionChange\u0060\uFF08\u53D8\u5316\u524D\u5728\u573A\u4E0A\uFF09\uFF0C\u907F\u514D\u628A\u0027\u521A\u8FDB\u573A\u7684\u6307\u793A\u7269\u0027\u8BEF\u5224\u6210\u5728\u573A\u53D8\u7248\u53F7"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "ZoneManager.VanishToken",
+          "wired": true,
+          "note": "2026-11-25\uFF1A\u6D88\u5931\u52A8\u4F5C\u7684\u552F\u4E00\u5B9E\u73B0\uFF08\u79BB\u573A\u5E7F\u64AD \u2192 \u0060MoveToExiled\u0060\uFF09\uFF0C\u4E09\u6761\u5165\u53E3\u5171\u7528\uFF1A\u79BB\u573A\u6539\u5199\uFF0F\u7248\u672C\u53F7\u94A9\u5B50\uFF0F\u0060TurnManager.SealCard\u0060 \u628A\u6307\u793A\u7269\u5F53\u5C01\u5370\u724C\u7528\u6389"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardArtPath.ForPlayerForm",
+          "wired": true,
+          "note": "JZ-F06\uFF1A\u5361\u56FE\u8DEF\u5F84\u6309**\u5F53\u524D\u5F62\u6001\u8EAB\u4EFD**\u89E3\u6790\u2014\u2014\u672C\u9762\u8D44\u6E90\u7F3A\u5931\u65F6\u56DE\u843D\u8BE5\u53CC\u9762\u5361\u7684\u57FA\u7840\u9762\uFF1B\u8BFB\u7684\u662F \u0060PlayerCardData\u0060\uFF08\u5F62\u6001\u6A21\u677F\uFF09\u672C\u8EAB\uFF0C\u4E0E\u72EC\u6709\u8EAB\u4EFD/\u6307\u793A\u7269\u8EAB\u4EFD\u540C\u5C42\uFF1A\u300C\u8FD9\u5F20\u724C\u73B0\u5728\u662F\u4EC0\u4E48\u300D\u51B3\u5B9A\u5B83\u957F\u4EC0\u4E48\u6837\uFF0C\u5B9E\u65F6\u5237\u65B0\uFF0F\u653E\u5927\u9884\u89C8\uFF0F\u91CD\u8FDE\u6062\u590D\u5171\u7528\u540C\u4E00\u8DEF\u5F84"
+        }
+      ]
+    },
+    {
+      "contractId": "CHOICE.PROTOCOL",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-CHOICE-SEAT",
+        "SCN-JZ021-CANCEL-RELEASES-LOCK",
+        "SCN-JZ067-REVEAL-BEFORE-TOP",
+        "SCN-WM062-BOUNDARY-791FEB57AA",
+        "SCN-WM093-BOUNDARY-405B71B7B6",
+        "SCN-SECRET-DUEL-REWARD-CANCELLATION-DISPLAY"
+      ],
+      "relatedSuiteFilters": [
+        "ChoiceSpec",
+        "ChoiceSeat",
+        "RuleManagementSettlement",
+        "ActivationRequesterChain",
+        "LcFeedback",
+        "Trauma",
+        "Guard"
+      ],
+      "relatedSuites": [
+        "ChoiceSpecAuditTests",
+        "JCBrownBatchTests",
+        "ChoiceSeatAuditTests",
+        "RuleManagementSettlementTests",
+        "ActivationRequesterChainTests",
+        "LcFeedbackRegressionTests",
+        "LcFeedbackUiTests",
+        "LCCardBatchATests",
+        "LCTraumaAllocationTests",
+        "PMCommandTests",
+        "TraumaMarkerTests",
+        "LCCardBatchBTests",
+        "LCGuardAllocationTests",
+        "LobbyFlowTests",
+        "LocalMatchFlowTests",
+        "P4OnlineGuardTests",
+        "SessionGuardTests",
+        "TargetLossBusTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Activation",
+          "symbol": "PlayerActionService.ResolveActivationActivator",
+          "wired": false,
+          "note": "\u4E0A\u6E38\u4F9D\u8D56\u767B\u8BB0\uFF1A\u7A97\u53E3\u524D\u7684\u8BF7\u6C42\u8005\uFF0F\u4F18\u5148\u6743\u95E8\u7981\u3002\u5E76\u975E ChoiceSeatRules \u7684\u76F4\u8C03\u6D88\u8D39\u8005\uFF0C\u4FDD\u6301 Wired=false\uFF1B\u6539\u52A8\u987B\u8DD1 ActivationRequesterChainTests"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "ChoiceSeatRules.RoleOf",
+          "wired": true,
+          "note": "\u51B3\u7B56\u7A97\u5F52\u5C5E\u552F\u4E00\u6E90"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "IInputGateway.RequestChoice",
+          "wired": true,
+          "note": "\u5C06\u6743\u5A01\u8BF7\u6C42\u4EA4\u7ED9\u6307\u5B9A\u5EA7\u4F4D"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "AssetGestureChoiceWindow.Complete",
+          "wired": false,
+          "note": "\u4E0A\u6E38\u4F9D\u8D56\u767B\u8BB0\uFF1A\u786E\u8BA4\u8D44\u4EA7\u624B\u52BF\u540E\u89E3\u9664\u8F93\u5165\u5360\u7528\u5E76\u4EA4\u56DE\u51FA\u724C\u6D41\u7A0B\uFF0C\u4E0D\u76F4\u8C03\u5951\u7EA6\u5165\u53E3\uFF1B\u6539\u52A8\u987B\u8DD1 AssetGesture/ChoiceWindow \u76F8\u5173\u5957\u4EF6"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "SecretDuelRule.OptionLabels",
+          "wired": true,
+          "note": "\u80DC\u8005\u9009\u62E9\u5956\u52B1\u524D\u6309\u540C\u4E00\u79D8\u793E\u843D\u70B9\u6807\u660E\u653E\u7F6E\u6216\u62B5\u6D88"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.MoveToChosenAdjacentAreaAsync",
+          "wired": true,
+          "note": "\u6F5C\u4F0F\u5B8C\u6210\u540E\u6309\u89D2\u8272\u5F53\u524D\u5730\u533A\u5217\u76F8\u90BB\u5019\u9009\uFF0C\u7B49\u5F85\u56DE\u5305\u5E76\u590D\u68C0\u8EAB\u4EFD\u4E0E\u5730\u533A\uFF1B\u53D6\u6D88\u53EA\u8DF3\u8FC7\u79FB\u52A8"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CombatManager.AskToUseStrengthIconsAsync",
+          "wired": true,
+          "note": "\u7B97\u5206\u524D\u6309\u884C\u52A8\u987A\u4F4D\u4E32\u884C\u8BE2\u95EE\uFF0C\u56DE\u5305\u540E\u590D\u6838\u5DF2\u9009\u5B9E\u4F8B\u548C\u8D44\u683C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolvePayOrTerminateCausePlay",
+          "wired": true,
+          "note": "\u7531\u89E6\u53D1\u4E8B\u4EF6\u7ED1\u5B9A\u7684\u539F\u5361\u724C\u6761\u76EE\u786E\u5B9A\u8D39\u7528\u5E2D\u4F4D\uFF0C\u62D2\u4ED8\u65F6\u53EA\u79FB\u9664\u8BE5\u6761\u76EE"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "ClientMatchView.HandleMessage",
+          "wired": false,
+          "note": "\u4F20\u8F93\u5C42\u5728\u6218\u573A\u9875\u5C1A\u672A\u6302\u8F7D\u65F6\u4FDD\u7559\u8D77\u624B\u524D\u7684\u51B3\u5B9A\u8BF7\u6C42"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "MatchHost.StartMulligan",
+          "wired": true,
+          "note": "\u7B49\u53CC\u65B9\u8D77\u624B\u524D\u51B3\u5B9A\u53CA\u53D1\u724C\u5B8C\u6210\u540E\u8FDB\u5165\u8C03\u5EA6"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "ServerMatchFactory.Create",
+          "wired": false,
+          "note": "\u88C5\u914D\u5C42\u68C0\u6D4B\u8D77\u624B\u524D\u7684\u51B3\u5B9A\u7A97\u53E3\uFF0C\u5C06\u53D1\u724C\u4EA4\u7ED9\u7F51\u5173\u5C31\u7EEA\u540E\u7684\u5F00\u5C40\u6D41\u7A0B"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardPickWindow.Init",
+          "wired": false,
+          "note": "\u5448\u73B0\u6743\u5A01\u9009\u62E9\u8BF7\u6C42\u4E2D\u7684\u5019\u9009\uFF0C\u5305\u62EC\u53EA\u80FD\u5448\u73B0\u5361\u80CC\u7684\u5BF9\u8C61"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "OnlineStrengthWindow.TryAllocate",
+          "wired": false,
+          "note": "\u5206\u914D\u4EA4\u4E92\u4E0A\u6E38\u4F9D\u8D56\uFF1A\u6309\u6743\u5A01UID\u8BC6\u522B\u6295\u5F71\u91CD\u7ED1\u5BF9\u8C61\uFF1B\u6CBF\u7528\u5206\u6C60\u4E0E\u786E\u8BA4\u534F\u8BAE\uFF0C\u4E0D\u662FChoiceSeatRules\u7684\u76F4\u8C03\u8FC1\u79FB"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardUI.SetAllocationDisplay",
+          "wired": false,
+          "note": "\u5206\u914D\u7ED3\u679C\u663E\u793A\u4F9D\u8D56\uFF1A\u5B8C\u6574\u663E\u793A\u4F24\u5BB3/\u521B\u4F24/\u62A4\u536B\uFF0C\u7EDF\u4E00\u5C42\u7EA7\u4E14\u4E0D\u622A\u83B7\u9F20\u6807\uFF1B\u4E0D\u5BA3\u79F0\u5DF2\u8FC1\u79FB\u51B3\u7B56\u5EA7\u4F4D\u89C4\u5219"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.AskCounterChoiceViaGatewayAsync",
+          "wired": true,
+          "note": "\u6307\u793A\u7269\u9009\u62E9\u94FE\uFF08XQ021\uFF09\uFF1AS07 \u5B9E\u6D4B \u0060Kind=SelectCounter\u0060 \u771F\u6302\u8D77\u3001\u53D6\u6D88\u5373\u4E0D\u53D1\u52A8\uFF1B\u7ECF \u0060AskAsync\u0060 \u7EDF\u4E00\u8BB0\u8D26"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "EffectEngine.ShowRevealedHandCardOnlineAsync",
+          "wired": true,
+          "note": "JZ-F10\uFF1A\u516C\u5F00\u5C55\u793A\u8D70 \u0060Kind.InspectCards\u0060\uFF0B\u0060ForceChoice\u0060\uFF08\u65E0\u53D6\u6D88\u53E3\uFF09\uFF0C\u56DE\u6267\u540E\u624D\u5141\u8BB8\u79FB\u52A8\u8BE5\u724C"
+        }
+      ]
+    },
+    {
+      "contractId": "CONTINUOUS.LIFECYCLE",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-XQ013-ADMISSION-ICON-LIFECYCLE",
+        "SCN-XQ015-ADMISSION-SUBTYPE-LIFECYCLE",
+        "SCN-SYS05-AREA-DESTROY-RECOMPUTE",
+        "SCN-JZ065-SEAL-THRESHOLD-TRANSFORM",
+        "SCN-SYS03-GRANT-PREREQ-TOGGLE",
+        "SCN-SYS03-GRANT-DECLARED",
+        "SCN-WM050-BOUNDARY-39D7485800",
+        "SCN-WM078-BOUNDARY-B882EA80E2",
+        "SCN-WM002-BOUNDARY-BB3EE19AD3",
+        "SCN-WM090-DUEL-PRINTED-AND-LIVE-BONUS",
+        "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS"
+      ],
+      "relatedSuiteFilters": [
+        "XqAdmissionCoverageTests",
+        "XQCardBatchH2Tests",
+        "DestructionMarkTests",
+        "Jz065SealThreshold"
+      ],
+      "relatedSuites": [
+        "XqAdmissionCoverageTests",
+        "XQCardBatchH2Tests",
+        "DestructionMarkTests",
+        "Jz065SealThresholdTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Resolution",
+          "symbol": "CardManager.ReevaluateMarkerPrerequisites",
+          "wired": true,
+          "note": "\u5730\u533A\u5361\u724C\u6807\u5FD7\u6216\u79D8\u793E\u6807\u5FD7\u589E\u51CF\u540E\u91CD\u7B97\u4E24\u5E2D\u6301\u7EED\u524D\u63D0\uFF0C\u4F24\u5BB3\u5165\u53E3\u5B9E\u9645\u9020\u6210\u7684\u975E\u81F4\u6B7B\u521B\u4F24\u4E5F\u63A5\u5165"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.MoveToHand",
+          "wired": true,
+          "note": "\u767B\u8BB0\u663E\u5F0F\u5728\u624B\u724C\u751F\u6548\u7684\u6301\u7EED\u6548\u679C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.PersistentDuelBonus",
+          "wired": true,
+          "note": "\u53EA\u8BFB\u53D6\u751F\u6548\u4E2D\u7684\u6301\u7EED\u8BA1\u5206\u4FEE\u6B63\uFF0C\u6392\u9664\u6697\u85CF\u548C\u6587\u672C\u7A7A\u767D\u6765\u6E90"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.RemoveFromAllZones",
+          "wired": true,
+          "note": "\u79FB\u51FA\u624B\u724C\u65F6\u64A4\u9500\u6301\u7EED\u6548\u679C\u8BB0\u5F55"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "AreaStatsCalculator.SumPlayerValue",
+          "wired": true,
+          "note": "\u6309\u672C\u6B21\u5BF9\u6297\u5DF2\u786E\u8BA4\u7684\u9009\u62E9\u8BA1\u5165\u5F53\u524D\u9ED1\u5200\u4E0E\u9002\u7528\u7684\u5148\u624B\u767D\u5200\uFF0C\u4FDD\u6301\u666E\u901A\u5730\u533A\u7EDF\u8BA1\u4E0D\u53D8"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.RegisterPersistent",
+          "wired": true,
+          "note": "\u771F\u5B9E\u5361\u8FDB\u573A\u6CE8\u518C\u6301\u7EED\u58F0\u660E\uFF1B\u6765\u6E90\u53D8\u5316\u7ECF\u65E2\u6709\u6301\u7EED\u91CD\u7B97\u8DEF\u5F84\u66F4\u65B0\uFF0C\u5361\u4FA7\u6D4B\u8BD5\u9A8C\u5B9E\u9645\u7ED3\u679C\u4E0E\u64A4\u9500"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.ApplyIconRewrites",
+          "wired": true,
+          "note": "\u8F6C\u6362\u548C\u500D\u589E\u6309\u751F\u6548\u987A\u5E8F\u4F9D\u6B21\u8BFB\u53D6\u524D\u4E00\u6761\u7684\u4EA7\u51FA\uFF1B\u521B\u4F24\u4ECE\u6700\u7EC8\u9632\u5FA1\u6263\u9664"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "AreaManager.AddDestroyMark \u2192 OnMarksChanged \u2192 EffectEngine.ReevaluatePrereqs",
+          "wired": true,
+          "note": "SYS-05b\uFF1A\u6BC1\u706D\u6807\u5FD7\u7684**\u552F\u4E00\u5199\u70B9**\u7ECF \u0060OnMarksChanged\u0060\uFF08\u88C5\u914D\u5C42\u8BA2\u9605\uFF09\u91CD\u7B97\u6301\u7EED\u524D\u63D0 \u21D2 \u4E0D\u4F9D\u8D56\u54EA\u4E2A\u52A8\u8BCD\u653E\u7684\u6807\u5FD7\uFF0C\u4EFB\u4F55\u5165\u53E3\u90FD\u5373\u65F6\u751F\u6548/\u64A4\u9500"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.SealCard\uFF0FSealCardToArea \u2192 MarkStateTriggersPending",
+          "wired": true,
+          "note": "JZ-F06\uFF1A\u5C01\u5370\u6210\u529F\u540E\u8BB0\u300C\u5C40\u9762\u5F85\u8BC4\u4F30\u300D\uFF0C\u7531\u6700\u8FD1\u5B89\u5168\u63D0\u4EA4\u70B9\uFF08\u539F\u5B50\u8FB9\u754C\uFF0F\u94FE\u5B8C\u6210\uFF0FPM \u6307\u4EE4\uFF09\u6536\u96C6\u4E00\u6B21\uFF1BPM \u0060seal\u0060/\u0060sealarea\u0060 \u4E0E\u751F\u4EA7\u64CD\u4F5C\u5171\u7528\u540C\u4E00\u51FA\u53E3"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "KeywordEffects.Public",
+          "wired": false,
+          "note": "2026-11-25\uFF1A\u0060KeywordEffects\u0060 \u662F\u5361\u9762\u5173\u952E\u8BCD\uFF0F\u6807\u5FD7\u7684**\u552F\u4E00\u5DE5\u5382**\uFF08\u0060Public()\u0060\uFF1D\u624B\u724C\u533A\u6301\u7EED\u6388\u4E88\uFF0C\u0060Marker()\u0060\uFF1D\u8FDB\u573A\u5F3A\u5236\u653E\u6807\u5FD7\uFF09\u3002\u6539\u8FD9\u4E2A\u6587\u4EF6\u4F1A\u540C\u65F6\u5F71\u54CD\u6240\u6709\u5F15\u7528\u5B83\u7684\u5361\uFF0C\u6545\u6309 consumer \u767B\u8BB0\uFF0C\u8BA9\u5F71\u54CD\u9762\u80FD\u6D3E\u5230\u672C\u5951\u7EA6\u800C\u4E0D\u662F\u843D\u6210 \u0060UnknownMapping\u0060\uFF1B\u5177\u4F53\u884C\u4E3A\u4ECD\u7531\u5404\u5361\u81EA\u5DF1\u7684\u627F\u8BFA\u4E0E\u573A\u666F\u9A8C\u6536"
+        }
+      ]
+    },
+    {
+      "contractId": "COST.SHARED_ONESHOT",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-COST-ONCE",
+        "SCN-CONTRACT-COST-QUERY-NO-CONSUME",
+        "SCN-CONTRACT-COST-SINGLE-CHANNEL"
+      ],
+      "relatedSuiteFilters": [
+        "BtCostChannel"
+      ],
+      "relatedSuites": [
+        "BtCostChannelTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.PlayCard\uFF08\u6253\u51FA\u901A\u9053\uFF09",
+          "wired": true,
+          "note": "S08\uFF1A\u0060GetCostModification(\u2026, \u7F3A\u7701\u901A\u9053)\u0060 \u2192 \u652F\u4ED8\u6210\u529F\u540E\u624D \u0060costModApplied\u003E0 \u0026\u0026 ConsumeCostModification\u0060\uFF1B\u5FE0\u8BDA/\u989D\u5916\u8D39\u7528/\u8D39\u7528\u4E0D\u8DB3\u90FD\u5728\u6D88\u8D39\u524D return"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.RevealCovert\uFF08\u73B0\u8EAB\u901A\u9053\uFF09",
+          "wired": true,
+          "note": "S08\uFF1A\u901A\u9053\u5B9E\u53C2 \u0060\u0022\u73B0\u8EAB\u0022\u0060\uFF0C\u4E0E\u6253\u51FA\u540C\u4E00\u914D\u5BF9\u987A\u5E8F\uFF08\u67E5\u8BE2\u2192\u4ED8\u8D39\u2192\u6309\u5DF2\u7528\u91CF\u6D88\u8D39\uFF09\uFF1BU01 \u53CC\u901A\u9053\u5171\u7528\u4E00\u7B14"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ApplyCostModification\uFF08\u767B\u8BB0\uFF09",
+          "wired": true,
+          "note": "S08\uFF1A\u4E00\u6B21\u6027\u6761\u76EE\u552F\u4E00\u767B\u8BB0\u5165\u53E3\uFF1B\u0060Args[3]=\u0022\u4E00\u6B21\u6027\u0022\u0060 \u21D2 ConsumeOnce\uFF0C\u0060Args[4]\u0060 \u21D2 CostScope\uFF08\u7F3A\u7701\u4ECD\u4E3A\u300E\u6253\u51FA\u300F\uFF09\u3001\u0060Duration\u0060 \u542B\u300E\u56DE\u5408\u7ED3\u675F\u300F\u624D\u767B\u8BB0"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.GetCostModification\uFF08\u67E5\u8BE2\uFF09",
+          "wired": true,
+          "note": "S08\uFF1A\u53EA\u8BFB\uFF0C\u4E0D\u6539\u6761\u76EE\uFF08\u5BA2\u6237\u7AEF\u89D2\u6807\u53EF\u53CD\u590D\u67E5\uFF09\uFF1B\u51CF\u514D\u989D\uFF1D\u65F6\u6548\u6761\u76EE\uFF0B\u52A8\u6001\u6301\u7EED\u58F0\u660E\u4E4B\u548C"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CostModFilter.Matches",
+          "wired": true,
+          "note": "\u7B5B\u9009\u6253\u51FA\u724C\u53CA\u5BF9\u5E94\u7684\u8D39\u7528\u4FEE\u6B63\u6761\u76EE"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CostModSnap.AttachmentHostFilter",
+          "wired": true,
+          "note": "\u5BA2\u6237\u7AEF\u5728\u5B9E\u9645\u5BBF\u4E3B\u5C1A\u672A\u9009\u5B9A\u65F6\u4E0D\u663E\u793A\u6761\u4EF6\u6298\u6263"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ConsumeCostModification\uFF08\u6D88\u8D39\uFF09",
+          "wired": true,
+          "note": "S08\uFF1A\u53EA\u6458 ConsumeOnce \u4E14\u901A\u9053\u5339\u914D\u7684\u6761\u76EE\uFF1B\u53EF\u518D\u751F\u9879\u53EA\u6807\u672C\u56DE\u5408\u5DF2\u7528\uFF1B\u8DE8\u901A\u9053\u4E0D\u8BEF\u6458"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ScopeMatchesChannel",
+          "wired": true,
+          "note": "S08\uFF1A\u901A\u9053\u5224\u5B9A\u552F\u4E00\u6E90\u2014\u2014\u5355\u503C\uFF0F\u9017\u53F7\u7EC4\u5408\uFF0F\u0060\u5168\u90E8\u0060\uFF1B\u672A\u767B\u8BB0\u901A\u9053\u4E0D\u5339\u914D\u5373 false\uFF08U01 \u4E0D\u8BB8\u6CDB\u5316\u7684\u843D\u70B9\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.RegisterPersistent(ContinuousCostMod)",
+          "wired": true,
+          "note": "S08\uFF1A\u6301\u7EED\u51CF\u8D39\u6309 \u0060CostScope\u0060 \u767B\u8BB0\u5E76\u5E42\u7B49\uFF08JC026 \u6253\u51FA\uFF0FJC033 \u73B0\u8EAB\uFF09\uFF0C\u9ED8\u8BA4\u503C\u672A\u6539"
+        }
+      ]
+    },
+    {
+      "contractId": "DECK.COUNCIL_RESTRICTION",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-LC018-ADMISSION-COUNCIL-DECK-LIMIT",
+        "SCN-LC-FIX-COUNCIL-POSITIVE",
+        "SCN-CONTRACT-COUNCIL-DECK-RESTRICTION-EXPORT",
+        "SCN-MSLC05-DECK-RESTRICTION",
+        "SCN-MSWM03-DECK-NONBLACK-LIMIT"
+      ],
+      "relatedSuiteFilters": [
+        "LcFixBoundaryTests",
+        "LcAdmissionCoverageTests",
+        "DeckCopyLimitTests",
+        "LobbyFlowTests",
+        "DeckBuilderSmokeTests",
+        "P5CouncilRestrictionTests",
+        "MswmCouncilTests",
+        "RuleManagementExportTests"
+      ],
+      "relatedSuites": [
+        "LcFixBoundaryTests",
+        "LcAdmissionCoverageTests",
+        "DeckCopyLimitTests",
+        "LobbyFlowTests",
+        "DeckBuilderSmokeTests",
+        "P5CouncilRestrictionTests",
+        "MswmCouncilTests",
+        "RuleManagementExportTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "DeckBuilder.RefreshCopyLimitView",
+          "wired": true,
+          "note": "\u5B9E\u65F6\u6784\u7B51\u63D0\u793A\u4E0E\u4FDD\u5B58\u8FDD\u89C4\u63D0\u793A"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "GameDeckValidator.Validate",
+          "wired": true,
+          "note": "\u9009\u5361\u7EC4\u3001\u51C6\u5907\u3001\u5F00\u59CB\u5BF9\u5C40\u7684\u65E2\u6709\u6743\u5A01\u6821\u9A8C\u5165\u53E3"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CouncilCardData.CanBeInitialCouncil",
+          "wired": true,
+          "note": "\u6784\u7B51\u4E0E\u5BF9\u5C40\u88C5\u914D\u53EA\u63A5\u53D7\u5408\u6CD5\u7684\u521D\u59CB\u79D8\u793E"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CouncilRestriction.MatchesFilter",
+          "wired": true,
+          "note": "\u6309\u6A21\u677F\u7CBE\u786E\u5339\u914D\u6784\u7B51\u9650\u5236\u6240\u9700\u7684\u526F\u540D"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "DeckBuilder.RefreshRestrictionView",
+          "wired": true,
+          "note": "\u6309\u4EFD\u6570\u5C55\u5F00\u724C\u7EC4\u5E76\u663E\u793A\u767D\u540D\u5355\u6216\u6570\u91CF\u9650\u5236"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "CouncilCardData.ValidateDeckDetailed",
+          "wired": true,
+          "note": "\u5728\u623F\u95F4\u5165\u53E3\u8FD4\u56DE\u672A\u6EE1\u8DB3\u7684\u6784\u7B51\u9650\u5236"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "AbilityNodeExporter.ExportCouncilDeckRestrictions",
+          "wired": true,
+          "note": "\u771F\u5B9E\u9650\u5236\u8FDB\u5165\u5361\u7EA7\u627F\u8BFA\u4E0E\u53D8\u66F4\u5BA1\u8BA1"
+        }
+      ]
+    },
+    {
+      "contractId": "EVENT.HISTORICAL_FACT",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-DEATH-FACT",
+        "SCN-JC124-DEATH-RETURN",
+        "SCN-WM005-DUEL-SHOWN-AND-BOARD-SEPARATE",
+        "SCN-JC124-SEPARATE-DEATH-VERSIONS",
+        "SCN-JZ064-CURRENT-SPIRIT-ENTER",
+        "SCN-JZ064-MOZU-FLICKER-REFRESH",
+        "SCN-SYS01B-JZ034-SAME-BATCH",
+        "SCN-SYS01B-DEATH-COUNT-MAPPING",
+        "SCN-SYS01B-JC031-ALLY-ONLY",
+        "SCN-SYS01B-JC045-DEPARTED-PRIEST",
+        "SCN-SYS01B-REVIVED-NO-EVENT",
+        "SCN-SYS01B-DEATH-PREVENTED",
+        "SCN-SYS01B-INDEPENDENT-BATCHES",
+        "SCN-SYS01B-TWO-CONTROLLERS",
+        "SCN-WM035-DEATH-LISTENER-CONTROLLER",
+        "SCN-SYS01C-ATOMIC-DEATH-GROUP",
+        "SCN-SYS01C-DEATH-TARGET-AT-COMMIT",
+        "SCN-SYS01B-JZ059-DEATH-TRAUMA",
+        "SCN-SYS01B-JZ061-DEATH-SEARCH",
+        "SCN-SYS01B-TK009-DEATH-TIME-MARKER",
+        "SCN-SYS01B-JZ030-DEATH-PREDICT-MARKERS",
+        "SCN-EFFECT-FACTS-JZ064-TRIGGER-CONTROLLER",
+        "SCN-EFFECT-FACTS-JZ034-RESUME",
+        "SCN-EFFECT-FACTS-XQ050-PAID-COST",
+        "SCN-EFFECT-FACTS-JC031-TWO-DEATHS",
+        "SCN-SYS01C-ENTRY-COMBAT-DAMAGE",
+        "SCN-SYS01C-ENTRY-SACRIFICE-MANY",
+        "SCN-SYS01C-ENTRY-LOWEST-COST-DESTROY",
+        "SCN-SYS01C-ENTRY-SACRIFICE-RETURN",
+        "SCN-JZ038-DEATH-BATCH-PROVIDER"
+      ],
+      "relatedSuiteFilters": [
+        "Death",
+        "LCCardBatchB4Tests",
+        "SimultaneousDamage",
+        "TriggerSystemBatch",
+        "Jz034SacrificeThenDestroyTests"
+      ],
+      "relatedSuites": [
+        "DeathBatchEntryAuditTests",
+        "DeathBatchListenerTests",
+        "DeathEntryMatrixTests",
+        "JzWmDeathCounterTransferTests",
+        "Np44DeathAreaTests",
+        "P3DeathBranchTests",
+        "P3DeathSealTests",
+        "LCCardBatchB4Tests",
+        "P3SimultaneousDamageTests",
+        "TriggerSystemBatchTests",
+        "Jz034SacrificeThenDestroyTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "TriggerRegistry",
+          "wired": false,
+          "note": "\u6536\u96C6\u9636\u6BB5\u8BFB\u5B9E\u65F6\u5B9E\u4F8B\uFF08J05 \u65AD\u70B9\u5728\u7ED3\u7B97\u671F\u91CD\u8BFB\uFF09"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.BeginDeathBatch",
+          "wired": true,
+          "note": "SYS-01 \u8865\u9879\uFF1A\u6700\u5916\u5C42\u5F00\u6279\u6293\u300C\u79BB\u573A\u524D\u5168\u573A\u4E8B\u5B9E\u300D\uFF08\u533A\u57DF/\u5730\u533A/\u63A7\u5236\u8005/\u6A2A\u7F6E/\u6697\u85CF\uFF09"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "EffectEngine.ExtraDeathTriggerCount",
+          "wired": true,
+          "note": "\u540C\u4E00\u6B7B\u4EA1\u64CD\u4F5C\u7684\u989D\u5916\u89E6\u53D1\u63D0\u4F9B\u8D44\u683C\u6309\u9996\u7B14\u6B7B\u4EA1\u4E4B\u524D\u51BB\u7ED3\uFF0C\u53D7\u76CA\u89D2\u8272\u4ECD\u6309\u672C\u7B14\u6B7B\u4EA1\u4E8B\u5B9E\u5224\u5B9A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.BeginDeathListenerScope",
+          "wired": true,
+          "note": "2026-11-25\uFF1A\u4E00\u4E2A\u539F\u5B50\u64CD\u4F5C\uFF1D\u4E00\u7EC4\u6B7B\u4EA1\u3002\u6700\u5916\u5C42\u539F\u5B50\u6BB5\u6253\u5F00\u4F5C\u7528\u57DF\uFF0C\u672C\u7EC4**\u7B2C\u4E00\u6B21\u6B7B\u4EA1\u4E4B\u524D**\u60F0\u6027\u6293\u5FEB\u7167\uFF08\u4E0D\u5F00\u6B7B\u4EA1\u6279\u6B21\u7684\u8FDE\u7EED\u6D88\u706D\uFF0F\u591A\u91CD\u727A\u7272\u4E5F\u8986\u76D6\uFF09"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.EndDeathListenerScope",
+          "wired": true,
+          "note": "2026-11-25\uFF1A\u539F\u5B50\u9501\u771F\u6B63\u5F52\u96F6\uFF08\u0060TurnManager.UnlockAtomic\u0060\uFF09\u65F6\u4E22\u5F03\u5FEB\u7167\uFF0C\u907F\u514D\u8DE8\u64CD\u4F5C\u6B8B\u7559"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerRegistry.HandleEvent",
+          "wired": false,
+          "note": "SYS-01 \u8865\u9879\uFF1A\u540C\u6279\u6B7B\u4EA1\u4E8B\u4EF6\u5BF9**\u975E\u4E8B\u4EF6\u4E3B\u4F53**\u4F18\u5148\u7528\u6279\u6B21\u4E8B\u5B9E\u5224\u751F\u6548\u533A/\u6A2A\u7F6E/\u6697\u85CF/\u63A7\u5236\u8005\uFF08\u5DF2\u79BB\u573A\u7684\u76D1\u542C\u8005\u4FDD\u6709\u672C\u6279\u539F\u672C\u6709\u6548\u7684\u8D44\u683C\uFF0C\u6536\u96C6\u7ED3\u679C\u4E0E\u51B2\u5237\u987A\u5E8F\u65E0\u5173\uFF09"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "DeathBatchSnapshot.For",
+          "wired": true,
+          "note": "SYS-01 \u8865\u9879\uFF1A\u79BB\u573A\u524D\u4E8B\u5B9E\u5FEB\u7167\u7684\u552F\u4E00\u8BFB\u53D6\u53E3\uFF08\u533A\u57DF/\u5730\u533A/\u63A7\u5236\u8005/\u6A2A\u7F6E/\u6697\u85CF\uFF09\uFF0C\u7531 \u0060CardManager.BeginDeathBatch\u0060 \u5728\u6700\u5916\u5C42\u5F00\u6279\u65F6\u6293\u53D6"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.FlushDeathBatch",
+          "wired": true,
+          "note": "SYS-01 \u8865\u9879\uFF1A\u6279\u672B\u590D\u6838\u6B7B\u4EA1\u662F\u5426\u6210\u7ACB\uFF08\u6279\u5185\u88AB\u6551\u56DE\uFF09\u5E76\u9010\u6761\u5E7F\u64AD\uFF1B\u79BB\u573A\u65F6\u673A\u4E0D\u53D8\uFF0C\u6545\u727A\u7272\u540E\u8BFB\u5893\u5730\u7684\u539F\u8BED\u4E0D\u53D7\u5F71\u54CD"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.ResolveTriggerTargetCard",
+          "wired": true,
+          "note": "\u663E\u5F0F\u58F0\u660E\u65F6\u4F20\u9012\u4E8B\u4EF6\u5361\u4F5C\u4E3A\u4F5C\u7528\u5BF9\u8C61"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardManager.ResolveDeath",
+          "wired": true,
+          "note": "\u6B7B\u4EA1\u5E7F\u64AD\u524D\u6293\u6807\u5FD7\u5FEB\u7167\uFF0C\u7248\u672C\u4EC5\u5199\u56DE\u672C\u6B21\u4E8B\u4EF6\u7684\u8BB0\u5F55"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ExecuteVerb",
+          "wired": true,
+          "note": "JZ030 \u4ECE\u8BE5\u6761\u6B7B\u4EA1\u4E8B\u4EF6\u7684 Counters \u53D6\u5F97\u9884\u6D4B X\uFF0C\u5E76\u5C06\u5408\u6CD5\u7684 0 \u4FDD\u7559\u4E3A\u4E0D\u68C0\u89C6"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "PredictionRule.Resolve",
+          "wired": true,
+          "note": "\u6309\u9501\u5B9A\u5EA7\u4F4D\u6267\u884C\u9884\u6D4B\uFF0C\u9884\u6D4B 0 \u5728\u53D6\u724C\u524D\u7ED3\u675F"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "CardManager.ResolveSacrificeCost",
+          "wired": true,
+          "note": "\u628A\u5B9E\u9645\u652F\u4ED8\u7684\u6B7B\u4EA1\u4E8B\u5B9E\u4EA4\u8FD8\u53D1\u52A8\u8DEF\u5F84\uFF0C\u7531\u5806\u53E0\u6761\u76EE\u4FDD\u7559\u8BE5\u6B21 UID\u3001\u7C7B\u522B\u4E0E\u5730\u533A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveTokenPlacementArea",
+          "wired": true,
+          "note": "JZ076 \u4ECE\u8BE5\u6761\u53D1\u52A8\u7684\u652F\u4ED8\u5FEB\u7167\u9009\u53D6\u5730\u533A\uFF0C\u6309\u539F\u53D1\u52A8\u5EA7\u4F4D\u68C0\u67E5\u7ED3\u7B97\u65F6\u7684\u6807\u5FD7"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveSeal",
+          "wired": true,
+          "note": "\u724C\u5E93\u9876\u5C01\u5370\u6309\u8BE5\u6761\u6548\u679C\u63A7\u5236\u8005\u53D6\u724C\uFF0C\u5728\u9884\u6D4B\u7EED\u7B97\u540E\u91CD\u8BFB\u5E93\u9876\u5E76\u590D\u68C0\u663E\u5F0F\u5BBF\u4E3B\u7248\u672C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "StackEntry.ContextCardVersionId",
+          "wired": true,
+          "note": "\u6B7B\u4EA1\u89E6\u53D1\u8BFB\u53D6\u81EA\u8EAB\u4E8B\u4EF6\u5B8C\u6210\u65F6\u7684\u7248\u672C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectValueResolver.Evaluate",
+          "wired": true,
+          "note": "\u5F15\u7528\u5DF2\u4ED8\u4EE3\u4EF7\u7684\u5370\u5237\u8D39\u7528\u65F6\u8BFB\u53D6\u652F\u4ED8\u5FEB\u7167\uFF0C\u4FDD\u7559\u666E\u901A\u52A8\u4F5C\u7684\u52A8\u6001\u53D6\u503C"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerRegistry.MatchesEventCardGate",
+          "wired": true,
+          "note": "\u8FDB\u573A\u65C1\u89C2\u89E6\u53D1\u8BFB\u53D6\u5F53\u524D\u6709\u6548\u5173\u952E\u8BCD\uFF1B\u6B7B\u4EA1\u89E6\u53D1\u7684\u654C\u6211\u95E8\u7981\u8BFB\u53D6\u79BB\u573A\u524D\u7684\u76D1\u542C\u8005\u64CD\u63A7\u8005"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "EffectData.ObserveCrossAreaMove",
+          "wired": false,
+          "note": "\u81EA\u8EAB\u4E0E\u65C1\u89C2\u8FDB\u573A\u80FD\u529B\u5747\u53EF\u58F0\u660E\u6D88\u8D39\u8DE8\u5730\u533A\u79FB\u52A8\u4E8B\u5B9E"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerEmitPoints.OnMove",
+          "wired": false,
+          "note": "\u4E8B\u4EF6\u53D1\u70B9\u8BB0\u5F55\u79FB\u52A8\u524D\u533A\u57DF\u548C\u65B0\u65E7\u5730\u533A\uFF0C\u4F9B\u65C1\u89C2\u8FDB\u573A\u533A\u5206\u8DE8\u533A\u79FB\u52A8\u4E0E\u666E\u901A\u8FDB\u573A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerContext.IsFirstSecretDuelWinThisTurn",
+          "wired": false,
+          "note": "\u8BB0\u5F55\u80DC\u8005\u672C\u56DE\u5408\u9996\u6B21\u83B7\u80DC\u7684\u4E8B\u5B9E\uFF0C\u6309\u58F0\u660E\u5728\u89E6\u53D1\u6536\u96C6\u65F6\u6D88\u8D39"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "EffectCondition.PredicateAtTriggerOnly",
+          "wired": false,
+          "note": "\u58F0\u660E\u53EA\u5728\u89E6\u53D1\u6536\u96C6\u65F6\u8BC4\u4F30\u8C13\u8BCD\uFF0C\u7ED3\u7B97\u6CBF\u7528\u89E6\u53D1\u65F6\u786E\u5B9A\u7684\u5206\u652F"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.MoveToArea",
+          "wired": false,
+          "note": "\u4E0A\u6E38\u533A\u4F4D\u53D8\u66F4\u51FA\u53E3\uFF0C\u5411\u79FB\u52A8\u4E8B\u4EF6\u63D0\u4F9B\u53D8\u66F4\u524D\u533A\u57DF\u548C\u5B9E\u9645\u843D\u70B9"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerEmitPoints.OnSealed",
+          "wired": false,
+          "note": "\u968F\u5C01\u5370\u4E8B\u4EF6\u4F20\u9012\u8FC1\u533A\u524D\u7684\u533A\u57DF\u548C\u7075\u4F53\u72B6\u6001\uFF0C\u4F9B\u58F0\u660E\u8BE5\u8D44\u683C\u7684\u80FD\u529B\u6D88\u8D39"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveEffectCore(Condition)",
+          "wired": true,
+          "note": "S06\uFF1ADiedAllyCharacter\uFF0FDiedAllySpiritCharacter \u6539\u8BFB\u6B7B\u4EA1\u4E8B\u5B9E\uFF08ControllerAtDeathOrNow\uFF0FHadActiveKeywordAtDeath\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.SnapshotKeywordFactsAtDeath",
+          "wired": true,
+          "note": "S06\uFF1AResolveDeath \u5E7F\u64AD\u524D\u6293\u300E\u5F53\u524D\u6709\u6548\u5173\u952E\u8BCD\u300F\u4E8B\u5B9E\uFF08\u538B\u5236\u222A\u8FD0\u884C\u671F\u222A\u5370\u5237\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.ControllerAtDeathOrNow",
+          "wired": true,
+          "note": "S06\uFF1A\u6B7B\u524D\u63A7\u5236\u8005\uFF08MoveToGraveyard \u5199\u5165 LastControllerBeforeDeath\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.DiedVampireCharacter",
+          "wired": true,
+          "note": "\u5DF2\u7528\u6B7B\u4EA1\u77AC\u95F4\u5B50\u7C7B\u522B\u5FEB\u7167\uFF0C\u53EF\u4F5C\u6B63\u786E\u6837\u677F"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.PaySacrificeManyCost",
+          "wired": true,
+          "note": "B1-3\uFF1A\u591A\u91CD\u727A\u7272\u4EE3\u4EF7\u9010\u5F20 \u0060ResolveDeath(Sacrifice)\u0060\uFF08\u727A\u7272\uFF1D\u6B7B\u4EA1\uFF0C\u65F6\u5E8F\u4E0D\u53D8\uFF09\uFF1B\u539F\u5B50\u6BB5\u7531 \u0060TurnManager.ActivateAbilityWithChoicesAsync\u0060 \u6301\u6709\uFF08\u5165\u5806\u53E0\u4E4B\u524D\u652F\u4ED8\uFF09\uFF0C\u76D1\u542C\u8D44\u683C\u9760\u64CD\u4F5C\u7EA7\u4F5C\u7528\u57DF\uFF0C\u89E3\u9501\u540E\u53EA\u5F00\u4E00\u4E2A\u6392\u5E8F\u7A97\u3002\u4EE3\u8868\u5361 CQ027"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveSacrificeAndReturnGroup",
+          "wired": true,
+          "note": "B1-3\uFF1AJZ035\u300C\u5148\u5B8C\u6210\u6574\u6279\u727A\u7272\uFF0C\u518D\u9010\u4E2A\u56DE\u573A\u300D\u2014\u2014\u6574\u6279\u6B7B\u4EA1\u4E0E\u56DE\u573A\u4E0D\u5F97\u4EA4\u9519\uFF1B\u6B7B\u4EA1\u4E8B\u5B9E\u9010\u5F20\u8BB0\u5F55\u3001\u56DE\u573A\u6309\u6B7B\u4EA1\u65F6\u7684\u7248\u672C\u590D\u68C0\u3002\u4EE3\u8868\u5361 JZ035"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveRandomLowestCost",
+          "wired": true,
+          "note": "B1-3\uFF1A\u968F\u673A\u6700\u4F4E\u8D39\u7528\u6D88\u706D\uFF08\u95F4\u63A5\u52A9\u624B\u51FA\u53E3\uFF0C\u53E6\u4E00\u6761\u4E0E \u0060DestroyLowestCostCharacterAsync\u0060 \u5E76\u5217\uFF09\uFF1B\u6D88\u706D\u8D70 \u0060DestroyInstance\u0060 \u21D2 \u540C\u6837\u843D\u5728\u5F53\u524D\u539F\u5B50\u64CD\u4F5C\u4E0E\u672C\u7EC4\u6B7B\u4EA1\u4E8B\u5B9E\u5185"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.PlayCard\uFF08SacrificeMany \u989D\u5916\u8D39\u7528\uFF09",
+          "wired": true,
+          "note": "B1-3\uFF1A\u6253\u51FA\uFF0F\u73B0\u8EAB\u7684\u300C\u727A\u7272 N \u4E2A\u300D\u989D\u5916\u8D39\u7528\u5728\u4ED8\u8D39\u4E4B\u540E\u9010\u5F20 \u0060ResolveDeath(Sacrifice)\u0060\uFF1B\u539F\u5B50\u6BB5\u7531 \u0060PlayCard\u0060\uFF0F\u0060RevealCovert\u0060 \u81EA\u8EAB\u6301\u6709\uFF0C\u8D39\u7528\u5931\u8D25\u65F6\u4E0D\u727A\u7272\uFF08\u5148\u4ED8\u8D39\u540E\u727A\u7272\u7684\u987A\u5E8F\u4E0D\u53D8\uFF09"
+        }
+      ]
+    },
+    {
+      "contractId": "EVENT.SEALED_HOST",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-SEALED-HOST-LEFT"
+      ],
+      "relatedSuiteFilters": [
+        "SealedHost"
+      ],
+      "relatedSuites": [
+        "BtSealedHostTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "TriggerRegistry.SealedHostKind",
+          "wired": true,
+          "note": "\u7C7B\u522B\u95E8\u7981\u5DF2\u63A5\u5165\uFF08C10\uFF09"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TriggerRegistry(SealedHostRef \u7EDF\u4E00\u76D6\u7AE0)",
+          "wired": true,
+          "note": "S06\uFF1AOnSealed \u64AD\u51FA\u65F6\u9501 UID\uFF0B\u7248\u672C\uFF0C\u6536\u96C6\u6C47\u5408\u70B9\u7EDF\u4E00\u76D6\u4E0A\uFF08\u5341\u51E0\u5904 Add \u4E0D\u6F0F\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveHostSubjectChecked",
+          "wired": true,
+          "note": "S06\uFF1A\u52A8\u4F5C\u671F\u6309\u4E8B\u5B9E\u9501\u590D\u6838\uFF1B\u5931\u914D\u5373 NotPerformed\uFF0C\u4E0D\u56DE\u843D\u6765\u6E90/\u4E0D\u91CD\u9009\u65B0\u5BBF\u4E3B"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.SuppressPrintedTextAndIconsForTurn",
+          "wired": true,
+          "note": "WM069\uFF1A\u4E8B\u4EF6\u5BBF\u4E3B\u7ECF\u7248\u672C\u590D\u6838\u540E\u8FDB\u5165\u9650\u65F6\u6587\u672C\u7A7A\u767D\u53CA\u56FE\u6807\u5931\u53BB\u5C42"
+        }
+      ]
+    },
+    {
+      "contractId": "FILTER.CURRENT_KEYWORD",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-KEYWORD-SUPPRESSED"
+      ],
+      "relatedSuiteFilters": [
+        "Suppress"
+      ],
+      "relatedSuites": [
+        "P3DomainSuppressionTests",
+        "P3IconSuppressionTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "EffectEngine.IsAuraTargetEligible",
+          "wired": true,
+          "note": "S04\uFF1A\u5173\u952E\u8BCD\u7B5B\u9009\u6539\u8C03 \u0060HasActiveKeyword\u0060\uFF08\u538B\u5236 \u222A \u8FD0\u884C\u671F \u222A \u5370\u5237\u56FA\u6709\uFF09\uFF0CJ04/Q06 \u7684\u8D26\u672C OR \u6A21\u677F\u65C1\u8DEF\u5DF2\u5220"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TargetValidity.CheckRestrictions",
+          "wired": true,
+          "note": "\u6B63\u5411\u4E0E\u5426\u5B9A\u5173\u952E\u8BCD\u9650\u5236\u5747\u8BFB\u53D6\u5B9E\u4F8B\u7684\u5F53\u524D\u6709\u6548\u5173\u952E\u8BCD"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "EffectEngine.CharactersInAttachedAreaWithKeyword",
+          "wired": false,
+          "note": "S04 \u6838\u8FC7\uFF1A\u73B0\u5361\u6C60\u65E0\u751F\u4EA7\u5DEE\u5F02\uFF08\u5931\u53BB=Revoke\u002BSuppress\uFF0C\u8D26\u672C\u5DF2\u6E05\uFF1B\u65E0\u5149\u73AF\u6388\u4E88/\u7981\u6B62\u83B7\u5F97\u300C\u7075\u4F53\u300D\u7684\u6765\u6E90\uFF09\u21D2 \u5DF2\u6D4B\u5206\u652F\u4E0D\u52A8\uFF0C\u5F85\u6709\u6765\u6E90\u65F6\u6309\u6539\u52A8\u7EAA\u5F8B\u62A5\u6279"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.HasActiveKeyword",
+          "wired": true,
+          "note": "\u5B9E\u4F53\u5C42\u552F\u4E00\u5165\u53E3\uFF08\u5148\u67E5 IsKeywordSuppressed\uFF09\uFF0CS04 \u8D77\u5149\u73AF\u4E0E XQ043 \u5747\u6539\u7528"
+        }
+      ]
+    },
+    {
+      "contractId": "IDENTITY.SELECTED_OBJECT",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-IDENTITY-STALE",
+        "SCN-CONTRACT-TRANSFORM-COUNTERS",
+        "SCN-JZ023-UNCOVERED-ROLE-VERSION",
+        "SCN-WM085-BOUNDARY-490B021703"
+      ],
+      "relatedSuiteFilters": [
+        "SourceLock"
+      ],
+      "relatedSuites": [
+        "BtSourceLockReproTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.PlayWithExtraCostAsync",
+          "wired": true,
+          "note": "\u591A\u91CD\u727A\u7272\u7684\u9009\u62E9\u56DE\u5305\u987B\u4E0E\u5F00\u7A97\u65F6\u7684\u5019\u9009\u7248\u672C\u5339\u914D\uFF0C\u5931\u914D\u53D1\u751F\u5728\u652F\u4ED8\u4E0E\u5165\u6808\u4E4B\u524D"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.RequireSourceVersionUnchanged",
+          "wired": true,
+          "note": "S06\uFF1A\u52A8\u4F5C\u7EA7\u6765\u6E90\u7248\u672C\u68C0\u67E5\u5DF2\u5B58\u5728\uFF0CJ07\uFF0FQ08 \u7684 16 \u5F20\u5361\u5DF2\u9010\u52A8\u4F5C\u58F0\u660E"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "StackEffectInstance.SourceVersion",
+          "wired": true,
+          "note": "\u5165\u6808\u5DF2\u4FDD\u5B58\u6765\u6E90\u7248\u672C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.RefreshAfterTemplateChange",
+          "wired": true,
+          "note": "\u8F6C\u53D8\u548C\u8F6C\u56DE\u4FDD\u7559\u6240\u6709\u6807\u5FD7"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardManager.TransformCard",
+          "wired": true,
+          "note": "\u5361\u9762\u8F6C\u53D8\u5165\u53E3\u4FDD\u7559\u6807\u5FD7\u53CA\u539F\u6709\u7248\u672C\u53E3\u5F84"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "Contracts.LockedCardRef",
+          "wired": true,
+          "note": "S06\uFF1A\u7C7B\u578B\u5316\u5F15\u7528\u9501\uFF08UID\uFF0B\u9009\u5B9A\u7248\u672C\uFF0B\u7528\u9014\uFF0B\u9501\u5B9A\u70B9\uFF09\uFF0C\u4E09\u79CD\u5931\u8D25\u53EF\u533A\u5206"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.GetInstance",
+          "wired": true,
+          "note": "S10.3\uFF1A\u6309 UID \u53D6\u6D3B\u5B9E\u4F8B\u7684\u552F\u4E00\u5165\u53E3\u2014\u2014\u9009\u4E2D\u5BF9\u8C61\u4E4B\u540E\u5B83\u5C31\u662F\u300E\u8FD9\u4E2A UID \u8FD8\u6307\u8C01\u300F\u7684\u5224\u636E\uFF08\u53D6\u4E0D\u5230\uFF1D\u5BF9\u8C61\u5DF2\u4E0D\u5B58\u5728\uFF09"
+        }
+      ]
+    },
+    {
+      "contractId": "PRODUCTION.REGISTRATION",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-PRODUCTION-REGISTRATION"
+      ],
+      "relatedSuiteFilters": [
+        "RuleManagementExportTests",
+        "P4OnlineActivationTests"
+      ],
+      "relatedSuites": [
+        "RuleManagementExportTests",
+        "P4OnlineActivationTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Activation",
+          "symbol": "CardEffectFactory.EnsureEffects",
+          "wired": true,
+          "note": "\u8FD0\u884C\u65F6\u88C5\u914D\u5165\u53E3\uFF1BRegistrationOwner \u53EA\u8BFB\u5B9E\u9645\u59D4\u6258\uFF0C\u4E0D\u7EF4\u62A4\u7B2C\u4E8C\u4EFD\u6CE8\u518C\u8868"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "JZEffects.RegisterAll",
+          "wired": true,
+          "note": "\u96C6\u4E2D\u8C03\u7528 JZ \u5B9E\u9645\u5361\u811A\u672C\u7684\u751F\u4EA7\u6CE8\u518C\u5165\u53E3"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "WMEffects.RegisterAll",
+          "wired": true,
+          "note": "\u96C6\u4E2D\u8C03\u7528 WM \u5B9E\u9645\u5361\u811A\u672C\u7684\u751F\u4EA7\u6CE8\u518C\u5165\u53E3"
+        }
+      ]
+    },
+    {
+      "contractId": "SETTLEMENT.LIFECYCLE",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-PENDING-ZONE",
+        "SCN-CONTRACT-PENDING-STACK-UI",
+        "SCN-CONTRACT-PENDING-CONTINUOUS-WINDOWS",
+        "SCN-SYS01-ATOMIC-NESTED-RELEASE",
+        "SCN-SYS01-SETTLEMENT-NO-EARLY-CLEANUP",
+        "SCN-PLAY-GATE-ATOMIC-AUTHORITY",
+        "SCN-WM086-ASSET-COST-BEFORE-TAP",
+        "SCN-JZ-F01-PAID-REVEAL-ONE-ORDER-BATCH",
+        "SCN-JZ-F01-EFFECT-REVEAL-ONE-ORDER-BATCH",
+        "SCN-JZ-F02-PAID-REVEAL-FINAL-AREA-SLOW",
+        "SCN-JZ021-CANCEL-RELEASES-LOCK",
+        "SCN-JZ067-REVEAL-BEFORE-TOP",
+        "SCN-JZ028-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING",
+        "SCN-JZ046-INSPECT-SEAT-AND-SETTLEMENT",
+        "SCN-JZ014-HAND-DISPLAY-AND-SEAT",
+        "SCN-JZ014-PUBLIC-HAND-DISPLAY-UI",
+        "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL",
+        "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL-UI",
+        "SCN-JZ073-PAID-REVEAL-ZERO-DEFENSE",
+        "SCN-SYS01D-LEADER-HOLD-UNTIL-COMMIT",
+        "SCN-SYS01D-PATH-CHOOSE-THEN-ORDER",
+        "SCN-SYS01D-UNIQUE-CONTROL-CONFLICT",
+        "SCN-SYS01D-LEADER-UNIQUE-SERIAL",
+        "SCN-SYS01D-ABORT-ONLY-CURRENT",
+        "SCN-JZ064-JZ065-ONE-WINDOW",
+        "SCN-XQ044-1-PENDING-STILL-ON-STACK",
+        "SCN-CQ002-ENTER-REAL-SEARCH",
+        "SCN-CQ009-UNCOVER-REAL-DUEL",
+        "SCN-CQ011-ENTER-REAL-TOKEN",
+        "SCN-CQ016-ENTER-REAL-LOCK",
+        "SCN-CQ019-ENTER-REAL-CHARGE",
+        "SCN-CQ019-ENTER-REAL-CHARGE-NEG",
+        "SCN-CQ025-ENTER-REAL-DUEL",
+        "SCN-CQ032-ENTER-REAL-DUEL",
+        "SCN-CQ034-UNCOVER-REAL-DUEL",
+        "SCN-CQ037-ENTER-REAL-DUEL",
+        "SCN-JZ002-ENTER-REAL-SEARCH",
+        "SCN-JZ024-UNCOVER-REAL-SACRIFICE",
+        "SCN-JZ024-UNCOVER-REAL-SACRIFICE-NEG",
+        "SCN-JZ025-ENTER-REAL-SEAL",
+        "SCN-JZ033-ENTER-REAL-DAMAGE",
+        "SCN-JZ041-ENTER-REAL-PREDICT",
+        "SCN-JZ043-ENTER-REAL-BRANCH",
+        "SCN-JZ049-ENTER-REAL-MILL",
+        "SCN-JZ053-ENTER-REAL-RECUR",
+        "SCN-JZ062-ENTER-REAL-SEARCH",
+        "SCN-JZ069-ENTER-REAL-CURB",
+        "SCN-XG011-UNCOVER-REAL-STRIKE",
+        "SCN-XG013-ENTER-REAL-TIME-MARKER",
+        "SCN-XG013-ENTER-REAL-TIME-MARKER-NEG",
+        "SCN-XG016-ENTER-REAL-TIME-MARKER",
+        "SCN-XG048-ENTER-REAL-DUEL",
+        "SCN-CQ014-GRAVE-REAL-PLAY",
+        "SCN-CQ014-GRAVE-NO-PREREQ",
+        "SCN-JZ052-GRAVE-REAL-PLAY",
+        "SCN-JZ063-SEALED-REAL-PLAY",
+        "SCN-JZ036-ATTACH-HOST-AREA",
+        "SCN-JZ036-COUNCIL-HOST-FAIL-CLOSED",
+        "SCN-JZ047-MANEUVER-REAL-MOVE",
+        "SCN-ZHWM048-MANEUVER-REAL-MOVE",
+        "SCN-JZ007-HOST-FLICKER-COLLECT",
+        "SCN-JZ007-VERSION-LOCK",
+        "SCN-JZ066-DEATH-SEAL",
+        "SCN-JZ066-VERSION-LOCK",
+        "SCN-WM048-QUICK-TRANSFORM-REAL",
+        "SCN-XG005-RESET-STEP-ASSETS-BEFORE-TAX",
+        "SCN-XG002-COPY-IS-EFFECT-AFTER-ORIGINAL-TERMINATED"
+      ],
+      "relatedSuiteFilters": [
+        "Pending",
+        "LcFeedbackUi",
+        "CardMoveAnimTests",
+        "RuleSacrificeLock",
+        "P4Leader",
+        "P3PathUniqueness",
+        "P5VictoryAndUnique",
+        "PlayGateDiagnostics"
+      ],
+      "relatedSuites": [
+        "BotBrainTests",
+        "ChoiceLifecycleTests",
+        "JCDataTests",
+        "P3PendingEffectTests",
+        "RuleManagementMigrationTests",
+        "LcFeedbackUiTests",
+        "CardMoveAnimTests",
+        "RuleSacrificeLockTests",
+        "P4LeaderTests",
+        "P3PathUniquenessTests",
+        "P5VictoryAndUniqueTests",
+        "PlayGateDiagnosticsTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.TryResetCardAsync",
+          "wired": true,
+          "note": "\u6B65\u9AA4\u4E0E\u6548\u679C\u5171\u7528\u91CD\u7F6E\u524D\u652F\u4ED8\u95E8\u7981\uFF0C\u7B49\u5F85\u65F6\u4FDD\u7559\u6B65\u9AA4\u3001\u6A2A\u7F6E\u72B6\u6001\u4E0E\u539F\u5B50\u9501"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.QueueSpellEffectCopyAsync",
+          "wired": true,
+          "note": "\u4F7F\u7528\u6253\u51FA\u65F6\u5FEB\u7167\uFF0C\u5B8C\u6210\u9002\u7528\u7684\u76EE\u6807\u9009\u62E9\u540E\u624D\u63A8\u5165\u72EC\u7ACB\u6548\u679C\u6761\u76EE\uFF0C\u539F\u5361\u79BB\u6808\u4E0D\u5F71\u54CD\u8BE5\u6761\u76EE"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.HasPendingSettlement",
+          "wired": true,
+          "note": "FIX06 \u8D77\u4F5C\u4E3A\u300E\u94FE\u672A\u7ED3\u675F\u300F\u5224\u636E"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.CheckPlayCardGate",
+          "wired": true,
+          "note": "\u666E\u901A\u6253\u51FA\u987B\u5728\u6743\u5A01\u4FA7\u8FC7\u539F\u5B50\u9501\u95E8\u7981\uFF1B\u5DF2\u6388\u6743\u7684\u514D\u8D39\u5FEB\u901F\u6253\u51FA\u4FDD\u7559\u5185\u90E8\u5165\u53E3"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.CheckAssetPlayPreparation",
+          "wired": true,
+          "note": "\u8D44\u4EA7\u6253\u51FA\u51C6\u5907\u5171\u7528\u6765\u6E90\u3001\u5FE0\u8BDA\u3001\u76EE\u6807\u53CA\u53EF\u62A5\u4EF7\u8D39\u7528\u6821\u9A8C\uFF0C\u6821\u9A8C\u901A\u8FC7\u624D\u6A2A\u7F6E"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.FlushPendingSorceryCleanup",
+          "wired": true,
+          "note": "FIX06 \u8D77\u53EA\u6E05\u7406\u4E00\u6B21\uFF0C\u5C0A\u91CD\u6548\u679C\u5DF2\u6307\u5B9A\u53BB\u5411"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.OnEngineChainSettled",
+          "wired": true,
+          "note": "**\u6302\u8D77-\u7EED\u7B97**\u8DEF\u5F84\u7684\u552F\u4E00\u6536\u5C3E\u5165\u53E3"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.RevealCovert",
+          "wired": true,
+          "note": "\u8FDB\u5806\u53E0\u8BB0\u5F55\u5730\u533A\u9644\u5C5E\u73B0\u8EAB\u7C7B\u578B\uFF0C\u7ED3\u7B97\u5728\u5B9E\u9645\u843D\u70B9\u6062\u590D\u5730\u533A\u7ED3\u9644"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardUI.OnGuiInput",
+          "wired": true,
+          "note": "\u8BFB\u53D6\u5171\u4EAB\u73B0\u8EAB\u6765\u6E90\u8D44\u683C\uFF0C\u53CC\u51FB\u63D0\u4EA4\u73B0\u8EAB\u8BF7\u6C42"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "ArenaOl.RegisterOnlineCardUI",
+          "wired": true,
+          "note": "\u6240\u6709\u8054\u673A\u5361 UI \u5E42\u7B49\u8BA2\u9605\u4ED8\u8D39\u73B0\u8EAB\u4FE1\u53F7"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.BeginAtomicSection",
+          "wired": true,
+          "note": "SYS-01\uFF1A\u539F\u5B50\u64CD\u4F5C\u7684**\u5D4C\u5957\u8BA1\u6570**\u6240\u6709\u8005\uFF1B\u51FA\u724C\uFF0F\u73B0\u8EAB\uFF0F\u80FD\u529B\u53D1\u52A8\uFF0F\u7FA4\u4F53\u9009\u76EE\u6807\uFF0F\u5BF9\u6297\u5171\u7528\uFF0C\u5185\u5C42\u91CA\u653E\uFF08\u0060EndAtomicSection\u0060/\u0060ExitAtomicWhenIdle\u0060\uFF09\u4E0D\u5F97\u89E3\u9501"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.ReleaseAtomicAndFlushTriggers",
+          "wired": true,
+          "note": "SYS-01\uFF1A\u6BCF\u4E2A\u539F\u5B50\u6BB5\u7684**\u552F\u4E00\u6536\u5C3E\u70B9**\u2014\u2014\u6700\u5916\u5C42\u5F52\u96F6\u624D\u89E3\u9501\u5E76\u628A\u63E1\u9501\u671F\u95F4\u6536\u96C6\u7684\u89E6\u53D1\u6574\u6279\u6D3E\u51FA\uFF08\u4E0D\u5206\u591A\u6B21\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.FinishAskBranchAsync",
+          "wired": true,
+          "note": "\u5206\u652F\u56DE\u5305\u540E\u7531\u5F53\u524D\u7ED3\u7B97\u4F1A\u8BDD\u5B8C\u6210\u6E05\u7406\uFF0C\u5FFD\u7565\u5DF2\u88AB\u66FF\u6362\u7684\u8BF7\u6C42"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "StackManager.ToSnapshot",
+          "wired": true,
+          "note": "\u6574\u94FE\u6302\u8D77\u671F\u95F4\u4FDD\u7559\u6B63\u5728\u7ED3\u7B97\u7684\u540C\u4E00\u6761\u76EE"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ArenaOl.TickSnapshotAndChoices",
+          "wired": true,
+          "note": "\u6309\u7B54\u590D\u5E2D\u5E94\u7528\u6743\u5A01\u5FEB\u7167\uFF0C\u76F8\u5173\u8868\u73B0\u5B8C\u6210\u540E\u624D\u5448\u73B0\u9009\u62E9\u7A97\u53E3"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "StackEntryUI.UpdateProjectedEntry",
+          "wired": false,
+          "note": "\u8FDE\u7EED\u7A97\u53E3\u5171\u4EAB\u540C\u4E00\u5DF2\u663E\u793A\u5806\u53E0\u63A7\u4EF6\uFF0C\u66F4\u65B0\u6295\u5F71\u4F9B\u540E\u7EED\u76EE\u6807\u7BAD\u5934\u4E0E\u60AC\u6D6E\u8BFB\u53D6"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ArenaOl.RetireStackEntry",
+          "wired": true,
+          "note": "\u6743\u5A01\u5FEB\u7167\u79FB\u9664\u6761\u76EE\u540E\u624D\u64AD\u653E\u9000\u573A\u52A8\u753B"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ArenaOl.PlayPublicMoves",
+          "wired": true,
+          "note": "\u6D88\u8D39\u5DF2\u63D0\u4EA4\u5FEB\u7167\u4E2D\u7684\u516C\u5F00\u8FC1\u533A\u5E76\u6309\u987A\u5E8F\u64AD\u653E"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ArenaOl.PlayCovertShuffle",
+          "wired": false,
+          "note": "\u6D88\u8D39\u5FEB\u7167\u7684\u6D17\u6DF7\u5206\u7EC4\u4E8B\u4EF6\uFF0C\u805A\u62E2\u548C\u6563\u5F00\u540C\u7EC4\u533F\u540D\u5361\u80CC"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardFlyLayer.Adopt",
+          "wired": false,
+          "note": "\u901A\u7528\u63A7\u4EF6\u53EA\u63A8\u8FDB\u4F4D\u7F6E\u548C\u843D\u70B9\u56DE\u8C03\uFF0C\u901A\u8FC7 ArenaOl \u6D88\u8D39\u5FEB\u7167"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardVisualChange.HasChange",
+          "wired": false,
+          "note": "\u5BA2\u6237\u7AEF\u5FEB\u7167\u95E8\u7981\uFF1A\u300E\u5361\u8FD8\u5728\u539F\u533A\u4F46\u770B\u8D77\u6765\u53D8\u4E86\u300F\u21D2 \u662F\u5426\u6293\u52A8\u753B\u8D77\u70B9\uFF08\u4F4D\u79FB/\u7FFB\u9762/\u6A2A\u7F6E/\u8F6C\u53D8\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardRoleMarker.ApplyFor",
+          "wired": false,
+          "note": "\u5BA2\u6237\u7AEF\u5361\u9762\u8EAB\u4EFD\u6807\uFF1A\u6309\u533A\u57DF\u8EAB\u4EFD\u002B\u671D\u5411\u51B3\u5B9A\u662F\u5426\u663E\u793A\u300C\u9644\u5C5E/\u5C01\u5370\u300D\uFF08\u7FFB\u9762\u540E\u5FC5\u987B\u6E05\u9664\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.ResolveStackTop\uFF08\u540C\u6B65\u6536\u5C3E\u672B\u5C3E\uFF09",
+          "wired": true,
+          "note": "S07\uFF1A**\u7EAF\u540C\u6B65**\u7ED3\u7B97\uFF08\u65E0\u6302\u8D77/\u65E0\u5EF6\u540E\u5DE5\u4F5C\uFF09\u4E5F\u6807\u4F1A\u8BDD\u5B8C\u6210\u2014\u2014\u6B64\u524D\u53EA\u6302\u6302\u8D77\u8DEF\u5F84\uFF0C\u4F1A\u8BDD\u6C38\u8FDC\u505C\u5728 Active"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "SettlementSession\uFF08Contracts/SettlementSession.cs\uFF09",
+          "wired": true,
+          "note": "S07\uFF1A\u72B6\u6001\uFF08Active/AwaitingInput/Completed/Aborted\uFF09\u3001\u4F1A\u8BDD\u53F7\u3001\u6302\u8D77\u8BF7\u6C42\u53F7\u3001\u6536\u5C3E\u5E42\u7B49\u7684**\u552F\u4E00**\u6240\u6709\u8005\uFF1B\u4E0D\u9A71\u52A8\u7ED3\u7B97\uFF0C\u53EA\u63D0\u4F9B\u5224\u636E"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.AbortSettlement",
+          "wired": true,
+          "note": "S07\uFF1A\u6362\u5C40\u7EC8\u6B62\u4F1A\u8BDD\u5E76\u4E22\u5F03 \u0060_deferredSorcery\u0060\uFF0F\u68C0\u89C6\u6279\u6B21\uFF0F\u6302\u8D77\u94FE\uFF08\u539F\u5148\u4F1A\u6D3B\u8FC7\u6362\u5C40\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.TryBeginSettlementTail",
+          "wired": true,
+          "note": "S07\uFF1A\u540C\u4E00\u7ED3\u7B97\u4E16\u4EE3\u53EA\u653E\u884C\u4E00\u6B21\u6536\u5C3E\uFF1B\u4F1A\u8BDD Aborted \u65F6\u4E0D\u6267\u884C"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.ActivateAbilityWithChoicesAsync\uFF08\u53D6\u6D88\u6E05\u7406\uFF09",
+          "wired": true,
+          "note": "JZ-F09\uFF1A\u76EE\u6807\u7A97\uFF0F\u4EE3\u4EF7\u7A97\u53D6\u6D88\u6216\u56DE\u5305\u4E3A\u7A7A\u65F6\u8D70\u4E0E\u6210\u529F\u6D41\u7A0B\u5171\u7528\u7684 \u0060finally\u0060 \u51FA\u53E3\u91CA\u653E**\u672C\u6B21**\u6301\u9501\uFF1B\u5916\u5C42\u539F\u5B50\u6BB5\u4ECD\u5728 \u21D2 \u4E0D\u5F00\u54CD\u5E94\u7A97\u3001\u4E0D\u6D3E\u53D1\u89E6\u53D1\uFF1B\u4E0D\u6A2A\u7F6E\u3001\u4E0D\u727A\u7272\u3001\u4E0D\u5165\u6808\u3001\u4E0D\u653E\u6807\u5FD7"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveRevealThenPutOnTopAsync",
+          "wired": true,
+          "note": "JZ-F10\uFF1A\u516C\u5F00\u5C55\u793A\uFF08\u0060InspectCards\u0060 \u5F3A\u5236\u56DE\u6267\uFF09\u4E0E\u79FB\u52A8\u5206\u4E24\u6BB5\u2014\u2014\u5C55\u793A\u671F\u724C\u4ECD\u5728\u624B\u724C\u3001\u5806\u53E0\u4ECD\u7ED3\u7B97\u4E2D\uFF1B\u56DE\u6267\u5230\u8FBE\u540E\u624D\u7F6E\u9876\u5E76\u63A5\u7EED\u540E\u7EED\u52A8\u4F5C\uFF1B\u91CD\u590D\uFF0F\u8FC7\u671F\u56DE\u5305\u4E0D\u518D\u79FB\u52A8"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.SearchViaGatewayForAsync",
+          "wired": true,
+          "note": "\u58F0\u660E\u516C\u5F00\u5C55\u793A\u5148\u4E8E\u8FC1\u533A\u65F6\uFF0C\u7B49\u5F85\u53CC\u65B9\u786E\u8BA4\uFF0C\u590D\u68C0\u9009\u4E2D\u724C\u8EAB\u4EFD\u540E\u518D\u63D0\u4EA4\u8FC1\u533A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ConfirmPublicCardDisplayAsync",
+          "wired": true,
+          "note": "\u724C\u5E93\u68C0\u7D22\u4E0E\u624B\u724C\u7F6E\u5165\u5171\u7528\u516C\u5F00\u6295\u5F71\u3001\u53CC\u65B9\u786E\u8BA4\u53CA\u539F\u533A\u8EAB\u4EFD\u590D\u68C0"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.FlushInspectBatchMidChain",
+          "wired": true,
+          "note": "\u4F7F\u7528\u53D1\u52A8\u5E2D\u4F4D\u7684\u79C1\u5BC6\u68C0\u89C6\u5148\u4E8E\u4ECE\u5C5E\u52A8\u4F5C\uFF0C\u590D\u68C0\u88AB\u9501\u5B9A\u7684\u76EE\u6807"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "RuleSacrificeScheduler.Request",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u4E09\u6761\u89C4\u5219\u7684**\u552F\u4E00**\u5165\u53E3\u3002\u5728**\u540C\u6B65\u6BB5\u5185\u3001\u4EFB\u4F55 await \u4E4B\u524D**\u53D6\u539F\u5B50\u5206\u6BB5\uFF0C\u540C\u4E00\u63A7\u5236\u8005\u540C\u7C7B\u8BF7\u6C42\u53EA\u7559\u4E00\u6761\uFF08\u0060Newest\u0060 \u53D6\u6700\u65B0\u8BF1\u53D1\u8005\uFF09\uFF0C\u4FDD\u8BC1\u4E00\u6B21\u53EA\u5F00\u653E\u4E00\u4E2A\u6709\u6548\u8BF7\u6C42"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "RuleSacrificeScheduler.RunAsync",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u5355\u4E00\u6536\u655B\u5FAA\u73AF\uFF08\u9886\u8896 \u2192 \u9053\u9014 \u2192 \u72EC\u6709\uFF09\uFF0C\u6BCF\u8F6E\u6309\u65B0\u573A\u51B5\u91CD\u7B97\u5019\u9009\uFF1B\u0060finally\u0060 \u5148 \u0060NotifyResolutionSettled\u0060 \u518D \u0060ReleaseAtomicAndFlushTriggers\u0060\uFF0C\u5916\u5C42\u4ECD\u5728\u6267\u884C\u65F6\u7EE7\u7EED\u6301\u6709\uFF1B\u8DE8\u5C40\uFF08epoch \u53D8\u5316\uFF09\u53EA\u4E22\u5F03\u4E0D\u843D\u5730"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "RuleSacrificeScheduler.Sacrifice",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u89C4\u5219\u6027\u727A\u7272\u7684**\u552F\u4E00**\u6B7B\u4EA1\u5165\u53E3\uFF08\u72EC\u6709\u8D70 \u0060ResolveRuleSacrifice\u0060\uFF0C\u5176\u4F59\u8D70 \u0060ResolveDeath(Sacrifice)\u0060\uFF09\uFF0C\u4EE5\u300C\u662F\u5426\u771F\u7684\u79BB\u5F00\u573A\u4E0A\u300D\u5224\u8FDB\u5C55\uFF0C\u672A\u79BB\u5F00\u5373\u767B\u8BB0 \u0060_blocked\u0060 \u5E76\u7559\u539F\u56E0\u9000\u51FA"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.MoveToAttachedZone",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u7ED3\u9644\u843D\u70B9\u6574\u6BB5\u5305\u8FDB \u0060BeginTriggerBatch\u0060\uFF0C\u987A\u5E8F\u6539\u4E3A \u0060FireMoved \u2192 EnterTrigger \u2192 RegisterPersistent \u2192 OnMove \u2192 OnAttachmentLanded\u0060\uFF1B\u539F\u5148\u662F \u0060FireMoved\u0060 \u65E9\u4E8E \u0060EnterTrigger\u0060\uFF0C\u89C4\u5219\u68C0\u67E5\u8DD1\u5728\u9644\u5C5E\u8FDB\u573A\u89E6\u53D1\u6536\u96C6\u4E4B\u524D"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.OnAttachmentLanded",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u9644\u5C5E\u533A\u843D\u70B9\u5B8C\u6210\u540E\u7684\u89C4\u5219\u68C0\u67E5\u70B9\uFF08\u4E0E\u89D2\u8272\u4FA7 \u0060OnCardEnteredArea\u0060 \u540C\u6B3E\u65F6\u673A\uFF09\uFF1B\u0060IsAttachmentLanding\u0060 \u8BA9 \u0060OnPostMove\u0060 \u8BA9\u4F4D\uFF0C\u907F\u514D\u540C\u4E00\u843D\u70B9\u95EE\u4E24\u6B21"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "LeaderRule.EnforceUntilOne",
+          "wired": false,
+          "note": "SYS-01D\uFF1A\u53EA\u505A\u767B\u8BB0\uFF08\u65E5\u5FD7\uFF0B\u0060RuleSacrificeScheduler.Request\u0060\uFF09\uFF1B\u4E0D\u518D\u81EA\u5DF1\u8D77\u5F02\u6B65\u94FE\u3001\u4E0D\u518D\u7528 \u0060BeginTriggerBatch\u0060 \u5145\u5F53\u89C4\u5219\u5C42\u6301\u9501"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "PathRule.RuleDeclaredOnField",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u8C03\u5EA6\u5668\u6BCF\u8F6E\u91CD\u7B97\u300C\u662F\u5426\u6709\u9053\u9014\u58F0\u660E\u300D\u7684\u516C\u5F00\u5224\u636E\uFF0C\u907F\u514D\u628A\u89C4\u5219\u68C0\u67E5\u56FA\u5316\u6210\u4E00\u6B21\u6027\u95F8\u95E8"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "UniqueRule.IdentitiesOnField",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u8C03\u5EA6\u5668\u6BCF\u8F6E\u91CD\u7B97\u573A\u4E0A\u72EC\u6709\u8EAB\u4EFD\u96C6\u5408\uFF1B\u91CD\u5165\u9632\u5FA1\u4ECE \u0060UniqueRule._inEnforce\u0060 \u8FC1\u5230\u8C03\u5EA6\u5668 \u0060_running\u0060"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "GameInitializer\uFF08\u593A\u63A7\u9886\u8896\u91CD\u67E5\uFF09",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u0060OnPostMove\u0060 \u7ED9\u7EAF\u593A\u63A7\uFF08\u0060detailId == \u0022\u593A\u63A7\u0022\u0060 \u4E14\u5361\u4ECD\u5728\u539F\u69FD\uFF09\u8865 \u0060LeaderRule.EnforceOnEntry\u0060\uFF1B\u79FB\u52A8\u6362\u8FB9\uFF08\u540C\u4E00\u6B21\u79FB\u52A8\u5DF2\u7531\u89D2\u8272\u8FDB\u573A\u67E5\u8FC7\uFF09\u4E0D\u91CD\u590D\u95EE"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.Reset\uFF08\u89C4\u5219\u727A\u7272\u8C03\u5EA6\u5668\u6362\u5C40\u63A8\u8FDB\uFF09",
+          "wired": true,
+          "note": "SYS-01D\uFF1A\u6362\u5C40\u63A8\u8FDB \u0060_epoch\u0060 \u5E76\u6E05\u7A7A\u5728\u98DE\u8BF7\u6C42\uFF0C\u8FDF\u5230\u56DE\u5305\u4E0D\u843D\u5730\u5230\u65B0\u5C40"
+        }
+      ]
+    },
+    {
+      "contractId": "TARGET.ELIGIBILITY",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-TARGET-STAGE-PARITY",
+        "SCN-CONTRACT-MODE-TARGET-SOURCE",
+        "SCN-CQ020-4-MODE-EYE",
+        "SCN-CQ020-4-MODE-BLADE",
+        "SCN-CQ020-4-MODE-STAR",
+        "SCN-JZ006-AREA-ATTACHED-CHARACTER",
+        "SCN-JZ073-AREA-ATTACHED-BARRIER",
+        "SCN-JZ073-ACTIVATION-AREA-SNAPSHOT",
+        "SCN-JZ006-COVERT-AREA-ATTACHMENT",
+        "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER",
+        "SCN-JC063-LATENT-ATTACHED-CHARACTER",
+        "SCN-JZ026-LOWEST-COST-DUAL-ROLE",
+        "SCN-JZ061-SEARCH-ROLE-AND-EXACT-NAME",
+        "SCN-WM043-BOUNDARY-E80C87AD30",
+        "SCN-WM009-BOUNDARY-B21B864BD0"
+      ],
+      "relatedSuiteFilters": [
+        "TargetLoss",
+        "CompositeTarget",
+        "ActivationAreaTarget",
+        "LcFeedback",
+        "WmAdmissionCoverage"
+      ],
+      "relatedSuites": [
+        "TargetLossBusTests",
+        "TargetLossTests",
+        "P3CompositeTargetTests",
+        "P3ActivationAreaTargetTests",
+        "LcFeedbackRegressionTests",
+        "LcFeedbackUiTests",
+        "WmAdmissionCoverageTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Selection",
+          "symbol": "TurnManager.GetTargetUidsForSpec",
+          "wired": true,
+          "note": "\u6309\u540C\u4E00 TargetSpec \u7684 Kind \u4E0E KindAlt \u5E76\u5165\u89D2\u8272\u548C\u6697\u85CF\u8005\uFF0C\u590D\u7528\u540C\u4E00\u9650\u5236\u6761\u4EF6"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TurnManager.AppendAreaZoneCandidates",
+          "wired": true,
+          "note": "\u6309\u5DF2\u6CE8\u518C\u5730\u533A\u679A\u4E3E\u89D2\u8272\u548C\u6697\u85CF\u8005\uFF0C\u5305\u62EC\u4E89\u593A\u533A\u4E3A\u7A7A\u4F46\u6709\u89D2\u8272\u8D44\u683C\u9644\u5C5E\u7684\u5730\u533A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TargetZonePool",
+          "wired": true,
+          "note": "S03\uFF1A\u0060MatchesOne\u0060 \u5DF2\u6539\u8C03 \u0060TargetValidity.Evaluate\u0060\uFF08\u53D6\u76EE\u6807\u9636\u6BB5\uFF09\uFF0C\u4E0D\u518D\u81EA\u5E26\u4E00\u5957\u5927\u7C7B/Filter/\u9650\u5236"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TargetRule.Restrictions",
+          "wired": false,
+          "note": "\u58F0\u660E\u5C42\u63D0\u4F9B\u5171\u4EAB\u7B5B\u9009\u89C4\u5219\uFF1B\u5019\u9009\u548C\u7ED3\u7B97\u5206\u522B\u901A\u8FC7 TargetValidity \u6D88\u8D39"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "LegalityProjection",
+          "wired": true,
+          "note": "\u8584\u9002\u914D\uFF1A\u53EA\u8C03 \u0060IsLegalActivateTarget\u0060\uFF0C\u65E0\u72EC\u7ACB\u5224\u5B9A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "MassTargetPool.Collect",
+          "wired": true,
+          "note": "\u7FA4\u4F53\u5019\u9009\u6309\u58F0\u660E\u8303\u56F4\u626B\u63CF\u4E89\u593A\u533A\u3002\u660E\u786E\u6307\u5B9A\u9644\u5C5E\u6216\u89D2\u8272\u65F6\uFF0C\u4E5F\u626B\u63CF\u9644\u5C5E\u533A\u5E76\u6309\u5171\u4EAB\u7C7B\u522B\u8D44\u683C\u7B5B\u9009\u3002"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "ArenaOl.OnLocalHandCardDragEnded",
+          "wired": false,
+          "note": "\u4E0A\u6E38\u6253\u51FA\u7EA7\u521D\u9009\uFF1A\u6D88\u8D39OptionalPlayAreaTarget/PlayAreaSubCategory\uFF1B\u670D\u52A1\u7AEF\u590D\u68C0\u4FDD\u7559\uFF0C\u5E76\u975ETargetValidity.Evaluate\u7684\u76F4\u8C03\u8FC1\u79FB"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "GodotIntentRouter",
+          "wired": true,
+          "note": "\u8584\u9002\u914D\uFF1A\u53EA\u8C03 \u0060IsLegalActivateTarget\u0060\uFF0C\u65E0\u72EC\u7ACB\u5224\u5B9A"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "ActivateEligibility.IsLegalActivateTarget",
+          "wired": true,
+          "note": "S03\uFF1A\uFF1D\u0060Evaluate(Activation)\u0060 \u7684\u8584\u9002\u914D\uFF1BJ01 \u7684 \u0060return !hasMatchingRule\u0060 \u65C1\u8DEF\u4E0E\u300C\u6253\u51FA\u89C4\u5219\u5F53\u6FC0\u6D3B\u7EA6\u675F\u300D\u5DF2\u5220"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "EffectEngine.ActivateAbility\uFF08\u4EE3\u4EF7\u524D\u95E8\u7981\uFF09",
+          "wired": true,
+          "note": "S03\uFF1A\u8C03\u7528\u9762\u4ECE pile \u76EE\u6807\u6269\u5230\u5168\u90E8\u9700\u9009\u76EE\u6807\u7684\u6FC0\u6D3B\u80FD\u529B\uFF08\u0060HasModes\u0060 \u65F6\u4ECD\u7559\u7ED9\u7ED3\u7B97\u671F\u6309\u9009\u5B9A\u6A21\u5F0F\u590D\u68C0\uFF09"
+        },
+        {
+          "stage": "Activation",
+          "symbol": "TurnManager.PlayCard",
+          "wired": false,
+          "note": "\u6253\u51FA\u8DEF\u5F84\u8D70 \u0060CardManager.IsLegalPlayTarget\u0060\uFF08\u6253\u51FA\u89C4\u5219\u81EA\u5DF1\u7684\u5165\u53E3\uFF09\uFF1BS03 \u53EA\u7EDF\u4E00\u300C\u76EE\u6807\u5408\u6CD5\u6027\u300D\uFF0C\u672A\u5E76\u5165\u6253\u51FA\u6D41\u7A0B"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardManager.IsLegalPlayTarget",
+          "wired": true,
+          "note": "\u6253\u51FA\u5019\u9009\u4F7F\u7528\u5171\u7528\u7ED3\u9644\u7981\u4EE4\uFF0C\u5BA2\u6237\u7AEF\u56DE\u9000\u4E5F\u590D\u7528\u6B64\u5165\u53E3"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.AttachAndRegister",
+          "wired": true,
+          "note": "\u5B9E\u9645\u7ED3\u9644\u843D\u5730\u590D\u68C0\u5171\u7528\u7ED3\u9644\u7981\u4EE4"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ZoneManager.LatentAttachedCharacter",
+          "wired": true,
+          "note": "\u89D2\u8272\u8D44\u683C\u7684\u5361\u7ED3\u9644\u4E8E\u53E6\u4E00\u89D2\u8272\u65F6\uFF0C\u6F5C\u4F0F\u4F1A\u89E3\u9664\u7ED3\u9644\u5E76\u8FDB\u5165\u540C\u5730\u533A\u4E89\u593A\u533A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "PMCommandManager.ExecuteAttach",
+          "wired": true,
+          "note": "\u8C03\u8BD5\u7ED3\u9644\u5728\u5BBF\u4E3B\u62D2\u7EDD\u65F6\u8FD4\u56DE\u5931\u8D25"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TurnManager.ResolveTriggerTargetCard",
+          "wired": true,
+          "note": "\u6CBF\u9009\u5B9A\u6A21\u5F0F\u4FDD\u7559\u52A8\u4F5C\u7684\u4F5C\u7528\u5BF9\u8C61"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectData.TargetFor",
+          "wired": true,
+          "note": "\u533A\u5206\u6A21\u5F0F\u7EE7\u627F\u4E0E\u663E\u5F0F\u65E0\u76EE\u6807"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TargetValidity.Check",
+          "wired": true,
+          "note": "S03\uFF1A\uFF1D\u0060Evaluate(Resolution)\u0060 \u7684\u8584\u9002\u914D\uFF08\u7528\u5165\u6808\u5FEB\u7167\u9020\u4E0A\u4E0B\u6587\uFF09"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardManager.IsFaceUpAreaCharacter",
+          "wired": true,
+          "note": "\u5730\u533A\u5168\u4F53\u6548\u679C\u6309\u573A\u4E0A\u89D2\u8272\u8D44\u683C\u5904\u7406\u53CC\u7C7B\u522B\u9644\u5C5E\uFF1B\u6697\u85CF\u4E0E\u7EAF\u9644\u5C5E\u53E6\u6309\u5404\u6548\u679C\u7EA6\u5B9A\u5904\u7406"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveRandomLowestCost",
+          "wired": true,
+          "note": "\u5730\u533A\u6700\u4F4E\u5370\u5237\u8D39\u7528\u4ECE\u5177\u6709\u5728\u573A\u89D2\u8272\u8D44\u683C\u7684\u654C\u65B9\u5019\u9009\u53D6\uFF0C\u6392\u9664\u6697\u85CF\u8005\u548C\u7EAF\u9644\u5C5E"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "PlayerManager.CountCouncilMarks",
+          "wired": true,
+          "note": "\u52A8\u6001\u5370\u5237\u8D39\u7528\u4E0A\u9650\u67E5\u8BE2\u6765\u6E90\u65B9\u79D8\u793E\u5B9E\u65F6\u6807\u5FD7\u6570"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "TargetValidity.MatchesPileFilter",
+          "wired": true,
+          "note": "FIX05 \u8D77\u7ED3\u7B97\u671F pile \u76EE\u6807\u8D70\u7ED3\u6784\u5316 Filter \u5224\u5B9A"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "DeckSearchFilter.Matches",
+          "wired": false,
+          "note": "\u63D0\u4F9B\u724C\u5806\u5339\u914D\u7684\u5E95\u5C42\u7B5B\u9009\uFF0C\u526F\u540D\u6309\u5370\u5237\u5B57\u6BB5\u7CBE\u786E\u5339\u914D"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ValidateTargetAtResolve",
+          "wired": false,
+          "note": "\u4ECD\u4FDD\u7559\u300C\u7248\u672C\u53F7 \u002B \u5927\u7C7B\u590D\u68C0\u300D\uFF08\u5927\u7C7B\u5DF2\u6362\u6210 \u0060TargetValidity.KindAccepts\u0060\uFF09\uFF1A\u6B64\u5904\u82E5\u7528\u5B9E\u65F6\u63A7\u5236\u8005\u505A\u5C5E\u6027\u590D\u68C0\uFF0C\u4F1A\u8BEF\u6740\u300C\u6765\u6E90\u88AB\u593A\u63A7\u300D\u7684\u5408\u6CD5\u6548\u679C"
+        }
+      ]
+    },
+    {
+      "contractId": "VISIBILITY.AUTHORIZATION",
+      "implementation": "Wired",
+      "requiredScenarioIds": [
+        "SCN-CONTRACT-VISIBILITY-REVOKE",
+        "SCN-CONTRACT-VISIBILITY-ONLY-OWNER",
+        "SCN-CONTRACT-VISIBILITY-DECK-TOP",
+        "SCN-SYS03A-GRAVE-PLAY-PERMISSION",
+        "SCN-SYS06-SEARCH-SHUFFLE-REVEAL-TOP",
+        "SCN-JZ-F03-GRAVE-PLAY-PROJECTION",
+        "SCN-JZ052-SOURCE-ZONE-GESTURE",
+        "SCN-JZ-F04-SEARCH-REVEAL-ONLY-TAKEN",
+        "SCN-JZ-F04-JZ028-REVEAL-ONLY-PICKED",
+        "SCN-JZ028-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING",
+        "SCN-JZ046-INSPECT-SEAT-AND-SETTLEMENT",
+        "SCN-JZ014-HAND-DISPLAY-AND-SEAT",
+        "SCN-JZ014-PUBLIC-HAND-DISPLAY-UI",
+        "SCN-MSJZ04-OPENING-SEARCH-LIMIT",
+        "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER"
+      ],
+      "relatedSuiteFilters": [
+        "Covert"
+      ],
+      "relatedSuites": [
+        "JCEffectSelfAuditTests",
+        "LCEffectSelfAuditTests",
+        "NetChoicePanelTests",
+        "P3CovertPowerExclusionTests",
+        "P4CovertContinuousTests",
+        "P4CovertInspectTests",
+        "RevealCovertTests",
+        "TargetLossBusTests",
+        "TargetLossTests",
+        "XQEffectSelfAuditTests"
+      ],
+      "deadFilters": [],
+      "consumers": [
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ResolveUnionSearchAsync",
+          "wired": true,
+          "note": "\u53CC\u533A\u68C0\u7D22\u7684\u533A\u57DF\u9009\u62E9\u3001\u79C1\u6709\u5019\u9009\u548C\u6D17\u724C\u90FD\u5C5E\u4E8E\u539F\u6548\u679C\u5EA7\u4F4D"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ConfirmPublicCardDisplayAsync",
+          "wired": true,
+          "note": "\u53EA\u516C\u5F00\u9009\u4E2D\u7684\u724C\uFF0C\u53CC\u65B9\u786E\u8BA4\u65F6\u8BE5\u724C\u4ECD\u4FDD\u7559\u5728\u539F\u533A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "ArenaOl.FlushRevealLog",
+          "wired": false,
+          "note": "\u9996\u5E27\u5EFA\u7ACB\u516C\u5F00\u5C55\u793A\u57FA\u51C6\uFF0C\u5B9E\u65F6\u5C55\u793A\u53EF\u89C1\uFF0C\u91CD\u65B0\u63A5\u5165\u4E0D\u56DE\u653E\u5386\u53F2"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CovertInspectRule",
+          "wired": true,
+          "note": "S09\uFF1A\u8865\u4E0A**\u6587\u672C\u5931\u6D3B**\u95E8\u7981\uFF08\u0060CardInstance.TextBlanked\u0060\uFF09\u2014\u2014JC101 \u6E05\u7A7A JC057 \u6587\u672C\u540E\u4E0D\u518D\u6388\u6743\uFF1B\u672A\u6A2A\u7F6E\uFF0F\u672C\u5730\u533A\uFF0F\u63A7\u5236\u8005\u4E09\u6761\u4EF6\u539F\u672C\u5DF2\u5224"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "DeckTopInspectRule",
+          "wired": true,
+          "note": "S09\uFF1A\u540C\u4E00\u9053\u6587\u672C\u5931\u6D3B\u95E8\u7981\uFF1B\u533A\u57DF\u9650\u5B9A\uFF08\u4E89\u593A\u533A\uFF0F\u9644\u5C5E\u533A\uFF09\u4E0E\u63A7\u5236\u8005\u6BD4\u5BF9\u539F\u672C\u5DF2\u5224"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "CardInstance.TextBlanked",
+          "wired": true,
+          "note": "S09\uFF1A\u0060ApplyTextBlank\u0060 \u5199 true\u3001\u0060ReapplySuppressions\u0060 \u91CD\u7B97\u5199 false\uFF0C\u4E0E \u0060_textBlankedCards\u0060 \u540C\u4E00\u65F6\u523B\u53D8\u5316\uFF1B\u53EA\u7ED9\u4E24\u4E2A\u9759\u6001\u7EAF\u51FD\u6570\u8BFB\uFF0C\u0060IsTextBlank\u0060 \u5224\u5B9A\u672A\u6539"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "TurnManager.EnsureTargetThenPushAsync",
+          "wired": true,
+          "note": "\u79D8\u5BC6\u8BA1\u5212\u76EE\u6807\u6309\u540C\u4E00\u5FEB\u7167\u89C4\u5219\u63D0\u4F9B\u5361\u80CC\u5360\u4F4D"
+        },
+        {
+          "stage": "Selection",
+          "symbol": "CardPickChannel.Decide",
+          "wired": false,
+          "note": "\u6D88\u8D39\u6743\u5A01\u6295\u5F71\u63D0\u4F9B\u7684\u5361\u9762\u6216\u5361\u80CC\u4EE5\u9009\u62E9\u5448\u73B0\u63A7\u4EF6\uFF0C\u6388\u6743\u7531\u670D\u52A1\u7AEF\u51B3\u5B9A"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "SnapshotFilter.FilterDeckTopPeek",
+          "wired": true,
+          "note": "LC001\uFF1A\u6309\u73A9\u5BB6\u5B9A\u70B9\u8FC7\u6EE4\u2014\u2014\u53EA\u6709 \u0060DeckTopPeekPlayers\u0060 \u91CC\u7684\u5EA7\u4F4D\u62FF\u5230\u9876\u724C\uFF0C\u5176\u4F59\u6052 null"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "GameInitializer.FillDeckTopPeekPlayers",
+          "wired": true,
+          "note": "LC001\uFF1A\u6388\u6743\u540D\u5355\u6BCF\u6B21\u5EFA\u5FEB\u7167\u73B0\u7B97\uFF08\u4E0D\u7F13\u5B58\uFF09\uFF0C\u6765\u6E90\u53D8\u6697\u85CF\uFF0F\u6A2A\u7F6E\uFF0F\u79BB\u573A\uFF0F\u88AB\u6E05\u7A7A\u6587\u672C\u5373\u64A4\u9500"
+        },
+        {
+          "stage": "Resolution",
+          "symbol": "EffectEngine.ApplyTextBlank",
+          "wired": true,
+          "note": "S10.3\uFF1A\u5199 \u0060CardInstance.TextBlanked\u0060 \u7684**\u552F\u4E00\u5165\u53E3**\uFF08JC101 \u4E4B\u7C7B\uFF09\u2014\u2014\u6539\u5B83\u5373\u6539\u300E\u54EA\u4E9B\u6388\u6743\u4ECD\u7136\u6210\u7ACB\u300F\uFF0C\u6545 EffectEngine.cs \u4E5F\u5C5E\u4E8E\u672C\u5951\u7EA6"
+        }
+      ]
+    }
+  ]
+}

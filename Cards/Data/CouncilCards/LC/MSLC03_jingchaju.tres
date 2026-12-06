@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MSLC03_jingchaju" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/LC/MSLC03_jingchaju.cs" id="1_mslc"]
+
+[sub_resource type="Resource" id="Res_MSLC03_jingchaju_Whitelist"]
+script = ExtResource("1_20xel")
+UseWhitelist = true
+AllowedColors = Array[int]([4, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_mslc")
+CardText = "持续：构筑时你的牌组中只能包含【灰】和【中立】派系的牌。
+触发：在每局游戏开始时，你获得1【名誉点】。当你放弃一局游戏时，你失去1【名誉点】。
+行动1，横置：将支援牌库洗牌。
+行动，支付2【名誉点】或3，横置：选择目标城市地区，若该地区没有本方角色，则在该地区生成一个警察指示物角色。
+初始手牌：6
+
+FAQ：
+◆R28：对战开局获得1名誉点。支援牌库等战役专用机制仍不启用；本裁定不开放其他战役机制。"
+CardImagePath = "res://Cards/Image/CouncilCards/LC/MSLC03_jingchaju.webp"
+StartingHandSize = 6
+SubType = "秘社-机构"
+Colors = Array[int]([4])
+Organization = "国家机构"
+Restrictions = Array[Resource]([SubResource("Res_MSLC03_jingchaju_Whitelist")])
+
+UID = "MSLC03_jingchaju"
+SubCardName = "LAPD"
+CardName = "洛杉矶警察局"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

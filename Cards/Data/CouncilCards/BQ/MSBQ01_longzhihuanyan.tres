@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MSBQ01_longzhihuanyan" format=3]
+
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
+[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/BQ/MSBQ01_longzhihuanyan.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Res_0_White"]
+script = ExtResource("1_restrict")
+UseWhitelist = true
+AllowedColors = Array[int]([6, 3, 0])
+ExceptionMaxCount = 0
+
+[resource]
+script = ExtResource("1_card")
+CardText = "持续：构筑时你的牌组中只能包含【蓝】，【绿】和【中立】派系的牌。名称为鲜血的牌，构筑时在牌组中的数量没有限制。
+触发：在抓取起始手牌前，从你的牌库中寻找一张名为鲜血的牌，将其封印在龙之欢宴上，然后洗牌。
+触发：每当一个本方角色离场时，若有名为鲜血的附属结附于其上，将该附属封印在龙之欢宴上，而非置于墓地。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/BQ/MSBQ001_longzhihuanyan.webp"
+StartingHandSize = 6
+SubType = "秘社-群体/吸血鬼"
+Colors = Array[int]([6])
+Organization = "王座会"
+Restrictions = Array[Resource]([SubResource("Res_0_White")])
+
+UID = "MSBQ01_longzhihuanyan"
+SubCardName = "王座逆党"
+CardName = "龙之欢宴"

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MSJC008_mengjingxingzhe" format=3]
+
+[ext_resource type="Script" uid="uid://xs8hb4ufbu1l" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_20xel"]
+[ext_resource type="Script" path="res://Cards/Script/CouncilCards/JC/MSJC008_mengjingxingzhe.cs" id="1_msjc"]
+
+[sub_resource type="Resource" id="CouncilRestriction_colorMSJC008"]
+script = ExtResource("1_20xel")
+FilterByColor = true
+TargetColor = 5
+Comparison = 0
+RequiredCount = 25
+[resource]
+script = ExtResource("1_msjc")
+CardText = "持续：构筑时你的牌组中需包含25张或更多【紫】派系的牌。
+行动3，横置：若你具有【先手标志】，则抓一张牌。
+行动4，横置：从你的牌库中寻找一张【梦境行者】独有牌，展示该牌后置于你的手中，然后洗牌。该能力每局游戏只能发动一次。
+初始手牌：6"
+CardImagePath = "res://Cards/Image/CouncilCards/JC/MSJC008_mengjingxingzhe.webp"
+StartingHandSize = 6
+SubType = "秘社-群体/梦境"
+Colors = Array[int]([5])
+Organization = "梦境行者"
+Restrictions = [SubResource("CouncilRestriction_colorMSJC008")]
+UID = "MSJC008_mengjingxingzhe"
+SubCardName = "幻梦呓语"
+CardName = "梦境行者"
+metadata/_custom_type_script = "uid://dw21n4hg3l2a8"

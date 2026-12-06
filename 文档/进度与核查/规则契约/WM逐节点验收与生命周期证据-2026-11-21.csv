@@ -1,0 +1,472 @@
+﻿卡,节点路径,EffectId,声明定位,承诺契约,候选异步动作（须追实际路径）,ChoiceSpec,生命周期状态,必要场景与本轮方法实测,结构缺口或范围
+MSWM01,无可比覆盖节点,,Cards/Script/CouncilCards/WM/MSWM01_manniujiazu.cs,,,发现器未要求／未索引,待制作或背面未索引,,构造器为占位。起手及构筑数据独立于效果，按真实验证入口补充。
+MSWM02,无可比覆盖节点,,Cards/Script/CouncilCards/WM/MSWM02_gongzhonganquanweiyuanhui.cs,,,发现器未要求／未索引,待制作或背面未索引,,构造器为占位。起手及构筑数据独立于效果，按真实验证入口补充。
+MSWM03,Cards/StartingHandSize,,Cards/Data/CouncilCards/WM/MSWM03_lengshanbang.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-MSWM03-BOUNDARY-28BA4BD368 → 未绑定
+SCN-MSWM03-WIRING-28BA4BD368 → 未绑定",BindingMissing:SCN-MSWM03-BOUNDARY-28BA4BD368 / BindingMissing:SCN-MSWM03-WIRING-28BA4BD368
+MSWM04,Cards/StartingHandSize,,Cards/Data/CouncilCards/WM/MSWM04_mengyanzhumu.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-MSWM04-BOUNDARY-28BA4BD368 → 未绑定
+SCN-MSWM04-WIRING-28BA4BD368 → 未绑定",BindingMissing:SCN-MSWM04-BOUNDARY-28BA4BD368 / BindingMissing:SCN-MSWM04-WIRING-28BA4BD368
+WM001,Effects/WM001_2_PredictAfterDuelIfYellow,WM001_2_PredictAfterDuelIfYellow,Cards/Effects/PlayerCards/WM/WM001_cuxinxuesheng.cs:52,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Predict,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM001-BOUNDARY-2E6687AF8D → 未绑定
+SCN-WM001-WIRING-2E6687AF8D → WMCardBatchITests.TestWM001_公开关键字与隐秘后续句齐全 = passed",BindingMissing:SCN-WM001-BOUNDARY-2E6687AF8D
+WM001,Effects/WM001_3_Public,WM001_3_Public,Cards/Effects/PlayerCards/WM/WM001_cuxinxuesheng.cs:45,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,SCN-WM-PUBLIC-DEPLOY → WmAdmissionCoverageTests.TestWM001_WM013_WM029_真实公开派遣被拒且不扣费 = passed,有节点级范围
+WM001,Effects/WM001_4_EnterDrawThenDiscard,WM001_4_EnterDrawThenDiscard,Cards/Effects/PlayerCards/WM/WM001_cuxinxuesheng.cs:80,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Discard,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM001-ENTER-DISCARD-PENDING → WmAdmissionCoverageTests.TestWM001_真实进场抓牌后等弃牌回答且只执行一次 = passed
+SCN-WM001-ENTER-DISCARD-STACK-UI → WmSettlementUiTests.TestWM001_进场抓弃实际控件等到弃牌完成才退场 = passed
+SCN-WM001-WIRING-1F13F8CE5F → WMCardBatchITests.TestWM001_公开关键字与隐秘后续句齐全 = passed",有节点级范围
+WM002,Effects/WM002_1_StealthWhenExposed,WM002_1_StealthWhenExposed,Cards/Effects/PlayerCards/WM/WM002_lianhuiguanchayuan.cs:42,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM002-BOUNDARY-BB3EE19AD3 → 未绑定
+SCN-WM002-WIRING-BB3EE19AD3 → WMCardBatchATests.TestWM002_暴露前提驱动隐匿 = passed",BindingMissing:SCN-WM002-BOUNDARY-BB3EE19AD3
+WM002,Effects/WM002_2_Withdraw,WM002_2_Withdraw,Cards/Effects/PlayerCards/WM/WM002_lianhuiguanchayuan.cs:55,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM002-BOUNDARY-2743A8D60D → 未绑定
+SCN-WM002-WIRING-2743A8D60D → WMCardBatchATests.TestWM002_撤回与进场触发 = passed",BindingMissing:SCN-WM002-BOUNDARY-2743A8D60D
+WM002,Effects/WM002_3_EnterSecretDuel,WM002_3_EnterSecretDuel,Cards/Effects/PlayerCards/WM/WM002_lianhuiguanchayuan.cs:62,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM002-BOUNDARY-0DBD5312B5 → 未绑定
+SCN-WM002-WIRING-0DBD5312B5 → WMCardBatchATests.TestWM002_撤回与进场触发 = passed",BindingMissing:SCN-WM002-BOUNDARY-0DBD5312B5
+WM003,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM003_qianjimiaoli.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM003,Effects/WM003_1_PublicWhenExposed,WM003_1_PublicWhenExposed,Cards/Effects/PlayerCards/WM/WM003_qianjimiaoli.cs:33,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM003-BOUNDARY-B713E90B47 → 未绑定
+SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY → WmAdmissionCoverageTests.TestWM003_有暴露才禁止真实暗藏派遣 = fail
+SCN-WM003-WIRING-B713E90B47 → WMCardBatchATests.TestWM003_公开前提与激活费用 = passed",BindingMissing:SCN-WM003-BOUNDARY-B713E90B47
+WM003,Effects/WM003_2_SearchOneToHand,WM003_2_SearchOneToHand,Cards/Effects/PlayerCards/WM/WM003_qianjimiaoli.cs:47,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Search,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM003-ACTIVATION-SEARCH-STACK-UI → WmSettlementUiTests.TestWM003_快速激活检索窗口待答与最终退场 = passed
+SCN-WM003-SEARCH-PAYMENT-PENDING → WmAdmissionCoverageTests.TestWM003_真实发动入栈前付五费横置检索挂起不提前抓牌 = passed
+SCN-WM003-WIRING-6364656DF5 → WMCardBatchATests.TestWM003_公开前提与激活费用 = passed",有节点级范围
+WM004,Effects/WM004_1_FlickerAfterDuelIfYellow3,WM004_1_FlickerAfterDuelIfYellow3,Cards/Effects/PlayerCards/WM/WM004_xiangweizhuanhuashi.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM004-BOUNDARY-2F1F579736 → 未绑定
+SCN-WM004-WIRING-2F1F579736 → WMCardBatchGTests.TestWM004_隐秘后闪烁挂资产区黄3且可放弃 = passed",BindingMissing:SCN-WM004-BOUNDARY-2F1F579736
+WM004,Effects/WM004_2_QuickFlickerSelf,WM004_2_QuickFlickerSelf,Cards/Effects/PlayerCards/WM/WM004_xiangweizhuanhuashi.cs:79,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM004-BOUNDARY-8B91E0FAE7 → 未绑定
+SCN-WM004-WIRING-8B91E0FAE7 → WMCardBatchGTests.TestWM004_两条快速行动的费用通道不同 = passed",BindingMissing:SCN-WM004-BOUNDARY-8B91E0FAE7
+WM004,Effects/WM004_3_QuickDiscardReturnSelf,WM004_3_QuickDiscardReturnSelf,Cards/Effects/PlayerCards/WM/WM004_xiangweizhuanhuashi.cs:98,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM004-BOUNDARY-078907FBD4 → 未绑定
+SCN-WM004-WIRING-078907FBD4 → WMCardBatchGTests.TestWM004_两条快速行动的费用通道不同 = passed",BindingMissing:SCN-WM004-BOUNDARY-078907FBD4
+WM005,Effects/WM005_1_DrawAfterDuelIfYellowBlood,WM005_1_DrawAfterDuelIfYellowBlood,Cards/Effects/PlayerCards/WM/WM005_jiangongshijie.cs:43,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM005-BOUNDARY-F059CE8CC2 → 未绑定
+SCN-WM005-WIRING-F059CE8CC2 → WMCardBatchHTests.TestWM005_隐秘后续句黄血双门禁 = passed",BindingMissing:SCN-WM005-BOUNDARY-F059CE8CC2
+WM005,Effects/WM005_2_GuardIfExposed,WM005_2_GuardIfExposed,Cards/Effects/PlayerCards/WM/WM005_jiangongshijie.cs:68,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM005-BOUNDARY-02DAFC7690 → 未绑定
+SCN-WM005-WIRING-02DAFC7690 → WMCardBatchDTests.TestWM005_暴露护卫与赢得对抗抓牌 = passed",BindingMissing:SCN-WM005-BOUNDARY-02DAFC7690
+WM005,Effects/WM005_3_DrawOnWinSecretDuel,WM005_3_DrawOnWinSecretDuel,Cards/Effects/PlayerCards/WM/WM005_jiangongshijie.cs:92,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM005-BOUNDARY-DF3C06D414 → 未绑定
+SCN-WM005-WIRING-DF3C06D414 → WMCardBatchDTests.TestWM005_暴露护卫与赢得对抗抓牌 = passed",BindingMissing:SCN-WM005-BOUNDARY-DF3C06D414
+WM006,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM006_alansituomanv30.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM006,Effects/WM006_1_Leader,WM006_1_Leader,Cards/Effects/PlayerCards/WM/WM006_alansituomanv30.cs:41,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM006-BOUNDARY-467CA60A6E → 未绑定
+SCN-WM006-WIRING-467CA60A6E → 未绑定",BindingMissing:SCN-WM006-BOUNDARY-467CA60A6E / BindingMissing:SCN-WM006-WIRING-467CA60A6E
+WM006,Effects/WM006_2_FamousIfSecret,WM006_2_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM006_alansituomanv30.cs:48,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM006-BOUNDARY-A296EDB3E7 → 未绑定
+SCN-WM006-WIRING-A296EDB3E7 → WMCardBatchDTests.TestWM006_016_073_隐秘传闻一致 = passed",BindingMissing:SCN-WM006-BOUNDARY-A296EDB3E7
+WM006,Effects/WM006_4_DrawWhenEnemyDrawsOutsideDrawStep,WM006_4_DrawWhenEnemyDrawsOutsideDrawStep,Cards/Effects/PlayerCards/WM/WM006_alansituomanv30.cs:71,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM006-BOUNDARY-2C56DF982E → 未绑定
+SCN-WM006-WIRING-2C56DF982E → WMCardBatchHTests.TestWM006_对手步骤外抓牌触发声明 = passed",BindingMissing:SCN-WM006-BOUNDARY-2C56DF982E
+WM007,Effects/WM007_2_TapAfterDuelIfYellowOrHeart,WM007_2_TapAfterDuelIfYellowOrHeart,Cards/Effects/PlayerCards/WM/WM007_tianguozhihuo.cs:32,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM007-BOUNDARY-55F9B99E2D → 未绑定
+SCN-WM007-WIRING-55F9B99E2D → WMCardBatchMTests.TestWM007_隐秘后横置与快速行动伤害 = passed",BindingMissing:SCN-WM007-BOUNDARY-55F9B99E2D
+WM007,Effects/WM007_3_QuickDamageTapped,WM007_3_QuickDamageTapped,Cards/Effects/PlayerCards/WM/WM007_tianguozhihuo.cs:58,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM007-BOUNDARY-BDE462B1BB → 未绑定
+SCN-WM007-WIRING-BDE462B1BB → WMCardBatchMTests.TestWM007_隐秘后横置与快速行动伤害 = passed",BindingMissing:SCN-WM007-BOUNDARY-BDE462B1BB
+WM008,Effects/WM008_1_NonAsset,WM008_1_NonAsset,Cards/Effects/PlayerCards/WM/WM008_niuqumingyun.cs:35,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM008,Effects/WM008_2_TerminateStackSorcery,WM008_2_TerminateStackSorcery,Cards/Effects/PlayerCards/WM/WM008_niuqumingyun.cs:42,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM008-BOUNDARY-06782E3BDB → 未绑定
+SCN-WM008-WIRING-06782E3BDB → WMCardBatchDTests.TestWM008_终止堆叠事务牌 = passed",BindingMissing:SCN-WM008-BOUNDARY-06782E3BDB
+WM009,Effects/WM009_1_DestroyAttachmentAfterDuel,WM009_1_DestroyAttachmentAfterDuel,Cards/Effects/PlayerCards/WM/WM009_chenguichen.cs:40,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM009-BOUNDARY-B7E05106FD → 未绑定
+SCN-WM009-WIRING-B7E05106FD → WMCardBatchGTests.TestWM009_隐秘后支付2才消灭附属 = passed",BindingMissing:SCN-WM009-BOUNDARY-B7E05106FD
+WM009,Effects/WM009_2_NonAsset,WM009_2_NonAsset,Cards/Effects/PlayerCards/WM/WM009_chenguichen.cs:67,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM009,Effects/WM009_3_DestroyAllAttachments,WM009_3_DestroyAllAttachments,Cards/Effects/PlayerCards/WM/WM009_chenguichen.cs:74,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM009-BOUNDARY-B21B864BD0 → 未绑定
+SCN-WM009-WIRING-B21B864BD0 → WMCardBatchDTests.TestWM009_消灭所有附属是全场群体 = passed",BindingMissing:SCN-WM009-BOUNDARY-B21B864BD0
+WM010,Cards/SecretPlan,,Cards/Data/PlayerCards/WM/WM010_jihuasaergongzhidi.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM010-BOUNDARY-261E3611A0 → 未绑定
+SCN-WM010-WIRING-261E3611A0 → 未绑定",BindingMissing:SCN-WM010-BOUNDARY-261E3611A0 / BindingMissing:SCN-WM010-WIRING-261E3611A0
+WM010,Effects/WM010_1_NonAsset,WM010_1_NonAsset,Cards/Effects/PlayerCards/WM/WM010_jihuasaergongzhidi.cs:43,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM010,Effects/WM010_4_Advance2PutCost3OnDeckTop,WM010_4_Advance2PutCost3OnDeckTop,Cards/Effects/PlayerCards/WM/WM010_jihuasaergongzhidi.cs:69,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM010-BOUNDARY-F7B582BD6A → 未绑定
+SCN-WM010-WIRING-F7B582BD6A → WMCardBatchFTests.TestWM010_费用门槛与去向 = passed",BindingMissing:SCN-WM010-BOUNDARY-F7B582BD6A
+WM010,Effects/WM010_5_GraveyardReturnOnDuelWon,WM010_5_GraveyardReturnOnDuelWon,Cards/Effects/PlayerCards/WM/WM010_jihuasaergongzhidi.cs:103,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM010-BOUNDARY-8494F8AB23 → 未绑定
+SCN-WM010-WIRING-8494F8AB23 → WMCardBatchJTests.TestWM010_墓地触发声明 = passed",BindingMissing:SCN-WM010-BOUNDARY-8494F8AB23
+WM011,Effects/WM011_1_Slow,WM011_1_Slow,Cards/Effects/PlayerCards/WM/WM011_yataiqutouzibuzhuguan.cs:35,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM011-BOUNDARY-B34C42D7B4 → 未绑定
+SCN-WM011-WIRING-B34C42D7B4 → 未绑定",BindingMissing:SCN-WM011-BOUNDARY-B34C42D7B4 / BindingMissing:SCN-WM011-WIRING-B34C42D7B4
+WM011,Effects/WM011_2_TapForTemporaryMana,WM011_2_TapForTemporaryMana,Cards/Effects/PlayerCards/WM/WM011_yataiqutouzibuzhuguan.cs:42,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM011-TAP-TEMP-MANA → WmAdmissionCoverageTests.TestWM011_真实激活横置支付在入栈前临时费用在结算后 = passed
+SCN-WM011-WIRING-35075D5227 → WMCardBatchITests.TestWM011_迟缓与横置获临时费用 = passed",有节点级范围
+WM012,Effects/WM012_1_Famous,WM012_1_Famous,Cards/Effects/PlayerCards/WM/WM012_haoyuegezhe.cs:29,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM012-BOUNDARY-65A9D5B1BD → 未绑定
+SCN-WM012-WIRING-65A9D5B1BD → 未绑定",BindingMissing:SCN-WM012-BOUNDARY-65A9D5B1BD / BindingMissing:SCN-WM012-WIRING-65A9D5B1BD
+WM012,Effects/WM012_2_EnterGrantBarrier,WM012_2_EnterGrantBarrier,Cards/Effects/PlayerCards/WM/WM012_haoyuegezhe.cs:45,CONTINUOUS.LIFECYCLE / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,SCN-WM012-MISSING-ENTER → WmAdmissionCoverageTests.TestWM012_真实卡必须有进场授予屏障能力 = passed,有节点级范围
+WM013,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM013_zhihuichejiubao.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM013,Effects/WM013_1_Public,WM013_1_Public,Cards/Effects/PlayerCards/WM/WM013_zhihuichejiubao.cs:44,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-PUBLIC-DEPLOY → WmAdmissionCoverageTests.TestWM001_WM013_WM029_真实公开派遣被拒且不扣费 = passed
+SCN-WM013-WIRING-2C1E008DF2 → WMCardBatchOTests.TestWM013_公开与相邻双移动 = passed",有节点级范围
+WM013,Effects/WM013_3_MoveSelfAndAllyToAdjacent,WM013_3_MoveSelfAndAllyToAdjacent,Cards/Effects/PlayerCards/WM/WM013_zhihuichejiubao.cs:52,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM013-MOVE-AUTHORITY → WmAdmissionCoverageTests.TestWM013_真实双移动拒绝自身敌方和远处对象且不支付 = passed
+SCN-WM013-MOVE-POSITIVE → WmAdmissionCoverageTests.TestWM013_真实双移动合法正例独立验证 = passed
+SCN-WM013-WIRING-85EF74390C → WMCardBatchOTests.TestWM013_公开与相邻双移动 = passed",有节点级范围
+WM014,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM014_zhixingbuteqianzu.tres,,,登记存在，仍按窗验收,待制作或背面未索引,,没有效果脚本
+WM015,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM015_shentanleimengdehamite.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM016,Effects/WM016_1_WhiteEyeIfParticipated,WM016_1_WhiteEyeIfParticipated,Cards/Effects/PlayerCards/WM/WM016_genzong.cs:68,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM016-BOUNDARY-2A366692D5 → 未绑定
+SCN-WM016-WIRING-2A366692D5 → WMCardBatchFTests.TestWM016_至多移除与隐秘后加白眼 = passed",BindingMissing:SCN-WM016-BOUNDARY-2A366692D5
+WM016,Effects/WM016_2_FamousIfSecret,WM016_2_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM016_genzong.cs:44,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM016-BOUNDARY-0A6B1738AB → 未绑定
+SCN-WM016-WIRING-0A6B1738AB → WMCardBatchDTests.TestWM006_016_073_隐秘传闻一致 = passed",BindingMissing:SCN-WM016-BOUNDARY-0A6B1738AB
+WM016,Effects/WM016_3_RemoveAtMostTwoSecret,WM016_3_RemoveAtMostTwoSecret,Cards/Effects/PlayerCards/WM/WM016_genzong.cs:99,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM016-BOUNDARY-6F3CEAB719 → 未绑定
+SCN-WM016-WIRING-6F3CEAB719 → WMCardBatchFTests.TestWM016_至多移除与隐秘后加白眼 = passed",BindingMissing:SCN-WM016-BOUNDARY-6F3CEAB719
+WM017,Effects/WM017_1_Famous,WM017_1_Famous,Cards/Effects/PlayerCards/WM/WM017_peng.cs:45,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM017-BOUNDARY-87A4D514F4 → 未绑定
+SCN-WM017-WIRING-87A4D514F4 → 未绑定",BindingMissing:SCN-WM017-BOUNDARY-87A4D514F4 / BindingMissing:SCN-WM017-WIRING-87A4D514F4
+WM017,Effects/WM017_2_ChosenCharacterDealsIconDamage,WM017_2_ChosenCharacterDealsIconDamage,Cards/Effects/PlayerCards/WM/WM017_peng.cs:63,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM017-BOUNDARY-1200745561 → 未绑定
+SCN-WM017-WIRING-1200745561 → WMCardBatchKTests.TestWM017_参照角色造成伤害且按它自己的图标取值 = passed",BindingMissing:SCN-WM017-BOUNDARY-1200745561
+WM018,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM018_zhenhunqu.tres,,,发现器未要求／未索引,待制作或背面未索引,,没有效果脚本
+WM019,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM019_huoliyazhi.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM019,Effects/WM019_1_PrepareIconCompare,WM019_1_PrepareIconCompare,Cards/Effects/PlayerCards/WM/WM019_huoliyazhi.cs:43,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM019-BOUNDARY-0104B20AB3 → 未绑定
+SCN-WM019-WIRING-0104B20AB3 → WMCardBatchB2Tests.TestWM019_图标比较分支 = passed",BindingMissing:SCN-WM019-BOUNDARY-0104B20AB3
+WM020,Effects/WM020_1_HostIconsAndDefense,WM020_1_HostIconsAndDefense,Cards/Effects/PlayerCards/WM/WM020_aodexiusiExingwaiguge.cs:48,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM020-BOUNDARY-0EA14CA311 → 未绑定
+SCN-WM020-WIRING-0EA14CA311 → WMCardBatchBTests.TestWM020_结附人类与图标数值双通道 = passed",BindingMissing:SCN-WM020-BOUNDARY-0EA14CA311
+WM020,Effects/WM020_2_HostManeuverIfSecret,WM020_2_HostManeuverIfSecret,Cards/Effects/PlayerCards/WM/WM020_aodexiusiExingwaiguge.cs:67,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM020-BOUNDARY-FEF17FAF28 → 未绑定
+SCN-WM020-WIRING-FEF17FAF28 → WMCardBatchBTests.TestWM020_两条关键词各判各的标志 = passed",BindingMissing:SCN-WM020-BOUNDARY-FEF17FAF28
+WM020,Effects/WM020_3_HostGuardIfExposed,WM020_3_HostGuardIfExposed,Cards/Effects/PlayerCards/WM/WM020_aodexiusiExingwaiguge.cs:92,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM020-BOUNDARY-A0414A4917 → 未绑定
+SCN-WM020-WIRING-A0414A4917 → WMCardBatchBTests.TestWM020_两条关键词各判各的标志 = passed",BindingMissing:SCN-WM020-BOUNDARY-A0414A4917
+WM021,Effects/WM021_1_ShownVampireBonus,WM021_1_ShownVampireBonus,Cards/Effects/PlayerCards/WM/WM021_miwenjiluguan.cs:32,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM021-BOUNDARY-D43E4F527E → 未绑定
+SCN-WM021-WIRING-D43E4F527E → WMCardBatchBTests.TestWM021_持续展示加成与数据隐秘值分离 = passed",BindingMissing:SCN-WM021-BOUNDARY-D43E4F527E
+WM022,Effects/WM022_1_UncoverSecretDuel,WM022_1_UncoverSecretDuel,Cards/Effects/PlayerCards/WM/WM022_yinyingzhizi.cs:33,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM022-BOUNDARY-735B9C3C84 → 未绑定
+SCN-WM022-WIRING-735B9C3C84 → WMCardBatchLTests.TestWM022_现身强制隐抗与每回合首次弃牌 = passed",BindingMissing:SCN-WM022-BOUNDARY-735B9C3C84
+WM022,Effects/WM022_2_FirstDuelWinDiscard,WM022_2_FirstDuelWinDiscard,Cards/Effects/PlayerCards/WM/WM022_yinyingzhizi.cs:50,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Discard,应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM022-BOUNDARY-49C345C620 → 未绑定
+SCN-WM022-WIRING-49C345C620 → WMCardBatchLTests.TestWM022_现身强制隐抗与每回合首次弃牌 = passed",BindingMissing:SCN-WM022-BOUNDARY-49C345C620
+WM023,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM023_jinzhidezhenzhu.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM023,Effects/WM023_1_ExposedPublic,WM023_1_ExposedPublic,Cards/Effects/PlayerCards/WM/WM023_jinzhidezhenzhu.cs:38,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM023-BOUNDARY-C5CFF3EB95 → 未绑定
+SCN-WM023-WIRING-C5CFF3EB95 → WMCardBatchLTests.TestWM023_暴露公开迟缓与从手牌放置 = passed",BindingMissing:SCN-WM023-BOUNDARY-C5CFF3EB95
+WM023,Effects/WM023_2_Slow,WM023_2_Slow,Cards/Effects/PlayerCards/WM/WM023_jinzhidezhenzhu.cs:61,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM023-BOUNDARY-7362B74CBA → 未绑定
+SCN-WM023-WIRING-7362B74CBA → WMCardBatchLTests.TestWM023_暴露公开迟缓与从手牌放置 = passed",BindingMissing:SCN-WM023-BOUNDARY-7362B74CBA
+WM023,Effects/WM023_3_ActionPlayFromHand,WM023_3_ActionPlayFromHand,Cards/Effects/PlayerCards/WM/WM023_jinzhidezhenzhu.cs:68,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM023-BOUNDARY-A230B970AE → 未绑定
+SCN-WM023-WIRING-A230B970AE → WMCardBatchLTests.TestWM023_暴露公开迟缓与从手牌放置 = passed",BindingMissing:SCN-WM023-BOUNDARY-A230B970AE
+WM024,Effects/WM024_1_ExtraCostPerExposed,WM024_1_ExtraCostPerExposed,Cards/Effects/PlayerCards/WM/WM024_alamuteshashou.cs:38,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM024-BOUNDARY-038FBE1530 → 未绑定
+SCN-WM024-WIRING-038FBE1530 → WMCardBatchPTests.TestWM024_额外费用乘算与双通道 = passed",BindingMissing:SCN-WM024-BOUNDARY-038FBE1530
+WM025,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM025_angelamanniu.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM025,Effects/WM025_1_Leader,WM025_1_Leader,Cards/Effects/PlayerCards/WM/WM025_angelamanniu.cs:36,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM025-BOUNDARY-4793FE3965 → 未绑定
+SCN-WM025-WIRING-4793FE3965 → 未绑定",BindingMissing:SCN-WM025-BOUNDARY-4793FE3965 / BindingMissing:SCN-WM025-WIRING-4793FE3965
+WM025,Effects/WM025_2_BarrierIfSecret,WM025_2_BarrierIfSecret,Cards/Effects/PlayerCards/WM/WM025_angelamanniu.cs:43,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM025-BOUNDARY-4294D855CB → 未绑定
+SCN-WM025-WIRING-4294D855CB → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",BindingMissing:SCN-WM025-BOUNDARY-4294D855CB
+WM025,Effects/WM025_3_PowerMarkPerVampireArea,WM025_3_PowerMarkPerVampireArea,Cards/Effects/PlayerCards/WM/WM025_angelamanniu.cs:67,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM025-BOUNDARY-91D082ACAC → 未绑定
+SCN-WM025-WIRING-91D082ACAC → WMCardBatchKTests.TestWM025_赢得隐抗后每个有本方吸血鬼的地区各放一枚 = passed",BindingMissing:SCN-WM025-BOUNDARY-91D082ACAC
+WM025,Effects/WM025_4_VampireRevealCostMinusSecretMarks,WM025_4_VampireRevealCostMinusSecretMarks,Cards/Effects/PlayerCards/WM/WM025_angelamanniu.cs:91,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM025-BOUNDARY-1EA2A80A19 → 未绑定
+SCN-WM025-WIRING-1EA2A80A19 → WMCardBatchGTests.TestWM025_吸血鬼现身费按秘社隐秘数动态减 = passed",BindingMissing:SCN-WM025-BOUNDARY-1EA2A80A19
+WM026,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM026_guniweier.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM027,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM027_yinyingzhidao.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM028,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM028_manniudeyinyingtingtang.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM028,Effects/WM028_1_PrepareSecretDuelIfFirstPlayer,WM028_1_PrepareSecretDuelIfFirstPlayer,Cards/Effects/PlayerCards/WM/WM028_manniudeyinyingtingtang.cs:40,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM028-BOUNDARY-2E2B43F223 → 未绑定
+SCN-WM028-WIRING-2E2B43F223 → WMCardBatchBTests.TestWM028_准备步骤强制与先手标志 = passed",BindingMissing:SCN-WM028-BOUNDARY-2E2B43F223
+WM029,Effects/WM029_1_Public,WM029_1_Public,Cards/Effects/PlayerCards/WM/WM029_beixiepodezhengyao.cs:39,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-PUBLIC-DEPLOY → WmAdmissionCoverageTests.TestWM001_WM013_WM029_真实公开派遣被拒且不扣费 = passed
+SCN-WM029-WIRING-3A48C9358C → WMCardBatchNTests.TestWM029_公开 = passed",有节点级范围
+WM030,Effects/WM030_2_BlackEyeIfTwoSecret,WM030_2_BlackEyeIfTwoSecret,Cards/Effects/PlayerCards/WM/WM030_kuangrexinzhong.cs:39,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM030-BOUNDARY-59D05A544A → 未绑定
+SCN-WM030-WIRING-59D05A544A → WMCardBatchOTests.TestWM030_双隐秘邪教徒黑眼 = passed",BindingMissing:SCN-WM030-BOUNDARY-59D05A544A
+WM031,Effects/WM031_1_Trauma1,WM031_1_Trauma1,Cards/Effects/PlayerCards/WM/WM031_lingnveemo.cs:34,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM031-BOUNDARY-2F33C14DA7 → 未绑定
+SCN-WM031-WIRING-2F33C14DA7 → 未绑定",BindingMissing:SCN-WM031-BOUNDARY-2F33C14DA7 / BindingMissing:SCN-WM031-WIRING-2F33C14DA7
+WM031,Effects/WM031_2_ConfusionIfExposed,WM031_2_ConfusionIfExposed,Cards/Effects/PlayerCards/WM/WM031_lingnveemo.cs:42,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM031-CONDITIONAL-CONFUSION-ENTRY → WmAdmissionCoverageTests.TestWM031_没有暴露时不得按条件混乱随机或独处消灭 = passed
+SCN-WM031-EXPOSED-CONFUSION-ENTRY → WmAdmissionCoverageTests.TestWM031_有暴露时正面进场仍执行混乱 = passed
+SCN-WM031-WIRING-5EF907A433 → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",有节点级范围
+WM031,Effects/WM031_3_FirstCounterTraumaEachPlayer,WM031_3_FirstCounterTraumaEachPlayer,Cards/Effects/PlayerCards/WM/WM031_lingnveemo.cs:66,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM031-REAL-FIRST-MARKER → WmAdmissionCoverageTests.TestWM031_真实脚本同回合两个标志先后入场只收集首次一次 = passed
+SCN-WM031-WIRING-5626A299FD → WMCardBatchLTests.TestWM031_首次指示物每位玩家各受一点创伤 = passed",有节点级范围
+WM032,Effects/WM032_1_PowerMarkOnDestroyedAreas,WM032_1_PowerMarkOnDestroyedAreas,Cards/Effects/PlayerCards/WM/WM032_niuqudebudaozhe.cs:42,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM032-BOUNDARY-15D1ED49D1 → 未绑定
+SCN-WM032-WIRING-15D1ED49D1 → WMCardBatchKTests.TestWM032_赢得隐抗在所有已毁灭地区各放一枚 = passed",BindingMissing:SCN-WM032-BOUNDARY-15D1ED49D1
+WM033,Effects/WM033_1_TimeMarker,WM033_1_TimeMarker,Cards/Effects/PlayerCards/WM/WM033_zhonglouguaike.cs:35,EVENT.HISTORICAL_FACT / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM033-STABLE-EFFECT-ID → WmAdmissionCoverageTests.TestWM033_每个真实能力含时间标志必须有正式EffectId = passed,有节点级范围
+WM033,Effects/WM033_2_FamousIfSecret,WM033_2_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM033_zhonglouguaike.cs:43,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM033-BOUNDARY-0AE6913E24 → 未绑定
+SCN-WM033-WIRING-0AE6913E24 → WMCardBatchBTests.TestWM033_隐秘传闻的前提挂在持续条目上 = passed",BindingMissing:SCN-WM033-BOUNDARY-0AE6913E24
+WM033,Effects/WM033_3_RemoveTimeToRecoverSpell,WM033_3_RemoveTimeToRecoverSpell,Cards/Effects/PlayerCards/WM/WM033_zhonglouguaike.cs:65,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM033-BOUNDARY-D41E9868BC → 未绑定
+SCN-WM033-WIRING-D41E9868BC → WMCardBatchBTests.TestWM033_时间标志代价与墓地取回 = passed",BindingMissing:SCN-WM033-BOUNDARY-D41E9868BC
+WM034,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM034_xiaoshidewuerde.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM034,Effects/WM034_1_Leader,WM034_1_Leader,Cards/Effects/PlayerCards/WM/WM034_xiaoshidewuerde.cs:49,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM034-BOUNDARY-0130E21E3B → 未绑定
+SCN-WM034-WIRING-0130E21E3B → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM034-BOUNDARY-0130E21E3B
+WM034,Effects/WM034_1b_Marker,WM034_1b_Marker,Cards/Effects/PlayerCards/WM/WM034_xiaoshidewuerde.cs:55,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM034-BOUNDARY-A185F19B33 → 未绑定
+SCN-WM034-WIRING-A185F19B33 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM034-BOUNDARY-A185F19B33
+WM034,Effects/WM034_3_DestroyAllOthers,WM034_3_DestroyAllOthers,Cards/Effects/PlayerCards/WM/WM034_xiaoshidewuerde.cs:63,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM034-BOUNDARY-D0F670EC36 → 未绑定
+SCN-WM034-WIRING-D0F670EC36 → WMCardBatchFTests.TestWM034_消灭所有其他角色跨地区且不含自身 = passed",BindingMissing:SCN-WM034-BOUNDARY-D0F670EC36
+WM034,Effects/WM034_3_SacrificeWithoutTimeMarkers,WM034_3_SacrificeWithoutTimeMarkers,Cards/Effects/PlayerCards/WM/WM034_xiaoshidewuerde.cs:37,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM034-BOUNDARY-E4C269AD7A → 未绑定
+SCN-WM034-WIRING-E4C269AD7A → 未绑定",BindingMissing:SCN-WM034-BOUNDARY-E4C269AD7A / BindingMissing:SCN-WM034-WIRING-E4C269AD7A
+WM035,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM035_andongnibuluoke.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM035,Effects/WM035_1_Leader,WM035_1_Leader,Cards/Effects/PlayerCards/WM/WM035_andongnibuluoke.cs:34,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM035-BOUNDARY-427B5AD09C → 未绑定
+SCN-WM035-WIRING-427B5AD09C → 未绑定",BindingMissing:SCN-WM035-BOUNDARY-427B5AD09C / BindingMissing:SCN-WM035-WIRING-427B5AD09C
+WM035,Effects/WM035_2_AllFriendlyHumansGainHost,WM035_2_AllFriendlyHumansGainHost,Cards/Effects/PlayerCards/WM/WM035_andongnibuluoke.cs:40,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM035-BOUNDARY-F9B750909A → 未绑定
+SCN-WM035-WIRING-F9B750909A → WMCardBatchB2Tests.TestWM035_光环类别授予含自身 = passed",BindingMissing:SCN-WM035-BOUNDARY-F9B750909A
+WM035,Effects/WM035_3_AllyHostDiedDraw,WM035_3_AllyHostDiedDraw,Cards/Effects/PlayerCards/WM/WM035_andongnibuluoke.cs:59,EVENT.HISTORICAL_FACT / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM035-BOUNDARY-3900020358 → 未绑定
+SCN-WM035-WIRING-3900020358 → WMCardBatchB2Tests.TestWM035_死亡触发收集期门禁 = passed",BindingMissing:SCN-WM035-BOUNDARY-3900020358
+WM036,Effects/WM036_2_TimeMarkerIfChronologist,WM036_2_TimeMarkerIfChronologist,Cards/Effects/PlayerCards/WM/WM036_jinguijin.cs:49,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM036-BOUNDARY-4CA41011FB → 未绑定
+SCN-WM036-WIRING-4CA41011FB → WMCardBatchITests.TestWM036_非资产与计时者放时间标志 = passed",BindingMissing:SCN-WM036-BOUNDARY-4CA41011FB
+WM036,Effects/WM036_3_NonAsset,WM036_3_NonAsset,Cards/Effects/PlayerCards/WM/WM036_jinguijin.cs:42,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM036,Effects/WM036_4_EachPlayerSacrificesCharacter,WM036_4_EachPlayerSacrificesCharacter,Cards/Effects/PlayerCards/WM/WM036_jinguijin.cs:79,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SacrificeChoice,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM036-BOUNDARY-B21E8F97AB → 未绑定
+SCN-WM036-WIRING-B21E8F97AB → WMCardBatchITests.TestWM036_行动是每位玩家各牺牲一个角色 = passed",BindingMissing:SCN-WM036-BOUNDARY-B21E8F97AB
+WM037,Effects/WM037_2_TimeMarkerIfChronologist,WM037_2_TimeMarkerIfChronologist,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs:48,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM037-BOUNDARY-A84BD29A46 → 未绑定
+SCN-WM037-WIRING-A84BD29A46 → WMCardBatchFTests.TestWM037_秘社卡名前提与时间标志 = passed",BindingMissing:SCN-WM037-BOUNDARY-A84BD29A46
+WM037,Effects/WM037_3_DiscardThenDrawBottom,WM037_3_DiscardThenDrawBottom,Cards/Effects/PlayerCards/WM/WM037_daisendejimou.cs:77,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,"Discard, SecretDuel",应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM037-BOUNDARY-88F9F469D9 → 未绑定
+SCN-WM037-WIRING-88F9F469D9 → WMCardBatchFTests.TestWM037_弃牌取牌底与可选隐秘对抗 = passed",BindingMissing:SCN-WM037-BOUNDARY-88F9F469D9
+WM038,Effects/WM038_1_HostGainsCultist,WM038_1_HostGainsCultist,Cards/Effects/PlayerCards/WM/WM038_xintulaoyin.cs:39,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM038-BOUNDARY-D77FD50733 → 未绑定
+SCN-WM038-WIRING-D77FD50733 → WMCardBatchBTests.TestWM038_类别授予与减费代价 = passed",BindingMissing:SCN-WM038-BOUNDARY-D77FD50733
+WM038,Effects/WM038_2_EnterHostCounter,WM038_2_EnterHostCounter,Cards/Effects/PlayerCards/WM/WM038_xintulaoyin.cs:21,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM038-BOUNDARY-FA24B6AF84 → 未绑定
+SCN-WM038-WIRING-FA24B6AF84 → WMCardBatchBTests.TestWM038_类别授予与减费代价 = passed",BindingMissing:SCN-WM038-BOUNDARY-FA24B6AF84
+WM038,Effects/WM038_3_TapSacCultistDiscount,WM038_3_TapSacCultistDiscount,Cards/Effects/PlayerCards/WM/WM038_xintulaoyin.cs:56,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM038-BOUNDARY-41E358E7D6 → 未绑定
+SCN-WM038-WIRING-41E358E7D6 → WMCardBatchBTests.TestWM038_类别授予与减费代价 = passed",BindingMissing:SCN-WM038-BOUNDARY-41E358E7D6
+WM039,Effects/WM039_1_Maneuver,WM039_1_Maneuver,Cards/Effects/PlayerCards/WM/WM039_PSCjingshenfenxishi.cs:36,IDENTITY.SELECTED_OBJECT / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM039-BOUNDARY-A68FB6ABE0 → 未绑定
+SCN-WM039-WIRING-A68FB6ABE0 → 未绑定",BindingMissing:SCN-WM039-BOUNDARY-A68FB6ABE0 / BindingMissing:SCN-WM039-WIRING-A68FB6ABE0
+WM039,Effects/WM039_2_RemoveExposedGainBlackEye,WM039_2_RemoveExposedGainBlackEye,Cards/Effects/PlayerCards/WM/WM039_PSCjingshenfenxishi.cs:42,ACTION.COMPLETION / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM039-BOUNDARY-D6E8C298E6 → 未绑定
+SCN-WM039-WIRING-D6E8C298E6 → WMCardBatchBTests.TestWM039_秘社标志移除与依赖 = passed",BindingMissing:SCN-WM039-BOUNDARY-D6E8C298E6
+WM040,Effects/WM040_1_ExposedPublic,WM040_1_ExposedPublic,Cards/Effects/PlayerCards/WM/WM040_xinlishenchaweiyuan.cs:37,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM040-BOUNDARY-3E2CBBE3C3 → 未绑定
+SCN-WM040-WIRING-3E2CBBE3C3 → WMCardBatchNTests.TestWM040_暴露前缀的两条落地 = passed",BindingMissing:SCN-WM040-BOUNDARY-3E2CBBE3C3
+WM040,Effects/WM040_2_ExposedManeuver,WM040_2_ExposedManeuver,Cards/Effects/PlayerCards/WM/WM040_xinlishenchaweiyuan.cs:51,IDENTITY.SELECTED_OBJECT / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM040-BOUNDARY-EBBDE4DA06 → 未绑定
+SCN-WM040-WIRING-EBBDE4DA06 → WMCardBatchNTests.TestWM040_暴露前缀的两条落地 = passed",BindingMissing:SCN-WM040-BOUNDARY-EBBDE4DA06
+WM040,Effects/WM040_3_EnterRemoveExposedThenCurb,WM040_3_EnterRemoveExposedThenCurb,Cards/Effects/PlayerCards/WM/WM040_xinlishenchaweiyuan.cs:63,ACTION.COMPLETION / SETTLEMENT.LIFECYCLE,Curb,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,SCN-WM040-MISSING-ENTER → WmAdmissionCoverageTests.TestWM040_真实卡必须有进场移除暴露遏制能力 = passed,有节点级范围
+WM041,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM041_aerfaxiansheng.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM041,Effects/WM041_1_Leader,WM041_1_Leader,Cards/Effects/PlayerCards/WM/WM041_aerfaxiansheng.cs:35,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM041-BOUNDARY-C934A91296 → 未绑定
+SCN-WM041-WIRING-C934A91296 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM041-BOUNDARY-C934A91296
+WM041,Effects/WM041_2_RenownIfExposed,WM041_2_RenownIfExposed,Cards/Effects/PlayerCards/WM/WM041_aerfaxiansheng.cs:42,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM041-BOUNDARY-B53C25DCAC → 未绑定
+SCN-WM041-WIRING-B53C25DCAC → WMCardBatchFTests.Test前缀关键词_暴露声望与隐秘机动 = passed",BindingMissing:SCN-WM041-BOUNDARY-B53C25DCAC
+WM041,Effects/WM041_4_ExposedOnPublicCharacterPlay,WM041_4_ExposedOnPublicCharacterPlay,Cards/Effects/PlayerCards/WM/WM041_aerfaxiansheng.cs:68,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM041-BOUNDARY-DA4D91487B → 未绑定
+SCN-WM041-WIRING-DA4D91487B → WMCardBatchFTests.TestWM041_打出公开角色牌放暴露 = passed",BindingMissing:SCN-WM041-BOUNDARY-DA4D91487B
+WM042,Effects/WM042_1_Famous,WM042_1_Famous,Cards/Effects/PlayerCards/WM/WM042_xinwenguankong.cs:35,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM042-BOUNDARY-33B7B04644 → 未绑定
+SCN-WM042-WIRING-33B7B04644 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed",BindingMissing:SCN-WM042-BOUNDARY-33B7B04644
+WM042,Effects/WM042_2_AllCouncilsExposed,WM042_2_AllCouncilsExposed,Cards/Effects/PlayerCards/WM/WM042_xinwenguankong.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM042-BOUNDARY-1CAC2EAD65 → 未绑定
+SCN-WM042-BOUNDARY-27DEB2577C → 未绑定
+SCN-WM042-BOUNDARY-76F26B6361 → 未绑定
+SCN-WM042-WIRING-1CAC2EAD65 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed
+SCN-WM042-WIRING-27DEB2577C → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed
+SCN-WM042-WIRING-76F26B6361 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed",BindingMissing:SCN-WM042-BOUNDARY-1CAC2EAD65 / BindingMissing:SCN-WM042-BOUNDARY-27DEB2577C / BindingMissing:SCN-WM042-BOUNDARY-76F26B6361
+WM042,Effects/WM042_2_AllCouncilsExposed/Modes/0,WM042_2_AllCouncilsExposed,Cards/Effects/PlayerCards/WM/WM042_xinwenguankong.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM042-BOUNDARY-27DEB2577C → 未绑定
+SCN-WM042-BOUNDARY-76F26B6361 → 未绑定
+SCN-WM042-WIRING-27DEB2577C → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed
+SCN-WM042-WIRING-76F26B6361 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed",BindingMissing:SCN-WM042-BOUNDARY-27DEB2577C / BindingMissing:SCN-WM042-BOUNDARY-76F26B6361
+WM042,Effects/WM042_2_AllCouncilsExposed/Modes/1,WM042_2_AllCouncilsExposed,Cards/Effects/PlayerCards/WM/WM042_xinwenguankong.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM042-BOUNDARY-1CAC2EAD65 → 未绑定
+SCN-WM042-BOUNDARY-76F26B6361 → 未绑定
+SCN-WM042-WIRING-1CAC2EAD65 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed
+SCN-WM042-WIRING-76F26B6361 → WMCardBatchBTests.TestWM042_二选一与所有秘社落点 = passed",BindingMissing:SCN-WM042-BOUNDARY-1CAC2EAD65 / BindingMissing:SCN-WM042-BOUNDARY-76F26B6361
+WM043,Effects/WM043_2_LockMarkerIfSentinel,WM043_2_LockMarkerIfSentinel,Cards/Effects/PlayerCards/WM/WM043_jingzhundaji.cs:71,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM043-BOUNDARY-F395885064 → 未绑定
+SCN-WM043-WIRING-F395885064 → WMCardBatchITests.TestWM043_哨兵放锁定标志且目标含暗藏者 = passed",BindingMissing:SCN-WM043-BOUNDARY-F395885064
+WM043,Effects/WM043_3_ChooseOne,WM043_3_ChooseOne,Cards/Effects/PlayerCards/WM/WM043_jingzhundaji.cs:89,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM043-BOUNDARY-06F67304B3 → 未绑定
+SCN-WM043-BOUNDARY-D6A0875C69 → 未绑定
+SCN-WM043-BOUNDARY-E80C87AD30 → 未绑定
+SCN-WM043-WIRING-06F67304B3 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed
+SCN-WM043-WIRING-D6A0875C69 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed
+SCN-WM043-WIRING-E80C87AD30 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed",BindingMissing:SCN-WM043-BOUNDARY-06F67304B3 / BindingMissing:SCN-WM043-BOUNDARY-D6A0875C69 / BindingMissing:SCN-WM043-BOUNDARY-E80C87AD30
+WM043,Effects/WM043_3_ChooseOne/Modes/0,WM043_3_ChooseOne,Cards/Effects/PlayerCards/WM/WM043_jingzhundaji.cs:89,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM043-BOUNDARY-D6A0875C69 → 未绑定
+SCN-WM043-BOUNDARY-E80C87AD30 → 未绑定
+SCN-WM043-WIRING-D6A0875C69 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed
+SCN-WM043-WIRING-E80C87AD30 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed",BindingMissing:SCN-WM043-BOUNDARY-D6A0875C69 / BindingMissing:SCN-WM043-BOUNDARY-E80C87AD30
+WM043,Effects/WM043_3_ChooseOne/Modes/1,WM043_3_ChooseOne,Cards/Effects/PlayerCards/WM/WM043_jingzhundaji.cs:89,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM043-BOUNDARY-06F67304B3 → 未绑定
+SCN-WM043-BOUNDARY-E80C87AD30 → 未绑定
+SCN-WM043-WIRING-06F67304B3 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed
+SCN-WM043-WIRING-E80C87AD30 → WMCardBatchITests.TestWM043_两个模式与缺省路径一致 = passed",BindingMissing:SCN-WM043-BOUNDARY-06F67304B3 / BindingMissing:SCN-WM043-BOUNDARY-E80C87AD30
+WM044,Effects/WM044_4_LockCovertIfSentinel,WM044_4_LockCovertIfSentinel,Cards/Effects/PlayerCards/WM/WM044_qingbaofenxizhongxin.cs:50,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM044-BOUNDARY-260C2DEE1D → 未绑定
+SCN-WM044-WIRING-260C2DEE1D → WMCardBatchOTests.TestWM044_结附秘社与哨兵锁定 = passed",BindingMissing:SCN-WM044-BOUNDARY-260C2DEE1D
+WM045,Cards/SecretPlan,,Cards/Data/PlayerCards/WM/WM045_jihuaxinzhixu.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM045-BOUNDARY-261E3611A0 → 未绑定
+SCN-WM045-WIRING-261E3611A0 → 未绑定",BindingMissing:SCN-WM045-BOUNDARY-261E3611A0 / BindingMissing:SCN-WM045-WIRING-261E3611A0
+WM045,Effects/WM045_4_Advance3LatentAll,WM045_4_Advance3LatentAll,Cards/Effects/PlayerCards/WM/WM045_jihuaxinzhixu.cs:58,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM045-BOUNDARY-6C082DB430 → 未绑定
+SCN-WM045-WIRING-6C082DB430 → WMCardBatchFTests.TestWM045_逐卡翻面与一次性洗混 = passed",BindingMissing:SCN-WM045-BOUNDARY-6C082DB430
+WM046,Cards/SecretPlan,,Cards/Data/PlayerCards/WM/WM046_jihuatianyan.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM046-BOUNDARY-261E3611A0 → 未绑定
+SCN-WM046-WIRING-261E3611A0 → 未绑定",BindingMissing:SCN-WM046-BOUNDARY-261E3611A0 / BindingMissing:SCN-WM046-WIRING-261E3611A0
+WM046,Effects/WM046_4_Advance2SacrificeDrawX,WM046_4_Advance2SacrificeDrawX,Cards/Effects/PlayerCards/WM/WM046_jihuatianyan.cs:60,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM046-BOUNDARY-4FBC3823D5 → 未绑定
+SCN-WM046-WIRING-4FBC3823D5 → WMCardBatchKTests.TestWM046_达成推进2牺牲并抓X张 = passed",BindingMissing:SCN-WM046-BOUNDARY-4FBC3823D5
+WM047,Cards/SecretPlan,,Cards/Data/PlayerCards/WM/WM047_jihuabeiaowufu.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM047-BOUNDARY-261E3611A0 → 未绑定
+SCN-WM047-WIRING-261E3611A0 → 未绑定",BindingMissing:SCN-WM047-BOUNDARY-261E3611A0 / BindingMissing:SCN-WM047-WIRING-261E3611A0
+WM047,Effects/WM047_4_Advance5DestroyMagicDomain,WM047_4_Advance5DestroyMagicDomain,Cards/Effects/PlayerCards/WM/WM047_jihuabeiaowufu.cs:58,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM047-BOUNDARY-C87C42856F → 未绑定
+SCN-WM047-WIRING-C87C42856F → WMCardBatchFTests.TestWM047_魔法领域图标筛选 = passed",BindingMissing:SCN-WM047-BOUNDARY-C87C42856F
+WM048,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM048_lindongzhifengyingdila.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM048,Effects/WM048_1_StealthRenown,WM048_1_StealthRenown,Cards/Effects/PlayerCards/WM/WM048_lindongzhifengyingdila.cs:30,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM048-BOUNDARY-D7CA16FDD6 → 未绑定
+SCN-WM048-WIRING-D7CA16FDD6 → WMCardBatchLTests.TestWM048_隐秘声望与快速转变 = passed",BindingMissing:SCN-WM048-BOUNDARY-D7CA16FDD6
+WM048,Effects/WM048_2_QuickTransform,WM048_2_QuickTransform,Cards/Effects/PlayerCards/WM/WM048_lindongzhifengyingdila.cs:54,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM048-BOUNDARY-777C39E48C → 未绑定
+SCN-WM048-WIRING-777C39E48C → WMCardBatchLTests.TestWM048_隐秘声望与快速转变 = passed",BindingMissing:SCN-WM048-BOUNDARY-777C39E48C
+WM049,Effects/WM049_1_ExposedPublic,WM049_1_ExposedPublic,Cards/Effects/PlayerCards/WM/WM049_dengtakanhuren.cs:34,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM049-BOUNDARY-D63EA7C38C → 未绑定
+SCN-WM049-WIRING-D63EA7C38C → WMCardBatchLTests.TestWM049_分值唯一与三条效果 = passed",BindingMissing:SCN-WM049-BOUNDARY-D63EA7C38C
+WM049,Effects/WM049_2_UncoverSecretDuelPlus1,WM049_2_UncoverSecretDuelPlus1,Cards/Effects/PlayerCards/WM/WM049_dengtakanhuren.cs:58,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM049-BOUNDARY-8B1DE0B159 → 未绑定
+SCN-WM049-WIRING-8B1DE0B159 → WMCardBatchLTests.TestWM049_分值唯一与三条效果 = passed",BindingMissing:SCN-WM049-BOUNDARY-8B1DE0B159
+WM049,Effects/WM049_3_PrepToScoreIfTripleSecret,WM049_3_PrepToScoreIfTripleSecret,Cards/Effects/PlayerCards/WM/WM049_dengtakanhuren.cs:80,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM049-BOUNDARY-7EA7F47163 → 未绑定
+SCN-WM049-WIRING-7EA7F47163 → WMCardBatchLTests.TestWM049_分值唯一与三条效果 = passed",BindingMissing:SCN-WM049-BOUNDARY-7EA7F47163
+WM050,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM050,Effects/WM050_1_PublicIfExposed,WM050_1_PublicIfExposed,Cards/Effects/PlayerCards/WM/WM050_gaowenkaersen.cs:37,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM050-BOUNDARY-AC6E27BF8E → 未绑定
+SCN-WM050-WIRING-AC6E27BF8E → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",BindingMissing:SCN-WM050-BOUNDARY-AC6E27BF8E
+WM050,Effects/WM050_2_FamousIfSecret,WM050_2_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM050_gaowenkaersen.cs:61,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM050-BOUNDARY-63A3398357 → 未绑定
+SCN-WM050-WIRING-63A3398357 → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",BindingMissing:SCN-WM050-BOUNDARY-63A3398357
+WM050,Effects/WM050_4a_BlackBladesPerOwnExposed,WM050_4a_BlackBladesPerOwnExposed,Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM050-BOUNDARY-35731348CB → 未绑定
+SCN-WM050-WIRING-35731348CB → WMCardBatchGTests.TestWM050_暴露标志按双方阵营分两条缩放 = passed",BindingMissing:SCN-WM050-BOUNDARY-35731348CB
+WM050,Effects/WM050_4b_BlackBladesPerEnemyExposed,WM050_4b_BlackBladesPerEnemyExposed,Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM050-BOUNDARY-39D7485800 → 未绑定
+SCN-WM050-WIRING-39D7485800 → WMCardBatchGTests.TestWM050_暴露标志按双方阵营分两条缩放 = passed",BindingMissing:SCN-WM050-BOUNDARY-39D7485800
+WM051,Effects/WM051_1_NonAsset,WM051_1_NonAsset,Cards/Effects/PlayerCards/WM/WM051_menghuanpaoying.cs:29,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM051-WIRING-A7E541BAB6 → WMCardBatchPTests.TestWM051_非资产 = passed",有节点级范围
+WM051,Effects/WM051_2_SealAtMostSecretPlusOne,WM051_2_SealAtMostSecretPlusOne,Cards/Effects/PlayerCards/WM/WM051_menghuanpaoying.cs:36,SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,Seal,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,SCN-WM051-MISSING-SORCERY → WmAdmissionCoverageTests.TestWM051_真实卡必须有行动封印能力 = passed,有节点级范围
+WM052,Effects/WM052_2_PlaceHandCharacterCovert,WM052_2_PlaceHandCharacterCovert,Cards/Effects/PlayerCards/WM/WM052_yinju.cs:35,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Predict,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM052-BOUNDARY-5743215328 → 未绑定
+SCN-WM052-UNWRITTEN-NONASSET → WmAdmissionCoverageTests.TestWM052_卡文未写非资产必须允许真实建立资产 = passed
+SCN-WM052-WIRING-5743215328 → WMCardBatchBTests.TestWM052_展示入场与动作级条件 = passed",BindingMissing:SCN-WM052-BOUNDARY-5743215328
+WM053,Effects/WM053_2_NonAsset,WM053_2_NonAsset,Cards/Effects/PlayerCards/WM/WM053_xueshujiaoliuhuiyi.cs:40,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM053-WIRING-2E7B68081E → WMCardBatchETests.TestWM053_有条件隐秘值与非资产 = passed",有节点级范围
+WM053,Effects/WM053_3_DrawToFour,WM053_3_DrawToFour,Cards/Effects/PlayerCards/WM/WM053_xueshujiaoliuhuiyi.cs:46,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM053-BOUNDARY-D879F5889D → 未绑定
+SCN-WM053-WIRING-D879F5889D → WMCardBatchFTests.TestWM053_抓至四张 = passed",BindingMissing:SCN-WM053-BOUNDARY-D879F5889D
+WM054,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM054_zongci.tres,,,发现器未要求／未索引,待制作或背面未索引,,没有效果脚本
+WM055,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM055,Effects/WM055_3_SacrificeIfSecret,WM055_3_SacrificeIfSecret,Cards/Effects/PlayerCards/WM/WM055_walundingdechucunka.cs:48,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM055-BOUNDARY-A968150E09 → 未绑定
+SCN-WM055-WIRING-A968150E09 → WMCardBatchPTests.TestWM055_结附秘社与有隐秘牺牲 = passed",BindingMissing:SCN-WM055-BOUNDARY-A968150E09
+WM056,Effects/WM056_1_MoveAdjacentPowerMark,WM056_1_MoveAdjacentPowerMark,Cards/Effects/PlayerCards/WM/WM056_zangwufanzi.cs:37,ACTION.COMPLETION / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM056-BOUNDARY-B0A1A212DE → 未绑定
+SCN-WM056-WIRING-B0A1A212DE → WMCardBatchETests.TestWM056_相邻地区搬移势力标志 = passed",BindingMissing:SCN-WM056-BOUNDARY-B0A1A212DE
+WM057,Effects/WM057_1_SecretDuelBothSides,WM057_1_SecretDuelBothSides,Cards/Effects/PlayerCards/WM/WM057_xinxiqianke.cs:34,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM057-BOUNDARY-B9DBEAE2AE → 未绑定
+SCN-WM057-WIRING-B9DBEAE2AE → WMCardBatchB2Tests.TestWM057_双向发动与赢得后处理 = passed",BindingMissing:SCN-WM057-BOUNDARY-B9DBEAE2AE
+WM057,Effects/WM057_2_WinCurbInspectCovert,WM057_2_WinCurbInspectCovert,Cards/Effects/PlayerCards/WM/WM057_xinxiqianke.cs:53,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,"Curb, Inspect",应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM057-BOUNDARY-03BA489D4D → 未绑定
+SCN-WM057-WIRING-03BA489D4D → WMCardBatchB2Tests.TestWM057_双向发动与赢得后处理 = passed",BindingMissing:SCN-WM057-BOUNDARY-03BA489D4D
+WM058,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM058_tanhuangdaoqiansi.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM058,Effects/WM058_2_UncoverRemoveEnemyMarksInArea,WM058_2_UncoverRemoveEnemyMarksInArea,Cards/Effects/PlayerCards/WM/WM058_tanhuangdaoqiansi.cs:34,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM058-BOUNDARY-285275A118 → 未绑定
+SCN-WM058-WIRING-285275A118 → WMCardBatchMTests.TestWM058_现身清敌方势力标志 = passed",BindingMissing:SCN-WM058-BOUNDARY-285275A118
+WM059,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM059_yuyetufu.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM059,Effects/WM059_1_Kill1,WM059_1_Kill1,Cards/Effects/PlayerCards/WM/WM059_yuyetufu.cs:32,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM059-BOUNDARY-D1036C2563 → 未绑定
+SCN-WM059-WIRING-D1036C2563 → 未绑定",BindingMissing:SCN-WM059-BOUNDARY-D1036C2563 / BindingMissing:SCN-WM059-WIRING-D1036C2563
+WM059,Effects/WM059_2_EnterAreaDestroyCheapEnemy,WM059_2_EnterAreaDestroyCheapEnemy,Cards/Effects/PlayerCards/WM/WM059_yuyetufu.cs:38,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM059-BOUNDARY-3C2320A2C7 → 未绑定
+SCN-WM059-WIRING-3C2320A2C7 → WMCardBatchB2Tests.TestWM059_进入地区触发与自指门禁 = passed",BindingMissing:SCN-WM059-BOUNDARY-3C2320A2C7
+WM060,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM060_duoqingdaliya.tres,,,应登记，当前缺,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM060,Effects/WM060_1_ExposedPublic,WM060_1_ExposedPublic,Cards/Effects/PlayerCards/WM/WM060_duoqingdaliya.cs:36,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,应登记，当前缺,由生产入口判断同步、不入栈或选择边界,"SCN-WM060-BOUNDARY-69ABDFA68F → 未绑定
+SCN-WM060-WIRING-69ABDFA68F → WMCardBatchOTests.TestWM060_暴露公开与计数放标志 = passed",BindingMissing:SCN-WM060-BOUNDARY-69ABDFA68F
+WM060,Effects/WM060_2_UncoverPlaceTokensByOtherCriminals,WM060_2_UncoverPlaceTokensByOtherCriminals,Cards/Effects/PlayerCards/WM/WM060_duoqingdaliya.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM060-BOUNDARY-4763EF1446 → 未绑定
+SCN-WM060-WIRING-4763EF1446 → WMCardBatchOTests.TestWM060_暴露公开与计数放标志 = passed",BindingMissing:SCN-WM060-BOUNDARY-4763EF1446
+WM060,Effects/WM060_4_EnterDrawDiscardCurb,WM060_4_EnterDrawDiscardCurb,Cards/Effects/PlayerCards/WM/WM060_duoqingdaliya.cs:75,ACTION.COMPLETION / CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,"Curb, Discard",应登记，当前缺,已关联契约。适用边界以场景断言为准,"SCN-WM060-OTHER-CRIMINAL-ENTER → WmAdmissionCoverageTests.TestWM060_真实其他本方罪犯进场必须触发抓弃遏制 = passed
+SCN-WM060-SELF-ENTER-EXCLUDED → WmAdmissionCoverageTests.TestWM060_真实自身进场不是其他本方罪犯不得触发 = passed
+SCN-WM060-WIRING-B140C0392F → WMCardBatchOTests.TestWM060_暴露公开与计数放标志 = passed",有节点级范围
+WM061,Effects/WM061_2_MillOneAfterSecretDuel,WM061_2_MillOneAfterSecretDuel,Cards/Effects/PlayerCards/WM/WM061_tuguitu.cs:74,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM061-BOUNDARY-DA54CF0C57 → 未绑定
+SCN-WM061-WIRING-DA54CF0C57 → WMCardBatchETests.TestWM061_隐秘值与双方各磨五张 = passed",BindingMissing:SCN-WM061-BOUNDARY-DA54CF0C57
+WM061,Effects/WM061_3_NonAsset,WM061_3_NonAsset,Cards/Effects/PlayerCards/WM/WM061_tuguitu.cs:45,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM061-WIRING-11EE267E9E → WMCardBatchETests.TestWM061_隐秘值与双方各磨五张 = passed",有节点级范围
+WM061,Effects/WM061_4_MillFiveEachPlayer,WM061_4_MillFiveEachPlayer,Cards/Effects/PlayerCards/WM/WM061_tuguitu.cs:51,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM061-BOUNDARY-FD3544CDDB → 未绑定
+SCN-WM061-WIRING-FD3544CDDB → WMCardBatchETests.TestWM061_隐秘值与双方各磨五张 = passed",BindingMissing:SCN-WM061-BOUNDARY-FD3544CDDB
+WM062,Effects/WM062_1_LatentThenOptionalMove,WM062_1_LatentThenOptionalMove,Cards/Effects/PlayerCards/WM/WM062_paolu.cs:33,ACTION.COMPLETION / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM062-BOUNDARY-791FEB57AA → 未绑定
+SCN-WM062-WIRING-791FEB57AA → WMCardBatchATests.TestWM062_然后从属与可移动标记 = passed",BindingMissing:SCN-WM062-BOUNDARY-791FEB57AA
+WM063,Effects/WM063_1_DiscardSorceryDraw,WM063_1_DiscardSorceryDraw,Cards/Effects/PlayerCards/WM/WM063_heishi.cs:48,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM063-BOUNDARY-B9F15E1300 → 未绑定
+SCN-WM063-WIRING-B9F15E1300 → WMCardBatchBTests.TestWM063_双向发动与弃牌代价 = passed",BindingMissing:SCN-WM063-BOUNDARY-B9F15E1300
+WM063,Effects/WM063_2_DiscardCharacterCurb,WM063_2_DiscardCharacterCurb,Cards/Effects/PlayerCards/WM/WM063_heishi.cs:73,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Curb,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM063-BOUNDARY-BE9607561E → 未绑定
+SCN-WM063-WIRING-BE9607561E → WMCardBatchBTests.TestWM063_双向发动与弃牌代价 = passed",BindingMissing:SCN-WM063-BOUNDARY-BE9607561E
+WM063,Effects/WM063_3_DiscardAttachmentPlaceBlackBlade,WM063_3_DiscardAttachmentPlaceBlackBlade,Cards/Effects/PlayerCards/WM/WM063_heishi.cs:98,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM063-BOUNDARY-867D17D0E3 → 未绑定
+SCN-WM063-WIRING-867D17D0E3 → WMCardBatchBTests.TestWM063_双向发动与弃牌代价 = passed",BindingMissing:SCN-WM063-BOUNDARY-867D17D0E3
+WM064,Effects/WM064_2_HostGrants,WM064_2_HostGrants,Cards/Effects/PlayerCards/WM/WM064_jumangwenshen.cs:61,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM064-BOUNDARY-0D7E80001B → 未绑定
+SCN-WM064-WIRING-0D7E80001B → WMCardBatchETests.TestWM064_结附人类与宿主持续授予 = passed",BindingMissing:SCN-WM064-BOUNDARY-0D7E80001B
+WM064,Effects/WM064_3_RevealCriminalCovert,WM064_3_RevealCriminalCovert,Cards/Effects/PlayerCards/WM/WM064_jumangwenshen.cs:93,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM064-BOUNDARY-C6D2A5A9C0 → 未绑定
+SCN-WM064-WIRING-C6D2A5A9C0 → WMCardBatchFTests.TestWM064_暗藏者正面子类别 = passed",BindingMissing:SCN-WM064-BOUNDARY-C6D2A5A9C0
+WM065,Effects/WM065_1_InvertInvestigation,WM065_1_InvertInvestigation,Cards/Effects/PlayerCards/WM/WM065_guibianjia.cs:13,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM065-BOUNDARY-801AAE7FA3 → 未绑定
+SCN-WM065-WIRING-801AAE7FA3 → 未绑定",BindingMissing:SCN-WM065-BOUNDARY-801AAE7FA3 / BindingMissing:SCN-WM065-WIRING-801AAE7FA3
+WM066,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM066,Effects/WM066_1_SpiritIfSecret,WM066_1_SpiritIfSecret,Cards/Effects/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.cs:41,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM066-BOUNDARY-7F71B7A86A → 未绑定
+SCN-WM066-WIRING-7F71B7A86A → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",BindingMissing:SCN-WM066-BOUNDARY-7F71B7A86A
+WM066,Effects/WM066_2_FamousIfSecret,WM066_2_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.cs:65,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM066-BOUNDARY-73E6777D55 → 未绑定
+SCN-WM066-WIRING-73E6777D55 → WMCardBatchDTests.TestWM005_025_031_050_066_关键词前提齐全 = passed",BindingMissing:SCN-WM066-BOUNDARY-73E6777D55
+WM066,Effects/WM066_3a_NightmareWhenOtherSealed,WM066_3a_NightmareWhenOtherSealed,Cards/Effects/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.cs:89,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,GenerateToken,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM066-BOUNDARY-86CD0656BD → 未绑定
+SCN-WM066-WIRING-86CD0656BD → WMCardBatchGTests.TestWM066_自身与旁观两条封印触发互斥 = passed",BindingMissing:SCN-WM066-BOUNDARY-86CD0656BD
+WM066,Effects/WM066_3b_NightmareWhenSelfSealed,WM066_3b_NightmareWhenSelfSealed,Cards/Effects/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.cs:117,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,GenerateToken,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM066-BOUNDARY-B33BB3FE39 → 未绑定
+SCN-WM066-WIRING-B33BB3FE39 → WMCardBatchGTests.TestWM066_自身与旁观两条封印触发互斥 = passed",BindingMissing:SCN-WM066-BOUNDARY-B33BB3FE39
+WM067,Effects/WM067_1_SecretTrauma1,WM067_1_SecretTrauma1,Cards/Effects/PlayerCards/WM/WM067_jianmingtubianti.cs:36,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM067-BOUNDARY-233A9052C2 → 未绑定
+SCN-WM067-WIRING-233A9052C2 → WMCardBatchPTests.TestWM067_隐秘创伤1 = passed",BindingMissing:SCN-WM067-BOUNDARY-233A9052C2
+WM068,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM068_youmingsheng.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM068,Effects/WM068_1_SealedOnSelfPlaceMark,WM068_1_SealedOnSelfPlaceMark,Cards/Effects/PlayerCards/WM/WM068_youmingsheng.cs:41,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM068-BOUNDARY-9CCB3F5435 → 未绑定
+SCN-WM068-WIRING-9CCB3F5435 → WMCardBatchPTests.TestWM068_封印宿主自判 = passed",BindingMissing:SCN-WM068-BOUNDARY-9CCB3F5435
+WM069,Effects/WM069_1_SealSelfOnDuelWon,WM069_1_SealSelfOnDuelWon,Cards/Effects/PlayerCards/WM/WM069_rudongdezaihuo.cs:64,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,Seal,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM069-BOUNDARY-BF2151D990 → 未绑定
+SCN-WM069-WIRING-BF2151D990 → WMCardBatchJTests.TestWM069_只有参与者且本方获胜才收集 = passed",BindingMissing:SCN-WM069-BOUNDARY-BF2151D990
+WM069,Effects/WM069_K_Spirit,WM069_K_Spirit,Cards/Effects/PlayerCards/WM/WM069_rudongdezaihuo.cs:48,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM069-BOUNDARY-E992B3F012 → 未绑定
+SCN-WM069-WIRING-E992B3F012 → 未绑定",BindingMissing:SCN-WM069-BOUNDARY-E992B3F012 / BindingMissing:SCN-WM069-WIRING-E992B3F012
+WM070,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM070_siqi.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM070,Effects/WM070_1_Confusion,WM070_1_Confusion,Cards/Effects/PlayerCards/WM/WM070_siqi.cs:31,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM070-BOUNDARY-66B018B7B7 → 未绑定
+SCN-WM070-WIRING-66B018B7B7 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM070-BOUNDARY-66B018B7B7
+WM070,Effects/WM070_3_SealHumanForManeuver,WM070_3_SealHumanForManeuver,Cards/Effects/PlayerCards/WM/WM070_siqi.cs:39,ACTION.COMPLETION / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Seal,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM070-BOUNDARY-11F3D07DA6 → 未绑定
+SCN-WM070-WIRING-11F3D07DA6 → WMCardBatchFTests.TestWM070_封印手牌换机动 = passed",BindingMissing:SCN-WM070-BOUNDARY-11F3D07DA6
+WM071,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM071_beilandanna.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM071,Effects/WM071_1_Leader,WM071_1_Leader,Cards/Effects/PlayerCards/WM/WM071_beilandanna.cs:32,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM071-BOUNDARY-415CADB9AF → 未绑定
+SCN-WM071-WIRING-415CADB9AF → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM071-BOUNDARY-415CADB9AF
+WM071,Effects/WM071_1b_Confusion,WM071_1b_Confusion,Cards/Effects/PlayerCards/WM/WM071_beilandanna.cs:38,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM071-BOUNDARY-897AC848A1 → 未绑定
+SCN-WM071-WIRING-897AC848A1 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM071-BOUNDARY-897AC848A1
+WM071,Effects/WM071_2_ManeuverIfSecret,WM071_2_ManeuverIfSecret,Cards/Effects/PlayerCards/WM/WM071_beilandanna.cs:87,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM071-BOUNDARY-0F024F0CBA → 未绑定
+SCN-WM071-WIRING-0F024F0CBA → WMCardBatchFTests.Test前缀关键词_暴露声望与隐秘机动 = passed",BindingMissing:SCN-WM071-BOUNDARY-0F024F0CBA
+WM071,Effects/WM071_3_RebirthFromGraveyard,WM071_3_RebirthFromGraveyard,Cards/Effects/PlayerCards/WM/WM071_beilandanna.cs:52,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM071-BOUNDARY-46A3745832 → 未绑定
+SCN-WM071-WIRING-46A3745832 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM071-BOUNDARY-46A3745832
+WM071,Effects/WM071_3b_RebirthFromSealed,WM071_3b_RebirthFromSealed,Cards/Effects/PlayerCards/WM/WM071_beilandanna.cs:69,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM071-BOUNDARY-EBB991F3C3 → 未绑定
+SCN-WM071-WIRING-EBB991F3C3 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM071-BOUNDARY-EBB991F3C3
+WM072,Effects/WM072_1_NonAsset,WM072_1_NonAsset,Cards/Effects/PlayerCards/WM/WM072_xushifanzhuan.cs:32,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM072,Effects/WM072_2_SwapEnemyMarksToOwn,WM072_2_SwapEnemyMarksToOwn,Cards/Effects/PlayerCards/WM/WM072_xushifanzhuan.cs:37,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM072-BOUNDARY-6C3B3E5518 → 未绑定
+SCN-WM072-WIRING-6C3B3E5518 → WMCardBatchBTests.TestWM072_跨动作等量放置 = passed",BindingMissing:SCN-WM072-BOUNDARY-6C3B3E5518
+WM073,Effects/WM073_1_FamousIfSecret,WM073_1_FamousIfSecret,Cards/Effects/PlayerCards/WM/WM073_shenyuandehuhuan.cs:30,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM073-BOUNDARY-A94EC9727C → 未绑定
+SCN-WM073-WIRING-A94EC9727C → WMCardBatchDTests.TestWM006_016_073_隐秘传闻一致 = passed",BindingMissing:SCN-WM073-BOUNDARY-A94EC9727C
+WM073,Effects/WM073_2_TraumaByOwnEyes,WM073_2_TraumaByOwnEyes,Cards/Effects/PlayerCards/WM/WM073_shenyuandehuhuan.cs:22,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM073-BOUNDARY-F65B4FDA26 → 未绑定
+SCN-WM073-WIRING-F65B4FDA26 → 未绑定",BindingMissing:SCN-WM073-BOUNDARY-F65B4FDA26 / BindingMissing:SCN-WM073-WIRING-F65B4FDA26
+WM074,Effects/WM074_2_AuraLocalSlow,WM074_2_AuraLocalSlow,Cards/Effects/PlayerCards/WM/WM074_xiaojingfenchadehuayuan.cs:48,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM074-BOUNDARY-43FAE111E9 → WmAdmissionCoverageTests.TestWM074_真实预测挂起不提前放暴露回答后恰好放一个 = passed
+SCN-WM074-WIRING-43FAE111E9 → WMCardBatchOTests.TestWM074_地区迟缓与预测放暴露 = passed",有节点级范围
+WM074,Effects/WM074_3_PredictThenExposed,WM074_3_PredictThenExposed,Cards/Effects/PlayerCards/WM/WM074_xiaojingfenchadehuayuan.cs:71,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Predict,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM074-PREDICTION-PENDING → WmAdmissionCoverageTests.TestWM074_真实预测挂起不提前放暴露回答后恰好放一个 = passed
+SCN-WM074-WIRING-3D1444E898 → WMCardBatchOTests.TestWM074_地区迟缓与预测放暴露 = passed",有节点级范围
+WM075,Effects/WM075_2_NonAsset,WM075_2_NonAsset,Cards/Effects/PlayerCards/WM/WM075_diliugan.cs:47,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM075-WIRING-5D9EDA6B50 → WMCardBatchETests.TestWM075_隐秘值非资产传闻与结附 = passed",有节点级范围
+WM075,Effects/WM075_3_Famous,WM075_3_Famous,Cards/Effects/PlayerCards/WM/WM075_diliugan.cs:53,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM075-BOUNDARY-47B36FC5A7 → 未绑定
+SCN-WM075-WIRING-47B36FC5A7 → WMCardBatchETests.TestWM075_隐秘值非资产传闻与结附 = passed",BindingMissing:SCN-WM075-BOUNDARY-47B36FC5A7
+WM075,Effects/WM075_4a_WhiteEyeForNonHost,WM075_4a_WhiteEyeForNonHost,Cards/Data/PlayerCards/WM/WM075_diliugan.tres,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM075-BOUNDARY-E5072DF35D → 未绑定
+SCN-WM075-WIRING-E5072DF35D → 未绑定",BindingMissing:SCN-WM075-BOUNDARY-E5072DF35D / BindingMissing:SCN-WM075-WIRING-E5072DF35D
+WM075,Effects/WM075_4b_BlackEyeForHost,WM075_4b_BlackEyeForHost,Cards/Data/PlayerCards/WM/WM075_diliugan.tres,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM075-BOUNDARY-AF24B1CE93 → 未绑定
+SCN-WM075-WIRING-AF24B1CE93 → 未绑定",BindingMissing:SCN-WM075-BOUNDARY-AF24B1CE93 / BindingMissing:SCN-WM075-WIRING-AF24B1CE93
+WM076,Effects/WM076_1_OpponentTakesControl,WM076_1_OpponentTakesControl,Cards/Effects/PlayerCards/WM/WM076_wodi.cs:15,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM076-BOUNDARY-755D3564A0 → 未绑定
+SCN-WM076-WIRING-755D3564A0 → JzWmPermissionAndValueTests.TestWM076_许可投影和撤销且秘密计划仍可被选择 = passed",BindingMissing:SCN-WM076-BOUNDARY-755D3564A0
+WM076,Effects/WM076_2_ShownPenalty,WM076_2_ShownPenalty,Cards/Effects/PlayerCards/WM/WM076_wodi.cs:24,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM076-BOUNDARY-0A1AEC5DFD → 未绑定
+SCN-WM076-WIRING-0A1AEC5DFD → 未绑定",BindingMissing:SCN-WM076-BOUNDARY-0A1AEC5DFD / BindingMissing:SCN-WM076-WIRING-0A1AEC5DFD
+WM076,Effects/WM076_3_InspectionPermission,WM076_3_InspectionPermission,Cards/Effects/PlayerCards/WM/WM076_wodi.cs:29,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM076-BOUNDARY-77A63C4CD1 → 未绑定
+SCN-WM076-WIRING-77A63C4CD1 → 未绑定",BindingMissing:SCN-WM076-BOUNDARY-77A63C4CD1 / BindingMissing:SCN-WM076-WIRING-77A63C4CD1
+WM077,Effects/WM077_1_TimeMarker1,WM077_1_TimeMarker1,Cards/Effects/PlayerCards/WM/WM077_zhinangtuan.cs:34,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM077-BOUNDARY-053E2E78C3 → 未绑定
+SCN-WM077-WIRING-053E2E78C3 → WMCardBatchMTests.TestWM077_时间标志作代价的检索 = passed",BindingMissing:SCN-WM077-BOUNDARY-053E2E78C3
+WM077,Effects/WM077_2_RemoveMarkerSearchToDeckTop,WM077_2_RemoveMarkerSearchToDeckTop,Cards/Effects/PlayerCards/WM/WM077_zhinangtuan.cs:41,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,Search,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM077-SEARCH-PENDING → WmAdmissionCoverageTests.TestWM077_真实检索先支付时间标志再挂起未回答不变牌库顶 = passed
+SCN-WM077-WIRING-55B60D9360 → WMCardBatchMTests.TestWM077_时间标志作代价的检索 = passed",有节点级范围
+WM078,Effects/WM078_1_CannotBeAttached,WM078_1_CannotBeAttached,Cards/Effects/PlayerCards/WM/WM078_mixueliequan.cs:30,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM078-BOUNDARY-0E47A8CD0C → 未绑定
+SCN-WM078-WIRING-0E47A8CD0C → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM078-BOUNDARY-0E47A8CD0C
+WM078,Effects/WM078_1b_Trauma2,WM078_1b_Trauma2,Cards/Effects/PlayerCards/WM/WM078_mixueliequan.cs:36,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM078-BOUNDARY-C32597AC85 → 未绑定
+SCN-WM078-WIRING-C32597AC85 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM078-BOUNDARY-C32597AC85
+WM078,Effects/WM078_2_LocalEnemyMarker,WM078_2_LocalEnemyMarker,Cards/Effects/PlayerCards/WM/WM078_mixueliequan.cs:22,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM078-BOUNDARY-B882EA80E2 → 未绑定
+SCN-WM078-WIRING-B882EA80E2 → 未绑定",BindingMissing:SCN-WM078-BOUNDARY-B882EA80E2 / BindingMissing:SCN-WM078-WIRING-B882EA80E2
+WM078,Effects/WM078_3_MoveAdjacentOncePerTurn,WM078_3_MoveAdjacentOncePerTurn,Cards/Effects/PlayerCards/WM/WM078_mixueliequan.cs:44,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM078-BOUNDARY-9A62C58FBF → 未绑定
+SCN-WM078-WIRING-9A62C58FBF → WMCardBatchFTests.TestWM078_相邻地区移动每回合一次 = passed",BindingMissing:SCN-WM078-BOUNDARY-9A62C58FBF
+WM079,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM079_zhangjiao.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM080,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM080_miyagelei.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM080,Effects/WM080_1_Slow,WM080_1_Slow,Cards/Effects/PlayerCards/WM/WM080_miyagelei.cs:38,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM080-BOUNDARY-A6B495470F → 未绑定
+SCN-WM080-WIRING-A6B495470F → WMCardBatchNTests.TestWM080_封印与准备步骤自伤 = passed",BindingMissing:SCN-WM080-BOUNDARY-A6B495470F
+WM080,Effects/WM080_2_QuickSealLocalDomainCharacter,WM080_2_QuickSealLocalDomainCharacter,Cards/Effects/PlayerCards/WM/WM080_miyagelei.cs:46,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,Seal,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM080-DOMAIN-AUTHORITY → WmAdmissionCoverageTests.TestWM080_真实封印目标魔法领域自身本地区限制且拒绝不横置 = passed
+SCN-WM080-WIRING-11AB8F1B60 → WMCardBatchNTests.TestWM080_封印与准备步骤自伤 = passed",有节点级范围
+WM080,Effects/WM080_3_PrepareTraumaIfSealed,WM080_3_PrepareTraumaIfSealed,Cards/Effects/PlayerCards/WM/WM080_miyagelei.cs:78,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM080-BOUNDARY-6064767E99 → 未绑定
+SCN-WM080-WIRING-6064767E99 → WMCardBatchNTests.TestWM080_封印与准备步骤自伤 = passed",BindingMissing:SCN-WM080-BOUNDARY-6064767E99
+WM081,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM081_jingzhongligui.tres,,,发现器未要求／未索引,待制作或背面未索引,,没有效果脚本
+WM082,Effects/WM082_1_Maneuver,WM082_1_Maneuver,Cards/Effects/PlayerCards/WM/WM082_luodandemilu.cs:36,IDENTITY.SELECTED_OBJECT / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM082-BOUNDARY-1FFB7E77BB → 未绑定
+SCN-WM082-WIRING-1FFB7E77BB → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM082-BOUNDARY-1FFB7E77BB
+WM082,Effects/WM082_1b_Famous,WM082_1b_Famous,Cards/Effects/PlayerCards/WM/WM082_luodandemilu.cs:44,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM082-BOUNDARY-3B7498A273 → 未绑定
+SCN-WM082-WIRING-3B7498A273 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM082-BOUNDARY-3B7498A273
+WM082,Effects/WM082_1c_CannotBeAttached,WM082_1c_CannotBeAttached,Cards/Effects/PlayerCards/WM/WM082_luodandemilu.cs:61,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM082-BOUNDARY-9C10B18C83 → 未绑定
+SCN-WM082-WIRING-9C10B18C83 → WMCardBatchDTests.TestWM034_041_070_071_078_082_087_无条件关键词 = passed",BindingMissing:SCN-WM082-BOUNDARY-9C10B18C83
+WM082,Effects/WM082_2_DrawInMatchingArea,WM082_2_DrawInMatchingArea,Cards/Effects/PlayerCards/WM/WM082_luodandemilu.cs:22,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM082-BOUNDARY-398FAAA50C → 未绑定
+SCN-WM082-WIRING-398FAAA50C → 未绑定",BindingMissing:SCN-WM082-BOUNDARY-398FAAA50C / BindingMissing:SCN-WM082-WIRING-398FAAA50C
+WM082,Effects/WM082_3_DenyBarrier,WM082_3_DenyBarrier,Cards/Effects/PlayerCards/WM/WM082_luodandemilu.cs:30,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM082-BOUNDARY-8B25CE70D9 → 未绑定
+SCN-WM082-WIRING-8B25CE70D9 → 未绑定",BindingMissing:SCN-WM082-BOUNDARY-8B25CE70D9 / BindingMissing:SCN-WM082-WIRING-8B25CE70D9
+WM083,Effects/WM083_1_NonAsset,WM083_1_NonAsset,Cards/Effects/PlayerCards/WM/WM083_yinmiduikang.cs:30,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM083,Effects/WM083_2_SecretDuel,WM083_2_SecretDuel,Cards/Effects/PlayerCards/WM/WM083_yinmiduikang.cs:37,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM083-BOUNDARY-6D86BB2E63 → 未绑定
+SCN-WM083-WIRING-6D86BB2E63 → WMCardBatchATests.TestWM083_隐秘值是数据不是效果 = passed",BindingMissing:SCN-WM083-BOUNDARY-6D86BB2E63
+WM084,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM084_mingyunwuchang.tres,,,登记存在，仍按窗验收,待制作或背面未索引,,没有效果脚本
+WM085,Cards/ExtraCost,,Cards/Data/PlayerCards/WM/WM085_maoshidezhaohuan.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM085-BOUNDARY-490B021703 → 未绑定
+SCN-WM085-WIRING-490B021703 → 未绑定",BindingMissing:SCN-WM085-BOUNDARY-490B021703 / BindingMissing:SCN-WM085-WIRING-490B021703
+WM085,Effects/WM085_1_SearchAfterSacrifice,WM085_1_SearchAfterSacrifice,Cards/Effects/PlayerCards/WM/WM085_maoshidezhaohuan.cs:18,CHOICE.PROTOCOL / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,Search,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM085-BOUNDARY-A6CB776C9C → 未绑定
+SCN-WM085-WIRING-A6CB776C9C → 未绑定",BindingMissing:SCN-WM085-BOUNDARY-A6CB776C9C / BindingMissing:SCN-WM085-WIRING-A6CB776C9C
+WM086,Effects/WM086_1_PlayFromAssetIfPsychic,WM086_1_PlayFromAssetIfPsychic,Cards/Effects/PlayerCards/WM/WM086_gekongyuwu.cs:39,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM086-BOUNDARY-3825BF6591 → WmAdmissionCoverageTests.TestWM086_真实卡必须有行动墓地装备回场能力 = passed
+SCN-WM086-WIRING-3825BF6591 → WMCardBatchPTests.TestWM086_资产区打出 = passed",有节点级范围
+WM086,Effects/WM086_2_ReturnEquipmentFromGraveyard,WM086_2_ReturnEquipmentFromGraveyard,Cards/Effects/PlayerCards/WM/WM086_gekongyuwu.cs:61,CHOICE.PROTOCOL / IDENTITY.SELECTED_OBJECT / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,SCN-WM086-MISSING-SORCERY → WmAdmissionCoverageTests.TestWM086_真实卡必须有行动墓地装备回场能力 = passed,有节点级范围
+WM087,Effects/WM087_1_NonAsset,WM087_1_NonAsset,Cards/Effects/PlayerCards/WM/WM087_gaoyangzhixue.cs:29,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed,有节点级范围
+WM087,Effects/WM087_2_WatchDeaths,WM087_2_WatchDeaths,Cards/Effects/PlayerCards/WM/WM087_gaoyangzhixue.cs:22,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM087-BOUNDARY-B229870285 → 未绑定
+SCN-WM087-WIRING-B229870285 → JzWmCardWiringTests.TestWM087_快速打出只回收目标地区登记后的合格死亡 = passed",BindingMissing:SCN-WM087-BOUNDARY-B229870285
+WM088,Effects/WM088_1_NonAsset,WM088_1_NonAsset,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs:24,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM088-WIRING-9739042D14 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed",有节点级范围
+WM088,Effects/WM088_2_DrawTwoAndOptionalExposed,WM088_2_DrawTwoAndOptionalExposed,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs:30,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM088-DRAW-WITH-OPTIONAL-EXPOSURE → WmAdmissionCoverageTests.TestWM088_跳过标志与秘社丢失及有效目标都抓二 = passed
+SCN-WM088-OPTIONAL-NO-TARGET → WmAdmissionCoverageTests.TestWM088_不选择可选秘社也能真实打出并抓二 = passed
+SCN-WM088-WIRING-69FCD22C72 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed
+SCN-WM088-WIRING-82DAC1C608 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed
+SCN-WM088-WIRING-A633104EDE → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed",有节点级范围
+WM088,Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/0,WM088_2_DrawTwoAndOptionalExposed,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs:30,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM088-DRAW-WITH-OPTIONAL-EXPOSURE → WmAdmissionCoverageTests.TestWM088_跳过标志与秘社丢失及有效目标都抓二 = passed
+SCN-WM088-OPTIONAL-NO-TARGET → WmAdmissionCoverageTests.TestWM088_不选择可选秘社也能真实打出并抓二 = passed
+SCN-WM088-WIRING-69FCD22C72 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed
+SCN-WM088-WIRING-82DAC1C608 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed",有节点级范围
+WM088,Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/1,WM088_2_DrawTwoAndOptionalExposed,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs:30,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM088-DRAW-WITH-OPTIONAL-EXPOSURE → WmAdmissionCoverageTests.TestWM088_跳过标志与秘社丢失及有效目标都抓二 = passed
+SCN-WM088-OPTIONAL-NO-TARGET → WmAdmissionCoverageTests.TestWM088_不选择可选秘社也能真实打出并抓二 = passed
+SCN-WM088-WIRING-69FCD22C72 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed
+SCN-WM088-WIRING-A633104EDE → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed",有节点级范围
+WM088,Effects/WM088_2_DrawTwoAndOptionalExposed/Modes/2,WM088_2_DrawTwoAndOptionalExposed,Cards/Effects/PlayerCards/WM/WM088_xianchangdiaocha.cs:30,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM088-DRAW-WITH-OPTIONAL-EXPOSURE → WmAdmissionCoverageTests.TestWM088_跳过标志与秘社丢失及有效目标都抓二 = passed
+SCN-WM088-OPTIONAL-NO-TARGET → WmAdmissionCoverageTests.TestWM088_不选择可选秘社也能真实打出并抓二 = passed
+SCN-WM088-WIRING-69FCD22C72 → WMCardBatchETests.TestWM088_抓二与可选放置或移除暴露 = passed",有节点级范围
+WM089,Cards/CannotBePlayedNormally,,Cards/Data/PlayerCards/WM/WM089_weijiezhimi.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM089-BOUNDARY-64960D78B5 → 未绑定
+SCN-WM089-WIRING-64960D78B5 → 未绑定",BindingMissing:SCN-WM089-BOUNDARY-64960D78B5 / BindingMissing:SCN-WM089-WIRING-64960D78B5
+WM089,Effects/WM089_1_NonAsset,WM089_1_NonAsset,Cards/Effects/PlayerCards/WM/WM089_weijiezhimi.cs:37,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM-NONASSET-REAL-ACTION → WmAdmissionCoverageTests.TestWM非资产_逐卡建立资产入口拒绝且不误拦普通牌 = passed
+SCN-WM089-WIRING-5B865456E8 → WMCardBatchB2Tests.TestWM089_不能正面打出写在数据上 = passed",有节点级范围
+WM089,Effects/WM089_2_Famous,WM089_2_Famous,Cards/Effects/PlayerCards/WM/WM089_weijiezhimi.cs:43,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM089-BOUNDARY-ADC9463FF7 → 未绑定
+SCN-WM089-WIRING-ADC9463FF7 → WMCardBatchB2Tests.TestWM089_不能正面打出写在数据上 = passed",BindingMissing:SCN-WM089-BOUNDARY-ADC9463FF7
+WM090,无可比覆盖节点,,Cards/Data/PlayerCards/WM/WM090_chayezhanbufa.tres,,,登记存在，仍按窗验收,待制作或背面未索引,,没有效果脚本
+WM091,Effects/WM091_2_CollectDeathCounters,WM091_2_CollectDeathCounters,Cards/Effects/PlayerCards/WM/WM091_guandingbaoping.cs:21,EVENT.HISTORICAL_FACT / PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM091-BOUNDARY-BB7CD9CC13 → 未绑定
+SCN-WM091-WIRING-BB7CD9CC13 → 未绑定",BindingMissing:SCN-WM091-BOUNDARY-BB7CD9CC13 / BindingMissing:SCN-WM091-WIRING-BB7CD9CC13
+WM091,Effects/WM091_3_SacrificeTransfer,WM091_3_SacrificeTransfer,Cards/Effects/PlayerCards/WM/WM091_guandingbaoping.cs:27,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM091-BOUNDARY-F7FE4C9F6F → 未绑定
+SCN-WM091-WIRING-F7FE4C9F6F → JzWmCardWiringTests.TestWM091_真实死亡触发收标志后牺牲转移不得重复搬运 = passed",BindingMissing:SCN-WM091-BOUNDARY-F7FE4C9F6F
+WM092,Cards/SecretPlan,,Cards/Data/PlayerCards/WM/WM092_jihuashenmixueyanjiu.tres,CARD.INHERENT_RULES / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM092-BOUNDARY-261E3611A0 → 未绑定
+SCN-WM092-WIRING-261E3611A0 → 未绑定",BindingMissing:SCN-WM092-BOUNDARY-261E3611A0 / BindingMissing:SCN-WM092-WIRING-261E3611A0
+WM092,Effects/WM092_4_NextDuelBonus,WM092_4_NextDuelBonus,Cards/Effects/PlayerCards/WM/WM092_jihuashenmixueyanjiu.cs:22,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM092-BOUNDARY-CA9F69329A → 未绑定
+SCN-WM092-WIRING-CA9F69329A → JzWmSearchCostAndDuelTests.TestWM092_一次性隐秘加成只用于下一次真实对抗并到期清理 = passed",BindingMissing:SCN-WM092-BOUNDARY-CA9F69329A
+WM092,Effects/WM092_5_Destroy,WM092_5_Destroy,Cards/Data/PlayerCards/WM/WM092_jihuashenmixueyanjiu.tres,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM092-BOUNDARY-EEF5B4680D → 未绑定
+SCN-WM092-WIRING-EEF5B4680D → 未绑定",BindingMissing:SCN-WM092-BOUNDARY-EEF5B4680D / BindingMissing:SCN-WM092-WIRING-EEF5B4680D
+WM092,Effects/WM092_5_Inspect,WM092_5_Inspect,Cards/Data/PlayerCards/WM/WM092_jihuashenmixueyanjiu.tres,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM092-BOUNDARY-48410A0355 → 未绑定
+SCN-WM092-WIRING-48410A0355 → 未绑定",BindingMissing:SCN-WM092-BOUNDARY-48410A0355 / BindingMissing:SCN-WM092-WIRING-48410A0355
+WM093,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM093_weimuzhihou.tres,,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM093,Effects/WM093_1_DuelBothSides,WM093_1_DuelBothSides,Cards/Effects/PlayerCards/WM/WM093_weimuzhihou.cs:16,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,SecretDuel,登记存在，仍按窗验收,已关联契约。适用边界以场景断言为准,"SCN-WM093-BOUNDARY-405B71B7B6 → 未绑定
+SCN-WM093-WIRING-405B71B7B6 → 未绑定",BindingMissing:SCN-WM093-BOUNDARY-405B71B7B6 / BindingMissing:SCN-WM093-WIRING-405B71B7B6
+WM093,Effects/WM093_2_DeployByCouncilMarks,WM093_2_DeployByCouncilMarks,Cards/Effects/PlayerCards/WM/WM093_weimuzhihou.cs:24,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,登记存在，仍按窗验收,由生产入口判断同步、不入栈或选择边界,"SCN-WM093-BOUNDARY-D2087BFF98 → 未绑定
+SCN-WM093-WIRING-D2087BFF98 → 未绑定",BindingMissing:SCN-WM093-BOUNDARY-D2087BFF98 / BindingMissing:SCN-WM093-WIRING-D2087BFF98
+WM094,Cards/UniqueField,,Cards/Data/PlayerCards/WM/WM094_linshizhihuibu.tres,,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,,PromiseMissing / ScopeMissing
+WM095,Effects/WM095_1_Famous,WM095_1_Famous,Cards/Effects/PlayerCards/WM/WM095_wuyediantai.cs:44,CONTINUOUS.LIFECYCLE / PRODUCTION.REGISTRATION,,发现器未要求／未索引,由生产入口判断同步、不入栈或选择边界,"SCN-WM095-BOUNDARY-85A8C15961 → 未绑定
+SCN-WM095-WIRING-85A8C15961 → WMCardBatchNTests.TestWM095_传闻与结附本方秘社 = passed",BindingMissing:SCN-WM095-BOUNDARY-85A8C15961
+WM096,无可比覆盖节点,,Cards/Effects/PlayerCards/WM/WM096_hupoqiulong.cs,,,发现器未要求／未索引,待制作或背面未索引,,仅附属目标，移动／各类对抗／能力禁用待制作。
+WM097,Effects/WM097_1_TapPlaceTimeMarker,WM097_1_TapPlaceTimeMarker,Cards/Effects/PlayerCards/WM/WM097_shuaibianjishiqi.cs:46,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM097-BOUNDARY-129E07D93B → 未绑定
+SCN-WM097-WIRING-129E07D93B → WMCardBatchBTests.TestWM097_横置与标志整组搬移 = passed",BindingMissing:SCN-WM097-BOUNDARY-129E07D93B
+WM097,Effects/WM097_2_MoveAllTimeMarkersToTarget,WM097_2_MoveAllTimeMarkersToTarget,Cards/Effects/PlayerCards/WM/WM097_shuaibianjishiqi.cs:66,PRODUCTION.REGISTRATION / SETTLEMENT.LIFECYCLE / TARGET.ELIGIBILITY,,发现器未要求／未索引,已关联契约。适用边界以场景断言为准,"SCN-WM097-BOUNDARY-D40C9650EC → 未绑定
+SCN-WM097-WIRING-D40C9650EC → WMCardBatchBTests.TestWM097_横置与标志整组搬移 = passed",BindingMissing:SCN-WM097-BOUNDARY-D40C9650EC
+WM098,无可比覆盖节点,,Cards/Effects/PlayerCards/WM/WM098_kujing.cs,,,登记存在，仍按窗验收,待制作或背面未索引,,仅地区结附目标，传闻替代与离场分拥有者回库待制作。
+ZHWM026,无可比覆盖节点,,Cards/Effects/PlayerCards/WM/ZHWM026_guniweier.cs,,,发现器未要求／未索引,待制作或背面未索引,,背面脚本已注册。正面无效果脚本，转变前后完整消费者仍缺。导出跳过背面。
+ZHWM048,无可比覆盖节点,,Cards/Effects/PlayerCards/WM/ZHWM048_lindongzhifengyingdila.cs,,,发现器未要求／未索引,待制作或背面未索引,,背面脚本已注册。变形入口及回到正面的真实路径按版本核对。导出跳过背面。
