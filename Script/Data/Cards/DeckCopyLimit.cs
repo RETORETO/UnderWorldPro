@@ -64,9 +64,28 @@ namespace Script.Data.Cards
         /// 传入列表应为**已按份数展开**的玩家卡（构筑规则按实际张数统计）。
         /// </summary>
         public static List<NameGroup> Inspect(IEnumerable<PlayerCardData> cards)
+            => Inspect(cards, null);
+
+        /// <summary>
+        /// 【BQ 批4A·MSBQ03】带秘社上下文的同名张数统计：除卡面自身的 `UnlimitedDeckCopies` 外，
+        /// 秘社 `UnlimitedCopyCardNames` 声明的卡名同样免除 3 张/唯一上限限制。
+        /// </summary>
+        public static List<NameGroup> Inspect(IEnumerable<PlayerCardData> cards, IEnumerable<CouncilCardData> councils)
         {
             var groups = new List<NameGroup>();
             if (cards == null) return groups;
+
+            HashSet<string> councilUnlimited = null;
+            if (councils != null)
+            {
+                foreach (var council in councils)
+                {
+                    if (council?.UnlimitedCopyCardNames == null || council.UnlimitedCopyCardNames.Count == 0) continue;
+                    councilUnlimited ??= new HashSet<string>(System.StringComparer.Ordinal);
+                    foreach (var name in council.UnlimitedCopyCardNames)
+                        if (!string.IsNullOrWhiteSpace(name)) councilUnlimited.Add(name);
+                }
+            }
 
             var index = new Dictionary<string, NameGroup>();
             foreach (var card in cards)
@@ -81,7 +100,8 @@ namespace Script.Data.Cards
                 }
                 g.Count++;
                 if (card.IsUnique) g.Unique = true;
-                if (card.UnlimitedDeckCopies) g.Unlimited = true;
+                if (card.UnlimitedDeckCopies || (councilUnlimited != null && councilUnlimited.Contains(key)))
+                    g.Unlimited = true;
             }
 
             // 上限必须在**统计完之后**定：唯一标记可能出现在同名的另一张牌上（跨编号同名）。
@@ -93,17 +113,23 @@ namespace Script.Data.Cards
 
         /// <summary>只取违规项的可读文案（空列表＝全部合法）。服务端/客户端报错都用它。</summary>
         public static List<string> Describe(IEnumerable<PlayerCardData> cards)
+            => Describe(cards, null);
+
+        public static List<string> Describe(IEnumerable<PlayerCardData> cards, IEnumerable<CouncilCardData> councils)
         {
             var texts = new List<string>();
-            foreach (var g in Inspect(cards))
+            foreach (var g in Inspect(cards, councils))
                 if (g.IsViolation) texts.Add(g.Describe());
             return texts;
         }
 
         /// <summary>是否有违规（等价于 `Describe(...).Count &gt; 0`，供只关心布尔的调用方）。</summary>
         public static bool HasViolation(IEnumerable<PlayerCardData> cards)
+            => HasViolation(cards, null);
+
+        public static bool HasViolation(IEnumerable<PlayerCardData> cards, IEnumerable<CouncilCardData> councils)
         {
-            foreach (var g in Inspect(cards))
+            foreach (var g in Inspect(cards, councils))
                 if (g.IsViolation) return true;
             return false;
         }

@@ -456,6 +456,25 @@ namespace Script.Manager
         }
 
         /// <summary>
+        /// 【BQ 批4A·BQ030】结附落地触发（`OnAttached`）：在 `ZoneManager.AttachAndRegister` 完成 `AttachedTo` 绑定
+        /// 并确认附属仍在 `AttachedZone` 后广播。`SourceCard`/`ContextCard`＝该附属，`AttachHost`＝宿主（结附地区为 null）。
+        /// </summary>
+        public void OnAttached(CardInstance attachment, CardInstance host, int controllerId, string areaUid)
+        {
+            if (attachment == null) return;
+            _bus.Emit(GameEvent.OnAttached, new TriggerContext
+            {
+                SourceCard = attachment,
+                ContextCard = attachment,
+                AttachHost = host,
+                TargetAreaId = areaUid ?? "",
+                TriggeringPlayerId = controllerId,
+                SourceZoneAtTrigger = CardZone.AttachedZone,
+                SourceAreaAtTrigger = areaUid ?? "",
+            });
+        }
+
+        /// <summary>
         /// 封印触发（OnSealed）：**封印动作发生时**广播（唯一出口 `TurnManager.SealCard`）。
         /// SourceCard/ContextCard = 封印卡自身；ExtraString = 宿主卡 UID（空=封印于地区）；TargetAreaId = 宿主所在地区。
         /// 语义边界：被封印卡"离场/地区赢取送库底"导致的封印解除**不是**本时机（那走 OnCardLeft/OnMove）。

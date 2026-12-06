@@ -7630,8 +7630,9 @@ namespace Script.Manager
                 case ActionVerb.Attach:
                 {
                     string hostSide = ArgAt(action, 0, "目标");
-                    var attachCard = source;
-                    CardInstance attachHost = hostSide == "自身" ? source
+                    bool attachTargetToSource = hostSide == "自身";
+                    var attachCard = attachTargetToSource ? target : source;
+                    CardInstance attachHost = attachTargetToSource ? source
                         : hostSide == "本方秘社" ? GetOwnCouncilInstance(source) : target;
                     if (attachCard == null || attachHost == null)
                     {
@@ -7642,6 +7643,37 @@ namespace Script.Manager
                     {
                         GD.Print("[EffectEngine] ⚠ Attach 跳过：不能结附到自身");
                         break;
+                    }
+                    if (attachTargetToSource)
+                    {
+                        if (!IsInPlayZone(attachHost.CurrentZone) || attachHost.IsDying || attachHost.IsCovert)
+                        {
+                            MarkActionIneffective("Attach", "宿主已不在场或处于暗藏态，无法结附");
+                            break;
+                        }
+                        if ((attachCard.EffectiveCategoryFlag & CardCategory.Attachment) == 0 || attachCard.IsDying)
+                        {
+                            MarkActionIneffective("Attach", "目标不是合法附属牌");
+                            break;
+                        }
+                        if (attachCard.CurrentZone == CardZone.Graveyard && IsGraveyardLocked())
+                        {
+                            MarkActionIneffective("Attach", "墓地被封锁，附属不能从墓地进场");
+                            break;
+                        }
+                        bool hasTargetRules = attachCard.PlayerTemplate?.TargetRules != null
+                            && attachCard.PlayerTemplate.TargetRules.Count > 0;
+                        if (hasTargetRules && CM != null && !CM.IsLegalPlayTarget(attachCard, attachHost))
+                        {
+                            MarkActionIneffective("Attach", "目标附属不能合法结附于来源卡");
+                            break;
+                        }
+                        string whitelist = GetAttachSubCategoryWhitelist(attachHost);
+                        if (whitelist != null && !PassesAttachWhitelist(attachCard, whitelist))
+                        {
+                            MarkActionIneffective("Attach", "宿主仅允许白名单子类别附属结附");
+                            break;
+                        }
                     }
                     if (IsAttachmentBlocked(attachCard, attachHost))
                     {
@@ -7669,6 +7701,10 @@ namespace Script.Manager
                     // 会把"已结附的本卡"当成宿主的附属送墓地，与本卡自身的 `AttachedCards` 形成无限递归
                     //（`AttachAndRegister` 的注释里记过这次栈溢出）。
                     ZoneManagerRef?.AttachAndRegister(attachCard, attachHost);
+                    if (attachCard.CurrentZone == CardZone.AttachedZone && ReferenceEquals(attachCard.AttachedTo, attachHost))
+                        RecordActionOutcome(ActionVerb.Attach, 1, attachCard);
+                    else
+                        MarkActionIneffective("Attach", "结附落地未能完成");
                     string attachArea = attachHost.CurrentZone == CardZone.CouncilZone ? "" : (attachHost.ZoneDetailId ?? "");
                     GD.Print($"[EffectEngine] 结附：{attachCard.PlayerTemplate?.CardName} → 宿主 {attachHost.PlayerTemplate?.CardName}（地区={attachArea}）");
                     Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
@@ -16871,6 +16907,18 @@ namespace Script.Manager
                     }
                     break;
                 }
+                // 【BQ 批4A·BQ036】「牺牲一个结附于本方角色上的附属」：候选＝本方操控且结附于本方正面角色的附属
+                // （排除地区附属、秘社附属、结附于敌方角色的附属及敌方附属）。
+                case "结附于本方角色的附属":
+                {
+                    foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, payer)
+                                 ?? new System.Collections.Generic.List<CardInstance>())
+                    {
+                        if (c == null || c.AttachedTo == null) continue;
+                        if (IsLegalCardCost(source, spec, c)) result.Add(c);
+                    }
+                    break;
+                }
                 default:
                     GD.PrintErr($"[EffectEngine] ⛔ CardCost 未登记的取牌区域「{spec.FromZone}」→ 无候选（fail-closed）");
                     break;
@@ -16921,6 +16969,17 @@ namespace Script.Manager
                 case "手牌": return candidate.CurrentZone == CardZone.Hand;
                 case "场上争夺区": return candidate.CurrentZone == CardZone.AreaZone;
                 case "场上附属": return candidate.CurrentZone == CardZone.AttachedZone && candidate.AttachedTo == null;
+                case "结附于本方角色的附属":
+                {
+                    int seat = source?.EffectiveControllerId ?? -1;
+                    return seat > 0
+                           && candidate.CurrentZone == CardZone.AttachedZone
+                           && candidate.EffectiveControllerId == seat
+                           && !candidate.IsPlanFaceDown
+                           && candidate.AttachedTo != null
+                           && CardManager.IsFaceUpAreaCharacter(candidate.AttachedTo)
+                           && candidate.AttachedTo.EffectiveControllerId == seat;
+                }
                 case "封印区":
                     return candidate.CurrentZone == CardZone.SealedZone
                            && candidate.SealedBy != null && ReferenceEquals(candidate.SealedBy, source);
@@ -21338,14 +21397,125 @@ namespace Script.Manager
         ///    （【S04】＝`HasActiveKeyword`：压制层 ∪ 运行期授予 ∪ 印刷固有；**不是**印刷查询）；
         ///  · 【P3·E】**仅本地区**：`AuraLocalZoneOnly=true` → 目标须与来源卡在同一地区。
         /// </summary>
+        private static System.Collections.Generic.IEnumerable<EffectData> GetAuraEffectsOf(CardInstance src)
+        {
+            if (src == null) yield break;
+            if (src.PlayerTemplate is PlayerCardData pt && pt.EffectDataList != null)
+            {
+                foreach (var ef in pt.EffectDataList)
+                    if (ef != null && ef.Timing == EffectTiming.Continuous && ef.IsAura) yield return ef;
+                yield break;
+            }
+            if (src.CouncilTemplate is CouncilCardData ct && ct.StaticEffectList != null)
+            {
+                foreach (var ef in ct.StaticEffectList)
+                    if (ef != null && ef.Timing == EffectTiming.Continuous && ef.IsAura) yield return ef;
+            }
+        }
+
+        private static System.Collections.Generic.List<CardInstance> GetAuraCandidatePool(
+            global::ZoneManager zm, EffectData auraEffect, int srcController)
+        {
+            if (zm == null || auraEffect == null) return new System.Collections.Generic.List<CardInstance>();
+            bool targetAttachments = auraEffect.AuraTargetsAttachments || auraEffect.AuraAttachedToAreaOnly;
+            CardZone zone = targetAttachments ? CardZone.AttachedZone : CardZone.AreaZone;
+            int ownerFilter = auraEffect.AuraRelation == "本方" ? srcController : 0;
+            return zm.GetZoneCards(zone, ownerFilter) ?? new System.Collections.Generic.List<CardInstance>();
+        }
+
+        private static int ResolveAuraTargetScale(string expr, CardInstance target)
+        {
+            if (string.IsNullOrWhiteSpace(expr)) return 1;
+            if (target == null) return 0;
+            switch (expr.Trim())
+            {
+                case "目标封印角色数":
+                {
+                    if (target.SealedCards == null || target.SealedCards.Count == 0) return 0;
+                    int count = 0;
+                    foreach (var s in target.SealedCards)
+                    {
+                        if (s == null || s.IsDying || s.CurrentZone != CardZone.SealedZone) continue;
+                        if (s.PlayerTemplate != null && (s.PlayerTemplate.CategoryFlag & CardCategory.Character) != 0)
+                            count++;
+                    }
+                    return count;
+                }
+                default:
+                    GD.PushWarning($"[EffectEngine] ⚠ 未登记的光环逐目标缩放表达式「{expr}」→ 返回 0（fail-closed）");
+                    return 0;
+            }
+        }
+
+        private static System.Collections.Generic.List<EffectGrant> BuildScaledAuraGrants(EffectData auraEffect, int scale)
+        {
+            var result = new System.Collections.Generic.List<EffectGrant>();
+            if (auraEffect == null || scale <= 0) return result;
+            foreach (var g in FoldIconAttributePairs(auraEffect.ContinuousGrants ?? new Array<EffectGrant>()))
+            {
+                if (g == null || string.IsNullOrEmpty(g.Value)) continue;
+                int amt = g.Kind == "Attribute" ? g.Amount * scale : g.Amount;
+                result.Add(new EffectGrant { Kind = g.Kind, Value = g.Value, Amount = amt });
+            }
+            return result;
+        }
+
+        private static bool AuraGrantListsMatch(
+            System.Collections.Generic.List<EffectGrant> a,
+            System.Collections.Generic.List<EffectGrant> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                var x = a[i];
+                var y = b[i];
+                if (x == null || y == null) return false;
+                if (!string.Equals(x.Kind, y.Kind, System.StringComparison.Ordinal)
+                    || !string.Equals(x.Value, y.Value, System.StringComparison.Ordinal)
+                    || x.Amount != y.Amount)
+                    return false;
+            }
+            return true;
+        }
+
+        private void EnsureCouncilAurasRegistered()
+        {
+            var zm = ZoneManagerRef;
+            if (zm == null) return;
+            foreach (int pid in new[] { 1, 2 })
+            {
+                var councils = zm.GetZoneCards(CardZone.CouncilZone, pid);
+                if (councils == null) continue;
+                foreach (var council in councils)
+                {
+                    if (council?.CouncilTemplate == null) continue;
+                    foreach (var ef in GetAuraEffectsOf(council))
+                    {
+                        string auraKey = ef.AuraKeyByEffect ? council.UID + "::" + ef.EffectId : council.UID;
+                        if (!_auraGrants.ContainsKey(auraKey))
+                            _auraGrants[auraKey] = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<EffectGrant>>();
+                    }
+                }
+            }
+        }
+
         private bool IsAuraTargetEligible(EffectData auraEffect, CardInstance src, CardInstance t)
         {
             if (auraEffect == null || t == null || src == null) return false;
             if (ReferenceEquals(t, src) && !auraEffect.AuraFiltersApplyToSource) return false;
             if (auraEffect.AuraKeyByEffect && !EvaluatePrereq(src, auraEffect)) return false;
-            if (auraEffect.AuraRelation == "本方" && t.ControllerId != src.ControllerId) return false;
-            if (auraEffect.AuraRelation == "敌方" && t.ControllerId == src.ControllerId) return false;
+            int srcSeat = src.EffectiveControllerId;
+            int tSeat = t.EffectiveControllerId;
+            if (auraEffect.AuraRelation == "本方" && tSeat != srcSeat) return false;
+            if (auraEffect.AuraRelation == "敌方" && tSeat == srcSeat) return false;
             if (auraEffect.AuraRelation is not ("本方" or "敌方" or "双方")) return false;
+            bool targetAttachments = auraEffect.AuraTargetsAttachments || auraEffect.AuraAttachedToAreaOnly;
+            if (targetAttachments)
+            {
+                if (t.CurrentZone != CardZone.AttachedZone || t.IsDying || t.IsPlanFaceDown) return false;
+                if ((t.EffectiveCategoryFlag & CardCategory.Attachment) == 0) return false;
+                if (auraEffect.AuraAttachedToAreaOnly && t.AttachedTo != null) return false;
+            }
             if ((int)auraEffect.AuraFilterDomain >= 0 && !t.MagicDomains.Contains(auraEffect.AuraFilterDomain)) return false;
             if (t.IsCovert != auraEffect.AuraCovertOnly) return false;
             bool excludedByDomain;
@@ -21368,6 +21538,12 @@ namespace Script.Manager
             {
                 string org = (t.PlayerTemplate as PlayerCardData)?.Organization ?? "";
                 if (!string.Equals(org, auraEffect.AuraFilterOrganization, System.StringComparison.Ordinal))
+                    return false;
+            }
+            if (!string.IsNullOrEmpty(auraEffect.AuraFilterSubCardName))
+            {
+                string subName = (t.PlayerTemplate as PlayerCardData)?.SubCardName ?? "";
+                if (!string.Equals(subName, auraEffect.AuraFilterSubCardName, System.StringComparison.Ordinal))
                     return false;
             }
             if (!string.IsNullOrEmpty(auraEffect.AuraFilterKeyword))
@@ -21402,6 +21578,25 @@ namespace Script.Manager
                     return false;
                 }
             }
+            // 【BQ 批4A·BQ035】目标身上须结附至少一张满足 `DeckSearchFilter` 的有效附属
+            if (!string.IsNullOrWhiteSpace(auraEffect.AuraRequiresAttachedFilter))
+            {
+                bool hasMatchingAtt = false;
+                if (t.AttachedCards != null)
+                {
+                    foreach (var att in t.AttachedCards)
+                    {
+                        if (att == null || att.IsDying || att.CurrentZone != CardZone.AttachedZone) continue;
+                        if (!ReferenceEquals(att.AttachedTo, t)) continue;
+                        if (DeckSearchFilter.Matches(auraEffect.AuraRequiresAttachedFilter, att))
+                        {
+                            hasMatchingAtt = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hasMatchingAtt) return false;
+            }
             if (auraEffect.AuraLocalZoneOnly)
             {
                 if (string.IsNullOrEmpty(src.ZoneDetailId)) return false;
@@ -21415,6 +21610,12 @@ namespace Script.Manager
                 string tArea = t.ZoneDetailId ?? "";
                 if (string.IsNullOrEmpty(tArea) || TurnManagerRef?.AreaManagerRef?.IsAreaDestroyed(tArea) != true)
                     return false;
+            }
+            // 【BQ 批4A·MSBQ03】逐目标动态缩放：倍率为 0 时不具授予资格（触发撤销并跳过授予）
+            if (!string.IsNullOrWhiteSpace(auraEffect.AuraTargetScaleExpr)
+                && ResolveAuraTargetScale(auraEffect.AuraTargetScaleExpr, t) <= 0)
+            {
+                return false;
             }
             return true;
         }
@@ -21455,7 +21656,7 @@ namespace Script.Manager
             if (source == null || e?.ContinuousGrants == null) return;
             var zm = ZoneManagerRef;
             if (zm == null) return;
-            var targets = zm.GetZoneCards(CardZone.AreaZone, e.AuraRelation == "本方" ? source.ControllerId : 0);
+            var targets = GetAuraCandidatePool(zm, e, source.EffectiveControllerId);
             string auraKey = e.AuraKeyByEffect ? source.UID + "::" + e.EffectId : source.UID;
             if (!_auraGrants.ContainsKey(auraKey))
                 _auraGrants[auraKey] = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<EffectGrant>>();
@@ -21463,7 +21664,7 @@ namespace Script.Manager
             int count = 0;
             foreach (var t in targets)
             {
-                // 过滤条件统一在 `IsAuraTargetEligible`（领域筛选 + P3·E 组织/关键词/仅本地区）
+                // 过滤条件统一在 `IsAuraTargetEligible`（领域筛选 + P3·E 组织/关键词/仅本地区 + BQ 批4A 附属/副名/缩放）
                 if (!IsAuraTargetEligible(e, source, t))
                 {
                     if (t == null || ReferenceEquals(t, source)) continue;
@@ -21514,26 +21715,50 @@ namespace Script.Manager
             System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<EffectGrant>> grantedTo)
         {
             if (t == null || auraEffect == null || grantedTo == null) return;
-            if (!grantedTo.ContainsKey(t.UID))
+            bool isScaled = !string.IsNullOrWhiteSpace(auraEffect.AuraTargetScaleExpr);
+            int scale = isScaled ? ResolveAuraTargetScale(auraEffect.AuraTargetScaleExpr, t) : 1;
+            if (scale <= 0)
+            {
+                if (grantedTo.TryGetValue(t.UID, out var stale))
+                {
+                    foreach (var g in stale) t.Revoke(g.Kind, g.Value, g.Amount);
+                    grantedTo.Remove(t.UID);
+                }
+                return;
+            }
+            var desired = BuildScaledAuraGrants(auraEffect, scale);
+            string srcName = source?.PlayerTemplate?.CardName ?? source?.CouncilTemplate?.CardName ?? source?.UID;
+            if (!grantedTo.TryGetValue(t.UID, out var existing))
             {
                 grantedTo[t.UID] = new System.Collections.Generic.List<EffectGrant>();
                 // 【2026-10·7c 写入收口】光环补授同样走"图标 ⇄ 属性成对"折算（与 `RegisterPersistent` 同源）
-                foreach (var g in FoldIconAttributePairs(auraEffect.ContinuousGrants ?? new Array<EffectGrant>()))
+                foreach (var g in desired)
                 {
-                    if (g == null || string.IsNullOrEmpty(g.Value)) continue;
                     t.Grant(g.Kind, g.Value, g.Amount);
                     grantedTo[t.UID].Add(g);
-                    GD.Print($"[EffectEngine] ✦ 光环补授 {source?.PlayerTemplate?.CardName} → {t.PlayerTemplate?.CardName} ← 「{g.Kind}」:「{g.Value}」(amt={g.Amount}) uid={t.UID}");
+                    GD.Print($"[EffectEngine] ✦ 光环补授 {srcName} → {t.PlayerTemplate?.CardName} ← 「{g.Kind}」:「{g.Value}」(amt={g.Amount}) uid={t.UID}");
+                }
+                return;
+            }
+            if (isScaled && !AuraGrantListsMatch(existing, desired))
+            {
+                foreach (var oldG in existing) t.Revoke(oldG.Kind, oldG.Value, oldG.Amount);
+                existing.Clear();
+                foreach (var g in desired)
+                {
+                    t.Grant(g.Kind, g.Value, g.Amount);
+                    existing.Add(g);
+                    GD.Print($"[EffectEngine] ✦ 光环动态缩放重授 {srcName} → {t.PlayerTemplate?.CardName} ← 「{g.Kind}」:「{g.Value}」(amt={g.Amount}) uid={t.UID}");
                 }
                 return;
             }
             // 已登记：校验授予是否仍在卡上（被复位清空过 → 自愈重授）
-            foreach (var g in grantedTo[t.UID])
+            foreach (var g in existing)
             {
                 if (g == null || string.IsNullOrEmpty(g.Value)) continue;
                 if (IsGrantPresent(t, g)) continue;
                 t.Grant(g.Kind, g.Value, g.Amount);
-                GD.Print($"[EffectEngine] ♻ 光环自愈补授（复位清空后恢复）{source?.PlayerTemplate?.CardName} → {t.PlayerTemplate?.CardName} ← 「{g.Kind}」:「{g.Value}」");
+                GD.Print($"[EffectEngine] ♻ 光环自愈补授（复位清空后恢复）{srcName} → {t.PlayerTemplate?.CardName} ← 「{g.Kind}」:「{g.Value}」");
             }
         }
 
@@ -21569,6 +21794,9 @@ namespace Script.Manager
             // 上面两次都可能因"无带前提持续卡"提前返回 ⇒ 显式再跑一次（幂等：先清空再按局面重建）
             ReapplyGrantedAbilities();
             ReapplySuppressions();
+            // 【BQ 批4A】结附落地后同步刷新光环（覆盖依赖宿主结附附属的 BQ035、地区附属光环 BH042、秘社光环 MSBQ03）
+            ReevaluateAuras(1);
+            ReevaluateAuras(2);
         }
 
         public void RealignAllContinuousGrants()
@@ -21588,7 +21816,9 @@ namespace Script.Manager
         {
             var zm = ZoneManagerRef;
             if (zm == null) return;
+            EnsureCouncilAurasRegistered();
             GD.Print($"[光环LOG] ReevaluateAuras(p={playerId}) 光环源记录数={_auraGrants.Keys.Count}");
+            var entries = new System.Collections.Generic.List<(string AuraKey, CardInstance Src, EffectData AuraEffect, bool SrcOnField, System.Collections.Generic.List<CardInstance> Pool)>();
             foreach (var srcUid in _auraGrants.Keys.ToList())
             {
                 // 全局按 UID 找回源卡（夺控后可能已属对手，也能找到）
@@ -21597,56 +21827,48 @@ namespace Script.Manager
                 string effectId = separator < 0 ? null : srcUid.Substring(separator + 2);
                 var src = CardManagerRef?.GetInstance(cardUid);
                 if (src == null) continue;
-                var tmpl = src.PlayerTemplate as PlayerCardData;
-                if (tmpl == null) continue;
-                // 找该源卡的光环 EffectData（IsAura == true 的持续效果）
                 EffectData auraEffect = null;
-                foreach (var ef in tmpl.EffectDataList)
-                    if (ef.Timing == EffectTiming.Continuous && ef.IsAura && (effectId == null || ef.EffectId == effectId)) { auraEffect = ef; break; }
+                foreach (var ef in GetAuraEffectsOf(src))
+                    if (effectId == null || ef.EffectId == effectId) { auraEffect = ef; break; }
                 if (auraEffect == null) continue;
 
-                var grantedTo = _auraGrants[srcUid];
-                // 关键不变量：某授予以"源卡当前控制者 src.ControllerId 的区域"为有效基准，与本次传入 playerId 无关。
-                // 这样无论夺控后调用的是旧控制者还是新控制者的 ReevaluateAuras，结果都一致：
-                //   目标 t 仍在 src.ControllerId 区域 + 符合过滤 → 有效；否则撤销（跨玩家找回 t 实例执行 Revoke）。
-                int srcController = src.ControllerId;
-                var srcAreaCards = zm.GetZoneCards(CardZone.AreaZone, auraEffect.AuraRelation == "本方" ? srcController : 0) ?? new System.Collections.Generic.List<CardInstance>();
-                // 【XQ 批M·2026-11-04】**光环源不再要求"在争夺区"**：XQ030 阿瓦隆岛的迷雾是**结附于本方秘社**的
-                // 附属卡开的全局光环，若仍按"源卡在争夺区的卡表里"判在场，它永远判离场 ⇒ 光环静默不生效。
-                // 判定改用"在场上任一区"（争夺区/附属区/封印区/秘社区/资产区，见 `IsInPlayZone`）；
-                // 对既有 5 张角色源卡完全等价（角色都在争夺区），只是把附属源这种情形放进来。
+                int srcController = src.EffectiveControllerId;
+                var srcPool = GetAuraCandidatePool(zm, auraEffect, srcController);
                 bool srcOnField = IsInPlayZone(src.CurrentZone); // 源卡是否还在场（未离场）
-                // 限制：源卡必须正面朝上（未暗藏）光环才生效；背面朝上（暗藏）则整光环注销。
                 if (src.IsCovert) srcOnField = false;
+                entries.Add((srcUid, src, auraEffect, srcOnField, srcPool));
+            }
 
-                // 1) 撤销已失效者（A：跨玩家按 UID 找回实例再撤销，避免反复夺控攻击力叠加）
+            // 第一趟：统一撤销全部已失效目标（先撤后补，确保多光环重叠授予同一图标/关键词时第二趟自愈保真）
+            foreach (var entry in entries)
+            {
+                var grantedTo = _auraGrants[entry.AuraKey];
+                string srcName = entry.Src.PlayerTemplate?.CardName ?? entry.Src.CouncilTemplate?.CardName ?? entry.Src.UID;
                 foreach (var tUid in grantedTo.Keys.ToList())
                 {
-                    var t = srcAreaCards.FirstOrDefault(c => c.UID == tUid);
-                    if (t == null) t = CardManagerRef?.GetInstance(tUid); // 跨控制者找回（夺控给对手仍要撤回本源授予）
-                    // 失效条件：源卡离场 / 目标离场 / 目标不再符合光环条件（领域/组织/关键词/仅本地区/暗藏）/ 目标不在源卡当前控制者区域
-                    bool invalid = !srcOnField || t == null || !IsAuraTargetEligible(auraEffect, src, t)
-                        || !srcAreaCards.Any(c => c.UID == tUid);
+                    var t = entry.Pool.FirstOrDefault(c => c.UID == tUid) ?? CardManagerRef?.GetInstance(tUid);
+                    bool invalid = !entry.SrcOnField || t == null || !IsAuraTargetEligible(entry.AuraEffect, entry.Src, t)
+                        || !entry.Pool.Any(c => c.UID == tUid);
                     if (invalid)
                     {
                         if (t != null)
                             foreach (var g in grantedTo[tUid])
                                 t.Revoke(g.Kind, g.Value, g.Amount);
-                        GD.Print($"[光环LOG] ⟳ 光环撤销 {src.PlayerTemplate?.CardName}(属p={srcController}) → {(t != null ? t.PlayerTemplate?.CardName : "NULL(已离场/不在源卡区域)")} UID={tUid} tNull={t == null}");
+                        GD.Print($"[光环LOG] ⟳ 光环撤销 {srcName}(属p={entry.Src.EffectiveControllerId}) → {(t != null ? t.PlayerTemplate?.CardName : "NULL(已离场/不在源卡区域)")} UID={tUid} tNull={t == null}");
                         grantedTo.Remove(tUid);
                     }
                 }
-                // 2) 补授：源卡在场时，对 src.ControllerId 区域内符合条件、尚未授予的他者补授。
-                //    【自愈】卡"换区"时 `CardInstance` 会清空运行期授予（离场还原），但光环登记表仍记着"已授予"——
-                //    登记表与卡上实况不一致时会把该目标误判为"已授过"而永不重授（表现：光环授予在"暗藏→现身/移动"后丢失）。
-                //    因此这里对**已登记目标**也逐条校验授予是否仍在，缺失则重新授予（幂等，不重复记账）。
-                if (srcOnField)
+            }
+
+            // 第二趟：统一补授 / 动态缩放重授 / 自愈恢复
+            foreach (var entry in entries)
+            {
+                if (!entry.SrcOnField) continue;
+                var grantedTo = _auraGrants[entry.AuraKey];
+                foreach (var t in entry.Pool)
                 {
-                    foreach (var t in srcAreaCards)
-                    {
-                        if (!IsAuraTargetEligible(auraEffect, src, t)) continue;
-                        ApplyAuraGrantsTo(src, auraEffect, t, grantedTo);   // 单一实现（首次授予 / 自愈补授）
-                    }
+                    if (!IsAuraTargetEligible(entry.AuraEffect, entry.Src, t)) continue;
+                    ApplyAuraGrantsTo(entry.Src, entry.AuraEffect, t, grantedTo);
                 }
             }
             // 光环补授/撤销已改写 MagicDomains/攻击力/调查力等数据，经总线通知表现层刷新

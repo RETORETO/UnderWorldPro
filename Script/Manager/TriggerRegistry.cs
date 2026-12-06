@@ -236,6 +236,7 @@ namespace Script.Manager
             { GameEvent.OnSealed,      EffectTiming.OnSealed },       // 触发：卡被封印时（触点 D15 封印系统）
             { GameEvent.OnEnterGraveyard, EffectTiming.OnEnterGraveyard }, // 【转生】进入墓地时（触点 ZoneManager.MoveToGraveyard ＝唯一出口）
             { GameEvent.OnDeckCardsEnteredGraveyard, EffectTiming.OnDeckCardsEnteredGraveyard }, // 【CQ-F02·NP09】牌库入墓批次触发
+            { GameEvent.OnAttached, EffectTiming.OnAttached }, // 【BQ 批4A·BQ030】附属结附落地触发（触点 ZoneManager.AttachAndRegister）
             { GameEvent.OnLeaveGraveyard, EffectTiming.OnLeaveGraveyard }, // 【JZ 批 I】离开墓地时（触点 ZoneManager.RemoveFromAllZones ＝所有区域移动的唯一出口）
             { GameEvent.OnMove,        EffectTiming.OnMove },         // 触发：场上移动/位置变更时（触点移动原语）
             { GameEvent.OnCounter,     EffectTiming.OnCounter },     // 反应：卡/效果被终止(Counter)时（触点 E6-TODO 反制原语；关联 T9/D-2）
@@ -1054,6 +1055,19 @@ namespace Script.Manager
                         var host = ctx.SealedHost;
                         if (host == null || host.EffectiveControllerId != card.EffectiveControllerId
                             || CardManager.MapInstanceToTargetKind(host) != TargetKind.Council) continue;
+                    }
+                    // 【BQ 批4A·BQ030】结附宿主大类与阵营门禁（`OnAttached` 专用；缺省空/None 对既有卡零影响）
+                    if (data.AttachHostKind != TargetKind.None
+                        && (ctx.AttachHost == null || !CardManager.AcceptsTargetKind(ctx.AttachHost, data.AttachHostKind))) continue;
+                    if (!string.IsNullOrEmpty(data.AttachHostRelation))
+                    {
+                        int hostSeat = ctx.AttachHost?.EffectiveControllerId ?? -1;
+                        if (hostSeat <= 0 || data.AttachHostRelation switch
+                            {
+                                "本方" => hostSeat != card.EffectiveControllerId,
+                                "敌方" => hostSeat == card.EffectiveControllerId,
+                                _ => true,
+                            }) continue;
                     }
                     // 【2026-11-28·成为目标】事件卡优先取 `CauseCard`（"指定了目标的那张牌"）：
                     // 该字段只有 `OnBecomeTarget` 会填，其余时机为 null ⇒ 行为逐字不变。

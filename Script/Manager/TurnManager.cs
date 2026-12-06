@@ -878,7 +878,9 @@ public partial class TurnManager : Node
             // 【触发语义】封印时机：条件满足时封印卡仍在原处（此处按"封印动作发生"广播，入堆叠后不再看区）
             _triggerEmitPoints?.OnSealed(sealing, host, sealing.ControllerId, areaUid, previousZone, wasSpirit);
             // 【P3·F】封印落地 → 重判"按计数缩放的持续授予"（JC109「每有一张牌被封印在其上 → 一个黑刀」）
+            // 与按封印数动态缩放的光环（MSBQ03「每有一张角色牌封印在其上，圣甲虫产业附属获得［黑星］」）。
             EE?.ReevaluatePrereqs(host.ControllerId);
+            EE?.ReevaluateAuras(host.ControllerId);
             // 【JZ065·2026-11-24】「当…封印着三张或更多牌时，转变」是 `StateCondition`（局面触发）：
             // 它只在结算收尾重算，而 PM 的 `seal` 命令**不经过任何结算链** ⇒ 第三张封上去也不会转变。
             // 这里只记待办并做一次即时尝试（`TryEvaluateStateTriggers` 自带原子段/堆叠门禁；

@@ -7,7 +7,7 @@ namespace Script.Tests
 {
     /// <summary>
     /// BH（碧血）已接入卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH018, BH020, BH030, BH033, BH034, BH037, BH039, BH045, BH047, BH050, BH052, BH053`。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH018, BH020, BH030, BH033, BH034, BH037, BH039, BH042, BH045, BH047, BH050, BH052, BH053`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -212,6 +212,10 @@ namespace Script.Tests
                 E("BH039_2_OnEnterGraveyardPlacePower", EffectTiming.OnEnterGraveyard,
                     ChoiceRequest.Kind.SelectTarget,
                     "从任意区域进入本方墓地触发，操控副名「圣甲虫产业」本方附属时入堆叠前选择目标地区放置 1 枚本方势力标志。"));
+
+            // BH042 威廉夫妇：声望 + 【隐秘】撤回 + 持续授予本方地区圣甲虫产业附属［黑眼］［黑星］
+            yield return NoWindow("BH042",
+                "声望触发固定于本地区放置势力标志，【隐秘】撤回与地区圣甲虫产业附属持续光环均为被动规则，不产生决策窗。");
 
             // BH050 摩登女郎：进场选目标角色/附属/本方秘社 → 展示牌库顶确认 → 可选封印；每封印+1黑眼
             yield return S("BH050",

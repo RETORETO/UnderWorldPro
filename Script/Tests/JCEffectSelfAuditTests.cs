@@ -764,6 +764,8 @@ namespace Script.Tests
             EffectTiming.OnDamaged, EffectTiming.OnTrauma,
             // 【CQ-F02·NP09】牌库入墓批次触发
             EffectTiming.OnDeckCardsEnteredGraveyard,
+            // 【BQ 批4A·BQ030】旁观结附触发
+            EffectTiming.OnAttached,
             // 【2026-10-30·JC034】**持续能力的"直接结算"时机**也算"按时机重复发生"：
             // 判据㉓想抓的是"写成 `Continuous`/`Static` ⇒ 常驻生效、**不会只触发一次**"；
             // 而 `ContinuousDirect` 每次事件都由消费点重跑一次（问控制者 → 结算 → 阻塞后续），

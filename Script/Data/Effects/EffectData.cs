@@ -384,6 +384,12 @@ namespace Script.Data.Effects
         /// 配合 `OnMoveFromAreaOnly = true` 仅匹配地区间移动（排除进场），阵营与类别通过事件卡门禁筛选。
         /// </summary>
         OnMoveOther,
+        /// <summary>
+        /// 【BQ 批4A·BQ030】旁观结附触发：当一个附属完成结附落地（`ZoneManager.AttachAndRegister`）时触发。
+        /// 对应 `GameEvent.OnAttached`；不在 `selfOnlyTiming` 内，配合 `AttachHostKind` / `AttachHostRelation`
+        /// 筛选宿主类型与阵营（如 BQ030「当一个附属结附于本方角色上时」）。
+        /// </summary>
+        OnAttached,
     }
 
     /// <summary>
@@ -2751,6 +2757,50 @@ namespace Script.Data.Effects
         /// 全部项都无法解析 ⇒ 判定不通过并告警（fail-closed）。
         /// </summary>
         [Export] public string AuraFilterColor { get; set; } = "";
+
+        /// <summary>
+        /// 【BQ 批4A·BQ035】光环目标身上必须结附至少一张满足 `DeckSearchFilter` 语法的附属
+        /// （空＝不限）。用于 BQ035「所有有名为鲜血的附属结附于其上的本方吸血鬼角色获得机动」／
+        /// 「所有有装备或武器附属结附于其上的本方吸血鬼角色获得威名」。
+        /// </summary>
+        [Export] public string AuraRequiresAttachedFilter { get; set; } = "";
+
+        /// <summary>
+        /// 【BQ 批4A·MSBQ03】光环候选池切换为附属区（`CardZone.AttachedZone`），作用于场上附属而非争夺区角色。
+        /// 与 `AuraAttachedToAreaOnly` 正交：本项涵盖全部场上附属（地区/角色/秘社附属）；后者进一步收窄为仅地区附属。
+        /// </summary>
+        [Export] public bool AuraTargetsAttachments { get; set; } = false;
+
+        /// <summary>
+        /// 【BQ 批4A·BH042】光环仅作用于「结附于地区上」的附属（`CurrentZone == AttachedZone && AttachedTo == null`）。
+        /// 设为 true 时隐含扫描 `AttachedZone`（无需额外置 `AuraTargetsAttachments`）。
+        /// </summary>
+        [Export] public bool AuraAttachedToAreaOnly { get; set; } = false;
+
+        /// <summary>
+        /// 【BQ 批4A·BH042/MSBQ03】光环的**副名（子卡名）精确筛选**（空＝不限），比对 `PlayerTemplate.SubCardName`。
+        /// 用于「副名为圣甲虫产业的本方附属」。
+        /// </summary>
+        [Export] public string AuraFilterSubCardName { get; set; } = "";
+
+        /// <summary>
+        /// 【BQ 批4A·MSBQ03】光环逐目标动态缩放表达式（空＝不缩放，恒 1 倍）。
+        /// 支持 `"目标封印角色数"`：按目标卡当前封印在其上的角色牌数量逐张缩放 `ContinuousGrants`
+        /// （数量为 0 时该目标不获得授予，数量变动时自动差量撤销并重授）。
+        /// </summary>
+        [Export] public string AuraTargetScaleExpr { get; set; } = "";
+
+        /// <summary>
+        /// 【BQ 批4A·BQ030】`OnAttached` 事件的宿主大类门禁（`TargetKind.None`＝不限）。
+        /// 走 `CardManager.AcceptsTargetKind(ctx.AttachHost, AttachHostKind)`；结附于地区（`AttachHost == null`）时不命中。
+        /// </summary>
+        [Export] public TargetKind AttachHostKind { get; set; } = TargetKind.None;
+
+        /// <summary>
+        /// 【BQ 批4A·BQ030】`OnAttached` 事件的宿主阵营门禁（空＝不限；`"本方"`/`"敌方"`，未知值 fail-closed）。
+        /// 结附于地区（`AttachHost == null`）时不命中。
+        /// </summary>
+        [Export] public string AttachHostRelation { get; set; } = "";
 
         /// <summary>
         /// 【NP61·2026-11-18】**视作操控的虚拟附属**（CQ039 超元域「持续：若超元域在本方计分区内，

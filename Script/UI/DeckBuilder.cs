@@ -3483,13 +3483,13 @@ public partial class DeckBuilder : Control
         }
 
         var council = string.IsNullOrEmpty(_workingCouncil) ? null : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
-        foreach (string text in CardCouncilRestriction.Describe(BuildExpandedWorkingDeck(),
-            council == null ? new List<CouncilCardData>() : new List<CouncilCardData> { council }))
+        var councilList = council == null ? new List<CouncilCardData>() : new List<CouncilCardData> { council };
+        foreach (string text in CardCouncilRestriction.Describe(BuildExpandedWorkingDeck(), councilList))
         {
             violations.Add(text);
             _copyLimitLines.AddChild(new Label { Text = "✘ " + text, Modulate = new Color(1f, 0.5f, 0.5f) });
         }
-        foreach (var g in DeckCopyLimit.Inspect(BuildExpandedWorkingDeck()))
+        foreach (var g in DeckCopyLimit.Inspect(BuildExpandedWorkingDeck(), councilList))
         {
             if (!g.IsViolation) continue;
             string text = g.Describe();
@@ -3573,9 +3573,11 @@ public partial class DeckBuilder : Control
             if (Script.Manager.TokenLifecycleRule.IsTokenTemplate(data)) illegal.Add(kv.Key);
         }
 
+        var council = string.IsNullOrEmpty(_workingCouncil)
+            ? null : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
         // 同名张数：按卡名聚合，违规名下的所有模板全标（组内每张都盖住）
         var badNames = new HashSet<string>();
-        foreach (var g in DeckCopyLimit.Inspect(expanded))
+        foreach (var g in DeckCopyLimit.Inspect(expanded, council == null ? null : new[] { council }))
             if (g.IsViolation) badNames.Add(g.Name);
         foreach (var kv in pathData)
         {
@@ -3583,8 +3585,6 @@ public partial class DeckBuilder : Control
             if (badNames.Contains(key)) illegal.Add(kv.Key);
         }
 
-        var council = string.IsNullOrEmpty(_workingCouncil)
-            ? null : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
         var orgs = new HashSet<string>(System.StringComparer.Ordinal);
         if (council != null && !string.IsNullOrWhiteSpace(council.Organization)) orgs.Add(council.Organization);
         foreach (var kv in pathData)

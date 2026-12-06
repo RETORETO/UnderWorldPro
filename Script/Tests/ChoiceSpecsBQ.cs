@@ -6,10 +6,10 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）已接线 33 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ014, BQ018, BQ021, BQ022, BQ040, BQ042,
-    ///       BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ077, BQ078, BQ080, BQ083, BQ084, BQ091, BQ094,
-    ///       BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// BQ（变迁）已接线 37 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ014, BQ017, BQ018, BQ021, BQ022, BQ030, BQ035,
+    ///       BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ077, BQ078, BQ080, BQ083, BQ084,
+    ///       BQ091, BQ094, BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -109,6 +109,12 @@ namespace Script.Tests
                 E("BQ014_2_DrawThreeThenSealHand", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
                     "抓三张牌后，从手牌选择一张封印在本方秘社上（BqFirstBatchATests 实测 SelectHandCard）。"));
 
+            // BQ017 星野葵：进场无【暴露】选本方墓地装备或武器附属固定结附于自身；快速行动1横置自身并获屏障至回合结束
+            yield return S("BQ017",
+                E("BQ017_1_EnterAttachEquipFromGraveyard", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectZoneCard,
+                    "若本方秘社无【暴露】，进场触发入栈前从本方墓地选定目标装备或武器附属牌，结算时直接结附于星野葵（不另选宿主；BqFourthBatchATests 实测 SelectZoneCard）。",
+                    optional: true));
+
             // BQ018 仲夏欢宴：灵体 + 威名 + 进场若本方秘社封印有「精神锚点」则目标灵体角色获得［白刀］［黑刀］和屏障直到回合结束
             yield return S("BQ018",
                 E("BQ018_3_EnterBuffSpiritIfAnchorSealed", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
@@ -124,6 +130,28 @@ namespace Script.Tests
             yield return S("BQ022",
                 ClientPick(TargetKind.Character,
                     "打出时结附于目标人类或吸血鬼角色（TargetRules=Character+CurrentSubCategory 人类|吸血鬼），回收触发与持续授予宿主均无决策窗。"));
+
+            // BQ030 裁定官：当附属结附于本方角色上时触发抓一张牌
+            yield return NoWindow("BQ030",
+                "当附属结附于本方角色上时触发固定抓一张牌，不产生选目标或结算决策窗。");
+
+            // BQ035 幽冥骑士：固有机动 + 固有威名 + 两条按宿主附属筛选的吸血鬼持续光环
+            yield return S("BQ035",
+                E("BQ035_1b_Maneuver", EffectTiming.ManeuverTrigger, null,
+                    "固有机动在对抗前优先权窗口可选选择目标地区移动（协议窗型沿用通用机动通道，本批未单独实测机动窗）；威名与两条持续光环均无决策窗。",
+                    optional: true));
+
+            // BQ036 菲尼克斯：现身顶 6 寻任意数量装备/武器/状态附属展示置手；行动1牺牲结附于本方角色的附属发起 +2 隐秘对抗
+            yield return S("BQ036",
+                E("BQ036_1_UncoverSearchTop6Attachments", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectDeckCard,
+                    "现身触发自牌库顶 6 张中任选 0～N 张装备、武器或状态附属牌展示后置入手牌并洗牌（BqFourthBatchATests 实测 SelectDeckCard）。",
+                    optional: true),
+                E("BQ036_2_ActionSacrificeAttachedForDuel", EffectTiming.CharacterActivated, null,
+                    "行动1 发动前选择牺牲 1 个结附于本方角色上的本方附属（CardCost）；行为用例由 ActivateAbility 直传代价牌，协议窗型待网关用例确认。"),
+                E("BQ036_2_ActionSacrificeAttachedForDuel", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "隐秘对抗双方分别选择展示牌，本方本次对抗获得 +2（BqFourthBatchATests 实测 SelectHandCard）。"),
+                E("BQ036_2_ActionSacrificeAttachedForDuel", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（BqFourthBatchATests 实测 ForceChoice）。"));
 
             // BQ040 鲜血：结附目标吸血鬼角色；持续授予宿主 +1 防御力与［黑刀］
             yield return S("BQ040",

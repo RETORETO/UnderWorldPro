@@ -27,6 +27,12 @@ namespace Script.Data.Cards
             /// <summary>套牌构筑限制列表（Restrictions）—— 每个限制定义了套牌必须满足的条件（构筑限制暂缓，方法保留）</summary>
             [Export] public Array<CouncilRestriction> Restrictions { get; set; } = new Array<CouncilRestriction>();
 
+            /// <summary>
+            /// 【BQ 批4A·MSBQ03】秘社赋予「构筑时在牌组中的数量没有限制」的精确卡名集合（如圣甲虫药业 → "无名尸体"）。
+            /// 由 `DeckCopyLimit` 消费（客户端构筑界面 `DeckBuilder` 与服务端 `GameDeckValidator` 共用）。
+            /// </summary>
+            public HashSet<string> UnlimitedCopyCardNames { get; } = new HashSet<string>(System.StringComparer.Ordinal);
+
             // ==================== 展示元数据（参考 AreaCardData / PlayerCardData，从卡牌 XML 解析填入） ====================
 
             /// <summary>牌面完整文本（CardText）—— 从 XML &lt;text&gt; 解析，UI 展示用。效果/限制的结构化实现后续制作。</summary>

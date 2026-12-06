@@ -180,6 +180,9 @@ namespace Script.Data.Effects
         /// <summary>实际封印宿主引用；ExtraString 的 UID 约定不变。</summary>
         public CardInstance SealedHost { get; set; }
 
+        /// <summary>【BQ 批4A·BQ030】附属结附落地时的宿主引用（结附地区时为 null；`OnAttached` 专用）。</summary>
+        public CardInstance AttachHost { get; set; }
+
         /// <summary>封印移动清除持续授予之前，被封印牌是否具有有效灵体关键词。</summary>
         public bool WasSpiritBeforeSeal { get; set; }
 

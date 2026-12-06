@@ -277,10 +277,13 @@ namespace Script.Manager
                 // 【2026-11-16】XQ052 的卡图印名就是「无知路人」（数据卡名原先误带「（女）」后缀，已改正）
                 // ⇒ 它与 JC125 同为合法候选；本字段的判据没变，变的只是那批卡的名字。
                 case "名称":
-                    foreach (var v in values)
-                        if (!string.IsNullOrEmpty(tmpl?.CardName)
-                            && string.Equals(tmpl.CardName, v.Trim(), StringComparison.Ordinal)) return true;
-                    return false;                // 【隐秘对抗·2026-10-31】`派系:红` —— 筛选**卡牌颜色**（卡文 `【红】`/`【白】`/`【黑】` 等）。
+                    {
+                        string actualName = card.EffectiveCardName;
+                        if (string.IsNullOrEmpty(actualName)) return false;
+                        foreach (var v in values)
+                            if (string.Equals(actualName, v.Trim(), StringComparison.Ordinal)) return true;
+                        return false;
+                    }                // 【隐秘对抗·2026-10-31】`派系:红` —— 筛选**卡牌颜色**（卡文 `【红】`/`【白】`/`【黑】` 等）。
                 // 颜色是"卡牌颜色列表"（`PlayerCardData.Colors`，多色可含多个），不是领域、不是组织。
                 // 由隐秘对抗"本次隐秘对抗中你所展示的【红】牌获得+3"（BH024）这类筛选首次需要。
                 case "派系":

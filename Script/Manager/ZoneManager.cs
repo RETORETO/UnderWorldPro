@@ -430,6 +430,7 @@ public partial class ZoneManager : Node
         if (shuffleP1) _deckManager?.ShufflePlayer1();
         if (shuffleP2) _deckManager?.ShufflePlayer2();
         EE?.ReevaluatePrereqs(host.ControllerId);
+        EE?.ReevaluateAuras(host.ControllerId);
     }
 
     /// <summary>【版本号变动连带·可复用】宿主关系脱离：附属按当前连带模式处置
@@ -1177,32 +1178,46 @@ public partial class ZoneManager : Node
         // 之后"你赢取本地区"类效果落地就会进入**错误一方的资产区**（用户实测 JC120）。
         // 现统一走 `EffectiveControllerId`（控制者 → 拥有者），两者都无效才退回 1。
         int attController = att.EffectiveControllerId > 0 ? att.EffectiveControllerId : 1;
-        MoveToAttachedZone(att, detail, attController, revealing, pendingHost: host);
-        if (att.CurrentZone != CardZone.AttachedZone) return; // 落地期间已离场，不能重新标记为结附。
-        att.IsAttached = true;
-        att.AttachedTo = host;                   // 结附地区时 host==null（地区附属不指向具体卡）
-        if (host != null)
+        TurnManagerRef?.BeginTriggerBatch();
+        try
         {
-            if (host.AttachedCards == null) host.AttachedCards = new System.Collections.Generic.List<CardInstance>();
-            if (!host.AttachedCards.Contains(att)) host.AttachedCards.Add(att);
+            MoveToAttachedZone(att, detail, attController, revealing, pendingHost: host);
+            if (att.CurrentZone != CardZone.AttachedZone) return; // 落地期间已离场，不能重新标记为结附。
+            att.IsAttached = true;
+            att.AttachedTo = host;                   // 结附地区时 host==null（地区附属不指向具体卡）
+            if (host != null)
+            {
+                if (host.AttachedCards == null) host.AttachedCards = new System.Collections.Generic.List<CardInstance>();
+                if (!host.AttachedCards.Contains(att)) host.AttachedCards.Add(att);
+            }
+            // 绑定建立之后**再登记一次**（幂等）：按当前宿主重建"授予宿主"类持续效果。
+            // ⚠ 必须**先撤销再登记**（2026-11-26）：`MoveToAttachedZone → FireMoved → ReevaluatePrereqs`
+            // 里的首次登记发生在 `AttachedTo` 建立**之前**，`GrantToHost` 那批会因"来源卡无宿主"被跳过，
+            // 而同一张卡又已被 `RegisterPersistent` 的**整卡去重**（`HasAnyContinuousFor`）标记成"已登记"
+            // ⇒ 下面这次补登记会被直接 return，宿主授予**永久缺失**（实测：CQ023 断钢剑的宿主拿不到
+            // 黑刀/黑星/+1防御/领袖，用例 `CqSecondBatchTests.TestCq023_结附人类与宿主授予` 常红）。
+            // 撤销只清本卡的登记（含已在首轮生效的屏障等），下一行立即按新宿主重建，同帧内闭合。
+            if (att.CurrentZone == CardZone.AttachedZone)
+            {
+                EE?.UnregisterContinuous(att);
+                EE?.RegisterPersistent(att);
+            }
+            // 【2026-11-04·用户实测】登记之后必须**立即重算一次**：授予宿主的**激活能力**（JC019 镇魔枪）
+            // 依赖"结附于角色"这条前提，而 `MoveToAttachedZone → FireMoved → ReevaluatePrereqs` 发生在
+            // `AttachedTo` 建立**之前**（前提不成立），且该重算在"场上没有带前提的持续卡"时会早退 ⇒
+            // 授权要等下一次任意移动才出现（实测：结附后发动不了，地区里另一个非人类重新进场后才可用）。
+            if (att.CurrentZone == CardZone.AttachedZone)
+            {
+                EE?.ReapplyAfterAttached(att);
+                // 【BQ 批4A·BQ030】在宿主双向绑定、持续登记与光环重算全部就绪后广播结附落地事件；
+                // 包裹在同一 BeginTriggerBatch 内，使附属自身进场触发与旁观结附触发合并开窗。
+                _triggerEmitPoints?.OnAttached(att, host, attController, detail);
+            }
         }
-        // 绑定建立之后**再登记一次**（幂等）：按当前宿主重建"授予宿主"类持续效果。
-        // ⚠ 必须**先撤销再登记**（2026-11-26）：`MoveToAttachedZone → FireMoved → ReevaluatePrereqs`
-        // 里的首次登记发生在 `AttachedTo` 建立**之前**，`GrantToHost` 那批会因"来源卡无宿主"被跳过，
-        // 而同一张卡又已被 `RegisterPersistent` 的**整卡去重**（`HasAnyContinuousFor`）标记成"已登记"
-        // ⇒ 下面这次补登记会被直接 return，宿主授予**永久缺失**（实测：CQ023 断钢剑的宿主拿不到
-        // 黑刀/黑星/+1防御/领袖，用例 `CqSecondBatchTests.TestCq023_结附人类与宿主授予` 常红）。
-        // 撤销只清本卡的登记（含已在首轮生效的屏障等），下一行立即按新宿主重建，同帧内闭合。
-        if (att.CurrentZone == CardZone.AttachedZone)
+        finally
         {
-            EE?.UnregisterContinuous(att);
-            EE?.RegisterPersistent(att);
+            TurnManagerRef?.EndTriggerBatch();
         }
-        // 【2026-11-04·用户实测】登记之后必须**立即重算一次**：授予宿主的**激活能力**（JC019 镇魔枪）
-        // 依赖"结附于角色"这条前提，而 `MoveToAttachedZone → FireMoved → ReevaluatePrereqs` 发生在
-        // `AttachedTo` 建立**之前**（前提不成立），且该重算在"场上没有带前提的持续卡"时会早退 ⇒
-        // 授权要等下一次任意移动才出现（实测：结附后发动不了，地区里另一个非人类重新进场后才可用）。
-        if (att.CurrentZone == CardZone.AttachedZone) EE?.ReapplyAfterAttached(att);
     }
 
     /// <summary>进入封印子区域：不进 _area 桶，挂在宿主实例(SealedBy)或地区(SealedBy==null)上。

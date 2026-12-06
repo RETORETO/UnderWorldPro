@@ -163,5 +163,10 @@ namespace Script.Data.Effects
         /// `BatchCards` 承载本次批次实际从牌库进入墓地的牌，`TriggeringPlayerId`＝牌库拥有者。
         /// </summary>
         OnDeckCardsEnteredGraveyard,
+        /// <summary>
+        /// 【BQ 批4A·BQ030】**附属结附落地事件**（一张附属在 `ZoneManager.AttachAndRegister` 完成宿主绑定并落地后广播）。
+        /// 映射到 `EffectTiming.OnAttached`；`SourceCard`/`ContextCard`＝该附属，`AttachHost`＝结附宿主（结附地区时为 null）。
+        /// </summary>
+        OnAttached,
     }
 }

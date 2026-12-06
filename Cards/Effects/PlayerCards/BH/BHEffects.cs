@@ -25,6 +25,7 @@ namespace Cards.Effects.PlayerCards.BH
             BH034_siweitongbuyi_Effects.Register();
             BH037_saiyiladeyunshifengbao_Effects.Register();
             BH039_yunhepandeliulanger_Effects.Register();
+            BH042_weilianfufu_Effects.Register();
             BH045_zousichuan_Effects.Register();
             BH047_shimianzhenghuanzhehuzhuzu_Effects.Register();
             BH050_modengnvlang_Effects.Register();
