@@ -140,6 +140,10 @@ namespace Script.Data.Effects
         NotHasKeyword,
         /// <summary>背面争夺区暗藏者，或背面朝上结附于秘社的秘密计划。</summary>
         CovertOrFaceDownSecretPlan,
+        /// <summary>
+        /// 【BQ037·BQ-R03 裁定】仅限本方暗藏者且其正面为具有 `Param` 子类别的角色牌（私密校验，不向对手泄露暗藏者信息）。
+        /// </summary>
+        CovertFaceSubCategory,
         // 未来扩展位（按需添加 case）：Tapped, Untapped, HasKeyword, HasAttribute, LoyaltyColor, Domain, StrengthAtLeast...
     }
 

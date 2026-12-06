@@ -256,7 +256,8 @@ namespace Script.Manager
             Script.Data.Effects.Contracts.LockedCardRef attachHostLock = null,
             bool optionalTargetSkipped = false, string sourceAreaAtTrigger = null,
             int sourceControllerAtTrigger = -1, DeathEventVersion deathEvent = null,
-            DeathEventVersion paidSacrifice = null, ActivationCardPayment cardPayment = null)
+            DeathEventVersion paidSacrifice = null, ActivationCardPayment cardPayment = null,
+            System.Collections.Generic.List<LeftAttachedCardRef> leftAttachedRefs = null)
         {
             // 【地区卡·2026-11-02】**本次结算的赢取方**（`StackEntry.WinnerId` 透传，非赢取路径为 -1）。
             // 供"由赢取者开始"的逐人决策排序（`ResolvePlayerSide` 的"每位玩家" / `SacrificeChoice`）显式取值：
@@ -290,6 +291,8 @@ namespace Script.Manager
             _currentPaidSacrifice = paidSacrifice;
             var previousCardPayment = _currentCardPayment;
             _currentCardPayment = cardPayment;
+            var previousLeftAttachedRefs = _currentLeftAttachedRefs;
+            _currentLeftAttachedRefs = leftAttachedRefs;
             // 【S07】最外层结算入口开/续一个会话（嵌套结算沿用外层：同一条链只有一个会话）。
             if (_resolveDepth <= 0) BeginSettlementIfNeeded();
             _resolveDepth++;
@@ -309,6 +312,7 @@ namespace Script.Manager
                 _currentDeathEvent = previousDeathEvent;
                 _currentPaidSacrifice = previousPaidSacrifice;
                 _currentCardPayment = previousCardPayment;
+                _currentLeftAttachedRefs = previousLeftAttachedRefs;
             }
             if (_resolveDepth <= 0)
             {
@@ -376,6 +380,7 @@ namespace Script.Manager
         private DeathEventVersion _currentDeathEvent;
         private DeathEventVersion _currentPaidSacrifice;
         private ActivationCardPayment _currentCardPayment;
+        private System.Collections.Generic.List<LeftAttachedCardRef> _currentLeftAttachedRefs;
 
         private int EffectController(CardInstance source)
             => _currentSourceControllerAtTrigger > 0
@@ -1005,6 +1010,7 @@ namespace Script.Manager
             public DeathEventVersion DeathEvent;
             public DeathEventVersion PaidSacrifice;
             public ActivationCardPayment CardPayment;
+            public System.Collections.Generic.List<LeftAttachedCardRef> LeftAttachedRefs;
             /// <summary>【P03·2026-11-13】挂起前的"收集时来源版本号"与"触发上下文卡版本号"。
             /// 续算重入必须原样传回：否则重入后两者退化为 `-1`（fail-open），
             /// `RequireSourceVersionUnchanged` 的动作级门禁、`_lockedTargetVersionId` 同源的丢失判定
@@ -1259,6 +1265,7 @@ namespace Script.Manager
                 _currentDeathEvent = previousDeath;
                 _currentPaidSacrifice = previousPaidSacrifice;
                 _currentCardPayment = previousCardPayment;
+                _currentLeftAttachedRefs = previousLeftAttachedRefs;
             }
         }
 
@@ -2465,6 +2472,7 @@ namespace Script.Manager
                     _pendingChain.DeathEvent = _currentDeathEvent;
                     _pendingChain.PaidSacrifice = _currentPaidSacrifice;
                     _pendingChain.CardPayment = _currentCardPayment;
+                    _pendingChain.LeftAttachedRefs = _currentLeftAttachedRefs;
                     _pendingChain.AttachHost = _currentAttachHostLock;
                     _pendingChain.SealHost = _currentSealedHostLock;
                     _pendingChain.Actions = actions;
@@ -2506,6 +2514,7 @@ namespace Script.Manager
             public DeathEventVersion DeathEvent;
             public DeathEventVersion PaidSacrifice;
             public ActivationCardPayment CardPayment;
+            public System.Collections.Generic.List<LeftAttachedCardRef> LeftAttachedRefs;
             public LockedCardRef AttachHost;
             public LockedCardRef SealHost;
             /// <summary>【2026-09】本次挂起是否持有"决策持锁"（用于配对释放；见 `SuspendChainForInput`）。</summary>
@@ -2674,6 +2683,8 @@ namespace Script.Manager
             _currentPaidSacrifice = chain.PaidSacrifice;
             var previousCardPayment = _currentCardPayment;
             _currentCardPayment = chain.CardPayment;
+            var previousLeftAttachedRefs = _currentLeftAttachedRefs;
+            _currentLeftAttachedRefs = chain.LeftAttachedRefs;
             var previousValueState = (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
                 _curValueEventAmount, _curValueCrossAction, _currentValue, _hasCurrentValue);
             (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
@@ -2694,6 +2705,7 @@ namespace Script.Manager
                 _currentDeathEvent = previousDeath;
                 _currentPaidSacrifice = previousPaidSacrifice;
                 _currentCardPayment = previousCardPayment;
+                _currentLeftAttachedRefs = previousLeftAttachedRefs;
                 (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
                     _curValueEventAmount, _curValueCrossAction, _currentValue, _hasCurrentValue) = previousValueState;
             }
@@ -3666,6 +3678,15 @@ namespace Script.Manager
             if (action.Verb == ActionVerb.GenerateToken && HasGateway && IsAreaAllocationGenerate(action))
             {
                 await ResolveGenerateTokenAllocationAsync(action, source);
+                return;
+            }
+
+            if (action.Verb == ActionVerb.DrinkBlood && HasGateway)
+            {
+                var recipientsSnapshot = CollectDrinkBloodRecipients(action, source, target);
+                int drinkController = resolvedController > 0 ? resolvedController : EffectCauseController(source);
+                if (drinkController <= 0) drinkController = EffectController(source);
+                await ResolveDrinkBloodViaGatewayAsync(action, source, recipientsSnapshot, drinkController);
                 return;
             }
 
@@ -7672,6 +7693,22 @@ namespace Script.Manager
                     break;
                 case ActionVerb.CreateCardToGraveyard:
                     ResolveCreateCardToGraveyard(action, source);
+                    break;
+                case ActionVerb.DrinkBlood:
+                {
+                    if (HasGateway)
+                    {
+                        var recipientsSnapshot = CollectDrinkBloodRecipients(action, source, target);
+                        int drinkController = EffectCauseController(source);
+                        if (drinkController <= 0) drinkController = EffectController(source);
+                        if (BeginGatewayFlow(() => ResolveDrinkBloodViaGatewayAsync(action, source, recipientsSnapshot, drinkController)))
+                            break;
+                    }
+                    ResolveDrinkBloodSync(action, source, target);
+                    break;
+                }
+                case ActionVerb.SealLeftAttachedBloodToSelf:
+                    ResolveSealLeftAttachedBloodToSelf(source);
                     break;
                 case ActionVerb.Investigate:
                     GD.PrintErr($"[EffectEngine] ⛔ Investigate（调查对抗）尚未实现 → 本次不做任何改动");
@@ -13357,6 +13394,15 @@ namespace Script.Manager
                 // 不回落 target —— 本谓词问的是"你（发动者）付没付"，不是目标卡的状态。
                 case "已支付额外费用":
                     return source != null && source.ExtraCostPaid;
+                // 【BQ029 赤鳞近卫】「若已支付该牌的额外费用，或本方秘社上有【隐秘】」
+                case "已支付额外费用或本方秘社有隐秘":
+                {
+                    if (source == null) return false;
+                    if (source.ExtraCostPaid) return true;
+                    int ctrl = EffectController(source);
+                    return ctrl > 0 && ZoneManagerRef != null
+                        && CouncilMarks.CountFor(ZoneManagerRef, ctrl, CouncilMarks.Secret) >= 1;
+                }
                 // 【JZ043·2026-11-10】"若**该角色**（已选定的目标）上已有某标志"——分支选择的**目标侧**判据。
                 // `Param` ＝ 标志名（空 ⇒ `锁定标志`）。锁定标记/锁定标志两种写法都认（与
                 // `TargetRestriction.HasCounter` / `MassTargetPool.MeetsMinCounters` 同源口径）。
@@ -15337,13 +15383,15 @@ namespace Script.Manager
             if (source == null || spec == null) return result;
             var zm = ZoneManagerRef;
             if (zm == null) return result;
-            var zone = spec.RequireAsset ? CardZone.AssetZone : CardZone.AreaZone;
+            var zone = spec.RequireAsset
+                ? CardZone.AssetZone
+                : (spec.RequireAttachment ? CardZone.AttachedZone : CardZone.AreaZone);
             var all = new System.Collections.Generic.List<CardInstance>(
                 zm.GetZoneCards(zone, source.ControllerId) ?? new System.Collections.Generic.List<CardInstance>());
             // 【JC121·2026-11-27】「牺牲一个**角色**」的候选必须包含"结附于角色但保留角色资格"的卡
             // （空鸣御守结附后住在附属区，但它本身仍是角色）。只并**角色**这一支：
-            // 资产入口（`RequireAsset`）不并——资产区的卡按区域映射一直是资产。
-            if (!spec.RequireAsset)
+            // 资产入口（`RequireAsset`）与附属入口（`RequireAttachment`）不并。
+            if (!spec.RequireAsset && !spec.RequireAttachment)
             {
                 var attached = zm.GetZoneCards(CardZone.AttachedZone, source.ControllerId);
                 if (attached != null)
@@ -15364,6 +15412,29 @@ namespace Script.Manager
             if (candidate.IsDying) return false;
             if (spec.RequireAsset)
                 return candidate.CurrentZone == CardZone.AssetZone && candidate.ControllerId == source.ControllerId;
+            if (spec.RequireAttachment)
+            {
+                if (candidate.CurrentZone != CardZone.AttachedZone) return false;
+                if (candidate.ControllerId != source.ControllerId) return false;
+                if (candidate.IsCovert && !spec.AllowCovert) return false;
+                if (spec.ExcludeSource && ReferenceEquals(candidate, source)) return false;
+                if (spec.LocalZone && candidate.ZoneDetailId != source.ZoneDetailId) return false;
+                if (spec.RequireTapped && !candidate.IsTapped) return false;
+                if (!string.IsNullOrWhiteSpace(spec.CardName)
+                    && !DeckSearchFilter.Matches("名称:" + spec.CardName.Trim(), candidate))
+                    return false;
+                if (spec.SubCategories != null && spec.SubCategories.Count > 0)
+                {
+                    bool hitAttSub = false;
+                    foreach (var sub in spec.SubCategories)
+                    {
+                        if (string.IsNullOrWhiteSpace(sub)) continue;
+                        if (candidate.HasSubCategory(sub.Trim())) { hitAttSub = true; break; }
+                    }
+                    if (!hitAttSub) return false;
+                }
+                return true;
+            }
             // 【JC121·2026-11-27】「牺牲一个角色」：**结附于角色但保留角色资格**的卡也在争夺区语义内
             // （空鸣御守结附后位于附属区，卡文里的"角色"仍然是它本身）。
             bool attachedCharacter = CardManager.IsAttachedCharacterQualified(candidate);
@@ -23848,6 +23919,310 @@ namespace Script.Manager
                 return;
             }
             TurnManagerRef?.ReturnCardToDeck(shown, shown.OwnerId, toTop: false);
+        }
+
+        // ==================== 【BH/BQ 饮血批·2026-12-06】饮血 N 共享引擎 + MSBQ01 离场鲜血回封 ====================
+
+        private static int ParseDrinkBloodAmount(EffectAction action)
+        {
+            string raw = ArgAt(action, 0, "1");
+            return int.TryParse(raw, out int n) && n > 0 ? n : 0;
+        }
+
+        private bool IsValidDrinkBloodRecipient(CardInstance card)
+        {
+            if (card == null || card.IsDying) return false;
+            if (!IsOnField(card) || card.IsCovert) return false;
+            if ((card.EffectiveCategoryFlag & CardCategory.Character) == 0) return false;
+            return card.HasSubCategory("吸血鬼");
+        }
+
+        private System.Collections.Generic.List<(CardInstance Card, int ExpectedVersion)> CollectDrinkBloodRecipients(
+            EffectAction action, CardInstance source, CardInstance target)
+        {
+            var list = new System.Collections.Generic.List<(CardInstance Card, int ExpectedVersion)>();
+            var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
+            void AddCandidate(CardInstance c, int lockedVersion)
+            {
+                if (c == null || string.IsNullOrEmpty(c.UID) || !seen.Add(c.UID)) return;
+                if (lockedVersion >= 0 && c.VersionId != lockedVersion)
+                {
+                    GD.Print($"[EffectEngine] 🩸 DrinkBlood 跳过 {c.PlayerTemplate?.CardName}：版本号已变（锁 {lockedVersion} → 现 {c.VersionId}）");
+                    return;
+                }
+                list.Add((c, c.VersionId));
+            }
+
+            string who = ArgAt(action, 1, "自身");
+            switch (who)
+            {
+                case "目标":
+                    AddCandidate(target, _lockedTargetVersionId);
+                    break;
+                case "所有槽":
+                    if (_currentMultiChoices != null)
+                    {
+                        foreach (var ch in _currentMultiChoices)
+                        {
+                            if (ch.IsEmpty || ch.IsArea || ch.IsPlayer) continue;
+                            var slotCard = CM?.GetInstance(ch.Uid);
+                            AddCandidate(slotCard, -1);
+                        }
+                    }
+                    else if (target != null)
+                    {
+                        AddCandidate(target, _lockedTargetVersionId);
+                    }
+                    break;
+                case "事件卡和自身":
+                    AddCandidate(TriggerContextCard, _currentContextCardVersionId);
+                    AddCandidate(source, _currentSourceVersionId);
+                    break;
+                case "事件卡":
+                case "触发卡":
+                    AddCandidate(TriggerContextCard, _currentContextCardVersionId);
+                    break;
+                case "自身":
+                default:
+                    AddCandidate(source, _currentSourceVersionId);
+                    break;
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// 收集「饮血」合法来源候选：严格按 `.tres` 括注，仅限**本方墓地**与**封印在本方秘社上**，
+        /// 按有效卡名 `名称:鲜血` 匹配（同时兼容 `BQ040_xianxue` 与 `XQ014_xianxue`），不包含手牌。
+        /// </summary>
+        private System.Collections.Generic.List<(CardInstance Card, bool FromCouncilSeal)> CollectDrinkBloodSources(
+            int controller, System.Collections.Generic.HashSet<string> usedUids)
+        {
+            var result = new System.Collections.Generic.List<(CardInstance Card, bool FromCouncilSeal)>();
+            if (ZoneManagerRef == null || controller <= 0) return result;
+            var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
+            var graveCards = ZoneManagerRef.GetZoneCards(CardZone.Graveyard, controller);
+            if (graveCards != null)
+            {
+                foreach (var c in graveCards)
+                {
+                    if (c == null || c.IsDying || c.CurrentZone != CardZone.Graveyard) continue;
+                    if (usedUids != null && usedUids.Contains(c.UID)) continue;
+                    if (!DeckSearchFilter.Matches("名称:鲜血", c)) continue;
+                    if (seen.Add(c.UID)) result.Add((c, false));
+                }
+            }
+
+            var council = CouncilMarks.GetCouncil(ZoneManagerRef, controller);
+            if (council?.SealedCards != null)
+            {
+                foreach (var c in council.SealedCards)
+                {
+                    if (c == null || c.IsDying || c.CurrentZone != CardZone.SealedZone) continue;
+                    if (!ReferenceEquals(c.SealedBy, council)) continue;
+                    if (usedUids != null && usedUids.Contains(c.UID)) continue;
+                    if (!DeckSearchFilter.Matches("名称:鲜血", c)) continue;
+                    if (seen.Add(c.UID)) result.Add((c, true));
+                }
+            }
+
+            return result;
+        }
+
+        private bool IsStillValidDrinkBloodSource(CardInstance blood, int controller, int expectedVersion)
+        {
+            if (blood == null || blood.IsDying) return false;
+            if (expectedVersion >= 0 && blood.VersionId != expectedVersion) return false;
+            if (!DeckSearchFilter.Matches("名称:鲜血", blood)) return false;
+            if (blood.CurrentZone == CardZone.Graveyard && blood.OwnerId == controller) return true;
+            var council = CouncilMarks.GetCouncil(ZoneManagerRef, controller);
+            if (blood.CurrentZone == CardZone.SealedZone && council != null && ReferenceEquals(blood.SealedBy, council))
+                return true;
+            return false;
+        }
+
+        private bool AttachDrinkBloodCard(CardInstance blood, CardInstance recipient,
+            System.Collections.Generic.HashSet<string> usedUids)
+        {
+            if (blood == null || recipient == null || ZoneManagerRef == null) return false;
+            if (IsAttachmentBlocked(blood, recipient))
+            {
+                GD.Print($"[EffectEngine] 🩸 DrinkBlood：{recipient.PlayerTemplate?.CardName} 禁止被结附 → 跳过 {blood.PlayerTemplate?.CardName}");
+                return false;
+            }
+            ZoneManagerRef.AttachAndRegister(blood, recipient);
+            if (blood.CurrentZone == CardZone.AttachedZone && ReferenceEquals(blood.AttachedTo, recipient))
+            {
+                usedUids?.Add(blood.UID);
+                GD.Print($"[EffectEngine] 🩸 DrinkBlood：{blood.PlayerTemplate?.CardName}({blood.UID}) 已结附至 {recipient.PlayerTemplate?.CardName}");
+                return true;
+            }
+            return false;
+        }
+
+        private void ResolveDrinkBloodSync(EffectAction action, CardInstance source, CardInstance target)
+        {
+            int amount = ParseDrinkBloodAmount(action);
+            if (amount <= 0) return;
+            int controller = EffectCauseController(source);
+            if (controller <= 0) controller = EffectController(source);
+            if (controller <= 0) return;
+
+            var recipients = CollectDrinkBloodRecipients(action, source, target);
+            var usedUids = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+            int totalAttached = 0;
+
+            foreach (var (recipient, expectedVersion) in recipients)
+            {
+                if (recipient == null || recipient.VersionId != expectedVersion || !IsValidDrinkBloodRecipient(recipient))
+                {
+                    GD.Print($"[EffectEngine] 🩸 DrinkBlood(同步) 跳过不合法接收者：{recipient?.PlayerTemplate?.CardName ?? "null"}");
+                    continue;
+                }
+                var sources = CollectDrinkBloodSources(controller, usedUids);
+                int maxPick = System.Math.Min(amount, sources.Count);
+                for (int i = 0; i < maxPick; i++)
+                {
+                    if (recipient.VersionId != expectedVersion || !IsValidDrinkBloodRecipient(recipient)) break;
+                    var blood = sources[i].Card;
+                    if (!IsStillValidDrinkBloodSource(blood, controller, blood.VersionId)) continue;
+                    if (AttachDrinkBloodCard(blood, recipient, usedUids)) totalAttached++;
+                }
+            }
+
+            RecordActionOutcome("DrinkBlood", totalAttached, null);
+        }
+
+        private async System.Threading.Tasks.Task ResolveDrinkBloodViaGatewayAsync(EffectAction action, CardInstance source,
+            System.Collections.Generic.List<(CardInstance Card, int ExpectedVersion)> recipients, int controller)
+        {
+            int amount = ParseDrinkBloodAmount(action);
+            if (amount <= 0 || controller <= 0 || recipients == null || recipients.Count == 0) return;
+
+            var usedUids = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+            int totalAttached = 0;
+            string effectId = _currentEffectData?.EffectId ?? "";
+
+            foreach (var (recipient, expectedVersion) in recipients)
+            {
+                if (recipient == null || recipient.VersionId != expectedVersion || !IsValidDrinkBloodRecipient(recipient))
+                {
+                    GD.Print($"[EffectEngine] 🩸 DrinkBlood(联机) 跳过不合法接收者：{recipient?.PlayerTemplate?.CardName ?? "null"}");
+                    continue;
+                }
+
+                var sources = CollectDrinkBloodSources(controller, usedUids);
+                if (sources.Count == 0)
+                {
+                    GD.Print($"[EffectEngine] 🩸 DrinkBlood(联机)：玩家{controller} 墓地与本方秘社封印区均无可用「鲜血」→ 跳过 {recipient.PlayerTemplate?.CardName}");
+                    continue;
+                }
+
+                int maxPick = System.Math.Min(amount, sources.Count);
+                var sourceByUid = new System.Collections.Generic.Dictionary<string, (CardInstance Card, int Version)>(System.StringComparer.Ordinal);
+                var req = new Script.Net.ChoiceRequest
+                {
+                    PlayerId = controller,
+                    RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCards,
+                    SourceUid = source?.UID ?? "",
+                    SourceEffectId = effectId,
+                    Prompt = $"饮血{amount}：为「{recipient.PlayerTemplate?.CardName ?? recipient.UID}」选择至多 {maxPick} 张名为「鲜血」的牌结附（可选择 0 张）",
+                    ForceChoice = false,
+                    NumberMin = 0,
+                    NumberMax = maxPick,
+                };
+                foreach (var (card, fromCouncilSeal) in sources)
+                {
+                    sourceByUid[card.UID] = (card, card.VersionId);
+                    req.OptionUids.Add(card.UID);
+                    var refr = global::ZoneManager.ProjectCard(card, card.CurrentZone, controller);
+                    if (refr != null) req.OptionCardRefs.Add(refr);
+                    string srcTag = fromCouncilSeal ? "（秘社封印）" : "（墓地）";
+                    req.OptionLabels.Add((card.PlayerTemplate?.CardName ?? card.UID) + srcTag);
+                }
+
+                Script.Net.ChoiceResult res = null;
+                try { res = await AskAsync(controller, req); }
+                catch (System.Exception ex)
+                {
+                    GD.PrintErr($"[EffectEngine] ⚠ DrinkBlood 网关请求异常：{ex.GetType().Name}: {ex.Message}（按选 0 张处理）");
+                }
+                if (res == null || res.Cancelled) continue;
+
+                var pickedUids = new System.Collections.Generic.List<string>();
+                if (res.SelectedUids != null && res.SelectedUids.Count > 0)
+                {
+                    pickedUids.AddRange(res.SelectedUids);
+                }
+                else if (!string.IsNullOrEmpty(res.SelectedUid))
+                {
+                    pickedUids.Add(res.SelectedUid);
+                }
+
+                var batchChosen = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+                foreach (var uid in pickedUids)
+                {
+                    if (batchChosen.Count >= maxPick) break;
+                    if (string.IsNullOrEmpty(uid) || usedUids.Contains(uid) || !batchChosen.Add(uid)) continue;
+                    if (!sourceByUid.TryGetValue(uid, out var info))
+                    {
+                        GD.PrintErr($"[EffectEngine] ⛔ DrinkBlood 回包『{uid}』不在合法候选中 → 忽略");
+                        continue;
+                    }
+                    if (recipient.VersionId != expectedVersion || !IsValidDrinkBloodRecipient(recipient))
+                    {
+                        GD.Print($"[EffectEngine] 🩸 DrinkBlood 接收者 {recipient.PlayerTemplate?.CardName} 在结算期间失效 → 中止对其剩余结附");
+                        break;
+                    }
+                    if (!IsStillValidDrinkBloodSource(info.Card, controller, info.Version))
+                    {
+                        GD.Print($"[EffectEngine] 🩸 DrinkBlood 候选 {info.Card.PlayerTemplate?.CardName}({uid}) 版本已变或已离开合法区 → 跳过");
+                        continue;
+                    }
+                    if (AttachDrinkBloodCard(info.Card, recipient, usedUids)) totalAttached++;
+                }
+            }
+
+            RecordActionOutcome("DrinkBlood", totalAttached, null);
+            TurnManagerRef?.NotifyResolutionSettled();
+        }
+
+        /// <summary>
+        /// 【MSBQ01 龙之欢宴·MS-R01 裁定 B】常规入堆叠触发结算：
+        /// 宿主离场时结附于其上的「鲜血」先按正常规则进入墓地；本触发结算时，
+        /// 逐张校验仍在墓地且版本号严格匹配的对应「鲜血」并移至来源秘社封印区（响应期离墓/变版则跳过）。
+        /// </summary>
+        private void ResolveSealLeftAttachedBloodToSelf(CardInstance source)
+        {
+            if (source == null || TurnManagerRef == null || _currentLeftAttachedRefs == null || _currentLeftAttachedRefs.Count == 0)
+                return;
+            int sealedCount = 0;
+            foreach (var item in _currentLeftAttachedRefs)
+            {
+                if (item == null || !item.LandedInGraveyard || item.Card == null) continue;
+                if (item.Card.CurrentZone != CardZone.Graveyard)
+                {
+                    GD.Print($"[EffectEngine] 🩸 MSBQ01 跳过 {item.Card.PlayerTemplate?.CardName}({item.CardUid})：已不在墓地（当前 {item.Card.CurrentZone}）");
+                    continue;
+                }
+                if (item.Card.VersionId != item.VersionId)
+                {
+                    GD.Print($"[EffectEngine] 🩸 MSBQ01 跳过 {item.Card.PlayerTemplate?.CardName}({item.CardUid})：版本号已变（入墓 {item.VersionId} → 现 {item.Card.VersionId}）");
+                    continue;
+                }
+                if (!DeckSearchFilter.Matches("名称:鲜血", item.Card)) continue;
+                if (TurnManagerRef.SealCard(item.Card, source, false))
+                {
+                    sealedCount++;
+                    GD.Print($"[EffectEngine] 🩸 MSBQ01：{item.Card.PlayerTemplate?.CardName}({item.CardUid}) 从墓地封印至 {source.CouncilTemplate?.CardName ?? source.UID}");
+                }
+            }
+            if (sealedCount > 0)
+            {
+                RecordActionOutcome("SealLeftAttachedBloodToSelf", sealedCount, null);
+                TurnManagerRef.NotifyResolutionSettled();
+            }
         }
     }
 }

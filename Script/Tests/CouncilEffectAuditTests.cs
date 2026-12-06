@@ -58,7 +58,6 @@ namespace Script.Tests
         /// </summary>
         private static readonly Dictionary<string, string> PendingCards = new()
         {
-            { "MSBQ01", "行动/触发/持续全未做（封印『鲜血』附属替代墓地、开局前检索封印）" },
             { "MSBQ02", "全未做（核心角色、失控标志、限制作牌、快速行动费减、任务牌取胜）" },
         };
 

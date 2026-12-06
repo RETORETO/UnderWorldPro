@@ -167,6 +167,8 @@ namespace Script.Manager
                     if (e == null || e.Timing != timing) continue;
                     if (e.CouncilStatic != null) continue;                    // 持续授予通道，不是触发
                     if (e.Actions == null || e.Actions.Count == 0) continue;  // 没有可结算动作
+                    if (e.RequireLeftWithAttachedBlood && (ctx?.LeftAttachedBloodRefs == null || ctx.LeftAttachedBloodRefs.Count == 0))
+                        continue;
                     if (!MatchesEventCardGate(e, council, ctx?.EffectiveContextCard, ctx)) continue;
                     if (e.Condition != null && EE?.EvaluateCondition(e.Condition.Predicate, council,
                             ctx?.EffectiveContextCard, ctx?.EffectiveContextCard, ctx?.TriggeringPlayerId ?? -1,
@@ -185,6 +187,9 @@ namespace Script.Manager
                         WinnerId = ctx?.TriggeringPlayerId ?? -1,
                         TargetAreaId = ctx?.TargetAreaId,
                         SourceAreaAtTrigger = ctx?.SourceAreaAtTrigger,
+                        LeftAttachedRefs = ctx?.LeftAttachedBloodRefs != null
+                            ? new List<LeftAttachedCardRef>(ctx.LeftAttachedBloodRefs)
+                            : null,
                     });
                     GD.Print($"[Trigger] 秘社事件触发收集（入堆叠）：{council.CouncilTemplate?.CardName} → {e.EffectId}"
                              + $"（时机={timing}, 控制者=P{council.ControllerId}）");
@@ -1075,6 +1080,10 @@ namespace Script.Manager
                                 _ => true,
                             }) continue;
                     }
+                    // 【BQ031】结附宿主附加筛选（如 "子类别:吸血鬼,忍者"；结附于地区时 AttachHost==null 不命中）
+                    if (!string.IsNullOrEmpty(data.AttachHostFilter)
+                        && (ctx.AttachHost == null || !DeckSearchFilter.Matches(data.AttachHostFilter, ctx.AttachHost)))
+                        continue;
                     // 【BH 批4·BH010/011/055】放置来源能力标签门禁（OnMarkerPlaced 专用，如 "威名" 或 "声望,威名"）
                     if (!string.IsNullOrEmpty(data.RequiredPlacementSourceTags))
                     {

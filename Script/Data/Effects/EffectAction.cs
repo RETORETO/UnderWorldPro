@@ -393,6 +393,22 @@ namespace Script.Data.Effects
         /// </summary>
         CreateCardToGraveyard,
 
+        /// <summary>
+        /// 【BH/BQ 饮血批·2026-12-06】「饮血 N」共享引擎动作：
+        /// 严格按卡文括注：「将至多 N 张本方墓地中和/或封印在本方秘社上，名为鲜血的牌放置进场并结附于该角色上」。
+        /// Args：[数量 N（缺省 "1"）, 对象（"自身" 缺省 / "目标" / "所有槽" / "事件卡和自身"）]。
+        /// 匹配条件统一走 `DeckSearchFilter.Matches("名称:鲜血", c)`（同时兼容 `BQ040_xianxue` 与 `XQ014_xianxue`）；
+        /// 同步与联机网关路径均完整支持，含目标在场正面吸血鬼校验、版本锁、`ZoneManager.AttachAndRegister` 与多目标串行防重。
+        /// </summary>
+        DrinkBlood,
+
+        /// <summary>
+        /// 【MSBQ01 龙之欢宴·MS-R01 裁定 B】常规入堆叠触发结算：将本方角色离场时结附于其上、
+        /// 先按正常规则进入墓地且此刻仍在墓地并版本号匹配的「鲜血」附属从墓地移至来源秘社封印区
+        /// （响应期间已离开墓地或版本号不匹配的对应「鲜血」逐张跳过）。
+        /// </summary>
+        SealLeftAttachedBloodToSelf,
+
     }
 
     /// <summary>单个动作原语及其参数。

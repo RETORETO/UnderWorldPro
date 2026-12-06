@@ -531,6 +531,7 @@ namespace Script.Tests
                 new BqFourthBatchBTests(),               // BQ 第四批B 6 卡（BQ013/073/075/087/089/093）+ 6项小原语扩展
                 new BhFourthBatchTests(),                // BH 第四批 7 卡（BH010/011/012/017/035/043/055）+ 威名声望来源标记/无堆叠势力直结/游戏外置墓/不能被锁定/颜色∪子类别图标替换
                 new MysticGambitBatchTests(),            // 神秘学博弈族引擎通道 + 8 卡（BH040/046 + BQ002/011/020/074/090/102）
+                new DrinkBloodBatchATests(),             // 饮血族共享引擎 + 8 卡（MSBQ01 + BH016/019 + BQ027/029/031/032/037）
             };
             return runners;
         }

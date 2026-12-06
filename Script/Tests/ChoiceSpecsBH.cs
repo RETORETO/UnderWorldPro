@@ -7,7 +7,7 @@ namespace Script.Tests
 {
     /// <summary>
     /// BH（碧血）已接入卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH010, BH011, BH012, BH013, BH017, BH018, BH020, BH030, BH033, BH034, BH035, BH037, BH039, BH040, BH042, BH043, BH045, BH046, BH047, BH050, BH052, BH053, BH055`。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH010, BH011, BH012, BH013, BH016, BH017, BH018, BH019, BH020, BH030, BH033, BH034, BH035, BH037, BH039, BH040, BH042, BH043, BH045, BH046, BH047, BH050, BH052, BH053, BH055`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -283,6 +283,21 @@ namespace Script.Tests
                     "神秘学博弈2：支付 2 费并从手牌弃置本卡后，隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
                 E("BH046_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
                     "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
+            // BH016 堕落神父：【隐秘】屏障 + 进场有【隐秘】饮血1 + 有附属结附获［黑眼］
+            yield return S("BH016",
+                E("BH016_2_EnterDrinkBloodIfSecret", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectHandCards,
+                    "进场触发（本方秘社有【隐秘】）：从本方墓地和/或本方秘社封印区选至多 1 张「鲜血」结附于堕落神父（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true));
+
+            // BH019 幽影少女阿黛尔：额外费用牺牲任意数量「鲜血」附属减费2；死亡触发至多两个目标本方吸血鬼饮血1
+            yield return S("BH019",
+                E("BH019_2_DeathTwoVampiresDrinkBlood", EffectTiming.OnCardDied, ChoiceRequest.Kind.FieldMultiPick,
+                    "死亡触发入栈前从场上选定至多 2 个目标本方吸血鬼角色（可 0/1/2 个；DrinkBloodBatchATests 实测 FieldMultiPick）。",
+                    optional: true),
+                E("BH019_2_DeathTwoVampiresDrinkBlood", EffectTiming.OnCardDied, ChoiceRequest.Kind.SelectHandCards,
+                    "死亡触发结算时依次为各选定目标本方吸血鬼角色从本方墓地/秘社封印区选至多 1 张「鲜血」结附（串行防重；DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true));
 
             // BH055 名利场：结附本方秘社；声望/威名放势力标志时将牌库顶正面横置置入资产区
             yield return S("BH055",

@@ -237,6 +237,9 @@ namespace Script.Game.Entities
         internal DeathEventVersion PaidSacrifice { get; set; }
         internal ActivationCardPayment CardPayment { get; set; }
 
+        /// <summary>【MSBQ01·MS-R01 裁定 B】离场宿主曾结附的「鲜血」附属及入墓后版本号快照。</summary>
+        public System.Collections.Generic.List<Script.Data.Effects.LeftAttachedCardRef> LeftAttachedRefs { get; set; }
+
         /// <summary>
         /// 【NP40·2026-11-17】本次触发事件携带的**标志名**（`TriggerContext.ExtraString`；null＝无）。
         /// 由 `PushTriggerToStack` 从 `StackEffectInstance.EventMarker` 写入，结算时透传给

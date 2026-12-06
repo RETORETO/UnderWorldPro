@@ -555,7 +555,8 @@ namespace Script.Manager
         /// </summary>
         public void OnCardLeft(CardInstance card, int controllerId, string fromZoneName, string toZoneName,
             bool hasLeaveSnapshot = false, bool leftWasCharacter = false, bool leftWasCovert = false,
-            System.Collections.Generic.Dictionary<string, int> leftCounters = null)
+            System.Collections.Generic.Dictionary<string, int> leftCounters = null,
+            System.Collections.Generic.List<LeftAttachedCardRef> leftAttachedBloodRefs = null)
         {
             if (card == null) return;
             var zoneAtTrigger = card.CurrentZone;
@@ -573,6 +574,7 @@ namespace Script.Manager
                 LeftWasCovert = leftWasCovert,
                 LeftControllerId = hasLeaveSnapshot ? controllerId : TriggerContext.NoPlayer,
                 LeftCounters = leftCounters,
+                LeftAttachedBloodRefs = leftAttachedBloodRefs,
             });
         }
 

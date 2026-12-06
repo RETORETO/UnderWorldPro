@@ -3413,6 +3413,84 @@ public partial class TurnManager : Node
         // 【DQ029·2026-11-04 用户口径】**取目标效果**：目标必须在**入堆叠之前**选定（对手据此响应），
         // 结算只负责落地。原先在结算期弹窗选牌/选目标 ⇒ 违反"目标入堆叠时锁定"的通用口径。
         await CollectFreePlaceChoicesAsync(t);
+        // 【BH019·触发多目标槽】声明 `TargetSlots` 的触发效果（如「至多两个目标本方吸血鬼角色饮血1」）：
+        // 在入堆叠前经 `FieldMultiPick` 一次选定各槽并锁定各自版本号；允许 0 目标时空选择合法入栈。
+        if (Script.Manager.MultiTargetSlots.IsMultiTarget(t.EffectDataRef) && t.SelectedTargetUids == null)
+        {
+            var multiEff = t.EffectDataRef;
+            int chooser = TriggerChooserSeat(t);
+            var plan = Script.Manager.MultiTargetSlots.FieldPickPlan.Build(multiEff, t.Source, chooser,
+                _zoneManager, _cardManager, _playerManager, _areaManager);
+            int minCards = multiEff.MinChosenSlots;
+            int maxCards = plan?.MaxCards ?? multiEff.TargetSlots.Count;
+            var allCardCands = CollectTriggerMultiSlotCards(multiEff, t.Source, chooser);
+            if (allCardCands.Count < minCards)
+            {
+                GD.Print($"[Trigger] {t.DisplayName} 多目标槽合法候选不足（{allCardCands.Count} < {minCards}），跳过入栈");
+                return;
+            }
+            var chosenUids = new List<string>();
+            var chosenVersions = new List<int>();
+            if (allCardCands.Count > 0 && maxCards > 0)
+            {
+                var multiReq = new Script.Net.ChoiceRequest
+                {
+                    PlayerId = chooser,
+                    RequestKind = Script.Net.ChoiceRequest.Kind.FieldMultiPick,
+                    SourceUid = t.Source?.UID,
+                    Prompt = $"请为 {t.DisplayName} 选择目标（至多 {System.Math.Min(maxCards, allCardCands.Count)} 个）",
+                    MultiCardLabel = plan?.CardLabel ?? "目标",
+                    MultiMaxCards = System.Math.Min(maxCards, allCardCands.Count),
+                    MultiMinCards = minCards,
+                    MultiMaxAreas = 0,
+                    MultiAreaRequired = false,
+                    ForceChoice = minCards > 0,
+                };
+                var candMap = new Dictionary<string, CardInstance>(System.StringComparer.Ordinal);
+                foreach (var c in allCardCands)
+                {
+                    if (c == null || candMap.ContainsKey(c.UID)) continue;
+                    candMap[c.UID] = c;
+                    multiReq.OptionUids.Add(c.UID);
+                    var refr = global::ZoneManager.ProjectCard(c, c.CurrentZone, chooser);
+                    if (refr != null) multiReq.OptionCardRefs.Add(refr);
+                    multiReq.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
+                }
+                var multiRes = await AskAsync(chooser, multiReq, multiEff.EffectId);
+                if (multiRes == null || multiRes.Cancelled)
+                {
+                    if (minCards > 0)
+                    {
+                        GD.Print($"[Trigger] {t.DisplayName} 玩家取消多目标选择，跳过入栈");
+                        return;
+                    }
+                }
+                else
+                {
+                    var rawPicked = multiRes.SelectedUids ?? new List<string>();
+                    if (rawPicked.Count == 0 && !string.IsNullOrEmpty(multiRes.SelectedUid))
+                        rawPicked = new List<string> { multiRes.SelectedUid };
+                    var seenUid = new HashSet<string>(System.StringComparer.Ordinal);
+                    foreach (var uid in rawPicked)
+                    {
+                        if (chosenUids.Count >= multiReq.MultiMaxCards) break;
+                        if (string.IsNullOrEmpty(uid) || !seenUid.Add(uid)) continue;
+                        if (!candMap.TryGetValue(uid, out var inst)) continue;
+                        chosenUids.Add(uid);
+                        chosenVersions.Add(inst.VersionId);
+                    }
+                    if (chosenUids.Count < minCards)
+                    {
+                        GD.Print($"[Trigger] {t.DisplayName} 多目标回包数量不足（{chosenUids.Count} < {minCards}），跳过入栈");
+                        return;
+                    }
+                }
+            }
+            t.SelectedTargetUids = chosenUids;
+            t.SelectedTargetVersions = chosenVersions;
+            await EnsureOptionalPayThenPushAsync(t);
+            return;
+        }
         if (NeedSelectAnyTarget(t) && string.IsNullOrEmpty(t.SelectedTargetUid))
         {
             // 【K24·玩家目标】触发路径的玩家目标：经网关下发独立选择请求（`Kind.SelectPlayer`）。
@@ -3672,6 +3750,36 @@ public partial class TurnManager : Node
                 int payerEarly = TriggerChooserSeat(t);
                 if (!CanPayOptionalTriggerCost(payerEarly, payCostEarly, t)) { onPushed?.Invoke(); return; }
             }
+        }
+        if (Script.Manager.MultiTargetSlots.IsMultiTarget(t?.EffectDataRef) && t.SelectedTargetUids == null)
+        {
+            var multiEff = t.EffectDataRef;
+            int chooser = TriggerChooserSeat(t);
+            var plan = Script.Manager.MultiTargetSlots.FieldPickPlan.Build(multiEff, t.Source, chooser,
+                _zoneManager, _cardManager, _playerManager, _areaManager);
+            var allCardCands = CollectTriggerMultiSlotCards(multiEff, t.Source, chooser);
+            int minCards = multiEff.MinChosenSlots;
+            int maxCards = plan?.MaxCards ?? multiEff.TargetSlots.Count;
+            if (allCardCands.Count < minCards)
+            {
+                GD.Print($"[Trigger] {t.DisplayName} 多目标槽合法候选不足（{allCardCands.Count} < {minCards}），跳过入栈");
+                onPushed?.Invoke();
+                return;
+            }
+            var chosenUids = new List<string>();
+            var chosenVersions = new List<int>();
+            int take = System.Math.Min(maxCards, allCardCands.Count);
+            for (int i = 0; i < take; i++)
+            {
+                var c = allCardCands[i];
+                if (c == null || chosenUids.Contains(c.UID)) continue;
+                chosenUids.Add(c.UID);
+                chosenVersions.Add(c.VersionId);
+            }
+            t.SelectedTargetUids = chosenUids;
+            t.SelectedTargetVersions = chosenVersions;
+            EnsureOptionalPayThenPush(t, onPushed);
+            return;
         }
         if (NeedSelectAnyTarget(t) && string.IsNullOrEmpty(t.SelectedTargetUid))
         {
@@ -3976,8 +4084,30 @@ public partial class TurnManager : Node
             ModeIndex = t.ModeIndex,                 // 【K16·触发版】"选择一项"所选模式（入堆叠时已选定，-1＝无模式）
             // 【D10 WM057·2026-11-28】可选目标未选（空候选／玩家跳过）：结算只跳过后段，不整条作废
             OptionalTargetSkipped = t.OptionalTargetSkipped,
+            LeftAttachedRefs = t.LeftAttachedRefs,
             StackEffect = t,
         };
+
+        // 【BH019·触发多目标槽】写入入堆叠时锁定的逐目标 UID、版本号及箭头目标（结算前经 `PruneLostMultiTargets` 复检）
+        if (t.SelectedTargetUids != null && t.SelectedTargetUids.Count > 0)
+        {
+            for (int mi = 0; mi < t.SelectedTargetUids.Count; mi++)
+            {
+                string mUid = t.SelectedTargetUids[mi];
+                if (string.IsNullOrEmpty(mUid)) continue;
+                entry.TargetCardUids.Add(mUid);
+                int mVer = (t.SelectedTargetVersions != null && mi < t.SelectedTargetVersions.Count)
+                    ? t.SelectedTargetVersions[mi]
+                    : (_cardManager?.GetInstance(mUid)?.VersionId ?? -1);
+                entry.TargetVersionIds.Add(mVer);
+                entry.Targets.Add(new Script.Game.Entities.StackTargetRef
+                {
+                    Kind = Script.Game.Entities.StackTargetRef.RefKind.Card,
+                    CardUid = mUid,
+                    Seat = entry.ControllerId,
+                });
+            }
+        }
 
         // 【K24·玩家目标】触发的目标玩家写入结算负载（-1＝无），并登记指向玩家头像的箭头引用。
         if (t.SelectedPlayerId > 0)
@@ -4213,6 +4343,29 @@ public partial class TurnManager : Node
     ///  - 进场/现身触发选卡目标（JC002）：IsAreaTarget==false 但 EffectData.Target.NeedsSelection==true。
     /// 不能用 StackEffectInstance.RequiresTarget 判断卡目标（其受 IsAreaTarget 约束恒 false）。
     /// </summary>
+    private List<CardInstance> CollectTriggerMultiSlotCards(Script.Data.Effects.EffectData data,
+        CardInstance source, int chooser)
+    {
+        var result = new List<CardInstance>();
+        if (data?.TargetSlots == null || data.TargetSlots.Count == 0) return result;
+        var seen = new HashSet<string>(System.StringComparer.Ordinal);
+        var emptyChoices = new List<Script.Manager.TargetChoice>();
+        for (int i = 0; i < data.TargetSlots.Count; i++) emptyChoices.Add(Script.Manager.TargetChoice.Empty);
+        for (int si = 0; si < data.TargetSlots.Count; si++)
+        {
+            var slot = data.TargetSlots[si];
+            if (Script.Manager.MultiTargetSlots.IsAreaSlot(slot) || Script.Manager.MultiTargetSlots.IsPlayerSlot(slot))
+                continue;
+            var cand = Script.Manager.MultiTargetSlots.CollectSlot(data, si, chooser, emptyChoices,
+                _zoneManager, _cardManager, _playerManager, source, _areaManager);
+            if (cand?.Cards == null) continue;
+            foreach (var c in cand.Cards)
+                if (c != null && !string.IsNullOrEmpty(c.UID) && seen.Add(c.UID))
+                    result.Add(c);
+        }
+        return result;
+    }
+
     private static bool NeedSelectAnyTarget(Script.Data.Effects.StackEffectInstance t)
     {
         if (t == null) return false;
@@ -5133,7 +5286,7 @@ public partial class TurnManager : Node
                     // 来源可能已被牺牲/移动，结算时的 `source.ZoneDetailId` 不再是"触发那一刻"的地区，
                     // 「本地区」类动作（GenerateToken/DestroyArea 等）必须按快照走。
                     EE.ResolveEffect(entry.EffectDataEffect, src, tgt, entry.TargetAreaId ?? "", entry.WinnerId, entry.TargetVersionId, entry.EventAmount, slotChoices, entry.ModeIndex, entry.TargetPlayerId, entry.SourceVersionId, entry.ContextCardVersionId, entry.SealedHostLock, entry.AttachHostLock, entry.OptionalTargetSkipped, entry.FromActivation ? entry.SourceZoneDetailSnapshot : entry.StackEffect?.SourceAreaAtTrigger,
-                        entry.FromActivation ? entry.ControllerId : TriggerChooserSeat(entry.StackEffect), entry.StackEffect?.DeathVersion, entry.PaidSacrifice, entry.CardPayment);
+                        entry.FromActivation ? entry.ControllerId : TriggerChooserSeat(entry.StackEffect), entry.StackEffect?.DeathVersion, entry.PaidSacrifice, entry.CardPayment, entry.LeftAttachedRefs);
                     break;
                 }
 
@@ -5625,12 +5778,20 @@ public partial class TurnManager : Node
                 }
                 if (cands.Count > 0)
                 {
+                    int manyPerDiscount = tmpl.ExtraCost.DiscountPerSacrifice > 0
+                        ? tmpl.ExtraCost.DiscountPerSacrifice
+                        : (tmpl.ExtraCost.DiscountEqualsSacrificeCount ? 1 : 0);
+                    string manyNoun = tmpl.ExtraCost.Sacrifice?.RequireAttachment == true
+                        ? (string.IsNullOrWhiteSpace(tmpl.ExtraCost.Sacrifice.CardName) ? "附属" : $"名为「{tmpl.ExtraCost.Sacrifice.CardName}」的附属")
+                        : "角色";
                     var req = new Script.Net.ChoiceRequest
                     {
                         PlayerId = playerId,
                         RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCards,
                         SourceUid = instance.UID,
-                        Prompt = manyKind ? $"额外费用：选择要牺牲的角色（{(required > 0 ? required.ToString() : "任意数量 X")}）" : tapOneKind
+                        Prompt = manyKind
+                            ? $"额外费用：选择要牺牲的{manyNoun}（{(required > 0 ? required.ToString() : "任意数量 X")}{(manyPerDiscount > 0 ? $"，每牺牲一个费用 -{manyPerDiscount}" : "")}）"
+                            : tapOneKind
                             ? $"额外费用：你可以横置一个本方『{tmpl.ExtraCost.TapSubCategory}』角色（不横置也能打出）"
                             : tapKind
                             ? $"额外费用：选择任意数量要横置的本方『{tmpl.ExtraCost.TapSubCategory}』，每个使「{tmpl.CardName}」费用 -1"
@@ -5647,7 +5808,9 @@ public partial class TurnManager : Node
                         if (c == null) continue;
                         req.OptionCardRefs.Add(global::ZoneManager.ProjectCard(c, c.CurrentZone, c.OwnerId));
                         // 显示名带"合格 -1 / 不合格"标记（**判定由服务端给出**，客户端不重算规则）
-                        req.OptionLabels.Add(manyKind ? (c.PlayerTemplate?.CardName ?? c.UID) + "（牺牲）" : tapOneKind
+                        req.OptionLabels.Add(manyKind
+                            ? (c.PlayerTemplate?.CardName ?? c.UID) + (manyPerDiscount > 0 ? $"（牺牲 -{manyPerDiscount} 费）" : "（牺牲）")
+                            : tapOneKind
                             ? (c.PlayerTemplate?.CardName ?? c.UID) + "（横置）"
                             : tapKind
                             ? (c.PlayerTemplate?.CardName ?? c.UID) + "（横置 -1 费）"
@@ -6682,7 +6845,10 @@ public partial class TurnManager : Node
                 // 必须在候选校验**之后**取数：校验前 `extraRevealCards` 里可能已有非法项被丢弃的口径不存在
                 // （本分支只在全部 uid 命中 legal 且不重复时才走到这里，失败已提前 return）。
                 // 缺省 `DiscountEqualsSacrificeCount=false` ⇒ WM085 等旧卡减费量仍为 0（逐字不变）。
-                if (extraSpec.DiscountEqualsSacrificeCount) extraDiscount = extraRevealCards.Count;
+                int discountPer = extraSpec.DiscountPerSacrifice > 0
+                    ? extraSpec.DiscountPerSacrifice
+                    : (extraSpec.DiscountEqualsSacrificeCount ? 1 : 0);
+                if (discountPer > 0) extraDiscount = extraRevealCards.Count * discountPer;
                 return true;
             }
             case ExtraCostKind.SacrificeCharacter:
@@ -8326,12 +8492,18 @@ public partial class TurnManager : Node
                 }
                 if (cands.Count > 0)
                 {
+                    int revealDiscountPer = spec.DiscountPerSacrifice > 0
+                        ? spec.DiscountPerSacrifice
+                        : (spec.DiscountEqualsSacrificeCount ? 1 : 0);
+                    string revealNoun = spec.Sacrifice?.RequireAttachment == true
+                        ? (string.IsNullOrWhiteSpace(spec.Sacrifice.CardName) ? "附属" : $"名为「{spec.Sacrifice.CardName}」的附属")
+                        : "角色";
                     var req = new Script.Net.ChoiceRequest
                     {
                         PlayerId = playerId,
                         RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCards,
                         SourceUid = inst.UID,
-                        Prompt = $"额外费用：选择要为「{tmpl.CardName}」现身而牺牲的角色（{(need > 0 ? need.ToString() : "任意数量 X")}，每牺牲一个费用 -1）",
+                        Prompt = $"额外费用：选择要为「{tmpl.CardName}」现身而牺牲的{revealNoun}（{(need > 0 ? need.ToString() : "任意数量 X")}{(revealDiscountPer > 0 ? $"，每牺牲一个费用 -{revealDiscountPer}" : "")}）",
                         ForceChoice = false,                       // 一个都不选＝不减费，照样能现身
                         NumberMin = need,
                         NumberMax = need > 0 ? need : cands.Count,
@@ -8341,7 +8513,7 @@ public partial class TurnManager : Node
                     {
                         if (c == null) continue;
                         req.OptionCardRefs.Add(global::ZoneManager.ProjectCard(c, c.CurrentZone, c.OwnerId));
-                        req.OptionLabels.Add((c.PlayerTemplate?.CardName ?? c.UID) + "（牺牲 -1 费）");
+                        req.OptionLabels.Add((c.PlayerTemplate?.CardName ?? c.UID) + (revealDiscountPer > 0 ? $"（牺牲 -{revealDiscountPer} 费）" : "（牺牲）"));
                     }
                     var res = await InputGateway.RequestChoice(playerId, req);
                     if (res == null || res.Cancelled)

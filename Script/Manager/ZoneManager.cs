@@ -369,6 +369,7 @@ public partial class ZoneManager : Node
         foreach (var att in host.AttachedCards)
         {
             att.AttachedTo = null;                       // 断开双向引用（宿主列表稍后 Clear）
+            _pendingLeftBloodRefs.Remove(att.UID);       // 地区赢取送牌库底（未进墓地），不触发墓地迁回封印
             MoveToDeckBottom(att, att.OwnerId, false);   // 经统一移动：离开场上→若 att 有附属会递归（同 AreaWon 模式）
         }
         host.AttachedCards.Clear();
@@ -655,9 +656,29 @@ public partial class ZoneManager : Node
                     leftCounters["锁定标记"] = 1;
             }
         }
+        // 【MSBQ01·MS-R01 裁定 B】角色离场前捕获其上结附的名为「鲜血」的附属实例列表；
+        // 紧接着拆附属进墓地并完成版本号递增后，由 `MoveToGraveyard` 回填其入墓后精确版本号。
+        List<LeftAttachedCardRef> leftBloodRefs = null;
+        if (wasChar && card.AttachedCards != null && card.AttachedCards.Count > 0)
+        {
+            foreach (var att in card.AttachedCards)
+            {
+                if (att == null || att.IsDying) continue;
+                if (!DeckSearchFilter.Matches("名称:鲜血", att)) continue;
+                var bloodRef = new LeftAttachedCardRef(att);
+                leftBloodRefs ??= new List<LeftAttachedCardRef>();
+                leftBloodRefs.Add(bloodRef);
+                if (!_pendingLeftBloodRefs.TryGetValue(att.UID, out var pendingList))
+                {
+                    pendingList = new List<LeftAttachedCardRef>();
+                    _pendingLeftBloodRefs[att.UID] = pendingList;
+                }
+                pendingList.Add(bloodRef);
+            }
+        }
         _triggerEmitPoints?.OnCardLeft(card, leftController, fromZone.ToString(), toZoneName,
             hasLeaveSnapshot: true, leftWasCharacter: wasChar, leftWasCovert: wasCovert,
-            leftCounters: leftCounters);
+            leftCounters: leftCounters, leftAttachedBloodRefs: leftBloodRefs);
     }
 
     /// <summary>
@@ -770,6 +791,16 @@ public partial class ZoneManager : Node
         Ensure(_graveyard, playerId).Add(card);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 进入墓地");
         FireMoved(card, CardZone.Graveyard, playerId, null);
+        // 【MSBQ01·MS-R01 裁定 B】若该卡是刚随离场角色拆下进墓地的「鲜血」附属，
+        // 在 `FireMoved` 完成入墓版本号递增后立即回填精确版本号并标记已落地墓地。
+        if (_pendingLeftBloodRefs.Remove(card.UID, out var landedRefs))
+        {
+            foreach (var r in landedRefs)
+            {
+                r.VersionId = card.VersionId;
+                r.LandedInGraveyard = true;
+            }
+        }
 
         // 【转生·2026-11-09 用户口径】"以任意形式进入墓地/封印区触发"。
         // 这里是**进墓地的唯一出口**（消灭/牺牲/弃置/搬运/磨牌全经此），所以"任意形式"不需要逐个补。
@@ -783,6 +814,9 @@ public partial class ZoneManager : Node
         if (fromZone == CardZone.Deck)
             RecordDeckToGraveyardBatch(card.OwnerId, card);
     }
+
+    // ==================== 【MSBQ01·MS-R01 裁定 B】宿主离场鲜血入墓版本号回填表 ====================
+    private readonly Dictionary<string, List<LeftAttachedCardRef>> _pendingLeftBloodRefs = new();
 
     // ==================== 【CQ-F02·NP09】牌库入墓批次收集 ====================
     private int _deckToGraveBatchDepth;

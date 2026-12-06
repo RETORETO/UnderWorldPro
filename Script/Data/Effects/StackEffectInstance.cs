@@ -27,6 +27,15 @@ namespace Script.Data.Effects
             // 【S06】引用锁是可变对象：复制一份，避免两条触发共享同一实例后互相覆盖锁定点/版本。
             copy.SealedHostLock = SealedHostLock?.Clone();
             copy.AttachHostLock = AttachHostLock?.Clone();
+            copy.SelectedTargetUids = SelectedTargetUids == null
+                ? null
+                : new System.Collections.Generic.List<string>(SelectedTargetUids);
+            copy.SelectedTargetVersions = SelectedTargetVersions == null
+                ? null
+                : new System.Collections.Generic.List<int>(SelectedTargetVersions);
+            copy.LeftAttachedRefs = LeftAttachedRefs == null
+                ? null
+                : new System.Collections.Generic.List<LeftAttachedCardRef>(LeftAttachedRefs);
             return copy;
         }
         /// <summary>运行时的唯一标识。</summary>
@@ -55,6 +64,13 @@ namespace Script.Data.Effects
         /// <summary>玩家已选择的场上目标卡 UID。</summary>
         public string SelectedTargetUid { get; set; }
         public int SelectedTargetVersion { get; set; } = -1;
+
+        /// <summary>【BH019·触发多目标槽】入堆叠前选定的多目标卡 UID 列表与对应版本号（同序）。</summary>
+        public System.Collections.Generic.List<string> SelectedTargetUids { get; set; }
+        public System.Collections.Generic.List<int> SelectedTargetVersions { get; set; }
+
+        /// <summary>【MSBQ01·MS-R01 裁定 B】本方角色离场时结附于其上的「鲜血」附属及入墓后版本号快照。</summary>
+        public System.Collections.Generic.List<LeftAttachedCardRef> LeftAttachedRefs { get; set; }
 
         /// <summary>
         /// 【D10 WM057·2026-11-28】可选目标**合法但未选**（`TargetSpec.Optional` ＋ 空候选 / 玩家跳过）。

@@ -508,6 +508,16 @@ namespace Script.Manager
                                 && t.AttachedTo?.CurrentZone == CardZone.CouncilZone))
                             return false;
                         break;
+                    case TargetRestriction.CovertFaceSubCategory:
+                    {
+                        // 【BQ037·BQ-R03 裁定】仅限本方暗藏者且其正面为指定子类别的角色牌（私密校验，不向对手泄露信息）。
+                        if (!t.IsCovert || t.CurrentZone != CardZone.AreaZone) return false;
+                        if (sourceController <= 0 || t.ControllerId != sourceController) return false;
+                        var tmplFace = t.PlayerTemplate;
+                        if (tmplFace == null || (tmplFace.CategoryFlag & CardCategory.Character) == 0) return false;
+                        if (!MatchesAnySegment(param, t.HasStaticSubCategory)) return false;
+                        break;
+                    }
                     case TargetRestriction.NotHasKeyword:
                         // 【JZ-D03】**"非某词条"的实例口径**（卡文「非灵体」）：与 `HasKeyword` 同一判定
                         // （`HasActiveKeyword`＝压制层 ∪ 运行期授予 ∪ 非暗藏时的无条件印刷词条）取反。

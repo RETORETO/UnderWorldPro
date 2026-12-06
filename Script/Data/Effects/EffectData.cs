@@ -1003,6 +1003,12 @@ namespace Script.Data.Effects
     {
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool RequireAsset { get; set; }
+        /// <summary>【BH019】候选改为本方附属区（`CardZone.AttachedZone`），用于「牺牲任意数量名为鲜血的附属」。</summary>
+        [Export, System.ComponentModel.DefaultValue(false)]
+        public bool RequireAttachment { get; set; } = false;
+        /// <summary>【BH019】精确卡名筛选（空＝不限；如 `"鲜血"`，同时匹配 `BQ040_xianxue` 与 `XQ014_xianxue`）。</summary>
+        [Export, System.ComponentModel.DefaultValue("")]
+        public string CardName { get; set; } = "";
         /// <summary>子类别白名单（空＝不限）；命中"打印或运行期获得的子类别之一"即可（如 JC038「吸血鬼或奴仆角色」）。</summary>
         [Export] public Array<string> SubCategories { get; set; } = new Array<string>();
         /// <summary>候选限定在**来源卡所在地区**（JC094「牺牲**本地区**的另一个角色」）。</summary>
@@ -1192,6 +1198,12 @@ namespace Script.Data.Effects
         /// （代价与减费在打出/现身两条通道上同口径），故本卡**不需要**设 `AppliesOnCovert`。
         /// </summary>
         [Export] public bool DiscountEqualsSacrificeCount { get; set; } = false;
+        /// <summary>
+        /// 【BH019】`SacrificeMany`：每牺牲 1 张减少的费用（&gt;0 优先于 `DiscountEqualsSacrificeCount`，如 BH019＝2）。
+        /// 缺省 0 ⇒ 回落旧逻辑（`DiscountEqualsSacrificeCount` 为 true 减 1，否则减 0）。
+        /// </summary>
+        [Export, System.ComponentModel.DefaultValue(0)]
+        public int DiscountPerSacrifice { get; set; } = 0;
         /// <summary>【CQ024·2026-11-19】`PayFixedMana`：要额外支付的**固定金额**（卡文"你可以支付 3" ⇒ 3）。</summary>
         [Export] public int FixedAmount { get; set; } = 0;
         [Export] public string DiscountExpr { get; set; } = "";
@@ -2820,6 +2832,19 @@ namespace Script.Data.Effects
         /// 结附于地区（`AttachHost == null`）时不命中。
         /// </summary>
         [Export] public string AttachHostRelation { get; set; } = "";
+
+        /// <summary>
+        /// 【BQ031】`OnAttached` 事件的宿主筛选串（`DeckSearchFilter` 语法，空＝不限；如 `"子类别:吸血鬼,忍者"`）。
+        /// 结附于地区（`AttachHost == null`）时不命中。
+        /// </summary>
+        [Export, System.ComponentModel.DefaultValue("")]
+        public string AttachHostFilter { get; set; } = "";
+
+        /// <summary>
+        /// 【MSBQ01·MS-R01 裁定 B】`OnCardLeft` 触发门禁：仅当离场角色当时结附有至少一张名为「鲜血」的附属时才收集。
+        /// </summary>
+        [Export, System.ComponentModel.DefaultValue(false)]
+        public bool RequireLeftWithAttachedBlood { get; set; } = false;
 
         /// <summary>
         /// 【NP61·2026-11-18】**视作操控的虚拟附属**（CQ039 超元域「持续：若超元域在本方计分区内，

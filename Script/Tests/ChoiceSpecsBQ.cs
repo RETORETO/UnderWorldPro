@@ -6,11 +6,11 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）已接线 49 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// BQ（变迁）已接线 54 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
     /// 覆盖：`BQ001, BQ002, BQ003, BQ004, BQ005, BQ006, BQ010, BQ011, BQ012, BQ013, BQ014, BQ017, BQ018, BQ020, BQ021,
-    ///       BQ022, BQ030, BQ035, BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ073, BQ074, BQ075,
-    ///       BQ077, BQ078, BQ080, BQ083, BQ084, BQ087, BQ089, BQ090, BQ091, BQ093, BQ094, BQ096, BQ097, BQ102, BQ103,
-    ///       BQ104, BQ105, BQ108, BQ110`。
+    ///       BQ022, BQ027, BQ029, BQ030, BQ031, BQ032, BQ035, BQ036, BQ037, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068,
+    ///       BQ072, BQ073, BQ074, BQ075, BQ077, BQ078, BQ080, BQ083, BQ084, BQ087, BQ089, BQ090, BQ091, BQ093, BQ094, BQ096,
+    ///       BQ097, BQ102, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -372,6 +372,57 @@ namespace Script.Tests
                     "每位有附属的玩家依次选择牺牲一个本方附属（无附属者跳过）；协议窗型待独立归因确认。"),
                 E("BQ108_1_EachSacrificeAttachmentAndCurb1", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.CurbMarks,
                     "遏制 1 由对手分配移除 1 枚势力标志（BqFirstBatchBTests 实测 CurbMarks）。"));
+
+            // BQ027 血畜：隐秘+2 结束后目标本方吸血鬼饮血1；快速行动牺牲自身目标吸血鬼饮血1
+            yield return S("BQ027",
+                E("BQ027_2_AfterSecretDuelDrinkBlood", EffectTiming.OnSecretDuelEnded, ChoiceRequest.Kind.SelectTarget,
+                    "隐秘对抗结束后（仅本卡作为展示牌参与时），入栈前指定目标本方吸血鬼角色（DrinkBloodBatchATests 实测 SelectTarget）。"),
+                E("BQ027_2_AfterSecretDuelDrinkBlood", EffectTiming.OnSecretDuelEnded, ChoiceRequest.Kind.SelectHandCards,
+                    "隐秘后置触发结算时从本方墓地/秘社封印区选至多 1 张「鲜血」结附于所选目标本方吸血鬼（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true),
+                E("BQ027_3_QuickSacrificeDrinkBlood", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCards,
+                    "快速行动牺牲血畜并指定目标吸血鬼（不限本方，排除自身）后，结算时从本方墓地/秘社封印区选至多 1 张「鲜血」结附（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true));
+
+            // BQ029 赤鳞近卫：【暴露】非资产 + 袭击1 + 额外费用可支付1 + 进场若付额外费用或有【隐秘】饮血1
+            yield return S("BQ029",
+                E("BQ029_1b_Strike1", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "现身袭击 1：入栈前选择同一地区的目标角色。"),
+                E("BQ029_2_EnterDrinkBloodIfExtraOrSecret", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectHandCards,
+                    "进场触发（已付额外费用 1 或本方秘社有【隐秘】）：从本方墓地/秘社封印区选至多 1 张「鲜血」结附于赤鳞近卫（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true));
+
+            // BQ031 雾羽千军：【暴露】非资产 + 袭击1 + 附属结附本方吸血鬼/忍者每回合1次敌方弃1 + 赢隐秘对抗饮血1
+            yield return S("BQ031",
+                E("BQ031_1b_Strike1", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "现身袭击 1：入栈前选择同一地区的目标角色。"),
+                E("BQ031_2_OnAttachedDiscardEnemy", EffectTiming.OnAttached, ChoiceRequest.Kind.SelectPlayer,
+                    "附属结附于本方吸血鬼或忍者角色时（每回合限 1 次），入栈前选择目标敌方玩家（DrinkBloodBatchATests 实测 SelectPlayer）。"),
+                E("BQ031_2_OnAttachedDiscardEnemy", EffectTiming.OnAttached, ChoiceRequest.Kind.SelectHandCard,
+                    "结算时由目标敌方玩家自选弃置 1 张手牌（DrinkBloodBatchATests 实测 SelectHandCard）。"),
+                E("BQ031_3_OnSecretDuelWonDrinkBlood", EffectTiming.OnSecretDuelWon, ChoiceRequest.Kind.SelectHandCards,
+                    "赢得隐秘对抗触发结算时从本方墓地/秘社封印区选至多 1 张「鲜血」结附于雾羽千军（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true));
+
+            // BQ032 宴会司仪：【暴露】非资产 + 袭击1 + 现身触发饮血2 + 神秘学博弈2
+            yield return S("BQ032",
+                E("BQ032_1b_Strike1", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "现身袭击 1：入栈前选择同一地区的目标角色。"),
+                E("BQ032_2_UncoverDrinkBlood2", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectHandCards,
+                    "现身触发饮血 2：从本方墓地和/或本方秘社封印区选至多 2 张「鲜血」结附于宴会司仪（DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true),
+                E("BQ032_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "神秘学博弈2：支付 2 费并从手牌弃置本卡后，隐秘对抗双方分别秘密选择展示牌（DrinkBloodBatchATests 实测 SelectHandCard）。"),
+                E("BQ032_3_MysticGambit2", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（DrinkBloodBatchATests 实测 ForceChoice）。"));
+
+            // BQ037 穿刺公弗拉德三世：另一本方吸血鬼进场双方各饮血1；行动1私密筛选本方暗藏吸血鬼免付费免忠诚现身（每回合1次）
+            yield return S("BQ037",
+                E("BQ037_1_OnOtherVampireEnterDrinkBlood", EffectTiming.EnterTriggerOther, ChoiceRequest.Kind.SelectHandCards,
+                    "另一本方吸血鬼进场时，依次为该进场角色与弗拉德三世从本方墓地/秘社封印区选至多 1 张「鲜血」结附（串行防重；DrinkBloodBatchATests 实测 SelectHandCards）。",
+                    optional: true),
+                E("BQ037_2_UncoverFriendlyCovertVampire", EffectTiming.CharacterActivated, null,
+                    "行动1（每回合 1 次）：仅向本方私密筛选正面为吸血鬼角色的本方暗藏者作目标，结算免付费免忠诚现身；行为用例由 ActivateAbility / ActivateEligibility 直检。"));
 
             // BQ110 M16步枪：结附目标角色；回收与持续授予宿主均自动结算
             yield return S("BQ110",

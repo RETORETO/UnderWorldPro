@@ -7,6 +7,27 @@ namespace Script.Data.Effects
         System.Collections.Generic.IReadOnlyList<string> SubCategories,
         string TappedUid = null, int TappedVersion = -1);
 
+    /// <summary>
+    /// 【MSBQ01·MS-R01 裁定 B】宿主离场时结附其上的「鲜血」附属引用与入墓后版本号锁：
+    /// 宿主离场广播 `OnCardLeft` 时先登记实例，紧接着拆附属进墓地并完成 `BumpVersion` 后由 `ZoneManager`
+    /// 回填 `VersionId` 与 `LandedInGraveyard = true`；触发结算时仅将仍在墓地且版本号匹配的对应「鲜血」封入秘社。
+    /// </summary>
+    public sealed class LeftAttachedCardRef
+    {
+        public CardInstance Card { get; }
+        public string CardUid { get; }
+        public int VersionId { get; internal set; }
+        public bool LandedInGraveyard { get; internal set; }
+
+        public LeftAttachedCardRef(CardInstance card)
+        {
+            Card = card;
+            CardUid = card?.UID ?? "";
+            VersionId = card?.VersionId ?? -1;
+            LandedInGraveyard = false;
+        }
+    }
+
     /// <summary>一次死亡的上下文版本，去向落实后由该次死亡更新一次。</summary>
     public sealed class DeathEventVersion
     {
@@ -270,6 +291,9 @@ namespace Script.Data.Effects
         public int LeftControllerId { get; set; } = NoPlayer;
         /// <summary>离场前（翻面清标志 / 入墓复位之前）卡上标志数量快照。</summary>
         public System.Collections.Generic.Dictionary<string, int> LeftCounters { get; set; }
+
+        /// <summary>【MSBQ01·MS-R01 裁定 B】本方角色离场时结附其上的名为「鲜血」的附属实例与入墓后版本号快照。</summary>
+        public System.Collections.Generic.List<LeftAttachedCardRef> LeftAttachedBloodRefs { get; set; }
 
         // ==================== 【CQ-F02·NP09】牌库入墓批次事实 ====================
         /// <summary>同一次牌库入墓动作中实际从牌库进入墓地的卡牌列表（`OnDeckCardsEnteredGraveyard` 专用）。</summary>
