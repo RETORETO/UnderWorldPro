@@ -9,24 +9,34 @@ namespace Cards.Effects.PlayerCards.BQ
     {
         public static void RegisterAll()
         {
+            BQ001_naoyezhuanjia_Effects.Register();
             BQ003_linghangyuan_Effects.Register();
             BQ004_qishoushejishi_Effects.Register();
+            BQ005_duozhongmengjingmigong_Effects.Register();
             BQ006_mengjingsuzaoshi_Effects.Register();
+            BQ010_duxinshu_Effects.Register();
+            BQ012_shuijingzhanbu_Effects.Register();
             BQ014_xinlingtuopuxue_Effects.Register();
+            BQ018_zhongxiahuanyan_Effects.Register();
             BQ021_huoquzhuangbei_Effects.Register();
             BQ022_hejinzhihu_Effects.Register();
             BQ040_xianxue_Effects.Register();
             BQ042_maodunti_Effects.Register();
+            BQ053_laokanshou_Effects.Register();
             BQ054_shaditezhongbing_Effects.Register();
             BQ061_zuanyanguzhidui_Effects.Register();
+            BQ064_tiquyangben_Effects.Register();
             BQ068_yiluokuiyizujisi_Effects.Register();
             BQ072_luxianboshi_Effects.Register();
             BQ077_jinhaishirenyu_Effects.Register();
             BQ078_zhuanyeqingliyuan_Effects.Register();
             BQ080_huishouzhuanyuan_Effects.Register();
             BQ083_suomingkulou_Effects.Register();
+            BQ084_zhanlixiongling_Effects.Register();
             BQ091_feiqishourongsuo_Effects.Register();
             BQ094_feigemabianliangshiyanshi_Effects.Register();
+            BQ096_lieyanningfufeizhuola_Effects.Register();
+            BQ097_huibai_Effects.Register();
             BQ103_xueyuanlang_Effects.Register();
             BQ104_lietouguwen_Effects.Register();
             BQ105_jingsuanshiaiwa_Effects.Register();

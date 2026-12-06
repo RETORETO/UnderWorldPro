@@ -1049,6 +1049,12 @@ namespace Script.Manager
                         if (host == null || host.EffectiveControllerId != card.EffectiveControllerId || host.IsCovert
                             || (host.EffectiveCategoryFlag & CardCategory.CharacterOrAttachment) == 0) continue;
                     }
+                    if (data.SealedOnFriendlyCouncil)
+                    {
+                        var host = ctx.SealedHost;
+                        if (host == null || host.EffectiveControllerId != card.EffectiveControllerId
+                            || CardManager.MapInstanceToTargetKind(host) != TargetKind.Council) continue;
+                    }
                     // 【2026-11-28·成为目标】事件卡优先取 `CauseCard`（"指定了目标的那张牌"）：
                     // 该字段只有 `OnBecomeTarget` 会填，其余时机为 null ⇒ 行为逐字不变。
                     if (!MatchesEventCardGate(data, card, ctx.CauseCard ?? ctx.EffectiveContextCard, ctx)) continue;

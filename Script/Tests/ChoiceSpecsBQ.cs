@@ -6,9 +6,10 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）已接线 23 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BQ003, BQ004, BQ006, BQ014, BQ021, BQ022, BQ040, BQ042, BQ054, BQ061, BQ068, BQ072,
-    ///       BQ077, BQ078, BQ080, BQ083, BQ091, BQ094, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// BQ（变迁）已接线 33 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ014, BQ018, BQ021, BQ022, BQ040, BQ042,
+    ///       BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ077, BQ078, BQ080, BQ083, BQ084, BQ091, BQ094,
+    ///       BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -58,6 +59,12 @@ namespace Script.Tests
 
         public static IEnumerable<ChoiceSpec> Build()
         {
+            // BQ001 脑叶专家：持续隐秘对抗按本方秘社封印「精神锚点」数 +X；现身从手牌选【星】领域牌封印至本方秘社然后抓 1
+            yield return S("BQ001",
+                E("BQ001_2_UncoverSealStarAndDraw", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectHandCard,
+                    "现身触发后从手牌选择一张【星】领域牌封印在本方秘社上，然后抓一张牌（BqThirdBatchTests 实测 SelectHandCard）。",
+                    optional: false));
+
             // BQ003 领航员：法术触发自动封印牌库顶；进场检索名为「精神锚点」的牌展示洗牌置顶
             yield return S("BQ003",
                 E("BQ003_2_SearchSpiritAnchorToTop", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectDeckCard,
@@ -70,6 +77,11 @@ namespace Script.Tests
                     "本方梦境进场触发后，从手牌选择一张【星】领域牌封印在本方秘社上（BqFirstBatchATests 实测 SelectHandCard）。",
                     optional: true));
 
+            // BQ005 多重梦境迷宫：非资产；本方秘社被封印牌时自动重置自身；快速行动横置目标角色、附属或资产
+            yield return S("BQ005",
+                E("BQ005_3_QuickTapAnyPermanent", EffectTiming.CharacterActivated, null,
+                    "快速行动横置自身前选定目标角色、附属或资产（Kind=Character, KindAlt=Attachment, SpecAlt=Asset）；行为用例由 ActivateAbility 直传目标，协议窗型待网关用例确认。"));
+
             // BQ006 梦境塑造师：【隐秘】灵体；现身触发选目标地区，再从牌库检索费用<=X的梦境角色牌进该地区
             yield return S("BQ006",
                 E("BQ006_2_UncoverSearchDreamToArea", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
@@ -78,10 +90,29 @@ namespace Script.Tests
                     "结算时从牌库检索印刷费用小于或等于本方秘社封印牌数的梦境角色牌置入所选地区（BqFirstBatchATests 实测 SelectDeckCard）。",
                     optional: true));
 
+            // BQ010 读心术：隐秘+2 结束后有【黄】自封印至本方秘社；【暴露】非资产；行动检视目标玩家手牌+抓1；被封印至本方秘社触发检视目标玩家手牌
+            yield return S("BQ010",
+                E("BQ010_3_InspectHandAndDraw", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.InspectCards,
+                    "打出指定目标玩家后下发 InspectCards 检视其手牌，随后独立抓一张牌（BqThirdBatchTests 实测 InspectCards）。"),
+                E("BQ010_4_OnSealedFriendlyCouncilInspectHand", EffectTiming.OnSealed, ChoiceRequest.Kind.SelectPlayer,
+                    "读心术被封印在本方秘社上时，入栈前选择目标玩家（BqThirdBatchTests 实测 SelectPlayer）。"),
+                E("BQ010_4_OnSealedFriendlyCouncilInspectHand", EffectTiming.OnSealed, ChoiceRequest.Kind.InspectCards,
+                    "结算时下发 InspectCards 检视所选目标玩家手牌（BqThirdBatchTests 实测 InspectCards）。"));
+
+            // BQ012 水镜占卜：行动在本方秘社放置 1 个卜卦标志，随后按最新卜卦标志总数 X 预测 X 并抓 X
+            yield return S("BQ012",
+                E("BQ012_1_DivinationPredictAndDraw", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.Prediction,
+                    "放置卜卦标志后按最新数量 X 下发 Prediction 预测 X，随后抓 X 张牌（BqThirdBatchTests 实测 Prediction）。"));
+
             // BQ014 心灵拓扑学：非资产 + 动态减费 + 行动抓三张后选一张手牌封印在本方秘社上
             yield return S("BQ014",
                 E("BQ014_2_DrawThreeThenSealHand", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
                     "抓三张牌后，从手牌选择一张封印在本方秘社上（BqFirstBatchATests 实测 SelectHandCard）。"));
+
+            // BQ018 仲夏欢宴：灵体 + 威名 + 进场若本方秘社封印有「精神锚点」则目标灵体角色获得［白刀］［黑刀］和屏障直到回合结束
+            yield return S("BQ018",
+                E("BQ018_3_EnterBuffSpiritIfAnchorSealed", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "若本方秘社封印有「精神锚点」，进场触发入栈前选择目标灵体角色（含自身；BqThirdBatchTests 实测 SelectTarget）。"));
 
             // BQ021 获取装备：非资产 + 行动检索装备/武器/状态附属牌展示置手
             yield return S("BQ021",
@@ -104,6 +135,10 @@ namespace Script.Tests
                 E("BQ042_3_RemoveTimeMarkerDestroyAttachment", EffectTiming.CharacterActivated, null,
                     "行动发动前选定目标结附于本地区或任一方秘社上的附属（SelfOnly 移除自身 1 枚时间标志）；行为用例由 ActivateAbility 直传目标，协议窗型待网关用例确认。"));
 
+            // BQ053 老看守：公开 + 护卫1 + 进场/离场均自动从本方秘社移除 1 个失控标志
+            yield return NoWindow("BQ053",
+                "公开与护卫1为常驻能力，进场触发与离场触发均固定从本方秘社移除 1 个失控标志，不产生额外决策窗。");
+
             // BQ054 沙地特种兵：进场横置本地区目标暗藏者；手牌弃置触发给全场目标角色或暗藏者放锁定标志
             yield return S("BQ054",
                 E("BQ054_1_EnterTapLocalCovert", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
@@ -118,6 +153,10 @@ namespace Script.Tests
                     "打出时指定本方墓地中的目标计划、任务或命令牌（TargetKind.Graveyard + SpecAlt 类别:任务）。",
                     effectId: "BQ061_1_ReturnPlanQuestOrOrderFromGraveyard",
                     timing: EffectTiming.OnSorceryCast));
+
+            // BQ064 提取样本：隐秘+4 + 行动移除本方秘社全部失控标志并按实际移除数抓等量牌
+            yield return NoWindow("BQ064",
+                "隐秘+4 为非效果分值；行动效果固定移除本方秘社全部失控标志并按实际移除数抓等量牌，不产生决策窗。");
 
             // BQ068 易洛魁遗族祭司：本方角色（含自身）死亡预测 1；快速行动横置并将本方墓地一张角色牌置底
             yield return S("BQ068",
@@ -158,6 +197,14 @@ namespace Script.Tests
                 E("BQ083_1_EnterDestroyLocalCharacter", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
                     "进场触发入栈前选择本地区目标正面角色（未写「其他」，可指定自身）。"));
 
+            // BQ084 战栗凶灵：非资产 + 灵体 + 进场可选将本方秘社封印区 1 张「精神锚点」洗入其拥有者牌库，若如此做将本方墓地目标角色置入本地区
+            yield return S("BQ084",
+                E("BQ084_3_EnterShuffleAnchorReanimateLocal", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectZoneCard,
+                    "进场触发入栈前从本方墓地选定目标角色牌（BqThirdBatchTests 实测 SelectZoneCard）。"),
+                E("BQ084_3_EnterShuffleAnchorReanimateLocal", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectZoneCard,
+                    "结算时从本方秘社封印区可选选择 1 张「精神锚点」洗入其拥有者牌库，若如此做将墓地目标角色置入本地区（BqThirdBatchTests 实测 SelectZoneCard）。",
+                    optional: true));
+
             // BQ091 废弃收容所：结附目标地区；准备阶段自动磨 1；墓地 >= 7 持续获［黑眼］
             yield return S("BQ091",
                 ClientPick(TargetKind.Area,
@@ -167,6 +214,16 @@ namespace Script.Tests
             yield return S("BQ094",
                 ClientPick(TargetKind.Area,
                     "打出时结附于目标地区（TargetRules=Area），强制死亡触发固定在受结附地区放本方势力标志，无结算决策窗。"));
+
+            // BQ096 烈焰宁芙妃卓拉：【隐秘】灵体 + 行动横置并封印本方墓地 2 张牌至本方秘社对本地区具魔法领域图标目标角色打 1 + 秘社封印 >= 7 获 3［白眼］
+            yield return S("BQ096",
+                E("BQ096_2_ActionTapSealTwoGraveDeal1", EffectTiming.CharacterActivated, null,
+                    "行动发动前选定本方墓地 2 张牌封印至本方秘社作代价，并指定本地区具有魔法领域图标的目标角色；行为用例由 ActivateAbility 直传目标与代价牌，协议窗型待网关用例确认。"));
+
+            // BQ097 灰败：非资产 + 【隐秘】灵体 + 秘社封印 >= 7 获［黑眼］［黑星］+ 墓地行动横置未横置本方法师角色自封印至本方秘社并抓 1
+            yield return S("BQ097",
+                E("BQ097_4_GraveyardActionTapMageSealSelfDraw", EffectTiming.CharacterActivated, null,
+                    "墓地行动发动前选定横置一个未横置的本方正面法师角色作代价；行为用例由 ActivateAbility 直传代价牌，协议窗型待网关用例确认。"));
 
             // BQ103 雪原狼：非资产 + 【隐秘】机动（运行时关键词合成）+ 不能被装备结附 + 现身检索「雪原狼」
             yield return S("BQ103",

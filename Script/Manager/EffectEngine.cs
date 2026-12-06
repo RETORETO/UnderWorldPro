@@ -827,7 +827,8 @@ namespace Script.Manager
             _curValueAreaId = targetAreaId;
             _curValueEventAmount = eventAmount;
             _curValueCrossAction = !string.IsNullOrWhiteSpace(_curValueExpr)
-                && _curValueExpr.Trim().StartsWith("上一条动作", System.StringComparison.Ordinal);
+                && (_curValueExpr.Trim().StartsWith("上一条动作", System.StringComparison.Ordinal)
+                    || data?.ValueAtResolve == true);
         }
 
         /// <summary>
@@ -2440,6 +2441,14 @@ namespace Script.Manager
                     _pendingChain.Actions = actions;
                     _pendingChain.SegmentFailed = _priorSegmentFailed;   // 挂起前已置的失败位，续算时恢复
                     _pendingChain.Outcome = _lastOutcome;                // 【S05】挂起前的"上一条动作结果"，续算时恢复
+                    _pendingChain.CurValueExpr = _curValueExpr;
+                    _pendingChain.CurValueSource = _curValueSource;
+                    _pendingChain.CurValueTarget = _curValueTarget;
+                    _pendingChain.CurValueAreaId = _curValueAreaId;
+                    _pendingChain.CurValueEventAmount = _curValueEventAmount;
+                    _pendingChain.CurValueCrossAction = _curValueCrossAction;
+                    _pendingChain.CurrentValue = _currentValue;
+                    _pendingChain.HasCurrentValue = _hasCurrentValue;
                     return;
                 }
             }
@@ -2482,6 +2491,14 @@ namespace Script.Manager
             /// 确认后只需做一次结算收尾（`OnEngineChainSettled`，其中会继续 `_deferredSorcery`）。
             /// 见 `SuspendChainForCallback` / `ContinuePendingChain`。</summary>
             public bool CallbackType;
+            public string CurValueExpr;
+            public CardInstance CurValueSource;
+            public CardInstance CurValueTarget;
+            public string CurValueAreaId;
+            public int CurValueEventAmount;
+            public bool CurValueCrossAction;
+            public int CurrentValue;
+            public bool HasCurrentValue;
         }
 
         private PendingChain _pendingChain;
@@ -2628,6 +2645,12 @@ namespace Script.Manager
             _currentPaidSacrifice = chain.PaidSacrifice;
             var previousCardPayment = _currentCardPayment;
             _currentCardPayment = chain.CardPayment;
+            var previousValueState = (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
+                _curValueEventAmount, _curValueCrossAction, _currentValue, _hasCurrentValue);
+            (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
+                _curValueEventAmount, _curValueCrossAction, _currentValue, _hasCurrentValue) =
+                (chain.CurValueExpr, chain.CurValueSource, chain.CurValueTarget, chain.CurValueAreaId,
+                    chain.CurValueEventAmount, chain.CurValueCrossAction, chain.CurrentValue, chain.HasCurrentValue);
             try
             {
                 ExecuteActionsFrom(chain.Actions, chain.NextIndex, chain.Source, chain.Target, chain.Duration,
@@ -2642,6 +2665,8 @@ namespace Script.Manager
                 _currentDeathEvent = previousDeath;
                 _currentPaidSacrifice = previousPaidSacrifice;
                 _currentCardPayment = previousCardPayment;
+                (_curValueExpr, _curValueSource, _curValueTarget, _curValueAreaId,
+                    _curValueEventAmount, _curValueCrossAction, _currentValue, _hasCurrentValue) = previousValueState;
             }
             // 链上仍有等待（续算中又发起了一次决策）→ 等它的回调，不在此收尾（旧持锁已由新挂起接替）
             ReleasePendingChainHold(chain);
@@ -3440,7 +3465,7 @@ namespace Script.Manager
             var valueStateAsync = EvaluateDynamicValue(data, source, target, targetAreaId, -1, out int dynValueAsync, out string dynReasonAsync);
             // 【跨动作取值】同同步路径：记住取值上下文，供每条动作前重算 `$X`
             RememberValueContext(data, source, target, targetAreaId, -1);
-            if (valueStateAsync == DynamicValueState.Blocked)
+            if (valueStateAsync == DynamicValueState.Blocked && !data.ValueAtResolve)
             {
                 GD.Print($"[EffectEngine] ⏹ 动态值 X 不可用：{data.EffectId} → 不发动（{dynReasonAsync}）");
                 return;
@@ -3928,6 +3953,13 @@ namespace Script.Manager
                 return;
             }
 
+            // 【BQ084】从本方秘社封印区按筛选选 1 张牌洗入其拥有者的牌库（支持可选取消，取消/无候选时阻断 ThenDependent）
+            if (IsPickOneCouncilSealedShuffle(action))
+            {
+                await ShuffleCouncilSealedIntoDeckViaGatewayAsync(action, source);
+                return;
+            }
+
             // 其余动词：复用同步执行体（无需等待玩家）
             int previousController = _currentSourceControllerAtTrigger;
             _currentSourceControllerAtTrigger = resolvedController;
@@ -4129,6 +4161,7 @@ namespace Script.Manager
                 ActionVerb.RememberPrintedCost or ActionVerb.RememberMagicDomain => true,
                 ActionVerb.DealDamage when HasArg(a, "目标玩家自选其角色") => true,
                 ActionVerb.Strength when ArgAt(a, 0, "") == "目标地区" => true,
+                ActionVerb.ShuffleIntoDeck => IsPickOneCouncilSealedShuffle(a),
                 ActionVerb.SecretDuel => true,                        // 【隐秘对抗】双方秘密展示 + 胜者二选一（两次挂起）
                 // 【秘社批次·MSJC014②】目的地"锁定者所在地区"且锁定者多于一个 ⇒ 必须先问玩家选哪个
                 // （单一候选不问，直接沿用确定性结果）。
@@ -5689,6 +5722,22 @@ namespace Script.Manager
                 {
                     string srcSide = ArgAt(action, 0, "自身");
                     string filter = ArgAt(action, 1, "");
+                    // 【BQ084】从本方秘社封印区按筛选选 1 张牌洗入其拥有者的牌库（无网关时确定性兜底取首候选；
+                    // 联机网关路径走 `ShuffleCouncilSealedIntoDeckViaGatewayAsync`）。
+                    if (srcSide is "本方秘社封印区" or "己方秘社封印区")
+                    {
+                        var sealedCands = CollectFriendlyCouncilSealedCandidates(source, filter);
+                        if (sealedCands.Count == 0)
+                        {
+                            GD.Print($"[EffectEngine] ShuffleIntoDeck：本方秘社封印区无可洗入的合格牌（筛选='{filter}'）→ 动作无效");
+                            MarkActionIneffective("ShuffleIntoDeck", "本方秘社封印区无可洗入的合格牌");
+                            RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 0, null);
+                            break;
+                        }
+                        GD.Print($"[EffectEngine] ⚠ ShuffleIntoDeck 无网关：确定性兜底将本方秘社封印牌「{sealedCands[0].PlayerTemplate?.CardName}」洗入拥有者牌库");
+                        LandShuffleSingleCardIntoOwnerDeck(sealedCands[0]);
+                        break;
+                    }
                     var pool = new System.Collections.Generic.List<CardInstance>();
 
                     switch (srcSide)
@@ -9292,12 +9341,11 @@ namespace Script.Manager
                 GD.PrintErr("[EffectEngine] ⚠ 秘社集合移除标志失败：ZoneManager 未注入");
                 return 0;
             }
-            if (!Script.Manager.CouncilMarks.IsCouncilMark(marker))
-            {
-                GD.PrintErr($"[EffectEngine] ⚠ 秘社集合移除标志失败：「{marker}」不是秘社标志" +
-                            $"（只支持 {Script.Manager.CouncilMarks.Secret}/{Script.Manager.CouncilMarks.Exposed}）");
-                return 0;
-            }
+            // 【BQ053/BQ064】与 `PlaceCounterOnCouncilSet` 对称：
+            //  · 【隐秘】/【暴露】仍走 `CouncilMarks.Remove`；
+            //  · 一般秘社标志（如「失控标志」「名誉点」「卜卦标志」）走 `CM.RemoveCounter`，
+            //    支持指定数量或 `int.MaxValue`（「全部」），返回实际移除总数以供 `RecordActionOutcome` 消费。
+            bool isCouncilMark = Script.Manager.CouncilMarks.IsCouncilMark(marker);
             // 【S03 WM074·2026-11-28】与放置对称：移除也按触发那一刻的控制者
             int self = EffectController(source);
             var pids = new System.Collections.Generic.List<int>();
@@ -9323,7 +9371,18 @@ namespace Script.Manager
                     GD.Print($"[EffectEngine] ⚠ 玩家{pid} 没有秘社卡 → 跳过该方的「{marker}」移除");
                     continue;
                 }
-                int removed = Script.Manager.CouncilMarks.Remove(council, CM, marker, amount);
+                int removed;
+                if (isCouncilMark)
+                {
+                    removed = Script.Manager.CouncilMarks.Remove(council, CM, marker, amount);
+                }
+                else
+                {
+                    int have = council.Counters != null && council.Counters.TryGetValue(marker, out var cv) ? cv : 0;
+                    int toRemove = amount == int.MaxValue ? have : System.Math.Min(have, System.Math.Max(0, amount));
+                    if (toRemove > 0 && CM != null) CM.RemoveCounter(council, marker, toRemove);
+                    removed = toRemove;
+                }
                 GD.Print($"[EffectEngine] 秘社标志：玩家{pid}「{marker}」−{removed}");
                 total += removed;
             }
@@ -9730,6 +9789,101 @@ namespace Script.Manager
         /// 回包必须命中本次下发的候选（fail-closed 复检）；超时/非法/未回包 → **确定性兜底取首候选**
         /// （与单机无 UI 口径一致，避免整条动作链卡死导致堆叠不结算）。
         /// </summary>
+        private static bool IsPickOneCouncilSealedShuffle(EffectAction action)
+            => action?.Verb == ActionVerb.ShuffleIntoDeck
+                && ArgAt(action, 0, "自身") is "本方秘社封印区" or "己方秘社封印区";
+
+        private System.Collections.Generic.List<CardInstance> CollectFriendlyCouncilSealedCandidates(
+            CardInstance source, string filter)
+        {
+            var result = new System.Collections.Generic.List<CardInstance>();
+            int ctrl = EffectController(source);
+            if (ctrl <= 0 || ZoneManagerRef == null) return result;
+            var councils = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, ctrl);
+            if (councils == null) return result;
+            bool hasFilter = !string.IsNullOrWhiteSpace(filter);
+            foreach (var council in councils)
+            {
+                if (council?.SealedCards == null) continue;
+                foreach (var sc in council.SealedCards)
+                {
+                    if (sc == null || sc.IsDying || sc.PlayerTemplate == null) continue;
+                    if (hasFilter && !DeckSearchFilter.Matches(filter, sc)) continue;
+                    result.Add(sc);
+                }
+            }
+            return result;
+        }
+
+        private void LandShuffleSingleCardIntoOwnerDeck(CardInstance picked)
+        {
+            if (picked == null || picked.IsDying || picked.OwnerId <= 0)
+            {
+                MarkActionIneffective("ShuffleIntoDeck", "待洗入的封印牌无效");
+                RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 0, null);
+                return;
+            }
+            int deckOwner = picked.OwnerId;
+            TurnManagerRef?.ReturnCardToDeck(picked, deckOwner, toTop: false);
+            TurnManagerRef?.ShuffleDeckOf(deckOwner);
+            GD.Print($"[EffectEngine] ShuffleIntoDeck（秘社封印区）：{picked.PlayerTemplate?.CardName} → 玩家{deckOwner} 牌库并洗牌");
+            RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 1, picked);
+            Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
+        }
+
+        /// <summary>
+        /// 【BQ084】从本方秘社封印区按筛选选 1 张牌洗入其拥有者的牌库（联机网关通道）。
+        /// 无合格牌、玩家取消（`Args` 含 `"可选"`）、或回包非法时一律 `MarkActionIneffective` 阻断后续 `ThenDependent` 动作。
+        /// </summary>
+        private async System.Threading.Tasks.Task ShuffleCouncilSealedIntoDeckViaGatewayAsync(
+            EffectAction action, CardInstance source)
+        {
+            if (source == null || !HasGateway) return;
+            string filter = ArgAt(action, 1, "");
+            var candidates = CollectFriendlyCouncilSealedCandidates(source, filter);
+            if (candidates.Count == 0)
+            {
+                GD.Print($"[EffectEngine] ShuffleIntoDeck（联机）：本方秘社封印区无合格候选（筛选='{filter}'）→ 动作无效");
+                MarkActionIneffective("ShuffleIntoDeck", "本方秘社封印区无可洗入的合格牌");
+                RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 0, null);
+                return;
+            }
+            int chooser = EffectController(source);
+            bool optional = HasArg(action, "可选");
+            var req = new Script.Net.ChoiceRequest
+            {
+                PlayerId = chooser,
+                RequestKind = Script.Net.ChoiceRequest.Kind.SelectZoneCard,
+                SourceUid = source.UID,
+                Prompt = "选择一张封印在本方秘社上的牌洗入其拥有者的牌库",
+                ForceChoice = !optional,
+            };
+            foreach (var c in candidates)
+            {
+                req.OptionUids.Add(c.UID);
+                var refr = global::ZoneManager.ProjectCard(c, c.CurrentZone, chooser);
+                if (refr != null) req.OptionCardRefs.Add(refr);
+                req.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
+            }
+            var result = await AskAsync(chooser, req);
+            if (result == null || result.Cancelled || string.IsNullOrEmpty(result.SelectedUid))
+            {
+                GD.Print($"[EffectEngine] ShuffleIntoDeck（联机）：玩家{chooser} 取消或未选择 → 动作无效（阻断从属段）");
+                MarkActionIneffective("ShuffleIntoDeck", "玩家取消选择封印牌");
+                RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 0, null);
+                return;
+            }
+            var picked = candidates.Find(c => string.Equals(c.UID, result.SelectedUid, System.StringComparison.Ordinal));
+            if (picked == null)
+            {
+                GD.PrintErr($"[EffectEngine] ⛔ ShuffleIntoDeck（联机）回包 {result.SelectedUid} 不在本次合法候选中 → 拒绝（fail-closed）");
+                MarkActionIneffective("ShuffleIntoDeck", "选中的封印牌不在合法候选中");
+                RecordActionOutcome(ActionVerb.ShuffleIntoDeck, 0, null);
+                return;
+            }
+            LandShuffleSingleCardIntoOwnerDeck(picked);
+        }
+
         private async System.Threading.Tasks.Task UnsealToAreaViaGatewayAsync(EffectAction action, CardInstance source,
             CardInstance target, string targetAreaId)
         {
@@ -13302,6 +13456,33 @@ namespace Script.Manager
                     bool met = name.Length > 0 && name == param.Trim();
                     GD.Print($"[EffectEngine] 条件「秘社是{param}」：玩家{owner} 秘社为「{name}」→ {(met ? "满足" : "不满足")}");
                     return met;
+                }
+                // 【BQ018】本方秘社封印区存在匹配牌：支持 `DeckSearchFilter` 语法（如 `名称:精神锚点`）或纯精确卡名（如 `精神锚点`）；空参数 fail-closed。
+                case "秘社封印有":
+                {
+                    int ctrl = effectController > 0 ? effectController : ((source ?? target)?.EffectiveControllerId ?? -1);
+                    string want = (param ?? "").Trim();
+                    if (ctrl <= 0 || ZoneManagerRef == null || string.IsNullOrEmpty(want)) return false;
+                    var councils = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, ctrl);
+                    if (councils == null) return false;
+                    bool isFilterSyntax = want.IndexOfAny(new[] { ':', ';', '|', '<', '>', '=' }) >= 0
+                        || want.StartsWith("!", System.StringComparison.Ordinal);
+                    bool found = false;
+                    foreach (var council in councils)
+                    {
+                        if (council?.SealedCards == null) continue;
+                        foreach (var sc in council.SealedCards)
+                        {
+                            if (sc == null || sc.IsDying) continue;
+                            bool hit = isFilterSyntax
+                                ? DeckSearchFilter.Matches(want, sc)
+                                : string.Equals(sc.PlayerTemplate?.CardName ?? "", want, System.StringComparison.Ordinal);
+                            if (hit) { found = true; break; }
+                        }
+                        if (found) break;
+                    }
+                    GD.Print($"[EffectEngine] 条件「秘社封印有({want})」：玩家{ctrl} → {(found ? "满足" : "不满足")}");
+                    return found;
                 }
                 // 【P3】前提类谓词：本卡（附属）的**结附宿主**属于指定大类（无宿主 → 不满足）。
                 // 用于 JC082 索亚之书：「·收藏：结附于本方秘社 快速行动2…」——只有结附在秘社上时才允许发动该能力。
@@ -20698,6 +20879,26 @@ namespace Script.Manager
                     int needCounter = spec.Amount > 0 ? spec.Amount : 1;
                     card.Counters.TryGetValue(counterName, out int have);
                     return have >= needCounter;
+                }
+                if (spec.Kind == PrereqKind.CouncilSealedAtLeast)
+                {
+                    // 【BQ096/BQ097】前提：本方秘社上封印有 >= Amount（缺省 1）张牌。
+                    if (card == null || ZoneManagerRef == null) return false;
+                    int ctrl = card.EffectiveControllerId;
+                    if (ctrl <= 0) return false;
+                    int needSealed = spec.Amount > 0 ? spec.Amount : 1;
+                    int totalSealed = 0;
+                    var councils = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, ctrl);
+                    if (councils != null)
+                    {
+                        foreach (var council in councils)
+                        {
+                            if (council?.SealedCards == null) continue;
+                            foreach (var sc in council.SealedCards)
+                                if (sc != null && !sc.IsDying) totalSealed++;
+                        }
+                    }
+                    return totalSealed >= needSealed;
                 }
                 return false;
             }

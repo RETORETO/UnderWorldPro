@@ -836,6 +836,10 @@ public partial class TurnManager : Node
         }
         var previousZone = sealing.CurrentZone;
         bool wasSpirit = DamageRules.IsSpirit(sealing);
+        // 【BQ010】待封印牌当前位于牌库时（如隐秘对抗结束后回牌库底再自封印），先从数据层牌库移除，
+        // 杜绝「牌库列表 + 封印区」双持；List.Remove 幂等，与 ZoneManager.RemoveFromAllZones 兼容。
+        if (previousZone == CardZone.Deck)
+            RemoveCardFromDeckOf(sealing.OwnerId, sealing);
         // 【2026-11-01·批次五 用户口径】"检查一下 seal 有没有禁止一张已经被封印的卡再次封印给其他卡，
         // 不应该限制"。旧实现见到 `SealedBy != null` 直接失败并提示"…已经被…封印，先 unseal"，
         // 而 `unseal` 在生产里**根本不存在**（只有 PM 面板自造的这条提示）⇒ 玩家被提示去做一件做不到的事。
@@ -915,6 +919,10 @@ public partial class TurnManager : Node
         }
         var previousZone = sealing.CurrentZone;
         bool wasSpirit = DamageRules.IsSpirit(sealing);
+        // 【BQ010】待封印牌当前位于牌库时（如隐秘对抗结束后回牌库底再自封印），先从数据层牌库移除，
+        // 杜绝「牌库列表 + 封印区」双持；List.Remove 幂等，与 ZoneManager.RemoveFromAllZones 兼容。
+        if (previousZone == CardZone.Deck)
+            RemoveCardFromDeckOf(sealing.OwnerId, sealing);
 
         // 改封：先摘掉旧宿主的关联（与 `SealCard` 同一口径：封印是状态，不是一次性绑定）
         if (sealing.SealedBy != null)

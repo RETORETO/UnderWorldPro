@@ -526,6 +526,7 @@ namespace Script.Tests
                 // ---- 【BH/BQ 第二批接入·2026-12-06】2项引擎修复 + BH 9 卡 + BQ022/072 ----
                 new BhThirdBatchTests(),                 // BH 第三批 9 卡（BH018/020/030/033/034/037/039/050/053）+ 2项引擎修复
                 new BqSecondBatchReadyTests(),           // BQ 第二批就绪 2 卡：BQ022/BQ072
+                new BqThirdBatchTests(),                 // BQ 第三批 10 卡（BQ001/005/010/012/018/053/064/084/096/097）+ 7项封印/标志原语
             };
             return runners;
         }

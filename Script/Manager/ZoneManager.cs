@@ -340,8 +340,11 @@ public partial class ZoneManager : Node
             if (sealedTarget != null)
             {
                 sealedTarget.SealedCards?.Remove(card);
+                if (sealedTarget.SealedCards != null && sealedTarget.SealedCards.Count == 0)
+                    sealedTarget.IsSealed = false;
                 card.SealedBy = null;
             }
+            card.IsSeal = false;
         }
 
         // 【需求2】宿主连带脱离：以"版本号是否变动"为唯一判据。
@@ -422,9 +425,11 @@ public partial class ZoneManager : Node
             MoveToHand(seal, seal.OwnerId);        // 封印卡回 OWNER 手牌（不区分 AreaWon/Normal）
         }
         host.SealedCards.Clear();
+        host.IsSealed = false;
         // 洗牌放在全部回库之后：逐张洗会让"先回去的那张"被后来的重排打乱顺序，语义上只需要一次打乱。
         if (shuffleP1) _deckManager?.ShufflePlayer1();
         if (shuffleP2) _deckManager?.ShufflePlayer2();
+        EE?.ReevaluatePrereqs(host.ControllerId);
     }
 
     /// <summary>【版本号变动连带·可复用】宿主关系脱离：附属按当前连带模式处置

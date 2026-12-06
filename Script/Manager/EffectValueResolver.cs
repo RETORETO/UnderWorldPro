@@ -359,9 +359,15 @@ namespace Script.Manager
             // （WM024「X＝敌方秘社上【暴露】标志的数量」/ WM025「X＝本方秘社上【隐秘】的数量」/ WM051 +1）
             if (parts.Length >= 4 && parts[1] == "秘社标志")
                 return CountCouncilMark(parts[2], parts[3], in ctx, out value, out reason);
-            // 计数:秘社封印牌:自己 —— **封印在该方秘社上**的牌数（BQ001/BQ006/WM081，多张秘社累计）
+            // 计数:秘社封印牌:自己[:筛选串] —— **封印在该方秘社上**的牌数（BQ001/BQ006/WM081，多张秘社累计）
+            // 可选第 4 段起（可含冒号，如 `名称:精神锚点`）走 `DeckSearchFilter.Matches` 过滤，3 段旧写法完全向后兼容。
             if (parts.Length >= 3 && parts[1] == "秘社封印牌")
-                return CountCouncilSealed(parts[2], in ctx, out value, out reason);
+            {
+                string filter = parts.Length >= 4
+                    ? string.Join(":", parts, 3, parts.Length - 3).Trim()
+                    : "";
+                return CountCouncilSealed(parts[2], filter, in ctx, out value, out reason);
+            }
             // 【LC 批B·2026-11-07·LC030 J·罗伯茨】计数:结附附属:武器:自身 —— **结附在该卡上**的指定子类别附属数
             // （「每有一个**武器附属**结附于其上，J·罗伯茨就获得［黑刀］和 1 防御力」）。
             // 与 `计数:封印牌:自身` 的分工：那是"封印"集合，本式是"结附"集合（`AttachedCards`）。
@@ -689,11 +695,12 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 【隐秘对抗·2026-10-31】`计数:秘社封印牌:阵营` —— **封印在某方秘社上**的牌数。
+        /// 【隐秘对抗·2026-10-31 / BQ001·2026-12】`计数:秘社封印牌:阵营[:筛选串]` —— **封印在某方秘社上**的牌数。
         /// 与 `计数:封印牌:自身`（封印在"这张卡"上）不同：这里统计的是秘社卡上的封印集合
         /// （BQ001「X＝封印在本方秘社上的名为精神锚点之卡牌的数量」/ BQ006 / WM081）。
+        /// 可选筛选串走 `DeckSearchFilter.Matches`（缺省空＝统计全部封印牌，原 3 段写法完全向后兼容）。
         /// </summary>
-        private static ValueEvalResult CountCouncilSealed(string side, in ValueContext ctx,
+        private static ValueEvalResult CountCouncilSealed(string side, string filter, in ValueContext ctx,
             out int value, out string reason)
         {
             value = 0;
@@ -705,11 +712,23 @@ namespace Script.Manager
                 reason = $"未登记的阵营「{side}」（自己/对手）";
                 return ValueEvalResult.Fail;
             }
-            int pid = side == "自己" ? ctx.Source.ControllerId : (ctx.Source.ControllerId == 1 ? 2 : 1);
+            int self = ctx.SourceControllerAtTrigger > 0 ? ctx.SourceControllerAtTrigger : ctx.Source.EffectiveControllerId;
+            if (self <= 0) { reason = "来源卡控制者无效，无法统计秘社封印牌"; return ValueEvalResult.Fail; }
+            int pid = side == "自己" ? self : (self == 1 ? 2 : 1);
             var councils = ctx.ZoneManager.GetZoneCards(Script.Enums.CardZone.CouncilZone, pid);
             if (councils == null) return ValueEvalResult.Ok;
+            bool hasFilter = !string.IsNullOrEmpty(filter);
             foreach (var c in councils)
-                if (c?.SealedCards != null) value += c.SealedCards.Count;
+            {
+                if (c?.SealedCards == null) continue;
+                if (!hasFilter)
+                {
+                    value += c.SealedCards.Count;
+                    continue;
+                }
+                foreach (var sc in c.SealedCards)
+                    if (sc != null && !sc.IsDying && DeckSearchFilter.Matches(filter, sc)) value++;
+            }
             return ValueEvalResult.Ok;
         }
 
@@ -785,6 +804,18 @@ namespace Script.Manager
         {
             value = 0;
             reason = null;
+            if (subject == "己方秘社" || subject == "本方秘社" || subject == "对手秘社")
+            {
+                if (ctx.Source == null) { reason = "来源卡为空，无法判定秘社归属"; return ValueEvalResult.Fail; }
+                if (ctx.ZoneManager == null) { reason = "ZoneManager 未注入，无法统计秘社卡上标志"; return ValueEvalResult.Fail; }
+                int self = ctx.SourceControllerAtTrigger > 0 ? ctx.SourceControllerAtTrigger : ctx.Source.EffectiveControllerId;
+                if (self <= 0) { reason = "来源卡控制者无效，无法定位秘社"; return ValueEvalResult.Fail; }
+                int pid = subject == "对手秘社" ? (self == 1 ? 2 : 1) : self;
+                var council = CouncilMarks.GetCouncil(ctx.ZoneManager, pid);
+                if (council == null) return ValueEvalResult.Ok;
+                value = council.Counters != null && council.Counters.TryGetValue(marker, out var cn) ? cn : 0;
+                return ValueEvalResult.Ok;
+            }
             var card = subject == "目标" ? ctx.Target : ctx.Source;
             if (card == null) { reason = $"『{subject}』卡为空，无法计数标志"; return ValueEvalResult.Fail; }
             if (atDeath

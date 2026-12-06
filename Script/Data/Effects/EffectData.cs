@@ -1785,6 +1785,12 @@ namespace Script.Data.Effects
         /// 分数来自计分区实时求和（与胜负检查同一份），故分数变动后由 `ReevaluatePrereqs` 自动跟随。
         /// </summary>
         ScoreBelowOpponent,
+        /// <summary>
+        /// 【BQ 批3·BQ096/BQ097】本方秘社上封印有 ≥ `Amount`（缺省 1）张牌。
+        /// 封印落地（`TurnManager.SealCard`）与解封/离封印区（`ZoneManager.FireMoved`/`DetachSealedCards`）
+        /// 均调用 `ReevaluatePrereqs`，故持续授予随封印牌数量跨过阈值自动施加/撤销。
+        /// </summary>
+        CouncilSealedAtLeast,
     }
 
     /// <summary>目标选择的规模模式（【K2】群体/批量动作）。</summary>
@@ -3129,6 +3135,8 @@ namespace Script.Data.Effects
         [Export] public bool EventCausedByEnemy { get; set; }
         /// <summary>封印的宿主须为本方角色或附属。</summary>
         [Export] public bool SealedOnFriendlyCharacterOrAttachment { get; set; }
+        /// <summary>封印的宿主须为本方秘社（`CouncilZone` 且与监听卡同控制者；供 BQ005/BQ010 等使用）。</summary>
+        [Export] public bool SealedOnFriendlyCouncil { get; set; }
         /// <summary>封印事件宿主种类；None 不筛。独立于旧组合门禁与引发玩家归因。</summary>
         [Export] public TargetKind SealedHostKind { get; set; } = TargetKind.None;
 
