@@ -523,6 +523,9 @@ namespace Script.Tests
                 new BhSecondBatchTests(),                // BH 首批第二组 5 卡（BH001/002/006/008/009）+ 智谋模板 + C-S5 + DeckSearchFilter OR + MSBQ04
                 new BqFirstBatchATests(),                // BQ 首批第一组 11 卡：BQ003/004/006/014/021/040/042/054/061/068/077
                 new BqFirstBatchBTests(),                // BQ 首批第二组 10 卡：BQ078/080/083/091/094/103/104/105/108/110
+                // ---- 【BH/BQ 第二批接入·2026-12-06】2项引擎修复 + BH 9 卡 + BQ022/072 ----
+                new BhThirdBatchTests(),                 // BH 第三批 9 卡（BH018/020/030/033/034/037/039/050/053）+ 2项引擎修复
+                new BqSecondBatchReadyTests(),           // BQ 第二批就绪 2 卡：BQ022/BQ072
             };
             return runners;
         }

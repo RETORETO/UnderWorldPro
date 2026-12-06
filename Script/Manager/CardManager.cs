@@ -590,7 +590,7 @@ public partial class CardManager : Node
     {
         if (instance == null) return false;
         if (!instance.IsCovert) return false;   // 本就正面/非暗藏，无需现身（幂等保护，避免重复触发）
-        if (EE?.IsCouncilPlayOrUncoverBlocked(instance, instance.EffectiveControllerId) == true) return false;
+        if (EE?.IsRevealBlocked(instance) == true) return false;
 
         if (EE?.TurnManagerRef?.PayEffectRevealTax(instance) == false) return false;
 

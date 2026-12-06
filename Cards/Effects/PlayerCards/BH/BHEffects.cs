@@ -17,10 +17,19 @@ namespace Cards.Effects.PlayerCards.BH
             BH008_zhuizonggaoshou_Effects.Register();
             BH009_xianqinshiren_Effects.Register();
             BH013_xingyedejueyi_Effects.Register();
+            BH018_yihuaegui_Effects.Register();
+            BH020_jihuabishimiyue_Effects.Register();
+            BH030_yinjiucizhi_Effects.Register();
             BH032_jihuachuangshiji_Effects.Register();
+            BH033_wuzhongguankongzhongxin_Effects.Register();
+            BH034_siweitongbuyi_Effects.Register();
+            BH037_saiyiladeyunshifengbao_Effects.Register();
+            BH039_yunhepandeliulanger_Effects.Register();
             BH045_zousichuan_Effects.Register();
             BH047_shimianzhenghuanzhehuzhuzu_Effects.Register();
+            BH050_modengnvlang_Effects.Register();
             BH052_toulanghuishuang_Effects.Register();
+            BH053_chenguangxiwei_Effects.Register();
         }
     }
 }

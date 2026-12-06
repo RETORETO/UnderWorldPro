@@ -14,11 +14,13 @@ namespace Cards.Effects.PlayerCards.BQ
             BQ006_mengjingsuzaoshi_Effects.Register();
             BQ014_xinlingtuopuxue_Effects.Register();
             BQ021_huoquzhuangbei_Effects.Register();
+            BQ022_hejinzhihu_Effects.Register();
             BQ040_xianxue_Effects.Register();
             BQ042_maodunti_Effects.Register();
             BQ054_shaditezhongbing_Effects.Register();
             BQ061_zuanyanguzhidui_Effects.Register();
             BQ068_yiluokuiyizujisi_Effects.Register();
+            BQ072_luxianboshi_Effects.Register();
             BQ077_jinhaishirenyu_Effects.Register();
             BQ078_zhuanyeqingliyuan_Effects.Register();
             BQ080_huishouzhuanyuan_Effects.Register();

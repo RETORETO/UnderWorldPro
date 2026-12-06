@@ -910,6 +910,12 @@ namespace Script.Data.Effects
         /// 触发的 `ReevaluatePrereqs` 会**撤销重算**（不依赖 `ScaleExpr` 的 N&gt;0 门槛，前提恒为常驻）。
         /// </summary>
         [Export] public bool MirrorSealedIcons { get; set; } = false;
+
+        /// <summary>
+        /// 【BH 批3·BH018 异化鳄龟】`PrereqKind.AreaHasOtherFriendlySubCategory` 是否**包含来源卡自身**。
+        /// 缺省 `false`（既有「其他本方某类角色」语义逐字不变）；`true` 时用于「若本地区有本方某类角色」（不排除自身）。
+        /// </summary>
+        [Export] public bool IncludeSelf { get; set; } = false;
     }
 
     /// <summary>【P3·K5】"**自本方卡牌上移除一个（时间）标志**"作**发动代价**的声明（JC044 灾难使者
@@ -2507,6 +2513,12 @@ namespace Script.Data.Effects
         /// 用于"获得 +X"（BQ001 脑叶专家：X＝封印在本方秘社上名为精神锚点之卡牌的数量）。
         /// </summary>
         [Export] public string SecretDuelShownBonusExpr { get; set; } = "";
+
+        /// <summary>
+        /// 【BH 批3·BH020 计划：避世密约】当来源秘密计划处于**背面朝上**（`SecretPlanRule.IsFaceDown`）时，
+        /// 本持续效果**不生效**（如「在秘密计划状态下此能力不生效」）。缺省 `false`（普通秘密计划背面仍照常生效）。
+        /// </summary>
+        [Export] public bool DisableWhenPlanFaceDown { get; set; } = false;
 
         /// <summary>
         /// 【WM079③·2026-11-30】"若任一地区上有名为无知路人的本方角色，张角**参与该地区的势力对抗**"。

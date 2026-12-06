@@ -1080,7 +1080,8 @@ public partial class ZoneManager : Node
     /// <summary>进入附属子区域：不进 _area 桶，挂在宿主实例(AttachedTo)上，ZoneDetailId 记录所属地区。
     /// 与 MoveToArea 区分：附属卡不再被战力统计/伤害分配误当作普通地区卡（除非显式纳入）。
     /// 双向引用 AttachedTo 由调用方（ExecuteAttach）先建立。</summary>
-    public void MoveToAttachedZone(CardInstance card, string areaDetailId, int playerId, bool revealing = false)
+    public void MoveToAttachedZone(CardInstance card, string areaDetailId, int playerId, bool revealing = false,
+        CardInstance pendingHost = null)
     {
         if (card == null) return;
         // 【控制者收口 2026-10-21】附属进附属区**不得**被改成"玩家0"：
@@ -1100,6 +1101,17 @@ public partial class ZoneManager : Node
         card.CurrentZone = CardZone.AttachedZone;
         card.ZoneDetailId = areaDetailId;       // 记录所属地区（用于 UI 挂地区容器/统计）
         _attached.Add(card);
+        // 【BH 批3·BH034】在 `RemoveFromAllZones` 之后、`FireMoved` / `EnterTrigger` 之前建立宿主双向绑定：
+        //  · 避开了 `RemoveFromAllZones ↔ DetachAttachmentsToGraveyard` 递归；
+        //  · 保证附属进场触发收集（`EnterTrigger` + `CaptureTriggerIdentity` 锁 `AttachHostLock` +
+        //    `EndTriggerBatch` 弹模式窗）都能立即看到真实结附宿主 `AttachedTo`。
+        if (pendingHost != null)
+        {
+            card.IsAttached = true;
+            card.AttachedTo = pendingHost;
+            if (pendingHost.AttachedCards == null) pendingHost.AttachedCards = new System.Collections.Generic.List<CardInstance>();
+            if (!pendingHost.AttachedCards.Contains(card)) pendingHost.AttachedCards.Add(card);
+        }
         // 【SYS-01·2026-11-25·规则牺牲持锁】与 `MoveToArea` 同款：本段内收集的触发只入缓冲，
         // 等结附落点的规则裁决（道途唯一性／独有身份）问完、牺牲落地之后才开排序窗。
         // 没有这一层，附属的进场触发可能在玩家还没选牺牲前就弹排序窗（两个窗叠在一起）。
@@ -1116,7 +1128,7 @@ public partial class ZoneManager : Node
                 if (revealing && card.CurrentZone == CardZone.AttachedZone) SlowKeywordRule.ApplyOnEntry(card);
                 // 【触发语义】附属进场触发：即便 FireMoved 期间因持续效果立即被消灭（此刻已在墓地），
                 // 进场触发也必须照常收集（Zone 覆盖由 TriggerEmitPoints 带入上下文；附属的进场区=附属区）。
-                _triggerEmitPoints?.EnterTrigger(card, playerId, areaDetailId, card.AttachedTo, CardZone.AttachedZone);
+                _triggerEmitPoints?.EnterTrigger(card, playerId, areaDetailId, card.AttachedTo ?? pendingHost, CardZone.AttachedZone);
                 // 持续/静止效果注册同样要求"此刻确实还在附属区"（避免给已离场的卡挂幽灵注册）
                 if (card.CurrentZone == CardZone.AttachedZone) EE?.RegisterPersistent(card);
             }
@@ -1160,7 +1172,7 @@ public partial class ZoneManager : Node
         // 之后"你赢取本地区"类效果落地就会进入**错误一方的资产区**（用户实测 JC120）。
         // 现统一走 `EffectiveControllerId`（控制者 → 拥有者），两者都无效才退回 1。
         int attController = att.EffectiveControllerId > 0 ? att.EffectiveControllerId : 1;
-        MoveToAttachedZone(att, detail, attController, revealing);
+        MoveToAttachedZone(att, detail, attController, revealing, pendingHost: host);
         if (att.CurrentZone != CardZone.AttachedZone) return; // 落地期间已离场，不能重新标记为结附。
         att.IsAttached = true;
         att.AttachedTo = host;                   // 结附地区时 host==null（地区附属不指向具体卡）

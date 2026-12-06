@@ -6,9 +6,9 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）首批 21 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BQ003, BQ004, BQ006, BQ014, BQ021, BQ040, BQ042, BQ054, BQ061, BQ068, BQ077,
-    ///       BQ078, BQ080, BQ083, BQ091, BQ094, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// BQ（变迁）已接线 23 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BQ003, BQ004, BQ006, BQ014, BQ021, BQ022, BQ040, BQ042, BQ054, BQ061, BQ068, BQ072,
+    ///       BQ077, BQ078, BQ080, BQ083, BQ091, BQ094, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -89,6 +89,11 @@ namespace Script.Tests
                     "从牌库检索装备、武器或状态附属牌展示后置入手牌并洗牌（BqFirstBatchATests 实测 SelectDeckCard）。",
                     optional: true));
 
+            // BQ022 合金指虎：结附目标人类或吸血鬼角色；回收与持续授予宿主［黑刀］均无决策窗
+            yield return S("BQ022",
+                ClientPick(TargetKind.Character,
+                    "打出时结附于目标人类或吸血鬼角色（TargetRules=Character+CurrentSubCategory 人类|吸血鬼），回收触发与持续授予宿主均无决策窗。"));
+
             // BQ040 鲜血：结附目标吸血鬼角色；持续授予宿主 +1 防御力与［黑刀］
             yield return S("BQ040",
                 ClientPick(TargetKind.Character,
@@ -120,6 +125,15 @@ namespace Script.Tests
                     "本方角色（含自身）死亡触发预测 1（BqFirstBatchATests 实测 Prediction）。"),
                 E("BQ068_2_QuickTapGraveToBottomDuelBonus", EffectTiming.CharacterActivated, null,
                     "快速行动发动代价选择本方墓地 1 张角色牌置于牌库底（CardCost）；行为用例由 ActivateAbility 直传代价牌，协议窗型待网关用例确认。"));
+
+            // BQ072 卢锡安博士：进场隐秘对抗（白/黑+2）；结束步骤若本回合赢得隐秘对抗从顶 5 搜研究附属或圣甲虫产业附属结附本地区
+            yield return S("BQ072",
+                E("BQ072_1_EnterSecretDuelWhiteBlackBonus2", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectHandCard,
+                    "进场触发发起隐秘对抗，双方分别秘密选择展示牌（本方展示的【白】或【黑】牌获得 +2；BqSecondBatchReadyTests 实测 SelectHandCard）。"),
+                E("BQ072_1_EnterSecretDuelWhiteBlackBonus2", EffectTiming.EnterTrigger, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗获胜方二选一选择对抗奖励（BqSecondBatchReadyTests 实测 ForceChoice）。"),
+                E("BQ072_2_EndStepSearchResearchOrScarabAttachArea", EffectTiming.OnTurnEnded, ChoiceRequest.Kind.SelectDeckCard,
+                    "结束步骤触发：若本回合曾赢得隐秘对抗，从牌库顶五张中寻找研究附属牌或副名为圣甲虫产业的附属牌结附于本地区并洗牌（BqSecondBatchReadyTests 实测 SelectDeckCard）。"));
 
             // BQ077 近海食人鱼：不能被装备结附 + 水域［黑刀］+ 牌库入墓可选放置进目标水域地区
             yield return S("BQ077",

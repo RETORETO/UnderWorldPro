@@ -3708,6 +3708,13 @@ namespace Script.Manager
                         EffectCauseController(source));
                     return;
                 }
+                // 【BH 批3·BH037】"弃掉你的手牌（全部），然后抓等量的牌"：无需选牌窗，0 手牌直接弃 0 抓 0。
+                if (action.Args != null && action.Args.Count > 0 && ArgAt(action, 0, "").Trim() == "全部")
+                {
+                    bool drawEqualAll = ArgAt(action, 3, "").Trim() == "抓等量" || HasArg(action, "抓等量");
+                    ResolveDiscardAll(source, whoA, drawEqualAll);
+                    return;
+                }
                 int count = 1;
                 if (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var dc)) count = dc;
                 if (count <= 0) count = 1;
@@ -3757,12 +3764,40 @@ namespace Script.Manager
                 if (chooser < 0 || sealHost == null)
                 {
                     GD.Print($"[EffectEngine] ⚠ Seal 中止：chooser={chooser}, host={(sealHost == null ? "null" : sealHost.UID)}");
+                    MarkActionIneffective("Seal", "选择者或封印宿主无效");
                     return;
                 }
                 if (sealSubject == "手牌")
                     await SealFromHandViaGatewayAsync(action, chooser, sealHost, HasArg(action, "背面朝上"));
                 else
                     await SealFromGraveViaGatewayAsync(action, chooser, sealHost, HasArg(action, "背面朝上"));
+                return;
+            }
+            // 【BH 批3·BH020】不取目标「将至多 N 个本方角色潜伏」（允许选 0 个）
+            if (action.Verb == ActionVerb.Latent && HasGateway && IsLatentUpToAction(action))
+            {
+                await ResolveLatentUpToViaGatewayAsync(action, source);
+                return;
+            }
+            // 【BH 批3·BH030】EachPlayerPick 走异步 await，避免多动作链里后续独立动作抢跑。
+            if (action.Verb == ActionVerb.EachPlayerPick && HasGateway)
+            {
+                await ResolveEachPlayerPickViaGatewayAsync(action, source, targetAreaId);
+                return;
+            }
+            // 【BH 批3·BH050】展示牌库顶并暂停确认（双方确认后再继续可选封印等后段）
+            if (action.Verb == ActionVerb.Reveal && HasGateway && action.PauseForConfirm
+                && ArgAt(action, 0, "目标") == "牌库顶")
+            {
+                int owner = EffectController(source);
+                var top = owner > 0 ? TurnManagerRef?.PeekDeckOf(owner, 1) : null;
+                if (top == null || top.Count == 0)
+                {
+                    GD.Print($"[EffectEngine] Reveal 跳过：玩家{owner} 牌库为空");
+                    MarkActionIneffective("Reveal", "牌库为空");
+                    return;
+                }
+                await ConfirmPublicCardDisplayAsync(top[0], owner, CardZone.Deck);
                 return;
             }
 
@@ -4068,8 +4103,11 @@ namespace Script.Manager
                 ActionVerb.Untap => true,                            // 重置前的持续费用可能需要角色操控者确认
                 ActionVerb.CopyPlayedSpell => true,
                 ActionVerb.PrepareUpkeep => true,                    // JC068 支付/横置二选一
-                ActionVerb.Discard => true,                          // 弃牌（自选走选牌请求；随机在异步分支内自行处理）
+                ActionVerb.Discard => ArgAt(a, 0, "").Trim() != "全部",  // 弃牌（全部弃牌无需选牌窗；自选走选牌请求）
                 ActionVerb.Seal => ArgAt(a, 0, "自身") is "手牌" or "墓地", // 两种选牌来源均须等待真实回包
+                ActionVerb.Latent => IsLatentUpToAction(a),          // 【BH020】不取目标至多 N 个本方角色潜伏
+                ActionVerb.EachPlayerPick => true,                   // 【BH030】单人/每位玩家选牌落地（确保多动作链串行）
+                ActionVerb.Reveal => a.PauseForConfirm && ArgAt(a, 0, "目标") == "牌库顶", // 【BH050】展示牌库顶并确认
                 ActionVerb.RevealSealedAndQueueFreePlay => true,     // JC119② 挑一张免费打出
                 // 【MSWM04④·2026-12-01】行动0"免费打出或现身"：候选合并一个选择窗 ⇒ 有网关必须走异步
                 // （无网关时 VerbNeedsGateway 返回 false ⇒ 同步执行体里走"确定性兜底取第一候选"路径，
@@ -4820,6 +4858,11 @@ namespace Script.Manager
                 // 经 SetCovert 收口（含 BumpVersion：翻面即判目标丢失，符合规则③）。
                 case ActionVerb.Latent:
                 {
+                    if (IsLatentUpToAction(action))
+                    {
+                        ResolveLatentUpTo(action, source);
+                        break;
+                    }
                     PerformLatent(target ?? source, "Latent");
                     break;
                 }
@@ -5033,6 +5076,12 @@ namespace Script.Manager
                     if (!string.IsNullOrEmpty(denialArea) && !string.IsNullOrWhiteSpace(ArgAt(action, 0, "")))
                         RegisterTimedMod(new TimedMod { Kind = "KeywordDenial", TargetUid = denialArea, Value = action.Args[0], ExpireTurn = CurrentTurn });
                     else MarkActionIneffective("DenyKeywordUntilTurnEnd", "缺地区或关键词");
+                    break;
+                case ActionVerb.BlockAllCovertRevealUntilTurnEnd:
+                    // 【BH 批3·BH053 晨光熹微】本回合内全局禁止所有暗藏者现身（不阻潜伏），回合末随 ExpireTurnEndEffects 清理。
+                    RegisterTimedMod(new TimedMod { Kind = "BlockAllCovertReveal", ExpireTurn = CurrentTurn });
+                    GD.Print($"[EffectEngine] ⊘ 本回合全局禁现身登记（第 {CurrentTurn} 回合结束到期）");
+                    Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
                     break;
 
                 case ActionVerb.Bounce:
@@ -5603,7 +5652,22 @@ namespace Script.Manager
                 // 由 View 呈现；无订阅者（测试/headless）时至少留公开日志，保证行为可观测。
                 case ActionVerb.Reveal:
                 {
-                    var shown = ArgAt(action, 0, "目标") == "自身" ? source : (target ?? source);
+                    string revArg = ArgAt(action, 0, "目标");
+                    if (revArg == "牌库顶")
+                    {
+                        int owner = EffectController(source);
+                        var top = owner > 0 ? TurnManagerRef?.PeekDeckOf(owner, 1) : null;
+                        if (top == null || top.Count == 0)
+                        {
+                            GD.Print($"[EffectEngine] Reveal 跳过：玩家{owner} 牌库为空");
+                            MarkActionIneffective("Reveal", "牌库为空");
+                            break;
+                        }
+                        RevealCardPublicly(top[0], owner);
+                        TurnManagerRef?.NotifyResolutionSettled();
+                        break;
+                    }
+                    var shown = revArg == "自身" ? source : (target ?? source);
                     RevealCardPublicly(shown, source?.ControllerId ?? shown?.ControllerId ?? -1);
                     break;
                 }
@@ -5831,6 +5895,15 @@ namespace Script.Manager
                     {
                         bool drawEqual = ArgAt(action, 3, "").Trim() == "抓等量";
                         ResolveDiscardAny(source, who, drawEqual);
+                        break;
+                    }
+                    // 【BH 批3·BH037】`Args[0]="全部"`：弃掉指定玩家的全部手牌；含 `"抓等量"` 时按实际弃牌数抓牌。
+                    // 0 手牌时弃 0 抓 0，不阻断后续独立句子。
+                    if (action.Args != null && action.Args.Count > 0
+                        && ArgAt(action, 0, "").Trim() == "全部")
+                    {
+                        bool drawEqualAll = ArgAt(action, 3, "").Trim() == "抓等量" || HasArg(action, "抓等量");
+                        ResolveDiscardAll(source, who, drawEqualAll);
                         break;
                     }
                     if (count <= 0) count = 1;
@@ -7246,9 +7319,31 @@ namespace Script.Manager
                 // 期限为"直到回合结束"时登记时效项，回合结束由 `ExpireTurnEndEffects` **归还**给原控制者。
                 case ActionVerb.GainControl:
                 {
-                    var subject = (action.Args != null && action.Args.Count > 0 && action.Args[0] == "自身")
-                        ? source : (target ?? source);
-                    int newController = source?.ControllerId ?? -1;
+                    string gcSubjectArg = ArgAt(action, 0, "");
+                    CardInstance subject;
+                    if (gcSubjectArg == "结附宿主")
+                    {
+                        if (HasAttachHostLock)
+                        {
+                            var hostResGc = ResolveHostSubjectChecked(gcSubjectArg, source, target);
+                            if (hostResGc.Blocked)
+                            {
+                                GD.Print($"[EffectEngine] ⏹ GainControl 失败：{hostResGc.BlockReason}");
+                                MarkActionIneffective("GainControl", hostResGc.BlockReason);
+                                break;
+                            }
+                            subject = hostResGc.Card;
+                        }
+                        else
+                        {
+                            subject = ResolveAttachHost(source);
+                        }
+                    }
+                    else
+                    {
+                        subject = gcSubjectArg == "自身" ? source : (target ?? source);
+                    }
+                    int newController = EffectController(source);
                     if (ArgAt(action, 2, "") == "目标玩家") newController = _currentTargetPlayerId;
                     if (subject == null || newController <= 0)
                     { GD.Print("[EffectEngine] ⚠ GainControl 跳过：对象或来源控制者无效"); break; }
@@ -7880,6 +7975,159 @@ namespace Script.Manager
             if (BeginGatewayFlow(() => DiscardAnyViaGatewayAsync(discarders, drawEqual, EffectCauseController(source)))) return;
         }
 
+        /// <summary>
+        /// 【BH 批3·BH037】`Discard{"全部", who, ..., "抓等量"}`：弃掉指定玩家的全部手牌；
+        /// 若声明 `"抓等量"` 则按该玩家本次**实际弃掉的张数**抓牌。
+        /// 0 手牌时合法弃 0 抓 0，**不**标记 `MarkActionIneffective`（不阻断后续独立句子，如 BH037 第二句）。
+        /// </summary>
+        private void ResolveDiscardAll(CardInstance source, string who, bool drawEqual)
+        {
+            if (TurnManagerRef == null) { GD.Print("[EffectEngine] ⚠ Discard(全部) 跳过：TurnManagerRef 未注入"); return; }
+            var discarders = ResolvePlayerSide(source, who);
+            if (discarders.Count == 0) { GD.Print("[EffectEngine] ⚠ Discard(全部) 跳过：没有弃牌者"); return; }
+            int causePlayerId = EffectCauseController(source);
+            int totalDiscarded = 0;
+            foreach (var pid in discarders)
+            {
+                if (IsEnemyEffectDiscardBlocked(pid, causePlayerId)) continue;
+                var hand = TurnManagerRef.GetHandOf(pid);
+                var toDiscard = new System.Collections.Generic.List<CardInstance>();
+                if (hand != null)
+                    foreach (var c in hand)
+                        if (c != null) toDiscard.Add(c);
+                int n = toDiscard.Count;
+                if (n > 0)
+                {
+                    TurnManagerRef.DiscardCards(pid, toDiscard, n, causePlayerId, byEffect: true);
+                    totalDiscarded += n;
+                    if (drawEqual) TurnManagerRef.DrawCardsForPlayer(pid, n);
+                    TurnManagerRef.NotifyResolutionSettled();
+                }
+                GD.Print($"[EffectEngine] Discard(全部)：玩家{pid} 弃 {n} 张" + (drawEqual ? $" ⇒ 抓 {n} 张" : ""));
+            }
+            RecordActionOutcome(ActionVerb.Discard, totalDiscarded, source);
+        }
+
+        /// <summary>【BH 批3·BH020】是否为「不取目标、将至多 N 个本方角色潜伏」动作。</summary>
+        private static bool IsLatentUpToAction(EffectAction action)
+            => action != null && action.Verb == ActionVerb.Latent
+               && string.Equals(ArgAt(action, 0, "").Trim(), "至多本方角色", System.StringComparison.Ordinal);
+
+        private int ParseLatentUpToLimit(EffectAction action)
+        {
+            int cap = 1;
+            if (action?.Args != null && action.Args.Count > 1
+                && int.TryParse(action.Args[1]?.Trim(), out int parsed) && parsed >= 0)
+                cap = parsed;
+            return cap;
+        }
+
+        /// <summary>收集「不取目标、至多 N 个本方角色潜伏」的合法候选（场上争夺区正面本方角色，不含暗藏者与濒死卡）。</summary>
+        private System.Collections.Generic.List<CardInstance> CollectLatentUpToCandidates(int controller)
+        {
+            var result = new System.Collections.Generic.List<CardInstance>();
+            if (controller <= 0 || ZoneManagerRef == null) return result;
+            var cards = ZoneManagerRef.GetZoneCards(CardZone.AreaZone, controller, null);
+            if (cards == null) return result;
+            foreach (var c in cards)
+            {
+                if (c == null || c.IsDying || c.IsCovert || c.IsAttached) continue;
+                if (c.ControllerId != controller) continue;
+                if (CardManager.MapInstanceToTargetKind(c) != TargetKind.Character) continue;
+                result.Add(c);
+            }
+            return result;
+        }
+
+        /// <summary>【BH 批3·BH020】无网关兜底：按顺序潜伏至多 N 个本方正面角色（0 候选合法不报错）。</summary>
+        private void ResolveLatentUpTo(EffectAction action, CardInstance source)
+        {
+            int controller = EffectCauseController(source);
+            if (controller <= 0) controller = EffectController(source);
+            int cap = ParseLatentUpToLimit(action);
+            if (controller <= 0 || cap <= 0) return;
+            var candidates = CollectLatentUpToCandidates(controller);
+            int count = System.Math.Min(cap, candidates.Count);
+            int done = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var c = candidates[i];
+                if (c == null || !IsOnField(c) || c.IsCovert) continue;
+                PerformLatent(c, "LatentUpTo");
+                if (c.IsCovert) done++;
+            }
+            GD.Print($"[EffectEngine] Latent(至多{cap}本方角色·无网关)：玩家{controller} 潜伏 {done}/{candidates.Count} 个");
+            TurnManagerRef?.NotifyResolutionSettled();
+        }
+
+        /// <summary>【BH 批3·BH020】联机路径：下发 `FieldMultiPick`（下限 0、上限 min(N,候选数)），允许选 0 个或取消。</summary>
+        private async System.Threading.Tasks.Task ResolveLatentUpToViaGatewayAsync(EffectAction action, CardInstance source)
+        {
+            int controller = EffectCauseController(source);
+            if (controller <= 0) controller = EffectController(source);
+            int cap = ParseLatentUpToLimit(action);
+            if (controller <= 0 || cap <= 0) return;
+            var candidates = CollectLatentUpToCandidates(controller);
+            if (candidates.Count == 0)
+            {
+                GD.Print($"[EffectEngine] Latent(至多{cap}本方角色)：玩家{controller} 无合法本方角色候选 → 潜伏 0 个");
+                return;
+            }
+            int maxPick = System.Math.Min(cap, candidates.Count);
+            var req = new Script.Net.ChoiceRequest
+            {
+                PlayerId = controller,
+                RequestKind = Script.Net.ChoiceRequest.Kind.FieldMultiPick,
+                SourceUid = source?.UID ?? "",
+                Prompt = $"选择至多 {cap} 个本方角色潜伏（可选择 0 个）",
+                MultiCardLabel = $"本方角色（至多 {cap} 个）",
+                MultiMaxCards = maxPick,
+                MultiMinCards = 0,
+                MultiMaxAreas = 0,
+                MultiAreaRequired = false,
+                ForceChoice = false,
+            };
+            foreach (var c in candidates)
+            {
+                req.OptionUids.Add(c.UID);
+                var refr = global::ZoneManager.ProjectCard(c, c.CurrentZone, controller);
+                if (refr != null) req.OptionCardRefs.Add(refr);
+                req.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
+            }
+            Script.Net.ChoiceResult res = null;
+            try { res = await AskAsync(controller, req); }
+            catch (System.Exception ex)
+            {
+                GD.PrintErr($"[EffectEngine] ⚠ Latent(至多本方角色) 请求异常：{ex.GetType().Name}: {ex.Message}（按选 0 处理）");
+            }
+            if (res == null || res.Cancelled || res.SelectedUids == null || res.SelectedUids.Count == 0)
+            {
+                GD.Print($"[EffectEngine] Latent(至多{cap}本方角色)：玩家{controller} 选择 0 个角色潜伏");
+                return;
+            }
+            var chosen = new System.Collections.Generic.List<CardInstance>();
+            foreach (var uid in res.SelectedUids)
+            {
+                if (chosen.Count >= maxPick) break;
+                var c = candidates.Find(x => string.Equals(x.UID, uid, System.StringComparison.Ordinal));
+                if (c == null)
+                {
+                    GD.PrintErr($"[EffectEngine] ⛔ Latent(至多本方角色)：回包『{uid}』不在合法候选中 → 忽略");
+                    continue;
+                }
+                if (!chosen.Contains(c)) chosen.Add(c);
+            }
+            int done = 0;
+            foreach (var c in chosen)
+            {
+                if (c == null || !IsOnField(c) || c.IsCovert) continue;
+                PerformLatent(c, "LatentUpTo");
+                if (c.IsCovert) done++;
+            }
+            GD.Print($"[EffectEngine] Latent(至多{cap}本方角色·联机)：玩家{controller} 实际潜伏 {done} 个");
+            TurnManagerRef?.NotifyResolutionSettled();
+        }
+
         /// <summary>【Discard(任意) 联机】逐位下发"选任意张手牌"（可取消＝弃 0），落地后按实际张数抓牌。</summary>
         /// <param name="causePlayerId">【XQ010】致因玩家（本效果控制者）；`-1`＝无对手致因。</param>
         private async System.Threading.Tasks.Task DiscardAnyViaGatewayAsync(
@@ -8108,10 +8356,20 @@ namespace Script.Manager
         {
             if (TurnManagerRef == null || !HasGateway) return;
             var hand = TurnManagerRef.GetHandOf(chooserPlayerId);
-            if (hand.Count == 0) { GD.Print($"[EffectEngine] Seal 停止：玩家{chooserPlayerId} 手牌为空"); return; }
+            if (hand.Count == 0)
+            {
+                GD.Print($"[EffectEngine] Seal 停止：玩家{chooserPlayerId} 手牌为空");
+                MarkActionIneffective("Seal", "手牌为空");
+                return;
+            }
             // 【秘社批次·MSJC010①】候选按 `Args[3]` 筛选（与 `ResolveSeal` / 发动门禁同一实现，不会分叉）。
             hand = FilterSealHandCandidates(action, hand);
-            if (hand.Count == 0) { GD.Print($"[EffectEngine] Seal 停止：玩家{chooserPlayerId} 手牌中没有合格候选"); return; }
+            if (hand.Count == 0)
+            {
+                GD.Print($"[EffectEngine] Seal 停止：玩家{chooserPlayerId} 手牌中没有合格候选");
+                MarkActionIneffective("Seal", "手牌无合格候选");
+                return;
+            }
 
             var req = new Script.Net.ChoiceRequest
             {
@@ -8133,14 +8391,21 @@ namespace Script.Manager
             if (result == null || result.Cancelled || string.IsNullOrEmpty(result.SelectedUid))
             {
                 GD.Print($"[EffectEngine] Seal 中止：选择者未回包（requestId={req.RequestId}）");
+                MarkActionIneffective("Seal", "玩家取消或未选择要封印的手牌");
                 return;
             }
             var picked = CM?.GetInstance(result.SelectedUid);
-            if (picked == null) { GD.Print($"[EffectEngine] ⚠ Seal 回包卡不存在：{result.SelectedUid}"); return; }
+            if (picked == null)
+            {
+                GD.Print($"[EffectEngine] ⚠ Seal 回包卡不存在：{result.SelectedUid}");
+                MarkActionIneffective("Seal", "封印回包卡不存在");
+                return;
+            }
             // 【P2·联机权威复检】回包必须是"服务端下发的候选之一"（＝封印者此刻的手牌）。
             if (!hand.Contains(picked))
             {
                 GD.PrintErr($"[EffectEngine] ⛔ 封印回包 {result.SelectedUid} 不在本次合法候选中 → 拒绝（fail-closed）");
+                MarkActionIneffective("Seal", "封印回包不在合法候选中");
                 return;
             }
             SealAndReport(picked, host, faceDown);
@@ -8408,7 +8673,12 @@ namespace Script.Manager
                 {
                     int chooser = source?.ControllerId ?? -1;
                     var hand = TurnManagerRef.GetHandOf(chooser);
-                    if (hand.Count == 0) { GD.Print($"[EffectEngine] Seal 跳过：玩家{chooser} 手牌为空"); break; }
+                    if (hand.Count == 0)
+                    {
+                        GD.Print($"[EffectEngine] Seal 跳过：玩家{chooser} 手牌为空");
+                        MarkActionIneffective("Seal", "手牌为空");
+                        break;
+                    }
                     // 【秘社批次·MSJC010①】`Args[3]` = 手牌筛选（`DeckSearchFilter` 语法，空＝不限）：
                     // 卡文"从你的手中选择一张**【星】领域的牌**"——候选必须是符合条件的牌，
                     // 不能把整手牌都给玩家选（否则可以封印一张非【星】领域的牌）。
@@ -11944,7 +12214,7 @@ namespace Script.Manager
                 // 【NP47】`SecretDuelWonThisTurn` 只是"本回合发生过"的记账，没有任何卡面/玩家状态需要还原
                 // ⇒ 出栈即失效（与 `InvestigationInverted` 同款：登记项本身就是时效载体）。
                 if (m.Kind is "InvestigationInverted" or "NextSecretDuelBonus" or "KeywordDenial" or "PlayerBarrier"
-                    or "SecretDuelWonThisTurn")
+                    or "SecretDuelWonThisTurn" or "BlockAllCovertReveal")
                 { _timedModStack.RemoveAt(i); continue; }
 
                 if (m.Kind == "CostMod")
@@ -13039,6 +13309,100 @@ namespace Script.Manager
                     return HostKindOf(source ?? target) == TargetKind.Council;
                 case "HostIsCharacter":
                     return HostKindOf(source ?? target) == TargetKind.Character;
+                // 【BH 批3·BH033 物种管控中心】事件角色（刚进场的角色）的印刷费用 > 其操控者当前资产数量。
+                case "EventCardCostExceedsControllerAssets":
+                {
+                    var entered = contextCard ?? target;
+                    if (entered?.PlayerTemplate == null || ZoneManagerRef == null) return false;
+                    int enteredCtrl = entered.EffectiveControllerId;
+                    if (enteredCtrl <= 0) enteredCtrl = triggeringPlayerId;
+                    if (enteredCtrl <= 0) return false;
+                    int assets = 0;
+                    var assetCards = ZoneManagerRef.GetZoneCards(CardZone.AssetZone, enteredCtrl);
+                    if (assetCards != null)
+                        foreach (var ac in assetCards)
+                            if (ac != null && !ac.IsDying) assets++;
+                    int cost = entered.PlayerTemplate.Cost;
+                    bool exceeds = cost > assets;
+                    GD.Print($"[EffectEngine] 条件「EventCardCostExceedsControllerAssets」：{entered.PlayerTemplate.CardName} 印刷费用={cost} vs 操控者P{enteredCtrl} 资产数={assets} → {(exceeds ? "满足" : "不满足")}");
+                    return exceeds;
+                }
+                // 【BH 批3·BH039 运河畔的流浪儿】操控至少一个副名为 `param`（如「圣甲虫产业」）的本方附属。
+                case "ControlsSubNameAttachment":
+                {
+                    int ctrl = effectController > 0 ? effectController : (source?.EffectiveControllerId ?? -1);
+                    var zmSub = ZoneManagerRef;
+                    string wantSub = (param ?? "").Trim();
+                    if (ctrl <= 0 || zmSub == null || string.IsNullOrEmpty(wantSub)) return false;
+                    bool found = false;
+                    foreach (var c in zmSub.GetZoneCards(CardZone.AttachedZone, ctrl))
+                    {
+                        if (c == null || c.IsDying || c.IsCovert) continue;
+                        if (c.PlayerTemplate == null || (c.PlayerTemplate.CategoryFlag & CardCategory.Attachment) == 0) continue;
+                        if (string.Equals(c.PlayerTemplate.SubCardName, wantSub, System.StringComparison.Ordinal))
+                        { found = true; break; }
+                    }
+                    if (!found)
+                    {
+                        foreach (var c in zmSub.GetZoneCards(CardZone.AreaZone, ctrl))
+                        {
+                            if (c == null || c.IsDying || c.IsCovert || !c.IsAttached) continue;
+                            if (c.PlayerTemplate == null || (c.PlayerTemplate.CategoryFlag & CardCategory.Attachment) == 0) continue;
+                            if (string.Equals(c.PlayerTemplate.SubCardName, wantSub, System.StringComparison.Ordinal))
+                            { found = true; break; }
+                        }
+                    }
+                    GD.Print($"[EffectEngine] 条件「ControlsSubNameAttachment({wantSub})」：玩家{ctrl} → {(found ? "满足" : "不满足")}");
+                    return found;
+                }
+                // 【BH 批3·BH034 思维同步仪】所结附的宿主上具有指定标志（支持逗号分隔同义标志名与可选 `:数量`）。
+                case "宿主上有标志":
+                case "HostHasCounter":
+                {
+                    CardInstance hostCard = null;
+                    if (HasAttachHostLock)
+                    {
+                        var hr = ResolveHostSubjectChecked("结附宿主", source, target);
+                        if (!hr.Blocked) hostCard = hr.Card;
+                    }
+                    else
+                    {
+                        hostCard = ResolveAttachHost(source ?? target) ?? contextCard;
+                    }
+                    if (hostCard == null || hostCard.Counters == null)
+                    {
+                        GD.Print($"[EffectEngine] 条件「宿主上有标志({param})」：无结附宿主 → 不满足");
+                        return false;
+                    }
+                    string rawMarkers = (param ?? "").Trim();
+                    if (string.IsNullOrEmpty(rawMarkers))
+                    {
+                        foreach (var kv in hostCard.Counters)
+                            if (kv.Value > 0) return true;
+                        return false;
+                    }
+                    bool met = false;
+                    foreach (var token in rawMarkers.Split(','))
+                    {
+                        var part = token.Trim();
+                        if (string.IsNullOrEmpty(part)) continue;
+                        string mName = part;
+                        int mNeed = 1;
+                        int colon = part.LastIndexOf(':');
+                        if (colon > 0 && int.TryParse(part.Substring(colon + 1).Trim(), out int parsedNeed) && parsedNeed > 0)
+                        {
+                            mName = part.Substring(0, colon).Trim();
+                            mNeed = parsedNeed;
+                        }
+                        if (hostCard.Counters.TryGetValue(mName, out int have) && have >= mNeed)
+                        {
+                            met = true;
+                            break;
+                        }
+                    }
+                    GD.Print($"[EffectEngine] 条件「宿主上有标志({rawMarkers})」：宿主={hostCard.PlayerTemplate?.CardName} → {(met ? "满足" : "不满足")}");
+                    return met;
+                }
                 case "成功封印":
                 {
                     // 【P2·修复】"封印成功"的真实判定：**本卡（来源）此刻封印着事件主体卡**。
@@ -15045,6 +15409,31 @@ namespace Script.Manager
                 targetAreaId, source, candOpts, state, onAllDone);
         }
 
+        /// <summary>【BH 批3·BH030】联机异步入口：与 `ResolveEachPlayerPick` 同参同源，供 `ExecuteVerbAsync` 直接 await。</summary>
+        private async System.Threading.Tasks.Task ResolveEachPlayerPickViaGatewayAsync(
+            EffectAction action, CardInstance source, string targetAreaId)
+        {
+            if (CM == null) { GD.Print("[EffectEngine] ⚠ EachPlayerPick 跳过：CardManager 未注入"); return; }
+            if (ZoneManagerRef == null) { GD.Print("[EffectEngine] ⚠ EachPlayerPick 跳过：ZoneManager 未注入"); return; }
+
+            string zone = ArgAt(action, 0, "争夺区");
+            string filter = ArgAt(action, 1, "");
+            bool optional = ArgAt(action, 2, "必须").Trim() == "可以";
+            string dispose = ArgAt(action, 3, "回手");
+            string areaScope = ArgAt(action, 4, "任意");
+            var candOpts = ParseEachPlayerPickCandidateOptions(ArgAt(action, 5, ""));
+
+            string chooserSide = ArgAt(action, 6, "每位玩家");
+            var choosers = chooserSide == "触发事件玩家"
+                ? new System.Collections.Generic.List<int> { _currentStackWinnerId }
+                : ResolvePlayerSide(source, chooserSide);
+            if (choosers.Count == 0) { GD.Print("[EffectEngine] ⚠ EachPlayerPick 跳过：没有可选择的玩家"); return; }
+
+            var state = new EachPlayerPickState { ResumeByGateway = true };
+            await EachPlayerPickViaGatewayAsync(choosers, 0, zone, filter, optional, dispose, areaScope,
+                targetAreaId, source, candOpts, state, () => { });
+        }
+
         /// <summary>逐位收集（同步兜底路径 / 回调式递归）。</summary>
         private void CollectEachPlayerPicks(EffectAction action, System.Collections.Generic.List<int> choosers, int index,
             string zone, string filter, bool optional, string dispose, string areaScope, string targetAreaId,
@@ -15320,6 +15709,11 @@ namespace Script.Manager
                     break;
                 }
 
+                case "潜伏":
+                    PerformLatent(card, "EachPlayerPick");
+                    GD.Print($"[EffectEngine] EachPlayerPick：玩家{playerId} 令 {card.PlayerTemplate?.CardName} 潜伏");
+                    break;
+
                 default:   // 回手
                     CM?.ReturnCardToHand(card);
                     GD.Print($"[EffectEngine] EachPlayerPick：玩家{playerId} 将 {card.PlayerTemplate?.CardName} 移回其拥有者手中");
@@ -15357,6 +15751,7 @@ namespace Script.Manager
                 "回手" => "回到手中的",
                 "消灭" => "消灭",
                 "封印" => "封印",
+                "潜伏" => "潜伏",
                 _ => "移回手中",
             };
         }
@@ -18757,11 +19152,24 @@ namespace Script.Manager
             return false;
         }
 
-        /// <summary>【P3·K21】该卡此刻**是否可以现身**（JC122 的"暗藏 → 正面"方向，保留旧名供既有消费点使用）：
-        /// ① 本卡是**暗藏者** ② 卡上带锁定标记/锁定标志 ③ 场上存在登记来源卡。</summary>
+        /// <summary>【BH 批3·BH053 晨光熹微】本回合是否处于全局禁止所有暗藏者现身的时效内。</summary>
+        public bool IsAllCovertRevealBlockedThisTurn()
+        {
+            for (int i = _timedModStack.Count - 1; i >= 0; i--)
+            {
+                var m = _timedModStack[i];
+                if (m != null && m.Kind == "BlockAllCovertReveal" && m.ExpireTurn >= CurrentTurn)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>【P3·K21】该卡此刻**是否可以现身**（叠加全局本回合禁现身、JC122 锁定禁翻面与秘社限制）。</summary>
         public bool IsRevealBlocked(CardInstance card)
             => card != null && card.IsCovert
-               && (IsFlipBlocked(card) || IsCouncilPlayOrUncoverBlocked(card, card.EffectiveControllerId));
+               && (IsAllCovertRevealBlockedThisTurn()
+                   || IsFlipBlocked(card)
+                   || IsCouncilPlayOrUncoverBlocked(card, card.EffectiveControllerId));
 
         // ==================== 【CQ-F03·CQ030】敌方暗藏者仅能在其行动步骤付费翻面 ====================
         private readonly System.Collections.Generic.List<string> _enemyPaidRevealOnlyOwnActionBy
@@ -20235,7 +20643,7 @@ namespace Script.Manager
                     }
                     foreach (var c in zmOwn.GetZoneCards(CardZone.AreaZone, card.ControllerId, areaOwn))
                     {
-                        if (c == null || c.IsDying || ReferenceEquals(c, card)) continue;   // "**其他**"
+                        if (c == null || c.IsDying || (!spec.IncludeSelf && ReferenceEquals(c, card))) continue;   // 默认排除自身；IncludeSelf=true 时含自身
                         // "角色"按目标大类判：暗藏者不是"角色"（与 NoEnemyCharacterInArea 同一口径）
                         if (CardManager.MapInstanceToTargetKind(c) != TargetKind.Character) continue;
                         if (string.IsNullOrEmpty(subOwn) || c.HasSubCategory(subOwn)) return true;
@@ -22390,6 +22798,8 @@ namespace Script.Manager
                     foreach (var e in EffectsOf(card))
                     {
                         if (e == null || e.Timing != EffectTiming.Continuous) continue;
+                        // 【BH 批3·BH020】「在秘密计划状态下此能力不生效」：背面朝上时跳过该持续加成。
+                        if (e.DisableWhenPlanFaceDown && SecretPlanRule.IsFaceDown(card)) continue;
                         bool affectsPlayer = !string.IsNullOrWhiteSpace(e.SecretDuelPlayerBonusExpr);
                         bool affectsShown = shown != null
                             && (e.SecretDuelShownBonus != 0 || !string.IsNullOrWhiteSpace(e.SecretDuelShownBonusExpr));

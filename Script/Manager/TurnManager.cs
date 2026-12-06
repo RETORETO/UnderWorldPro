@@ -3538,22 +3538,30 @@ public partial class TurnManager : Node
                     || data.AreaTargetExcludesCardArea
                     || !string.IsNullOrWhiteSpace(data.AreaTargetSubCategory)
                     || !string.IsNullOrWhiteSpace(data.PlayAreaSubCategory)))
-                return EE?.GetLegalAreaTargets(t.Source, t.EffectDataRef, null) ?? new List<string>();
+            {
+                CardInstance excludeRef = null;
+                if (data.AreaTargetExcludesCardArea)
+                    excludeRef = (!string.IsNullOrEmpty(t.TargetCardUid) ? _cardManager?.GetInstance(t.TargetCardUid) : null)
+                        ?? t.Source;
+                return EE?.GetLegalAreaTargets(t.Source, t.EffectDataRef, excludeRef) ?? new List<string>();
+            }
             // 【地区卡批次2·2026-11·DQ009 死者之城】地区目标的候选以 **AreaManager 当前注册的地区**为准：
             // 赢取触发是流程第5步，被赢取槽位已经换成了**新地区实例（新 UID）**，而 `_combatAreaUids`
-            // 是开局写入的旧 UID 快照 ⇒ 拿旧 UID 去比对会"排除不掉、也匹配不上"，
-            // 极端情况下候选被算成 0（实测：DQ009 直接"无合法目标，跳过入栈"）。
-            // 这里改用当前地区列表，语义仍是"除来源所在地区以外的地区"；机动触发（JC014）同样适用。
+            // 是开局写入的旧 UID 快照 ⇒ 拿旧 UID 去比对会"排除不掉、也匹配不上"。
+            // 【BH 批3·2026-12-06 修复】仅对机动（`ManeuverTrigger`）或明确声明 `AreaTargetExcludesCardArea`
+            // 排除来源所在地区；普通 `NeedsAreaTarget` 触发（如 BQ006 / BH039）允许选包含自身所在地区在内的合法地区。
+            bool excludeOwnArea = t.Timing == Script.Data.Effects.EffectTiming.ManeuverTrigger
+                || t.EffectDataRef?.AreaTargetExcludesCardArea == true;
             var live = _areaManager?.GetOrderedAreaUids();
             if (live != null && live.Count > 0)
             {
                 var res = new List<string>();
-                string own = t.Source.ZoneDetailId ?? "";
+                string own = excludeOwnArea ? (t.Source.ZoneDetailId ?? "") : "";
                 foreach (var a in live)
-                    if (!string.IsNullOrEmpty(a) && a != own) res.Add(a);
+                    if (!string.IsNullOrEmpty(a) && (!excludeOwnArea || a != own)) res.Add(a);
                 if (res.Count > 0) return res;
             }
-            return GetOtherCombatAreaUids(t.Source.ZoneDetailId);
+            return GetOtherCombatAreaUids(excludeOwnArea ? t.Source.ZoneDetailId : null);
         }
         if (t.Source != null)
             return GetLocalZoneTargets(t);

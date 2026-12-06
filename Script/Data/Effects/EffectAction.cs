@@ -379,6 +379,12 @@ namespace Script.Data.Effects
         TransferSealedCard,
         PlaceOwnedPowerOnAttachment,
         CopyPlayedSpell,
+        /// <summary>
+        /// 【BH 批3·BH053 晨光熹微】本回合全局禁止所有暗藏者现身（登记 `TimedMod{Kind="BlockAllCovertReveal"}`，
+        /// 接入 `EffectEngine.IsRevealBlocked` 并在回合结束由 `ExpireTurnEndEffects` 自动清理）。
+        /// 仅阻止暗藏者→正面（现身），不阻止正面→暗藏者（潜伏）。
+        /// </summary>
+        BlockAllCovertRevealUntilTurnEnd,
 
     }
 

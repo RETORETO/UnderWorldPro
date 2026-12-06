@@ -6,8 +6,8 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BH（碧血）首批 12 张卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH045, BH047, BH052`。
+    /// BH（碧血）已接入卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH018, BH020, BH030, BH033, BH034, BH037, BH039, BH045, BH047, BH050, BH052, BH053`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -139,6 +139,96 @@ namespace Script.Tests
             // BH052 头狼灰霜：【隐秘】机动（运行时关键词模板合成）+ 不能被装备结附 + 现身生狼 + 狼数缩放
             yield return NoWindow("BH052",
                 "【隐秘】机动由运行时关键词模板合成（非固定卡级窗），不能被装备结附、现身生成两只野狼与狼数缩放均自动结算。");
+
+            // BH018 异化鳄龟：隐匿 + 袭击1（现身选本地区目标角色）+ 不能被装备结附 + 持续 + 快速弃「鲜血」潜伏
+            yield return S("BH018",
+                E("BH018_2_Strike1", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "现身触发袭击1：入堆叠前指定本地区目标角色造成 1 点伤害。"),
+                E("BH018_5_QuickDiscardBloodLatent", EffectTiming.CharacterActivated, null,
+                    "快速行动发动代价：从手牌弃置 1 张卡名精确为「鲜血」的牌（CardCost：手牌弃置 1 张），随后潜伏自身。"));
+
+            // BH020 计划：避世密约：结附本方秘社 + 秘密计划 + 可推进 + 快速牺牲达成推进3后选 0～3 个本方角色潜伏
+            yield return S("BH020",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Council,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于本方秘社（秘密计划可正面或背面打出），服务端复检阵营与合法性。",
+                },
+                E("BH020_3_QuickSacrificeLatentUpTo3", EffectTiming.AttachmentActivated,
+                    ChoiceRequest.Kind.FieldMultiPick,
+                    "牺牲本计划结算（推进≥3）时，不取目标选择 0～3 个本方正面角色潜伏（允许选 0 个）。",
+                    optional: true));
+
+            // BH030 引咎辞职：快速行动指定目标敌方玩家，由其选 1 个操控的角色潜伏，你获得 1 名誉点
+            yield return S("BH030",
+                new ChoiceExpectation
+                {
+                    EffectId = "BH030_2_QuickEnemyLatentAndGainRenown",
+                    Timing = EffectTiming.OnSorceryCast,
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Player,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时指定目标敌方玩家（TargetKind.Player + TargetRestriction.Enemy）。",
+                },
+                E("BH030_2_QuickEnemyLatentAndGainRenown", EffectTiming.OnSorceryCast,
+                    ChoiceRequest.Kind.SelectTarget,
+                    "结算时由锁定的目标敌方玩家选择其操控的 1 个正面角色令其潜伏（EachPlayerPick）。"));
+
+            // BH033 物种管控中心：结附于本方秘社；旁观进场强制触发不取目标（TargetIsEventCard）
+            yield return S("BH033",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Council,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于本方秘社（TargetRules=Council+Friendly）；强制进场触发以事件角色为对象，无结算选择窗。",
+                });
+
+            // BH034 思维同步仪：结附目标敌方角色；进场触发模式二选一（放锁定+抓1 / 若有锁定则夺控至离场）
+            yield return S("BH034",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Character,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于目标敌方角色（TargetRules=Character+Enemy），夺控后宿主变本方角色不脱落。",
+                },
+                E("BH034_2_EnterLockDrawOrStealHost", EffectTiming.EnterTrigger,
+                    ChoiceRequest.Kind.SelectEffectMode,
+                    "进场触发入堆叠前二选一：在所结附角色放锁定标志并抓 1 张，或若其有锁定标志则夺控直至思维同步仪离场。"));
+
+            // BH037 赛伊拉的运势风暴：行动弃掉全部手牌并抓等量，秘社有【隐秘】独立额外抓 1 张
+            yield return NoWindow("BH037",
+                "行动直接弃掉全部手牌并抓等量牌（秘社有【隐秘】时独立额外抓 1 张），无选目标或选牌决策窗。");
+
+            // BH039 运河畔的流浪儿：秘社每隐秘+1白眼；任意区域进墓且操控圣甲虫产业附属时选目标地区放势力标志
+            yield return S("BH039",
+                E("BH039_2_OnEnterGraveyardPlacePower", EffectTiming.OnEnterGraveyard,
+                    ChoiceRequest.Kind.SelectTarget,
+                    "从任意区域进入本方墓地触发，操控副名「圣甲虫产业」本方附属时入堆叠前选择目标地区放置 1 枚本方势力标志。"));
+
+            // BH050 摩登女郎：进场选目标角色/附属/本方秘社 → 展示牌库顶确认 → 可选封印；每封印+1黑眼
+            yield return S("BH050",
+                E("BH050_1_EnterRevealTopOptionalSeal", EffectTiming.EnterTrigger,
+                    ChoiceRequest.Kind.SelectTarget,
+                    "进场触发入堆叠前指定目标角色（含自身）、附属或本方秘社。"),
+                E("BH050_1_EnterRevealTopOptionalSeal", EffectTiming.EnterTrigger,
+                    ChoiceRequest.Kind.InspectCards,
+                    "公开展示牌库顶牌并等待双方确认（PauseForConfirm）。"),
+                E("BH050_1_EnterRevealTopOptionalSeal", EffectTiming.EnterTrigger,
+                    ChoiceRequest.Kind.ForceChoice,
+                    "可选动作：由控制者决定是否将展示的牌库顶牌封印到目标上。",
+                    optional: true));
+
+            // BH053 晨光熹微：不能被响应的快速行动，群体横置所有暗藏者并本回合禁现身
+            yield return NoWindow("BH053",
+                "不能被响应的快速行动，直接群体横置全场所有暗藏者并登记本回合全局禁现身时效，无选目标或结算决策窗。");
         }
     }
 }
