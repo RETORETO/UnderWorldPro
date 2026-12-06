@@ -9729,8 +9729,10 @@ namespace Script.Manager
             // 【地区卡批次2·2026-11·DQ010 香港】`Args[5]="可以"` ⇒ 检索**可选**（卡文"每位玩家**可以**
             // 自他的牌库中寻找一张附属牌"）。**默认仍是强制**（A53：8 张 JC 检索卡卡文没有"你可以寻找"）。
             bool allowCancel = ArgAt(action, 5, "").Trim() == "可以";
+            // 【BH 批2·BH009】`余牌置墓`：将其余牌置于本方墓地（不洗整库）。
+            bool restToGrave = extra != null && extra.Contains("余牌置墓", System.StringComparison.Ordinal);
             // 同同步路径：`牌库顶` 的卡文顺序是"先洗牌再放"，洗牌由 `ApplySearchDestination` 负责。
-            bool destOwnsShuffle = dest == "牌库顶";
+            bool destOwnsShuffle = dest == "牌库顶" || restToGrave;
 
             // 【XQ 批G·2026-11-03】「寻找**至多** N 张」走独立的多选路径（单张路径逐字不动）。
             // 只对**不改宿主**的去向开放（结附/封印要再选宿主、牌库顶内含"先洗牌再放"，多张叠加语义未定义）
@@ -9746,11 +9748,15 @@ namespace Script.Manager
                 GD.Print($"[EffectEngine] ⚠ Search「{(wantCountGw == int.MaxValue ? "任意数量" : $"至多{wantCountGw} 张")}" +
                          $"」不支持去向「{dest}」→ 按 1 张落地");
 
+            var restPoolGw = (!fromGrave && restToGrave)
+                ? CaptureSearchRestPool(action, source, searcher)
+                : null;
             var matches = CollectSearchMatches(action, searcher, source);
             if (matches.Count == 0)
             {
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌");
-                ShuffleSearchedDeck();
+                if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, null, searcher);
+                else if (!destOwnsShuffle) ShuffleSearchedDeck();
                 return;
             }
 
@@ -9788,7 +9794,8 @@ namespace Script.Manager
             if (allowCancel && (result == null || result.Cancelled))
             {
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{answerer} 选择『不寻找』→ 不取牌，照常洗牌（牌库属玩家{searcher}）");
-                ShuffleSearchedDeck();
+                if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, null, searcher);
+                else if (!destOwnsShuffle) ShuffleSearchedDeck();
                 return;
             }
             CardInstance picked = null;
@@ -9801,7 +9808,8 @@ namespace Script.Manager
             if (!StillEligible(picked) && allowCancel)
             {
                 MarkActionIneffective("Search", "可选检索回包无合法牌或所选牌已变版");
-                ShuffleSearchedDeck();
+                if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, null, searcher);
+                else if (!destOwnsShuffle) ShuffleSearchedDeck();
                 return;
             }
             if (!StillEligible(picked))
@@ -9812,7 +9820,8 @@ namespace Script.Manager
                 if (picked == null)
                 {
                     MarkActionIneffective("Search", "检索候选均已失效");
-                    ShuffleSearchedDeck();
+                    if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, null, searcher);
+                    else if (!destOwnsShuffle) ShuffleSearchedDeck();
                     return;
                 }
             }
@@ -9843,6 +9852,7 @@ namespace Script.Manager
             else
             {
                 if (!fromGrave) TurnManagerRef.RemoveCardFromDeckOf(picked.OwnerId, picked);
+                if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, new[] { picked }, searcher);
                 ApplySearchDestination(picked, dest, extra, source, target, targetAreaId,
                     sourceAreaAtTrigger, shuffleAlreadyDone: topDest && !fromGrave);
             }
@@ -9875,12 +9885,15 @@ namespace Script.Manager
             int wantCount = ParseSearchCount(action, out _);
             string dest = ArgAt(action, 1, "手牌");
             string extra = ArgAt(action, 2, "");
+            bool restToGrave = extra != null && extra.Contains("余牌置墓", System.StringComparison.Ordinal);
+            var restPool = restToGrave ? CaptureSearchRestPool(action, source, searcher) : null;
 
             var matches = CollectSearchMatches(action, searcher, source);
             if (matches.Count == 0)
             {
-                GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌 → 仍然洗牌");
-                TurnManagerRef.ShuffleDeckOf(searcher);
+                GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌 → {(restToGrave ? "其余牌置墓（不洗牌）" : "仍然洗牌")}");
+                if (restToGrave) MoveSearchRestToGraveyard(restPool, null, searcher);
+                else TurnManagerRef.ShuffleDeckOf(searcher);
                 return;
             }
 
@@ -9929,14 +9942,16 @@ namespace Script.Manager
                 if (string.IsNullOrEmpty(uid))
                 {
                     GD.PrintErr("[EffectEngine] ⛔ 检索回包含空 UID → 整条动作不生效（fail-closed）");
-                    TurnManagerRef.ShuffleDeckOf(searcher);
+                    if (restToGrave) MoveSearchRestToGraveyard(restPool, null, searcher);
+                    else TurnManagerRef.ShuffleDeckOf(searcher);
                     return;
                 }
                 var inst = matches.Find(c => string.Equals(c.UID, uid, System.StringComparison.Ordinal));
                 if (!StillEligible(inst) || landed.Contains(inst))
                 {
                     GD.Print($"[EffectEngine] ⚠ 检索回包『{uid}』不是本次合法候选（可能已离开牌库或重复）→ 不取牌");
-                    TurnManagerRef.ShuffleDeckOf(searcher);
+                    if (restToGrave) MoveSearchRestToGraveyard(restPool, null, searcher);
+                    else TurnManagerRef.ShuffleDeckOf(searcher);
                     return;
                 }
                 landed.Add(inst);
@@ -9968,7 +9983,8 @@ namespace Script.Manager
                 TurnManagerRef.RemoveCardFromDeckOf(c.OwnerId, c);
                 ApplySearchDestination(c, dest, extra, source, target, targetAreaId, sourceAreaAtTrigger);
             }
-            TurnManagerRef.ShuffleDeckOf(searcher);
+            if (restToGrave) MoveSearchRestToGraveyard(restPool, landed, searcher);
+            else TurnManagerRef.ShuffleDeckOf(searcher);
         }
 
         /// <summary>
@@ -10071,15 +10087,28 @@ namespace Script.Manager
             // 由 `ApplySearchDestination` 自己完成；这里的收尾不再重复洗（否则刚放上去的牌又被洗走）。
             // 【NP25·2026-11-20·BH032】`附加` 含「余牌置底」时同理：卡文是"其余牌以随机顺序置于你的牌库底"，
             // **不是**"洗整个牌库"（洗整库会打乱牌库顶之外的顺序，与「预测」类效果冲突）。
+            // 【BH 批2·BH009】`余牌置墓`：将其余牌置于本方墓地（同样不洗整库）。
             bool restToBottom = extra != null && extra.Contains("余牌置底", System.StringComparison.Ordinal);
-            bool destOwnsShuffle = dest == "牌库顶" || restToBottom;
+            bool restToGrave = extra != null && extra.Contains("余牌置墓", System.StringComparison.Ordinal);
+            bool destOwnsShuffle = dest == "牌库顶" || restToBottom || restToGrave;
+
+            // 先于任何取牌/空匹配提前捕获本次检索范围池（供 余牌置底 / 余牌置墓 使用）。
+            System.Collections.Generic.List<CardInstance> restPool = (!fromGrave && (restToBottom || restToGrave))
+                ? CaptureSearchRestPool(action, source, searcher)
+                : null;
 
             var matches = CollectSearchMatches(action, searcher, source);
             if (matches.Count == 0)
             {
-                // 检索确实执行了，只是没有匹配 → 按卡文"然后洗牌"洗牌（墓地范围没有洗牌这一步）
+                // 检索确实执行了，只是没有匹配 → 余牌置墓须把范围内的牌全部置墓且不洗牌；其余按卡文"然后洗牌"
+                if (restToGrave)
+                {
+                    GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌 → 范围内其余牌全部置于本方墓地（不洗牌）");
+                    MoveSearchRestToGraveyard(restPool, null, searcher);
+                    return;
+                }
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌 → {(fromGrave ? "墓地范围不洗牌" : "仍然洗牌")}");
-                if (!fromGrave) TurnManagerRef.ShuffleDeckOf(searcher);
+                if (!fromGrave && !restToBottom) TurnManagerRef.ShuffleDeckOf(searcher);
                 return;
             }
 
@@ -10094,18 +10123,6 @@ namespace Script.Manager
 
             // 【2026-09】本次检索是否走了"单机窗口"分支（需要挂起-续算）：走窗口才需要续算一次。
             bool resumeChain = false;
-
-            // 【NP25·2026-11-20·BH032】「其余牌以随机顺序置于你的牌库底」：先按本次检索的**范围**拍一张
-            // 池子快照（取走被选中的那张之前的顺序），落地时把"没被取走的那些"逐张置底。
-            // 必须在取走之前拍快照：`PeekDeckOf` 是只读副本，取走后再拍会漏掉刚被摘的那张的位置关系。
-            System.Collections.Generic.List<CardInstance> restPool = null;
-            if (restToBottom)
-            {
-                string scopeForRest = ArgAt(action, 3, "牌库");
-                restPool = TryResolveTopDeckScope(scopeForRest, source, searcher, out int restN)
-                    ? TurnManagerRef.PeekDeckOf(searcher, restN)
-                    : TurnManagerRef.GetDeckOf(searcher);
-            }
 
             string sourceAreaAtTrigger = _currentSourceAreaAtTrigger;
             System.Action<CardInstance> takeAndShuffle = picked =>
@@ -10141,6 +10158,10 @@ namespace Script.Manager
                     }
                     foreach (var c in rest) TurnManagerRef.ReturnCardToDeck(searcher, c.UID, toTop: false);
                     GD.Print($"[EffectEngine] 检索：其余 {rest.Count} 张按随机顺序置于牌库底（不洗整库）");
+                }
+                if (restToGrave && restPool != null)
+                {
+                    MoveSearchRestToGraveyard(restPool, new[] { picked }, searcher);
                 }
                 // 去向**落地完成之后**才揭示 + 洗牌：JC051 的『结附』去向可能还要弹一次"选宿主"窗，
                 // 此时本回调继续挂在那个窗的 onPicked 上（`ApplySearchDestination` 的 onDone 续算）。
@@ -10234,6 +10255,10 @@ namespace Script.Manager
                      $"→ 实际取 {take}/{matches.Count} 张");
 
             bool fromGrave = SearchScopeIsGraveyard(action);   // 【搜索区域扩写】墓地范围：不摘牌库、不洗牌
+            bool restToGrave = extra != null && extra.Contains("余牌置墓", System.StringComparison.Ordinal);
+            var restPool = (!fromGrave && restToGrave)
+                ? CaptureSearchRestPool(action, source, searcher)
+                : null;
             // 【JZ-F03·2026-11-24】**先确定"真正取走哪几张"，展示只针对这几张**。
             // 旧写法是 `foreach (matches) if (landed.Count < take)` —— 而那一刻 `landed` **必然为空**
             // （它要到下面的落地循环里才被填充）⇒ 条件恒真 ⇒ **全部候选都被公开**
@@ -10251,8 +10276,54 @@ namespace Script.Manager
                 ApplySearchDestination(picked, dest, extra, source, target, targetAreaId, sourceAreaAtTrigger);
             }
 
+            if (restToGrave)
+            {
+                MoveSearchRestToGraveyard(restPool, picks, searcher);
+            }
             // 去向 `牌库顶` 自己在落位前洗牌（见 ApplySearchDestination）；其余情况收尾洗一次。
-            if (dest != "牌库顶" && !fromGrave) TurnManagerRef.ShuffleDeckOf(searcher);
+            else if (dest != "牌库顶" && !fromGrave) TurnManagerRef.ShuffleDeckOf(searcher);
+        }
+
+        /// <summary>【BH 批2·BH009】捕获本次检索范围池快照（用于「余牌置底」/「余牌置墓」）。</summary>
+        private System.Collections.Generic.List<CardInstance> CaptureSearchRestPool(EffectAction action,
+            CardInstance source, int searcher)
+        {
+            if (TurnManagerRef == null || searcher <= 0) return new System.Collections.Generic.List<CardInstance>();
+            string scopeForRest = ArgAt(action, 3, "牌库");
+            return TryResolveTopDeckScope(scopeForRest, source, searcher, out int restN)
+                ? TurnManagerRef.PeekDeckOf(searcher, restN)
+                : new System.Collections.Generic.List<CardInstance>(TurnManagerRef.GetDeckOf(searcher));
+        }
+
+        /// <summary>【BH 批2·BH009】将检索范围内未被取走的牌合批置入检索者墓地（不洗整库，触发入墓与批次事件）。</summary>
+        private void MoveSearchRestToGraveyard(System.Collections.Generic.List<CardInstance> restPool,
+            System.Collections.Generic.IEnumerable<CardInstance> pickedCards, int searcher)
+        {
+            if (restPool == null || restPool.Count == 0 || TurnManagerRef == null || searcher <= 0) return;
+            var pickedSet = new System.Collections.Generic.HashSet<CardInstance>();
+            if (pickedCards != null)
+                foreach (var p in pickedCards) if (p != null) pickedSet.Add(p);
+
+            var rest = new System.Collections.Generic.List<CardInstance>();
+            foreach (var c in restPool)
+                if (c != null && !pickedSet.Contains(c) && c.CurrentZone == CardZone.Deck)
+                    rest.Add(c);
+            if (rest.Count == 0) return;
+
+            ZoneManagerRef?.BeginDeckToGraveyardBatch();
+            try
+            {
+                foreach (var c in rest)
+                {
+                    TurnManagerRef.RemoveCardFromDeckOf(searcher, c);
+                    ZoneManagerRef?.MoveToGraveyard(c, searcher, GraveyardEntryCause.Effect, byEffect: true);
+                }
+            }
+            finally
+            {
+                ZoneManagerRef?.EndDeckToGraveyardBatch();
+            }
+            GD.Print($"[EffectEngine] 检索：其余 {rest.Count} 张置于玩家{searcher}墓地（不洗整库）");
         }
 
         /// <summary>
@@ -12773,6 +12844,21 @@ namespace Script.Manager
                     return !string.IsNullOrEmpty(sacrificedArea) && payer > 0
                         && TurnManagerRef?.AreaManagerRef?.GetPowerMark(sacrificedArea, payer) == 0;
 
+                // 【BH 批2·BH002】"若堆叠中的目标卡牌之印刷费用小于或等于你所弃的牌，则终止之"：
+                // 比较目标牌的印刷费用与本次发动支付代价牌（`_currentCardPayment.PrintedCost`）的印刷费用；
+                // 任一缺失或为负（如指示物 Cost=-1）一律 fail-closed 返回 false。
+                case "TargetCostAtMostPaidCard":
+                {
+                    int? paidCost = _currentCardPayment?.PrintedCost;
+                    int? targetCost = target?.PlayerTemplate?.Cost;
+                    bool okCost = paidCost.HasValue && paidCost.Value >= 0
+                        && targetCost.HasValue && targetCost.Value >= 0
+                        && targetCost.Value <= paidCost.Value;
+                    GD.Print($"[EffectEngine] 条件「TargetCostAtMostPaidCard」：目标印刷费={targetCost?.ToString() ?? "无"} " +
+                             $"代价牌印刷费={paidCost?.ToString() ?? "无"} → {(okCost ? "满足" : "不满足")}");
+                    return okCost;
+                }
+
                 // 【A57·秘社 MSJC001】"若你具有【先手标志】"：先手标志由 `TurnManager.FirstPlayerId` 派生
                 // （`PlayerManager.SetFirstPlayer` 写入 `Player.IsFirstPlayer`；见该字段注释"先手标志不参与恢复、
                 // 由 TurnManager.FirstPlayerId 派生"）。判定基准＝**来源控制者是否为本回合先手**。
@@ -13774,6 +13860,40 @@ namespace Script.Manager
                     bool noAllyOk = noAllyCount == 0;
                     GD.Print($"[EffectEngine] 条件「地区无本方角色」：地区 {noAllyArea} 玩家{noAllyOwner} 角色 {noAllyCount} → {(noAllyOk ? "满足" : "不满足")}");
                     return noAllyOk;
+                }
+
+                // 【BH 批2·BH009】"若本地区有本方威名角色，改为寻找至多两张"：
+                // 判定来源卡所在地区内是否存在至少 1 个由本方操控的正面角色，且此刻具有「威名」关键字
+                // （覆盖无条件固有威名如 BH007/JC018/JC023/LC002 与运行期授予威名如 BH013，尊重压制与文本空白）。
+                case "本地区有本方威名角色":
+                {
+                    string wmArea = !string.IsNullOrEmpty(triggeringAreaId) ? triggeringAreaId
+                        : (!string.IsNullOrEmpty(_currentSourceAreaAtTrigger) ? _currentSourceAreaAtTrigger : source?.ZoneDetailId);
+                    int wmOwner = effectController > 0 ? effectController
+                        : (listenerFacts?.ControllerId ?? source?.EffectiveControllerId ?? -1);
+                    if (string.IsNullOrEmpty(wmArea) || wmOwner <= 0 || ZoneManagerRef == null)
+                    {
+                        GD.Print("[EffectEngine] 条件「本地区有本方威名角色」：地区或控制者无效 → 不满足（fail-closed）");
+                        return false;
+                    }
+                    bool foundWm = false;
+                    var areaCards = ZoneManagerRef.GetZoneCards(CardZone.AreaZone, wmOwner);
+                    if (areaCards != null)
+                    {
+                        foreach (var c in areaCards)
+                        {
+                            if (c == null || c.IsDying || c.IsCovert) continue;
+                            if (c.EffectiveControllerId != wmOwner) continue;
+                            if (!string.Equals(c.ZoneDetailId, wmArea, System.StringComparison.Ordinal)) continue;
+                            if ((c.EffectiveCategoryFlag & CardCategory.Character) == 0) continue;
+                            bool hasWm = IsTextBlank(c)
+                                ? (!c.IsKeywordSuppressed("威名") && c.HasKeyword("威名"))
+                                : c.HasActiveKeyword("威名");
+                            if (hasWm) { foundWm = true; break; }
+                        }
+                    }
+                    GD.Print($"[EffectEngine] 条件「本地区有本方威名角色」：地区 {wmArea} 玩家{wmOwner} → {(foundWm ? "满足" : "不满足")}");
+                    return foundWm;
                 }
 
                 // 【LC 秘社批1·2026-11-08·MSLC01③】"**若敌方角色数量大于本方角色**，则从你的牌库中寻找一张…"。
@@ -22259,6 +22379,7 @@ namespace Script.Manager
                             if (ce == null || ce.Timing != EffectTiming.Continuous) continue;
                             if (ce.SecretDuelShownBonus == 0 && string.IsNullOrWhiteSpace(ce.SecretDuelShownBonusExpr)) continue;
                             if (!IsEffectActiveInZone(ce, card)) continue;
+                            if (!EvaluatePrereq(card, ce)) continue;
                             if (shown == null || !DeckSearchFilter.Matches(ce.SecretDuelShownBonusFilter, shown)) continue;
                             int add = ResolveDuelBonusAmount(ce.SecretDuelShownBonusExpr, ce.SecretDuelShownBonus, card, shown);
                             if (add == 0) continue;

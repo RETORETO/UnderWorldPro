@@ -25,6 +25,25 @@ namespace Cards.Effects.PlayerCards.JC
             leader.EffectId = "JC023_A_Leader";
             data.EffectDataList.Add(leader);
 
+            // 【C-S5】补固有 `Continuous{Keyword="威名"}` 声明供 `HasActiveKeyword`/`本地区有本方威名角色` 判定；
+            // `TriggerRegistry` 对无条件固有关键字跳过运行期合成，仅触发下方 `JC023_B_WeiMing` 一次。
+            data.EffectDataList.Add(new EffectData
+            {
+                EffectId = "JC023_B0_WeiMingKeyword",
+                Timing = EffectTiming.Continuous,
+                Scope = ZoneScope.AreaZone,
+                ContinuousPrereq = "常驻",
+                ContinuousEffect = "关键字：威名（战斗对抗获胜后在本地区放置一个本方势力标志）",
+                Duration = "常驻",
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                ContinuousGrants = new Array<EffectGrant>
+                {
+                    new EffectGrant { Kind = "Keyword", Value = "威名", Amount = 1 },
+                },
+                CardText = "威名",
+                FaqNote = "固有威名关键字声明；触发本体由 JC023_B_WeiMing 承担，`TriggerRegistry` 不重复合成。",
+            });
+
             var weiMing = KeywordEffects.WeiMing();
             weiMing.EffectId = "JC023_B_WeiMing";
             data.EffectDataList.Add(weiMing);

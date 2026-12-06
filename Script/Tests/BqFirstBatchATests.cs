@@ -20,7 +20,7 @@ namespace Script.Tests
     {
         private const string BqDir = "res://Cards/Data/PlayerCards/BQ/";
 
-        private static void RegisterBqBatchA()
+        public static void RegisterBatchA()
         {
             Cards.Effects.AllEffects.RegisterAll();
             BQ003_linghangyuan_Effects.Register();
@@ -38,7 +38,7 @@ namespace Script.Tests
 
         private static GameInitializer NewGame(int areaCount = 3)
         {
-            RegisterBqBatchA();
+            RegisterBatchA();
             var game = new GameInitializer { DebugSeed = 20261206 };
             game.InitializeAll();
             game.StartMatch();
@@ -51,7 +51,7 @@ namespace Script.Tests
 
         private static PlayerCardData LoadBq(string name)
         {
-            RegisterBqBatchA();
+            RegisterBatchA();
             var tmpl = Godot.ResourceLoader.Load<PlayerCardData>(BqDir + name + ".tres");
             Assert.IsNotNull(tmpl, $"未能加载卡数据：{name}");
             CardEffectFactory.EnsureEffects(tmpl);
@@ -141,8 +141,9 @@ namespace Script.Tests
             var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
             Assert.IsNotNull(council, "前置：P1 秘社应已就位");
 
-            // 放 BQ003 在场，给 P1 牌库放 2 张牌
+            // 放 BQ003 在场并先清完其进场检索触发（避免堆叠非空挡住后续主阶段打出法术），再给 P1 牌库放 2 张牌
             PlaceOnArea(game, LoadBq("BQ003_linghangyuan"), 1, areas[0]);
+            ResolveStack(game);
             var deckTop = game.CardManager.CreateCardInstance(Probe("bq003_top"), 1);
             var deckSecond = game.CardManager.CreateCardInstance(Probe("bq003_sec"), 1);
             game.ZoneManager.MoveToDeckBottom(deckTop, 1);
@@ -284,6 +285,7 @@ namespace Script.Tests
             Assert.IsTrue(trig.Actions[1].ThenDependent, "「然后抓一张牌」必须声明 ThenDependent = true");
 
             PlaceOnArea(game, Probe("bq004_my_dream2", subs: new[] { "梦境" }), 1, areas[1]);
+            Assert.IsFalse(game.StackManager.IsEmpty, "前置：本方梦境进场应使奇兽设计师触发入栈");
             ResolveStack(game);
 
             Assert.AreEqual(0, council.SealedCards.Count, "无【星】领域手牌时不应封印任何牌");
@@ -381,6 +383,8 @@ namespace Script.Tests
             game.ZoneManager.MoveToHand(topo, 1);
 
             // 1) 非资产：不得用于建立资产
+            Assert.IsTrue(game.PlayerManager.HasEstablishAssetCharge(1), "前置：P1 应有建立资产次数");
+            Assert.IsFalse(EstablishAssetEligibility.IsEligible(topo), "资格检查应拒绝『非资产』牌");
             Assert.IsFalse(game.TurnManager.EstablishAsset(1, topo.UID), "心灵拓扑学具『非资产』，不可用于建立资产");
             Assert.AreEqual(CardZone.Hand, topo.CurrentZone, "拒绝建立资产后应留在手牌");
 
@@ -430,6 +434,8 @@ namespace Script.Tests
             game.ZoneManager.MoveToHand(card, 1);
 
             // 非资产校验
+            Assert.IsTrue(game.PlayerManager.HasEstablishAssetCharge(1), "前置：P1 应有建立资产次数");
+            Assert.IsFalse(EstablishAssetEligibility.IsEligible(card), "资格检查应拒绝『非资产』牌");
             Assert.IsFalse(game.TurnManager.EstablishAsset(1, card.UID), "获取装备具『非资产』，不可用于建立资产");
 
             // 构造 4 张牌库卡：装备附属（中）、真实状态附属 BQ040（中）、研究附属（子类别不符）、装备角色（类别不符）

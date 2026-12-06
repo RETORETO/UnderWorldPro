@@ -518,6 +518,11 @@ namespace Script.Tests
                 new RuleManagementEvidenceTests(),       // 证据链自洽：契约图↔注册表、缺口↔绑定不冲突、U02 队列↔费用范围
                 new RuleManagementArchitectureTests(),   // 架构反例：Wired 消费者绕过公共入口／新增能力漏承诺／兄弟模式互相掩盖／空扫描
                 new RuleManagementMigrationTests(),      // 迁移清单：三态由承诺+绑定派生、受管卡无 Pending、首批与受管范围一致
+                // ---- 【BH/BQ 首批接入·2026-12-06】BH 12 卡（含智谋模板/C-S5/DeckSearchFilter/MSBQ04）+ BQ 21 卡 ----
+                new BhFirstBatchTests(),                 // BH 首批第一组 7 卡：BH003/004/007/013/045/047/052
+                new BhSecondBatchTests(),                // BH 首批第二组 5 卡（BH001/002/006/008/009）+ 智谋模板 + C-S5 + DeckSearchFilter OR + MSBQ04
+                new BqFirstBatchATests(),                // BQ 首批第一组 11 卡：BQ003/004/006/014/021/040/042/054/061/068/077
+                new BqFirstBatchBTests(),                // BQ 首批第二组 10 卡：BQ078/080/083/091/094/103/104/105/108/110
             };
             return runners;
         }

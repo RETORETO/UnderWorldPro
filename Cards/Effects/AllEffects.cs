@@ -20,8 +20,9 @@ namespace Cards.Effects
             // 【后续卡包·2026-11-15】TK（指示物模板卡）与 CQ 首批
             Cards.Effects.PlayerCards.TK.TKEffects.RegisterAll();
             Cards.Effects.PlayerCards.CQ.CQEffects.RegisterAll();
-            // 【NP25·2026-11-20】BH（碧血）系列：本批先接 BH032（计划：创世纪）。
+            // 【NP25·2026-11-20 / B0B1·2026-12-06】BH（碧血）与 BQ（变迁）系列首批接线。
             Cards.Effects.PlayerCards.BH.BHEffects.RegisterAll();
+            Cards.Effects.PlayerCards.BQ.BQEffects.RegisterAll();
             // 后续新增系列在此追加一行。
 
             // 【赢取地区触发·2026-11】地区卡的赢取触发效果构建器（必须在 WorldDeckManager 加载地区之前注册）。

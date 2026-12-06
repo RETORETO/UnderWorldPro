@@ -53,13 +53,40 @@ namespace Script.Manager
             if (card == null) return false;
             if (string.IsNullOrWhiteSpace(filter)) return true;   // 空串=全匹配
 
-            foreach (var rawSeg in filter.Split(';'))
+            // 【BH 批2·BH009】支持顶层 `|` 跨字段 OR（如 `类别:角色|子类别:装备`），
+            // 每个分支内仍按 `;` 做 AND（优先级 `;` 高于 `|`）；无 `|` 时与既有逻辑完全一致。
+            if (filter.Contains('|'))
+            {
+                bool anyClause = false;
+                foreach (var rawBranch in filter.Split('|'))
+                {
+                    var branch = rawBranch.Trim();
+                    if (branch.Length == 0) continue;
+                    anyClause = true;
+                    if (MatchAndClause(branch, card, sameNameRef, keywordMatches, frozenSubCategories, logMiss: false))
+                        return true;
+                }
+                if (anyClause)
+                    Godot.GD.Print($"[DeckSearchFilter] 未命中任一 OR 分支：卡={card.PlayerTemplate?.CardName} 筛选='{filter}'");
+                return false;
+            }
+
+            return MatchAndClause(filter, card, sameNameRef, keywordMatches, frozenSubCategories, logMiss: true);
+        }
+
+        private static bool MatchAndClause(string clause, CardInstance card, CardInstance sameNameRef,
+            Func<string, bool> keywordMatches,
+            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories,
+            bool logMiss)
+        {
+            foreach (var rawSeg in clause.Split(';'))
             {
                 var seg = rawSeg.Trim();
                 if (seg.Length == 0) continue;
                 if (!MatchSegment(seg, card, sameNameRef, keywordMatches, frozenSubCategories))
                 {
-                    Godot.GD.Print($"[DeckSearchFilter] 未命中：卡={card.PlayerTemplate?.CardName} 段='{seg}'");
+                    if (logMiss)
+                        Godot.GD.Print($"[DeckSearchFilter] 未命中：卡={card.PlayerTemplate?.CardName} 段='{seg}'");
                     return false;
                 }
             }

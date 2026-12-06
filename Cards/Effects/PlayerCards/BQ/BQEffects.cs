@@ -1,0 +1,35 @@
+namespace Cards.Effects.PlayerCards.BQ
+{
+    /// <summary>
+    /// BQ（变迁）系列效果统一注册入口。
+    /// 制作状态以 `文档/进度与核查/效果台账/玩家卡-BQ.md` 为准；本文件负责将已实现的 BQ 玩家卡挂载到 `CardEffectFactory`。
+    /// 幂等安全：`CardEffectFactory.Register` 以最新覆盖，重复调用无副作用。
+    /// </summary>
+    public static class BQEffects
+    {
+        public static void RegisterAll()
+        {
+            BQ003_linghangyuan_Effects.Register();
+            BQ004_qishoushejishi_Effects.Register();
+            BQ006_mengjingsuzaoshi_Effects.Register();
+            BQ014_xinlingtuopuxue_Effects.Register();
+            BQ021_huoquzhuangbei_Effects.Register();
+            BQ040_xianxue_Effects.Register();
+            BQ042_maodunti_Effects.Register();
+            BQ054_shaditezhongbing_Effects.Register();
+            BQ061_zuanyanguzhidui_Effects.Register();
+            BQ068_yiluokuiyizujisi_Effects.Register();
+            BQ077_jinhaishirenyu_Effects.Register();
+            BQ078_zhuanyeqingliyuan_Effects.Register();
+            BQ080_huishouzhuanyuan_Effects.Register();
+            BQ083_suomingkulou_Effects.Register();
+            BQ091_feiqishourongsuo_Effects.Register();
+            BQ094_feigemabianliangshiyanshi_Effects.Register();
+            BQ103_xueyuanlang_Effects.Register();
+            BQ104_lietouguwen_Effects.Register();
+            BQ105_jingsuanshiaiwa_Effects.Register();
+            BQ108_shanhuo_Effects.Register();
+            BQ110_M16buqiang_Effects.Register();
+        }
+    }
+}

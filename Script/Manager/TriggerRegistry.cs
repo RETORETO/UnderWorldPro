@@ -905,7 +905,8 @@ namespace Script.Manager
                     if (data.Timing != timing && !observesArrivalByMove
                         && !(evt == GameEvent.EnterTrigger && data.Timing == EffectTiming.EnterTriggerOther)
                         && !(evt == GameEvent.UncoverTrigger && data.Timing == EffectTiming.UncoverTriggerOther)
-                        && !(evt == GameEvent.OnSealed && data.Timing == EffectTiming.OnSealedOther)) continue;
+                        && !(evt == GameEvent.OnSealed && data.Timing == EffectTiming.OnSealedOther)
+                        && !(evt == GameEvent.OnMove && data.Timing == EffectTiming.OnMoveOther)) continue;
                     // 【2026-11·JC061】`OnMove` 变体只处理"从**另一个地区**移动而来"（机动/夺控）。
                     // "非场地区 → 争夺区"的进场会**同时**发 EnterTrigger 与 OnMove（见 `ZoneManager.MoveToArea`），
                     // 进场已由同卡的 `EnterTrigger` 变体负责 ⇒ 这里跳过，避免"打出一次触发两次"。
@@ -921,7 +922,9 @@ namespace Script.Manager
                         continue;
                     }
                     if (data.OnMoveFromAreaOnly && timing == EffectTiming.OnMove
-                        && string.IsNullOrEmpty(ctx.ExtraString))
+                        && (string.IsNullOrEmpty(ctx.ExtraString)
+                            || (ctx.PreviousZone.HasValue && ctx.PreviousZone.Value != CardZone.AreaZone)
+                            || string.Equals(ctx.ExtraString, ctx.SourceAreaAtTrigger, System.StringComparison.Ordinal)))
                     {
                         GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过 {data.EffectId}：OnMove 变体只处理地区间移动（进场交给 EnterTrigger 变体）");
                         continue;

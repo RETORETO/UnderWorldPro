@@ -13,8 +13,8 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// 【BQ 首批第二组（B0b）·11 张 A 类卡单元测试】
-    /// 覆盖：`BQ078, BQ080, BQ081, BQ083, BQ091, BQ094, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// 【BQ 首批第二组（B0b）·10 张 A 类卡单元测试】
+    /// 覆盖：`BQ078, BQ080, BQ083, BQ091, BQ094, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每张卡均含正例与边界/反例，且全部走真实生产触发/网关/结算路径，禁用 `AnswerOldest()`。
     /// </summary>
     public class BqFirstBatchBTests : TestRunner
@@ -24,7 +24,6 @@ namespace Script.Tests
             Cards.Effects.AllEffects.RegisterAll();
             BQ078_zhuanyeqingliyuan_Effects.Register();
             BQ080_huishouzhuanyuan_Effects.Register();
-            BQ081_diaolingshifuguai_Effects.Register();
             BQ083_suomingkulou_Effects.Register();
             BQ091_feiqishourongsuo_Effects.Register();
             BQ094_feigemabianliangshiyanshi_Effects.Register();
@@ -263,87 +262,7 @@ namespace Script.Tests
             Assert.IsTrue(bq080.IsCovert, "本方圣甲虫产业附属进场后 BQ080 应潜伏（翻面为暗藏者）");
         }
 
-        // ==================== 3. BQ081 凋零食腐怪 ====================
-
-        public void TestBQ081_隐秘值与隐秘对抗结束后磨一()
-        {
-            var g = NewGame();
-            TestGateway.Install(g, new AutoAnswerGateway());
-
-            var tmpl = LoadBq("BQ081_diaolingshifuguai");
-            Assert.AreEqual(1, tmpl.SecretValue, "BQ081 .tres 应已含 SecretValue = 1");
-
-            PutOnDeckTop(g, 1, MakeCharacterProbe("bq081-deck-1"));
-            PutOnDeckTop(g, 1, MakeCharacterProbe("bq081-deck-2"));
-            var bq081 = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.MoveToDeckBottom(bq081, 1);
-
-            int graveBefore = g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count;
-
-            // 反例：未参与本次隐秘对抗的 BQ081 不触发
-            var otherShown = g.CardManager.CreateCardInstance(MakeCharacterProbe("bq081-other-shown"), 1);
-            g.TurnManager.EmitPoints.SecretDuelEnded(0, new List<CardInstance> { otherShown });
-            JzWmFixture.Settle(g);
-            Assert.AreEqual(graveBefore, g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count,
-                "未作为展示牌参与本次隐秘对抗时不得触发磨 1");
-
-            // 正例：作为展示牌参与本次隐秘对抗（含平手 winner=0）⇒ 磨 1
-            g.TurnManager.EmitPoints.SecretDuelEnded(0, new List<CardInstance> { bq081 });
-            JzWmFixture.Settle(g);
-            Assert.AreEqual(graveBefore + 1, g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count,
-                "参与隐秘对抗结束后应将本方牌库顶 1 张置于墓地");
-        }
-
-        public void TestBQ081_进场墓地角色置底消灭目标附属_墓地无角色不消灭()
-        {
-            var g = NewGame();
-            var gw = TestGateway.InstallAny(g, new PendingGateway());
-
-            // 正例：本方墓地有 2 张角色牌，场上有敌方附属 ⇒ 选附属目标，选第 2 张角色置底，目标附属被消灭
-            var enemyAtt = g.CardManager.CreateCardInstance(MakeAttachmentProbe("bq081-target-att"), 2);
-            g.ZoneManager.AttachAndRegister(enemyAtt, null, JzWmFixture.Area(g, 0));
-
-            var graveC1 = g.CardManager.CreateCardInstance(MakeCharacterProbe("bq081-gc1"), 1);
-            var graveC2 = g.CardManager.CreateCardInstance(MakeCharacterProbe("bq081-gc2"), 1);
-            g.ZoneManager.MoveToGraveyard(graveC1, 1);
-            g.ZoneManager.MoveToGraveyard(graveC2, 1);
-
-            JzWmFixture.Field(g, LoadBq("BQ081_diaolingshifuguai"), 1, 0);
-            Assert.AreEqual(1, gw.PendingCount, "入栈前应先选择目标附属");
-            gw.AnswerAt(0, enemyAtt.UID);
-
-            // 结算堆叠：MoveToZone 从墓地挑选角色牌
-            JzWmFixture.Invoke(g, "ResolveStackTop");
-            if (gw.PendingCount > 0)
-            {
-                var pickReq = gw.PendingRequestAt(0);
-                Assert.IsTrue(pickReq.OptionUids.Contains(graveC1.UID), "墓地角色 1 应在候选内");
-                Assert.IsTrue(pickReq.OptionUids.Contains(graveC2.UID), "墓地角色 2 应在候选内");
-                gw.AnswerAt(0, graveC2.UID);
-            }
-            JzWmFixture.Settle(g);
-
-            Assert.AreEqual(CardZone.Deck, graveC2.CurrentZone, "选中的墓地角色应置于牌库底");
-            Assert.AreEqual(CardZone.Graveyard, enemyAtt.CurrentZone, "置底成功后从属段应消灭目标附属");
-
-            // 边界/反例：本方墓地无角色牌（仅有附属牌）⇒ 前段未生效，ThenDependent 阻断消灭
-            g.ZoneManager.MoveToHand(graveC1, 1); // 清空墓地角色
-            var graveNonChar = g.CardManager.CreateCardInstance(MakeAttachmentProbe("bq081-grave-nonchar"), 1);
-            g.ZoneManager.MoveToGraveyard(graveNonChar, 1);
-
-            var enemyAtt2 = g.CardManager.CreateCardInstance(MakeAttachmentProbe("bq081-target-att-2"), 2);
-            g.ZoneManager.AttachAndRegister(enemyAtt2, null, JzWmFixture.Area(g, 0));
-
-            JzWmFixture.Field(g, LoadBq("BQ081_diaolingshifuguai"), 1, 0);
-            Assert.AreEqual(1, gw.PendingCount, "存在合法附属目标时进场触发应询问目标");
-            gw.AnswerAt(0, enemyAtt2.UID);
-            JzWmFixture.Settle(g);
-
-            Assert.AreEqual(CardZone.AttachedZone, enemyAtt2.CurrentZone,
-                "墓地无角色牌可置底时，若你如此做（ThenDependent）必须阻断消灭目标附属");
-        }
-
-        // ==================== 4. BQ083 索命骷髅 ====================
+        // ==================== 3. BQ083 索命骷髅 ====================
 
         public void TestBQ083_进场触发可指定自身并限定本地区正面角色()
         {

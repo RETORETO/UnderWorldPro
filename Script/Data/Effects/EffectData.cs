@@ -378,6 +378,12 @@ namespace Script.Data.Effects
         /// 对应 `GameEvent.OnDeckCardsEnteredGraveyard`；按批次只收集一次，逐张 `OnEnterGraveyard` 保持原语义。
         /// </summary>
         OnDeckCardsEnteredGraveyard,
+        /// <summary>
+        /// 【BH 批2·BH008】旁观移动触发：当另一张卡在场上跨地区移动时，本卡（旁观者）触发。
+        /// 与 `EnterTriggerOther`/`UncoverTriggerOther`/`OnSealedOther` 同构，共用 `GameEvent.OnMove` 广播；
+        /// 配合 `OnMoveFromAreaOnly = true` 仅匹配地区间移动（排除进场），阵营与类别通过事件卡门禁筛选。
+        /// </summary>
+        OnMoveOther,
     }
 
     /// <summary>

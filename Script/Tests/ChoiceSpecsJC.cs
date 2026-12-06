@@ -776,6 +776,8 @@ namespace Script.Tests
             foreach (var xq in ChoiceSpecsXq.Build()) yield return xq;
             foreach (var lc in ChoiceSpecsLc.Build()) yield return lc;
             foreach (var wm in ChoiceSpecsWm.Build()) yield return wm;
+            foreach (var bh in ChoiceSpecsBh.Build()) yield return bh;
+            foreach (var bq in ChoiceSpecsBq.Build()) yield return bq;
         }
     }
 }

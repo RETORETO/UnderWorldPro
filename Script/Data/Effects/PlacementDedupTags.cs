@@ -24,5 +24,8 @@ namespace Script.Data.Effects
 
         /// <summary>【声望】每次势力对抗结束（`OnPowerCombatEnded`）：单次势力对抗内每控制者每地区只放 1 枚。</summary>
         public const string Renown = "声望";
+
+        /// <summary>【智谋】调查对抗获胜（`OnInvestigationWon`）：单次调查对抗内每控制者每地区只放 1 枚。</summary>
+        public const string ZhiMou = "智谋";
     }
 }

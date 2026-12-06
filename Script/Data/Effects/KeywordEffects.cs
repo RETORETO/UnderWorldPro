@@ -30,6 +30,7 @@ namespace Script.Data.Effects
         /// 只登记"关键词本身就等价于一条触发效果"的词：
         ///  · `机动` → `ManeuverTrigger`（对抗前窗口，选择另一地区移动过去）；
         ///  · `威名` → `OnCombatWon`（战斗对抗获胜，在本地区放置一个势力标志）；
+        ///  · `智谋` → `OnInvestigationWon`（调查对抗获胜，在本地区放置一个势力标志）；
         ///  · `声望` → `OnPowerCombatEnded`（**每次势力对抗结算完毕**，本地区声望角色较多的一方放置一个势力标志）。
         /// 不在表内的（`袭击` 由收集阶段的**按来源逐条独立收集**单独处理，见 `TriggerRegistry`）一律不经本通道，避免重复结算。
         ///
@@ -42,6 +43,7 @@ namespace Script.Data.Effects
         {
             { "机动", Maneuver() },
             { "威名", WeiMing() },
+            { "智谋", ZhiMou() },
             { "声望", Renown() },
             // 【传闻·2026-11-09】关键词「传闻」本身就是一条触发效果（见 `Famous()`）。
             // 与上面三条的唯一差别：它是**卡面固有**关键词，不要求卡脚本再写一条同名 EffectData
@@ -338,6 +340,37 @@ namespace Script.Data.Effects
                 // 【2026-10 用户口径】横置的角色不提供其词条 ⇒ 威名须**未横置**才触发（与声望同办）。
                 RequireSourceUntapped = true,
                 FaqNote = "战斗对抗获胜后在本地区放置一个势力标志；同一控制者同一地区单次战斗只放 1 枚（广播窗口去重）；未横置才触发；非强制。"
+            };
+        }
+
+        /// <summary>
+        /// 智谋（ZhiMou）：调查对抗获胜触发关键词——完全对齐 <see cref="WeiMing"/>，
+        /// 仅前提改为赢得一场调查对抗（Investigation 类型）后，在【本地区】（智谋卡当前所在地区，= source.ZoneDetailId）
+        /// 放置一个本方势力标志。
+        /// 对应用户裁定：与威名同口径——横置角色不能触发（`RequireSourceUntapped`）、非强制（`Forced=false`）、
+        /// 同一控制者同一地区单次调查对抗内只放 1 枚（`PlacementDedupTags.ZhiMou` 广播窗口去重）。
+        /// </summary>
+        public static EffectData ZhiMou()
+        {
+            return new EffectData
+            {
+                EffectId = "",   // 调用方按"卡号_序号_关键词"规范补写，如 "BH001_1b_ZhiMou"
+                Timing = EffectTiming.OnInvestigationWon,
+                Condition = new EffectCondition { Predicate = "WinnerIsSelfInSameArea" },
+                Target = new TargetSpec
+                {
+                    Kind = TargetKind.None,
+                    NeedsSelection = false
+                },
+                Actions = new Array<EffectAction>
+                {
+                    new EffectAction { Verb = ActionVerb.PlaceToken, Args = new Array<string> { "势力标志", "1", PlacementDedupTags.ZhiMou } }
+                },
+                Forced = false,
+                Duration = "瞬时",
+                CardText = "智谋：当你在一场调查对抗中获胜时，在该地区放置一个势力标志。",
+                RequireSourceUntapped = true,
+                FaqNote = "调查对抗获胜后在本地区放置一个势力标志；同一控制者同一地区单次调查对抗只放 1 枚（广播窗口去重）；未横置才触发；非强制。"
             };
         }
 

@@ -104,6 +104,10 @@ namespace Script.Manager
         /// </summary>
         public void OnInvestigationWon(int winnerPlayerId, string areaUid)
         {
+            // 放置去重·广播窗口：Emit 前开启【智谋】窗口（只清该标签的桶）
+            // ⇒ 同一控制者多个智谋在同一地区、本次调查对抗内只落地 1 枚（与威名/声望各自分桶、互不干扰）。
+            EE?.BeginPlacementDedupWindow(PlacementDedupTags.ZhiMou);
+
             _bus.Emit(GameEvent.OnInvestigationWon, new TriggerContext
             {
                 SourceCard = null,

@@ -1137,6 +1137,10 @@ public partial class TurnManager : Node
         _combatAreaIndex = 0;
         _extraPowerDoneAreas.Clear();   // 【P3·K18】新回合：追加势力对抗的去重集合复位
         _playerManager?.SetFirstPlayer(FirstPlayerId);
+        // 【C-S6】换先手后立刻重算双方持续前提（含 `PrereqKind.FirstPlayerMark`），
+        // 避免【先手】机动/屏障等持续授予仍停留在上一回合的先手状态。
+        EE?.ReevaluatePrereqs(1);
+        EE?.ReevaluatePrereqs(2);
         // MVC：回合级规则（重置基础行动次数/破平特权）归属 Controller（TurnManager），
         // 在广播 OnTurnStarted 前完成，避免 View 收到事件后再反向驱动 Model。
         _playerManager?.ResetActionCharges(1);
@@ -1155,6 +1159,10 @@ public partial class TurnManager : Node
         _combatAreaIndex = 0;
         _extraPowerDoneAreas.Clear();   // 【P3·K18】新回合：追加势力对抗的去重集合复位
         _playerManager?.SetFirstPlayer(FirstPlayerId);
+        // 【C-S6】换先手后立刻重算双方持续前提（含 `PrereqKind.FirstPlayerMark`），
+        // 避免【先手】机动/屏障等持续授予仍停留在上一回合的先手状态。
+        EE?.ReevaluatePrereqs(1);
+        EE?.ReevaluatePrereqs(2);
         // MVC：回合级规则（重置基础行动次数/破平特权）归属 Controller（TurnManager），
         // 在广播 OnTurnStarted 前完成，避免 View 收到事件后再反向驱动 Model。
         _playerManager?.ResetActionCharges(1);

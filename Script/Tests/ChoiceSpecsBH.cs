@@ -6,7 +6,8 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BH（碧血）首批 7 张零缺口 A 类卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
+    /// BH（碧血）首批 12 张卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH045, BH047, BH052`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -42,6 +43,17 @@ namespace Script.Tests
 
         public static IEnumerable<ChoiceSpec> Build()
         {
+            // BH001 虚拟浪游者：固有智谋（本地区放势力标志）+ 进场固定在本地区生成网站指示物附属
+            yield return NoWindow("BH001",
+                "智谋触发固定于本地区放置本方势力标志，进场触发固定于本地区生成网站指示物附属，均无选目标或结算决策窗。");
+
+            // BH002 天才玛格丽特：固有智谋 + 快速行动3，弃一张牌：按印刷费用终止堆叠中目标卡牌
+            yield return S("BH002",
+                E("BH002_2_QuickDiscardCounterByCost", EffectTiming.CharacterActivated, null,
+                    "快速行动3 发动前指定堆叠中的目标实体卡牌（TargetKind.StackCard）；行为用例由 ActivateAbility 直传目标，协议窗型待网关行为用例确认。"),
+                E("BH002_2_QuickDiscardCounterByCost", EffectTiming.CharacterActivated, null,
+                    "发动代价从手牌弃置 1 张牌（CardCost：手牌弃置 1 张，用于与目标印刷费用比对）；协议窗型待网关行为用例确认。"));
+
             // BH003 玛格丽特的能量灌注：快速行动二选一（获得两个［黑刀］或 +2 防御力），再选定目标角色
             yield return S("BH003",
                 E("BH003_1_QuickBladesOrDefense", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectEffectMode,
@@ -65,8 +77,31 @@ namespace Script.Tests
                     ChoiceRequest.Kind.Prediction,
                     "独立预测 2（ContinueWithoutLostTarget=true，目标附属离栈时仍照常弹出预测窗）。"));
 
+            // BH006 水晶球：结附目标本方角色；进场触发抓1弃1；持续授予宿主智谋
+            yield return S("BH006",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Character,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于目标本方角色（TargetRules=Character+Friendly），服务端复检阵营与合法性。",
+                },
+                E("BH006_1_EnterDrawThenDiscard", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectHandCard,
+                    "进场触发先抓 1 张牌，然后由控制者从手牌自选弃置 1 张牌。"));
+
             // BH007 拳击手：公开 + 威名 + 快速行动1（固定自身获［黑刀］）
             yield return NoWindow("BH007", "公开与威名无选目标决策窗；快速行动1固定作用于拳击手自身。");
+
+            // BH008 追踪高手：【先手】机动（运行期关键词合成）+ 敌方移动触发固定作用于事件卡与自身
+            yield return NoWindow("BH008",
+                "【先手】机动由运行时关键词模板合成（非固定卡级窗），敌方移动触发直接作用于引发移动的事件卡与自身，无选目标决策窗。");
+
+            // BH009 弦琴诗人：非资产 + 进场从牌库顶四张寻角色或装备置手（余牌置墓；本地区有本方威名角色改为至多两张）
+            yield return S("BH009",
+                E("BH009_2_EnterSearchTop4RestToGrave", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectDeckCard,
+                    "进场触发从牌库顶 4 张中检索 1 张（本地区有本方威名角色时改为至多 2 张）角色或装备牌置手，其余置墓（BhSecondBatchTests 实测 SelectDeckCard）。",
+                    optional: true));
 
             // BH013 星野的决意：打出结附目标本方角色；手牌弃置触发从墓地选目标本方角色结附
             yield return S("BH013",
