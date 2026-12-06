@@ -8,7 +8,14 @@ namespace Cards.Effects.PlayerCards.BH
     {
         public static void RegisterAll()
         {
+            BH003_magelitedenengliangguanzhu_Effects.Register();
+            BH004_huanmieshizhi_Effects.Register();
+            BH007_quanjishou_Effects.Register();
+            BH013_xingyedejueyi_Effects.Register();
             BH032_jihuachuangshiji_Effects.Register();
+            BH045_zousichuan_Effects.Register();
+            BH047_shimianzhenghuanzhehuzhuzu_Effects.Register();
+            BH052_toulanghuishuang_Effects.Register();
         }
     }
 }
