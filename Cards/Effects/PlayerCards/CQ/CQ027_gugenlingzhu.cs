@@ -126,10 +126,12 @@ namespace Cards.Effects.PlayerCards.CQ
                 Actions = new Array<EffectAction>
                 {
                     // 从墓地放进争夺区（`card = 来源自身`；落点＝NeedsAreaTarget 选定的地区）
+                    // 【十问 §4.6 / CQ-F11 同口径】锁定登记的墓地身份：入栈后若离墓/变版，旧条目不从新区域拉回场上。
                     new EffectAction
                     {
                         Verb = ActionVerb.MoveToZone,
-                        Args = new Array<string> { "自身", "争夺区", "正面" },
+                        RequireSourceVersionUnchanged = true,
+                        Args = new Array<string> { "自身", "争夺区", "正面", "", "", "锁定墓地对象" },
                     },
                 },
                 Duration = "瞬时",

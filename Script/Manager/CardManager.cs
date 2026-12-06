@@ -351,7 +351,7 @@ public partial class CardManager : Node
     /// 【P1】"消灭"（`ActionVerb.Destroy`）专用入口：等价于 `ResolveDeath(..., DeathCause.Destroy)`。
     /// 保留本方法名以兼容既有调用点；语义见 <see cref="ResolveDeath"/>。
     /// </summary>
-    public void DestroyInstance(CardInstance instance, int causePlayerId = TriggerContext.NoPlayer)
+    public bool DestroyInstance(CardInstance instance, int causePlayerId = TriggerContext.NoPlayer)
         => ResolveDeath(instance, DeathCause.Destroy, causePlayerId: causePlayerId);
 
     // ============================================================
@@ -380,6 +380,9 @@ public partial class CardManager : Node
         ReevaluateMarkerPrerequisites(instance, type);
         // 【P3·K20】卡上标志增减 → 重算"持续失去图标"的受影响集合（JC123：具锁定标记者失去黑星/白星）
         EE?.ReapplyIconSuppressions();
+        // 【CQ-F06·MSCQ02】「持续：如有地区上有四个或更多时间标志，毁灭该地区」：时间标志增加后即时检查
+        if (amount > 0 && string.Equals(type, "时间标志", System.StringComparison.Ordinal))
+            EE?.CheckContinuousAreaTimeMarkerDestroy();
         // 【P1·触发时机接线】卡上标志/指示物放置 → OnMarkerPlaced（此前无发点）。
         // 该时机高频，消费方需自行防自指递归（D-1 熔断兜底）。
         if (amount > 0)

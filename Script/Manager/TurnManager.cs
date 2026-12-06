@@ -1184,6 +1184,15 @@ public partial class TurnManager : Node
     // ============================================================
 
     /// <summary>是否处于第 0 回合（开局调度步骤）：供 UI 显示"调度步骤" / 冻结常规交互。</summary>
+    /// <summary>【CQ-F03】判定当前是否处于 <paramref name="playerId"/> 自己的行动步骤。</summary>
+    public bool IsPlayerOwnActionStep(int playerId)
+    {
+        if (playerId is not (1 or 2) || !HasFirstPlayer) return false;
+        int second = FirstPlayerId == 1 ? 2 : 1;
+        return (CurrentPhase == TurnPhase.ActionFirst && FirstPlayerId == playerId)
+            || (CurrentPhase == TurnPhase.ActionSecond && second == playerId);
+    }
+
     public bool IsMulliganPhase => CurrentPhase == TurnPhase.Mulligan;
 
     /// <summary>调度步骤完成事件（供服务端广播快照、UI 收起提示框）。</summary>
@@ -7998,10 +8007,10 @@ public partial class TurnManager : Node
             return false;
         }
 
-        // 【P3·K21】静止规则：场上存在"带锁定标记的暗藏者不能现身"的来源（JC122 哈克·亚当斯）→ 拒绝现身。
-        if (EE?.IsRevealBlocked(instance) == true)
+        // 【P3·K21 / CQ-F03】静止规则：JC122 锁定禁翻面 / 秘社限制 / CQ030 非敌方行动步骤禁止付费翻面。
+        if (EE?.IsPaidRevealBlocked(instance, playerId) == true)
         {
-            GD.Print($"❌ [TurnManager] {instance.PlayerTemplate?.CardName} 带锁定标记且场上存在禁止翻面的来源（JC122 类）→ 拒绝现身");
+            GD.Print($"❌ [TurnManager] {instance.PlayerTemplate?.CardName} 受持续/静止规则限制，当前不允许付费现身");
             return false;
         }
 
@@ -8211,6 +8220,13 @@ public partial class TurnManager : Node
         var spec = tmpl?.ExtraCost;
         if (inst == null || spec == null || spec.Kind == ExtraCostKind.None || !HasGateway)
             return RevealCovert(playerId, cardUid);
+
+        // 【CQ-F03】统一付费现身资格前置检查：被禁止时不弹出额外费用窗口，不产生半支付。
+        if (EE?.IsPaidRevealBlocked(inst, playerId) == true)
+        {
+            GD.Print($"❌ [TurnManager] {tmpl.CardName} 当前受限不可付费现身 → 不开启额外费用选择窗");
+            return false;
+        }
 
         if (spec.Kind == ExtraCostKind.PayTargetCost)
         {

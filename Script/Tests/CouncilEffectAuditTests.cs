@@ -62,8 +62,6 @@ namespace Script.Tests
             { "MSBQ02", "全未做（核心角色、失控标志、限制作牌、快速行动费减、任务牌取胜）" },
             { "MSBQ03", "全未做（墓地牌封印到附属、黑星动态授予、副名检索）" },
             { "MSBQ04", "全未做（隐秘对抗 +1、三选一检视）" },
-            { "MSCQ01", "全未做（卜卦标志、打出法术预测 X、隐秘对抗 +X）" },
-            { "MSCQ02", "全未做（开局毁灭地区三、四时间标志毁灭、赢取毁灭地区抓牌）" },
         };
 
         /// <summary>
@@ -133,6 +131,8 @@ namespace Script.Tests
         private static readonly HashSet<string> TapCostExemptEffectIds = new()
         {
             "MSWM04_4_FreePlayOrUncover",
+            // 【CQ-F05】MSCQ01 水月「行动2：在水月上放置一个卜卦标志」——卡文无横置代价
+            "MSCQ01_1_PlaceDivination",
         };
 
         /// <summary>条件谓词白名单（与 `JCEffectSelfAuditTests.Predicates` 同源，`EffectEngine.EvaluateCondition` 为准）。</summary>
@@ -157,6 +157,8 @@ namespace Script.Tests
             // 【WM 秘社批·2026-12-01】MSWM01④「若本方秘社上没有【暴露】」——秘社标志计数/相等
             // （`EffectEngine.EvaluateCondition` 早已登记这两条，本表只是漏登）
             "CouncilMarkEquals", "CouncilMarkAtLeast", "CouncilMarkBelow",
+            // 【CQ-F05】MSCQ01 水月「若水月上有卜卦标志」——来源卡上标志数量门槛
+            "CardMarkerAtLeast",
         };
 
         // ==================== 加载与解析 ====================
@@ -794,7 +796,8 @@ namespace Script.Tests
                 if (textBottom != c.Data.DrawFromBottom)
                     violations.Add($"{c.Prefix}：卡文{Flag(textBottom)}『从牌库底抓牌』，脚本 `DrawFromBottom = {c.Data.DrawFromBottom}`");
 
-                bool textOpening = text.Contains("在每局游戏开始时", StringComparison.Ordinal);
+                bool textOpening = text.Contains("在每局游戏开始时", StringComparison.Ordinal)
+                    || text.Contains("在游戏开始时", StringComparison.Ordinal);
                 bool hasOpening = c.Data.OpeningEffectList != null && c.Data.OpeningEffectList.Count > 0;
                 if (textOpening != hasOpening)
                     violations.Add($"{c.Prefix}：卡文{Flag(textOpening)}『在每局游戏开始时…』，`OpeningEffectList` {(hasOpening ? "非空" : "为空")}");

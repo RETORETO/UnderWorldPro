@@ -313,6 +313,25 @@ namespace Script.Manager
         }
 
         /// <summary>
+        /// 【CQ-F02·NP09】**同一次牌库入墓动作的批次触发**（`OnDeckCardsEnteredGraveyard`）。
+        /// 一批 N 张牌从同一玩家牌库置入墓地时只广播一次，逐张 `OnEnterGraveyard`（传闻/转生）保持不变。
+        /// </summary>
+        public void DeckCardsEnteredGraveyard(int deckOwnerId, System.Collections.Generic.List<CardInstance> cards)
+        {
+            if (cards == null || cards.Count == 0) return;
+            _bus.Emit(GameEvent.OnDeckCardsEnteredGraveyard, new TriggerContext
+            {
+                SourceCard = cards[0],
+                ContextCard = cards[0],
+                TriggeringPlayerId = deckOwnerId,
+                SourceZoneAtTrigger = CardZone.Graveyard,
+                PreviousZone = CardZone.Deck,
+                ExtraInt = cards.Count,
+                BatchCards = new System.Collections.Generic.List<CardInstance>(cards),
+            });
+        }
+
+        /// <summary>
         /// 【⑫ 离开墓地·2026-11-11 用户裁定"可以增加广播"】离开墓地触发（`OnLeaveGraveyard`）。
         ///
         /// 触点＝`ZoneManager.RemoveFromAllZones`：**所有区域移动的唯一出口**（进手牌/牌库/争夺区/
@@ -510,7 +529,9 @@ namespace Script.Manager
         /// ExtraString = 离开时所去的区域名（如 "Hand"/"Deck"/"ScoreZone"）。
         /// 【触发语义】发点在区域字段被改写**之前**：来源此刻仍在场上，"本地区"= 离开前所在地区。
         /// </summary>
-        public void OnCardLeft(CardInstance card, int controllerId, string fromZoneName, string toZoneName)
+        public void OnCardLeft(CardInstance card, int controllerId, string fromZoneName, string toZoneName,
+            bool hasLeaveSnapshot = false, bool leftWasCharacter = false, bool leftWasCovert = false,
+            System.Collections.Generic.Dictionary<string, int> leftCounters = null)
         {
             if (card == null) return;
             var zoneAtTrigger = card.CurrentZone;
@@ -523,6 +544,11 @@ namespace Script.Manager
                 ExtraString = fromZoneName ?? "",
                 SourceZoneAtTrigger = zoneAtTrigger,
                 SourceAreaAtTrigger = card.ZoneDetailId ?? "",
+                HasLeaveSnapshot = hasLeaveSnapshot,
+                LeftWasCharacter = leftWasCharacter,
+                LeftWasCovert = leftWasCovert,
+                LeftControllerId = hasLeaveSnapshot ? controllerId : TriggerContext.NoPlayer,
+                LeftCounters = leftCounters,
             });
         }
 

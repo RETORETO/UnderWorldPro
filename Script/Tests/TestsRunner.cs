@@ -139,6 +139,7 @@ namespace Script.Tests
                 new Cq014AreaAllocNp79Tests(),         // NP79 按地区分配生成指示物（CQ014②）＋横置进场
                 new Cq015BladesNp76Tests(),            // NP76/NP77/NP78 授予整条能力＋移回手中代价＋三区同名检索封印（CQ015）
                 new Cq005CopyF01Tests(),               // CQ-F01：CQ005 行动2 成为目标角色的复制品（只改实例/不改模板）
+                new CqTenQuestionsFinishTests(),       // CQ-F02/F03/F04/F05/F06/F09/F10 + 十问§4.4 CanTargetSelf/CQ027 墓地锁
                 new Np41Tests(),                       // NP41 牌库顶 N 张受限检索（条件式上限 ＋ 任意数量；CQ002①）
                 new CqTkFourthBatchTests(),            // 第四批：CQ009 / CQ027 / CQ032 / CQ036
                 new P3AuraFilterTests(),               // P3·E：光环筛选扩展（组织/关键词/仅本地区/防御力授予）+ JC051 / JC059 / JC105

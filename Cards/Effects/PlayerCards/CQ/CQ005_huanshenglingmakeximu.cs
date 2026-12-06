@@ -49,6 +49,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec
                 {
                     Kind = TargetKind.Character,          // 目标角色（正面；不限敌我）
+                    CanTargetSelf = true,                 // 十问 §4.4：卡文未写「其他」，默认允许指定自身（ApplyCopyOf 已做幂等处理）
                     NeedsSelection = true,
                 },
                 Actions = new Array<EffectAction>

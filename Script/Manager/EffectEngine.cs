@@ -807,6 +807,7 @@ namespace Script.Manager
         private int _lastActionAmount;
         private bool _hasLastActionAmount;
         private CardInstance _lastActionCard;
+        private int _lastActionCardController = -1;
         private string _lastActionVerb;
 
         /// <summary>【S05】上一条动作的**结果类别/原因/对象**（与上面四个字段同一次记账写入，供
@@ -840,7 +841,11 @@ namespace Script.Manager
             _lastActionVerb = verb.ToString();
             _lastActionAmount = amount;
             _hasLastActionAmount = true;
-            if (card != null) _lastActionCard = card;
+            if (card != null)
+            {
+                _lastActionCard = card;
+                _lastActionCardController = card.EffectiveControllerId;
+            }
             // 【S05】未纳入结果契约的动词在这里**显式作废**上一次的结果：
             // 否则"上一条动作"读到的是前面某个动作的类别（跨动作串值）。
             // null ＝"该动词尚未纳入"，与"纳入且判定为失败"是两种不同的事实，见 `ActionOutcomeRules`。
@@ -908,6 +913,7 @@ namespace Script.Manager
             _hasLastActionAmount = false;
             _lastActionVerb = null;
             _lastActionCard = null;
+            _lastActionCardController = -1;
             _lastOutcome = null;   // 【S05】结果类别随取值上下文一起清（避免跨动作串值）
             if (_curValueCrossAction && (_pendingCostProduct != null || _pendingCostPrintedCost.HasValue))
             {
@@ -3573,7 +3579,8 @@ namespace Script.Manager
                 bool doIt = await AskOptionalActionAsync(action, source, optDecider);
                 if (!doIt)
                 {
-                    GD.Print($"[EffectEngine] ⏭ 可选动作被放弃：{action.Verb}（来源={source?.PlayerTemplate?.CardName}）→ 跳过本动作，后续动作照常");
+                    GD.Print($"[EffectEngine] ⏭ 可选动作被放弃：{action.Verb}（来源={source?.PlayerTemplate?.CardName}）→ 跳过本动作（独立后段照常，从属段阻断）");
+                    MarkActionIneffective(action.Verb.ToString(), "玩家放弃可选动作");
                     return;
                 }
                 // ⚠ 必须换成 **Optional 已清零的副本**再往下走：异步体末尾会回落 `ExecuteVerb`（同步），
@@ -4684,6 +4691,7 @@ namespace Script.Manager
             {
                 GD.Print($"[EffectEngine] ❔ 可选动作 {action.Verb}（来源={source?.PlayerTemplate?.CardName}）"
                        + "需要控制者决定是否执行，但当前没有网关（headless/测试）→ 按『不执行』处理");
+                MarkActionIneffective(action.Verb.ToString(), "无网关，可选动作未执行");
                 return;
             }
 
@@ -4691,6 +4699,44 @@ namespace Script.Manager
             {
                 case ActionVerb.Tap:
                 {
+                    // 【CQ-F04·NP50·CQ036】群体条件横置：「横置本地区所有［图标］能力图标少于本卡的敌方角色」
+                    if (ArgAt(action, 0, "目标") == "本地区少于自身图标敌方角色")
+                    {
+                        string iconName = ArgAt(action, 1, "黑刀");
+                        string localArea = SourceAreaDeclaredAsLocal(source);
+                        int selfCtrl = EffectController(source);
+                        if (source == null || string.IsNullOrEmpty(localArea) || selfCtrl <= 0 || ZoneManagerRef == null)
+                        {
+                            MarkActionIneffective("Tap", "来源地区或控制者无效，无法群体横置");
+                            RecordActionOutcome(ActionVerb.Tap, 0, source, -1,
+                                Script.Data.Effects.Contracts.ActionOutcomeKind.NotPerformed, "来源地区或控制者无效");
+                            break;
+                        }
+                        int selfIconCount = IconCountRule.CountOnCard(source, iconName);
+                        int tappedCount = 0;
+                        var areaCards = ZoneManagerRef.GetAreaCardsBySlot(localArea);
+                        if (areaCards != null)
+                        {
+                            foreach (var c in areaCards)
+                            {
+                                if (c == null || c.IsDying || c.IsCovert) continue;
+                                if (c.CurrentZone != CardZone.AreaZone) continue;
+                                if (c.ControllerId == selfCtrl) continue;
+                                if ((c.EffectiveCategoryFlag & CardCategory.Character) == 0) continue;
+                                int enemyCount = IconCountRule.CountOnCard(c, iconName);
+                                if (enemyCount < selfIconCount)
+                                {
+                                    c.SetTapped(true);
+                                    tappedCount++;
+                                }
+                            }
+                        }
+                        GD.Print($"[EffectEngine] 群体横置（{iconName} < {selfIconCount}，地区 {localArea}）：横置 {tappedCount} 个敌方角色");
+                        RecordActionOutcome(ActionVerb.Tap, tappedCount, source, -1,
+                            Script.Data.Effects.Contracts.ActionOutcomeKind.Completed);
+                        if (tappedCount > 0) Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
+                        break;
+                    }
                     // 【P3·K16 触发版】横置对象：`Args[0]` 可选主体（缺省"目标"）。
                     // 支持 `"结附宿主"`（`AttachedTo`）与 `"封印宿主"`（`SealedBy`）——卡文
                     // "当本卡被封印在角色上时，横置**该角色**"（JC110）里"该角色"＝封印宿主。
@@ -4737,16 +4783,37 @@ namespace Script.Manager
                             && !(target.CurrentZone == CardZone.AssetZone && DeclaresActionTargetKind(TargetKind.Asset))))
                         {
                             GD.Print($"[EffectEngine] 消灭跳过：{target.PlayerTemplate?.CardName} 已不在场上或已在死亡流程（{target.CurrentZone}）");
+                            MarkActionIneffective("Destroy", $"目标 {target.PlayerTemplate?.CardName} 已不在可消灭区域");
+                            RecordActionOutcome(ActionVerb.Destroy, 0, target, 1,
+                                Script.Data.Effects.Contracts.ActionOutcomeKind.NotPerformed, "目标不在场上或已在死亡流程");
                             break;
                         }
-                        // 【P1】改走 DestroyInstance：效果"消灭"按规则属于"死亡"，需广播 OnDeath/OnCardDied
-                        // 与触发总线（此前直接 MoveCardToGraveyard，导致"每当一个角色死亡时…"类效果收不到）。
-                        CM?.DestroyInstance(target, source?.EffectiveControllerId ?? TriggerContext.NoPlayer);
+                        // 【CQ-F09】在 `DestroyInstance`（进墓地会重置 ControllerId→OwnerId）**之前**捕获死前操控者，
+                        // 并以真实返回值判成功/被阻止，避免阻止消灭或目标失效时仍放行后续『然后』段。
+                        int preDeathController = target.EffectiveControllerId;
+                        bool actuallyDestroyed = CM != null
+                            && CM.DestroyInstance(target, source?.EffectiveControllerId ?? TriggerContext.NoPlayer);
+                        if (!actuallyDestroyed)
+                        {
+                            GD.Print($"[EffectEngine] ⏹ 消灭未生效（被阻止或无效）：{target.PlayerTemplate?.CardName}");
+                            MarkActionIneffective("Destroy", $"消灭 {target.PlayerTemplate?.CardName} 被阻止或未生效");
+                            RecordActionOutcome(ActionVerb.Destroy, 0, target, 1,
+                                Script.Data.Effects.Contracts.ActionOutcomeKind.Blocked, "消灭被阻止或未生效");
+                            break;
+                        }
                         GD.Print($"[EffectEngine] 消灭 {target.PlayerTemplate?.CardName}");
-                        // 【跨动作取值】登记"上一条动作消灭了 1 张、产出卡＝target"
-                        RecordActionOutcome(ActionVerb.Destroy, 1, target);
+                        // 【跨动作取值】登记"上一条动作消灭了 1 张、产出卡＝target"，并锁定死前操控者供后续检索使用
+                        RecordActionOutcome(ActionVerb.Destroy, 1, target, 1,
+                            Script.Data.Effects.Contracts.ActionOutcomeKind.Completed);
+                        _lastActionCardController = preDeathController;
                     }
-                    else GD.Print("[EffectEngine] Destroy 目标为空，跳过");
+                    else
+                    {
+                        GD.Print("[EffectEngine] Destroy 目标为空，跳过");
+                        MarkActionIneffective("Destroy", "Destroy 目标为空");
+                        RecordActionOutcome(ActionVerb.Destroy, 0, null, 1,
+                            Script.Data.Effects.Contracts.ActionOutcomeKind.NotPerformed, "Destroy 目标为空");
+                    }
                     break;
 
                 // 【P1】潜伏：翻面为暗藏者（"潜伏（将该角色翻面为暗藏者）"）。
@@ -6162,6 +6229,17 @@ namespace Script.Manager
                         }
                         targets.Add(tgtArea);
                     }
+                    else if (destSpec.StartsWith("地区", System.StringComparison.Ordinal))
+                    {
+                        // 【CQ-F06·MSCQ02】按编号定位指定地区（如「毁灭地区三」→ `ResolveAreaSlot("地区三")`）
+                        string slotArea = ResolveAreaSlot(destSpec);
+                        if (string.IsNullOrEmpty(slotArea))
+                        {
+                            MarkActionIneffective("DestroyArea", $"地区编号「{destSpec}」解析失败");
+                            break;
+                        }
+                        targets.Add(slotArea);
+                    }
                     else
                     {
                         // 缺省＝本次结算的目标地区（`targetAreaId`）；没有目标地区 ⇒ 动作无效（fail-closed，
@@ -7120,15 +7198,25 @@ namespace Script.Manager
                     foreach (int who in millers)
                     {
                         int moved = 0;
-                        for (int i = 0; i < n; i++)
+                        // 【CQ-F02·NP09】同一次磨牌动作合批：逐张仍发 `OnEnterGraveyard`（传闻/转生），
+                        // 批次结束统一广播一次 `OnDeckCardsEnteredGraveyard`（CQ026③）。
+                        ZoneManagerRef?.BeginDeckToGraveyardBatch();
+                        try
                         {
-                            var deck = TurnManagerRef.GetDeckOf(who);
-                            if (deck == null || deck.Count == 0)
-                            { GD.Print($"[EffectEngine] MillTopToGraveyard：玩家{who} 牌库已空，停止（已磨 {moved} 张）"); break; }
-                            var card = deck[0];                                    // 索引 0 = 牌库顶
-                            TurnManagerRef.RemoveCardFromDeckOf(who, card);         // 先从牌库列表移出
-                            ZoneManagerRef?.MoveToGraveyard(card, who, GraveyardEntryCause.Mill, byEffect: true);
-                            moved++;
+                            for (int i = 0; i < n; i++)
+                            {
+                                var deck = TurnManagerRef.GetDeckOf(who);
+                                if (deck == null || deck.Count == 0)
+                                { GD.Print($"[EffectEngine] MillTopToGraveyard：玩家{who} 牌库已空，停止（已磨 {moved} 张）"); break; }
+                                var card = deck[0];                                    // 索引 0 = 牌库顶
+                                TurnManagerRef.RemoveCardFromDeckOf(who, card);         // 先从牌库列表移出
+                                ZoneManagerRef?.MoveToGraveyard(card, who, GraveyardEntryCause.Mill, byEffect: true);
+                                moved++;
+                            }
+                        }
+                        finally
+                        {
+                            ZoneManagerRef?.EndDeckToGraveyardBatch();
                         }
                         GD.Print($"[EffectEngine] ⚫ 磨牌：玩家{who} 牌库顶 {moved} 张 → 墓地（不触发死亡）");
                         milledTotal += moved;
@@ -9940,7 +10028,13 @@ namespace Script.Manager
             if (string.Equals(who, "上一条动作卡控制者", System.StringComparison.Ordinal))
             {
                 var list0 = new System.Collections.Generic.List<int>();
-                int pid0 = _lastActionCard?.EffectiveControllerId ?? -1;
+                // 【CQ-F09】优先读上一条动作执行前捕获的操控者快照（进墓地会把 ControllerId 重置为 OwnerId），
+                // 其次回退到死亡前操控者快照，最后才回退实时控制者。
+                int pid0 = _lastActionCardController > 0
+                    ? _lastActionCardController
+                    : (_lastActionCard?.LastControllerBeforeDeath > 0
+                        ? _lastActionCard.LastControllerBeforeDeath
+                        : (_lastActionCard?.EffectiveControllerId ?? -1));
                 if (pid0 > 0) list0.Add(pid0);
                 else GD.Print("[EffectEngine] ⚠ Search「上一条动作卡控制者」解析为空（上一条动作没有产物）→ 本次不检索");
                 return list0;
@@ -12188,6 +12282,8 @@ namespace Script.Manager
             _damageRedirects.Clear();
             _controlGains.Clear();   // 【P3·K4】持续夺控表（JC036）
             _nonOrgEntryBlockers.Clear();   // 【P3·K21】JC064 戒严：非指定组织不可进入
+            _noRevealWithLockCounterBy.Clear();
+            _enemyPaidRevealOnlyOwnActionBy.Clear();
             _iconSuppressors.Clear();
             _iconSuppressionApplied.Clear();
             // 【XQ 批C2·换局卫生】持续图标替换的来源表与施加账本一并清空（卡实例换局即弃用，无需还原）
@@ -18547,6 +18643,116 @@ namespace Script.Manager
             => card != null && card.IsCovert
                && (IsFlipBlocked(card) || IsCouncilPlayOrUncoverBlocked(card, card.EffectiveControllerId));
 
+        // ==================== 【CQ-F03·CQ030】敌方暗藏者仅能在其行动步骤付费翻面 ====================
+        private readonly System.Collections.Generic.List<string> _enemyPaidRevealOnlyOwnActionBy
+            = new System.Collections.Generic.List<string>();
+
+        /// <summary>
+        /// 【CQ-F03】统一**付费现身**资格判定：叠加 `IsRevealBlocked`（锁定禁翻面/秘社限制）与
+        /// CQ030「除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面」。
+        /// 仅用于付费现身通道（`TurnManager.RevealCovert` / 额外费用前置 / 客户端投影），**不影响效果翻面**。
+        /// </summary>
+        public bool IsPaidRevealBlocked(CardInstance card, int revealingPlayerId)
+        {
+            if (IsRevealBlocked(card)) return true;
+            if (card == null || !card.IsCovert) return false;
+            int actor = revealingPlayerId > 0 ? revealingPlayerId : card.EffectiveControllerId;
+            if (actor <= 0) return false;
+            foreach (var uid in _enemyPaidRevealOnlyOwnActionBy)
+            {
+                var src = CM?.GetInstance(uid);
+                if (src == null || src.IsDying) continue;
+                if (src.CurrentZone != CardZone.AreaZone) continue;
+                if (!src.IsExertingEffects) continue;   // 暗藏/文本失效时不生效
+                if (src.EffectiveControllerId == actor) continue;   // 只限制敌方玩家
+                if (TurnManagerRef?.IsPlayerOwnActionStep(actor) != true)
+                    return true;
+            }
+            return false;
+        }
+
+        private void SetEnemyPaidRevealOnlyOwnAction(CardInstance card, bool active)
+        {
+            if (card == null) return;
+            _enemyPaidRevealOnlyOwnActionBy.RemoveAll(u => string.Equals(u, card.UID, System.StringComparison.Ordinal));
+            if (!active) return;
+            _enemyPaidRevealOnlyOwnActionBy.Add(card.UID);
+            GD.Print($"[EffectEngine] ⊘ 静止规则登记：{card.PlayerTemplate?.CardName} → 敌方暗藏者仅能在其行动步骤付费翻面");
+        }
+
+        private static bool HasEnemyPaidRevealOnlyOwnAction(EffectData e)
+        {
+            if (e?.StaticEffects == null) return false;
+            foreach (var s in e.StaticEffects)
+                if (s != null && s.Kind == StaticKind.EnemyCovertPaidRevealOnlyInOwnActionStep) return true;
+            return false;
+        }
+
+        // ==================== 【CQ-F06·MSCQ02】持续：地区有四个或更多时间标志即毁灭 ====================
+        private bool _checkingContinuousAreaTimeDestroy;
+
+        /// <summary>
+        /// 【CQ-F06·MSCQ02】检查场上是否存在声明 `DestroyAreaAtFourTimeMarkers` 的秘社持续规则；
+        /// 若存在，则对所有未毁灭且地区内时间标志数达到阈值（缺省 4）的地区执行毁灭并重算前提。
+        /// 幂等且防重入：已毁灭地区直接跳过，不重复处理。
+        /// </summary>
+        public void CheckContinuousAreaTimeMarkerDestroy()
+        {
+            if (_checkingContinuousAreaTimeDestroy) return;
+            var am = TurnManagerRef?.AreaManagerRef;
+            if (am == null || ZoneManagerRef == null || CM == null) return;
+
+            int minThreshold = int.MaxValue;
+            for (int pid = 1; pid <= 2; pid++)
+            {
+                var councils = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, pid);
+                if (councils == null) continue;
+                foreach (var council in councils)
+                {
+                    var list = council?.CouncilTemplate?.StaticEffectList;
+                    if (list == null) continue;
+                    foreach (var e in list)
+                    {
+                        if (e?.StaticEffects == null) continue;
+                        foreach (var s in e.StaticEffects)
+                        {
+                            if (s == null || s.Kind != StaticKind.DestroyAreaAtFourTimeMarkers) continue;
+                            int th = (!string.IsNullOrWhiteSpace(s.Param) && int.TryParse(s.Param.Trim(), out int parsed) && parsed > 0)
+                                ? parsed : 4;
+                            if (th < minThreshold) minThreshold = th;
+                        }
+                    }
+                }
+            }
+            if (minThreshold == int.MaxValue) return;
+
+            _checkingContinuousAreaTimeDestroy = true;
+            try
+            {
+                int destroyed = 0;
+                foreach (var areaUid in am.GetOrderedAreaUids())
+                {
+                    if (am.IsAreaDestroyed(areaUid)) continue;
+                    int total = EffectValueResolver.CountMarkersInArea(areaUid, "时间标志", CM);
+                    if (total >= minThreshold && am.AddDestroyMark(areaUid))
+                    {
+                        destroyed++;
+                        GD.Print($"[EffectEngine] 💥 持续毁灭（时间标志 {total} ≥ {minThreshold}）：地区 {areaUid}");
+                    }
+                }
+                if (destroyed > 0)
+                {
+                    ReevaluatePrereqs(1);
+                    ReevaluatePrereqs(2);
+                    Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
+                }
+            }
+            finally
+            {
+                _checkingContinuousAreaTimeDestroy = false;
+            }
+        }
+
         /// <summary>登记/注销"带锁定标记的暗藏者不能现身"（`active=false` 时按卡 UID 清除）。</summary>
         private void SetNoRevealWithLockCounter(CardInstance card, bool active)
         {
@@ -18577,6 +18783,7 @@ namespace Script.Manager
             if (HasCovertPowerExclusion(e)) SetCovertPowerExclusion(card, active);
             if (HasNoUntapWithSealedCards(e)) SetNoUntapWithSealedCards(card, active);
             if (HasNoRevealWithLockCounter(e)) SetNoRevealWithLockCounter(card, active);   // 【P3·K21】JC122
+            if (HasEnemyPaidRevealOnlyOwnAction(e)) SetEnemyPaidRevealOnlyOwnAction(card, active);   // 【CQ-F03】CQ030
             if (HasExtraPowerContest(e)) SetExtraPowerContest(card, active);
             if (HasNonOrgEntryBlock(e)) SetNonOrgEntryBlock(card, active);   // 【P3·K21】JC064 戒严
             // 【XQ 批2】能力封锁（XQ001 联会禁音使）/ 双方禁止打出某类别（XQ022 州议员贝伦·希恩斯）
@@ -18627,6 +18834,7 @@ namespace Script.Manager
             => GetAreaCombatSkips(e) != null || HasCovertPowerExclusion(e)
             || HasNoUntapWithSealedCards(e) || HasExtraPowerContest(e)
             || HasNoRevealWithLockCounter(e)          // 【P3·K21】JC122：带锁定标记的暗藏者不能现身
+            || HasEnemyPaidRevealOnlyOwnAction(e)     // 【CQ-F03】CQ030：敌方暗藏者仅能在其行动步骤付费翻面
             || HasNonOrgEntryBlock(e)                 // 【P3·K21】JC064：非指定组织角色不可进入本地区
             || HasAbilityLock(e)                      // 【XQ 批2】XQ001：本地区角色不能发动指定类型能力
             || HasPlayCategoryBlock(e)                // 【XQ 批2】XQ022：双方不能打出指定类别的牌
@@ -18652,6 +18860,7 @@ namespace Script.Manager
             _extraPowerContestBy.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal));
             _nonOrgEntryBlockers.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal));   // 【P3·K21】JC064
             _noRevealWithLockCounterBy.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal));
+            _enemyPaidRevealOnlyOwnActionBy.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal));
             _damageRedirects.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal));
             ReleaseControlGainsFor(cardUid);   // 【P3·K4】持续夺控一并归还并清除（JC036）
             bool wasSuppressor = _iconSuppressors.RemoveAll(u => string.Equals(u, cardUid, System.StringComparison.Ordinal)) > 0;
@@ -20155,6 +20364,7 @@ namespace Script.Manager
             RefreshDynamicDefense();
             // 【NP57·2026-11-17】同理，必须在早退之前：XG016「每有一个时间标志 ±1 防御」也没有 `PrereqSpec`。
             RefreshMarkerScaledDefense();
+            CheckContinuousAreaTimeMarkerDestroy();
             EnforceCouncilLegality();
 
             // 全集 = 已生效(activePrereqCards) + 待定(pending)。去重后逐张用当前 ControllerId 重判。

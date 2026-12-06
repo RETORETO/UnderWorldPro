@@ -11,18 +11,13 @@ namespace Cards.Effects.PlayerCards.CQ
     /// 卡文：**隐秘：+2。　非资产　灵体　【隐秘】屏障
     ///        持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。**
     ///
-    /// 落地范围（本轮 3／4）：
-    ///  ① 「隐秘：+2」＝**卡数据** `SecretValue`（`.tres` 已填 2，**不是**效果代码，台账记 ➖）；
+    /// 四条已全部落地（CQ-F03）：
+    ///  ① 「隐秘：+2」＝**卡数据** `SecretValue`（`.tres` 已填 2，不是效果代码）；
     ///  ② 非资产 → `KeywordEffects.NonAsset()`；
-    ///  ③ 【隐秘】灵体 → 持续授予 `Keyword=灵体` ＋ `PrereqSpec=CouncilMark(隐秘)`
-    ///     （`KeywordEffects` 没有 `Spirit()` 工厂，手写口径与 TK005/JC105 一致）；
-    ///  ④ 【隐秘】屏障 → 同上，`Keyword=屏障`。
-    ///
-    /// ⛔ **④（最后一句）本轮未实现**：卡文限定的是「**付费翻面**」这一条通道、且**排除敌方自己的行动步骤**，
-    /// 与既有 `StaticKind.NoRevealWithLockCounter`（JC122：带锁定标记的卡**任何方向**都不能翻面）语义不同 ——
-    /// 前者只封玩家付费现身（`TurnManager.RevealCovert`），不封效果驱动的翻面（`ActionVerb.Uncover`），
-    /// 且只在"非敌方行动步骤"时生效。缺一条对应的静止规则（工单 `NP43`），故本轮不声明，
-    /// **不用** JC122 那条代替（会把效果翻面也一并封掉、且不区分步骤）。
+    ///  ③ 灵体 → **无条件**持续授予 `Keyword=灵体`（卡面「非资产 灵体 【隐秘】屏障」，【隐秘】只修饰紧邻的屏障，A11）；
+    ///  ④ 【隐秘】屏障 → 带 `PrereqSpec=CouncilMark(隐秘,1)` 的持续授予 `Keyword=屏障`；
+    ///  ⑤ 持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面 →
+    ///     `StaticKind.EnemyCovertPaidRevealOnlyInOwnActionStep`（仅作用于付费现身入口，不拦截效果翻面与己方暗藏者）。
     /// </summary>
     public static class CQ030_fengkuangzhiyingshaqila_Effects
     {
@@ -37,28 +32,22 @@ namespace Cards.Effects.PlayerCards.CQ
             nonAsset.CardText = "非资产";
             data.EffectDataList.Add(nonAsset);
 
-            // ③ 【隐秘】灵体
+            // ③ 灵体（无条件——【隐秘】只修饰其后的屏障）
             data.EffectDataList.Add(new EffectData
             {
-                EffectId = "CQ030_2_SpiritIfSecret",
-                CardText = "【隐秘】灵体",
+                EffectId = "CQ030_2_Spirit",
+                CardText = "灵体",
                 Timing = EffectTiming.Continuous,
                 Scope = ZoneScope.AreaZone,
-                ContinuousPrereq = "本方秘社有【隐秘】标志",
-                PrereqSpec = new ContinuousPrereqSpec
-                {
-                    Kind = PrereqKind.CouncilMark,
-                    Param = CouncilMarks.Secret,
-                    Amount = 1,
-                },
-                ContinuousEffect = "【隐秘】灵体",
+                ContinuousPrereq = "常驻",
+                ContinuousEffect = "灵体",
                 ContinuousGrants = new Array<EffectGrant>
                 {
                     new EffectGrant { Kind = "Keyword", Value = "灵体", Amount = 1 },
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Duration = "常驻",
-                FaqNote = "有【隐秘】标志时才具有灵体：被分配普通伤害时，本地区本方领域图标数多于敌方则防止（创伤不防止）。",
+                FaqNote = "无条件固有灵体：被分配普通伤害时，本地区本方领域图标数多于敌方则防止（创伤不防止）。",
             });
 
             // ④ 【隐秘】屏障
@@ -83,6 +72,25 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Duration = "常驻",
                 FaqNote = "有【隐秘】标志时才具有屏障（屏障只拦『被指定为目标』，不拦群体效果）。",
+            });
+
+            // ⑤ 持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面
+            data.EffectDataList.Add(new EffectData
+            {
+                EffectId = "CQ030_4_EnemyCovertPaidRevealOnlyOwnAction",
+                CardText = "持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。",
+                Timing = EffectTiming.Continuous,
+                Scope = ZoneScope.AreaZone,
+                ContinuousPrereq = "常驻",
+                ContinuousEffect = "除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面",
+                StaticEffects = new Array<StaticEffect>
+                {
+                    new StaticEffect { Kind = StaticKind.EnemyCovertPaidRevealOnlyInOwnActionStep },
+                },
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                Duration = "常驻",
+                FaqNote = "仅限制敌方玩家的付费翻面（现身）通道，不影响敌方在自己行动步骤付费翻面，也不影响己方暗藏者或效果驱动翻面。"
+                        + "本卡处于暗藏、文本失效或离场时限制不生效。",
             });
         }
     }

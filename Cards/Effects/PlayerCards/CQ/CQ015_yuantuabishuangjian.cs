@@ -75,6 +75,7 @@ namespace Cards.Effects.PlayerCards.CQ
                     Target = new TargetSpec
                     {
                         Kind = TargetKind.Character,
+                        CanTargetSelf = true,    // 十问 §4.4：卡文未写「其他」，宿主可指定自身
                         NeedsSelection = true,
                     },
                     Actions = new Array<EffectAction>
@@ -83,11 +84,14 @@ namespace Cards.Effects.PlayerCards.CQ
                         new EffectAction
                         {
                             Verb = ActionVerb.Search,
+                            // 【CQ-F09】卡文「消灭目标角色，**然后**从其操控者的牌库、手牌和墓地中寻找…」⇒ 从属段：
+                            // 消灭被阻止或目标失效时不检索、不洗牌；检索对象读消灭前操控者快照。
+                            ThenDependent = true,
                             // Args: [筛选, 去向, 附加, 范围, 谁, 可选性, 数量]
                             //  · 筛选 `类别:角色;同名`——`同名` 的参照由运行期给（NP77），不能写成字面 `名称:`
                             //  · 附加 `本方秘社`——用户 Q4：本方＝发动者的秘社（NP78 新增落点）
                             //  · 范围 `牌库,手牌,墓地`——三区并集（NP77）
-                            //  · 谁 `上一条动作卡控制者`——被消灭角色的控制者（NP77）
+                            //  · 谁 `上一条动作卡控制者`——被消灭角色的死前控制者（NP77 + CQ-F09）
                             //  · `必须`＋`至多3`——"至多三张"是上限，允许少取
                             Args = new Array<string>
                             {

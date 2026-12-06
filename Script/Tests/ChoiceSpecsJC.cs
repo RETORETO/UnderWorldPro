@@ -165,6 +165,11 @@ namespace Script.Tests
                   "进场触发进行一次隐秘对抗：展示牌由双方各选、奖励由胜者结算，沿用隐秘对抗共享入口；具体窗类型待行为用例确认"),
                 E("CQ025_3_SealChangguiOnEnemyDeathInArea", EffectTiming.OnCardDied, null, false,
                   "从本方牌库或墓地检索一张伥鬼并封印在自身；跨牌库/墓地的检索窗类型待独立验证"));
+            yield return S("CQ026", null, null,
+                E("CQ026_3_DiscardThenDrawOnDeckCharToGrave", EffectTiming.OnDeckCardsEnteredGraveyard, ChoiceRequest.Kind.ForceChoice, true,
+                  "本方牌库角色牌批次入墓时询问是否弃一张牌以抓一张牌"),
+                E("CQ026_3_DiscardThenDrawOnDeckCharToGrave", EffectTiming.OnDeckCardsEnteredGraveyard, ChoiceRequest.Kind.SelectHandCard, true,
+                  "确认弃牌后选择要弃置的手牌"));
             yield return S("CQ028", null, null,
                 E("CQ028_PickTwo", EffectTiming.OnSorceryCast, null, false, "打出时选两项且可重复，按项独立选择目标"));
             yield return S("CQ031", null, null,
@@ -176,6 +181,11 @@ namespace Script.Tests
                 E("CQ034_4_PrepareInspectEnemyHandAndTop", EffectTiming.OnTurnStarted, ChoiceRequest.Kind.InspectCards, false, "检视敌方手牌与库顶"));
             yield return S("CQ035", null, null,
                 E("CQ035_3_ChooseBattleMode", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectEffectMode, false, "进场触发选定四个战斗模式之一"));
+            yield return S("CQ036", null, null,
+                E("CQ036_1_BlackBladeOnSorceryPlayed", EffectTiming.OnCardPlayed, ChoiceRequest.Kind.ForceChoice, true,
+                  "打出法术放黑刀标志后询问是否横置本地区黑刀数更少的敌方角色"),
+                E("CQ036_2_BlackBladeOnDuelWon", EffectTiming.OnSecretDuelWon, ChoiceRequest.Kind.ForceChoice, true,
+                  "赢得隐秘对抗放黑刀标志后询问是否横置本地区黑刀数更少的敌方角色"));
             yield return S("BH032", null, null,
                 E("BH032_4_SacrificeTopDeckSearch", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.SelectDeckCard, false, "从库顶限制数量内选择合格角色"));
             yield return S("XG002", null, null,

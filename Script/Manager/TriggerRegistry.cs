@@ -235,6 +235,7 @@ namespace Script.Manager
             { GameEvent.OnFirstSecretDuelEnded, EffectTiming.OnFirstSecretDuelEnded },
             { GameEvent.OnSealed,      EffectTiming.OnSealed },       // 触发：卡被封印时（触点 D15 封印系统）
             { GameEvent.OnEnterGraveyard, EffectTiming.OnEnterGraveyard }, // 【转生】进入墓地时（触点 ZoneManager.MoveToGraveyard ＝唯一出口）
+            { GameEvent.OnDeckCardsEnteredGraveyard, EffectTiming.OnDeckCardsEnteredGraveyard }, // 【CQ-F02·NP09】牌库入墓批次触发
             { GameEvent.OnLeaveGraveyard, EffectTiming.OnLeaveGraveyard }, // 【JZ 批 I】离开墓地时（触点 ZoneManager.RemoveFromAllZones ＝所有区域移动的唯一出口）
             { GameEvent.OnMove,        EffectTiming.OnMove },         // 触发：场上移动/位置变更时（触点移动原语）
             { GameEvent.OnCounter,     EffectTiming.OnCounter },     // 反应：卡/效果被终止(Counter)时（触点 E6-TODO 反制原语；关联 T9/D-2）
@@ -317,6 +318,7 @@ namespace Script.Manager
             if (!hasFilter && !hasRelation && !data.EventCardMustBePublic && !data.EventCardExcludeSelf && !data.EventCardMustBeSelf
                 && !data.EventCardNameMatchesRemembered && !data.EventCardIsAttachHost
                 && !data.EventCardSameAreaAsSelf && !data.EventCardRequiresFieldCharacter
+                && !data.EventCardMustBeCharacterOrCovert
                 && string.IsNullOrWhiteSpace(data.EventCardHasCounter)) return true;
 
             if (eventCard == null)
@@ -325,6 +327,19 @@ namespace Script.Manager
                 return false;
             }
             if (data.EventCardExcludeSelf && eventCard == self) return false;
+            if (data.EventCardMustBeCharacterOrCovert)
+            {
+                bool isCharOrCovert = ctx?.HasLeaveSnapshot == true
+                    ? (ctx.LeftWasCharacter || ctx.LeftWasCovert)
+                    : ((ctx?.SourceZoneAtTrigger ?? eventCard.CurrentZone) == CardZone.AreaZone
+                        && (eventCard.IsCovert || (eventCard.EffectiveCategoryFlag & CardCategory.Character) != 0));
+                if (!isCharOrCovert)
+                {
+                    GD.Print($"[Trigger] {data.EffectId} 事件卡门禁未命中：{eventCard.PlayerTemplate?.CardName} " +
+                             "离场前不是角色或暗藏者 → 不收集");
+                    return false;
+                }
+            }
             if (data.EventCardRequiresFieldCharacter
                 && ((ctx?.SourceZoneAtTrigger ?? eventCard.CurrentZone) != CardZone.AreaZone
                     || eventCard.IsCovert || eventCard.IsAttached
@@ -377,7 +392,7 @@ namespace Script.Manager
             // **只在收集阶段判**（同本方法其它门禁：事件卡是既成事实）。
             if (!string.IsNullOrWhiteSpace(data.EventCardHasCounter))
             {
-                if (!HasCounterForGate(eventCard, data.EventCardHasCounter.Trim()))
+                if (!HasCounterForGate(eventCard, data.EventCardHasCounter.Trim(), ctx))
                 {
                     GD.Print($"[Trigger] {data.EffectId} 事件卡门禁未命中：{eventCard.PlayerTemplate?.CardName} " +
                              $"身上没有「{data.EventCardHasCounter}」→ 不收集");
@@ -387,9 +402,14 @@ namespace Script.Manager
 
             if (hasRelation)
             {
-                int eventController = (data.Timing is EffectTiming.OnCardDied or EffectTiming.OnFirstSecretDuelEnded)
-                    && ctx?.TriggeringPlayerId > 0
-                    ? ctx.TriggeringPlayerId : eventCard.ControllerId;
+                int eventController =
+                    data.Timing == EffectTiming.OnCardLeft && ctx?.HasLeaveSnapshot == true && ctx.LeftControllerId > 0
+                        ? ctx.LeftControllerId
+                    : (data.Timing is EffectTiming.OnCardDied or EffectTiming.OnFirstSecretDuelEnded
+                        or EffectTiming.OnDeckCardsEnteredGraveyard)
+                        && ctx?.TriggeringPlayerId > 0
+                        ? ctx.TriggeringPlayerId
+                        : eventCard.ControllerId;
                 int listenerController = data.Timing == EffectTiming.OnCardDied
                     ? ctx?.DeathBatchListeners?.For(self)?.ControllerId ?? self.ControllerId
                     : self.ControllerId;
@@ -413,12 +433,33 @@ namespace Script.Manager
                     && (eventCard.HasActiveKeyword(keyword) || (EffectEngine.Instance != null
                         && InherentKeywordRule.HasActiveInherentKeyword(eventCard, keyword, EffectEngine.Instance)))
                 : null;
-            if (hasFilter && !DeckSearchFilter.Matches(data.EventCardFilter, eventCard,
-                    keywordMatches: eventKeywordMatches, frozenSubCategories: FrozenEventCardSubCategories(data, ctx, eventCard)))
+            if (hasFilter)
             {
-                GD.Print($"[Trigger] {data.EffectId} 事件卡门禁未命中：{eventCard.PlayerTemplate?.CardName} " +
-                         $"(筛选='{data.EventCardFilter}') → 不收集");
-                return false;
+                if (data.Timing == EffectTiming.OnDeckCardsEnteredGraveyard && ctx?.BatchCards != null)
+                {
+                    bool anyBatchMatch = false;
+                    foreach (var bc in ctx.BatchCards)
+                    {
+                        if (bc != null && DeckSearchFilter.Matches(data.EventCardFilter, bc))
+                        {
+                            anyBatchMatch = true;
+                            break;
+                        }
+                    }
+                    if (!anyBatchMatch)
+                    {
+                        GD.Print($"[Trigger] {data.EffectId} 批次事件卡门禁未命中（共 {ctx.BatchCards.Count} 张，" +
+                                 $"筛选='{data.EventCardFilter}'）→ 不收集");
+                        return false;
+                    }
+                }
+                else if (!DeckSearchFilter.Matches(data.EventCardFilter, eventCard,
+                        keywordMatches: eventKeywordMatches, frozenSubCategories: FrozenEventCardSubCategories(data, ctx, eventCard)))
+                {
+                    GD.Print($"[Trigger] {data.EffectId} 事件卡门禁未命中：{eventCard.PlayerTemplate?.CardName} " +
+                             $"(筛选='{data.EventCardFilter}') → 不收集");
+                    return false;
+                }
             }
 
             // 【XQ 批M·2026-11-04】「每当**该名称**的角色进场时」（XQ026 通缉令）：
@@ -514,13 +555,18 @@ namespace Script.Manager
         /// 标志名双向认「锁定标志／锁定标记」（引擎对同一概念存在两种写法，口径同
         /// `MassTargetPool.MeetsMinCounters` 与 `TargetRestriction.HasCounter`）。
         /// </summary>
-        private static bool HasCounterForGate(CardInstance eventCard, string marker)
+        private static bool HasCounterForGate(CardInstance eventCard, string marker, TriggerContext ctx = null)
         {
             if (eventCard == null || string.IsNullOrWhiteSpace(marker)) return false;
 
-            bool Check(string name) => eventCard.IsDying
-                ? eventCard.HadCounterAtDeath(name)
-                : (eventCard.Counters != null && eventCard.Counters.TryGetValue(name, out int n) && n > 0);
+            bool Check(string name)
+            {
+                if (ctx?.HasLeaveSnapshot == true)
+                    return ctx.LeftCounters != null && ctx.LeftCounters.TryGetValue(name, out int ln) && ln > 0;
+                return eventCard.IsDying
+                    ? eventCard.HadCounterAtDeath(name)
+                    : (eventCard.Counters != null && eventCard.Counters.TryGetValue(name, out int n) && n > 0);
+            }
 
             if (Check(marker)) return true;
             if (marker == "锁定标志") return Check("锁定标记");

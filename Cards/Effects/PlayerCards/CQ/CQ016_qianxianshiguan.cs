@@ -45,6 +45,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec
                 {
                     Kind = TargetKind.Character,
+                    CanTargetSelf = true,                 // 十问 §4.4：卡文未写「其他」，与下方 FaqNote 口径一致
                     NeedsSelection = true,
                     IsLocalZone = true,
                     IncludeCovert = false,

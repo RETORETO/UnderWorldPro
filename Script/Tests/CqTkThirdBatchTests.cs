@@ -133,8 +133,8 @@ namespace Script.Tests
         // ==================== ② CQ030 非资产 / 灵体 / 屏障 ====================
 
         /// <summary>
-        /// CQ030「非资产　【隐秘】灵体　【隐秘】屏障」：非资产**无条件**成立（反例：不能被前提误杀），
-        /// 灵体与屏障都随【隐秘】标志两态切换。
+        /// 【CQ-F03 修正】CQ030「非资产　灵体　【隐秘】屏障」：
+        /// 按 A11 口径，【隐秘】只修饰紧邻的「屏障」⇒ 非资产与灵体均无条件成立，屏障随【隐秘】两态切换。
         /// </summary>
         public void TestCq030_灵体与屏障随隐秘成立()
         {
@@ -142,12 +142,16 @@ namespace Script.Tests
             var src = OnField(game, Load(CqDir, "CQ030_fengkuangzhiyingshaqila"));
 
             Assert.IsTrue(src.HasActiveKeyword("非资产"), "非资产是无条件词条 ⇒ 恒成立");
-            Assert.IsFalse(src.HasActiveKeyword("灵体"), "无【隐秘】⇒ 不是灵体");
+            Assert.IsTrue(src.HasActiveKeyword("灵体"), "灵体无【隐秘】前缀 ⇒ 无条件成立");
             Assert.IsFalse(src.HasActiveKeyword("屏障"), "无【隐秘】⇒ 没有屏障");
 
             CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret, 1);
-            Assert.IsTrue(src.HasActiveKeyword("灵体"), "有【隐秘】⇒ 灵体成立");
+            Assert.IsTrue(src.HasActiveKeyword("灵体"), "有【隐秘】⇒ 灵体仍成立");
             Assert.IsTrue(src.HasActiveKeyword("屏障"), "有【隐秘】⇒ 屏障成立");
+
+            CouncilMarks.Remove(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret, 1);
+            Assert.IsTrue(src.HasActiveKeyword("灵体"), "移除【隐秘】⇒ 灵体保持成立");
+            Assert.IsFalse(src.HasActiveKeyword("屏障"), "移除【隐秘】⇒ 屏障撤销");
         }
 
         /// <summary>CQ030 的数据面：隐秘 +2 走卡数据 `SecretValue`（不是效果代码，台账记 ➖）。</summary>

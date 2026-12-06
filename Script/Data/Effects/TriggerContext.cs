@@ -247,6 +247,22 @@ namespace Script.Data.Effects
         /// 空=未快照（回退实时 ZoneDetailId）。</summary>
         public string SourceAreaAtTrigger { get; set; }
 
+        // ==================== 【CQ-F10】离场前快照（OnCardLeft 专用） ====================
+        /// <summary>是否携带离场变更前捕获的事实快照（角色资格/暗藏状态/控制者/标志）。</summary>
+        public bool HasLeaveSnapshot { get; set; }
+        /// <summary>离场前是否为争夺区正面角色。</summary>
+        public bool LeftWasCharacter { get; set; }
+        /// <summary>离场前是否为争夺区暗藏者。</summary>
+        public bool LeftWasCovert { get; set; }
+        /// <summary>离场前的控制者座位（＞0 有效）。</summary>
+        public int LeftControllerId { get; set; } = NoPlayer;
+        /// <summary>离场前（翻面清标志 / 入墓复位之前）卡上标志数量快照。</summary>
+        public System.Collections.Generic.Dictionary<string, int> LeftCounters { get; set; }
+
+        // ==================== 【CQ-F02·NP09】牌库入墓批次事实 ====================
+        /// <summary>同一次牌库入墓动作中实际从牌库进入墓地的卡牌列表（`OnDeckCardsEnteredGraveyard` 专用）。</summary>
+        public System.Collections.Generic.List<CardInstance> BatchCards { get; set; }
+
         /// <summary>
         /// 条件判定用的"被检查对象"：优先 ContextCard，缺省回落到 SourceCard。
         /// 用于 EnterTrigger 这类"无结附目标时 ContextCard 为 null"的场景，

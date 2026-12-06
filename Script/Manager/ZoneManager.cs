@@ -135,6 +135,9 @@ public partial class ZoneManager : Node
         _stack.Clear();   // 【2026-10】堆叠桶同样属于对局状态：角色/附属打出后会在此留值，
                           // 不清会把上一局的实例带进新局（UID 从 1 重排 ⇒ 新旧实例撞号）
         _detachMode = DetachMode.Normal;
+        _deckToGraveBatchDepth = 0;
+        _deckToGraveBatchOrder.Clear();
+        _deckToGraveBatchByOwner.Clear();
         GD.Print("[ZoneManager] Reset: 全部区域桶已清空（含堆叠桶）");
     }
 
@@ -613,7 +616,42 @@ public partial class ZoneManager : Node
         bool wasOnField = fromZone == CardZone.AreaZone || fromZone == CardZone.AttachedZone
                           || fromZone == CardZone.SealedZone;
         if (!wasOnField) return;
-        _triggerEmitPoints?.OnCardLeft(card, card.ControllerId, fromZone.ToString(), toZoneName);
+        // 【CQ-F10】离场前快照：若为翻面触发（`SetCovert` 已在变版清标志前抓好快照），优先使用该快照；
+        // 其余离场发点位于 `RemoveFromAllZones`/`ResetToBaseState` 之前，当场捕获角色资格/暗藏/控制者/标志。
+        bool wasChar;
+        bool wasCovert;
+        int leftController;
+        System.Collections.Generic.Dictionary<string, int> leftCounters;
+        if (card.PendingFlipLeaveSnapshot is CardInstance.FlipLeaveSnapshot flipSnap)
+        {
+            card.PendingFlipLeaveSnapshot = null;
+            wasChar = flipSnap.WasCharacter;
+            wasCovert = flipSnap.WasCovert;
+            leftController = flipSnap.ControllerId;
+            leftCounters = flipSnap.Counters;
+        }
+        else
+        {
+            wasCovert = fromZone == CardZone.AreaZone && card.IsCovert;
+            wasChar = fromZone == CardZone.AreaZone && !card.IsCovert
+                && (card.EffectiveCategoryFlag & CardCategory.Character) != 0;
+            leftController = card.ControllerId;
+            leftCounters = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
+            if (card.Counters != null)
+                foreach (var kv in card.Counters)
+                    if (kv.Value > 0) leftCounters[kv.Key] = kv.Value;
+            if (card.IsDying)
+            {
+                // 若死亡流程已写死亡快照且卡上标志已变动，以死亡快照兜底补齐
+                if (card.HadCounterAtDeath("锁定标志") && !leftCounters.ContainsKey("锁定标志"))
+                    leftCounters["锁定标志"] = 1;
+                if (card.HadCounterAtDeath("锁定标记") && !leftCounters.ContainsKey("锁定标记"))
+                    leftCounters["锁定标记"] = 1;
+            }
+        }
+        _triggerEmitPoints?.OnCardLeft(card, leftController, fromZone.ToString(), toZoneName,
+            hasLeaveSnapshot: true, leftWasCharacter: wasChar, leftWasCovert: wasCovert,
+            leftCounters: leftCounters);
     }
 
     /// <summary>
@@ -735,6 +773,53 @@ public partial class ZoneManager : Node
         // 【传闻·2026-11-09】`fromZone`＝**进入前所在区**（此刻 `card.CurrentZone` 已改成墓地，
         // 必须用开头抓好的快照）：传闻只认"从手牌或牌库进来"，靠它区分。
         _triggerEmitPoints?.EnterGraveyard(card, card.OwnerId, fromZone, cause, isEffectEntry);
+        // 【CQ-F02·NP09】牌库入墓批次事实：单卡从牌库入墓立刻发一批，批次期内按牌库拥有者合批并在最外层结束时广播。
+        if (fromZone == CardZone.Deck)
+            RecordDeckToGraveyardBatch(card.OwnerId, card);
+    }
+
+    // ==================== 【CQ-F02·NP09】牌库入墓批次收集 ====================
+    private int _deckToGraveBatchDepth;
+    private readonly List<int> _deckToGraveBatchOrder = new();
+    private readonly Dictionary<int, List<CardInstance>> _deckToGraveBatchByOwner = new();
+
+    /// <summary>开启「同一次牌库入墓动作」批次（可嵌套；须配对 `try/finally { EndDeckToGraveyardBatch(); }`）。</summary>
+    public void BeginDeckToGraveyardBatch() => _deckToGraveBatchDepth++;
+
+    /// <summary>结束批次；最外层归零时按发生顺序向每个牌库拥有者广播一次 `OnDeckCardsEnteredGraveyard`。</summary>
+    public void EndDeckToGraveyardBatch()
+    {
+        if (_deckToGraveBatchDepth <= 0) return;
+        _deckToGraveBatchDepth--;
+        if (_deckToGraveBatchDepth > 0) return;
+        if (_deckToGraveBatchOrder.Count == 0) return;
+        var owners = new List<int>(_deckToGraveBatchOrder);
+        var byOwner = new Dictionary<int, List<CardInstance>>();
+        foreach (var pid in owners)
+            if (_deckToGraveBatchByOwner.TryGetValue(pid, out var list) && list.Count > 0)
+                byOwner[pid] = new List<CardInstance>(list);
+        _deckToGraveBatchOrder.Clear();
+        _deckToGraveBatchByOwner.Clear();
+        foreach (var pid in owners)
+            if (byOwner.TryGetValue(pid, out var list))
+                _triggerEmitPoints?.DeckCardsEnteredGraveyard(pid, list);
+    }
+
+    private void RecordDeckToGraveyardBatch(int deckOwnerId, CardInstance card)
+    {
+        if (card == null) return;
+        if (_deckToGraveBatchDepth > 0)
+        {
+            if (!_deckToGraveBatchByOwner.TryGetValue(deckOwnerId, out var list))
+            {
+                list = new List<CardInstance>();
+                _deckToGraveBatchByOwner[deckOwnerId] = list;
+                _deckToGraveBatchOrder.Add(deckOwnerId);
+            }
+            list.Add(card);
+            return;
+        }
+        _triggerEmitPoints?.DeckCardsEnteredGraveyard(deckOwnerId, new List<CardInstance> { card });
     }
 
     /// <summary>进入资产区：转移归属；保留颜色/领域信息，不重置状态</summary>
@@ -742,6 +827,8 @@ public partial class ZoneManager : Node
     {
         if (card == null) return;
         if (VanishTokenIfLeavingPlay(card, CardZone.AssetZone)) return;   // 【Token 生命周期】离场即消失
+        // 【CQ-F10·A13】从场上（争夺区/附属区/封印区）进入资产区也属于离开场上 ⇒ 变更前广播 OnCardLeft。
+        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.AssetZone);
         RemoveFromAllZones(card, CardZone.AssetZone);
         TransferOwnership(card, playerId);
         // 资产区保留状态，不调用 ResetToBaseState
@@ -1107,6 +1194,9 @@ public partial class ZoneManager : Node
     public void MoveToSealedZone(CardInstance card, string areaDetailId, int playerId)
     {
         if (card == null) return;
+        // 【CQ-F10·A13】从争夺区或附属区被封印进封印区属于离场（封印区改封新宿主不重复触发离场）。
+        if (card.CurrentZone == CardZone.AreaZone || card.CurrentZone == CardZone.AttachedZone)
+            EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.SealedZone);
         RemoveFromAllZones(card, CardZone.SealedZone);
         TransferOwnership(card, playerId);
         card.CurrentZone = CardZone.SealedZone;

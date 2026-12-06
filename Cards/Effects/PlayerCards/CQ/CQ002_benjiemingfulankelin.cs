@@ -72,6 +72,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec
                 {
                     Kind = TargetKind.Character,
+                    CanTargetSelf = true,     // 十问 §4.4：卡文未写「其他」，默认允许指定自身
                     NeedsSelection = true,
                     AllAreas = true,          // 卡文没有"本地区"
                 },

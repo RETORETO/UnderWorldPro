@@ -38,6 +38,7 @@ namespace Cards.Effects.PlayerCards.CQ
         {
             Kind = TargetKind.Character,
             KindAlt = TargetKind.Covert,      // 「角色**或**暗藏者」
+            CanTargetSelf = true,             // 十问 §4.4：卡文未写「其他」
             NeedsSelection = true,
         };
 
@@ -107,6 +108,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 },
                 EventCardRelation = "敌方",
                 EventCardHasCounter = "锁定标志",
+                EventCardMustBeCharacterOrCovert = true,   // 【CQ-F10】仅限离场前为角色或暗藏者（排除附属/封印）
                 Forced = false,
                 Duration = "瞬时",
                 FaqNote = "「离场」按 **A13 裁定**（2026-11-19）覆盖一切「从争夺区前往非争夺区」的形式，"

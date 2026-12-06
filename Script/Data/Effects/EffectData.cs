@@ -373,6 +373,11 @@ namespace Script.Data.Effects
         OnBecomeTarget,
         /// <summary>本回合首次隐秘对抗结束，事件卡是指定座位刚回牌库的展示牌。</summary>
         OnFirstSecretDuelEnded,
+        /// <summary>
+        /// 【CQ-F02·NP09】同一次牌库入墓动作的批次触发（"每当有一张或更多角色牌从本方牌库置入墓地时"）。
+        /// 对应 `GameEvent.OnDeckCardsEnteredGraveyard`；按批次只收集一次，逐张 `OnEnterGraveyard` 保持原语义。
+        /// </summary>
+        OnDeckCardsEnteredGraveyard,
     }
 
     /// <summary>
@@ -819,6 +824,16 @@ namespace Script.Data.Effects
         SkipSealingAreaCombat,
         /// <summary>阻止由对手控制的卡牌或能力使本方从手牌弃牌。</summary>
         BlockEnemyEffectDiscard,
+        /// <summary>
+        /// 【CQ-F03·CQ030】持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。
+        /// 仅限制玩家付费现身通道（`RevealCovert` / 额外费用现身 / 客户端资格），不限制效果翻面（`Uncover`）。
+        /// </summary>
+        EnemyCovertPaidRevealOnlyInOwnActionStep,
+        /// <summary>
+        /// 【CQ-F06·MSCQ02】持续：如有地区上有四个或更多时间标志，毁灭该地区。
+        /// Param 可选填写阈值（缺省 4）；由时间标志变更与移动重算入口统一驱动，幂等检查未毁灭地区。
+        /// </summary>
+        DestroyAreaAtFourTimeMarkers,
         // CannotBeTarget,  // 未来：不能成为目标
         // CannotBeTapped,  // 未来：不能被横置
     }
@@ -3208,6 +3223,13 @@ namespace Script.Data.Effects
         /// **只在收集阶段判**。首用：CQ018 任秋雨②。
         /// </summary>
         [Export] public string EventCardHasCounter { get; set; } = "";
+
+        /// <summary>
+        /// 【CQ-F10·CQ018③】离场等事件卡门禁：仅限离场前为「角色或暗藏者」（位于争夺区的正面角色或暗藏者）。
+        /// 排除附属、封印区卡等非角色非暗藏者对象；配合 `TriggerContext` 离场前快照使用（正面翻背同样命中）。
+        /// 缺省 false 不限，对既有卡零影响。
+        /// </summary>
+        [Export] public bool EventCardMustBeCharacterOrCovert { get; set; } = false;
 
         /// <summary>
         /// 【LC 批B4·2026-11-08】**「先兆（从手中展示此牌）」**：手牌行动发动时先把**本卡公开显示**给双方。

@@ -762,6 +762,8 @@ namespace Script.Tests
             // 【LC 批B5·2026-11-08】受伤/受创伤＝"当…时"触发，必须归 Trigger 组，
             // 否则 LC006/LC007 会被判成"触发写成持续"。
             EffectTiming.OnDamaged, EffectTiming.OnTrauma,
+            // 【CQ-F02·NP09】牌库入墓批次触发
+            EffectTiming.OnDeckCardsEnteredGraveyard,
             // 【2026-10-30·JC034】**持续能力的"直接结算"时机**也算"按时机重复发生"：
             // 判据㉓想抓的是"写成 `Continuous`/`Static` ⇒ 常驻生效、**不会只触发一次**"；
             // 而 `ContinuousDirect` 每次事件都由消费点重跑一次（问控制者 → 结算 → 阻塞后续），

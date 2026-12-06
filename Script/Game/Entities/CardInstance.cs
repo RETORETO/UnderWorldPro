@@ -805,10 +805,47 @@ namespace Script.Game.Entities
         /// 原先该规则依赖 TurnManager 的 CovertChanged 总线即时置位，总线移除后改由版本号承载，
         /// 结算时 IsTargetLost 比对 TargetVersionId 不一致即判丢失。
         /// OnStateChanged 仍照常发出，但仅供 UI 刷新（Arena 箭头重绘）使用。
+        /// <summary>
+        /// 【CQ-F10·离场前快照】`SetCovert(true)` 在 `IsCovert=true` 与 `BumpVersion()`（会清标志）**之前**
+        /// 捕获的离场前事实，由 `ZoneManager.EmitCardLeftForFlip` 一次性读取并清零。
+        /// 这样既不改 `CovertToFaceDownHook` 签名，也不回退通用"翻面变版清标志"规则。
+        /// </summary>
+        internal readonly struct FlipLeaveSnapshot
+        {
+            public readonly bool WasCharacter;
+            public readonly bool WasCovert;
+            public readonly int ControllerId;
+            public readonly System.Collections.Generic.Dictionary<string, int> Counters;
+
+            public FlipLeaveSnapshot(bool wasCharacter, bool wasCovert, int controllerId,
+                System.Collections.Generic.Dictionary<string, int> counters)
+            {
+                WasCharacter = wasCharacter;
+                WasCovert = wasCovert;
+                ControllerId = controllerId;
+                Counters = counters;
+            }
+        }
+
+        internal FlipLeaveSnapshot? PendingFlipLeaveSnapshot { get; set; }
+
+        /// <summary>
+        /// 设置暗藏状态（潜伏 / 现身）。
         /// </summary>
         public void SetCovert(bool covert)
         {
             if (IsCovert == covert) return;
+            // 【CQ-F10】正→背属于离场（A13）：必须在修改 `IsCovert` 与 `BumpVersion()`（清空卡上标志）**之前**
+            // 抓取角色资格、控制者与卡上标志快照，供 `EmitCardLeftForFlip` → `OnCardLeft` 收集门禁使用。
+            if (covert)
+            {
+                bool wasChar = CurrentZone == CardZone.AreaZone
+                    && (EffectiveCategoryFlag & CardCategory.Character) != 0;
+                var counterSnap = Counters != null && Counters.Count > 0
+                    ? new System.Collections.Generic.Dictionary<string, int>(Counters, System.StringComparer.Ordinal)
+                    : null;
+                PendingFlipLeaveSnapshot = new FlipLeaveSnapshot(wasChar, wasCovert: false, ControllerId, counterSnap);
+            }
             IsCovert = covert;
             // 【闪烁动画·2026-11-22】翻面**次数**（累计计数，不取反）：唯一用途是让表现层看见
             // "**净朝向没变但中间翻过面**"的情形。`Flicker`（闪烁）在一个结算内走
@@ -831,7 +868,11 @@ namespace Script.Game.Entities
             OnStateChanged?.Invoke(this, CardChangeKind.CovertChanged);
             // 【A13·2026-11-19】正面→背面 = "离场"（用户裁定）。放在状态广播之后：
             // 触发只是被**收集**（原子锁内不即时结算），顺序不影响"此刻在哪个地区"的取值。
-            if (covert) CovertToFaceDownHook?.Invoke(this);
+            if (covert)
+            {
+                try { CovertToFaceDownHook?.Invoke(this); }
+                finally { PendingFlipLeaveSnapshot = null; }
+            }
         }
 
         /// <summary>

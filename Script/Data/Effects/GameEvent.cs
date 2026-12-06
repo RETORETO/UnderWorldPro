@@ -157,5 +157,11 @@ namespace Script.Data.Effects
         /// </summary>
         OnBecomeTarget,
         OnFirstSecretDuelEnded,
+        /// <summary>
+        /// 【CQ-F02·NP09】**同一次牌库入墓动作的批次事件**（一张或多张牌从同一玩家牌库置入墓地后合批广播一次）。
+        /// 映射到 `EffectTiming.OnDeckCardsEnteredGraveyard`；逐张 `OnEnterGraveyard`（传闻/转生）保持不变。
+        /// `BatchCards` 承载本次批次实际从牌库进入墓地的牌，`TriggeringPlayerId`＝牌库拥有者。
+        /// </summary>
+        OnDeckCardsEnteredGraveyard,
     }
 }
