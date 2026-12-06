@@ -7,7 +7,7 @@ namespace Script.Tests
 {
     /// <summary>
     /// BH（碧血）已接入卡的决策窗声明（仿 `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH013, BH018, BH020, BH030, BH033, BH034, BH037, BH039, BH042, BH045, BH047, BH050, BH052, BH053`。
+    /// 覆盖：`BH001, BH002, BH003, BH004, BH006, BH007, BH008, BH009, BH010, BH011, BH012, BH013, BH017, BH018, BH020, BH030, BH033, BH034, BH035, BH037, BH039, BH042, BH043, BH045, BH047, BH050, BH052, BH053, BH055`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计。
     /// </summary>
@@ -233,6 +233,49 @@ namespace Script.Tests
             // BH053 晨光熹微：不能被响应的快速行动，群体横置所有暗藏者并本回合禁现身
             yield return NoWindow("BH053",
                 "不能被响应的快速行动，直接群体横置全场所有暗藏者并登记本回合全局禁现身时效，无选目标或结算决策窗。");
+
+            // BH010 默契搭档：固有威名 + 独立触发（因本方威名放势力标志时于该地区额外放 1 枚无来源标签势力标志）
+            yield return NoWindow("BH010",
+                "固有威名与因威名放势力标志独立触发均直接作用于对应地区，无选目标或结算决策窗。");
+
+            // BH011 窥秘灵能者：固有威名 + 因本方威名放势力标志抓 1 + 资产区【心心】本方威名角色光环授［白眼］
+            yield return NoWindow("BH011",
+                "固有威名、因威名放势力标志抓 1 张与【心心】本方威名角色光环均自动结算，无选目标或结算决策窗。");
+
+            // BH012 夜班员工：结附目标本方暗藏者；持续直结（赢得所结附暗藏者参与的势力对抗时抓 1 张）
+            yield return S("BH012",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Covert,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于目标本方暗藏者（TargetRules=Covert+Friendly）；持续能力引擎级无堆叠直结抓 1 张，无结算决策窗。",
+                });
+
+            // BH017 觅血者：隐秘 +2；现身触发从游戏外将两张「鲜血」置于本方墓地
+            yield return NoWindow("BH017",
+                "现身触发固定按模板从游戏外创建 2 张「鲜血」置入本方墓地，无选目标或结算决策窗。");
+
+            // BH035 看护哈拉和林的乌都干：【暴露】非资产；现身触发从游戏外将一张「无名尸体」置于本方墓地
+            yield return NoWindow("BH035",
+                "【暴露】非资产为持续规则；现身触发固定按模板从游戏外创建 1 张「无名尸体」置入本方墓地，无选目标或结算决策窗。");
+
+            // BH043 蒂亚戈：固有智谋 + 不能被锁定 + 【隐秘】本方黑/罪犯白眼→黑眼 + 快速横置弃 1 张潜伏
+            yield return S("BH043",
+                E("BH043_3_QuickTapDiscardLatent", EffectTiming.CharacterActivated, null,
+                    "快速行动发动代价：横置自身并从手牌弃置 1 张牌（CardCost：手牌弃置 1 张），随后潜伏自身。"));
+
+            // BH055 名利场：结附本方秘社；声望/威名放势力标志时将牌库顶正面横置置入资产区
+            yield return S("BH055",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Council,
+                    Optional = false,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时结附于本方秘社（TargetRules=Council+Friendly）；触发自动将牌库顶正面横置置入资产区，无结算决策窗。",
+                });
         }
     }
 }

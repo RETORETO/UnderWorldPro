@@ -508,7 +508,7 @@ namespace Script.Manager
         /// TriggeringPlayerId = 放置者（势力标志=获益方），TargetAreaId = 放置地区（卡上标志为空）。
         /// </summary>
         public void OnMarkerPlaced(string markerType, int amount, int playerId, string areaUid, CardInstance host = null,
-            bool firstThisTurn = false, string suppressEffectKey = null)
+            bool firstThisTurn = false, string suppressEffectKey = null, string placementSourceTag = null)
         {
             _bus.Emit(GameEvent.OnMarkerPlaced, new TriggerContext
             {
@@ -517,6 +517,7 @@ namespace Script.Manager
                 TargetAreaId = areaUid ?? "",
                 TriggeringPlayerId = playerId,
                 ExtraString = markerType ?? "",
+                PlacementSourceTag = placementSourceTag ?? "",
                 IsFirstMarkerThisTurn = firstThisTurn,
                 ExtraInt = amount,
                 // 【NP40】"复制出的那一个标志不再触发它自己"（CQ023 FAQ）：只屏蔽一条效果，不是整条事件。

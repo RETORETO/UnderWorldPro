@@ -207,6 +207,15 @@ namespace Script.Data.Effects
         public string ExtraString { get; set; }
 
         /// <summary>
+        /// 【BH 批4·BH010/011/055】标志放置的来源能力标签（`OnMarkerPlaced` 专用，缺省空串）：
+        /// 由 `EffectEngine.PlaceToken` → `AreaManager.AddPowerMark` → `TriggerEmitPoints.OnMarkerPlaced` 透传
+        /// （如 `PlacementDedupTags.WeiMing` / `PlacementDedupTags.Renown` / `PlacementDedupTags.ZhiMou`）。
+        /// 供 `TriggerRegistry` 按 `EffectData.RequiredPlacementSourceTags` 区分「因威名/声望能力放置」与普通放置，
+        /// 同时防止 `BH010` 额外放置（无威名来源标签）引发无限循环。
+        /// </summary>
+        public string PlacementSourceTag { get; set; } = "";
+
+        /// <summary>
         /// 【NP40·2026-11-17】本次事件**不应**再收集的那一条效果，写成 `"卡UID#EffectId"`。
         ///
         /// 用途：CQ023 断钢剑「每当在受此结附的角色上放置一个指示物标志时，额外放置一个相同类别的

@@ -1075,6 +1075,24 @@ namespace Script.Manager
                                 _ => true,
                             }) continue;
                     }
+                    // 【BH 批4·BH010/011/055】放置来源能力标签门禁（OnMarkerPlaced 专用，如 "威名" 或 "声望,威名"）
+                    if (!string.IsNullOrEmpty(data.RequiredPlacementSourceTags))
+                    {
+                        string srcTag = ctx.PlacementSourceTag ?? "";
+                        bool tagMatched = false;
+                        if (!string.IsNullOrEmpty(srcTag))
+                        {
+                            foreach (string raw in data.RequiredPlacementSourceTags.Split(','))
+                            {
+                                if (string.Equals(raw.Trim(), srcTag, System.StringComparison.Ordinal))
+                                {
+                                    tagMatched = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!tagMatched) continue;
+                    }
                     // 【2026-11-28·成为目标】事件卡优先取 `CauseCard`（"指定了目标的那张牌"）：
                     // 该字段只有 `OnBecomeTarget` 会填，其余时机为 null ⇒ 行为逐字不变。
                     if (!MatchesEventCardGate(data, card, ctx.CauseCard ?? ctx.EffectiveContextCard, ctx)) continue;

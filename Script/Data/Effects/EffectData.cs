@@ -421,6 +421,13 @@ namespace Script.Data.Effects
         ///     否则等价于"凭空白杀一个暗藏者"。
         /// </summary>
         CombatWonBeforeDamage = 2,
+
+        /// <summary>
+        /// 【BH 批4·BH012 夜班员工（BH-R02 裁定）】**势力对抗结算获胜之后**（触点＝`CombatManager`：
+        /// 势力标志已落地、不入堆叠、不进触发排序窗、不可被响应）。
+        /// 语义＝"当你赢得…所参与的势力对抗时"（引擎级无堆叠直结）。
+        /// </summary>
+        PowerCombatWon = 3,
     }
 
     /// <summary>打出时机（仅事务卡/快速行动用，描述"何时允许打出"）。</summary>
@@ -846,6 +853,11 @@ namespace Script.Data.Effects
         /// Param 可选填写阈值（缺省 4）；由时间标志变更与移动重算入口统一驱动，幂等检查未毁灭地区。
         /// </summary>
         DestroyAreaAtFourTimeMarkers,
+        /// <summary>
+        /// 【BH 批4·BH043 蒂亚戈（BH-R08 裁定 A）】**不能被锁定**：仅在放置标志动作层（`CardManager.AddCounter`）
+        /// 拦截 `"锁定标志"` / `"锁定标记"`，不阻止本卡成为放置锁定标志卡牌或能力的目标。
+        /// </summary>
+        CannotBeLocked,
         // CannotBeTarget,  // 未来：不能成为目标
         // CannotBeTapped,  // 未来：不能被横置
     }
@@ -1566,6 +1578,13 @@ namespace Script.Data.Effects
         /// 关键字被压制/撤销后仍报真（假绿）。
         /// </summary>
         CharactersInAttachedAreaWithKeyword,
+        /// <summary>
+        /// 【BH 批4·BH043 蒂亚戈】**本方**（与来源卡同控制者）的、命中「指定颜色 ∪ 指定子类别」并集的**正面角色**
+        /// （BH043：「所有本方【黑】角色和罪犯角色」）。
+        /// `Param` 格式：`"颜色列表|子类别列表"`（如 `"黑|罪犯"`；左右任一侧非空即可，颜色走 `CardColorNames.MatchesAny`，
+        /// 子类别按 `,` 拆并走 `CardInstance.HasSubCategory`；任一侧命中即通过）。
+        /// </summary>
+        AllyCharactersOfColorOrSubCategory,
     }
 
     /// <summary>
@@ -3312,6 +3331,16 @@ namespace Script.Data.Effects
         /// 缺省 false 不限，对既有卡零影响。
         /// </summary>
         [Export] public bool EventCardMustBeCharacterOrCovert { get; set; } = false;
+
+        /// <summary>
+        /// 【BH 批4·BH010/011/055（BH-R01 裁定 A）】`OnMarkerPlaced` 的放置来源能力标签门禁
+        /// （逗号分隔，如 `"威名"` 或 `"声望,威名"`；空串＝不限，对既有卡零影响）。
+        /// 仅在收集阶段校验 `TriggerContext.PlacementSourceTag` 是否命中列表中的任一标签；
+        /// 无来源标签（如 `BH010` 独立触发额外放置的势力标志）或不匹配时一律跳过，天然防无限循环。
+        /// </summary>
+        [Export]
+        [System.ComponentModel.DefaultValue("")]
+        public string RequiredPlacementSourceTags { get; set; } = "";
 
         /// <summary>
         /// 【LC 批B4·2026-11-08】**「先兆（从手中展示此牌）」**：手牌行动发动时先把**本卡公开显示**给双方。

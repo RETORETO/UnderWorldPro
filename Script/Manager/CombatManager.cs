@@ -298,6 +298,7 @@ public partial class CombatManager : Node
         if (type == CombatType.Power)
         {
             _areaManager?.AddPowerMark(areaUid, winner, diff);
+            await RunPowerCombatWonContinuousAsync(winner, areaUid);
             return;
         }
 
@@ -620,6 +621,7 @@ public partial class CombatManager : Node
         if (type == CombatType.Power)
         {
             _areaManager?.AddPowerMark(areaUid, winner, diff);
+            _ = RunPowerCombatWonContinuousAsync(winner, areaUid);
             return;
         }
 
@@ -651,11 +653,11 @@ public partial class CombatManager : Node
         // 统一的对抗结果输出：获胜方、获胜地区、获胜点数
         GD.Print($"  🏆 地区{areaNo}({areaUid}) {TypeName(type)} 结算结果 — 获胜方: 玩家{winner}，获胜地区: 地区{areaNo}，获胜点数: {diff}");
 
-        // 势力对抗：瞬时结算（加势力标记），无交互窗口
+        // 势力对抗：瞬时结算（加势力标记）＋ 引擎级无堆叠持续能力直结（BH012 等）
         if (type == CombatType.Power)
         {
             _areaManager?.AddPowerMark(areaUid, winner, diff);
-            onComplete?.Invoke();
+            ContinueAfterPowerWinnerAsync(winner, areaUid, onComplete);
             return;
         }
 
@@ -726,6 +728,50 @@ public partial class CombatManager : Node
             // 绝不因一条持续能力抛错而截断胜负流程（伤害已落地，后续触发/阶段推进必须继续）
             GD.PrintErr($"[CombatManager] ⛔ 持续能力直接结算异常（地区 {areaUid}，获胜方 P{winner}）：{ex}");
         }
+    }
+
+    /// <summary>【BH 批4·BH012（BH-R02 裁定）】单机势力对抗获胜收尾：势力标志落地后直结 `PowerCombatWon` 持续能力。</summary>
+    private async void ContinueAfterPowerWinnerAsync(int winner, string areaUid, System.Action onComplete)
+    {
+        await RunPowerCombatWonContinuousAsync(winner, areaUid);
+        onComplete?.Invoke();
+    }
+
+    /// <summary>
+    /// 【BH 批4·BH012（BH-R02 裁定）】势力对抗获胜后的引擎级无堆叠直结（`EffectTiming.ContinuousDirect` +
+    /// `DirectKind = PowerCombatWon`）。不入堆叠、不进触发排序窗、不可被响应。
+    /// </summary>
+    private async Task RunPowerCombatWonContinuousAsync(int winner, string areaUid)
+    {
+        var ee = EffectEngine.Instance;
+        if (ee == null) return;
+        try
+        {
+            int n = await ee.RunContinuousDirectAsync(ContinuousDirectKind.PowerCombatWon, winner, areaUid);
+            if (n > 0)
+                GD.Print($"[CombatManager] 🔁 势力对抗获胜后的持续能力已直结 {n} 条（地区 {areaUid}，获胜方 P{winner}）");
+        }
+        catch (System.Exception ex)
+        {
+            GD.PrintErr($"[CombatManager] ⛔ 势力对抗持续能力直结异常（地区 {areaUid}，获胜方 P{winner}）：{ex}");
+        }
+    }
+
+    /// <summary>
+    /// 【BH 批4·BH012】判断一张暗藏者是否参与了指定地区指定控制者的势力对抗：
+    /// 争夺区同地区 + 暗藏态 + 本方控制 + 未横置 + 未被锁定（琥珀囚笼）+ 未被地区规则排除势力对抗（JC023）。
+    /// </summary>
+    public static bool ParticipatedInPowerCombatAsCovert(CardInstance c, int seat, string areaUid)
+    {
+        if (c == null || c.IsDying) return false;
+        if (!c.IsCovert) return false;
+        if (c.EffectiveControllerId != seat) return false;
+        if (c.CurrentZone != Script.Enums.CardZone.AreaZone) return false;
+        if (!string.Equals(c.ZoneDetailId ?? "", areaUid ?? "", System.StringComparison.Ordinal)) return false;
+        if (c.IsTapped) return false;
+        if (EffectEngine.Instance?.IsHostLocked(c) == true) return false;
+        if (EffectEngine.Instance?.ExcludesCovertPower(areaUid, c.EffectiveControllerId) == true) return false;
+        return true;
     }
 
     /// <summary>对抗类型：Investigation=调查对抗、Strength=战斗对抗（以"战力 Strength"比对的对抗）、Power=势力对抗。</summary>

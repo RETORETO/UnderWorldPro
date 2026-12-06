@@ -385,6 +385,13 @@ namespace Script.Data.Effects
         /// 仅阻止暗藏者→正面（现身），不阻止正面→暗藏者（潜伏）。
         /// </summary>
         BlockAllCovertRevealUntilTurnEnd,
+        /// <summary>
+        /// 【BH 批4·BH017/BH035（BH-R03 裁定 A）】从游戏外按具名卡模板动态实例化并置入墓地（无上限）。
+        /// Args：[模板 UID（如 `"BQ040_xianxue"` / `"XQ046_wumingshiti"`）, 数量（缺省 1）, 归属（`"自己"` 缺省 / `"对手"`）]。
+        /// 拥有者＝发动者（来源控制者），初始区标为 `CardZone.Exiled`（避免误判从牌库/手牌入墓），
+        /// 经 `ZoneManager.MoveToGraveyard(..., GraveyardEntryCause.Effect, byEffect: true)` 正常广播 `OnEnterGraveyard`。
+        /// </summary>
+        CreateCardToGraveyard,
 
     }
 

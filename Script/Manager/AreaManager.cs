@@ -880,7 +880,7 @@ public partial class AreaManager : Node
     // 添加本方标记时，优先移除等量对方标记（净差逻辑），剩余才累加本方。
     // （原注"当前阶段【不实现地区赢取】"已过期：`ResolveAreaWon` 已完整实现赢取结算——计分/触发/归位/清标记。）
     // ============================================================
-    public void AddPowerMark(string areaUid, int playerId, int amount)
+    public void AddPowerMark(string areaUid, int playerId, int amount, string sourceTag = null)
     {
         if (amount <= 0) return;
         if (!_marks.TryGetValue(areaUid, out var m)) m = (0, 0);
@@ -907,7 +907,8 @@ public partial class AreaManager : Node
 
         // 【P1·触发时机接线】标志放置触发（OnMarkerPlaced）：势力标志放置后广播。
         // 该时机高频（对抗结算/威名/效果放置都会走），消费方需自行防自指递归（D-1 熔断兜底）。
-        _triggerEmitPoints?.OnMarkerPlaced("势力标志", amount, playerId, areaUid);
+        // 【BH 批4·BH-R01】透传放置来源标签（如 威名 / 声望 / 智谋；普通/额外放置为空串）。
+        _triggerEmitPoints?.OnMarkerPlaced("势力标志", amount, playerId, areaUid, placementSourceTag: sourceTag);
 
         // 注：赢取地区检查（TryStartAreaWin）不再在 AddPowerMark 内触发。
         // 原因：AddPowerMark 多从 EffectEngine 执行动作（如 JC035 的 PlaceToken）的嵌套调用中进入，

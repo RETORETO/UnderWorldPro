@@ -361,6 +361,11 @@ public partial class CardManager : Node
     /// 【NP40·2026-11-17】`suppressEffectKey`（`"卡UID#EffectId"`）＝本次放置**不再收集**那一条效果。
     /// 只有"复制本次标志"（`CopyCounter`）这类由触发自己再放置的场景才需要传，其余调用点不传＝旧行为。
     /// </summary>
+    /// <summary>判断标志名是否属于「锁定标志／锁定标记」（引擎双别名统一口径）。</summary>
+    public static bool IsLockMarkerName(string type)
+        => string.Equals(type, "锁定标志", System.StringComparison.Ordinal)
+           || string.Equals(type, "锁定标记", System.StringComparison.Ordinal);
+
     public void AddCounter(CardInstance instance, string type, int amount = 1, string suppressEffectKey = null)
     {
         if (instance == null) return;
@@ -368,6 +373,13 @@ public partial class CardManager : Node
         // 不是"本卡上有没有封印"（`IsSealed`＝**宿主**标记）。旧实现拦 `IsSealed` ⇒ 任何带封印的宿主
         // 都写不进卡上标志（JZ045 警用直升机在 JZ062 幻境之茧旁放锁定标志被静默吞掉，日志"+1（当前 0）"）。
         if (instance.IsSeal) return;
+        // 【BH 批4·BH043 蒂亚戈（BH-R08 裁定 A）】「不能被锁定」：仅拦截放置锁定标志动作（含双别名），
+        // 不阻止本卡成为目标；被拦截时不写入计数器、不广播 OnMarkerPlaced。
+        if (amount > 0 && IsLockMarkerName(type) && instance.HasStaticFlag(StaticKind.CannotBeLocked))
+        {
+            GD.Print($"[CardManager] ⊘ {instance.PlayerTemplate?.CardName}(UID={instance.UID}) 不能被锁定（CannotBeLocked），阻止放置「{type}」×{amount}");
+            return;
+        }
         instance.AddCounter(type, amount);
         // 【2026-11-16 创伤模型改造】「防御力标志」/「创伤标志」**直接参与** `CurrentDefense` 计算
         // （`CardInstance.RebuildAttributeFields`）⇒ 实例层的 `AddCounter` 已就地重算，这里不再重复。

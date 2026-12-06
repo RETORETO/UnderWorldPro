@@ -251,8 +251,13 @@ private System.Action<int> _turnStartAuraHandler;
                 // 【P3·K4】通用规则（用户 2026-09 口径，来源 JC036 初拥 FAQ 第二条）：
                 // **宿主翻面为暗藏者 ⇒ 其上「结附于角色」的附属被消灭**（消灭＝死亡，照常走墓地与死亡触发）。
                 // 放在本分支末尾：翻面自身的时机广播先完成，附属的死亡触发再进收集管线（同批由玩家排序）。
+                // 【BH 批4·BH012（BH-R02 裁定）】反向翻面（暗藏者翻面现身 / `SetCovert(false)` 版本号更新）时，
+                // 若宿主上仍有结附附属（如结附于暗藏者的 `BH012 夜班员工`），立即脱落送入拥有者墓地并终止影响
+                // （与 `CardManager.RevealCard` → `DetachHostRelations` 规范同源；已脱离时为空操作）。
                 if (card.IsCovert)
                     Script.Manager.AttachmentRule.EnforceOnCovertChange(card, CardManager);
+                else if (card.AttachedCards != null && card.AttachedCards.Count > 0)
+                    ZoneManager.DetachHostRelations(card, includeSeals: false);
             }
         };
         CardManager.OnCardStateChanged -= _cardStateContinuityHandler;

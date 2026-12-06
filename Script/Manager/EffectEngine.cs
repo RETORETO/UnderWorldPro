@@ -4431,9 +4431,14 @@ namespace Script.Manager
                     GD.Print($"[EffectEngine] MoveAllCounters：「{kv.Key}」是秘社双标志 ⇒ 不搬（保持 CouncilMarks 口径）");
                     continue;
                 }
+                int beforeTo = to.Counters.TryGetValue(kv.Key, out var tvBefore) ? tvBefore : 0;
                 CM?.AddCounter(to, kv.Key, kv.Value);
-                CM?.RemoveCounter(from, kv.Key, kv.Value);
-                moved += kv.Value;
+                int addedTo = (to.Counters.TryGetValue(kv.Key, out var tvAfter) ? tvAfter : 0) - beforeTo;
+                if (addedTo > 0)
+                {
+                    CM?.RemoveCounter(from, kv.Key, addedTo);
+                    moved += addedTo;
+                }
             }
             GD.Print($"[EffectEngine] 移动整组标志：{from.PlayerTemplate?.CardName} → {to.PlayerTemplate?.CardName}，" +
                      $"共 {moved} 个（{snapshot.Count} 类）" + (skippedCouncil > 0 ? $"；跳过秘社标志 {skippedCouncil} 个" : ""));
@@ -5913,7 +5918,7 @@ namespace Script.Manager
                                     }
                                     bucket[dedupKey] = placedInWindow + 1;
                                 }
-                                TurnManagerRef?.AreaManagerRef?.AddPowerMark(areaUid, EffectController(source), amt);
+                                TurnManagerRef?.AreaManagerRef?.AddPowerMark(areaUid, EffectController(source), amt, dedupTag);
                                 GD.Print($"[EffectEngine] 放置势力标志{(dedupEnabled ? "（" + dedupTag + "）" : "")}：地区 {areaUid} 玩家{EffectController(source)} ×{amt}（{(action.Args.Count > 0 ? action.Args[0] : "")}）");
                                 // 【批4·2026-11-12 用户实测·XQ008】**放置后立刻推一次快照**。
                                 // 用户原话："地区的势力标记数量没有刷新，**让过后**刷新" —— 说明真刷新要等到
@@ -7652,6 +7657,9 @@ namespace Script.Manager
                 // 若要启用某个动词，请实现其执行体并把该 label 从本组移除（勿再堆叠在别的 case 之上）。
                 case ActionVerb.GenerateToken:
                     ResolveGenerateToken(action, source, target, targetAreaId);
+                    break;
+                case ActionVerb.CreateCardToGraveyard:
+                    ResolveCreateCardToGraveyard(action, source);
                     break;
                 case ActionVerb.Investigate:
                     GD.PrintErr($"[EffectEngine] ⛔ Investigate（调查对抗）尚未实现 → 本次不做任何改动");
@@ -9410,6 +9418,55 @@ namespace Script.Manager
             string path = $"res://Cards/Data/PlayerCards/{folder}/{uid}.tres";
             if (!ResourceLoader.Exists(path)) return null;
             return ResourceLoader.Load<PlayerCardData>(path);
+        }
+
+        /// <summary>
+        /// 【BH 批4·BH017/BH035（BH-R03 裁定 A）】从游戏外按具名卡模板动态实例化并置入墓地（无上限）。
+        /// Args：[模板 UID, 数量（缺省 1）, 归属（`"自己"` 缺省 / `"对手"`）]。
+        /// 拥有者＝发动者（来源有效控制者）；实例初始区域设为 `CardZone.Exiled`（避免误判为从牌库/手牌入墓），
+        /// 经 `ZoneManager.MoveToGraveyard(..., GraveyardEntryCause.Effect, byEffect: true)` 走正常入墓通道并广播 `OnEnterGraveyard`。
+        /// </summary>
+        private void ResolveCreateCardToGraveyard(EffectAction action, CardInstance source)
+        {
+            string tmplUid = ArgAt(action, 0, "");
+            int count = 1;
+            if (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out int parsed) && parsed > 0)
+                count = parsed;
+            if (string.IsNullOrEmpty(tmplUid))
+            {
+                GD.PrintErr("[EffectEngine] ⛔ CreateCardToGraveyard：未指定模板 UID → 跳过");
+                MarkActionIneffective("CreateCardToGraveyard", "未指定模板 UID");
+                return;
+            }
+            int ctrl = EffectController(source);
+            if (ctrl <= 0) ctrl = source?.EffectiveControllerId ?? -1;
+            if (ctrl <= 0)
+            {
+                GD.PrintErr($"[EffectEngine] ⛔ CreateCardToGraveyard「{tmplUid}」：来源卡无有效控制者 → 跳过");
+                MarkActionIneffective("CreateCardToGraveyard", "来源卡无有效控制者");
+                return;
+            }
+            string who = ArgAt(action, 2, "自己");
+            int owner = string.Equals(who, "对手", System.StringComparison.Ordinal) ? (ctrl == 1 ? 2 : 1) : ctrl;
+            var tmpl = LoadPlayerTemplateByUid(tmplUid);
+            if (tmpl == null)
+            {
+                GD.PrintErr($"[EffectEngine] ⛔ CreateCardToGraveyard：找不到具名卡模板 {tmplUid} → 跳过");
+                MarkActionIneffective("CreateCardToGraveyard", $"找不到模板 {tmplUid}");
+                return;
+            }
+            int made = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var created = CM?.CreateCardInstance(tmpl, owner);
+                if (created == null) break;
+                created.CurrentZone = CardZone.Exiled;
+                ZoneManagerRef?.MoveToGraveyard(created, owner, GraveyardEntryCause.Effect, byEffect: true);
+                made++;
+                GD.Print($"[EffectEngine] ✦ 游戏外取牌置墓：「{tmpl.CardName}」（{tmplUid}，UID={created.UID}）→ 玩家{owner}墓地");
+            }
+            RecordActionOutcome(ActionVerb.CreateCardToGraveyard, made, source);
+            Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
         }
 
         /// <summary>
@@ -13815,9 +13872,18 @@ namespace Script.Manager
                         GD.Print("[EffectEngine] 条件「TriggerBySelf」无引发玩家（非触发路径），不满足");
                         return false;
                     }
-                    bool bySelf = triggeringPlayerId == source.ControllerId;
-                    GD.Print($"[EffectEngine] 条件「TriggerBySelf」：引发者=P{triggeringPlayerId} 来源控制者=P{source.ControllerId} → {(bySelf ? "满足" : "不满足")}");
+                    int selfCtrl = source.EffectiveControllerId;
+                    bool bySelf = triggeringPlayerId == selfCtrl;
+                    GD.Print($"[EffectEngine] 条件「TriggerBySelf」：引发者=P{triggeringPlayerId} 来源控制者=P{selfCtrl} → {(bySelf ? "满足" : "不满足")}");
                     return bySelf;
+                }
+                // 【BH 批4·BH012 夜班员工（BH-R02）】获胜方为本卡控制者，且受此结附的暗藏者参与了本次势力对抗
+                case "WinnerIsSelfAndAttachedCovertParticipated":
+                {
+                    if (source == null || source.AttachedTo == null) return false;
+                    int selfCtrl = source.EffectiveControllerId;
+                    if (selfCtrl <= 0 || triggeringPlayerId != selfCtrl) return false;
+                    return CombatManager.ParticipatedInPowerCombatAsCovert(source.AttachedTo, triggeringPlayerId, triggeringAreaId);
                 }
                 // 【WM006④·2026-11-17】"每当你**对手**…"类触发的通用谓词：事件的引发者 ≠ 本效果来源卡的控制者。
                 // 与 `TriggerBySelf` 互补，用在 `OnDraw` 这对"对所有玩家广播"的时机上
@@ -17405,7 +17471,9 @@ namespace Script.Manager
             {
                 case "资产区":
                     ZoneManagerRef?.MoveToAsset(card, destPlayer);
-                    GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} → 资产区（玩家{destPlayer}）");
+                    if (HasArg(action, "横置"))
+                        card.SetTapped(true);
+                    GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} → 资产区（玩家{destPlayer}）{(HasArg(action, "横置") ? "［横置］" : "")}");
                     break;
                 case "计分区":
                     // 【JC079】"将圣婴置入**你的**计分区，而非其拥有者的牌库底"——进来源控制者（＝赢取者）计分区。
@@ -18620,6 +18688,29 @@ namespace Script.Manager
                     // 可观察范围内等价（失去＝Revoke+Suppress，账本已清），故**不动**已测分支；
                     // 若将来出现"光环授予灵体"或"禁止获得灵体"的卡，两读法才会分叉，届时按改动纪律报批。
                     return card.HasKeyword(param) && IsInSourceArea(card, src);
+                case IconRewriteVictim.AllyCharactersOfColorOrSubCategory:
+                {
+                    if (card.EffectiveControllerId != src.EffectiveControllerId) return false;
+                    var parts = param.Split('|');
+                    string colorPart = parts.Length > 0 ? parts[0].Trim() : "";
+                    string subPart = parts.Length > 1 ? parts[1].Trim() : "";
+                    bool colorMatch = !string.IsNullOrEmpty(colorPart)
+                        && CardColorNames.MatchesAny((card.PlayerTemplate as PlayerCardData)?.Colors, colorPart, out _);
+                    bool subMatch = false;
+                    if (!string.IsNullOrEmpty(subPart))
+                    {
+                        foreach (string s in subPart.Split(','))
+                        {
+                            string trimmed = s.Trim();
+                            if (!string.IsNullOrEmpty(trimmed) && card.HasSubCategory(trimmed))
+                            {
+                                subMatch = true;
+                                break;
+                            }
+                        }
+                    }
+                    return colorMatch || subMatch;
+                }
                 default:
                     return false;
             }
@@ -18630,14 +18721,16 @@ namespace Script.Manager
             => !string.IsNullOrEmpty(src.ZoneDetailId)
                && string.Equals(card.ZoneDetailId, src.ZoneDetailId, System.StringComparison.Ordinal);
 
-        /// <summary>取某卡声明的全部"持续图标替换"映射（扫其模板/形态的持续效果）。</summary>
-        private static System.Collections.Generic.List<IconRewriteSpec> FindIconRewriteSpecs(CardInstance card)
+        /// <summary>取某卡声明的全部"持续图标替换"映射（扫其模板/形态的持续效果；带前提的持续效果须前提满足）。</summary>
+        private System.Collections.Generic.List<IconRewriteSpec> FindIconRewriteSpecs(CardInstance card)
         {
             var list = new System.Collections.Generic.List<IconRewriteSpec>();
             if (card == null) return list;
             foreach (var e in EffectsOf(card))
             {
                 if (e?.IconRewrites == null || e.IconRewrites.Count == 0) continue;
+                if (e.Timing == EffectTiming.Continuous && (!IsEffectActiveInZone(e, card) || !EvaluatePrereq(card, e)))
+                    continue;
                 foreach (var spec in e.IconRewrites)
                     if (spec != null && spec.Victim != IconRewriteVictim.None) list.Add(spec);
             }
@@ -21400,6 +21493,8 @@ namespace Script.Manager
             ReapplySuppressions();
             // 【P3·K13】运行期授予的激活能力同款重算（来源进出场/前提变化 → 能力随即增减）
             ReapplyGrantedAbilities();
+            // 【BH 批4·BH043】持续图标替换（如本方秘社【隐秘】前提或动态子类别变更）同步重算
+            if (_iconRewriteSources.Count > 0) ReapplyPersistentIconRewrites();
         }
 
         /// <summary>注销一张卡的持久效果（卡离场/被封印/被消灭时调用，精确还原 + 清除静止标记）。</summary>
