@@ -121,6 +121,11 @@ namespace Script.Data.Effects
         /// <summary>目标印刷费用至多为来源方秘社上的指定标志数加上固定值。Param 为「标志名,固定值」。</summary>
         CostAtMostByCouncilMark,
         /// <summary>
+        /// 【BQ 批4B·BQ089】目标印刷费用二段阶跃上限：来源方秘社无指定标志时费用 ≤ 基础上限，
+        /// 至少有 1 枚该标志时改为费用 ≤ 阶跃上限（不随标志数线性累加）。Param 为「标志名,基础上限,阶跃上限」（如 `"隐秘,3,5"`）。
+        /// </summary>
+        CostAtMostWithCouncilMarkBonus,
+        /// <summary>
         /// 【JZ-D03·2026-11-21】**目标【当前有效】关键词不含 Param**（"非某词条"的实例口径）。
         ///
         /// 与 `NotCurrentSubCategory` 的分工＝**词条还是子类别**：卡文写「非灵体」这类**关键字**

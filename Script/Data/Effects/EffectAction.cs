@@ -555,6 +555,14 @@ namespace Script.Data.Effects
         [Export] public bool MassInArea { get; set; } = false;
 
         /// <summary>
+        /// 【BQ 批4B·BQ013】动作级群体逐卡筛选（仅在 `TargetSpec.MassSequential = true` 且 `MassInArea = true` 时生效）。
+        /// 支持 `;` 分隔的 AND 子句：`"已横置"` / `"未横置"` 按 `CardInstance.IsTapped` 判定，其余子句复用 `DeckSearchFilter.Matches`。
+        /// 缺省空串＝对集合内全部卡执行（与既有行为逐字一致）。
+        /// </summary>
+        [Export, System.ComponentModel.DefaultValue("")]
+        public string MassFilter { get; set; } = "";
+
+        /// <summary>
         /// 【2026-09·JC048 用户口径】**动作级"然后若…"条件**（谓词名，复用 `EffectEngine.EvaluateCondition`）：
         /// 空＝无条件；不满足时**跳过本动作**、继续执行后续动作。用于卡文"然后**若**该地区上有三个或更多
         /// 时间标志，**则**牺牲诅咒沙漏"这类"动作序列中途的条件"。

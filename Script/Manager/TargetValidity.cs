@@ -545,6 +545,22 @@ namespace Script.Manager
                             return false;
                         break;
                     }
+                    case TargetRestriction.CostAtMostWithCouncilMarkBonus:
+                    {
+                        // 【BQ 批4B·BQ089】二段阶跃费用上限：Param = "标志名,基础上限,有标志上限"（如 "隐秘,3,5"）。
+                        // 来源方秘社有 ≥1 枚指定标志时使用阶跃上限（不随标志数累加），否则使用基础上限；缺参/非法标志/无 pm 均 fail-closed。
+                        string stepParam = param.Contains("|") ? param.Split('|')[^1] : param;
+                        var parts = stepParam.Split(',');
+                        if (parts.Length != 3 || !CouncilMarks.IsCouncilMark(parts[0].Trim())
+                            || !int.TryParse(parts[1].Trim(), out int baseCap) || baseCap < 0
+                            || !int.TryParse(parts[2].Trim(), out int bonusCap) || bonusCap < 0
+                            || t.PlayerTemplate == null || sourceController <= 0 || pm == null)
+                            return false;
+                        int cap = pm.CountCouncilMarks(sourceController, parts[0].Trim()) > 0 ? bonusCap : baseCap;
+                        if (t.PlayerTemplate.Cost > cap)
+                            return false;
+                        break;
+                    }
                     case TargetRestriction.Tapped:
                         if (!t.IsTapped) return false;
                         break;

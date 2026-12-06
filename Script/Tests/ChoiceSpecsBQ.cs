@@ -6,10 +6,10 @@ using Script.Net;
 namespace Script.Tests
 {
     /// <summary>
-    /// BQ（变迁）已接线 37 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
-    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ014, BQ017, BQ018, BQ021, BQ022, BQ030, BQ035,
-    ///       BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ077, BQ078, BQ080, BQ083, BQ084,
-    ///       BQ091, BQ094, BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
+    /// BQ（变迁）已接线 43 张卡的决策窗声明（仿 `ChoiceSpecsBh` / `ChoiceSpecsWm` 风格）。
+    /// 覆盖：`BQ001, BQ003, BQ004, BQ005, BQ006, BQ010, BQ012, BQ013, BQ014, BQ017, BQ018, BQ021, BQ022, BQ030, BQ035,
+    ///       BQ036, BQ040, BQ042, BQ053, BQ054, BQ061, BQ064, BQ068, BQ072, BQ073, BQ075, BQ077, BQ078, BQ080, BQ083,
+    ///       BQ084, BQ087, BQ089, BQ091, BQ093, BQ094, BQ096, BQ097, BQ103, BQ104, BQ105, BQ108, BQ110`。
     /// 每条期望的 `EffectId` 与 `Timing` 严格对应各卡脚本声明，满足 `ChoiceSpecTable.ValidateSelfConsistency()`
     /// 与 `ChoiceSpecAuditTests` 静态审计；未经网关实测协议窗型的条目按纪律将 `Kind` 留 `null` 并写明 `Note`。
     /// </summary>
@@ -103,6 +103,16 @@ namespace Script.Tests
             yield return S("BQ012",
                 E("BQ012_1_DivinationPredictAndDraw", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.Prediction,
                     "放置卜卦标志后按最新数量 X 下发 Prediction 预测 X，随后抓 X 张牌（BqThirdBatchTests 实测 Prediction）。"));
+
+            // BQ013 召现雷霆：额外费用横置任意数量本方法师减费 + 行动选目标地区先伤已横置角色4再横置未横置角色
+            yield return S("BQ013",
+                ClientPick(TargetKind.Area,
+                    "打出时选择目标地区（TargetRules=Area），顺序群体两段均不再另弹决策窗。",
+                    effectId: "BQ013_1_DamageTappedAndTapUntappedInArea",
+                    timing: EffectTiming.OnSorceryCast),
+                E("BQ013_1_DamageTappedAndTapUntappedInArea", EffectTiming.OnSorceryCast, null,
+                    "额外费用可选横置任意数量本方法师角色各减 1 费（TapAnySubCategory）；行为用例直传 extraRevealUids，协议窗型待网关用例确认。",
+                    optional: true));
 
             // BQ014 心灵拓扑学：非资产 + 动态减费 + 行动抓三张后选一张手牌封印在本方秘社上
             yield return S("BQ014",
@@ -202,6 +212,18 @@ namespace Script.Tests
                 E("BQ072_2_EndStepSearchResearchOrScarabAttachArea", EffectTiming.OnTurnEnded, ChoiceRequest.Kind.SelectDeckCard,
                     "结束步骤触发：若本回合曾赢得隐秘对抗，从牌库顶五张中寻找研究附属牌或副名为圣甲虫产业的附属牌结附于本地区并洗牌（BqSecondBatchReadyTests 实测 SelectDeckCard）。"));
 
+            // BQ073 安宁：【暴露】非资产；只能在行动阶段打出的快速行动，将具［黑刀］或［白刀］目标角色洗入拥有者牌库
+            yield return S("BQ073",
+                ClientPick(TargetKind.Character,
+                    "打出时指定具有［黑刀］或［白刀］能力图标的目标角色（HasAbilityIcon=黑刀,白刀），结算直接洗入拥有者牌库。",
+                    effectId: "BQ073_2_QuickActionPhaseShuffleBladeChar",
+                    timing: EffectTiming.OnSorceryCast));
+
+            // BQ075 病理化验室：结附目标地区；准备步骤墓地>=7抓1；敌方弃置时可选结附进场于地区一
+            yield return S("BQ075",
+                ClientPick(TargetKind.Area,
+                    "打出时结附于目标地区（TargetRules=Area），准备步骤抓牌与敌方令弃置进场地区一均无额外结算决策窗。"));
+
             // BQ077 近海食人鱼：不能被装备结附 + 水域［黑刀］+ 牌库入墓可选放置进目标水域地区
             yield return S("BQ077",
                 E("BQ077_3_EnterWaterAreaFromDeckToGraveyard", EffectTiming.OnEnterGraveyard, ChoiceRequest.Kind.SelectTarget,
@@ -233,10 +255,26 @@ namespace Script.Tests
                     "结算时从本方秘社封印区可选选择 1 张「精神锚点」洗入其拥有者牌库，若如此做将墓地目标角色置入本地区（BqThirdBatchTests 实测 SelectZoneCard）。",
                     optional: true));
 
+            // BQ087 赫雀瑟，黄金之蛇：【暴露】领袖 + 【隐秘】传闻 + 准备阶段将本方墓地目标角色置入随机地区
+            yield return S("BQ087",
+                E("BQ087_3_PrepStepReviveToRandomArea", EffectTiming.OnTurnStarted, ChoiceRequest.Kind.SelectZoneCard,
+                    "准备阶段触发入栈前从本方墓地选定目标角色牌，结算经本局随机源置入随机地区（BqFourthBatchBTests 实测 SelectZoneCard）。",
+                    optional: true));
+
+            // BQ089 生化改造手术：非资产 + 行动双槽选择目标地区与本方墓地印刷费用 <=3（有【隐秘】则 <=5）的角色牌进场
+            yield return S("BQ089",
+                E("BQ089_2_ReviveGraveyardCharacterByHiddenCap", EffectTiming.OnSorceryCast, null,
+                    "双槽选择目标地区与本方墓地印刷费用<=3（本方秘社有【隐秘】时<=5）的目标角色牌；行为用例直传槽位选择，协议窗型待网关用例确认。"));
+
             // BQ091 废弃收容所：结附目标地区；准备阶段自动磨 1；墓地 >= 7 持续获［黑眼］
             yield return S("BQ091",
                 ClientPick(TargetKind.Area,
                     "打出时结附于目标地区（TargetRules=Area），准备阶段磨 1 与墓地门槛持续效果均无决策窗。"));
+
+            // BQ093 样本陈列室：结附目标地区；本方圣甲虫产业附属进场磨1（含自身）；角色牌封印在本方圣甲虫产业附属上时该附属获［黑眼］至回合结束
+            yield return S("BQ093",
+                ClientPick(TargetKind.Area,
+                    "打出时结附于目标地区（TargetRules=Area），进场磨 1 与角色牌封印授予宿主［黑眼］均无额外结算决策窗。"));
 
             // BQ094 费格马变量实验室：非资产 + 结附目标地区 + 本地区本方角色死亡强制放势力标志
             yield return S("BQ094",

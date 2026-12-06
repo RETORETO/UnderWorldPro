@@ -96,16 +96,28 @@ namespace Script.Manager
 
         /// <summary>
         /// 事务卡打出用的整卡判定：卡上任一效果在当前状态被排除 → 该卡不可打出。
-        /// **只扫 `ExcludedPhases`**：`OnlyPhases`（白名单）按设计**不作用于打出**——打出侧的
-        /// "只能在行动阶段打出"由 `PlayerCardData.LimitToActionPhaseOnly` 负责（见 `EffectData.OnlyPhases` 注释）。
+        ///  · 任意效果声明的 `ExcludedPhases` 命中当前阶段 ⇒ 排除；
+        ///  · 【BQ 批4B·BQ073】事务卡打出效果（`Timing == EffectTiming.OnSorceryCast`）声明的 `OnlyPhases`
+        ///    白名单未命中当前阶段 ⇒ 排除（供「只能在行动阶段打出」的快速事务在行动阶段外不可打出、
+        ///    在行动阶段正常响应；非 `OnSorceryCast` 的激活能力如 JC117 的 `OnlyPhases` 仍不影响打出）。
         /// </summary>
         public static bool IsCardPlayExcluded(PlayerCardData tmpl, TurnManager tm)
         {
             if (tmpl?.EffectDataList == null) return false;
             foreach (var e in tmpl.EffectDataList)
             {
-                if (e == null || string.IsNullOrEmpty(e.ExcludedPhases)) continue;
-                if (IsExcluded(e, tm)) return true;
+                if (e == null) continue;
+                if (!string.IsNullOrEmpty(e.ExcludedPhases))
+                {
+                    foreach (var raw in e.ExcludedPhases.Split(','))
+                        if (IsTokenActive(raw.Trim(), tm)) return true;
+                }
+                if (e.Timing == EffectTiming.OnSorceryCast
+                    && !string.IsNullOrEmpty(e.OnlyPhases)
+                    && !IsAnyTokenActive(e.OnlyPhases, tm))
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -120,17 +132,26 @@ namespace Script.Manager
             return excl.Length == 0 ? only : (only.Length == 0 ? excl : excl + "、" + only);
         }
 
-        /// <summary>整卡判定用：返回**当前成立**的那个阶段名（无则空串），供打出/激活日志说明原因。</summary>
+        /// <summary>整卡判定用：返回**当前成立**的那个排除原因（无则空串），供打出/激活日志说明原因。</summary>
         public static string DescribeCardExclusion(PlayerCardData tmpl, TurnManager tm)
         {
             if (tmpl?.EffectDataList == null) return "";
             foreach (var e in tmpl.EffectDataList)
             {
-                if (e == null || string.IsNullOrEmpty(e.ExcludedPhases)) continue;
-                foreach (var raw in e.ExcludedPhases.Split(','))
+                if (e == null) continue;
+                if (!string.IsNullOrEmpty(e.ExcludedPhases))
                 {
-                    string token = raw.Trim();
-                    if (IsTokenActive(token, tm)) return token;
+                    foreach (var raw in e.ExcludedPhases.Split(','))
+                    {
+                        string token = raw.Trim();
+                        if (IsTokenActive(token, tm)) return token;
+                    }
+                }
+                if (e.Timing == EffectTiming.OnSorceryCast
+                    && !string.IsNullOrEmpty(e.OnlyPhases)
+                    && !IsAnyTokenActive(e.OnlyPhases, tm))
+                {
+                    return $"非「{e.OnlyPhases}」";
                 }
             }
             return "";

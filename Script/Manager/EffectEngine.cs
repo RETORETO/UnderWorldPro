@@ -2055,6 +2055,8 @@ namespace Script.Manager
                     foreach (var c in mass)
                     {
                         if (c == null || c.IsDying) continue;
+                        if (!string.IsNullOrWhiteSpace(action.MassFilter) && !MatchesMassActionFilter(c, action.MassFilter))
+                            continue;
                         ExecuteActions(single, source, c, durationText, targetAreaId, actionConditionAlreadyChecked: true);
                     }
                 }
@@ -2064,6 +2066,33 @@ namespace Script.Manager
                 CM?.EndDeathBatch();          // 先结算批内死亡（其触发并入下面这一窗）
                 TurnManagerRef?.EndTriggerBatch();
             }
+        }
+
+        /// <summary>
+        /// 【BQ 批4B·BQ013】顺序群体动作级逐卡筛选（`EffectAction.MassFilter`）：
+        /// `;` 分隔 AND 子句；支持 `"已横置"` / `"未横置"` 按当前横置态筛选，其余子句复用 `DeckSearchFilter.Matches`。
+        /// </summary>
+        private static bool MatchesMassActionFilter(CardInstance card, string filter)
+        {
+            if (card == null) return false;
+            if (string.IsNullOrWhiteSpace(filter)) return true;
+            foreach (var raw in filter.Split(';'))
+            {
+                string clause = raw?.Trim() ?? "";
+                if (clause.Length == 0) continue;
+                if (clause == "已横置")
+                {
+                    if (!card.IsTapped) return false;
+                    continue;
+                }
+                if (clause == "未横置")
+                {
+                    if (card.IsTapped) return false;
+                    continue;
+                }
+                if (!DeckSearchFilter.Matches(clause, card)) return false;
+            }
+            return true;
         }
 
         /// <summary>
@@ -6736,6 +6765,27 @@ namespace Script.Manager
                         break;
                     }
                     string areaUid = targetAreaId ?? "";
+                    string areaMode = ArgAt(action, 2, "").Trim();
+                    // 【BQ 批4B·BQ087】`Args[2]="随机地区"`：自当前合法可进入地区中经 `TurnManager.RandomSource` 等概率随机择一落点。
+                    if (areaMode == "随机地区")
+                    {
+                        var allAreas = TurnManagerRef?.AreaManagerRef?.GetOrderedAreaUids();
+                        var legalAreas = new System.Collections.Generic.List<string>();
+                        if (allAreas != null)
+                        {
+                            foreach (var a in allAreas)
+                                if (!string.IsNullOrEmpty(a) && !IsEntryBlockedByOrgRule(mover, a)) legalAreas.Add(a);
+                        }
+                        if (legalAreas.Count == 0)
+                        {
+                            GD.Print("[EffectEngine] ⚠ PutToArea（随机地区）跳过：无合法可进入地区");
+                            MarkActionIneffective("PutToArea", "无合法可进入的随机地区");
+                            break;
+                        }
+                        var rng = TurnManagerRef?.RandomSource;
+                        areaUid = rng != null ? legalAreas[rng.Next(legalAreas.Count)] : legalAreas[0];
+                        GD.Print($"[EffectEngine] 🎲 PutToArea 随机地区：{mover.PlayerTemplate?.CardName} 落点 {areaUid}（候选 {legalAreas.Count} 个）");
+                    }
                     if (string.IsNullOrEmpty(areaUid))
                     {
                         GD.Print("[EffectEngine] ⚠ PutToArea 跳过：推不出目标地区");
@@ -9539,6 +9589,23 @@ namespace Script.Manager
                 }
                 // `NoLock`（只锁了 UID 没锁版本）⇒ 走旧路径，不新增失败。
             }
+            if (string.Equals(subject, "事件封印宿主", System.StringComparison.Ordinal))
+            {
+                if (_currentSealedHostLock == null || !_currentSealedHostLock.IsLocked)
+                    return HostSubjectResult.Fail("事件封印宿主未锁定");
+                var evLive = CM?.GetInstance(_currentSealedHostLock.Uid);
+                var evCheck = _currentSealedHostLock.Check(evLive);
+                if (Script.Data.Effects.Contracts.LockedCardRef.Blocks(evCheck))
+                {
+                    return HostSubjectResult.Fail(
+                        $"事件封印宿主事实失配：{Script.Data.Effects.Contracts.LockedCardRef.Describe(evCheck, _currentSealedHostLock, evLive)}",
+                        evLive);
+                }
+                if (evLive == null)
+                    return HostSubjectResult.Fail("事件封印宿主实例不存在");
+                GD.Print($"[EffectEngine] 事件封印宿主按事件事实解析 → {evLive.PlayerTemplate?.CardName}（{_currentSealedHostLock}）");
+                return HostSubjectResult.Ok(evLive);
+            }
             if (string.Equals(subject, "封印宿主", System.StringComparison.Ordinal)
                 && _currentSealedHostLock != null && _currentSealedHostLock.IsLocked)
             {
@@ -11743,6 +11810,7 @@ namespace Script.Manager
                 // 入堆叠时锁定的宿主若已不存在/换身份/变版 ⇒ 失败（**不**回落 `?? subject`，
                 // 否则"受此结附的角色"会静默变成目标或来源卡自己）。未锁定 ⇒ 旧路径逐字不变。
                 if (string.Equals(subjectArg, "封印宿主", System.StringComparison.Ordinal)
+                    || string.Equals(subjectArg, "事件封印宿主", System.StringComparison.Ordinal)
                     || (string.Equals(subjectArg, "结附宿主", System.StringComparison.Ordinal) && HasAttachHostLock))
                 {
                     var hostRes = ResolveHostSubjectChecked(subjectArg, source, subject);
@@ -14540,6 +14608,23 @@ namespace Script.Manager
                     bool ok = have >= needHand;
                     GD.Print($"[EffectEngine] 条件「HandAtLeast({needHand})」：玩家{owner} 手牌 {have} 张 → {(ok ? "满足" : "不满足")}");
                     return ok;
+                }
+
+                // 【BQ 批4B·BQ075】"若本方墓地有 N 张或更多牌"（触发/动作条件谓词，与 `PrereqKind.GraveyardAtLeast` 同源口径）。
+                case "GraveyardAtLeast":
+                {
+                    int needGrave = 1;
+                    if (!string.IsNullOrWhiteSpace(param) && int.TryParse(param.Trim(), out int parsedGrave)) needGrave = parsedGrave;
+                    int graveOwner = (source ?? target)?.EffectiveControllerId ?? -1;
+                    if (graveOwner <= 0 || ZoneManagerRef == null)
+                    {
+                        GD.Print("[EffectEngine] 条件「GraveyardAtLeast」：来源控制者或 ZoneManager 缺失 → 不满足（fail-closed）");
+                        return false;
+                    }
+                    int haveGrave = ZoneManagerRef.GetZoneCards(CardZone.Graveyard, graveOwner).Count;
+                    bool graveOk = haveGrave >= needGrave;
+                    GD.Print($"[EffectEngine] 条件「GraveyardAtLeast({needGrave})」：玩家{graveOwner} 墓地 {haveGrave} 张 → {(graveOk ? "满足" : "不满足")}");
+                    return graveOk;
                 }
 
                 // 【LC 秘社批2·2026-11-08·MSLC05】"若你**手牌数量比对手的更多**"（持续规则的前提）。
@@ -17385,6 +17470,24 @@ namespace Script.Manager
                     if (lockDeathIdentity && TurnManagerRef?.AreaManagerRef?.GetAreaInstance(area) == null)
                     {
                         MarkActionIneffective("MoveToZone", "死亡地已不存在");
+                        break;
+                    }
+                    // 【BQ 批4B·BQ075】地区附属牌置入争夺区指定地区（如"置于地区一"）时，走附属落地单点
+                    // `ZoneManager.AttachAndRegister(card, null, area)`（内部经 `MoveToAttachedZone` 进入 `AttachedZone`），
+                    // 确保地区附属正确结附于该地区并激活附属区效果；仅限非角色且目标规则允许结附地区的附属。
+                    if ((card.EffectiveCategoryFlag & CardCategory.Attachment) != 0
+                        && (card.EffectiveCategoryFlag & CardCategory.Character) == 0
+                        && (card.PlayerTemplate?.TargetRules == null
+                            || card.PlayerTemplate.TargetRules.Count == 0
+                            || card.PlayerTemplate.TargetRules.Any(r => r != null && r.Kind == TargetKind.Area)))
+                    {
+                        ZoneManagerRef?.AttachAndRegister(card, null, area);
+                        if (card.CurrentZone != CardZone.AttachedZone)
+                        {
+                            MarkActionIneffective("MoveToZone", "地区附属未能结附进场");
+                            break;
+                        }
+                        GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} 结附进场 → 地区 {area}（AttachedZone）");
                         break;
                     }
                     // 显式死亡回场分支在进场广播前确定控制者，不先回拥有者再夺控。

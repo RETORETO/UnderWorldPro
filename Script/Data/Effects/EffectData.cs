@@ -3193,6 +3193,12 @@ namespace Script.Data.Effects
         /// <summary>宿主相对监听来源的控制关系。空值表示不限，适用于封印事件。</summary>
         [Export] public string SealedHostRelation { get; set; } = "";
         /// <summary>
+        /// 【BQ 批4B·BQ093】封印事件宿主的卡属性筛选（`DeckSearchFilter` 语法，如 `"类别:附属;副名:圣甲虫产业"`）。
+        /// 仅在非空时启用；`ctx.SealedHost` 为空或不命中筛选则不收集。缺省空串对既有卡零影响。
+        /// </summary>
+        [Export, System.ComponentModel.DefaultValue("")]
+        public string SealedHostFilter { get; set; } = "";
+        /// <summary>
         /// 【WM 批P·2026-11-19】`OnSealed` 的**宿主必须是本卡**（卡文「每当有卡牌被封印在**幽明生**上时」）。
         ///
         /// 与 `SealedHostKind` 的分工：那个只筛宿主的**种类**（角色/附属…），本字段筛**身份**（就是这张卡）。

@@ -141,7 +141,7 @@ namespace Script.Tests
             "WinnerIsSelf", "WinnerInSameArea", "TriggerBySelf", "WinnerIsSelfInSameArea",
             "WinnerIsSelfInSameAreaWithSelfParticipating",
             "DiedAnyCharacter", "DiedAllyCharacter", "WinnerIsSelfWithAllySubCategoryInCombatArea",
-            "AreaMarkerAtLeast", "HandAtLeast", "DiedAllySpiritCharacter", "DiedVampireCharacter",
+            "AreaMarkerAtLeast", "HandAtLeast", "GraveyardAtLeast", "DiedAllySpiritCharacter", "DiedVampireCharacter",
             "DiedWithCounter", "EnemyPowerMarkRemovedThisTurn", "DiscardByEnemy", "DiscardCausedByEnemy", "RenownMajority",
             "SourceAbilityUsedThisTurn", "WinnerIsSelfAndAbilityUsed", "RenownMajorityInSameArea",
             // 【XQ 批H3·2026-11-02】与 `JCEffectSelfAuditTests` 同一份白名单：「位于有本方/敌方势力标志的地区」

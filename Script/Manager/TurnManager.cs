@@ -3893,6 +3893,7 @@ public partial class TurnManager : Node
     }
 
     private const string SealHostArg = "封印宿主";
+    private const string EventSealHostArg = "事件封印宿主";
 
     private static bool ActionsTouchSealHost(Godot.Collections.Array<Script.Data.Effects.EffectAction> actions)
     {
@@ -3901,7 +3902,8 @@ public partial class TurnManager : Node
         {
             if (a?.Args == null) continue;
             foreach (var arg in a.Args)
-                if (string.Equals(arg, SealHostArg, System.StringComparison.Ordinal)) return true;
+                if (string.Equals(arg, SealHostArg, System.StringComparison.Ordinal)
+                    || string.Equals(arg, EventSealHostArg, System.StringComparison.Ordinal)) return true;
         }
         return false;
     }
@@ -4058,10 +4060,15 @@ public partial class TurnManager : Node
         // 封印于**地区**（cat-1）时没有宿主卡 ⇒ 改指地区槽位。
         string sealHostUid = "";
         string sealHostAreaUid = "";
-        if (t.EffectDataRef != null && t.EffectDataRef.Timing == Script.Data.Effects.EffectTiming.OnSealed
+        if (t.EffectDataRef != null
+            && (t.EffectDataRef.Timing == Script.Data.Effects.EffectTiming.OnSealed
+                || t.EffectDataRef.Timing == Script.Data.Effects.EffectTiming.OnSealedOther)
             && t.Source != null && EffectTouchesSealHost(t.EffectDataRef))
         {
-            if (t.Source.SealedBy != null) sealHostUid = t.Source.SealedBy.UID ?? "";
+            if (t.EffectDataRef.Timing == Script.Data.Effects.EffectTiming.OnSealedOther
+                && t.SealedHostLock != null && t.SealedHostLock.IsLocked)
+                sealHostUid = t.SealedHostLock.Uid ?? "";
+            else if (t.Source.SealedBy != null) sealHostUid = t.Source.SealedBy.UID ?? "";
             else if (!string.IsNullOrEmpty(t.Source.ZoneDetailId)) sealHostAreaUid = t.Source.ZoneDetailId;
             else if (!string.IsNullOrEmpty(t.SourceAreaAtTrigger)) sealHostAreaUid = t.SourceAreaAtTrigger;
         }

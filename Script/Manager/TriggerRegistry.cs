@@ -1041,6 +1041,12 @@ namespace Script.Manager
                                 _ => true,
                             }) continue;
                     }
+                    // 【BQ 批4B·BQ093】封印宿主卡属性筛选（`DeckSearchFilter` 语法，如 `"类别:附属;副名:圣甲虫产业"`）。
+                    if (!string.IsNullOrEmpty(data.SealedHostFilter))
+                    {
+                        if (ctx.SealedHost == null || !DeckSearchFilter.Matches(data.SealedHostFilter, ctx.SealedHost))
+                            continue;
+                    }
                     // 【WM 批P·2026-11-19】宿主＝本卡（「每当有卡牌被封印在**本卡**上时」）：
                     // 身份判定用引用相等（同一实例），不看卡名——同名第二张不算。
                     if (data.SealedHostIsSelf && !ReferenceEquals(ctx.SealedHost, card)) continue;

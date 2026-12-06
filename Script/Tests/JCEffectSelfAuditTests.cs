@@ -271,7 +271,7 @@ namespace Script.Tests
             "WinnerIsSelf", "WinnerInSameArea", "TriggerBySelf", "WinnerIsSelfInSameArea",
             "WinnerIsSelfInSameAreaWithSelfParticipating",
             "DiedAnyCharacter", "DiedAllyCharacter", "WinnerIsSelfWithAllySubCategoryInCombatArea",
-            "AreaMarkerAtLeast", "HandAtLeast", "DiedAllySpiritCharacter", "DiedVampireCharacter",
+            "AreaMarkerAtLeast", "HandAtLeast", "GraveyardAtLeast", "DiedAllySpiritCharacter", "DiedVampireCharacter",
             "DiedWithCounter", "EnemyPowerMarkRemovedThisTurn", "DiscardByEnemy", "RenownMajority", "SourceAbilityUsedThisTurn", "WinnerIsSelfAndAbilityUsed",
             // 【XQ010·2026-11-09】「**对手的卡牌或能力**令你弃掉」＝看**致因**（谁逼成的），
             // 与 `DiscardByEnemy`（看**弃牌者**是不是敌方）不是一回事。读 `TriggerContext.CausePlayerId`
