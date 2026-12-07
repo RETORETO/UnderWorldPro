@@ -24091,7 +24091,7 @@ namespace Script.Manager
                 }
             }
 
-            RecordActionOutcome("DrinkBlood", totalAttached, null);
+            RecordActionOutcome(ActionVerb.DrinkBlood, totalAttached, null);
         }
 
         private async System.Threading.Tasks.Task ResolveDrinkBloodViaGatewayAsync(EffectAction action, CardInstance source,
@@ -24184,7 +24184,7 @@ namespace Script.Manager
                 }
             }
 
-            RecordActionOutcome("DrinkBlood", totalAttached, null);
+            RecordActionOutcome(ActionVerb.DrinkBlood, totalAttached, null);
             TurnManagerRef?.NotifyResolutionSettled();
         }
 
@@ -24220,7 +24220,7 @@ namespace Script.Manager
             }
             if (sealedCount > 0)
             {
-                RecordActionOutcome("SealLeftAttachedBloodToSelf", sealedCount, null);
+                RecordActionOutcome(ActionVerb.SealLeftAttachedBloodToSelf, sealedCount, null);
                 TurnManagerRef.NotifyResolutionSettled();
             }
         }

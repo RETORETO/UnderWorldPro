@@ -299,7 +299,7 @@ namespace Script.Tests
             Assert.IsTrue(g.EffectEngine.ActivateAbility(attachCard, attachGambit, null), "手牌附属卡应可发动神秘学博弈2");
             Assert.AreEqual(CardZone.Graveyard, attachCard.CurrentZone, "附属卡发动后应弃置入墓");
             JzWmFixture.Settle(g);
-            AnswerSecretDuel(gw, p1CardC, p2CardC, expectedWinner: 1, rewardOption: SecretDuelRule.EnemyExposedOption);
+            AnswerSecretDuel(gw, p1CardC, p2CardC, expectedWinner: 1, rewardOption: SecretDuelRule.ExposeOpponentOption);
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 2, CouncilMarks.Exposed), "附属卡博弈 P1 胜选暴露应给对手放 1 枚【暴露】");
         }

@@ -116,7 +116,7 @@ namespace Script.Tests
                     new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = new Array<string> { "3", "自己" } },
                 },
             };
-            g.EffectEngine.ResolveEffect(millEffect, cq026);
+            g.EffectEngine.ResolveEffect(millEffect, cq026, null);
             Assert.AreEqual(1, gw.PendingCount, "一次磨 3 张角色牌应只弹出 1 个排序窗");
             var orderReq = gw.PendingRequestAt(0);
             Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectTriggerOrder, orderReq.RequestKind);
@@ -136,10 +136,10 @@ namespace Script.Tests
                     new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = new Array<string> { "1", "自己" } },
                 },
             };
-            g.EffectEngine.ResolveEffect(mill1, cq026);
+            g.EffectEngine.ResolveEffect(mill1, cq026, null);
             Assert.AreEqual(1, gw.PendingCount, "第一次独立入墓收集 1 次");
             gw.CancelAt(0);
-            g.EffectEngine.ResolveEffect(mill1, cq026);
+            g.EffectEngine.ResolveEffect(mill1, cq026, null);
             Assert.AreEqual(1, gw.PendingCount, "第二次独立入墓再收集 1 次");
             gw.CancelAt(0);
         }
@@ -163,7 +163,7 @@ namespace Script.Tests
                     new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = new Array<string> { "2", "自己" } },
                 },
             };
-            g.EffectEngine.ResolveEffect(millOwn, cq026);
+            g.EffectEngine.ResolveEffect(millOwn, cq026, null);
             Assert.AreEqual(0, gw.PendingCount, "全为非角色牌入墓不得触发 CQ026");
 
             // 敌方牌库角色牌入墓 ⇒ 0 触发
@@ -178,7 +178,7 @@ namespace Script.Tests
                     new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = new Array<string> { "1", "对手" } },
                 },
             };
-            g.EffectEngine.ResolveEffect(millEnemy, cq026);
+            g.EffectEngine.ResolveEffect(millEnemy, cq026, null);
             Assert.AreEqual(0, gw.PendingCount, "敌方牌库角色入墓不得触发 CQ026");
 
             // 手牌弃置角色牌 ⇒ 0 触发
@@ -214,7 +214,7 @@ namespace Script.Tests
                     new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = new Array<string> { "1", "自己" } },
                 },
             };
-            g.EffectEngine.ResolveEffect(mill1, cq026);
+            g.EffectEngine.ResolveEffect(mill1, cq026, null);
             JzWmFixture.Invoke(g, "ResolveStackTop");
 
             // 第一窗：是否执行可选弃牌（选"执行"）
@@ -235,7 +235,7 @@ namespace Script.Tests
             // 拒绝分支：再磨 1 张，选"不执行" ⇒ 不弃不抓
             int handBeforeDecline = g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
             PutOnDeckTop(g, 1, JzWmFixture.Probe("cq026-mill-decline"));
-            g.EffectEngine.ResolveEffect(mill1, cq026);
+            g.EffectEngine.ResolveEffect(mill1, cq026, null);
             JzWmFixture.Invoke(g, "ResolveStackTop");
             Assert.AreEqual(1, gw.PendingCount, "拒绝分支应先挂起确认窗");
             var askDecline = gw.PendingRequestAt(0);

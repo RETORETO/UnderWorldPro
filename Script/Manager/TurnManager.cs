@@ -3638,7 +3638,7 @@ public partial class TurnManager : Node
             // 是开局写入的旧 UID 快照 ⇒ 拿旧 UID 去比对会"排除不掉、也匹配不上"。
             // 【BH 批3·2026-12-06 修复】仅对机动（`ManeuverTrigger`）或明确声明 `AreaTargetExcludesCardArea`
             // 排除来源所在地区；普通 `NeedsAreaTarget` 触发（如 BQ006 / BH039）允许选包含自身所在地区在内的合法地区。
-            bool excludeOwnArea = t.Timing == Script.Data.Effects.EffectTiming.ManeuverTrigger
+            bool excludeOwnArea = t.EffectDataRef?.Timing == Script.Data.Effects.EffectTiming.ManeuverTrigger
                 || t.EffectDataRef?.AreaTargetExcludesCardArea == true;
             var live = _areaManager?.GetOrderedAreaUids();
             if (live != null && live.Count > 0)
@@ -4393,7 +4393,7 @@ public partial class TurnManager : Node
     ///  · 非争夺区目标（墓地/手牌/资产/附属/秘社/封印）→ `TargetZonePool` 按 spec 枚举；
     ///  · 其余 → 来源卡所在 SLOT 下所有争夺区实例，按 `spec.Kind` 过滤，排除来源自身（除非 `CanTargetSelf`）。
     /// </summary>
-    private List<string> GetTargetUidsForSpec(TargetSpec spec, CardInstance source, string sourceAreaOverride = null)
+    internal List<string> GetTargetUidsForSpec(TargetSpec spec, CardInstance source, string sourceAreaOverride = null)
     {
         var result = new List<string>();
         if (source == null || _cardManager == null || _areaManager == null) return result;
