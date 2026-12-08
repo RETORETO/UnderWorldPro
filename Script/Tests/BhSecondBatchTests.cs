@@ -368,7 +368,7 @@ namespace Script.Tests
 
             JzWmFixture.Invoke(g, "ResolveStackTop");
             Assert.AreEqual(CardZone.Graveyard, spell2b.CurrentZone, "2 <= 3：目标牌应被终止并置入拥有者墓地");
-            Assert.AreEqual(0, g.StackManager.Count, "被终止的卡牌条目应从堆叠摘除");
+            Assert.AreEqual(0, g.StackManager.Entries.Count, "被终止的卡牌条目应从堆叠摘除");
 
             // 反例 2：弃置 1 费手牌，目标为 4 费牌（4 > 1）→ 发动可入栈但结算不终止
             var discard1 = g.CardManager.CreateCardInstance(CharacterProbe("bh002-cost1", cost: 1), 1);

@@ -342,7 +342,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, blood1.CurrentZone, "MS-R01 裁定 B：触发结算前，鲜血 1 须先进入墓地");
             Assert.AreEqual(CardZone.Graveyard, blood2.CurrentZone, "MS-R01 裁定 B：触发结算前，鲜血 2 须先进入墓地");
             Assert.AreEqual(CardZone.Graveyard, otherAtt.CurrentZone, "非鲜血附属进墓地");
-            Assert.IsTrue(g.StackManager.Count >= 1, "MSBQ01 离场鲜血回封应作为常规独立触发进入堆叠");
+            Assert.IsTrue(g.StackManager.Entries.Count >= 1, "MSBQ01 离场鲜血回封应作为常规独立触发进入堆叠");
             Assert.IsTrue(g.StackManager.Entries.Any(e => e.EffectDataEffect?.EffectId == "MSBQ01_3_SealLeftBloodAttachments"),
                 "堆叠中应包含 MSBQ01_3_SealLeftBloodAttachments");
 
@@ -357,7 +357,7 @@ namespace Script.Tests
             // 反例①：无鲜血结附的本方角色离场不触发
             var bareAlly = PutChar(g, MakeChar("msbq01-bare", "裸本方角色", 2, 1, "吸血鬼"), 1, 0);
             g.CardManager.ResolveDeath(bareAlly, CardManager.DeathCause.Destroy);
-            Assert.AreEqual(0, g.StackManager.Count, "无鲜血结附的本方角色离场不应收集 MSBQ01 触发");
+            Assert.AreEqual(0, g.StackManager.Entries.Count, "无鲜血结附的本方角色离场不应收集 MSBQ01 触发");
 
             // 反例②：带鲜血结附的敌方角色离场不触发我方 MSBQ01
             var enemyHost = PutChar(g, MakeChar("msbq01-enemy", "敌方吸血鬼", 2, 2, "吸血鬼"), 2, 0);
@@ -388,7 +388,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, bloodA.CurrentZone);
             Assert.AreEqual(CardZone.Graveyard, bloodB.CurrentZone);
             Assert.AreEqual(CardZone.Graveyard, bloodC.CurrentZone);
-            Assert.IsTrue(g.StackManager.Count >= 1, "回手离场也应推送 MSBQ01 触发入堆叠");
+            Assert.IsTrue(g.StackManager.Entries.Count >= 1, "回手离场也应推送 MSBQ01 触发入堆叠");
 
             // 响应期操作：bloodA 移回手牌（离墓）；bloodB 移回手牌后再进墓地（变版！）；bloodC 保持不动
             g.ZoneManager.MoveToHand(bloodA, 1);
@@ -538,7 +538,7 @@ namespace Script.Tests
 
             // 显式选择 [vampB, vampA]
             gw.AnswerManyAt(0, vampB.UID, vampA.UID);
-            Assert.AreEqual(1, g.StackManager.Count, "选完多目标后死亡触发应入堆叠");
+            Assert.AreEqual(1, g.StackManager.Entries.Count, "选完多目标后死亡触发应入堆叠");
 
             // 结算堆叠 → 串行第 1 窗（vampB 饮血 1）：包含 graveBlood 和 sealBlood，显式选第 2 候选 sealBlood
             JzWmFixture.Settle(g);

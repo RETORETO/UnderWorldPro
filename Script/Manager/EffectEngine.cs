@@ -1256,6 +1256,8 @@ namespace Script.Manager
             _currentPaidSacrifice = pending.PaidSacrifice;
             var previousCardPayment = _currentCardPayment;
             _currentCardPayment = pending.CardPayment;
+            var previousLeftAttachedRefs = _currentLeftAttachedRefs;
+            _currentLeftAttachedRefs = pending.LeftAttachedRefs;
             try { resolve(); }
             finally
             {
