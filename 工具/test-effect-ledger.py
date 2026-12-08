@@ -11,6 +11,10 @@ spec.loader.exec_module(ledger)
 
 
 class EffectLedgerTests(unittest.TestCase):
+    def test_percentage_reaches_one_hundred_only_after_completion(self):
+        self.assertEqual("<100%", ledger.render_rate(296, 297))
+        self.assertEqual("100%", ledger.render_rate(297, 297))
+
     def test_seven_columns_preserve_tests_and_note(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "ledger.md"

@@ -423,18 +423,25 @@ def render_pack(pack, cards, old_rows, test_idx, title):
     return head + "\n".join(lines) + "\n", stat, n_cards, n_entries, suspicious
 
 
+def render_rate(done, total):
+    if not total:
+        return "—"
+    rounded = f"{done / total:.0%}"
+    return "<100%" if done < total and rounded == "100%" else rounded
+
+
 def render_index(summary, total_cards, total_entries, agg):
     rows = []
     for pack, n_cards, n_entries, stat, susp, fname in summary:
         label = "秘社卡" if pack == "MS" else f"玩家卡 `{pack}` 包"
         done = stat[ST_VERIFIED]
         real = n_entries - stat[ST_NA]
-        pct = f"{done / real:.0%}" if real else "—"
+        pct = render_rate(done, real)
         rows.append(f"| [{label}]({fname}) | {n_cards} | {n_entries} | {stat[ST_NA]} | "
                     f"{stat[ST_NOT_STARTED]} | {stat[ST_WIRED]} | **{done}** | {stat[ST_BLOCKED]} | {pct} |")
 
     real_total = total_entries - agg[ST_NA]
-    pct_total = f"{agg[ST_VERIFIED] / real_total:.0%}" if real_total else "—"
+    pct_total = render_rate(agg[ST_VERIFIED], real_total)
     n_player = sum(c for p, c, _, _, _, _ in summary if p != "MS")
     n_council = sum(c for p, c, _, _, _, _ in summary if p == "MS")
 

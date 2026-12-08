@@ -381,6 +381,7 @@ BQ008@Effects/BQ008_2_NonAssetWhileExposed,BQ008,ability,player,BQ008_2_NonAsset
 BQ008@Effects/BQ008_3_Spirit,BQ008,ability,player,BQ008_3_Spirit,,Effects/BQ008_3_Spirit,,Continuous,,,,3db181f36bec205c,1
 BQ008@Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter,BQ008,ability,player,BQ008_4_FriendlyMageEntersSealsTappedCharacter,,Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter,,EnterTriggerOther,Seal,Target,TARGET.ELIGIBILITY,bd45791f81bb4cc0,1
 BQ008@Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter/Actions/0,BQ008,action,player,BQ008_4_FriendlyMageEntersSealsTappedCharacter,,Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter/Actions/0,BQ008@Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter,,Seal,"Args=目标,本方秘社",,e5c676b351246f08,1
+BQ008@Effects/BQ008_5_DoubleCouncilSpiritAnchors,BQ008,ability,player,BQ008_5_DoubleCouncilSpiritAnchors,,Effects/BQ008_5_DoubleCouncilSpiritAnchors,,Continuous,,,,b80b07d0276e64c3,1
 BQ009@Cards/Cost,BQ009,card,player,,Cost,Cards/Cost,,,,Cost=0,,17ed3dfa18db9991,1
 BQ009@Effects/BQ009_1_NoResolutionEffect,BQ009,ability,player,BQ009_1_NoResolutionEffect,,Effects/BQ009_1_NoResolutionEffect,,OnSorceryCast,,,,d0914c5a781c0609,1
 BQ009@Effects/BQ009_3_WhenSealedOnOwnCouncil,BQ009,ability,player,BQ009_3_WhenSealedOnOwnCouncil,,Effects/BQ009_3_WhenSealedOnOwnCouncil,,OnSealed,,Modes,SETTLEMENT.LIFECYCLE,88baf7540216563c,1
@@ -3536,7 +3537,7 @@ XG042@Effects/XG042_2_ChooseAttachmentHosts/Modes/1,XG042,mode,player,XG042_2_Ch
 XG042@Effects/XG042_2_ChooseAttachmentHosts/Modes/1/Actions/0,XG042,action,player,XG042_2_ChooseAttachmentHosts,,Effects/XG042_2_ChooseAttachmentHosts/Modes/1/Actions/0,XG042@Effects/XG042_2_ChooseAttachmentHosts/Modes/1,,DestroyAll,"Args=附属,任意,已毁灭地区宿主",,ad90410d55566560,1
 XG043@Cards/Cost,XG043,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,1
 XG043@Effects/XG043_1_NonAssetIfExposed,XG043,ability,player,XG043_1_NonAssetIfExposed,,Effects/XG043_1_NonAssetIfExposed,,Continuous,,PrereqKind=CouncilMark,,4aca87d11e3de012,1
-XG043@Effects/XG043_2_TargetPlayerDiscardsTwo,XG043,ability,player,XG043_2_TargetPlayerDiscardsTwo,,Effects/XG043_2_TargetPlayerDiscardsTwo,,OnSorceryCast,Discard,Target,CHOICE.PROTOCOL;TARGET.ELIGIBILITY,e973a6e56ab91583,1
+XG043@Effects/XG043_2_TargetPlayerDiscardsTwo,XG043,ability,player,XG043_2_TargetPlayerDiscardsTwo,,Effects/XG043_2_TargetPlayerDiscardsTwo,,OnSorceryCast,Discard,Target,CHOICE.PROTOCOL;TARGET.ELIGIBILITY,009318eceee2ba5c,1
 XG043@Effects/XG043_2_TargetPlayerDiscardsTwo/Actions/0,XG043,action,player,XG043_2_TargetPlayerDiscardsTwo,,Effects/XG043_2_TargetPlayerDiscardsTwo/Actions/0,XG043@Effects/XG043_2_TargetPlayerDiscardsTwo,,Discard,"Args=2,目标玩家,自选",CHOICE.PROTOCOL,1c81a2b465cae3d5,1
 XG044@Cards/Cost,XG044,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
 XG044@Effects/XG044_2_Guard,XG044,ability,player,XG044_2_Guard,,Effects/XG044_2_Guard,,Continuous,,,,8a4c8309d8f57016,1

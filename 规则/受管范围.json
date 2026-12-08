@@ -5,6 +5,11 @@
   },
   "nodes": [
     {
+      "cardUid": "BQ008",
+      "nodePath": "Effects/BQ008_5_DoubleCouncilSpiritAnchors",
+      "note": "实卡验证 R72，见 EXP-BQ008-COUNCIL-ANCHORS-COUNT-AS-TWO。"
+    },
+    {
       "cardUid": "BQ100",
       "nodePath": "Cards/ExtraCost",
       "note": "实卡验证对应 EXP-BQ100-OWN-COUNCIL-SEALED-DISCOUNT"
@@ -12,12 +17,12 @@
     {
       "cardUid": "BQ100",
       "nodePath": "Effects/BQ100_2_PlayOneOwnedSealedCharacterPerTurn",
-      "note": "单座分支已核查，多源额度待裁，见 EXP-BQ100-SEALED-PLAY-ALLOWANCE-PENDING。"
+      "note": "实卡验证 R73，见 EXP-BQ100-SEALED-PLAY-PER-PALACE-AND-FIELD-VERSION。"
     },
     {
       "cardUid": "BQ063",
       "nodePath": "Effects/BQ063_2_CoreCommandModes",
-      "note": "首次无法发动后的行为待裁，见 EXP-BQ063-CORE-MODES-PARTIAL-RULING。"
+      "note": "实卡验证 R68 与 R75，见 EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY。"
     },
     {
       "cardUid": "BQ103",

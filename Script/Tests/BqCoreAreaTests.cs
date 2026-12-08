@@ -1183,6 +1183,85 @@ namespace Script.Tests
                 .Count(card => card.PlayerTemplate.UID == "TK010_chushou"));
         }
 
+        [Scenario("SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS")]
+        public void TestBQ063_第一次核心回包无效_仍用快照独立发动第二次并遏制()
+        {
+            var (game, gateway, core, area, router) = PrepareCoreRecast(0, 18, 0, TrackingCorePath);
+            var target = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
+            var ineligible = GivePlayerCard(game, "JC", "JC125_wuzhiluren");
+            game.AreaManager.AddPowerMark(area, 2, 3);
+            var spell = PlayCoreCommandMode(game, gateway, router, 2, "BQ063_shenhuaweiyan");
+            var entry = game.StackManager.Entries.Single(x => x.SourceCard == spell);
+            Assert.AreEqual(core, entry.CoreAbilitySourceAtDeclaration);
+            Assert.AreEqual("BQ045_3_CoreLockAndCurb", entry.CoreAbilityAtDeclaration?.EffectId);
+
+            JzWmFixture.Settle(game);
+            var first = AssertCoreTargetRequest();
+            Assert.IsFalse(first.OptionUids.Contains(ineligible.UID));
+            gateway.AnswerAt(0, ineligible.UID);
+            var second = AssertCoreTargetRequest();
+            Assert.IsFalse(ReferenceEquals(first, second));
+            Assert.AreEqual(2, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
+            Assert.IsFalse(target.Counters.ContainsKey("锁定标志"));
+            Assert.AreEqual(3, game.AreaManager.GetPowerMark(area, 2), "未能发动的第一次核心不能遏制");
+
+            gateway.AnswerAt(0, target.UID);
+            Assert.AreEqual(1, target.Counters["锁定标志"], "第二次发动应成功应用核心能力");
+            TakeCurb();
+            Assert.AreEqual(2, game.AreaManager.GetPowerMark(area, 2));
+            TakeCurb();
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 2));
+            Assert.AreEqual(2, gateway.CountOf(ChoiceRequest.Kind.CurbMarks), "仅成功的核心和神话威严本体分别遏制");
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+
+            ChoiceRequest AssertCoreTargetRequest()
+            {
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, request?.RequestKind);
+                Assert.AreEqual("BQ045_3_CoreLockAndCurb", request.SourceEffectId);
+                Assert.AreEqual(1, request.PlayerId);
+                Assert.IsTrue(request.ForceChoice);
+                Assert.IsTrue(request.OptionUids.SequenceEqual(new[] { target.UID }));
+                return request;
+            }
+
+            void TakeCurb()
+            {
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.CurbMarks, request?.RequestKind);
+                Assert.AreEqual(2, request.PlayerId);
+                Assert.AreEqual(1, request.Amount);
+                gateway.AnswerAllocationAt(0, (area, 1));
+            }
+        }
+
+        [Scenario("SCN-Q04-BQ063-NO-CORE-TARGETS-ONLY-COMMAND-CURBS")]
+        public void TestBQ063_两次核心都无合法目标_仅神话威严自己的遏制生效()
+        {
+            var (game, gateway, _, area, router) = PrepareCoreRecast(0, 18, 0, TrackingCorePath);
+            game.AreaManager.AddPowerMark(area, 2, 2);
+
+            var single = PlayCoreCommandMode(game, gateway, router, 2);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(0, gateway.PendingCount, "位格压迫没有自己的遏制动作");
+            Assert.AreEqual(2, game.AreaManager.GetPowerMark(area, 2));
+            Assert.AreEqual(CardZone.Graveyard, single.CurrentZone);
+
+            game.TurnManager.PriorityPlayerId = 1;
+            var doubleInvocation = PlayCoreCommandMode(game, gateway, router, 2, "BQ063_shenhuaweiyan");
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectTarget), "无合法目标时不创建空确认窗");
+            Assert.AreEqual(ChoiceRequest.Kind.CurbMarks, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAllocationAt(0, (area, 1));
+            Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.CurbMarks));
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 2));
+            Assert.AreEqual(CardZone.Graveyard, doubleInvocation.CurrentZone);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+        }
+
         [Scenario("SCN-BQ049-THREE-MODES-AND-FRIENDLY-TASK-MARK-ONLY")]
         public void TestBQ049_三模式牺牲加名誉_限本方机动_正反任务地区生成触手()
         {

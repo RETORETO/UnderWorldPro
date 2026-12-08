@@ -426,10 +426,42 @@ namespace Script.Tests
             string dir = System.IO.Path.GetDirectoryName(abs);
             if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir))
                 System.IO.Directory.CreateDirectory(dir);
-            // UTF-8 无 BOM；LF 换行（与仓库其它文本文件一致）
-            System.IO.File.WriteAllText(abs, text.Replace("\r\n", "\n"), new UTF8Encoding(false));
-            return abs;
+
+            // 同目录写完再替换，避免截断仍被其它进程读取或映射的生成物。
+            string temporary = $"{abs}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                System.IO.File.WriteAllText(temporary, text.Replace("\r\n", "\n"), new UTF8Encoding(false));
+                const int maxRetries = 4;
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
+                    {
+                        System.IO.File.Move(temporary, abs, overwrite: true);
+                        return abs;
+                    }
+                    catch (System.IO.IOException ex) when (attempt < maxRetries && IsWindowsFileBusy(ex))
+                    {
+                        System.Threading.Thread.Sleep(25 * (attempt + 1));
+                    }
+                }
+            }
+            catch
+            {
+                try { System.IO.File.Delete(temporary); }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+                {
+                    GD.PushWarning($"规则导出临时文件清理失败：{ex.Message}");
+                }
+                throw;
+            }
         }
+
+        private static bool IsWindowsFileBusy(System.IO.IOException ex)
+            => OperatingSystem.IsWindows() && ex.HResult is
+                unchecked((int)0x80070020) or  // ERROR_SHARING_VIOLATION
+                unchecked((int)0x80070021) or  // ERROR_LOCK_VIOLATION
+                unchecked((int)0x800704C8);    // ERROR_USER_MAPPED_FILE
 
         /// <summary>
         /// 真索引：能力全集来自注册后对象。S01 的 `StubIndex` 只用于校验器单测，

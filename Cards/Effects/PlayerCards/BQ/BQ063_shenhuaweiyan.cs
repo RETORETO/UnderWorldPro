@@ -44,6 +44,7 @@ namespace Cards.Effects.PlayerCards.BQ
                         Target = new TargetSpec { NeedsSelection = false },
                         Actions = new Array<EffectAction>
                         {
+                            // Q04：两次均用入栈时记录的能力，第一次未能发动也继续第二次。
                             new() { Verb = ActionVerb.InvokeCoreAbility, Args = new Array<string> { "入栈快照" } },
                             new() { Verb = ActionVerb.InvokeCoreAbility, Args = new Array<string> { "入栈快照" } },
                             new() { Verb = ActionVerb.Curb, Args = new Array<string> { "1" } },

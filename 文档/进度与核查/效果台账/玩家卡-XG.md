@@ -139,7 +139,7 @@
 | XG042-1 | XG042 连环爆炸 | [前缀] 【暴露】非资产 | 🟡 已接线 | XG042_lianhuanbaozha.cs | `SCN-XG-EXPOSED-NONASSET-REAL-HAND-GATE` | — |
 | XG042-2 | XG042 连环爆炸 | 行动：选择一项： ·消灭所有结附在秘社上的附属。 ·消灭所有结附在已毁灭的地区上的附属。 | 🟡 已接线 | XG042_lianhuanbaozha.cs | `SCN-XG042-HOST-MODES-PRODUCTION` |  |
 | XG043-1 | XG043 暗夜密谋 | [前缀] 【暴露】非资产 | ✅ 已核查 | XG043_anyemimou.cs | `XgSecondBatchTests` | 【暴露】非资产：`Keyword=非资产` ＋ `CouncilMark(暴露,1)`（A11：前缀只管紧邻词条） ｜2026-11-26 核查：`KeywordEffects.NonAsset()`＋`CouncilMark(暴露,1)`；按 A11 裁定「前缀只修饰紧邻词条」⇒ 只修饰「非资产」 |
-| XG043-2 | XG043 暗夜密谋 | 行动：目标玩家弃两张手牌。 | ✅ 已核查 | XG043_anyemimou.cs | `XgSecondBatchTests` | 「行动」＝常规档（A8 裁定）：`OnSorceryCast` ＋ `TargetKind.Player` ＋ `Discard{2,目标玩家,自选}`，不声明快速行动 ｜2026-11-26 核查：`OnSorceryCast`（卡文「行动：」）＋目标 `Player` → `Discard{2, 目标玩家, 自选}`（由该玩家本人选两张） |
+| XG043-2 | XG043 暗夜密谋 | 行动：目标玩家弃两张手牌。 | ✅ 已核查 | XG043_anyemimou.cs | `XgSecondBatchTests` | R74 事务通用【行动】前缀在正常打出后由 `OnSorceryCast` 结算。目标玩家自行选择弃两张。 `SCN-XG043-DISCARD-TWO`、`SCN-XG043-NETWORK-HAND-PLAYER-CHOICE` |
 | XG044-1 | XG044 街垒 | [前缀] 结附于目标地区 | 🟡 已接线 | XG044_jielei.cs | `SCN-XG044-AREA-ATTACHMENT-GUARD` | 真实打出结附地区。 |
 | XG044-2 | XG044 街垒 | 护卫2 | 🟡 已接线 | XG044_jielei.cs | `SCN-XG044-AREA-ATTACHMENT-GUARD / SCN-XG044-COMBAT-DAMAGE-AND-LETHAL-ATTACHMENT` | 护卫留在街垒，参与真实伤害分配。 |
 | XG044-3 | XG044 街垒 | 持续：街垒可视同角色般被分配战斗伤害，且会因受到致命伤害而被消灭。 | 🟡 已接线 | XG044_jielei.cs | `SCN-XG044-COMBAT-DAMAGE-AND-LETHAL-ATTACHMENT` | R45。印刷防御2，受致命伤害时消灭。 |

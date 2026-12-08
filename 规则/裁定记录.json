@@ -3,6 +3,70 @@
   "note": "人工裁定唯一事实源。此处只保存用户／项目已明确作出的结论，不保存推测、待查或实现现状。未在此登记的事项不得被任何代码或测试当作已批准规则；`status=NeedsRuling` 的记录只表示问题编号存在，不能用于覆盖实现。scope.kind=Global 表示明确作用于共享语义（Tap／费用通道等），必须逐条写出 affectedCards 与 forbiddenChanges，禁止向其他卡自动扩张。`contractIds`／`expectationIds` 为关联引用（由 `python 工具/规则契约.py check` 交叉校验存在性），不是规则正文；裁定原文以 sourceDocument＋sourceAnchor 为准。",
   "rulings": [
     {
+      "rulingId": "R75",
+      "decision": "取发动效果，效果加入堆叠时的快照核心效果,第一次没能发动成功第二次继续尝试",
+      "decisionNormalized": "BQ063 的两次核心调用都使用该牌效果加入堆叠时的核心能力快照。第一次未能发动时仍尝试第二次。命令自身的遏制照常结算。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ063 第一次核心未能发动仍续试第二次",
+        "affectedCards": ["BQ063"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+      "sourceAnchor": "BQ063 神话威严续裁（回填提交 6efffa5a）",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R72",
+      "decision": "全部按两张/自动选择最大可达上限",
+      "decisionNormalized": "BQ008 生效时，本方秘社上每张精神锚点在适用的封印牌数量计算中按两张计。持续门槛直接按最大可达值判断。实际封印牌实体及其状态保持原样。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ008 精神锚点封印计数与持续门槛",
+        "affectedCards": ["BQ008", "BQ001", "BQ006", "BQ096", "BQ097", "BQ100"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+      "sourceAnchor": "BQ008 费南迪尔·哈里曼续裁（回填提交 0b112ca8）",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R73",
+      "decision": "两座各一个额度，重进可再用，但如果还没使用BQ100就离场了的等于直接消耗了一次机会",
+      "decisionNormalized": "同席每座无垠宫殿在每回合分别授予一次打出许可。离场使这一在场期间未使用的许可失效。重新进场产生新一次许可，旧许可不累积。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ100 封印打出许可按每座在场期间分别计算",
+        "affectedCards": ["BQ100"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+      "sourceAnchor": "BQ100 无垠宫殿续裁（回填提交 0b112ca8）",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R74",
+      "decision": "所有事务卡都有【行动】前缀，XG043不是个例，是本项目的事务卡的行动前缀和打出并无明显意义区别。",
+      "decisionNormalized": "事务卡的【行动】前缀表示该事务正常打出后的结算内容。实际打出资格、时机及费用沿事务打出入口和既有许可判定。XG043 按同一规则处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "事务卡的行动前缀与正常打出语义（A8）",
+        "affectedCards": ["XG043"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/02-执行记录.md",
+      "sourceAnchor": "事务卡【行动】前缀续裁",
+      "status": "Confirmed",
+      "statusReason": "用户在当前制作会话直接澄清",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
       "rulingId": "R01",
       "decision": "索亚之书无卡文外的每回合一次，首次获胜选择不抓牌会消费本次机会",
       "decisionNormalized": "JC082 每次发动只产生一次『下一次获胜』机会；本回合不额外限制发动次数；首次获胜时即使选择不抓牌，该机会也已消费。",
@@ -1553,7 +1617,7 @@
     {
       "rulingId": "R68",
       "decision": "取发动效果，效果加入堆叠时的快照核心效果",
-      "decisionNormalized": "BQ063 的第三模式读取该牌效果加入堆叠时的核心能力快照。重复发动使用该快照，结算期间核心变化不改读新能力。第一次未能发动时是否仍尝试第二次，另行确认。",
+      "decisionNormalized": "BQ063 的第三模式读取该牌效果加入堆叠时的核心能力快照。重复发动使用该快照，结算期间核心变化不改读新能力。首次未能发动后的续试见 R75。",
       "scope": {
         "kind": "Branch",
         "branch": "Q04 BQ063 两次核心发动使用入栈时能力快照",

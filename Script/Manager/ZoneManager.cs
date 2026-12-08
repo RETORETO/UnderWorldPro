@@ -1616,6 +1616,36 @@ public partial class ZoneManager : Node
     // ============================================================
     // 查询方法
     // ============================================================
+    internal int CountCouncilSealsForEffect(int playerId, string filter = null, bool includeInactive = false)
+    {
+        bool doubleAnchors = HasDoubleCouncilSpiritAnchors(playerId);
+        bool hasFilter = !string.IsNullOrEmpty(filter);
+        int count = 0;
+        foreach (var council in GetZoneCards(CardZone.CouncilZone, playerId))
+        {
+            if (council?.SealedCards == null) continue;
+            foreach (var card in council.SealedCards)
+            {
+                bool active = card != null && !card.IsDying;
+                if ((!active && (!includeInactive || hasFilter)) || (hasFilter && !DeckSearchFilter.Matches(filter, card)))
+                    continue;
+                count += doubleAnchors && active && card.EffectiveCardName == "精神锚点" ? 2 : 1;
+            }
+        }
+        return count;
+    }
+
+    // 区域落位先刷新持续前提，后登记进场持续效果，因此直接读正面在场的声明。
+    internal bool HasDoubleCouncilSpiritAnchors(int playerId)
+        => _area.Exists(card => card?.EffectiveControllerId == playerId && !card.TextBlanked
+            && IsCouncilSpiritAnchorCountSource(card));
+
+    internal static bool IsCouncilSpiritAnchorCountSource(CardInstance card)
+        => card?.CurrentZone == CardZone.AreaZone && !card.IsCovert && !card.IsDying
+            && card.EffectiveEffects.Exists(effect => effect?.Timing == EffectTiming.Continuous
+                && effect.Scope == ZoneScope.AreaZone && effect.StaticEffects != null
+                && System.Linq.Enumerable.Any(effect.StaticEffects, rule => rule?.Kind == StaticKind.DoubleCouncilSpiritAnchors));
+
     public List<CardInstance> GetZoneCards(CardZone zone, int playerId, string detailId = null)
     {
         switch (zone)

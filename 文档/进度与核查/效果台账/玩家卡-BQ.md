@@ -20,7 +20,7 @@
 ## 本包进度
 
 - 卡：**117** 张，效果条目：**316** 条
-- ➖ 非效果 19 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 294 ｜ ⛔ 阻塞 3
+- ➖ 非效果 19 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 297 ｜ ⛔ 阻塞 0
 - 待拆分可疑切分：**0** 条（备注列带 `⚠待拆分`，人工修文字即可）
 
 | # | 卡号 卡名 | 效果（卡面原文） | 状态 | 实现位置 | 单测 | 备注 |
@@ -46,7 +46,7 @@
 | BQ008-2 | BQ008 费南迪尔·哈里曼 | [前缀] 【暴露】非资产 | ✅ 已核查 | BQ008_feinandierhaliman.cs | `MysticGambitBatchTests` | 随本方真实暴露标志改变建立资产资格。 `SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED` |
 | BQ008-3 | BQ008 费南迪尔·哈里曼 | [前缀] 灵体 | ✅ 已核查 | BQ008_feinandierhaliman.cs | `MysticGambitBatchTests` | 实卡在场验证灵体。 `SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED` |
 | BQ008-4 | BQ008 费南迪尔·哈里曼 | 触发：每当一个本方法师角色进场时，将目标已横置的角色封印在本方秘社上。 | ✅ 已核查 | BQ008_feinandierhaliman.cs | `MysticGambitBatchTests` | 本方法师实际进场后才锁定合法横置角色，并封印到本方秘社。 `SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED` |
-| BQ008-5 | BQ008 费南迪尔·哈里曼 | 持续：当计算本方秘社上封印的牌之数量时，每张封印在其上的精神锚点可视作两张牌。 | ⛔ 阻塞 | BQ008_feinandierhaliman.cs | — | 逐次选择的时点及持续门槛如何计算，已列入待裁定清单。 |
+| BQ008-5 | BQ008 费南迪尔·哈里曼 | 持续：当计算本方秘社上封印的牌之数量时，每张封印在其上的精神锚点可视作两张牌。 | ✅ 已核查 | BQ008_feinandierhaliman.cs | — | R72 按最大可达数量自动计数。真对抗、检索、费用与持续门槛均使用双倍锚点，实际封印牌不增殖。 `SCN-BQ008-DOUBLE-ANCHORS-LIVE-THRESHOLD-AND-PHYSICAL-COUNT`、`SCN-BQ008-DOUBLE-ANCHORS-CHANGES-ACTUAL-DUEL`、`SCN-BQ008-DOUBLE-ANCHORS-CHANGES-UNCOVER-SEARCH-AND-PLAY-COST` |
 | BQ009-1 | BQ009 精神锚点 | （结算此牌没有效果） | ✅ 已核查 | BQ009_jingshenmaodian.cs | `MysticGambitBatchTests` | 实卡普通打出正常结算并进入墓地。 `SCN-BQ009-CAST-COPY-LIMIT-FRIENDLY-SEAL-MODES` |
 | BQ009-2 | BQ009 精神锚点 | 持续：若本方秘社为貘组，则名为精神锚点的牌，构筑时在牌组中的数量没有限制。 | ✅ 已核查 | BQ009_jingshenmaodian.cs | `MysticGambitBatchTests` | 貘组入房校验通过超出通常同名上限的真实牌组，其他秘社维持同名门禁。 `SCN-BQ009-CAST-COPY-LIMIT-FRIENDLY-SEAL-MODES` |
 | BQ009-3 | BQ009 精神锚点 | 触发：当精神锚点被封印在本方秘社上时，你可以遏制1或预测1。 | ✅ 已核查 | BQ009_jingshenmaodian.cs | `MysticGambitBatchTests` | 实际封印到本方秘社后，可分别选遏制、预测或放弃。封印到错误宿主不触发。 `SCN-BQ009-CAST-COPY-LIMIT-FRIENDLY-SEAL-MODES` |
@@ -192,7 +192,7 @@
 | BQ061-2 | BQ061 钻研故纸堆 | 行动：将你墓地中的目标计划、任务或命令牌置于你的手中。 | ✅ 已核查 | BQ061_zuanyanguzhidui.cs | `BqFirstBatchATests` | 2026-12-06 B0B1 首批接入 ｜ 本轮逐能力复核，同版 codex-four-packs-milestone。 |
 | BQ062-1 | BQ062 信息灌注 | 行动：选择一项： ·在本方核心角色或触手角色上放置一个［黑眼］能力图标标志。预测2。 ·在目标角色或暗藏者上放置一个锁定标志。抓一张牌。 ·进行一次隐秘对抗，在本次隐秘对抗中你所展示的命令牌获得+4。 | ✅ 已核查 | BQ062_xinxiguanzhu.cs | `BqCoreAreaTests` | 真实目标选择、标志和预测、锁定抓牌、实际隐秘对抗的命令牌加值均验证。 `SCN-BQ062-REAL-TARGETS-PREDICT-LOCK-DRAW-AND-DUEL-COMMAND-BONUS` |
 | BQ063-1 | BQ063 神话威严 | ➖ 修格斯秘社限定 | ➖ 非效果 | BQ063_shenhuaweiyan.cs | `BqCoreAreaTests` | 构筑限定独立核查，实际房间接受修格斯，拒绝其他秘社。 `SCN-A12-PRINTED-SHOGGOTH-COUNCIL-REQUIRED` |
-| BQ063-2 | BQ063 神话威严 | 行动：选择一项： ·将所有本方核心角色和触手角色所在地区的角色翻面为暗藏者。遏制1。 ·将所有本方核心角色和触手角色所在地区的暗藏者移回其拥有者手上。遏制1。 ·发动两次【核心】能力。遏制1。 | ⛔ 阻塞 | BQ063_shenhuaweiyan.cs | `BqCoreAreaTests` | 两个地区模式已通过，R68 两次成功调用跨真实换核。第一次无法发动后的第二次是否尝试仍待裁。 `codex-bq063-bq107-a12-v4` |
+| BQ063-2 | BQ063 神话威严 | 行动：选择一项： ·将所有本方核心角色和触手角色所在地区的角色翻面为暗藏者。遏制1。 ·将所有本方核心角色和触手角色所在地区的暗藏者移回其拥有者手上。遏制1。 ·发动两次【核心】能力。遏制1。 | ✅ 已核查 | BQ063_shenhuaweiyan.cs | `BqCoreAreaTests` | R68 与 R75 验证两个地区模式，以及入栈快照的两次独立调用。第一次未能发动仍尝试第二次，两次均失败时仍执行本牌遏制。 `SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS`、`SCN-Q04-BQ063-NO-CORE-TARGETS-ONLY-COMMAND-CURBS`、`SCN-R68-BQ063-TWO-DECLARED-CORE-INVOCATIONS-SURVIVE-REAL-REPLACEMENT` |
 | BQ064-1 | BQ064 提取样本 | ➖ 隐秘：+4 | ➖ 非效果 | BQ064_tiquyangben.cs | — | — |
 | BQ064-2 | BQ064 提取样本 | 行动：从本方秘社上移除所有失控标志。每有一个标志因此被移除，就抓一张牌。 | ✅ 已核查 | BQ064_tiquyangben.cs | `BqThirdBatchTests` | 2026-12-06 B2 封印/标志第三批接入（RemoveCounterFromCouncilSet 全部 + 上一条动作数量） ｜ 本轮逐能力复核，同版 codex-four-packs-milestone。 |
 | BQ065-1 | BQ065 计划：修格斯 | [前缀] 结附于本方秘社 | ✅ 已核查 | BQ065_jihuaxiugesi.cs | `BqCoreAreaTests` | 真实打出结附至本方秘社。 `SCN-BQ065-SECRET-PLAN-FRIENDLY-COUNCIL-AND-PRINTED-COST-ADVANCE` |
@@ -292,7 +292,7 @@
 | BQ099-2 | BQ099 幼年比蒙巨兽 | 持续：本地区略过调查对抗步骤。 | ✅ 已核查 | BQ099_younianbimengjushou.cs | `BqSealedAndAreaTests` | 略过当前实际地区的调查，邻区照常结算。 `SCN-BQ099-SKIP-LOCAL-INVESTIGATION-SLOW-COVERTS-AND-RUMOR` |
 | BQ099-3 | BQ099 幼年比蒙巨兽 | 持续：本地区的暗藏者获得迟缓。 | ✅ 已核查 | BQ099_younianbimengjushou.cs | `BqSealedAndAreaTests` | 同地区暗藏者实时获得迟缓，外区或正面对象不获得。 `SCN-BQ099-SKIP-LOCAL-INVESTIGATION-SLOW-COVERTS-AND-RUMOR` |
 | BQ100-1 | BQ100 无垠宫殿 | [前缀] 灵体 额外费用：每有一张牌封印在本方秘社上，无垠宫殿的所需费用就减少1。 | ✅ 已核查 | BQ100_wuyingongdian.cs | `BqSealedPlayTests` | 真实打出按本方秘社两张封印实扣费用，敌方封印不计。入场后具有灵体。 `SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT` |
-| BQ100-2 | BQ100 无垠宫殿 | 持续：每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。 | ⛔ 阻塞 | BQ100_wuyingongdian.cs | `BqSealedPlayTests` | 单座许可、拥有者和跨回合刷新已通过 `SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT`。多座共用额度与同座重进的额度恢复待裁定。 |
+| BQ100-2 | BQ100 无垠宫殿 | 持续：每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。 | ✅ 已核查 | BQ100_wuyingongdian.cs | `BqSealedPlayTests` | R73 验证每座各有一份额度，未用额度随离场失效，同一座重新进场当回合获新额度。 `SCN-BQ100-EACH-IN-PLAY-PALACE-GRANTS-ONE-PLAY-PER-TURN`、`SCN-BQ100-LEFT-PALACE-EXPIRES-UNUSED-GRANT-AND-REENTRY-CREATES-ONE` |
 | BQ101-1 | BQ101 漩涡体质 | ➖ 隐秘：+4 | ➖ 非效果 | BQ101_xuanwotizhi.cs | — | — |
 | BQ101-2 | BQ101 漩涡体质 | [前缀] 结附于本方角色 | ✅ 已核查 | BQ101_xuanwotizhi.cs | `BqNewCardTests` | 印刷卡图补全结附前缀，实卡仅可打出结附于本方角色。`SCN-BQ101-PLAY-FRIENDLY-HOST` |
 | BQ101-3 | BQ101 漩涡体质 | 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。 | ✅ 已核查 | BQ101_xuanwotizhi.cs | `BqNewCardTests` | 宿主死亡后由本方从本方秘社封印选角色放到死亡地区。覆盖放弃、非法回包和选中牌换版。`codex-bq-new-cards` |

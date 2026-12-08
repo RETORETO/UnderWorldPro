@@ -227,6 +227,51 @@ namespace Script.Tests
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
         }
 
+        [Scenario("SCN-BQ008-DOUBLE-ANCHORS-CHANGES-ACTUAL-DUEL")]
+        public void TestBQ008_本方锚点双计使脑叶专家赢下真实隐秘对抗()
+        {
+            foreach (bool publicSource in new[] { false, true })
+            {
+                var game = NewGame();
+                ClearHandsAndDecks(game);
+                TestGateway.Install(game, new AutoAnswerGateway());
+                JzWmFixture.Field(game, LoadBq("BQ001_naoyezhuanjia"));
+                var source = BtFixture.Hand(game, "BQ008_feinandierhaliman");
+                var area = JzWmFixture.Area(game);
+                game.PlayerManager.GrantTemporaryMana(1, 10);
+                Assert.IsTrue(publicSource ? game.TurnManager.PlayCard(1, source.UID, targetUid: area)
+                    : game.TurnManager.DeployCovert(1, source.UID, area));
+                JzWmFixture.Settle(game);
+                var own = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                var opponent = CouncilMarks.GetCouncil(game.ZoneManager, 2);
+                Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, "BQ009_jingshenmaodian", 2), own));
+                Assert.IsTrue(game.TurnManager.SealCard(game.CardManager.CreateCardInstance(MakeSorcery("bq008-duel-ordinary"), 1), own));
+                Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, "BQ009_jingshenmaodian", 2), opponent));
+                JzWmFixture.Settle(game);
+
+                var shown1 = game.CardManager.CreateCardInstance(MakeChar("bq008-shown1", cost: 1), 1);
+                var shown2 = game.CardManager.CreateCardInstance(MakeChar("bq008-shown2", cost: 2), 2);
+                for (int player = 1; player <= 2; player++)
+                    game.ZoneManager.MoveToHand(game.CardManager.CreateCardInstance(MakeChar($"bq008-decoy{player}"), player), player);
+                game.ZoneManager.MoveToHand(shown1, 1);
+                game.ZoneManager.MoveToHand(shown2, 2);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                _ = game.EffectEngine.PmStartSecretDuelAsync(1);
+                gateway.AnswerAt(0, shown1.UID);
+                gateway.AnswerAt(0, shown2.UID);
+
+                if (publicSource)
+                {
+                    var reward = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, reward?.RequestKind);
+                    Assert.AreEqual(1, reward.PlayerId);
+                    gateway.AnswerAt(0, SecretDuelRule.OwnSecretOption);
+                }
+                Assert.AreEqual(publicSource ? 1 : 0, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Secret));
+                Assert.AreEqual(0, gateway.PendingCount);
+            }
+        }
+
         [Scenario("SCN-BQ001-UNCOVER-SEAL-STAR-AND-DRAW")]
         public void TestBQ001_现身触发选星领域手牌封印本方秘社并抓牌_无星领域手牌时不抓牌()
         {
@@ -956,6 +1001,64 @@ namespace Script.Tests
             g.ZoneManager.MoveToHand(s7, 1);
             Assert.AreEqual(0, ash.GetAttribute("调查"), "回落 6 张应立即撤销［黑眼］");
             Assert.AreEqual(0, ash.GetAttribute("势力"), "回落 6 张应立即撤销［黑星］");
+        }
+
+        [Scenario("SCN-BQ008-DOUBLE-ANCHORS-LIVE-THRESHOLD-AND-PHYSICAL-COUNT")]
+        public void TestBQ008_七张门槛自动取上限且暗藏空白夺控与离场后立即清除()
+        {
+            var game = NewGame();
+            TestGateway.Install(game, new AutoAnswerGateway());
+            var nymph = JzWmFixture.Field(game, LoadBq("BQ096_lieyanningfufeizhuola"));
+            var ash = JzWmFixture.Field(game, LoadBq("BQ097_huibai"));
+            var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            var enemyCouncil = CouncilMarks.GetCouncil(game.ZoneManager, 2);
+            var anchor = BtFixture.Hand(game, "BQ009_jingshenmaodian");
+            Assert.IsTrue(game.TurnManager.SealCard(anchor, council));
+            for (int i = 0; i < 5; i++)
+                Assert.IsTrue(game.TurnManager.SealCard(game.CardManager.CreateCardInstance(MakeSorcery($"bq008-seal-{i}"), 1), council));
+            Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, "BQ009_jingshenmaodian", 2), enemyCouncil));
+
+            void AssertThreshold(bool live)
+            {
+                Assert.AreEqual(live ? 3 : 0, nymph.GetAttribute("先手调查"));
+                Assert.AreEqual(live ? 1 : 0, ash.GetAttribute("调查"));
+                Assert.AreEqual(live ? 1 : 0, ash.GetAttribute("势力"));
+            }
+
+            var template = LoadBq("BQ008_feinandierhaliman");
+            var first = BtFixture.Hand(game, template.UID);
+            Assert.IsTrue(game.TurnManager.DeployCovert(1, first.UID, JzWmFixture.Area(game)));
+            JzWmFixture.Settle(game);
+            AssertThreshold(false);
+            BtFixture.Action(game);
+            game.PlayerManager.GrantTemporaryMana(1, 10);
+            Assert.IsTrue(game.TurnManager.RevealCovert(1, first.UID));
+            JzWmFixture.Settle(game);
+            AssertThreshold(true);
+            Assert.AreEqual(6, council.SealedCards.Count);
+            Assert.AreEqual(1, council.SealedCards.Count(card => card == anchor));
+
+            var nonCouncilSeal = BtFixture.Hand(game, "BQ009_jingshenmaodian");
+            Assert.IsTrue(game.TurnManager.SealCard(nonCouncilSeal, first));
+            Assert.AreEqual(7, JzWmFixture.Count(game, ash, "计数:秘社封印牌:自己"));
+            var blanker = BtFixture.Hand(game, "JC101_zhishishenyuan");
+            BtFixture.Action(game);
+            game.PlayerManager.GrantTemporaryMana(1, 10);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, blanker.UID, targetCardUid: first.UID), game.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(first.TextBlanked);
+            AssertThreshold(false);
+            game.ZoneManager.MoveToHand(blanker, 1);
+            AssertThreshold(true);
+
+            game.ZoneManager.ChangeController(first, 2);
+            AssertThreshold(false);
+            Assert.AreEqual(2, JzWmFixture.Count(game, first, "计数:秘社封印牌:自己"));
+            game.ZoneManager.ChangeController(first, 1);
+            AssertThreshold(true);
+            game.ZoneManager.MoveToHand(first, 1);
+            AssertThreshold(false);
+            Assert.AreEqual(6, council.SealedCards.Count);
         }
 
         [Scenario("SCN-BQ097-GRAVEYARD-ACTION-SEALS-SELF-THEN-DRAWS")]

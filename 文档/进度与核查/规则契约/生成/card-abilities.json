@@ -45,7 +45,7 @@
   },
   "councilCardsLoaded": 38,
   "councilCardsWithoutAbility": 0,
-  "nodeCount": 3794,
+  "nodeCount": 3795,
   "costMin": 0,
   "costMax": 19,
   "costOver20Queue": [],
@@ -8164,6 +8164,24 @@
       ],
       "contractIds": [],
       "fingerprint": "e5c676b351246f08",
+      "resourcePath": "res://Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres",
+      "registered": true,
+      "note": null
+    },
+    {
+      "nodeId": "BQ008@Effects/BQ008_5_DoubleCouncilSpiritAnchors",
+      "cardUid": "BQ008",
+      "kind": "ability",
+      "source": "player",
+      "effectId": "BQ008_5_DoubleCouncilSpiritAnchors",
+      "cardRuleKey": null,
+      "nodePath": "Effects/BQ008_5_DoubleCouncilSpiritAnchors",
+      "parentNode": null,
+      "timing": "Continuous",
+      "verbs": [],
+      "fields": [],
+      "contractIds": [],
+      "fingerprint": "b80b07d0276e64c3",
       "resourcePath": "res://Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres",
       "registered": true,
       "note": null
@@ -75478,7 +75496,7 @@
         "CHOICE.PROTOCOL",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "e973a6e56ab91583",
+      "fingerprint": "009318eceee2ba5c",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG043_anyemimou.tres",
       "registered": true,
       "note": null

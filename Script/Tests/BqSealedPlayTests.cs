@@ -1,5 +1,6 @@
 using System.Linq;
 using Script.Enums;
+using Script.Game.Entities;
 using Script.Net;
 
 namespace Script.Tests
@@ -135,6 +136,87 @@ namespace Script.Tests
             game.TurnManager.NextTurn();
             BtFixture.Action(game);
             Assert.IsTrue(game.TurnManager.PlayCard(1, ownCouncilRole.UID, targetUid: area));
+        }
+
+        [Scenario("SCN-BQ100-EACH-IN-PLAY-PALACE-GRANTS-ONE-PLAY-PER-TURN")]
+        public void TestBQ100_同席两座宫殿各允许一次且真实换回合分别刷新()
+        {
+            var game = BtFixture.Game();
+            string area = JzWmFixture.Area(game);
+            var firstPalace = BtFixture.Hand(game, "BQ100_wuyingongdian");
+            var secondPalace = BtFixture.Hand(game, "BQ100_wuyingongdian");
+            var own = Enumerable.Range(0, 5).Select(_ => SealRoleOnOwnCouncil(game, 1)).ToArray();
+            var enemy = SealRoleOnOwnCouncil(game, 2);
+            game.PlayerManager.GrantTemporaryMana(1, 24);
+            PlayToArea(game, firstPalace, area);
+            PlayToArea(game, secondPalace, area);
+
+            game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
+            game.TurnManager.PriorityPlayerId = 2;
+            Assert.IsFalse(game.PlayerActionService.PlayCard(2, own[0].UID, targetUid: area), "敌方不能借用本方两座宫殿");
+            Assert.IsFalse(game.PlayerActionService.PlayCard(2, enemy.UID, targetUid: area), "敌方合法封印也需要自己的宫殿");
+            BtFixture.Action(game);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, enemy.UID, targetUid: area), "不能借宫殿打出敌人拥有的角色");
+            PlayToArea(game, own[0], area);
+            Assert.IsTrue(game.BuildSnapshotFor(1).View.SealedPlayUids.Contains(own[1].UID), "第一座用罄后第二座仍提供额度");
+            PlayToArea(game, own[1], area);
+            Assert.IsFalse(game.BuildSnapshotFor(1).View.SealedPlayUids.Contains(own[2].UID));
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[2].UID, targetUid: area), "两座各使用一次后，没有第三次许可");
+            Assert.AreEqual(CardZone.SealedZone, own[2].CurrentZone);
+
+            game.TurnManager.NextTurn();
+            BtFixture.Action(game);
+            PlayToArea(game, own[2], area);
+            PlayToArea(game, own[3], area);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[4].UID, targetUid: area), "新回合两座照样只能各用一次");
+        }
+
+        [Scenario("SCN-BQ100-LEFT-PALACE-EXPIRES-UNUSED-GRANT-AND-REENTRY-CREATES-ONE")]
+        public void TestBQ100_离场取消未用次数_重进只提供一个新次数()
+        {
+            var game = BtFixture.Game();
+            string area = JzWmFixture.Area(game);
+            string otherArea = JzWmFixture.Area(game, 1);
+            var palace = BtFixture.Hand(game, "BQ100_wuyingongdian");
+            var own = Enumerable.Range(0, 3).Select(_ => SealRoleOnOwnCouncil(game, 1)).ToArray();
+            game.PlayerManager.GrantTemporaryMana(1, 24);
+            PlayToArea(game, palace, area);
+            int turn = game.TurnManager.TurnCount;
+
+            Assert.IsTrue(game.BuildSnapshotFor(1).View.SealedPlayUids.Contains(own[0].UID));
+            int oldVersion = palace.VersionId;
+            game.ZoneManager.MoveToHand(palace, 1);
+            Assert.AreNotEqual(oldVersion, palace.VersionId);
+            Assert.IsFalse(game.BuildSnapshotFor(1).View.SealedPlayUids.Contains(own[0].UID));
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[0].UID, targetUid: area), "未用旧额度随离场失效");
+            int handVersion = palace.VersionId;
+            PlayToArea(game, palace, otherArea);
+            Assert.AreNotEqual(handVersion, palace.VersionId);
+            PlayToArea(game, own[0], area);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[1].UID, targetUid: area), "旧额度不能和新额度相加");
+
+            game.ZoneManager.MoveToHand(palace, 1);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[1].UID, targetUid: area));
+            PlayToArea(game, palace, area);
+            PlayToArea(game, own[1], area);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, own[2].UID, targetUid: area), "已经使用的旧版本同样不能累积");
+            Assert.AreEqual(turn, game.TurnManager.TurnCount, "重进与重新取得许可均发生在同一个回合");
+        }
+
+        private static CardInstance SealRoleOnOwnCouncil(GameInitializer game, int seat)
+        {
+            var role = BtFixture.Hand(game, "JC125_wuzhiluren", seat);
+            var council = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, seat).Single();
+            Assert.IsTrue(game.TurnManager.SealCard(role, council, faceDown: true));
+            return role;
+        }
+
+        private static void PlayToArea(GameInitializer game, CardInstance card, string area)
+        {
+            Assert.IsTrue(game.PlayerActionService.PlayCard(1, card.UID, targetUid: area), game.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AreaZone, card.CurrentZone);
+            Assert.AreEqual(area, card.ZoneDetailId);
         }
     }
 }

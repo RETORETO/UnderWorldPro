@@ -3668,10 +3668,13 @@ namespace Script.Manager
         }
 
         private async System.Threading.Tasks.Task ExecuteActionsAsync(Array<EffectAction> actions, CardInstance source,
-            CardInstance target, string durationText = "", string targetAreaId = "", int itemTargetVersion = -1)
+            CardInstance target, string durationText = "", string targetAreaId = "", int itemTargetVersion = -1,
+            CardInstance chosenCoreTarget = null)
         {
             if (actions == null) return;
             ClearActionOutcome();   // 【跨动作取值】新动作序列：清上一条动作记录
+            if (chosenCoreTarget != null)
+                RecordActionOutcome(ActionVerb.ChooseInvokedCoreTarget, 1, chosenCoreTarget);
             for (int i = 0; i < actions.Count; i++)
             {
                 var raw = actions[i];
@@ -3728,7 +3731,7 @@ namespace Script.Manager
             }
             if (action.Verb == ActionVerb.ChooseInvokedCoreTarget)
             {
-                await ChooseInvokedCoreTargetAsync(action, source);
+                await ResolveTargetedCoreAbilityAsync(action, source);
                 return;
             }
             if (action.Verb == ActionVerb.ReplaceCoreFromCatalog)
@@ -8093,8 +8096,8 @@ namespace Script.Manager
                         _ = AnnounceCoreAbilityInvokedAsync(action, source);
                     break;
                 case ActionVerb.ChooseInvokedCoreTarget:
-                    if (!BeginGatewayFlow(() => ChooseInvokedCoreTargetAsync(action, source)))
-                        _ = ChooseInvokedCoreTargetAsync(action, source);
+                    if (!BeginGatewayFlow(() => ResolveTargetedCoreAbilityAsync(action, source)))
+                        _ = ResolveTargetedCoreAbilityAsync(action, source);
                     break;
                 case ActionVerb.ReplaceCoreFromCatalog:
                     BeginGatewayFlow(() => ReplaceCoreFromCatalogAsync(source));
@@ -18687,8 +18690,18 @@ namespace Script.Manager
         {
             // 注销被压制的来源会回调本入口。当前重算继续完成，其间不恢复刚注销的来源。
             if (_reapplyingSuppressions) return;
+            var formerlyBlanked = _textBlankedCards.ToArray();
             _reapplyingSuppressions = true;
-            try { ReapplySuppressionsCore(); }
+            try
+            {
+                ReapplySuppressionsCore();
+                // 只有改变封印计数来源的文本状态时，才需要重新判定秘社封印数量门槛。
+                foreach (int seat in formerlyBlanked.Where(uid => !_textBlankedCards.Contains(uid))
+                    .Concat(_textBlankedCards.Where(uid => !formerlyBlanked.Contains(uid)))
+                    .Select(uid => CM?.GetInstance(uid)).Where(ZoneManager.IsCouncilSpiritAnchorCountSource)
+                    .Select(card => card.EffectiveControllerId).Distinct())
+                    ReevaluatePrereqs(seat);
+            }
             finally { _reapplyingSuppressions = false; }
         }
 
@@ -18788,6 +18801,8 @@ namespace Script.Manager
             _textBlankedCards.Add(card.UID);
             card.TextBlanked = true;   // 【S09】同步派生状态给静态纯函数（可见性授权判定用）
             UnregisterPersistent(card);
+            if (!_reapplyingSuppressions && ZoneManager.IsCouncilSpiritAnchorCountSource(card))
+                ReevaluatePrereqs(card.EffectiveControllerId);
             GD.Print($"[EffectEngine] ⊘ 文本视作空白：{card.PlayerTemplate?.CardName} 失去效果（已注册的持续效果停止）");
         }
 
@@ -21882,18 +21897,7 @@ namespace Script.Manager
                     int ctrl = card.EffectiveControllerId;
                     if (ctrl <= 0) return false;
                     int needSealed = spec.Amount > 0 ? spec.Amount : 1;
-                    int totalSealed = 0;
-                    var councils = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, ctrl);
-                    if (councils != null)
-                    {
-                        foreach (var council in councils)
-                        {
-                            if (council?.SealedCards == null) continue;
-                            foreach (var sc in council.SealedCards)
-                                if (sc != null && !sc.IsDying) totalSealed++;
-                        }
-                    }
-                    return totalSealed >= needSealed;
+                    return ZoneManagerRef.CountCouncilSealsForEffect(ctrl) >= needSealed;
                 }
                 return false;
             }

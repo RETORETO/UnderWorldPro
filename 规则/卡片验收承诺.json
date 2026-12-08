@@ -3,37 +3,48 @@
   "note": "卡级独立语义承诺。只写『这张卡的这一能力对外承诺什么』，不复制 EffectData 字段、卡名或整段卡文（那些以 .tres 与注册后对象为唯一事实源）。requiredScenarios 是本承诺被验收所需的最小场景集合；场景与实际用例的绑定见 TestBinding（由测试元数据生成索引），此处不预写套件／方法名，避免造出『有绑定无实现』的假证据。decisionStatus=NeedsRuling 的条目不得用于判定实现正确。",
   "expectations": [
     {
+      "expectationId": "EXP-BQ008-COUNCIL-ANCHORS-COUNT-AS-TWO",
+      "cardUid": "BQ008",
+      "effectId": "BQ008_5_DoubleCouncilSpiritAnchors",
+      "nodePath": "Effects/BQ008_5_DoubleCouncilSpiritAnchors",
+      "contractIds": ["CONTINUOUS.LIFECYCLE", "ACTION.COMPLETION"],
+      "semanticClaims": ["R72：本方秘社上的每张精神锚点按两张计算。检索 X、隐秘对抗加值、打出减费和持续门槛读取适用的封印数量。其他宿主及封印实体原样。来源暗藏、受压制、失去操控或离场后，原席位的计数收益立即撤销。"],
+      "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres"],
+      "requiredScenarios": ["SCN-BQ008-DOUBLE-ANCHORS-CHANGES-ACTUAL-DUEL", "SCN-BQ008-DOUBLE-ANCHORS-CHANGES-UNCOVER-SEARCH-AND-PLAY-COST", "SCN-BQ008-DOUBLE-ANCHORS-LIVE-THRESHOLD-AND-PHYSICAL-COUNT", "SCN-BQ008-DOUBLE-ANCHORS-LEAVES-WELL-COUNT-PHYSICAL"],
+      "decisionStatus": "Confirmed"
+    },
+    {
       "expectationId": "EXP-BQ100-OWN-COUNCIL-SEALED-DISCOUNT",
       "cardUid": "BQ100",
       "cardRuleKey": "ExtraCost",
       "nodePath": "Cards/ExtraCost",
       "contractIds": ["ACTION.COMPLETION"],
-      "semanticClaims": ["正式打出时，按本方秘社上真实封印的牌数减少需付费用。"],
+      "semanticClaims": ["正式打出时，按本方秘社上适用的封印牌数量减少需付费用。BQ008 生效时按 R72 计算精神锚点。"],
       "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ100_wuyingongdian.tres"],
-      "requiredScenarios": ["SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT"],
+      "requiredScenarios": ["SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT", "SCN-BQ008-DOUBLE-ANCHORS-CHANGES-UNCOVER-SEARCH-AND-PLAY-COST"],
       "decisionStatus": "Confirmed"
     },
     {
-      "expectationId": "EXP-BQ100-SEALED-PLAY-ALLOWANCE-PENDING",
+      "expectationId": "EXP-BQ100-SEALED-PLAY-PER-PALACE-AND-FIELD-VERSION",
       "cardUid": "BQ100",
       "effectId": "BQ100_2_PlayOneOwnedSealedCharacterPerTurn",
       "nodePath": "Effects/BQ100_2_PlayOneOwnedSealedCharacterPerTurn",
       "contractIds": ["CONTINUOUS.LIFECYCLE", "IDENTITY.SELECTED_OBJECT", "VISIBILITY.AUTHORIZATION"],
-      "semanticClaims": ["单座宫殿允许实际拥有者从合法封印宿主正面打出一张角色牌，额度在下一回合刷新。多座额度归属与原宫殿重新进场后的额度待裁。"],
+      "semanticClaims": ["实际拥有者可从合法封印宿主正面打出角色牌。每座宫殿每回合提供一次许可，离场即失去旧许可，重新进场获得一次新许可。"],
       "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ100_wuyingongdian.tres"],
-      "requiredScenarios": ["SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT"],
-      "decisionStatus": "NeedsRuling"
+      "requiredScenarios": ["SCN-BQ100-OWNED-SEALED-PLAY-ONCE-PER-TURN-AND-COUNCIL-DISCOUNT", "SCN-BQ100-EACH-IN-PLAY-PALACE-GRANTS-ONE-PLAY-PER-TURN", "SCN-BQ100-LEFT-PALACE-EXPIRES-UNUSED-GRANT-AND-REENTRY-CREATES-ONE"],
+      "decisionStatus": "Confirmed"
     },
     {
-      "expectationId": "EXP-BQ063-CORE-MODES-PARTIAL-RULING",
+      "expectationId": "EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY",
       "cardUid": "BQ063",
       "effectId": "BQ063_2_CoreCommandModes",
       "nodePath": "Effects/BQ063_2_CoreCommandModes",
       "contractIds": ["IDENTITY.SELECTED_OBJECT", "ACTION.COMPLETION", "CHOICE.PROTOCOL"],
-      "semanticClaims": ["地区两个模式以本方核心及触手所在地区为范围。R68 确认两次核心调用均使用能力入栈时的核心快照。首次无法发动后是否仍尝试第二次待裁。"],
+      "semanticClaims": ["地区两个模式以本方核心及触手所在地区为范围。R68 和 R75 要求两次核心调用使用入栈时的核心快照，首次无法发动时仍独立尝试第二次。未能发动的核心不执行自己的动作。神话威严自身的遏制照常执行。"],
       "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ063_shenhuaweiyan.tres"],
-      "requiredScenarios": ["SCN-BQ063-AREA-MODES-ONLY-FRIENDLY-CORE-AND-TENTACLE-AREAS", "SCN-R68-BQ063-TWO-DECLARED-CORE-INVOCATIONS-SURVIVE-REAL-REPLACEMENT"],
-      "decisionStatus": "NeedsRuling"
+      "requiredScenarios": ["SCN-BQ063-AREA-MODES-ONLY-FRIENDLY-CORE-AND-TENTACLE-AREAS", "SCN-R68-BQ063-TWO-DECLARED-CORE-INVOCATIONS-SURVIVE-REAL-REPLACEMENT", "SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS", "SCN-Q04-BQ063-NO-CORE-TARGETS-ONLY-COMMAND-CURBS"],
+      "decisionStatus": "Confirmed"
     },
     {
       "expectationId": "EXP-BQ103-1-NON-ASSET",
@@ -28536,6 +28547,7 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "semanticClaims": [
+        "R74：按普通事务打出时收集目标玩家，成功入堆叠并结算卡文的【行动】内容。",
         "目标玩家**自选**弃两张（不是随机弃、不是由打出者代选）。",
         "手牌不足两张时按可得张数弃；弃牌走 `OnDiscard` 真实时机。"
       ],

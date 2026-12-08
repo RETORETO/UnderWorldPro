@@ -10,12 +10,9 @@ namespace Cards.Effects.PlayerCards.XG
     /// XG043 暗夜密谋 效果（事务 / 阴谋，费用 3）。
     /// 卡文：**【暴露】非资产　行动：目标玩家弃两张手牌。**
     ///
-    /// 用户 2026-11-17 裁定（待裁定 A8）：
-    ///  · 「行动：」是**常规写法**——所有非快速行动都这么印，**不是**"手牌发动能力"、也不是排版笔误。
-    ///  · 门禁＝**与角色行动效果同一档**（行动窗口、非快速、堆叠需空），结算时**结算行动内容**。
-    ///    事务牌的缺省档（`PlayerCardData.LimitToActionPhaseOnly=false` ⇒ A档）恰好就是这一档，
-    ///    故本卡**不声明** `PlayTiming.Response`（那是快速行动的 C 档）、也不动 `LimitToActionPhaseOnly`。
-    ///    先例：JZ067 失忆「行动：目标玩家随机选择一张手牌…」同样按 `OnSorceryCast` 结算。
+    /// 「行动：」标出事务正常打出后的结算内容（A8 续裁）。
+    /// XG043 与 JZ067 失忆均按 OnSorceryCast 结算，由通用事务入口判定打出时机、资格与费用。
+    /// 本卡适用事务默认 A 档，正常打出要求处于本方行动步骤、持有行动权且堆叠为空。
     ///
     /// 两条：
     ///  ① 【暴露】非资产 —— `KeywordEffects.NonAsset()` ＋ `PrereqSpec=CouncilMark(暴露,1)`。
@@ -45,7 +42,7 @@ namespace Cards.Effects.PlayerCards.XG
             nonAsset.FaqNote = "「【暴露】」只修饰紧邻的「非资产」（A11 裁定）：秘社有【暴露】标志时才不能用它建立资产。";
             data.EffectDataList.Add(nonAsset);
 
-            // ② 行动：目标玩家弃两张手牌（事务牌打出即结算；门禁＝角色行动效果同一档）
+            // ② 事务正常打出并结算时，目标玩家弃两张手牌。
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "XG043_2_TargetPlayerDiscardsTwo",
@@ -66,8 +63,7 @@ namespace Cards.Effects.PlayerCards.XG
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "「行动：」＝常规（非快速）行动，按行动窗口打出并结算行动内容；"
-                    + "目标玩家由**该玩家本人**选两张手牌弃掉。",
+                FaqNote = "此牌按普通事务规则打出。结算时，目标玩家从自己的手牌中选择两张弃掉。",
             });
         }
     }

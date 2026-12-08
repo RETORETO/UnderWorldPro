@@ -871,6 +871,8 @@ namespace Script.Data.Effects
         ReplaceDrawWithOwnSealedCard,
         /// <summary>锁定已结附于角色的来源自身主动移动，宿主移动时照常携带。</summary>
         CannotMoveWhileAttached,
+        /// <summary>本方秘社封印的每张精神锚点在效果计数时算两张。</summary>
+        DoubleCouncilSpiritAnchors,
         // CannotBeTarget,  // 未来：不能成为目标
         // CannotBeTapped,  // 未来：不能被横置
     }

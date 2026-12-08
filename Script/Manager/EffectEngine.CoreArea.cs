@@ -101,11 +101,14 @@ namespace Script.Manager
             expanded.RemoveAt(index);
             int insertAt = index;
             if (ability.Target?.NeedsSelection == true)
-                expanded.Insert(insertAt++, new EffectAction
+            {
+                expanded.Insert(insertAt, new EffectAction
                 {
                     Verb = ActionVerb.ChooseInvokedCoreTarget, CapturedCoreSource = core, CapturedCoreAbility = ability,
                 });
-            else if (HasScoredDirectEffect(ContinuousDirectKind.CoreAbilityInvoked, player))
+                return expanded;
+            }
+            if (HasScoredDirectEffect(ContinuousDirectKind.CoreAbilityInvoked, player))
                 expanded.Insert(insertAt++, new EffectAction
                 {
                     Verb = ActionVerb.AnnounceCoreAbilityInvoked, CapturedCoreSource = core,
@@ -116,7 +119,7 @@ namespace Script.Manager
             return expanded;
         }
 
-        private async Task ChooseInvokedCoreTargetAsync(EffectAction invocation, CardInstance source)
+        private async Task ResolveTargetedCoreAbilityAsync(EffectAction invocation, CardInstance source)
         {
             int generation = SettlementGeneration;
             var ability = invocation.CapturedCoreAbility;
@@ -160,7 +163,19 @@ namespace Script.Manager
                 MarkActionIneffective(nameof(ActionVerb.ChooseInvokedCoreTarget), "【核心】能力目标已失效");
                 return;
             }
-            RecordActionOutcome(ActionVerb.ChooseInvokedCoreTarget, 1, target);
+            // 每次发动独立。目标没有选定的发动不执行自己的动作链，也不阻断下一次发动。
+            bool priorSegmentFailed = _priorSegmentFailed;
+            _priorSegmentFailed = false;
+            try
+            {
+                await ExecuteActionsAsync(ability.Actions, source, target, ability.Duration, target.ZoneDetailId,
+                    chosenCoreTarget: target);
+            }
+            finally
+            {
+                if (generation == SettlementGeneration)
+                    _priorSegmentFailed |= priorSegmentFailed;
+            }
         }
 
         private async Task AnnounceCoreAbilityInvokedAsync(EffectAction invocation, CardInstance source)

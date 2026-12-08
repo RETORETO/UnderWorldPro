@@ -1080,6 +1080,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-WM081-TRAUMA-BY-WELL-SEALS")]
+        [Scenario("SCN-BQ008-DOUBLE-ANCHORS-LEAVES-WELL-COUNT-PHYSICAL")]
         public void TestWM081_行动横置按枯井封印数造成创伤()
         {
             var game = BtFixture.Game();
@@ -1087,13 +1088,17 @@ namespace Script.Tests
             var ghost = JzWmFixture.Field(game, Load("WM081"), 1, 0);
             var victim = JzWmFixture.Field(game, Cheap("trauma-target"), 2, 0);
 
-            // 枯井上封印 2 张牌 ⇒ X＝2
-            for (int i = 0; i < 2; i++)
-            {
-                var loot = game.CardManager.CreateCardInstance(Load("XQ052"), 2);
-                game.ZoneManager.MoveToHand(loot, 2);
-                game.TurnManager.SealCard(loot, well, false);
-            }
+            JzWmFixture.Field(game, JzWmFixture.Load("BQ", "BQ008_feinandierhaliman"));
+            var wellAnchor = BtFixture.Hand(game, "BQ009_jingshenmaodian");
+            var councilAnchor = BtFixture.Hand(game, "BQ009_jingshenmaodian");
+            Assert.IsTrue(game.TurnManager.SealCard(wellAnchor, well));
+            var otherSeal = game.CardManager.CreateCardInstance(Load("XQ052"), 2);
+            game.ZoneManager.MoveToHand(otherSeal, 2);
+            Assert.IsTrue(game.TurnManager.SealCard(otherSeal, well));
+            var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            Assert.IsTrue(game.TurnManager.SealCard(councilAnchor, council));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(2, JzWmFixture.Count(game, ghost, "计数:秘社封印牌:自己"));
             Assert.AreEqual(2, well.SealedCards.Count, "前置：枯井上有 2 张封印牌");
 
             var eff = ghost.PlayerTemplate.EffectDataList

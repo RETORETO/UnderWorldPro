@@ -47,8 +47,8 @@
   "note": "\u0060action\u0060\uFF0F\u0060card\u0060 \u4E0D\u662F\u8986\u76D6\u5355\u5143\uFF1A\u627F\u8BFA\u53EF\u6307\u5411\u67D0\u4E2A\u52A8\u4F5C\u8DEF\u5F84\uFF0C\u8986\u76D6\u5224\u5B9A\u6309\u8282\u70B9\u7956\u5148\u5173\u7CFB\u7B97\uFF1B\u6392\u9664\u8FD9\u4EF6\u4E8B\u5FC5\u987B\u53EF\u89C1\uFF0C\u5426\u5219\u8282\u70B9\u603B\u6570\u4F1A\u88AB\u8BEF\u8BFB\u3002",
   "counts": {
     "cards": 705,
-    "nodes": 1961,
-    "integrated": 1623,
+    "nodes": 1962,
+    "integrated": 1624,
     "missingBinding": 0,
     "pending": 338,
     "byPackage": [
@@ -62,7 +62,7 @@
       {
         "package": "BQ",
         "cards": 117,
-        "integrated": 365,
+        "integrated": 366,
         "missingBinding": 0,
         "pending": 2
       },
@@ -2930,7 +2930,7 @@
       "package": "BQ",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 5,
+        "integrated": 6,
         "missingBinding": 0,
         "pending": 0
       },
@@ -2982,6 +2982,16 @@
           "state": "Integrated",
           "coveredBy": [
             "EXP-BQ008-4-FRIENDLY-MAGE-ENTERS-SEALS-TAPPED-CHARACTER"
+          ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ008_5_DoubleCouncilSpiritAnchors",
+          "kind": "ability",
+          "abilityKey": "BQ008_5_DoubleCouncilSpiritAnchors",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-BQ008-COUNCIL-ANCHORS-COUNT-AS-TWO"
           ],
           "unboundScenarios": []
         }
@@ -5397,7 +5407,7 @@
           "abilityKey": "BQ063_2_CoreCommandModes",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-BQ063-CORE-MODES-PARTIAL-RULING"
+            "EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY"
           ],
           "unboundScenarios": []
         },
@@ -5407,7 +5417,7 @@
           "abilityKey": "BQ063_2_CoreCommandModes",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-BQ063-CORE-MODES-PARTIAL-RULING"
+            "EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY"
           ],
           "unboundScenarios": []
         },
@@ -5417,7 +5427,7 @@
           "abilityKey": "BQ063_2_CoreCommandModes",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-BQ063-CORE-MODES-PARTIAL-RULING"
+            "EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY"
           ],
           "unboundScenarios": []
         },
@@ -5427,7 +5437,7 @@
           "abilityKey": "BQ063_2_CoreCommandModes",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-BQ063-CORE-MODES-PARTIAL-RULING"
+            "EXP-BQ063-CORE-MODES-RETRY-CAPTURED-ABILITY"
           ],
           "unboundScenarios": []
         }
@@ -6871,7 +6881,7 @@
           "abilityKey": "BQ100_2_PlayOneOwnedSealedCharacterPerTurn",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-BQ100-SEALED-PLAY-ALLOWANCE-PENDING"
+            "EXP-BQ100-SEALED-PLAY-PER-PALACE-AND-FIELD-VERSION"
           ],
           "unboundScenarios": []
         }

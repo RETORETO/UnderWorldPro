@@ -465,6 +465,56 @@ namespace Script.Tests
             Assert.IsFalse(shaper.HasActiveKeyword("灵体"), "移除【隐秘】标志后失去灵体");
         }
 
+        [Scenario("SCN-BQ008-DOUBLE-ANCHORS-CHANGES-UNCOVER-SEARCH-AND-PLAY-COST")]
+        public void TestBQ008_现身检索可取双计上限且宫殿实际少支付两费()
+        {
+            foreach (bool publicSource in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var area = JzWmFixture.Area(game);
+                var otherArea = JzWmFixture.Area(game, 1);
+                var source = BtFixture.Hand(game, "BQ008_feinandierhaliman");
+                game.PlayerManager.GrantTemporaryMana(1, 25);
+                Assert.IsTrue(publicSource ? game.TurnManager.PlayCard(1, source.UID, targetUid: area)
+                    : game.TurnManager.DeployCovert(1, source.UID, area));
+                JzWmFixture.Settle(game);
+                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                var anchor = BtFixture.Hand(game, "BQ009_jingshenmaodian");
+                Assert.IsTrue(game.TurnManager.SealCard(anchor, council));
+                JzWmFixture.Settle(game);
+
+                var palace = BtFixture.Hand(game, "BQ100_wuyingongdian");
+                BtFixture.Action(game);
+                int before = game.PlayerManager.GetAvailableMana(1);
+                Assert.IsTrue(game.TurnManager.PlayCard(1, palace.UID, targetUid: area));
+                Assert.AreEqual(before - palace.PlayerTemplate.Cost + (publicSource ? 2 : 1), game.PlayerManager.GetAvailableMana(1));
+                JzWmFixture.Settle(game);
+
+                var shaper = PlaceOnArea(game, LoadBq("BQ006_mengjingsuzaoshi"), 1, area, covert: true);
+                var dream1 = game.CardManager.CreateCardInstance(Probe("bq008-dream1", cost: 1, subs: new[] { "梦境" }), 1);
+                var dream2 = game.CardManager.CreateCardInstance(Probe("bq008-dream2", cost: 2, subs: new[] { "梦境" }), 1);
+                var dream3 = game.CardManager.CreateCardInstance(Probe("bq008-dream3", cost: 3, subs: new[] { "梦境" }), 1);
+                foreach (var dream in new[] { dream1, dream2, dream3 }) game.ZoneManager.MoveToDeckBottom(dream, 1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                BtFixture.Action(game);
+                Assert.IsTrue(game.TurnManager.RevealCovert(1, shaper.UID));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerAt(0, otherArea);
+                JzWmFixture.Settle(game);
+                var search = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, search?.RequestKind);
+                Assert.IsTrue(search.OptionUids.Contains(dream1.UID));
+                Assert.AreEqual(publicSource, search.OptionUids.Contains(dream2.UID));
+                Assert.IsFalse(search.OptionUids.Contains(dream3.UID));
+                var winner = publicSource ? dream2 : dream1;
+                gateway.AnswerAt(0, winner.UID);
+                Assert.AreEqual(otherArea, winner.ZoneDetailId);
+                Assert.AreEqual(CardZone.AreaZone, winner.CurrentZone);
+                Assert.AreEqual(anchor, council.SealedCards.Single());
+            }
+        }
+
         [Scenario("SCN-BQ006-ZERO-SEALS-PERMITS-ZERO-COST")]
         public void TestBQ006_秘社零封印时AllowZeroValue允许零费求值()
         {

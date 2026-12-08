@@ -62,6 +62,16 @@ namespace Cards.Effects.PlayerCards.BQ
                     new() { Verb = ActionVerb.Seal, Args = new Array<string> { "目标", "本方秘社" } },
                 },
             });
+            card.EffectDataList.Add(new EffectData
+            {
+                EffectId = "BQ008_5_DoubleCouncilSpiritAnchors",
+                CardText = "持续：当计算本方秘社上封印的牌之数量时，每张封印在其上的精神锚点可视作两张牌。",
+                Timing = EffectTiming.Continuous,
+                Scope = ZoneScope.AreaZone,
+                StaticEffects = new Array<StaticEffect> { new() { Kind = StaticKind.DoubleCouncilSpiritAnchors } },
+                Target = new TargetSpec { NeedsSelection = false },
+                FaqNote = "自动按最大可达数量计算，每张符合筛选的精神锚点算两张。每张牌仍是一个实体。",
+            });
         });
     }
 }
