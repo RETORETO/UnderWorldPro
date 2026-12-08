@@ -457,6 +457,12 @@ namespace Script.Data.Cards
                         continue;
                     }
                     var t = e?.Target;
+                    // 【WM052/072·2026-12-08】`NeedsAreaTarget`＝"打出时让玩家选一个地区"（十问 §4.2）。
+                    // 它独立于 `Target.Kind`：WM052「置于**目标地区**」/ WM072「目标地区上的势力标志」
+                    // 都写 `Kind=None` ＋ `NeedsAreaTarget=true`。旧聚合只看 `Target.Kind` ⇒ 客户端
+                    // 允许的目标大类里根本没有 `Area`，空地区也能送进 `PlayCard`（用户实测）。
+                    if (e?.NeedsAreaTarget == true && !fromEffects.Contains(TargetKind.Area))
+                        fromEffects.Add(TargetKind.Area);
                     if (t == null || t.Kind == TargetKind.None) continue;
                     if (!fromEffects.Contains(t.Kind)) fromEffects.Add(t.Kind);
                 }
@@ -515,6 +521,10 @@ namespace Script.Data.Cards
                         {
                             if (e == null || e.Timing != EffectTiming.OnSorceryCast) continue;
                             if (Manager.MultiTargetSlots.IsMultiTarget(e)) return true;
+                            // 【WM052/072·2026-12-08】"打出时选一个目标地区"＝**必选**（与 `Target.Kind`
+                            // 无关，见 `GetAllowedTargets` 同一注释）。地区槽由 `NeedsAreaTarget` 提供，
+                            // 缺了它 ⇒ 空地区意图能一路走到 `PlaceHandCardToArea` 才退出（用户实测）。
+                            if (e.NeedsAreaTarget) { anyTarget = true; anyNeeds = true; }
                             var t = e?.Target;
                             if (t == null || t.Kind == TargetKind.None) continue;
                             anyTarget = true;

@@ -35,6 +35,28 @@ class EffectLedgerTests(unittest.TestCase):
         self.assertEqual(1, len(entries))
         self.assertEqual(text, entries[0][1])
 
+    def test_forced_trigger_keeps_its_timing_and_leaves_printed_score_separate(self):
+        text = "1分值 现身强制触发：进行一次隐秘对抗。"
+        self.assertEqual(
+            [("➖", "1分值"), ("", "现身强制触发：进行一次隐秘对抗。")],
+            ledger.split_line(text),
+        )
+
+    def test_variable_action_and_forced_trigger_keep_their_prefixes(self):
+        text = "结附于本方秘社 行动X，横置：放置X个标志。 强制触发：抓一张牌。"
+        self.assertEqual(
+            [("[前缀]", "结附于本方秘社"), ("", "行动X，横置：放置X个标志。"),
+             ("", "强制触发：抓一张牌。")],
+            ledger.split_line(text),
+        )
+
+    def test_graveyard_trigger_keeps_source_zone(self):
+        text = "强制触发：牺牲本卡。 墓地触发：将本卡置于你的手中。"
+        self.assertEqual(
+            [("", "强制触发：牺牲本卡。"), ("", "墓地触发：将本卡置于你的手中。")],
+            ledger.split_line(text),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

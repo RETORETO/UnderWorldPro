@@ -1265,6 +1265,19 @@ public partial class ZoneManager : Node
             EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.SealedZone);
         RemoveFromAllZones(card, CardZone.SealedZone);
         TransferOwnership(card, playerId);
+        // 【WM066·2026-12-08 用户裁定】"版本号更新时应清除横置、临时状态和指示物"。
+        // 封印＝离场进封印区（`WillBumpVersionOnMove` 必为 true），但本入口**漏了**其它入区路径
+        // （`MoveToScore` / `MoveToCouncil` / `MoveToDeck` / `MoveToGraveyard` …）都有的那一次
+        // `ResetToBaseState` ⇒ 权威实例带着横置/临时授予/指示物进封印区（用户实测：封印后权威仍横置，
+        // 客户端两席只是照着投影显示，不是表现层问题）。
+        // 只补"接入既有清理"，**不改**清理本身与既有例外（地区内翻面/现身仍保留横置，见 `SetCovert` 链路）。
+        // 封印关系与正/背面是 `SealCard` / `SealCardToArea` 在调用本方法**之前**建好的，
+        // 复位会把 `IsSeal` / `IsSealedFaceDown` 抹掉 ⇒ 先存后还原（匿名占位与版本锁语义不变）。
+        bool wasSeal = card.IsSeal;
+        bool wasSealedFaceDown = card.IsSealedFaceDown;
+        card.ResetToBaseState();
+        card.IsSeal = wasSeal;
+        card.IsSealedFaceDown = wasSealedFaceDown;
         card.CurrentZone = CardZone.SealedZone;
         card.ZoneDetailId = areaDetailId;
         _sealed.Add(card);

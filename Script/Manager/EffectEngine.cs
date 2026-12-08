@@ -3643,6 +3643,14 @@ namespace Script.Manager
             // 必须在所有动词分支**之前**判（可选的是"要不要执行这个动作"，而不是某个动词内部的选项）。
             if (action.Optional)
             {
+                string councilSubject = ArgAt(action, 2, "自身");
+                if (action.Verb == ActionVerb.PlaceCounter && IsCouncilSetSubject(councilSubject)
+                    && !ResolveCouncilCounterPlayers(councilSubject, source).Any(pid =>
+                        CouncilMarks.RemainingCounterCapacity(CouncilMarks.GetCouncil(ZoneManagerRef, pid), ArgAt(action, 0, "")) > 0))
+                {
+                    MarkActionIneffective("PlaceCounter", "秘社没有可放置该标志的容量");
+                    return;
+                }
                 int optDecider = resolvedController > 0 ? resolvedController : source?.EffectiveControllerId ?? -1;
                 bool doIt = await AskOptionalActionAsync(action, source, optDecider);
                 if (!doIt)
@@ -6081,6 +6089,8 @@ namespace Script.Manager
                     {
                         int placedOnCouncils = PlaceCounterOnCouncilSet(marker, cnt, counterSubject, source);
                         GD.Print($"[EffectEngine] 放置秘社标志：「{marker}」×{cnt} → {counterSubject}（净放置 {placedOnCouncils}）");
+                        if (placedOnCouncils == 0 && !CouncilMarks.IsCouncilMark(marker))
+                            MarkActionIneffective("PlaceCounter", "秘社标志没有实际写入");
                         RecordActionOutcome(ActionVerb.PlaceCounter, placedOnCouncils, source);
                         Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
                         break;
@@ -9114,6 +9124,19 @@ namespace Script.Manager
             || string.Equals(subject, "己方秘社", System.StringComparison.Ordinal)
             || string.Equals(subject, "对手秘社", System.StringComparison.Ordinal);
 
+        private System.Collections.Generic.IEnumerable<int> ResolveCouncilCounterPlayers(string subject, CardInstance source)
+        {
+            if (subject == "己方秘社" || subject == "对手秘社")
+            {
+                // 固定为触发或发动时的控制者。
+                int controller = EffectController(source);
+                if (controller > 0) yield return subject == "己方秘社" ? controller : 3 - controller;
+                yield break;
+            }
+            yield return 1;
+            yield return 2;
+        }
+
         /// <summary>
         /// 【地区卡批次·2026-11】在秘社集合上各放置 <paramref name="count"/> 个秘社标志，
         /// 返回**实际净放置数**（`隐秘`/`暴露` 会被互斥抵消，故净数可能小于名义数量）。
@@ -9135,24 +9158,8 @@ namespace Script.Manager
             // 秘社卡在 `CouncilZone`，`IsInPlayZone` 已含它，`Counters` 字典与其他卡同构。
             // ⚠ 旧行为严格不变：【隐秘】/【暴露】仍唯一走 `CouncilMarks.Add`（含互斥抵消）。
             bool isCouncilMark = Script.Manager.CouncilMarks.IsCouncilMark(marker);
-            // 【S03 WM074·2026-11-28】「本方秘社」按**触发那一刻的控制者**（同上：响应期夺控会把标志放到另一方秘社）
-            int self = EffectController(source);
-            var pids = new System.Collections.Generic.List<int>();
-            if (string.Equals(which, "己方秘社", System.StringComparison.Ordinal))
-            {
-                if (self > 0) pids.Add(self);
-            }
-            else if (string.Equals(which, "对手秘社", System.StringComparison.Ordinal))
-            {
-                if (self > 0) pids.Add(self == 1 ? 2 : 1);
-            }
-            else
-            {
-                pids.Add(1);
-                pids.Add(2);
-            }
             int total = 0;
-            foreach (var pid in pids)
+            foreach (var pid in ResolveCouncilCounterPlayers(which, source))
             {
                 var council = Script.Manager.CouncilMarks.GetCouncil(ZoneManagerRef, pid);
                 if (council == null)
@@ -9174,13 +9181,14 @@ namespace Script.Manager
         /// 【LC 秘社批2·2026-11-08】在秘社卡上放**普通指示物**（如「名誉点」），返回实际放置数。
         /// 走 `CardManager.AddCounter`，与玩家卡上的标志同一份存储（`CardInstance.Counters`）。
         /// 与 `CouncilMarks` 的分工：【隐秘】/【暴露】是**互斥双标志**、必须走 `CouncilMarks`；
-        /// 名誉点这类纯计数指示物没有抵消语义，直接加即可。
+        /// 普通标志按秘社上限及实际写入量记账。
         /// </summary>
         private int PlacePlainCouncilCounter(CardInstance council, string marker, int count)
         {
             if (council == null || CM == null || count <= 0) return 0;
+            int before = CouncilMarks.CountOn(council, marker);
             CM.AddCounter(council, marker, count);
-            return count;
+            return CouncilMarks.CountOn(council, marker) - before;
         }
 
         // ==================== 指示物生成（GenerateToken） ====================
@@ -21204,8 +21212,11 @@ namespace Script.Manager
                         return false;
                     }
                     // 争夺区（0＝不限控制者；卡文没有「本方」限定）＋该地区的附属。
+                    // 【WM050/068·2026-12-08 用户裁定】「角色卡只有**正面在场**时，才能供其他卡监听或取值；
+                    // 暗藏者的印刷或授予子类别均不能满足此类场上条件」⇒ 暗藏者不计（印刷子类别也不作数）。
+                    // 与 `AreaHasOtherFriendlySubCategory` 的"暗藏者不是角色"同一口径；附属没有朝向，照常计入。
                     foreach (var c in zmCard.GetZoneCards(CardZone.AreaZone, 0, areaCard))
-                        if (c != null && !c.IsDying && c.HasSubCategory(subCard)) return true;
+                        if (c != null && !c.IsDying && !c.IsCovert && c.HasSubCategory(subCard)) return true;
                     foreach (var c in zmCard.GetZoneCards(CardZone.AttachedZone, 0, areaCard))
                         if (c != null && !c.IsDying && c.HasSubCategory(subCard)) return true;
                     return false;
@@ -22749,6 +22760,12 @@ namespace Script.Manager
             if (IsTextBlank(source))
             {
                 GD.PrintErr($"[EffectEngine] ⛔ 来源卡文本视作空白（失去效果），拒绝激活 {data.EffectId}");
+                return false;
+            }
+
+            if (IsHostLocked(source))
+            {
+                GD.Print($"[EffectEngine] 受结附影响：行动能力不能发动（{data.EffectId}）");
                 return false;
             }
 

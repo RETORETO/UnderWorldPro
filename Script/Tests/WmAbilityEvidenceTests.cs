@@ -41,9 +41,7 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// WM096-1「[前缀] 结附于目标角色」：**真实打出**时只能结附角色（不限阵营），
-        /// 结附后四条禁止立刻生效（不能移动／不能参与对抗／行动能力不能发动），
-        /// 且不能把这张附属"结附到地区"或"无目标空放"。
+        /// WM096-1：真实打出可结附敌方角色。验证宿主关系、移动拒绝、参战查询和离场解锁。
         /// </summary>
         [Scenario("SCN-WM096-REAL-ATTACH-PLAY")]
         public void TestWM096_真实结附打出只接受角色并锁住宿主()
@@ -67,7 +65,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AttachedZone, cage.CurrentZone, "已结附在场");
             Assert.IsTrue(enemy.AttachedCards.Contains(cage) || cage.AttachedTo == enemy, "宿主记到敌方角色上");
 
-            // ② 四条禁止：移动被拒 + 参战判定为否 + 行动能力不可发动
+            // ② 移动被拒，参战判定为否。
             Assert.IsTrue(game.EffectEngine.IsHostLocked(enemy), "锁宿主的唯一判据成立");
             Assert.IsFalse(game.CardManager.MoveCardToArea(enemy, JzWmFixture.Area(game, 1)),
                 "受结附的角色不能移动");
@@ -75,11 +73,104 @@ namespace Script.Tests
             Assert.IsFalse(CombatManager.ParticipatedInCombat(enemy, 2, area),
                 "受结附的角色不参与三项对抗");
 
-            // ③ 附属离场 ⇒ 四条禁止同时解除（回归：不能只解一半）
+            // ③ 附属离场后重新允许移动。
             game.ZoneManager.MoveToGraveyard(cage, 1);
             Assert.IsFalse(game.EffectEngine.IsHostLocked(enemy), "附属离场后解除锁定");
             Assert.IsTrue(game.CardManager.MoveCardToArea(enemy, JzWmFixture.Area(game, 1)),
                 "解除后可以正常移动");
+        }
+
+        private static (GameInitializer Game, CardInstance Host, CardInstance Cage) PlayCageOnActionHost()
+        {
+            var game = BtFixture.Game();
+            var host = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi"));
+            var cage = BtFixture.Hand(game, "WM096_hupoqiulong");
+            foreach (var req in cage.PlayerTemplate.DomainLoyaltyRequirements)
+                for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, 1, (CardColor)0, req.Domain);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, cage.UID, targetCardUid: host.UID));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(host, cage.AttachedTo);
+            BtFixture.Action(game);
+            return (game, host, cage);
+        }
+
+        [Scenario("SCN-WM096-HOST-ACTIVATION-COMMIT")]
+        public void TestWM096_宿主同步行动拒绝扣费及入栈_离场后能实际发动()
+        {
+            var (game, host, cage) = PlayCageOnActionHost();
+            game.PlayerManager.GrantTemporaryMana(1, 2);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            int version = host.VersionId;
+            var ability = Effect(host, "WM004_2_QuickFlickerSelf");
+
+            Assert.IsFalse(game.PlayerActionService.ActivateAbility(host, ability, null),
+                "受结附的宿主经权威入口也不能发动");
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+            Assert.IsTrue(game.StackManager.IsEmpty);
+
+            game.ZoneManager.MoveToGraveyard(cage, 1);
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(host, ability, null));
+            Assert.AreEqual(mana - 2, game.PlayerManager.GetAvailableMana(1));
+            JzWmFixture.Settle(game);
+            Assert.AreNotEqual(version, host.VersionId, "解锁后实际完成闪烁");
+        }
+
+        [Scenario("SCN-WM096-HOST-ACTIVATION-CHOICE")]
+        public void TestWM096_宿主异步行动拒绝开窗_离场后能弃牌并返回手牌()
+        {
+            var (game, host, cage) = PlayCageOnActionHost();
+            var cost = BtFixture.Hand(game, "WM005_jiangongshijie");
+            const string effectId = "WM004_3_QuickDiscardReturnSelf";
+            var input = TestGateway.InstallAny(game, new PendingGateway());
+            var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+            string error = null;
+            try
+            {
+                router.ActivateAbility(host.UID, effectId, null, requesterId: 1);
+            }
+            catch (System.InvalidOperationException e)
+            {
+                error = e.Message;
+            }
+            Assert.AreEqual("受结附影响：行动能力不能发动", error, "联机意图必须返回结附锁原因");
+            Assert.AreEqual(0, input.PendingCount, "被拒意图不能发出弃牌代价窗");
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            var attempt = game.TurnManager.ActivateAbilityWithChoicesAsync(1, host.UID, effectId, null, -1);
+            Assert.AreEqual(0, input.PendingCount, "异步入口不能打开弃牌代价窗");
+            Assert.IsTrue(attempt.IsCompleted);
+            Assert.IsFalse(attempt.Result);
+            Assert.AreEqual(CardZone.Hand, cost.CurrentZone);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+
+            game.ZoneManager.MoveToGraveyard(cage, 1);
+            var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, host.UID, effectId, null, -1);
+            var request = input.PendingRequestAt(0);
+            Assert.IsNotNull(request);
+            Assert.AreEqual(1, request.PlayerId);
+            Assert.IsTrue(request.OptionUids.Contains(cost.UID));
+            input.AnswerAt(0, cost.UID);
+            Assert.IsTrue(activation.IsCompleted);
+            Assert.IsTrue(activation.Result);
+            Assert.AreEqual(CardZone.Graveyard, cost.CurrentZone);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Hand, host.CurrentZone);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+        }
+
+        [Scenario("SCN-WM090-NONASSET-BLOCKS-ESTABLISH")]
+        public void TestWM090_非资产拒绝建立_普通手牌仍可建立()
+        {
+            var game = BtFixture.Game();
+            var card = BtFixture.Hand(game, "WM090_chayezhanbufa");
+            var normal = BtFixture.Hand(game, "WM085_maoshidezhaohuan");
+
+            Assert.IsFalse(EstablishAssetEligibility.IsEligible(card), "客户端资格共享判据必须拒绝");
+            Assert.IsFalse(game.PlayerActionService.EstablishAsset(1, card.UID), "权威入口必须拒绝");
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+            Assert.IsTrue(EstablishAssetEligibility.IsEligible(normal));
+            Assert.IsTrue(game.PlayerActionService.EstablishAsset(1, normal.UID), "拒绝后仍可用本次建立额度");
+            Assert.AreEqual(CardZone.AssetZone, normal.CurrentZone);
         }
 
         /// <summary>
@@ -136,6 +227,13 @@ namespace Script.Tests
         /// </summary>
         [Scenario("SCN-WM044-REAL-ATTACH-COUNCIL")]
         public void TestWM044_真实结附本方秘社而敌方秘社被拒()
+            => AssertOwnCouncilAttachment("WM044_qingbaofenxizhongxin");
+
+        [Scenario("SCN-WM094-REAL-ATTACH-COUNCIL")]
+        public void TestWM094_真实结附本方秘社而敌方秘社被拒()
+            => AssertOwnCouncilAttachment("WM094_linshizhihuibu");
+
+        private static void AssertOwnCouncilAttachment(string attachmentUid)
         {
             var game = JzWmFixture.Game();
             var councilTmpl = Script.IO.CardTemplateLookup.LoadCouncilByPath(
@@ -147,25 +245,27 @@ namespace Script.Tests
             Assert.IsNotNull(mine);
             Assert.IsNotNull(theirs);
 
-            var center = Hand(game, 1, JzWmFixture.Load("WM", "WM044_qingbaofenxizhongxin"));
-            foreach (var req in center.PlayerTemplate.ColorLoyaltyRequirements)
+            var attachment = BtFixture.Hand(game, attachmentUid);
+            foreach (var req in attachment.PlayerTemplate.ColorLoyaltyRequirements)
                 for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, 1, req.Color);
             game.PlayerManager.GrantTemporaryMana(1, 20);
             BtFixture.Action(game);   // 准备步骤下 PlayCard 一律被阶段门禁拒 ⇒ 先进行动步骤（否则断言假绿）
 
             // ① 「本方」秘社＝限制，敌方秘社必须是非法目标
-            Assert.IsFalse(game.TurnManager.PlayCard(1, center.UID, targetCardUid: theirs.UID, freePlay: true),
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(game.TurnManager.PlayCard(1, attachment.UID, targetCardUid: theirs.UID),
                 "「结附于**本方**秘社」不能结附到敌方秘社");
-            Assert.AreEqual(CardZone.Hand, center.CurrentZone, "被拒后仍留在手牌");
+            Assert.AreEqual(CardZone.Hand, attachment.CurrentZone, "被拒后仍留在手牌");
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "非法目标不能扣费");
             Assert.IsTrue(game.StackManager.IsEmpty, "被拒后不得入栈");
 
             // ② 本方秘社：真实打出 ⇒ 结附，宿主关系记在秘社上
-            Assert.IsTrue(game.TurnManager.PlayCard(1, center.UID, targetCardUid: mine.UID, freePlay: true),
+            Assert.IsTrue(game.TurnManager.PlayCard(1, attachment.UID, targetCardUid: mine.UID),
                 "「结附于本方秘社」必须能结附到自己的秘社");
             JzWmFixture.Settle(game);
-            Assert.AreEqual(CardZone.AttachedZone, center.CurrentZone, "已结附在场");
-            Assert.IsTrue(mine.AttachedCards.Contains(center) || center.AttachedTo == mine,
-                "宿主关系必须记到本方秘社上");
+            Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone, "已结附在场");
+            Assert.AreEqual(mine, attachment.AttachedTo, "附属记录本方秘社为宿主");
+            Assert.IsTrue(mine.AttachedCards.Contains(attachment), "本方秘社记录该附属");
         }
 
         /// <summary>
@@ -212,6 +312,323 @@ namespace Script.Tests
             // 印刷值可区分两面：WM026 正面 0/1/1，ZHWM026 背面 0/0/0
             Assert.AreEqual(1, card.CurrentStrength, "正面 Strength=1，与背面的 0 可区分");
             Assert.AreEqual(1, card.CurrentPower, "正面 Power=1，与背面的 0 可区分");
+        }
+
+        // ==================== WM 五项对局反馈（2026-12-08） ====================
+
+        /// <summary>
+        /// 【WM041·2026-12-08 用户反馈】"本方另一张公开角色成功付费现身，WM041 没有放置【暴露】"。
+        ///
+        /// 判据：付费现身**视为打出卡牌**（规则书 07 §96、17.1.2）⇒ `OnCardPlayed` 的旁听者必须收到，
+        /// 且事件卡按**现身之后**的资格读（公开）。四条分支一次钉死，避免"只修一个入口"：
+        ///  ① 本方公开角色付费现身 ⇒ 恰好一次（【暴露】+1 且抓 1 张）；
+        ///  ② 对方公开角色付费现身 ⇒ 本方不触发（`EventCardRelation="本方"`）；
+        ///  ③ 本方非公开角色付费现身 ⇒ 不触发（`EventCardMustBePublic`）；
+        ///  ④ 普通暗藏部署（`DeployCovert`）不是打出 ⇒ 不触发。
+        /// </summary>
+        [Scenario("SCN-WM041-PAID-REVEAL-COUNTS-AS-PLAY")]
+        public void TestWM041_付费公开角色现身恰好触发一次()
+        {
+            // ① 本方公开角色
+            var (game, role) = CovertRoleWithWatcher("WM013_zhihuichejiubao", 1);
+            int exposed = CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed);
+            int hand = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
+            Assert.IsTrue(game.TurnManager.RevealCovert(1, role.UID), "前置：公开牌已由效果形式暗藏，能付费现身");
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(role.IsCovert);
+            Assert.IsTrue(role.HasPublicKeyword, "现身后读到的是**现身后**的公开资格");
+            Assert.AreEqual(exposed + 1, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed),
+                "本方公开角色付费现身应恰好触发一次（重复广播会变 +2）");
+            Assert.AreEqual(hand + 1, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count,
+                "同一条效果的第二个动作：抓一张牌");
+
+            // ② 对方公开角色（本方 WM041 不该旁听）
+            var (foeGame, foeRole) = CovertRoleWithWatcher("WM013_zhihuichejiubao", 2);
+            int foeExposed = CouncilMarks.CountFor(foeGame.ZoneManager, 1, CouncilMarks.Exposed);
+            Assert.IsTrue(foeGame.TurnManager.RevealCovert(2, foeRole.UID), "前置：对手也能付费现身");
+            JzWmFixture.Settle(foeGame);
+            Assert.AreEqual(foeExposed, CouncilMarks.CountFor(foeGame.ZoneManager, 1, CouncilMarks.Exposed),
+                "「当你打出」只认本方打出的牌，敌方现身不触发");
+
+            // ③ 本方非公开角色
+            var (plainGame, plainRole) = CovertRoleWithWatcher("WM004_xiangweizhuanhuashi", 1);
+            Assert.IsFalse(plainRole.HasPublicKeyword, "前置：这张不是公开角色");
+            int plainExposed = CouncilMarks.CountFor(plainGame.ZoneManager, 1, CouncilMarks.Exposed);
+            Assert.IsTrue(plainGame.TurnManager.RevealCovert(1, plainRole.UID), "前置：非公开角色同样能付费现身");
+            JzWmFixture.Settle(plainGame);
+            Assert.AreEqual(plainExposed, CouncilMarks.CountFor(plainGame.ZoneManager, 1, CouncilMarks.Exposed),
+                "公开门禁：非公开角色现身不触发");
+
+            // ④ 普通暗藏部署：不是打出，不得触发
+            var deployGame = BtFixture.Game();
+            JzWmFixture.Field(deployGame, JzWmFixture.Load("WM", "WM041_aerfaxiansheng"));
+            var deployed = BtFixture.Hand(deployGame, "WM004_xiangweizhuanhuashi");
+            JzWmFixture.Settle(deployGame);
+            BtFixture.Action(deployGame);
+            deployGame.PlayerManager.GrantTemporaryMana(1, 6);
+            int deployExposed = CouncilMarks.CountFor(deployGame.ZoneManager, 1, CouncilMarks.Exposed);
+            Assert.IsTrue(deployGame.TurnManager.DeployCovert(1, deployed.UID, JzWmFixture.Area(deployGame)),
+                "前置：暗藏部署成立");
+            JzWmFixture.Settle(deployGame);
+            Assert.IsTrue(deployed.IsCovert);
+            Assert.AreEqual(deployExposed, CouncilMarks.CountFor(deployGame.ZoneManager, 1, CouncilMarks.Exposed),
+                "派遣暗藏不是「打出」，不触发旁听");
+        }
+
+        /// <summary>
+        /// 【WM041·2026-12-08】对照组：**普通打出**同一张公开角色也必须恰好触发一次。
+        ///
+        /// 台账里 `SCN-WM041-PLAY-ACTIVE-PUBLIC` 早已登记却没有用例（受管场景缺口）。
+        /// 没有这条对照，"付费现身补广播"若把 `PlayCard` 也带上就会变成 +2，
+        /// 而现身那条用例仍然只看到 +1 ⇒ 红绿都不成立。
+        /// </summary>
+        [Scenario("SCN-WM041-PLAY-ACTIVE-PUBLIC")]
+        public void TestWM041_普通打出公开角色恰好触发一次()
+        {
+            var (game, role, area) = PlayablePublicRole(1);
+            int exposed = CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed);
+            int hand = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
+            Assert.IsTrue(game.TurnManager.PlayCard(1, role.UID, area, freePlay: true),
+                "前置：公开角色能正面打出");
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(role.IsCovert);
+            Assert.AreEqual(CardZone.AreaZone, role.CurrentZone);
+            Assert.AreEqual(exposed + 1, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed),
+                "普通打出公开角色应恰好触发一次（重复广播会变 +2）");
+            Assert.AreEqual(hand, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count,
+                "第二个动作抓一张：打出的那张离手 -1、抓牌 +1 ⇒ 手牌净数不变");
+            Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Contains(role), "打出的那张已离手");
+        }
+
+        /// <summary>本方场上有 WM041（旁听者），另造一张公开角色在手牌，可在本地区**正面打出**（对照组）。</summary>
+        private static (GameInitializer Game, CardInstance Role, string AreaUid) PlayablePublicRole(int seat)
+        {
+            var game = BtFixture.Game();
+            JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM041_aerfaxiansheng"), 1);
+            var role = BtFixture.Hand(game, "WM013_zhihuichejiubao", seat);
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            foreach (var req in role.PlayerTemplate.ColorLoyaltyRequirements)
+                for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, seat, req.Color);
+            foreach (var req in role.PlayerTemplate.DomainLoyaltyRequirements)
+                for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, seat, (CardColor)0, req.Domain);
+            game.PlayerManager.GrantTemporaryMana(seat, 20);
+            game.TurnManager.PriorityPlayerId = seat;
+            return (game, role, JzWmFixture.Area(game));
+        }
+
+        /// <summary>本方场上有 WM041（旁听者），另造一张指定卡以暗藏状态落在该座位地区。</summary>
+        private static (GameInitializer Game, CardInstance Role) CovertRoleWithWatcher(string uid, int seat)
+        {
+            var game = BtFixture.Game();
+            JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM041_aerfaxiansheng"), 1);
+            var role = BtFixture.Hand(game, uid, seat);
+            role.SetCovert(true);
+            game.ZoneManager.MoveToArea(role, JzWmFixture.Area(game), seat);
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            // 现身与正面打出**同一份忠诚需求**（规则书 07 §96）⇒ 资产必须补齐，否则被忠诚门禁拒。
+            foreach (var req in role.PlayerTemplate.ColorLoyaltyRequirements)
+                for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, seat, req.Color);
+            foreach (var req in role.PlayerTemplate.DomainLoyaltyRequirements)
+                for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, seat, (CardColor)0, req.Domain);
+            game.TurnManager.PriorityPlayerId = seat;      // 现身只要求优先权
+            game.PlayerManager.GrantTemporaryMana(seat, 6);
+            return (game, role);
+        }
+
+        /// <summary>
+        /// 【WM050·2026-12-08 用户裁定】"角色卡只有**正面在场**时，才能供其他卡监听或取值；
+        /// 暗藏者的印刷或授予子类别均不能满足此类场上条件"。
+        ///
+        /// 旧探针把"暗藏梦境也给三项收益"写成通过条件（错误行为被固化）。这里按裁定反转：
+        ///  ① 本方暗藏部署到本地区 ⇒ 不给；
+        ///  ② 对手从外地区暗藏部署后跨区进入本地区 ⇒ 也不给（卡文没写"本方"，资格只看向朝）；
+        ///  ③ 同一张牌现身后 ⇒ 立刻给（三项一起）；
+        ///  ④ 异地区的正面梦境 ⇒ 不给；
+        ///  ⑤ 重新暗藏 / 离区 ⇒ 立刻撤销。
+        /// </summary>
+        [Scenario("SCN-WM050-COVERT-DREAM-DOES-NOT-QUALIFY")]
+        public void TestWM050_暗藏梦境不满足本地区梦境前提_现身后立即生效()
+        {
+            var game = BtFixture.Game();
+            var high = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM050_gaowenkaersen"));
+            var dream = BtFixture.Hand(game, "WM066_yuanchumuzhebeilasikesi");
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "前置：三条前提都不成立");
+            BtFixture.Action(game);
+            game.PlayerManager.GrantTemporaryMana(1, 6);
+
+            // ① 本方暗藏部署到本地区
+            Assert.IsTrue(game.TurnManager.DeployCovert(1, dream.UID, high.ZoneDetailId));
+            Assert.IsTrue(dream.IsCovert);
+            Assert.IsTrue(dream.HasSubCategory("梦境"), "印刷子类别仍在");
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "暗藏者的子类别不满足「本地区有梦境」");
+            Assert.IsFalse(high.HasActiveKeyword("声望"));
+            Assert.IsFalse(high.HasMagicDomain(MagicDomain.Divine), "【圣】同样不给");
+
+            // ② 对手跨区暗藏进入本地区
+            var foeDream = BtFixture.Hand(game, "WM066_yuanchumuzhebeilasikesi", 2);
+            foeDream.SetCovert(true);
+            game.ZoneManager.MoveToArea(foeDream, JzWmFixture.Area(game, 1), 2);
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "异区暗藏不成立");
+            game.ZoneManager.MoveToArea(foeDream, high.ZoneDetailId, 2);   // 场内换区（不翻面）
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(foeDream.IsCovert && foeDream.ZoneDetailId == high.ZoneDetailId);
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "对手的暗藏梦境进入本地区也不成立");
+
+            // ③ 现身后立即生效
+            Assert.IsTrue(game.TurnManager.RevealCovert(1, dream.UID));
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(dream.IsCovert, "前置：已现身");
+            Assert.IsTrue(high.HasActiveKeyword("屏障"), "同一地区的**正面**梦境 ⇒ 立即获得屏障");
+            Assert.IsTrue(high.HasActiveKeyword("声望"), "同时获得声望");
+            Assert.IsTrue(high.HasMagicDomain(MagicDomain.Divine), "以及【圣】");
+
+            // ④ 异地区的正面梦境不给（把高文自己挪到没有梦境牌的另一个地区）
+            game.ZoneManager.MoveToArea(high, JzWmFixture.Area(game, 1), 1);
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "异区正面梦境不成立");
+
+            // ⑤ 回本地区 ⇒ 恢复；重新暗藏 ⇒ 立即撤销
+            game.ZoneManager.MoveToArea(high, dream.ZoneDetailId, 1);
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(high.HasActiveKeyword("屏障"), "回到有正面梦境的地区 ⇒ 恢复");
+            dream.SetCovert(true);
+            game.EffectEngine.ReevaluatePrereqs(1);
+            Assert.IsFalse(high.HasActiveKeyword("屏障"), "同一张牌重新暗藏 ⇒ 立即撤销");
+        }
+
+        /// <summary>
+        /// 【WM052·2026-12-08 用户反馈】"联机路由接受空地区意图，客户端可用目标列表为空"。
+        ///
+        /// 判据（共享目标查询与权威打出入口必须同解）：
+        ///  · `NeedsAreaTarget` ⇒ `GetRequiresTarget()==true` 且 `GetAllowedTargets()` 含 `Area`；
+        ///  · 空/无效地区在**扣费、移牌、入栈之前**被拒，并回传原因；
+        ///  · 合法地区：真实入口一路走完（选区 → 选手中角色 → 展示 → 暗藏落地）。
+        /// </summary>
+        [Scenario("SCN-WM052-AREA-REQUIRED")]
+        public void TestWM052_空地区意图被拒_合法地区完成展示与暗藏()
+        {
+            var game = BtFixture.Game();
+            var spell = BtFixture.Hand(game, "WM052_yinju");
+            var character = BtFixture.Hand(game, "WM003_qianjimiaoli");
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            // 手牌里可能还有别的角色牌（开局调度留下的），指定"展示这一张"，否则网关按首个候选回答。
+            TestGateway.Install(game, new AutoAnswerGateway { PreferUid = character.UID });
+
+            Assert.IsTrue(spell.PlayerTemplate.GetRequiresTarget(), "打出必须选目标（地区）");
+            Assert.IsTrue(spell.PlayerTemplate.GetAllowedTargets().Contains(TargetKind.Area),
+                "客户端允许的目标大类必须含地区（否则候选为空、玩家无从选择）");
+
+            var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(router.PlayCard(1, spell.UID, "", "", out var error), "缺必选地区的意图必须拒绝");
+            Assert.IsFalse(string.IsNullOrEmpty(error), "必须回传具体原因");
+            Assert.AreEqual(CardZone.Hand, spell.CurrentZone, "被拒后仍在手牌");
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "被拒不得扣费");
+            Assert.IsTrue(game.StackManager.IsEmpty, "被拒不得入栈");
+
+            // 合法地区：真实入口走完
+            string area = JzWmFixture.Area(game);
+            Assert.IsTrue(router.PlayCard(1, spell.UID, area, "", out error), error);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "事务结算后送墓");
+            Assert.AreEqual(CardZone.AreaZone, character.CurrentZone, "展示的**角色牌**以暗藏状态落地");
+            Assert.AreEqual(area, character.ZoneDetailId, "落在玩家指定的目标地区");
+            Assert.IsTrue(character.IsCovert, "以暗藏者状态进入（不是正面角色）");
+        }
+
+        /// <summary>
+        /// 【WM066·2026-12-08 用户裁定】"版本号更新时应清除横置、临时状态和指示物"。
+        ///
+        /// 封印＝离场进封印区（必升版），但 `MoveToSealedZone` 漏了其它入区路径都有的那次
+        /// `ResetToBaseState` ⇒ 权威实例带着横置/屏障/指示物进封印区（旧探针实测：权威仍横置，
+        /// 客户端两席只是照投影显示，所以"给背面占位补传横置"是**错方向**，已撤销）。
+        /// 同时钉住既有例外：地区内翻面**只保留横置**，不改既有清理。
+        /// </summary>
+        [Scenario("SCN-WM066-SEAL-VERSION-CLEANUP")]
+        public void TestWM066_封印升版清除横置临时状态与指示物()
+        {
+            foreach (bool faceDown in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var host = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"));
+                var sealee = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+                JzWmFixture.Settle(game);
+                sealee.SetTapped(true);
+                sealee.SetGuard(true);
+                game.CardManager.AddCounter(sealee, "锁定标志", 1);
+                int version = sealee.VersionId;
+
+                Assert.IsTrue(game.TurnManager.SealCard(sealee, host, faceDown));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(CardZone.SealedZone, sealee.CurrentZone);
+                Assert.AreNotEqual(version, sealee.VersionId, "进封印区必然升版");
+                Assert.IsFalse(sealee.IsTapped, "升版 ⇒ 清除横置（正面/背面都一样）");
+                Assert.IsFalse(sealee.HasGuard, "临时状态（屏障）一并清除");
+                Assert.AreEqual(0, sealee.Counters.Count, "指示物清除");
+                Assert.IsTrue(sealee.IsSeal, "封印标记本身必须保留");
+                Assert.AreEqual(faceDown, sealee.IsSealedFaceDown, "正/背面必须保留");
+                Assert.AreEqual(host, sealee.SealedBy, "封印宿主关系必须保留");
+                Assert.IsTrue(host.SealedCards.Contains(sealee));
+
+                // 两席**完整快照**必须反映权威状态。对手侧是匿名封印占位（`SnapshotFilter` 的披露边界），
+                // 它本就不携带横置 —— 这是预期，不是缺陷（工单已撤销"给背面占位补传横置"的方案）。
+                var full = game.ZoneManager.ToSnapshot();
+                foreach (int viewer in new[] { 1, 2 })
+                {
+                    var refs = Script.Net.SnapshotFilter.FilterZonesForViewer(full, viewer)
+                        .Where(z => z != null && z.Zone == CardZone.SealedZone).ToList();
+                    Assert.AreEqual(1, refs.Count, $"座位{viewer}视角：封印区应恰有 1 条");
+                    Assert.IsFalse(refs[0].IsTapped, $"座位{viewer}视角：封印区条目不得带横置");
+                }
+                // 同一张牌**重新收取快照**：再收一次不得把清理结果改回去（幂等）。
+                var again = game.ZoneManager.ToSnapshot()
+                    .Where(z => z != null && z.Uid == sealee.UID).ToList();
+                Assert.AreEqual(1, again.Count, "重新收取快照仍能看到这张牌");
+                Assert.IsFalse(again[0].IsTapped, "重新收取快照仍是未横置");
+                Assert.IsFalse(sealee.IsTapped);
+            }
+
+            // 未横置输入 ⇒ 仍未横置（清理不得顺手改成别的姿态）
+            var idleGame = BtFixture.Game();
+            var idleHost = JzWmFixture.Field(idleGame, JzWmFixture.Load("JC", "JC125_wuzhiluren"));
+            var idleSealee = JzWmFixture.Field(idleGame, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+            JzWmFixture.Settle(idleGame);
+            Assert.IsFalse(idleSealee.IsTapped, "前置：未横置输入");
+            Assert.IsTrue(idleGame.TurnManager.SealCard(idleSealee, idleHost, false));
+            JzWmFixture.Settle(idleGame);
+            Assert.IsFalse(idleSealee.IsTapped, "未横置输入 ⇒ 仍未横置");
+
+            // 另一个封印调用方（`SealCardToArea`）同样必须接上既有清理
+            var areaGame = BtFixture.Game();
+            var areaHost = JzWmFixture.Field(areaGame, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+            var areaSealee = JzWmFixture.Field(areaGame, JzWmFixture.Load("JC", "JC125_wuzhiluren"));
+            JzWmFixture.Settle(areaGame);
+            areaSealee.SetTapped(true);
+            areaSealee.SetGuard(true);
+            areaGame.CardManager.AddCounter(areaSealee, "锁定标志", 1);
+            Assert.IsTrue(areaGame.TurnManager.SealCardToArea(areaSealee, JzWmFixture.Area(areaGame)),
+                "前置：封印在地区成立");
+            JzWmFixture.Settle(areaGame);
+            Assert.AreEqual(CardZone.SealedZone, areaSealee.CurrentZone);
+            Assert.IsFalse(areaSealee.IsTapped, "封印在地区同样升版清理横置");
+            Assert.IsFalse(areaSealee.HasGuard, "封印在地区同样清除临时状态");
+            Assert.AreEqual(0, areaSealee.Counters.Count, "封印在地区同样清除指示物");
+            Assert.IsTrue(areaHost.SealedCards.Contains(areaSealee) || areaSealee.IsSeal,
+                "封印关系与标记保留");
+
+            // 既有例外不得被本次修复波及：地区内翻面只保留横置，其余清理照旧（不经过封印入口）
+            var flipGame = BtFixture.Game();
+            var tapped = JzWmFixture.Field(flipGame, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+            tapped.SetTapped(true);
+            tapped.SetCovert(true);
+            Assert.IsTrue(tapped.IsTapped, "翻面属于例外：横置姿态保留");
+            tapped.SetCovert(false);
+            Assert.IsTrue(tapped.IsTapped, "背→正同样保留横置（付费现身经堆叠回地区也走这条）");
         }
     }
 }

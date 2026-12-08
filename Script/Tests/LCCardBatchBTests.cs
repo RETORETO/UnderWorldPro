@@ -229,6 +229,17 @@ namespace Script.Tests
             Assert.AreEqual("隐匿", st.ContinuousGrants[0].Value);
         }
 
+        [Scenario("SCN-LC002-INHERENT-WEIMING")]
+        public void TestLC002_固有威名供场上关键词筛选()
+        {
+            var tmpl = Load("LC002_chenganguohuangque");
+            Assert.IsTrue(tmpl.HasUnconditionalInherentKeyword("威名"));
+            var game = JzWmFixture.Game();
+            var card = JzWmFixture.Field(game, tmpl);
+            Assert.IsTrue(card.HasActiveKeyword("威名"));
+            Assert.IsTrue(Script.Manager.DeckSearchFilter.Matches("关键字:威名", card));
+        }
+
         /// <summary>LC016：创伤2 ＋ 准备步骤检索**到墓地**（★去向不是手牌）。</summary>
         [Scenario("SCN-LC016-ADMISSION-8CAE7EFCDB") ]
         public void TestLC016_结构_创伤2与检索到墓地()

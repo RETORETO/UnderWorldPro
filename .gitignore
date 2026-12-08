@@ -246,6 +246,12 @@ deploy/*/.wrangler/
 
 # 【公开仓口径】只在本机使用、不进公开仓（远程端不需要这些脚本；文件仍保留在磁盘上）
 # 公开仓 `UnderWorldPro` 是主同步源，本地工作树与之保持一致，故这里整体忽略。
+# 本机联机测试脚本（从旧工作目录 D:\UWPro 迁移，仅本机使用）：
+#   一键联机三开.bat / 启动大厅服务端.bat / 启动联机三进程测试.bat /
+#   启动联机客户端.bat / 连服务器.bat
+#   依赖 ResolveGodot.ps1、start_online_3.ps1，以及本机配置 GodotPath.txt。
+# 运行产物 resolvegodot.tmp 已由上面的 *.tmp 覆盖；日志由 logs/ 覆盖；
+# 多开用户目录由 .godot_userdata*/ 覆盖，均无需另行入库。
 /deploy/
 /*.bat
 /*.cmd

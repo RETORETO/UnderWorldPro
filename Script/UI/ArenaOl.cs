@@ -430,7 +430,24 @@ namespace Script.UI
         /// <summary>牌库进出（抽牌起飞 / 洗回塞回牌堆）的飞行层；按需创建，挂在战场根下。</summary>
         private CardFlyLayer _flyLayer;
         private readonly List<GhostCard> _publicMoveGhosts = new();
-        private readonly Queue<CovertShuffleSnap> _covertShuffles = new();
+
+        /// <summary>
+        /// 【WM045·2026-12-08】一次"暗藏者洗混"的**匿名**呈现数据。
+        ///
+        /// `CovertShuffleSnap` 只公布"哪个地区、哪位玩家、几张"，**不含任何卡牌身份**（服务端契约）。
+        /// 旧实现等快照应用完才去读节点坐标，而那时原节点已经被重建到**洗后的新槽位**：
+        ///  · 起点＝新位置 ⇒ 动画是"从新位置聚拢再散回新位置"，看不到位移；
+        ///  · 更糟的是聚拢前双方就已经看到洗后的排列（用户报障的"洗混动画过早应用新排列"）。
+        /// 因此把"洗混前的视觉槽位"在**应用快照之前**抓下来，随条目一起入队：
+        /// 动画只按这组旧坐标 + 权威新坐标演出，映射关系不进入任何报文。
+        /// </summary>
+        private sealed class PendingCovertShuffle
+        {
+            public CovertShuffleSnap Snap;
+            public readonly Dictionary<string, Vector2> From = new Dictionary<string, Vector2>();
+        }
+
+        private readonly Queue<PendingCovertShuffle> _covertShuffles = new Queue<PendingCovertShuffle>();
 
         // ==================== 淡入淡出驱动（2026-11-04·M3） ====================
         // 用途只有两处，但都不适合塞进被驱动的节点里：
@@ -5538,6 +5555,29 @@ namespace Script.UI
         /// `_cardUIMap` 是唯一真源；`Descendants&lt;CardUI&gt;` 拿不到争夺区的卡（见 `CardUIsForTest` 注释）。</summary>
         internal CardUI CardUIForTest(string uid)
             => _cardUIMap.TryGetValue(uid, out var ui) ? ui : null;
+
+        /// <summary>【测试观测口·WM045】该组洗混**已抓取的"洗混前槽位"个数**
+        /// （0 ＝没抓 ⇒ 动画会从洗后的新排列起播，正是用户报障的形态）。生产代码不读它。</summary>
+        internal int FrozenCovertShuffleSlotsForTest(string areaUid, int controllerId)
+        {
+            int best = 0;
+            foreach (var pending in _covertShuffles)
+                if (pending.Snap.AreaUid == areaUid && pending.Snap.ControllerId == controllerId
+                    && pending.From.Count > best)
+                    best = pending.From.Count;
+            return best;
+        }
+
+        /// <summary>
+        /// 【测试观测口·WM045】洗混快照**已应用、匿名动画尚未起播**这一刻，本组每张卡的呈现态。
+        ///
+        /// 这正是用户探针观测到的窗口（工单原话："客户端探针在匿名牌背聚拢前已观测到洗后的排列"）。
+        /// 记的是 `CardUI.Visible`（节点自身的显示位，不含父链），因为重建后的节点可能还压在
+        /// 淡入/布局的父级里 ⇒ `IsVisibleInTree()` 在两种实现下都为 false，没有判别力。
+        /// 值为 true ＝ 玩家此刻已经能看见这张牌站在**洗后的新槽位**上（缺陷形态）。
+        /// 生产代码不读它；测试用它在**同一帧内**取值，不依赖任何逐帧采样时机。
+        /// </summary>
+        internal IReadOnlyDictionary<string, bool> CovertShuffleAppliedVisibleForTest { get; private set; }
 
         /// <summary>【WM010·2026-11-30·测试观测口】客户端投影是否认为这张计划此刻可推进
         /// （＝服务端 `TurnManager.CanAdvancePlan` 的结论）。生产代码不读它。</summary>
@@ -11521,26 +11561,91 @@ namespace Script.UI
                     && !card.FreezeSmoothMove && !card.IsDragging
                     && (card.IsFlipping || card.IsRotatingTapped || card.IsZoneScaling));
 
-        private bool PlayCovertShuffle(CovertShuffleSnap shuffle)
+        /// <summary>
+        /// 【WM045·2026-12-08】把"本批洗混组"的节点先藏起来（快照已把它们重建成洗后的排列）。
+        ///
+        /// 只在"有洗混待播"时动；只藏本组（地区＋控制者＋暗藏）——其它控制者的暗藏者不参与、不得隐藏。
+        /// 隐藏的节点由 `PlayCovertShuffle` 的散开落地回调 `Show()` 回来（那时它已经站在权威新槽位上）。
+        /// 若动画因数量不符被丢弃（见 `PlayCovertShuffle`），在那里一并恢复，绝不留"永久隐身"的卡。
+        /// </summary>
+        private void FreezeCovertShuffleNodes()
         {
-            var cards = _snapshotQueue.Applied.Zones
-                .Where(card => card.Zone == CardZone.AreaZone && card.IsCovert
-                    && card.ZoneDetailId == shuffle.AreaUid && card.ControllerId == shuffle.ControllerId)
-                .Select(card => FindUiByKey(card.Uid) as CardUI)
-                .Where(ui => ui != null && GodotObject.IsInstanceValid(ui) && ui.IsVisibleInTree())
-                .ToArray();
-            if (cards.Length != shuffle.Count) return false;
+            if (_covertShuffles.Count == 0) return;
+            foreach (var pending in _covertShuffles)
+            {
+                foreach (var uid in pending.From.Keys)
+                {
+                    var ui = FindUiByKey(uid) as CardUI;
+                    if (ui != null && GodotObject.IsInstanceValid(ui)) ui.Hide();
+                }
+            }
+        }
 
-            var center = cards.Aggregate(Vector2.Zero, (sum, ui) => sum + ui.GlobalPosition) / cards.Length;
+        /// <summary>
+        /// 【WM045·测试观测口】在"快照已应用、匿名动画尚未起播"这一帧，把本组每张卡的
+        /// `CardUI.Visible` 记下来（见 `CovertShuffleAppliedVisibleForTest`）。
+        ///
+        /// 放在 `MarkApplied` 之后：修复里那道冻结排在它前面 ⇒ 记到的是"冻结之后"的呈现态。
+        /// 没有洗混在等时清空，避免上一轮的残留被误读成本轮的观测值。
+        /// </summary>
+        private void RecordCovertShuffleAppliedVisibility()
+        {
+            if (_covertShuffles.Count == 0)
+            {
+                CovertShuffleAppliedVisibleForTest = null;
+                return;
+            }
+            var trace = new Dictionary<string, bool>();
+            foreach (var pending in _covertShuffles)
+            {
+                foreach (var uid in pending.From.Keys)
+                {
+                    var ui = FindUiByKey(uid) as CardUI;
+                    trace[uid] = ui != null && GodotObject.IsInstanceValid(ui) && ui.Visible;
+                }
+            }
+            CovertShuffleAppliedVisibleForTest = trace;
+        }
+
+        /// <summary>
+        /// 【WM045】洗混呈现：**先原地成为卡背 → 匿名卡背在区域内聚拢 → 分散到新槽位**。
+        ///
+        /// 起点＝`PendingCovertShuffle.From`（洗混前的视觉槽位，快照应用前抓的），
+        /// 终点＝权威快照当前布局（`Applied.Zones` → 节点当前位置）。
+        /// 全程只用匿名卡背与坐标：`GhostCard.Create(null, false)` 不带卡图、不带 `SourceStableKey`，
+        /// 双方都无法从动画里还原"原牌去了哪个槽位"（沿用服务端"只公布组与张数"的披露边界）。
+        /// </summary>
+        private bool PlayCovertShuffle(PendingCovertShuffle pending)
+        {
+            var shuffle = pending.Snap;
+            var cards = new List<(CardUI Ui, Vector2 From, Vector2 To)>();
+            foreach (var card in _snapshotQueue.Applied.Zones)
+            {
+                if (card.Zone != CardZone.AreaZone || !card.IsCovert) continue;
+                if (card.ZoneDetailId != shuffle.AreaUid || card.ControllerId != shuffle.ControllerId) continue;
+                if (!pending.From.TryGetValue(card.Uid, out var from)) continue;
+                if (FindUiByKey(card.Uid) is not CardUI ui || !GodotObject.IsInstanceValid(ui)) continue;
+                cards.Add((ui, from, ui.GlobalPosition));
+            }
+            // 数量不符（快照又变了/节点缺失）⇒ 放弃本次匿名动画，但**必须把藏起来的节点放回来**，
+            // 否则这组卡会一直隐身（比"没播动画"严重得多）。
+            if (cards.Count != shuffle.Count)
+            {
+                foreach (var uid in pending.From.Keys)
+                    if (FindUiByKey(uid) is CardUI ui && GodotObject.IsInstanceValid(ui)) ui.Show();
+                return false;
+            }
+
+            var center = cards.Aggregate(Vector2.Zero, (sum, c) => sum + c.From) / cards.Count;
             center += new Vector2(0, -24);
             var layer = EnsureFlyLayer();
-            foreach (var card in cards)
+            foreach (var (card, from, to) in cards)
             {
                 // 只用匿名卡背与落点坐标。卡背在聚拢后散回权威快照提供的布局。
                 var ghost = GhostCard.Create(null, false);
-                var landing = card.GlobalPosition;
                 card.Hide();
                 layer.AddChild(ghost);
+                ghost.GlobalPosition = from;   // 洗混**前**的槽位：聚拢从这里起飞
                 _publicMoveGhosts.Add(ghost);
                 void Restore()
                 {
@@ -11550,10 +11655,10 @@ namespace Script.UI
                 }
                 void Scatter()
                 {
-                    if (!layer.Adopt(ghost, center, landing, false, false, duration: 0.24f, onLanded: Restore))
+                    if (!layer.Adopt(ghost, center, to, false, false, duration: 0.24f, onLanded: Restore))
                         Restore();
                 }
-                if (!layer.Adopt(ghost, landing, center, false, false, duration: 0.24f,
+                if (!layer.Adopt(ghost, from, center, false, false, duration: 0.24f,
                         keepOnLand: true, onLanded: Scatter))
                     Scatter();
             }
@@ -11661,7 +11766,21 @@ namespace Script.UI
             {
                 long previousShuffle = prev.CovertShuffles?.LastOrDefault()?.Seq ?? 0;
                 foreach (var shuffle in next.CovertShuffles)
-                    if (shuffle.Seq > previousShuffle) _covertShuffles.Enqueue(shuffle);
+                {
+                    if (shuffle.Seq <= previousShuffle) continue;
+                    // 【WM045·2026-12-08】洗混前的**旧视觉槽位**必须在 `ApplySnapshot` 之前抓：
+                    // 那一刻节点还停在上一次的排列上，之后整套卡片层会被重建成洗后的新排列。
+                    var pending = new PendingCovertShuffle { Snap = shuffle };
+                    foreach (var card in next.Zones)
+                    {
+                        if (card.Zone != CardZone.AreaZone || !card.IsCovert) continue;
+                        if (card.ZoneDetailId != shuffle.AreaUid || card.ControllerId != shuffle.ControllerId) continue;
+                        if (_cardUIMap.TryGetValue(card.Uid, out var ui) && ui != null
+                            && GodotObject.IsInstanceValid(ui))
+                            pending.From[card.Uid] = ui.GlobalPosition;
+                    }
+                    _covertShuffles.Enqueue(pending);
+                }
             }
             var movedUids = publicMoves.Select(p => p.Uid).ToHashSet();
 
@@ -11732,7 +11851,12 @@ namespace Script.UI
             PlayFlickerAnims(prev, next);
             PlayPublicMoves(publicMoves);
             RouteRenderCommands(cmds);
+            // 【WM045·2026-12-08】洗混：本份快照已经把节点重建成**洗后的新排列**。在匿名动画播出前
+            // 先把这组节点藏起来，双方就不会看到"原节点提前移动到新位置"（用户报障的根因）。
+            // 只藏"本组"（地区＋控制者＋暗藏），其它控制者的单卡照旧可见；等散开落地后由动画自己 Show 回来。
+            FreezeCovertShuffleNodes();
             _snapshotQueue.MarkApplied(next);
+            RecordCovertShuffleAppliedVisibility();
 
             // 【2026-11-06·A7】本份把卡放进了飞行态 ⇒ 先让这一段动画渲染出来，
             // 再消化队列里的下一份（否则下一帧就会 `ClearAllUI` 把这些节点连同动画一起销毁）。

@@ -36,6 +36,7 @@ namespace Script.UI.Online
 
         /// <summary>下拉框「显示名 → 卡组全路径」的映射（两个座位共用同一份目录）。</summary>
         private readonly List<string> _deckPaths = new List<string>();
+        private readonly SavedDeckFilters[] _deckFilters = new SavedDeckFilters[3];
 
         /// <summary>两个座位当前选中的卡组路径（下标 1/2；0 号不用）。</summary>
         private readonly string[] _chosenPath = new string[3];
@@ -71,7 +72,6 @@ namespace Script.UI.Online
                 _seatKick[seat] = GetNodeOrNull<Button>($"Panel/Seat{seat}Panel/Seat{seat}KickButton");
 
                 int capturedSeat = seat;   // 闭包捕获：不要直接用循环变量
-                if (_seatOption[seat] != null) _seatOption[seat].ItemSelected += index => OnDeckSelected(capturedSeat, index);
                 if (_seatKick[seat] != null) _seatKick[seat].Pressed += () => KickSeat(capturedSeat);
             }
 
@@ -143,43 +143,40 @@ namespace Script.UI.Online
             {
                 if (_seatTitle[seat] != null) UITheme.ApplyBody(_seatTitle[seat]);
                 if (_seatStatus[seat] != null) UITheme.ApplyBody(_seatStatus[seat]);
-                UITheme.ApplySecondaryButton(_seatOption[seat]);   // OptionButton 继承 Button，复用按钮样式
-                UITheme.ApplySecondaryButton(_seatKick[seat]);
+                UITheme.ApplySecondaryButton(_seatOption[seat], shellFeedback: true);   // OptionButton 继承 Button，复用按钮样式
+                UITheme.ApplySecondaryButton(_seatKick[seat], shellFeedback: true);
             }
 
-            UITheme.ApplyPrimaryButton(_readyButton);
-            UITheme.ApplyPrimaryButton(_startButton);
-            UITheme.ApplySecondaryButton(_addBotButton);
-            UITheme.ApplySecondaryButton(_leaveButton);
+            UITheme.ApplyPrimaryButton(_readyButton, shellFeedback: true);
+            UITheme.ApplyPrimaryButton(_startButton, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_addBotButton, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_leaveButton, shellFeedback: true);
         }
 
         // ==================== 卡组下拉框 ====================
 
         /// <summary>
-        /// 两个下拉框都按 `res://Decks/` 全量列出（与单机房间页同一取数口径 `DeckCatalog`）。
-        /// 默认值：我的座位取"上次使用的卡组 → 目录第一个"；BOT 座位优先取文件名含 `圣公会BOT` 的那套
-        /// （与单机房间页勾「由电脑操作」时的口径一致，找不到就沿用默认）。
+        /// 两个座位初始都选上次使用的卡组。已入席的卡组随后按服务端状态恢复。
         /// </summary>
         private void BuildDeckDropdowns()
         {
-            OnlineClientPrefs.EnsureLoaded();
             var paths = DeckCatalog.ListDeckPaths();
-            if (paths.Count == 0) paths.Add(DeckCatalog.DefaultDeckPath);   // 目录不可读时至少保留默认项
+            int selected = DeckSelection.ResolveDefaultIndex(paths);
 
             _deckPaths.Clear();
             _deckPaths.AddRange(paths);
 
-            string preferred = DeckCatalog.ResolveInitialDeck(paths, OnlineClientPrefs.LastDeckPath);
-            int humanIndex = WebSafeText.IndexOfIgnoreCaseAscii(paths, preferred);
-            if (humanIndex < 0) humanIndex = 0;
-
-            int botIndex = IndexOfKeyword(paths, "圣公会BOT");
-            if (botIndex < 0) botIndex = humanIndex;
-
-            FillDropdown(1, humanIndex);
-            FillDropdown(2, botIndex);
-            _chosenPath[1] = paths[humanIndex];
-            _chosenPath[2] = paths[botIndex];
+            for (int seat = 1; seat <= 2; seat++)
+            {
+                _chosenPath[seat] = paths[selected];
+                var option = _seatOption[seat];
+                if (option == null) continue;
+                int capturedSeat = seat;
+                _deckFilters[seat] = new SavedDeckFilters(() => RestoreSelection(capturedSeat));
+                _deckFilters[seat].AttachAbove(option);
+                option.ItemSelected += index => OnDeckSelected(capturedSeat, option.GetItemId((int)index));
+                FillDropdown(seat, selected);
+            }
 
             GD.Print($"[RoomOl] 卡组下拉框已就绪：{paths.Count} 个，座位1「{DeckCatalog.DisplayName(_chosenPath[1])}」"
                 + $"，座位2「{DeckCatalog.DisplayName(_chosenPath[2])}」");
@@ -190,21 +187,8 @@ namespace Script.UI.Online
             var option = _seatOption[seat];
             if (option == null) return;
             _suppressDeckSignal++;
-            option.Clear();
-            foreach (var p in _deckPaths) option.AddItem(DeckCatalog.LabelOf(p));
-            option.Selected = selected;
+            _deckFilters[seat].FillPicker(option, _deckPaths, selected);
             _suppressDeckSignal--;
-        }
-
-        private static int IndexOfKeyword(List<string> paths, string keyword)
-        {
-            if (string.IsNullOrEmpty(keyword)) return -1;
-            for (int i = 0; i < paths.Count; i++)
-            {
-                if (paths[i] == null) continue;
-                if (paths[i].IndexOf(keyword, System.StringComparison.Ordinal) >= 0) return i;
-            }
-            return -1;
         }
 
         /// <summary>下拉框选择变化：切卡组 → 立即提交给服务端校验 → 记忆为"上次使用的卡组"。</summary>
@@ -233,8 +217,9 @@ namespace Script.UI.Online
             _chosenPath[seat] = _deckPaths[(int)index];
             GD.Print($"[RoomOl] 座位{seat} 选择卡组：{_chosenPath[seat]}");
 
-            if (isMine) SubmitMyDeck(_chosenPath[seat]);
-            else SubmitBotDeck(seat);
+            FillDropdown(seat, (int)index);
+            bool submitted = isMine ? SubmitMyDeck(_chosenPath[seat]) : SubmitBotDeck(seat);
+            if (submitted) DeckSelection.Remember(_chosenPath[seat]);
         }
 
         /// <summary>把某个下拉框的选中项恢复为"该座位当前已提交的卡组"（非法改动/锁定后回滚）。</summary>
@@ -244,9 +229,7 @@ namespace Script.UI.Online
             if (option == null) return;
             int index = WebSafeText.IndexOfIgnoreCaseAscii(_deckPaths, _chosenPath[seat]);
             if (index < 0) return;
-            _suppressDeckSignal++;
-            option.Selected = index;
-            _suppressDeckSignal--;
+            FillDropdown(seat, index);
         }
 
         private bool IsMyDeckLocked()
@@ -276,7 +259,7 @@ namespace Script.UI.Online
 
         // ==================== 提交卡组 ====================
 
-        /// <summary>提交**我方**卡组给服务端（内联 JSON，服务端做基础校验）；成功后记忆为"上次使用的卡组"。</summary>
+        /// <summary>提交我方卡组给服务端校验。</summary>
         private bool SubmitMyDeck(string path)
         {
             if (IsMyDeckLocked())
@@ -299,29 +282,29 @@ namespace Script.UI.Online
                 DeckName = deck.DeckName,
                 DeckJson = DeckListLoader.ToJsonText(deck),
             });
-            _committedIndex[_room?.ViewerSeat ?? 1] = _seatOption[_room?.ViewerSeat ?? 1]?.Selected ?? -1;
-            OnlineClientPrefs.SaveDeck(path);
+            _committedIndex[SeatOfMe()] = WebSafeText.IndexOfIgnoreCaseAscii(_deckPaths, path);
             SetStatus($"已提交卡组「{DeckCatalog.DisplayName(path)}」（{deck.TotalCardCount} 张），等待服务端校验…");
             return true;
         }
 
         /// <summary>替 BOT 提交卡组（走 BOT 自己那条会话，见 <see cref="OnlineBotSeat.SubmitDeck"/>）。</summary>
-        private void SubmitBotDeck(int botSeat)
+        private bool SubmitBotDeck(int botSeat)
         {
             var bot = OnlineBotSeat.Instance;
             if (bot == null || !bot.IsInRoom)
             {
                 SetStatus("电脑还没进房间，无法为它选择卡组。");
                 RestoreSelection(botSeat);
-                return;
+                return false;
             }
             if (!bot.SubmitDeck(_chosenPath[botSeat], out var error))
             {
                 SetStatus($"电脑卡组提交失败：{error}");
-                return;
+                return false;
             }
             _botDeckSubmitted = true;
             SetStatus($"已为电脑提交卡组「{DeckCatalog.DisplayName(_chosenPath[botSeat])}」，等待服务端校验…");
+            return true;
         }
 
         // ==================== 服务端状态 ====================
@@ -442,11 +425,8 @@ namespace Script.UI.Online
                 if (index < 0) continue;
 
                 _chosenPath[seat] = _deckPaths[index];
-                var option = _seatOption[seat];
-                if (option == null || option.Selected == index) continue;
-                _suppressDeckSignal++;
-                option.Selected = index;
-                _suppressDeckSignal--;
+                if (seat == state.ViewerSeat) _committedIndex[seat] = index;
+                if (_seatOption[seat]?.GetSelectedId() != index) FillDropdown(seat, index);
             }
         }
 
@@ -490,12 +470,14 @@ namespace Script.UI.Online
                 _seatOption[seat].Visible = canEditDeck;
                 bool locked = st?.Ready == true || (state.Phase != RoomPhase.Waiting && state.Phase != RoomPhase.Ready);
                 _seatOption[seat].Disabled = locked;
+                _deckFilters[seat].Bar.Visible = canEditDeck;
+                _deckFilters[seat].SetLocked(locked);
                 _seatOption[seat].TooltipText = locked
                     ? "已准备：卡组已锁定，取消准备后可更换"
                     : (hostControlledBot ? "为电脑选择卡组（选中即提交）" : "选择要使用的卡组（选中即提交给服务端校验）");
             }
             if (_seatStatus[seat] != null)
-                _seatStatus[seat].Position = new Vector2(16, canEditDeck ? 98 : 56);
+                _seatStatus[seat].Position = new Vector2(16, canEditDeck ? 128 : 56);
 
             if (_seatStatus[seat] != null)
             {
@@ -556,9 +538,8 @@ namespace Script.UI.Online
             _seatOption[me].Disabled = locked;
             if (locked && _committedIndex[me] >= 0 && _committedIndex[me] < _deckPaths.Count)
             {
-                _suppressDeckSignal++;
-                _seatOption[me].Selected = _committedIndex[me];
-                _suppressDeckSignal--;
+                if (_seatOption[me].GetSelectedId() != _committedIndex[me])
+                    FillDropdown(me, _committedIndex[me]);
                 _chosenPath[me] = _deckPaths[_committedIndex[me]];
             }
         }
@@ -582,12 +563,7 @@ namespace Script.UI.Online
 
             // 下拉框选中项跟着 BOT 座位当前的选择走（玩家可能已经换过）
             int index = WebSafeText.IndexOfIgnoreCaseAscii(_deckPaths, _chosenPath[botSeat]);
-            if (index >= 0)
-            {
-                _suppressDeckSignal++;
-                if (_seatOption[botSeat] != null) _seatOption[botSeat].Selected = index;
-                _suppressDeckSignal--;
-            }
+            if (index >= 0 && _seatOption[botSeat]?.GetSelectedId() != index) FillDropdown(botSeat, index);
             SubmitBotDeck(botSeat);
         }
 

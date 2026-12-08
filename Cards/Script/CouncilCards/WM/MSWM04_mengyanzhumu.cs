@@ -26,8 +26,8 @@ namespace Cards.Script.CouncilCards.WM
     ///  · ② `StaticEffectList` 持续条目 + 新字段 `EffectData.IgnoreLoyaltyColor="紫"`：
     ///    查询口 `EffectEngine.GetIgnoredLoyaltyColors`（单扫秘社区——秘社持续不在 `EffectiveEffects`），
     ///    判定插在 `PlayerManager.CanPayLoyalty` 的"精确匹配 → 忽略颜色重判 → 替代"第二段；
-    ///  · ③ `PlaceCounter{"复苏标志","1","己方秘社"}`；上限 8＝发动门禁
-    ///    `Condition={CouncilMarkBelow, "复苏标志,8"}`（已有 8 个 ⇒ 不再提供该能力，横置/费用都不扣）；
+    ///  · ③ `PlaceCounter{"复苏标志","1","己方秘社"}`；发动门禁检查剩余容量。
+    ///    `CounterLimits` 在共享写入处限制各来源的放置，包括 XG032。
     ///  · ④ 新动词 `FreePlayOrUncover`：X＝`计数:秘社标志:复苏标志:自己`；
     ///    **打出分支**复用 JC119 免费打出通道（用户裁定「2可复用」：`EnqueueFreePlay` →
     ///    `ProcessQueuedFreePlays` 走正常打出流程 `freePlay:true`，免付费、忠诚照常校验）；
@@ -40,8 +40,13 @@ namespace Cards.Script.CouncilCards.WM
     [GlobalClass]
     public partial class MSWM04_mengyanzhumu : CouncilCardData
     {
+        private const string RecoveryMarker = "复苏标志";
+        private const int RecoveryLimit = 8;
+
         public MSWM04_mengyanzhumu()
         {
+            CounterLimits.Add(RecoveryMarker, RecoveryLimit);
+
             // ② 持续：忽略所有本方卡牌上的所有【紫】忠诚需求
             StaticEffectList.Add(new EffectData
             {
@@ -67,7 +72,7 @@ namespace Cards.Script.CouncilCards.WM
                 Cost = 0,
                 Forced = false,
                 // 复苏标志上限 8：已有 8 个 ⇒ 该能力不再提供（发动门禁，横置/费用都不扣）
-                Condition = new EffectCondition { Predicate = "CouncilMarkBelow", Param = "复苏标志,8" },
+                Condition = new EffectCondition { Predicate = "CouncilMarkBelow", Param = $"{RecoveryMarker},{RecoveryLimit}" },
                 Target = null,
                 Actions = new Array<EffectAction>
                 {

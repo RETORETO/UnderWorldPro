@@ -22,6 +22,7 @@ namespace Script.Data.Cards
             public string RequiredPlayAndUncoverSubCategory { get; set; }
             public int DestroyMarksToWin { get; set; }
             public bool PreventsScoreGain { get; set; }
+            public System.Collections.Generic.Dictionary<string, int> CounterLimits { get; } = new();
             public Script.Data.Effects.EffectAction BeforeOpeningHandSearch { get; set; }
 
             /// <summary>套牌构筑限制列表（Restrictions）—— 每个限制定义了套牌必须满足的条件（构筑限制暂缓，方法保留）</summary>

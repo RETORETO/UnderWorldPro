@@ -590,6 +590,31 @@ namespace Script.Tests
             return t;
         }
 
+        [Scenario("SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT")]
+        public void TestMSWM04_XG032可从七放到八且不能放第九个复苏标志()
+        {
+            var game = BtFixture.Game();
+            var council = PutCouncil(game, Load("MSWM04_mengyanzhumu"));
+            var first = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM067_jianmingtubianti"));
+            var second = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM070_siqi"));
+            JzWmFixture.Settle(game);
+            game.CardManager.AddCounter(council, "复苏标志", 7);
+            var input = TestGateway.InstallAny(game, new AutoAnswerGateway { ForceChoiceFirst = true });
+
+            foreach (var target in new[] { first, second })
+            {
+                BtFixture.Action(game);
+                var spell = BtFixture.Hand(game, "XG032_beilandannadefuchu");
+                Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, targetCardUid: target.UID, freePlay: true),
+                    "前置：应能实际打出贝兰丹娜的抚触");
+                JzWmFixture.Settle(game);
+                Assert.IsTrue(target.IsTapped, "达到上限也要执行横置");
+                Assert.AreEqual(8, CouncilMarks.CountOn(council, "复苏标志"), "秘社上最多八个");
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            }
+            Assert.AreEqual(1, input.CountOf(Script.Net.ChoiceRequest.Kind.ForceChoice), "达到上限时无需询问放置");
+        }
+
         private static System.Collections.Generic.List<PlayerCardData> Deck(params PlayerCardData[] cards)
             => new System.Collections.Generic.List<PlayerCardData>(cards);
 
@@ -698,6 +723,29 @@ namespace Script.Tests
             Assert.IsFalse(c.ValidateDeck(Deck(DeckCard("d_neutral", CardColor.Brown))),
                 "★中立也不许（与 01/02/03 的『含中立』不同）");
             Assert.IsFalse(c.ValidateDeck(Deck(DeckCard("d_black", CardColor.Black))), "黑牌不合法");
+        }
+
+        [Scenario("SCN-MSWM01-ROOM-DECK-FACTION-EXEMPTION")]
+        public void TestMSWM01_房间构筑接受跨派系例外且拒绝不符合例外的牌()
+            => AssertRoomFactionExemption(Load("MSWM01_manniujiazu"), "LC004");
+
+        [Scenario("SCN-MSWM02-ROOM-DECK-FACTION-EXEMPTION")]
+        public void TestMSWM02_房间构筑接受跨派系例外且拒绝不符合例外的牌()
+            => AssertRoomFactionExemption(Load("MSWM02_gongzhonganquanweiyuanhui"), "JC016");
+
+        private static void AssertRoomFactionExemption(CouncilCardData council, string exemptCardId)
+        {
+            var yellow = RoomDeckCards(CardColor.Yellow, council).Take(17).ToArray();
+            Assert.AreEqual(17, yellow.Length);
+            var entries = yellow.Take(16).Select(card => (card, 3)).ToList();
+            entries.Add((yellow[16], 1));
+            var exempt = ChoiceSpecTextSource.LoadByCardId(exemptCardId);
+            Assert.IsNotNull(exempt);
+            entries.Add((exempt, 1));
+            AssertRoomDeck(council, entries, true);
+            var forbidden = RoomDeckCards(CardColor.Red, council).First();
+            entries[17] = (forbidden, 1);
+            AssertRoomDeck(council, entries, false);
         }
 
         [Scenario("SCN-MSWM03-ROOM-DECK-COUNTS-COPIES")]

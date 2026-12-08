@@ -3,18 +3,18 @@
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u6821\u9A8C\u7ED3\u679C\u7531 C# \u552F\u4E00\u5B9E\u73B0\u5199\u5165\uFF0CPython \u4E0D\u91CD\u5199\u8BED\u4E49\uFF09",
   "counts": {
     "rulings": 56,
-    "expectations": 1090,
-    "abilityNodes": 2889,
+    "expectations": 1091,
+    "abilityNodes": 3300,
     "cardsLoaded": 667,
     "exportFailures": 0,
     "managedScopeCards": 166,
     "pendingScopeCards": 87,
-    "cardsOutsideScope": 312,
+    "cardsOutsideScope": 387,
     "coverageScopeCards": 166,
-    "coverageUnits": 431,
-    "scenarioBindings": 1787,
-    "distinctScenarios": 1769,
-    "sharedScenarios": 15,
+    "coverageUnits": 432,
+    "scenarioBindings": 1801,
+    "distinctScenarios": 1782,
+    "sharedScenarios": 16,
     "unboundReferencedScenarios": 0,
     "scenarioQueue": 0
   },
@@ -22,6 +22,36 @@
   "expectationViolations": [],
   "coverageViolations": [],
   "admissionUnits": [
+    {
+      "NodeId": "BH001@Effects/BH001_1a_ZhiMouKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH001@Effects/BH001_1b_ZhiMou",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH001@Effects/BH001_2_EnterSpawnWebsite",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
     {
       "NodeId": "BH002@Cards/UniqueField",
       "ExpectationIds": [
@@ -36,6 +66,376 @@
       "Errors": []
     },
     {
+      "NodeId": "BH002@Effects/BH002_1a_ZhiMouKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH002@Effects/BH002_1b_ZhiMou",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH002@Effects/BH002_2_QuickDiscardCounterByCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH003@Effects/BH003_1_QuickBladesOrDefense",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH003@Effects/BH003_1_QuickBladesOrDefense/Modes/0",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH003@Effects/BH003_1_QuickBladesOrDefense/Modes/1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH004@Effects/BH004_1_TerminateStackAttachmentAndPredict2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH006@Effects/BH006_1_EnterDrawThenDiscard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH006@Effects/BH006_2_GrantHostZhiMou",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH007@Effects/BH007_1_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH007@Effects/BH007_2a_WeiMingKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH007@Effects/BH007_2b_WeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH007@Effects/BH007_3_QuickGainBlackBlade",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH008@Effects/BH008_1_FirstPlayerManeuver",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH008@Effects/BH008_2_LockAndGainEyeOnEnemyMove",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH009@Effects/BH009_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH009@Effects/BH009_2_EnterSearchTop4RestToGrave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH010@Effects/BH010_1a_WeiMingKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH010@Effects/BH010_1b_WeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH010@Effects/BH010_2_OnWeiMingPlaceExtraPowerMark",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH011@Effects/BH011_1a_WeiMingKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH011@Effects/BH011_1b_WeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH011@Effects/BH011_2_OnWeiMingDraw1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH011@Effects/BH011_3_MindMindAuraWeiMingWhiteEye",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH012@Effects/BH012_1_DirectDrawOnAttachedCovertPowerWin",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH013@Effects/BH013_1_GrantHostBladeDefenseWeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH013@Effects/BH013_2_AttachFromGraveOnDiscard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH016@Effects/BH016_1_SecretBarrier",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH016@Effects/BH016_2_EnterDrinkBloodIfSecret",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH016@Effects/BH016_3_BlackEyeIfAttached",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH017@Effects/BH017_1_UncoverCreateTwoBloodToGrave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH018@Effects/BH018_1_Stealth",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH018@Effects/BH018_2_Strike1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH018@Effects/BH018_3_CannotBeEquipped",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH018@Effects/BH018_4_LocalMageOrVampireBonus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH018@Effects/BH018_5_QuickDiscardBloodLatent",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH019@Cards/ExtraCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BH019@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BH019-HISTORICAL-UniqueField"
@@ -47,6 +447,46 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BH019@Effects/BH019_2_DeathTwoVampiresDrinkBlood",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH020@Cards/SecretPlan",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH020@Effects/BH020_2_DuelBonusVampireOrScheme",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH020@Effects/BH020_3_QuickSacrificeLatentUpTo3",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BH022@Cards/UniqueField",
@@ -88,6 +528,16 @@
       "Errors": []
     },
     {
+      "NodeId": "BH030@Effects/BH030_2_QuickEnemyLatentAndGainRenown",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BH032@Cards/SecretPlan",
       "ExpectationIds": [
         "EXP-BH032-SECRET-PLAN"
@@ -114,6 +564,66 @@
       "Errors": []
     },
     {
+      "NodeId": "BH033@Effects/BH033_2_ForcedDestroyOvercostedEntry",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH034@Effects/BH034_2_EnterLockDrawOrStealHost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH034@Effects/BH034_2_EnterLockDrawOrStealHost/Modes/0",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH034@Effects/BH034_2_EnterLockDrawOrStealHost/Modes/1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH035@Effects/BH035_1_NonAssetIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH035@Effects/BH035_2_UncoverCreateCorpseToGrave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BH036@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BH036-HISTORICAL-UniqueField"
@@ -125,6 +635,56 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BH037@Effects/BH037_1_DiscardHandDrawEqualBonus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH039@Effects/BH039_1_ScaleWhiteEyePerSecret",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH039@Effects/BH039_2_OnEnterGraveyardPlacePower",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH040@Effects/BH040_1_UncoverReviveUndeadCovert",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH040@Effects/BH040_2_MysticGambitSacrificeCharacter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BH042@Cards/UniqueField",
@@ -140,6 +700,46 @@
       "Errors": []
     },
     {
+      "NodeId": "BH042@Effects/BH042_1a_RenownKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH042@Effects/BH042_1b_Renown",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH042@Effects/BH042_2_SecretWithdraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH042@Effects/BH042_3_AuraScarabAreaAttachments",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BH043@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BH043-HISTORICAL-UniqueField"
@@ -153,6 +753,166 @@
       "Errors": []
     },
     {
+      "NodeId": "BH043@Effects/BH043_1a_ZhiMouKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH043@Effects/BH043_1b_ZhiMou",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH043@Effects/BH043_1c_CannotBeLocked",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH043@Effects/BH043_2_SecretRewriteWhiteEyeToBlackEye",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH043@Effects/BH043_3_QuickTapDiscardLatent",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH045@Effects/BH045_1_SecretWithdraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH045@Effects/BH045_2_EnterSecretDuelBonus2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH045@Effects/BH045_3_WinDuelRecoverFromGrave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH046@Effects/BH046_1_Spirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH046@Effects/BH046_2_UncoverSealDeckTopOnSelf",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH046@Effects/BH046_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH047@Effects/BH047_1_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH047@Effects/BH047_2_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH047@Effects/BH047_3_DreamwalkerCostMinusOne",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH050@Effects/BH050_1_EnterRevealTopOptionalSeal",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH050@Effects/BH050_2_ScaleBlackEyePerSealed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BH052@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BH052-HISTORICAL-UniqueField"
@@ -164,6 +924,66 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BH052@Effects/BH052_1_SecretManeuver",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH052@Effects/BH052_2_CannotBeEquipped",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH052@Effects/BH052_3_UncoverSpawnWolves",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH052@Effects/BH052_4_ScalePerOtherLocalWolf",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH053@Effects/BH053_1_UnrespondableTapAndBlockReveal",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BH055@Effects/BH055_1_OnRenownOrWeiMingDeckTopToTappedAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BH058@Cards/UniqueField",
@@ -192,6 +1012,126 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ001@Effects/BQ001_1_SecretDuelAnchorBonus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ001@Effects/BQ001_2_UncoverSealStarAndDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ002@Effects/BQ002_1_SecretWhiteEye",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ002@Effects/BQ002_2_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ003@Effects/BQ003_1_SealTopOnSpellPlayed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ003@Effects/BQ003_2_SearchSpiritAnchorToTop",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ004@Effects/BQ004_1_SealStarAndDrawOnDreamEnter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ005@Effects/BQ005_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ005@Effects/BQ005_2_UntapOnFriendlyCouncilSealed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ005@Effects/BQ005_3_QuickTapAnyPermanent",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ006@Effects/BQ006_1_SecretSpirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ006@Effects/BQ006_2_UncoverSearchDreamToArea",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ007@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ007-HISTORICAL-UniqueField"
@@ -218,6 +1158,126 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ010@Effects/BQ010_1_SealSelfAfterSecretDuel",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ010@Effects/BQ010_2_NonAssetIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ010@Effects/BQ010_3_InspectHandAndDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ010@Effects/BQ010_4_OnSealedFriendlyCouncilInspectHand",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ011@Effects/BQ011_1_SearchDeckSealOnCouncil",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ011@Effects/BQ011_2_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ012@Effects/BQ012_1_DivinationPredictAndDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ013@Cards/ExtraCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ013@Effects/BQ013_1_DamageTappedAndTapUntappedInArea",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ014@Cards/ExtraCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ014@Effects/BQ014_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ014@Effects/BQ014_2_DrawThreeThenSealHand",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ017@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ017-HISTORICAL-UniqueField"
@@ -229,6 +1289,196 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ017@Effects/BQ017_1_EnterAttachEquipFromGraveyard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ017@Effects/BQ017_2_QuickTapGainBarrier",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ018@Effects/BQ018_1_Spirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ018@Effects/BQ018_2_WeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ018@Effects/BQ018_3_EnterBuffSpiritIfAnchorSealed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ020@Effects/BQ020_1_NonAssetIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ020@Effects/BQ020_2_QuickMoveCovertAdjacentAndDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ020@Effects/BQ020_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ021@Effects/BQ021_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ021@Effects/BQ021_2_SearchEquipmentWeaponOrStatus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ022@Effects/BQ022_1_RecycleOnHostLeave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ022@Effects/BQ022_2_GrantHostBlade",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ027@Effects/BQ027_2_AfterSecretDuelDrinkBlood",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ027@Effects/BQ027_3_QuickSacrificeDrinkBlood",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ029@Cards/ExtraCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ029@Effects/BQ029_1a_ExposedNonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ029@Effects/BQ029_1b_Strike1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ029@Effects/BQ029_2_EnterDrinkBloodIfExtraOrSecret",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ030@Effects/BQ030_1_OnAttachedToFriendlyCharacterDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ031@Cards/UniqueField",
@@ -244,6 +1494,86 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ031@Effects/BQ031_1a_ExposedNonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ031@Effects/BQ031_1b_Strike1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ031@Effects/BQ031_2_OnAttachedDiscardEnemy",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ031@Effects/BQ031_3_OnSecretDuelWonDrinkBlood",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ032@Effects/BQ032_1a_ExposedNonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ032@Effects/BQ032_1b_Strike1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ032@Effects/BQ032_2_UncoverDrinkBlood2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ032@Effects/BQ032_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ034@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ034-HISTORICAL-UniqueField"
@@ -255,6 +1585,66 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_1a_ManeuverKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_1b_Maneuver",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_2a_WeiMingKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_2b_WeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_3_AuraBloodManeuver",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ035@Effects/BQ035_4_AuraEquipWeaponWeiMing",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ036@Cards/UniqueField",
@@ -270,6 +1660,26 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ036@Effects/BQ036_1_UncoverSearchTop6Attachments",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ036@Effects/BQ036_2_ActionSacrificeAttachedForDuel",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ037@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ037-HISTORICAL-UniqueField"
@@ -281,6 +1691,66 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ037@Effects/BQ037_1_OnOtherVampireEnterDrinkBlood",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ037@Effects/BQ037_2_UncoverFriendlyCovertVampire",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ040@Effects/BQ040_1_GrantHostDefenseAndBlade",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ042@Effects/BQ042_1_SecretSpirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ042@Effects/BQ042_2_TimeMarker1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ042@Effects/BQ042_3_RemoveTimeMarkerDestroyAttachment",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ043@Cards/UniqueField",
@@ -348,6 +1818,66 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ053@Effects/BQ053_1_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ053@Effects/BQ053_2_Guard1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ053@Effects/BQ053_3_EnterRemoveOutOfControl",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ053@Effects/BQ053_4_LeaveRemoveOutOfControl",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ054@Effects/BQ054_1_EnterTapLocalCovert",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ054@Effects/BQ054_2_HandDiscardPlaceLockMarker",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ055@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ055-HISTORICAL-UniqueField"
@@ -374,6 +1904,46 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ061@Effects/BQ061_1_ReturnPlanQuestOrOrderFromGraveyard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ064@Effects/BQ064_1_RemoveAllOutOfControlAndDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ068@Effects/BQ068_1_PredictOnFriendlyCharacterDied",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ068@Effects/BQ068_2_QuickTapGraveToBottomDuelBonus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ072@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ072-HISTORICAL-UniqueField"
@@ -387,6 +1957,196 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ072@Effects/BQ072_1_EnterSecretDuelWhiteBlackBonus2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ072@Effects/BQ072_2_EndStepSearchResearchOrScarabAttachArea",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ073@Effects/BQ073_1_NonAssetIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ073@Effects/BQ073_2_QuickActionPhaseShuffleBladeChar",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ074@Effects/BQ074_1_NonAssetIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ074@Effects/BQ074_2_Draw3ThenDiscard1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ074@Effects/BQ074_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ075@Effects/BQ075_1_PrepStepDrawIfGraveyardAtLeast7",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ075@Effects/BQ075_2_EnterArea1OnEnemyDiscard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ077@Effects/BQ077_1_CannotBeAttached",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ077@Effects/BQ077_2_BlackBladeInWaterArea",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ077@Effects/BQ077_3_EnterWaterAreaFromDeckToGraveyard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ078@Effects/BQ078_1_ExposedPublic",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ078@Effects/BQ078_2_EnterMillTargetPlayer4",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ078@Effects/BQ078_3_DeathReturnUnnamedCorpse",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ080@Effects/BQ080_1_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ080@Effects/BQ080_2_Withdraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ080@Effects/BQ080_3_EnterReturnGraveyardCharacter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ080@Effects/BQ080_4_LatentOnScarabAttachmentEnter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ082@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ082-HISTORICAL-UniqueField"
@@ -398,6 +2158,46 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ083@Effects/BQ083_1_EnterDestroyLocalCharacter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ084@Effects/BQ084_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ084@Effects/BQ084_2_Spirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ084@Effects/BQ084_3_EnterShuffleAnchorReanimateLocal",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ085@Cards/UniqueField",
@@ -439,6 +2239,146 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ087@Effects/BQ087_1_LeaderIfExposed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ087@Effects/BQ087_2_FamousIfHidden",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ087@Effects/BQ087_3_PrepStepReviveToRandomArea",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ089@Effects/BQ089_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ089@Effects/BQ089_2_ReviveGraveyardCharacterByHiddenCap",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ090@Effects/BQ090_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ090@Effects/BQ090_2_QuickDestroyCostAtMost3",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ090@Effects/BQ090_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ091@Effects/BQ091_1_PrepStepMill1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ091@Effects/BQ091_2_BlackEyeIfGraveyardAtLeast7",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ093@Effects/BQ093_1_Mill1OnScarabAttachmentEnter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ093@Effects/BQ093_2_GrantBlackEyeToScarabAttachmentOnCharSealed",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ094@Effects/BQ094_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ094@Effects/BQ094_2_ForcedPlaceTokenOnLocalAllyDied",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ095@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ095-HISTORICAL-UniqueField"
@@ -465,6 +2405,76 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ096@Effects/BQ096_1_SecretSpirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ096@Effects/BQ096_2_ActionTapSealTwoGraveDeal1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ096@Effects/BQ096_3_CouncilSealed7ThreeWhiteEyes",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ097@Effects/BQ097_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ097@Effects/BQ097_2_SecretSpirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ097@Effects/BQ097_3_CouncilSealed7BlackEyeBlackStar",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ097@Effects/BQ097_4_GraveyardActionTapMageSealSelfDraw",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ098@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ098-HISTORICAL-UniqueField"
@@ -478,6 +2488,96 @@
       "Errors": []
     },
     {
+      "NodeId": "BQ102@Effects/BQ102_1_Spirit",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ102@Effects/BQ102_2_QuickSealHandBuffSelf",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ102@Effects/BQ102_3_MysticGambit2",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ103@Effects/BQ103_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ103@Effects/BQ103_2_SecretManeuver",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ103@Effects/BQ103_3_CannotBeAttached",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ103@Effects/BQ103_4_UncoverSearchSnowWolf",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ104@Effects/BQ104_1_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ104@Effects/BQ104_2_EnterSearchEmployeeCovert",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "BQ105@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-BQ105-HISTORICAL-UniqueField"
@@ -489,6 +2589,36 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ105@Effects/BQ105_1_NonAsset",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ105@Effects/BQ105_2_Public",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ105@Effects/BQ105_3_ReduceFacilityOrScarabAttachmentCost",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ106@Cards/UniqueField",
@@ -515,6 +2645,36 @@
         "SCN-HISTORICAL-UNIQUE-FIELD"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "BQ108@Effects/BQ108_1_EachSacrificeAttachmentAndCurb1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ110@Effects/BQ110_1_RecycleOnHostLeave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "BQ110@Effects/BQ110_2_GrantHostBladeWhiteStarTrauma1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "BQ112@Cards/UniqueField",
@@ -1967,6 +4127,16 @@
       "Errors": []
     },
     {
+      "NodeId": "CQ026@Effects/CQ026_3_DiscardThenDrawOnDeckCharToGrave",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "CQ027@Cards/UniqueField",
       "ExpectationIds": [
         "EXP-CQ027-HISTORICAL-UniqueField"
@@ -2236,7 +4406,7 @@
       "Errors": []
     },
     {
-      "NodeId": "CQ030@Effects/CQ030_2_SpiritIfSecret",
+      "NodeId": "CQ030@Effects/CQ030_2_Spirit",
       "ExpectationIds": [
         "EXP-CQ030-GRANT-2SPIRITIFSECRET"
       ],
@@ -2244,7 +4414,7 @@
         "CONTINUOUS.LIFECYCLE"
       ],
       "RequiredScenarios": [
-        "SCN-SYS03-GRANT-PREREQ-TOGGLE"
+        "SCN-CQ030-SPIRIT-AND-SECRET-BARRIER"
       ],
       "Errors": []
     },
@@ -2260,6 +4430,16 @@
         "SCN-SYS03-GRANT-PREREQ-TOGGLE"
       ],
       "Errors": []
+    },
+    {
+      "NodeId": "CQ030@Effects/CQ030_4_EnemyCovertPaidRevealOnlyOwnAction",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
     },
     {
       "NodeId": "CQ031@Cards/UniqueField",
@@ -3126,6 +5306,16 @@
       ]
     },
     {
+      "NodeId": "JC018@Effects/JC018_B0_WeiMingKeyword",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "JC018@Effects/JC018_B_WeiMing",
       "ExpectationIds": [],
       "ContractIds": [],
@@ -3217,6 +5407,16 @@
     },
     {
       "NodeId": "JC023@Effects/JC023_A_Leader",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "JC023@Effects/JC023_B0_WeiMingKeyword",
       "ExpectationIds": [],
       "ContractIds": [],
       "RequiredScenarios": [],
@@ -8354,6 +10554,19 @@
       "Errors": []
     },
     {
+      "NodeId": "LC002@Effects/LC002_1a_WeiMingKeyword",
+      "ExpectationIds": [
+        "EXP-LC002-1A-INHERENT-WEIMING"
+      ],
+      "ContractIds": [
+        "CARD.INHERENT_RULES"
+      ],
+      "RequiredScenarios": [
+        "SCN-LC002-INHERENT-WEIMING"
+      ],
+      "Errors": []
+    },
+    {
       "NodeId": "LC002@Effects/LC002_2_Stealth",
       "ExpectationIds": [
         "EXP-LC002-ADMISSION-43015395"
@@ -9437,7 +11650,27 @@
       "Errors": []
     },
     {
+      "NodeId": "MSBQ01@Cards/BeforeOpeningHandSearch",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "MSBQ01@Cards/DeckRestriction",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ01@Static/MSBQ01_3_SealLeftBloodAttachments",
       "ExpectationIds": [],
       "ContractIds": [],
       "RequiredScenarios": [],
@@ -9477,7 +11710,157 @@
       ]
     },
     {
+      "NodeId": "MSBQ03@Options/0",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ03@Options/0/Effects/MSBQ03_2_SealCorpseToScarabAttachment",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ03@Options/1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ03@Options/1/Effects/MSBQ03_4_SearchScarabIndustryCard",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ03@Static/MSBQ03_3_AuraPowerPerSealedCharacter",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ04@Options/0",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ04@Options/0/Effects/MSBQ04_2a_InspectPlayerHand",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ04@Options/0/Effects/MSBQ04_2b_InspectCovert",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ04@Options/0/Effects/MSBQ04_2c_InspectSecretPlan",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSBQ04@Static/MSBQ04_1_FirstPlayerSecretDuelPlus1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "MSCQ01@Cards/DeckRestriction",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ01@Options/0",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ01@Options/0/Effects/MSCQ01_1_PlaceDivination",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ01@Options/1",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ01@Options/1/Effects/MSCQ01_3_SecretDuelWithDivinationBonus",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ01@Static/MSCQ01_2_PredictOnSpellPlayed",
       "ExpectationIds": [],
       "ContractIds": [],
       "RequiredScenarios": [],
@@ -9498,6 +11881,36 @@
     },
     {
       "NodeId": "MSCQ02@Cards/StartingHandSize",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ02@Opening/MSCQ02_1_OpeningDestroyArea3",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ02@Static/MSCQ02_2_DestroyAreaAtFourTimeMarkers",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
+      "NodeId": "MSCQ02@Static/MSCQ02_3_DrawOnDestroyedAreaWon",
       "ExpectationIds": [],
       "ContractIds": [],
       "RequiredScenarios": [],
@@ -11033,7 +13446,8 @@
         "DECK.COUNCIL_RESTRICTION"
       ],
       "RequiredScenarios": [
-        "SCN-MSWM01-DECK-FACTION-EXEMPTION"
+        "SCN-MSWM01-DECK-FACTION-EXEMPTION",
+        "SCN-MSWM01-ROOM-DECK-FACTION-EXEMPTION"
       ],
       "Errors": []
     },
@@ -11122,7 +13536,8 @@
         "DECK.COUNCIL_RESTRICTION"
       ],
       "RequiredScenarios": [
-        "SCN-MSWM02-DECK-FACTION-EXEMPTION"
+        "SCN-MSWM02-DECK-FACTION-EXEMPTION",
+        "SCN-MSWM02-ROOM-DECK-FACTION-EXEMPTION"
       ],
       "Errors": []
     },
@@ -11299,7 +13714,8 @@
         "ACTION.COMPLETION"
       ],
       "RequiredScenarios": [
-        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8"
+        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8",
+        "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT"
       ],
       "Errors": []
     },
@@ -11312,7 +13728,8 @@
         "ACTION.COMPLETION"
       ],
       "RequiredScenarios": [
-        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8"
+        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8",
+        "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT"
       ],
       "Errors": []
     },
@@ -11929,6 +14346,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM009-BOUNDARY-B7E05106FD",
+        "SCN-WM009-OPTIONAL-PAY-DESTROYS",
         "SCN-WM009-WIRING-B7E05106FD"
       ],
       "Errors": []
@@ -12641,6 +15059,7 @@
         "CARD.INHERENT_RULES"
       ],
       "RequiredScenarios": [
+        "SCN-ZHWM026-LEAVE-REVERT-TO-FRONT",
         "SCN-ZHWM026-SPIRIT-PREP-TRANSFORM"
       ],
       "Errors": []
@@ -12864,6 +15283,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM031-REAL-FIRST-MARKER",
+        "SCN-WM031-REAL-TRAUMA-SETTLEMENT",
         "SCN-WM031-WIRING-5626A299FD"
       ],
       "Errors": []
@@ -13233,6 +15653,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH",
         "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY",
         "SCN-WM040-BOUNDARY-3E2CBBE3C3",
         "SCN-WM040-WIRING-3E2CBBE3C3"
@@ -13367,6 +15788,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM041-BOUNDARY-DA4D91487B",
+        "SCN-WM041-PAID-REVEAL-COUNTS-AS-PLAY",
         "SCN-WM041-PLAY-ACTIVE-PUBLIC",
         "SCN-WM041-WIRING-DA4D91487B"
       ],
@@ -13530,7 +15952,8 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
-        "SCN-WM044-COVERT-SLOW-LIFECYCLE"
+        "SCN-WM044-COVERT-SLOW-LIFECYCLE",
+        "SCN-WM044-REAL-ATTACH-COUNCIL"
       ],
       "Errors": []
     },
@@ -13683,6 +16106,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH",
         "SCN-WM048-BOUNDARY-D7CA16FDD6",
         "SCN-WM048-WIRING-D7CA16FDD6"
       ],
@@ -13835,6 +16259,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
+        "SCN-WM050-COVERT-DREAM-DOES-NOT-QUALIFY",
         "SCN-WM050-DUSK-DREAM-SEALED-ANY"
       ],
       "Errors": []
@@ -13880,6 +16305,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM-NONASSET-REAL-ACTION",
+        "SCN-WM051-NONASSET-BLOCKS-ESTABLISH",
         "SCN-WM051-WIRING-A7E541BAB6"
       ],
       "Errors": []
@@ -13908,6 +16334,7 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "RequiredScenarios": [
+        "SCN-WM052-AREA-REQUIRED",
         "SCN-WM052-BOUNDARY-5743215328",
         "SCN-WM052-UNWRITTEN-NONASSET",
         "SCN-WM052-WIRING-5743215328"
@@ -13999,9 +16426,14 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "RequiredScenarios": [
+        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY",
         "SCN-WM055-NO-STORAGE-GOES-TO-GRAVEYARD",
+        "SCN-WM055-ONLY-FROM-HAND",
         "SCN-WM055-SORCERY-ENTERS-GRAVEYARD-THEN-SEALED",
-        "SCN-WM055-SORCERY-SEALED-ON-RESOLVE"
+        "SCN-WM055-SORCERY-SEALED-ON-RESOLVE",
+        "SCN-WM055-STORAGE-ENTERED-AFTER-STACK",
+        "SCN-WM055-STORAGE-LEFT-DURING-RESPONSE",
+        "SCN-WM055-STORAGE-REENTERED-DURING-RESPONSE"
       ],
       "Errors": []
     },
@@ -14184,6 +16616,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH",
         "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY",
         "SCN-WM060-BOUNDARY-69ABDFA68F",
         "SCN-WM060-WIRING-69ABDFA68F"
@@ -14234,6 +16667,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM061-BOUNDARY-DA54CF0C57",
+        "SCN-WM061-NOT-SHOWN-NO-MILL",
         "SCN-WM061-WIRING-DA54CF0C57"
       ],
       "Errors": []
@@ -14433,6 +16867,7 @@
       ],
       "RequiredScenarios": [
         "SCN-WM066-BOUNDARY-86CD0656BD",
+        "SCN-WM066-SEAL-VERSION-CLEANUP",
         "SCN-WM066-WIRING-86CD0656BD"
       ],
       "Errors": []
@@ -15603,7 +18038,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
-        "SCN-WM090-THREE-MODES"
+        "SCN-WM090-NONASSET-BLOCKS-ESTABLISH"
       ],
       "Errors": []
     },
@@ -15845,7 +18280,9 @@
         "TARGET.ELIGIBILITY"
       ],
       "RequiredScenarios": [
-        "SCN-WM094-ACTIVATE-LOCK-X"
+        "SCN-WM094-ACTIVATE-LOCK-X",
+        "SCN-WM094-NONRESPONSIVE-SCOPE",
+        "SCN-WM094-REAL-ATTACH-COUNCIL"
       ],
       "Errors": []
     },
@@ -15860,6 +18297,7 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "RequiredScenarios": [
+        "SCN-WM094-EFFECT-REVEAL-TAX",
         "SCN-WM094-NO-HEADQUARTERS-NO-TAX",
         "SCN-WM094-REVEAL-TAX-OR-TERMINATE"
       ],
@@ -15875,6 +18313,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "RequiredScenarios": [
+        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY",
         "SCN-WM095-BOUNDARY-85A8C15961",
         "SCN-WM095-WIRING-85A8C15961"
       ],
@@ -15907,9 +18346,12 @@
       ],
       "RequiredScenarios": [
         "SCN-WM096-BLANK-ATTACHMENT-NO-LOCK",
+        "SCN-WM096-HOST-ACTIVATION-CHOICE",
+        "SCN-WM096-HOST-ACTIVATION-COMMIT",
         "SCN-WM096-HOST-CANNOT-ACTIVATE",
         "SCN-WM096-HOST-CANNOT-MOVE",
         "SCN-WM096-HOST-EXCLUDED-FROM-AREA-STATS",
+        "SCN-WM096-REAL-ATTACH-PLAY",
         "SCN-WM096-UNLOCK-ON-LEAVE"
       ],
       "Errors": []
@@ -15958,6 +18400,7 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "RequiredScenarios": [
+        "SCN-WM098-ATTACH-AREA-REAL-PLAY",
         "SCN-WM098-LEGEND-TO-WELL-NOT-GRAVEYARD",
         "SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD"
       ],
@@ -17482,6 +19925,7 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "RequiredScenarios": [
+        "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT",
         "SCN-XG032-TAP-RESULT-OPTIONAL-RECOVERY"
       ],
       "Errors": []
@@ -19815,25 +22259,25 @@
     {
       "cardUid": "BH001",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH002",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH003",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH004",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -19844,50 +22288,50 @@
     },
     {
       "cardUid": "BH006",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH007",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH008",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH009",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH010",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH011",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH012",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH013",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -19905,19 +22349,19 @@
     {
       "cardUid": "BH016",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH017",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH018",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -19929,7 +22373,7 @@
     {
       "cardUid": "BH020",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -19989,7 +22433,7 @@
     {
       "cardUid": "BH030",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20007,19 +22451,19 @@
     {
       "cardUid": "BH033",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH034",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH035",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20030,8 +22474,8 @@
     },
     {
       "cardUid": "BH037",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
@@ -20043,13 +22487,13 @@
     {
       "cardUid": "BH039",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH040",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20061,13 +22505,13 @@
     {
       "cardUid": "BH042",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH043",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20079,19 +22523,19 @@
     {
       "cardUid": "BH045",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH046",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH047",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20109,7 +22553,7 @@
     {
       "cardUid": "BH050",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20121,13 +22565,13 @@
     {
       "cardUid": "BH052",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BH053",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20139,7 +22583,7 @@
     {
       "cardUid": "BH055",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20169,37 +22613,37 @@
     {
       "cardUid": "BQ001",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ002",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ003",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ004",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ005",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ006",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20222,32 +22666,32 @@
     },
     {
       "cardUid": "BQ010",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ011",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ012",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ013",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ014",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20265,13 +22709,13 @@
     {
       "cardUid": "BQ017",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ018",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20283,19 +22727,19 @@
     {
       "cardUid": "BQ020",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ021",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ022",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20325,7 +22769,7 @@
     {
       "cardUid": "BQ027",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20337,25 +22781,25 @@
     {
       "cardUid": "BQ029",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ030",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ031",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ032",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20373,7 +22817,7 @@
     {
       "cardUid": "BQ035",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20385,7 +22829,7 @@
     {
       "cardUid": "BQ037",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20403,7 +22847,7 @@
     {
       "cardUid": "BQ040",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20415,7 +22859,7 @@
     {
       "cardUid": "BQ042",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20481,13 +22925,13 @@
     {
       "cardUid": "BQ053",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ054",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20529,7 +22973,7 @@
     {
       "cardUid": "BQ061",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20547,7 +22991,7 @@
     {
       "cardUid": "BQ064",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20571,7 +23015,7 @@
     {
       "cardUid": "BQ068",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20594,26 +23038,26 @@
     },
     {
       "cardUid": "BQ072",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ073",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ074",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ075",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20625,13 +23069,13 @@
     {
       "cardUid": "BQ077",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ078",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20643,7 +23087,7 @@
     {
       "cardUid": "BQ080",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20661,13 +23105,13 @@
     {
       "cardUid": "BQ083",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ084",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20685,7 +23129,7 @@
     {
       "cardUid": "BQ087",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20697,19 +23141,19 @@
     {
       "cardUid": "BQ089",
       "requiresChoice": true,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ090",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ091",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20721,13 +23165,13 @@
     {
       "cardUid": "BQ093",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ094",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20739,13 +23183,13 @@
     {
       "cardUid": "BQ096",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ097",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20775,25 +23219,25 @@
     {
       "cardUid": "BQ102",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ103",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ104",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
       "cardUid": "BQ105",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20811,7 +23255,7 @@
     {
       "cardUid": "BQ108",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -20823,7 +23267,7 @@
     {
       "cardUid": "BQ110",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -21020,8 +23464,8 @@
     },
     {
       "cardUid": "CQ026",
-      "requiresChoice": false,
-      "registered": false,
+      "requiresChoice": true,
+      "registered": true,
       "errors": []
     },
     {
@@ -21081,7 +23525,7 @@
     {
       "cardUid": "CQ036",
       "requiresChoice": false,
-      "registered": false,
+      "registered": true,
       "errors": []
     },
     {
@@ -22590,7 +25034,13 @@
     },
     {
       "cardUid": "MSBQ03",
-      "requiresChoice": false,
+      "requiresChoice": true,
+      "registered": false,
+      "errors": []
+    },
+    {
+      "cardUid": "MSBQ04",
+      "requiresChoice": true,
       "registered": false,
       "errors": []
     },
@@ -24238,6 +26688,69 @@
       "TestE1_MassCollect_IncludesEnemyBarrier",
       "TestE1_MassCollect_StillHonorsRestrictions"
     ],
+    "BhFirstBatchTests": [
+      "TestBH003_\u5FEB\u901F\u884C\u52A8\u6A21\u5F0F\u4E00\u83B7\u4E24\u9ED1\u5200\u4E0D\u53CC\u7B97\u4E14\u56DE\u5408\u7ED3\u675F\u8FD8\u539F",
+      "TestBH003_\u6A21\u5F0F\u4E8C\u52A0\u4E24\u9632\u5FA1\u4E14\u53EF\u6307\u5B9A\u654C\u65B9\u5916\u5730\u533A\u89D2\u8272",
+      "TestBH004_\u76EE\u6807\u9644\u5C5E\u79BB\u5F00\u5806\u53E0\u540E\u4ECD\u72EC\u7ACB\u6267\u884C\u9884\u6D4B2",
+      "TestBH004_\u7EC8\u6B62\u5806\u53E0\u76EE\u6807\u9644\u5C5E\u5E76\u9884\u6D4B2_\u4E0D\u9009\u4E2D\u975E\u9644\u5C5E",
+      "TestBH007_\u516C\u5F00\u62E6\u622A\u6697\u85CF\u6D3E\u9063_\u5A01\u540D\u53EF\u67E5\u4E14\u6218\u6597\u83B7\u80DC\u5355\u89E6\u53D1",
+      "TestBH007_\u5FEB\u901F\u884C\u52A81\u83B7\u9ED1\u5200\u53EF\u591A\u6B21\u53D1\u52A8\u4E14\u56DE\u5408\u7ED3\u675F\u8FD8\u539F",
+      "TestBH013_\u5165\u6808\u540E\u79BB\u5F00\u5893\u5730\u7248\u672C\u9501\u963B\u65AD\u7ED3\u9644",
+      "TestBH013_\u624B\u724C\u5F03\u7F6E\u89E6\u53D1\u4ECE\u5893\u5730\u7ED3\u9644\u663E\u5F0F\u6307\u5B9A\u672C\u65B9\u89D2\u8272",
+      "TestBH013_\u7ED3\u9644\u672C\u65B9\u89D2\u8272\u6388\u9ED1\u5200\u4E24\u9632\u4E0E\u5A01\u540D_\u654C\u65B9\u4E0D\u53EF\u7ED3\u9644",
+      "TestBH045_\u8D62\u5F97\u9690\u79D8\u5BF9\u6297\u56DE\u624B\u672C\u65B9\u5893\u5730\u89D2\u8272\u6216\u9644\u5C5E_\u6392\u9664\u4E8B\u52A1\u4E0E\u654C\u65B9\u80DC",
+      "TestBH045_\u8FDB\u573A\u9690\u79D8\u5BF9\u6297\u5C55\u793A\u52A0\u4E8C\u80DC\u51FA",
+      "TestBH045_\u9690\u79D8\u64A4\u56DE\u968F\u6807\u5FD7\u5207\u6362\u5E76\u5728\u8D62\u533A\u65F6\u56DE\u624B\u6216\u7F6E\u5E95",
+      "TestBH047_\u516C\u5F00\u4E0E\u975E\u8D44\u4EA7\u62E6\u622A\u6697\u85CF\u6D3E\u9063\u4E0E\u5EFA\u7ACB\u8D44\u4EA7",
+      "TestBH047_\u68A6\u5883\u884C\u8005\u6253\u51FA\u4E0E\u73B0\u8EAB\u5E38\u9A7B\u51CF\u4E00\u8D39_\u975E\u68A6\u5883\u884C\u8005\u4E0E\u79BB\u573A\u4E0D\u51CF",
+      "TestBH052_\u4E0D\u80FD\u88AB\u88C5\u5907\u7ED3\u9644\u4F46\u5141\u8BB8\u975E\u88C5\u5907\u9644\u5C5E",
+      "TestBH052_\u73B0\u8EAB\u751F\u6210\u4E24\u53EA\u91CE\u72FC\u5E76\u6309\u672C\u5730\u533A\u5176\u4ED6\u672C\u65B9\u72FC\u7F29\u653E\u9ED1\u773C\u4E0E\u9632\u5FA1",
+      "TestBH052_\u9690\u79D8\u673A\u52A8\u968F\u79D8\u793E\u6807\u5FD7\u5207\u6362\u5E76\u7ECF\u8FD0\u884C\u671F\u6A21\u677F\u6536\u96C6"
+    ],
+    "BhFourthBatchTests": [
+      "TestBH010_011_055_\u540C\u573A\u4E00\u6B21\u5A01\u540D\u4E09\u5361\u5404\u7CBE\u51C6\u89E6\u53D1\u4E00\u6B21\u4E14\u65E0\u4E8C\u6B21\u7EA7\u8054",
+      "TestBH010_\u672C\u65B9\u5A01\u540D\u653E\u7F6E\u52BF\u529B\u6807\u5FD7\u72EC\u7ACB\u89E6\u53D1\u989D\u5916\u653E\u7F6E_\u7ED5\u8FC7\u53BB\u91CD\u4E14\u4E0D\u65E0\u9650\u5FAA\u73AF",
+      "TestBH010_\u975E\u5A01\u540D\u6765\u6E90\u4E0E\u654C\u65B9\u5A01\u540D\u4E0D\u89E6\u53D1",
+      "TestBH011_\u672C\u65B9\u5A01\u540D\u653E\u7F6E\u52BF\u529B\u6807\u5FD7\u6293\u4E00\u5F20\u724C_\u975E\u5A01\u540D\u4E0EBH010\u989D\u5916\u653E\u7F6E\u4E0D\u4E8C\u6B21\u6293\u724C",
+      "TestBH011_\u8D44\u4EA7\u533A\u5FC3\u5FC3\u5149\u73AF\u6388\u4E88\u672C\u65B9\u5A01\u540D\u89D2\u8272\u542B\u81EA\u8EAB\u767D\u773C_\u4E0D\u8DB3\u4E24\u5FC3\u4E0D\u751F\u6548\u5E76\u81EA\u52A8\u64A4\u9500",
+      "TestBH012_\u5BBF\u4E3B\u7FFB\u9762\u73B0\u8EAB\u6216SetCovertFalse\u7248\u672C\u53F7\u66F4\u65B0\u540E\u7ACB\u5373\u8131\u843D\u8FDB\u5893\u5730\u4E14\u5F71\u54CD\u7ED3\u675F",
+      "TestBH012_\u6697\u85CF\u8005\u6A2A\u7F6E\u6216\u5F02\u533A\u6216\u654C\u65B9\u83B7\u80DC\u4E0D\u6293\u724C",
+      "TestBH012_\u7ED3\u9644\u76EE\u6807\u4EC5\u9650\u672C\u65B9\u6697\u85CF\u8005_\u8D62\u5F97\u6240\u7ED3\u9644\u6697\u85CF\u8005\u53C2\u4E0E\u7684\u52BF\u529B\u5BF9\u6297\u65E0\u5806\u53E0\u76F4\u7ED3\u6293\u724C",
+      "TestBH017_\u89C5\u8840\u8005\u73B0\u8EAB\u89E6\u53D1\u4ECE\u6E38\u620F\u5916\u7F6E\u5165\u4E24\u5F20\u9C9C\u8840\u81F3\u672C\u65B9\u5893\u5730_\u65E0\u4E0A\u9650\u4E14\u5E7F\u64AD\u5165\u5893",
+      "TestBH035_\u4E4C\u90FD\u5E72\u73B0\u8EAB\u89E6\u53D1\u7F6E\u5165\u65E0\u540D\u5C38\u4F53\u81F3\u672C\u65B9\u5893\u5730_\u666E\u901A\u6B63\u9762\u8FDB\u573A\u4E0D\u89E6\u53D1",
+      "TestBH035_\u66B4\u9732\u975E\u8D44\u4EA7\u968F\u79D8\u793E\u66B4\u9732\u6807\u5FD7\u5B9E\u65F6\u5F00\u5173",
+      "TestBH043_\u56FA\u6709\u667A\u8C0B\u5355\u89E6\u53D1\u4E0E\u4E0D\u80FD\u88AB\u9501\u5B9A\u4EC5\u62E6\u653E\u6807\u5FD7\u4E0D\u62E6\u6210\u4E3A\u76EE\u6807",
+      "TestBH043_\u5FEB\u901F\u884C\u52A8\u6A2A\u7F6E\u5F03\u4E00\u5F20\u724C\u6F5C\u4F0F_\u5DF2\u6A2A\u7F6E\u6216\u7A7A\u624B\u724C\u4E0D\u53EF\u53D1\u52A8",
+      "TestBH043_\u79D8\u793E\u9690\u79D8\u6301\u7EED\u5C06\u672C\u65B9\u9ED1\u6216\u7F6A\u72AF\u767D\u773C\u66FF\u6362\u4E3A\u9ED1\u773C_\u5E76\u96C6\u8986\u76D6\u4E0E\u5931\u9690\u79D8\u8FD8\u539F",
+      "TestBH055_\u667A\u8C0B\u666E\u901A\u653E\u7F6E\u654C\u65B9\u653E\u7F6EBH010\u989D\u5916\u653E\u7F6E\u4E0E\u7A7A\u724C\u5E93\u8FB9\u754C",
+      "TestBH055_\u7ED3\u9644\u672C\u65B9\u79D8\u793E_\u58F0\u671B\u4E0E\u5A01\u540D\u5747\u89E6\u53D1\u724C\u5E93\u9876\u6B63\u9762\u6A2A\u7F6E\u7F6E\u5165\u8D44\u4EA7\u533A"
+    ],
+    "BhSecondBatchTests": [
+      "TestBH001_\u56FA\u6709\u667A\u8C0B\u5355\u89E6\u53D1\u4E14\u8FDB\u573A\u5728\u672C\u5730\u533A\u751F\u6210\u7F51\u7AD9\u6307\u793A\u7269\u9644\u5C5E",
+      "TestBH002_\u5FEB\u901F\u884C\u52A8\u5F03\u724C\u6309\u5370\u5237\u8D39\u7528\u7EC8\u6B62\u5806\u53E0\u5361\u724C_\u6B63\u53CD\u8FB9\u754C",
+      "TestBH006_\u7ED3\u9644\u672C\u65B9\u89D2\u8272_\u8FDB\u573A\u62931\u5F031_\u6388\u4E88\u5BBF\u4E3B\u667A\u8C0B\u4E14\u89E3\u9644\u6536\u56DE",
+      "TestBH008_\u5148\u624B\u673A\u52A8\u968FNextTurn\u5207\u6362_\u654C\u65B9\u89D2\u8272\u4E0E\u6697\u85CF\u8005\u79FB\u52A8\u89E6\u53D1\u9501\u5B9A\u4E0E\u9ED1\u773C",
+      "TestBH009_\u8054\u673A\u7F51\u5173\u591A\u9009\u975E\u9996\u4E2A\u5019\u9009\u4E14\u4F59\u724C\u7F6E\u5893",
+      "TestBH009_\u975E\u8D44\u4EA7\u4E0E\u98764\u68C0\u7D22\u4F59\u724C\u7F6E\u5893_\u65E0\u5A01\u540D\u5BFB1_\u6709\u5A01\u540D\u5BFB\u81F3\u591A2_\u7A7A\u5339\u914D\u5168\u7F6E\u5893",
+      "TestCS5_\u5386\u53F2\u5A01\u540D\u5361\u56FA\u6709\u67E5\u8BE2\u6210\u7ACB\u4E14\u6218\u6597\u83B7\u80DC\u4EC5\u5355\u89E6\u53D1",
+      "TestDeckSearchFilter_\u9876\u5C42\u7AD6\u7EBF\u8DE8\u5B57\u6BB5OR\u4E0E\u5411\u540E\u517C\u5BB9",
+      "TestMSBQ04_\u5148\u624B\u9690\u79D8\u5BF9\u6297\u5C55\u793A\u724C\u52A0\u4E00_\u975E\u5148\u624B\u4E0D\u52A0",
+      "TestMSBQ04_\u884C\u52A82\u6A2A\u7F6E\u4E09\u5B50\u9879\u5206\u522B\u68C0\u89C6\u624B\u724C\u6697\u85CF\u8005\u4E0E\u79D8\u5BC6\u8BA1\u5212",
+      "TestZhiMou_\u5355\u6B21\u8C03\u67E5\u83B7\u80DC\u53BB\u91CD\u4E0E\u6A2A\u7F6E\u4E0D\u89E6\u53D1\u4E0E\u518D\u6B21\u83B7\u80DC\u91CD\u7F6E"
+    ],
+    "BhThirdBatchTests": [
+      "TestBH018_\u9690\u533F\u4E0D\u53EF\u88C5\u5907\u7ED3\u9644_\u542B\u81EA\u8EAB\u6301\u7EED\u52A0\u6210\u4E0E\u5F03\u9C9C\u8840\u6F5C\u4F0F",
+      "TestBH020_\u79D8\u5BC6\u8BA1\u5212\u80CC\u9762\u7981\u52A0\u6210\u6B63\u9762\u52A0\u4E8C_\u63A8\u8FDB3\u727A\u7272\u6F5C\u4F0F\u81F3\u591A3\u4E2A\u542B0\u9009\u4E0E\u5C4F\u969C",
+      "TestBH030_\u654C\u65B9\u73A9\u5BB6\u81EA\u9009\u89D2\u8272\u6F5C\u4F0F\u5E76\u72EC\u7ACB\u83B7\u540D\u8A89\u70B9_\u65E0\u89D2\u8272\u4ECD\u83B7\u540D\u8A89\u70B9",
+      "TestBH033_\u89D2\u8272\u8D39\u7528\u5927\u4E8E\u8D44\u4EA7\u6570\u5F3A\u5236\u727A\u7272\u5E76\u6D88\u706D_\u5C0F\u4E8E\u7B49\u4E8E\u6216\u54CD\u5E94\u79BB\u573A\u4E0D\u6D88\u706D",
+      "TestBH034_\u7ED3\u9644\u654C\u65B9\u89D2\u8272\u8FDB\u573A\u6A21\u5F0F\u9009\u653E\u9501\u62931\u6216\u6709\u9501\u593A\u63A7\u81F3\u79BB\u573A\u4E0D\u8131\u843D",
+      "TestBH037_\u6761\u4EF6\u9690\u79D8\u503C_\u5F03\u5168\u90E8\u624B\u724C\u6293\u7B49\u91CF\u4E0E\u96F6\u624B\u724C\u72EC\u7ACB\u989D\u5916\u6293\u4E00",
+      "TestBH039_\u79D8\u793E\u9690\u79D8\u7F29\u653E\u767D\u773C_\u4EFB\u610F\u533A\u5165\u5893\u4E14\u63A7\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u653E\u52BF\u529B\u6807\u5FD7",
+      "TestBH050_\u76EE\u6807\u8303\u56F4\u6821\u9A8C_\u5C55\u793A\u5E93\u9876\u786E\u8BA4\u5E76\u53EF\u9009\u5C01\u5370\u81EA\u8EAB\u52A0\u9ED1\u773C_\u7A7A\u724C\u5E93\u8DF3\u8FC7",
+      "TestBH053_\u4E0D\u80FD\u88AB\u54CD\u5E94_\u6A2A\u7F6E\u5168\u90E8\u6697\u85CF\u8005\u4E14\u672C\u56DE\u5408\u7981\u73B0\u8EAB\u4E0D\u7981\u6F5C\u4F0F_\u56DE\u5408\u672B\u6062\u590D",
+      "TestFix1_\u666E\u901ANeedsAreaTarget\u89E6\u53D1\u5305\u542B\u81EA\u8EAB\u5730\u533A_\u673A\u52A8\u4E0EExcludes\u4ECD\u6392\u9664\u81EA\u8EAB\u5730\u533A",
+      "TestFix2_\u8054\u673A\u624B\u724C\u5C01\u5370\u7A7A\u624B\u7A7A\u7B5B\u9009\u6216\u53D6\u6D88\u5747\u963B\u65ADThenDependent_\u9009\u724C\u6210\u529F\u624D\u653E\u884C"
+    ],
     "BotBrainTests": [
       "TestActionAbilityTakesProjectedTarget",
       "TestActionAbilityWithoutCandidateIsSkipped",
@@ -24306,6 +26819,107 @@
       "TestRealCardRemovalIsEnemySide",
       "TestSorceryWithCastEffectIsPlayable",
       "TestSorceryWithoutCastEffectIsEffectless"
+    ],
+    "BqFirstBatchATests": [
+      "TestBQ003_\u6253\u51FA\u672C\u65B9\u6CD5\u672F\u5C01\u5370\u724C\u5E93\u9876_\u975E\u6CD5\u672F\u4E0E\u654C\u65B9\u6CD5\u672F\u4E0D\u89E6\u53D1",
+      "TestBQ003_\u8FDB\u573A\u68C0\u7D22\u7CBE\u795E\u951A\u70B9\u5E76\u6D17\u724C\u7F6E\u9876",
+      "TestBQ004_\u65E0\u661F\u9886\u57DF\u624B\u724C\u8DF3\u8FC7\u6293\u724C",
+      "TestBQ004_\u672C\u65B9\u68A6\u5883\u8FDB\u573A\u5C01\u5370\u661F\u9886\u57DF\u624B\u724C\u7136\u540E\u6293\u724C_\u654C\u65B9\u68A6\u5883\u4E0D\u89E6\u53D1",
+      "TestBQ006_\u79D8\u793E\u96F6\u5C01\u5370\u65F6AllowZeroValue\u5141\u8BB8\u96F6\u8D39\u6C42\u503C",
+      "TestBQ006_\u9690\u79D8\u7075\u4F53\u524D\u63D0\u5F00\u5173\u4E0E\u73B0\u8EAB\u6309\u79D8\u793E\u5C01\u5370\u6570\u68C0\u7D22\u68A6\u5883\u89D2\u8272",
+      "TestBQ014_\u975E\u8D44\u4EA7\u4E0E\u9690\u79D8\u51CF\u8D39\u4E0D\u514D\u5FE0\u8BDA\u53CA\u6293\u4E09\u5C01\u5370\u624B\u724C",
+      "TestBQ021_\u975E\u8D44\u4EA7\u4E0E\u68C0\u7D22\u88C5\u5907\u6B66\u5668\u72B6\u6001\u9644\u5C5E\u8FC7\u6EE4\u8FB9\u754C",
+      "TestBQ040_\u9C9C\u8840\u7ED3\u9644\u5438\u8840\u9B3C\u53CC\u901A\u9053\u52A0\u6210_\u975E\u5438\u8840\u9B3C\u62D2\u63A5\u4E0E\u52A8\u6001\u8F6C\u5438\u8840\u9B3C\u653E\u884C",
+      "TestBQ042_\u65F6\u95F4\u6807\u5FD7\u81EA\u5361\u79FB\u9664\u4E0E\u672C\u5730\u533A\u6216\u79D8\u793E\u9644\u5C5E\u6D88\u706D\u53CA\u6BCF\u56DE\u5408\u4E00\u6B21",
+      "TestBQ054_\u8FDB\u573A\u6A2A\u7F6E\u672C\u5730\u533A\u6697\u85CF\u8005\u4E0E\u5F03\u724C\u5893\u5730\u89E6\u53D1\u653E\u7F6E\u9501\u5B9A\u6807\u5FD7",
+      "TestBQ061_\u56DE\u6536\u5893\u5730\u8BA1\u5212\u4EFB\u52A1\u6216\u547D\u4EE4\u724C_\u6392\u9664\u666E\u901A\u724C\u4E0E\u654C\u65B9\u5893\u5730",
+      "TestBQ068_\u5FEB\u901F\u884C\u52A8\u6A2A\u7F6E\u5893\u5730\u89D2\u8272\u7F6E\u5E95\u4E0E\u4E0B\u4E00\u6B21\u9690\u79D8\u5BF9\u6297\u52A0\u4E00",
+      "TestBQ068_\u672C\u65B9\u89D2\u8272\u542B\u81EA\u8EAB\u6B7B\u4EA1\u89E6\u53D1\u9884\u6D4B1_\u654C\u65B9\u6B7B\u4EA1\u4E0D\u89E6\u53D1",
+      "TestBQ077_\u4E0D\u80FD\u88AB\u88C5\u5907\u7ED3\u9644\u4E0E\u6C34\u57DF\u5730\u533A\u9ED1\u5200\u53CC\u901A\u9053\u5F00\u5173",
+      "TestBQ077_\u724C\u5E93\u5165\u5893\u8FDB\u76EE\u6807\u6C34\u57DF\u5730\u533A\u4E0E\u79BB\u5893\u7248\u672C\u9501"
+    ],
+    "BqFirstBatchBTests": [
+      "TestBQ078_\u66B4\u9732\u516C\u5F00\u95E8\u63A7\u4E0E\u8FDB\u573A\u76EE\u6807\u73A9\u5BB6\u78E8\u56DB",
+      "TestBQ078_\u6B7B\u4EA1\u89E6\u53D1\u53D6\u56DE\u672C\u65B9\u5893\u5730\u65E0\u540D\u5C38\u4F53_\u4ED6\u4EBA\u6B7B\u4EA1\u6216\u65E0\u540C\u540D\u4E0D\u751F\u6548",
+      "TestBQ080_\u516C\u5F00\u64A4\u56DE\u4E0E\u8FDB\u573A\u5893\u5730\u89D2\u8272\u56DE\u624B",
+      "TestBQ080_\u672C\u65B9\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u8FDB\u573A\u6F5C\u4F0F\u81EA\u8EAB_\u654C\u65B9\u6216\u975E\u5723\u7532\u866B\u4E0D\u89E6\u53D1",
+      "TestBQ083_\u8FDB\u573A\u6D88\u706D\u672C\u5730\u533A\u654C\u65B9\u89D2\u8272",
+      "TestBQ083_\u8FDB\u573A\u89E6\u53D1\u53EF\u6307\u5B9A\u81EA\u8EAB\u5E76\u9650\u5B9A\u672C\u5730\u533A\u6B63\u9762\u89D2\u8272",
+      "TestBQ091_\u5893\u5730\u4E03\u5F20\u9608\u503C\u5207\u6362\u9ED1\u773C\u53CC\u901A\u9053",
+      "TestBQ091_\u7ED3\u9644\u5730\u533A\u4E0E\u51C6\u5907\u9636\u6BB5\u89E6\u53D1\u78E8\u4E00",
+      "TestBQ094_\u5F3A\u5236\u89E6\u53D1\u672C\u5730\u533A\u672C\u65B9\u89D2\u8272\u6B7B\u4EA1\u653E\u52BF\u529B\u6807\u5FD7_\u654C\u65B9\u6216\u5916\u5730\u533A\u4E0D\u89E6\u53D1",
+      "TestBQ094_\u975E\u8D44\u4EA7\u4E0E\u767D\u773C\u4E0D\u53CC\u7B97",
+      "TestBQ103_\u73B0\u8EAB\u89E6\u53D1\u7CBE\u786E\u68C0\u7D22\u96EA\u539F\u72FC\u5165\u624B",
+      "TestBQ103_\u975E\u8D44\u4EA7\u4E0E\u4E0D\u80FD\u88AB\u88C5\u5907\u7ED3\u9644\u4E0E\u9690\u79D8\u673A\u52A8\u5207\u6362\u4E0D\u53CC\u89E6",
+      "TestBQ104_\u516C\u5F00\u4E0E\u8FDB\u573A\u68C0\u7D22\u4E09\u8D39\u4EE5\u4E0B\u96C7\u5458\u89D2\u8272\u6697\u85CF\u8FDB\u573A",
+      "TestBQ105_\u975E\u8D44\u4EA7\u516C\u5F00\u4E0E\u8BBE\u65BD\u6216\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u6301\u7EED\u51CF\u8D39\u4E0D\u53CC\u51CF",
+      "TestBQ108_\u5FEB\u901F\u4E8B\u52A1\u53CC\u65B9\u5404\u727A\u7272\u4E00\u9644\u5C5E\u5E76\u904F\u5236\u4E00",
+      "TestBQ108_\u65E0\u9644\u5C5E\u53EF\u727A\u7272\u65F6\u904F\u5236\u4E00\u4ECD\u72EC\u7ACB\u7ED3\u7B97",
+      "TestBQ110_\u56DE\u6536\u8986\u76D6\u5BBF\u4E3B\u6B7B\u4EA1\u6F5C\u4F0F\u4E0E\u975E\u6B7B\u4EA1\u79BB\u573A_\u975E\u5BBF\u4E3B\u4E0D\u89E6\u53D1",
+      "TestBQ110_\u6301\u7EED\u6388\u4E88\u5BBF\u4E3B\u9ED1\u5200\u767D\u661F\u521B\u4F24\u4E00\u5E76\u968F\u79BB\u573A\u64A4\u9500"
+    ],
+    "BqFourthBatchATests": [
+      "TestBH042_\u56FA\u6709\u58F0\u671B\u4E0E\u9690\u79D8\u64A4\u56DE\u968F\u6807\u5FD7\u5F00\u5173",
+      "TestBH042_\u5730\u533A\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u83B7\u9ED1\u773C\u9ED1\u661F\u5E76\u8BA1\u5165\u5730\u533A\u5C5E\u6027_\u6392\u9664\u79D8\u793E\u9644\u5C5E\u4E0E\u654C\u65B9",
+      "TestBQ017_\u5FEB\u901F\u884C\u52A81\u6A2A\u7F6E\u81EA\u8EAB\u83B7\u5C4F\u969C\u76F4\u5230\u56DE\u5408\u7ED3\u675F_\u7248\u672C\u9501\u4FDD\u62A4",
+      "TestBQ017_\u8FDB\u573A\u65E0\u66B4\u9732\u4ECE\u5893\u5730\u56FA\u5B9A\u7ED3\u9644\u88C5\u5907\u81F3\u81EA\u8EAB_\u6709\u66B4\u9732\u6216\u975E\u88C5\u5907\u6B66\u5668\u4E0D\u89E6\u53D1",
+      "TestBQ017_\u8FDB\u573A\u89E6\u53D1\u7248\u672C\u9501\u4FDD\u62A4_\u7ED3\u7B97\u524D\u79BB\u573A\u4E0D\u7ED3\u9644",
+      "TestBQ030_\u9644\u5C5E\u7ED3\u9644\u4E8E\u672C\u65B9\u89D2\u8272\u89E6\u53D1\u6293\u724C_\u542B\u654C\u65B9\u9644\u5C5E\u4E0E\u81EA\u8EAB_\u6392\u9664\u5730\u533A\u79D8\u793E\u654C\u65B9\u4E0E\u6697\u85CF",
+      "TestBQ035_\u53D8\u5F62\u4E3A\u9C9C\u8840\u7684\u9644\u5C5E\u540C\u6837\u547D\u4E2D\u9C9C\u8840\u673A\u52A8\u5149\u73AF",
+      "TestBQ035_\u56FA\u6709\u673A\u52A8\u4E0E\u5A01\u540D\u4E0D\u53CC\u89E6\u53D1_\u4E14\u5149\u73AF\u6309\u9C9C\u8840\u4E0E\u88C5\u5907\u6B66\u5668\u6388\u4E88\u672C\u65B9\u5438\u8840\u9B3C",
+      "TestBQ036_\u73B0\u8EAB\u89E6\u53D1\u98766\u5BFB\u4EFB\u610F\u6570\u91CF\u88C5\u5907\u6B66\u5668\u72B6\u6001\u9644\u5C5E\u5C55\u793A\u7F6E\u624B_\u652F\u6301\u591A\u9009\u975E\u9996\u9879\u4E0E\u96F6\u9009",
+      "TestBQ036_\u884C\u52A81\u727A\u7272\u7ED3\u9644\u4E8E\u672C\u65B9\u89D2\u8272\u7684\u9644\u5C5E\u53D1\u8D77\u52A02\u9690\u79D8\u5BF9\u6297_\u6392\u9664\u5730\u533A\u79D8\u793E\u4E0E\u654C\u65B9",
+      "TestBQFourthBatchA_\u516D\u5361ChoiceSpecs\u4E0E\u6548\u679C\u6CE8\u518C\u81EA\u6D3D\u5BF9\u8D26",
+      "TestMSBQ03_\u6301\u7EED\u5149\u73AF\u6309\u5C01\u5370\u89D2\u8272\u724C\u6570\u52A8\u6001\u6388\u9ED1\u661F\u5E76\u8BA1\u5165\u5730\u533A\u52BF\u529B_\u542B\u89E3\u5C01\u4E0E\u975E\u89D2\u8272\u6392\u9664\u53CA\u4E0EBH042\u53E0\u52A0",
+      "TestMSBQ03_\u6784\u7B51\u89C4\u5219\u65E0\u540D\u5C38\u4F53\u4E0D\u9650\u91CF_\u975E\u65E0\u540D\u5C38\u4F53\u4ECD\u53D7\u4E09\u5F20\u9650\u5236",
+      "TestMSBQ03_\u884C\u52A82\u6A2A\u7F6E\u5C01\u5370\u5893\u5730\u65E0\u540D\u5C38\u4F53\u81F3\u76EE\u6807\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E_\u591A\u5019\u9009\u663E\u5F0F\u9009\u975E\u9996\u9879",
+      "TestMSBQ03_\u884C\u52A83\u6A2A\u7F6E\u68C0\u7D22\u5723\u7532\u866B\u4EA7\u4E1A\u724C\u5C55\u793A\u7F6E\u624B_\u6BCF\u5C40\u4EC5\u4E00\u6B21"
+    ],
+    "BqFourthBatchBTests": [
+      "TestBQ013_\u65E0\u5DF2\u6A2A\u7F6E\u89D2\u8272\u65F6\u7B2C2\u6BB5\u4ECD\u6A2A\u7F6E\u672A\u6A2A\u7F6E\u89D2\u8272_C_BQ013",
+      "TestBQ013_\u987A\u5E8F\u7FA4\u4F53_\u5148\u4F24\u5DF2\u6A2A\u7F6E4\u518D\u6A2A\u7F6E\u672A\u6A2A\u7F6E_\u5C4F\u969C\u4E0D\u963B\u6321\u4E14\u4ED6\u533A\u4E0E\u6697\u85CF\u4E0D\u53D7\u5F71\u54CD",
+      "TestBQ013_\u989D\u5916\u8D39\u7528\u6A2A\u7F6E\u672C\u65B9\u6CD5\u5E08\u51CF\u8D39_\u975E\u672C\u65B9\u6216\u975E\u6CD5\u5E08\u4E0D\u5165\u5019\u9009",
+      "TestBQ073_\u66B4\u9732\u975E\u8D44\u4EA7_\u65E0\u66B4\u9732\u53EF\u5EFA\u8D44\u4EA7_\u6709\u66B4\u9732\u62E6\u622A",
+      "TestBQ073_\u76EE\u6807\u9ED1\u5200\u6216\u767D\u5200\u5408\u6CD5_\u65E0\u5200\u975E\u6CD5_\u6D17\u5165\u62E5\u6709\u8005\u724C\u5E93\u542B\u593A\u63A7\u573A\u666F",
+      "TestBQ073_\u884C\u52A8\u9636\u6BB5\u767D\u540D\u5355\u95E8\u7981_\u975E\u884C\u52A8\u9636\u6BB5\u62D2\u6253_\u884C\u52A8\u9636\u6BB5\u53EF\u5FEB\u901F\u54CD\u5E94\u5806\u53E0",
+      "TestBQ075_\u51C6\u5907\u6B65\u9AA4\u5893\u57307\u5F20\u62931_\u4E0D\u8DB37\u5F20\u4E0D\u89E6\u53D1",
+      "TestBQ075_\u5DF1\u65B9\u4E3B\u52A8\u5F03\u724C\u6216\u65E0\u81F4\u56E0\u4E0D\u89E6\u53D1_\u7ED3\u7B97\u524D\u79BB\u5893\u53D7\u7248\u672C\u9501\u4FDD\u62A4",
+      "TestBQ075_\u654C\u65B9\u4EE4\u5F03\u7F6E\u65F6\u7ED3\u9644\u8FDB\u573A\u5730\u533A\u4E00_\u8FDB\u9644\u5C5E\u533A\u4E14\u6FC0\u6D3B\u9644\u5C5E\u533A\u6548\u679C",
+      "TestBQ087_\u51C6\u5907\u9636\u6BB5\u590D\u6D3B\u5893\u5730\u76EE\u6807\u89D2\u8272\u81F3\u968F\u673A\u5730\u533A_\u53EF\u63A7\u968F\u673A\u6E90\u8986\u76D6\u591A\u5730\u533A\u4E14\u663E\u5F0F\u9009\u975E\u9996\u5019\u9009",
+      "TestBQ087_\u66B4\u9732\u9886\u8896_\u65E0\u66B4\u9732\u4E0D\u6210\u7ACB_\u6709\u66B4\u9732\u6210\u7ACB",
+      "TestBQ087_\u9690\u79D8\u4F20\u95FB_\u65E0\u9690\u79D8\u4E0D\u89E6\u53D1_\u6709\u9690\u79D8\u6548\u679C\u5F03\u724C\u89E6\u53D1\u5C01\u5370\u81F3\u76EE\u6807\u89D2\u8272",
+      "TestBQ089_\u4E8C\u6BB5\u9636\u8DC3\u8D39\u7528\u4E0A\u9650_\u65E0\u9690\u79D8\u96503\u8D39_1\u62163\u679A\u9690\u79D8\u5747\u4E25\u683C\u96505\u8D39",
+      "TestBQ089_\u975E\u8D44\u4EA7\u5E38\u9A7B\u751F\u6548_\u6392\u9664\u5BF9\u624B\u5893\u5730\u4E0E\u975E\u89D2\u8272\u724C",
+      "TestBQ093_\u4E8B\u4EF6\u5C01\u5370\u5BBF\u4E3B\u7248\u672C\u9501_\u7ED3\u7B97\u524D\u5BBF\u4E3B\u79BB\u573A\u4E0D\u6388\u4E88\u4E5F\u4E0D\u56DE\u843D\u81EA\u8EAB",
+      "TestBQ093_\u5723\u7532\u866B\u4EA7\u4E1A\u672C\u65B9\u9644\u5C5E\u8FDB\u573A\u78E81_\u81EA\u8EAB\u8FDB\u573A\u4E0E\u5176\u4ED6\u5747\u89E6\u53D1_\u975E\u5723\u7532\u866B\u4E0E\u654C\u65B9\u4E0D\u89E6\u53D1_C_BQ093",
+      "TestBQ093_\u89D2\u8272\u724C\u5C01\u5370\u5728\u672C\u65B9\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u6388\u4E88\u9ED1\u773C\u81F3\u56DE\u5408\u7ED3\u675F_\u8D1F\u4F8B\u8FC7\u6EE4\u4E0E\u5230\u671F\u56DE\u9000"
+    ],
+    "BqSecondBatchReadyTests": [
+      "TestBQ022_\u56DE\u6536\u8986\u76D6\u5BBF\u4E3B\u6B7B\u4EA1\u6F5C\u4F0F\u4E0E\u79BB\u573A\u56DE\u624B_\u975E\u5BBF\u4E3B\u79BB\u573A\u4E0D\u89E6\u53D1",
+      "TestBQ022_\u7ED3\u9644\u4EBA\u7C7B\u6216\u5438\u8840\u9B3C\u53CC\u901A\u9053\u9ED1\u5200\u6218\u6597_\u62D2\u7EDD\u5176\u4ED6\u5B50\u7C7B\u522B\u4E0E\u52A8\u6001\u8F6C\u7C7B\u653E\u884C",
+      "TestBQ072_\u672A\u8D62\u5BF9\u6297\u6216\u5BF9\u624B\u8D62\u5BF9\u6297\u65F6\u4E0D\u89E6\u53D1_\u9876\u4E94\u65E0\u5339\u914D\u65F6\u6D17\u724C\u4E0D\u62A5\u9519",
+      "TestBQ072_\u7ED3\u675F\u6B65\u9AA4\u8D62\u5F97\u9690\u79D8\u5BF9\u6297\u4ECE\u9876\u4E94\u641C\u7814\u7A76\u6216\u5723\u7532\u866B\u4EA7\u4E1A\u9644\u5C5E\u7ED3\u9644\u672C\u5730\u533A\u5E76\u6D17\u724C",
+      "TestBQ072_\u8FDB\u573A\u9690\u79D8\u5BF9\u6297\u672C\u65B9\u767D\u724C\u4E0E\u9ED1\u724C\u52A0\u4E8C_\u4ED6\u8272\u53CA\u654C\u65B9\u4E0D\u52A0\u4E8C"
+    ],
+    "BqThirdBatchTests": [
+      "TestBQ001_\u73B0\u8EAB\u89E6\u53D1\u9009\u661F\u9886\u57DF\u624B\u724C\u5C01\u5370\u672C\u65B9\u79D8\u793E\u5E76\u6293\u724C_\u65E0\u661F\u9886\u57DF\u624B\u724C\u65F6\u4E0D\u6293\u724C",
+      "TestBQ001_\u9690\u79D8\u5BF9\u6297\u6309\u672C\u65B9\u79D8\u793E\u5C01\u5370\u7CBE\u795E\u951A\u70B9\u6570\u52A0\u503C_\u4ED6\u540D\u4E0E\u654C\u65B9\u79D8\u793E\u4E0D\u8BA1",
+      "TestBQ005_\u5FEB\u901F\u884C\u52A8\u6A2A\u7F6E\u76EE\u6807\u89D2\u8272\u9644\u5C5E\u6216\u8D44\u4EA7_\u4E09\u8DEF\u5408\u6CD5\u4E0E\u53EF\u6307\u5B9A\u81EA\u8EAB",
+      "TestBQ005_\u975E\u8D44\u4EA7\u4E0E\u672C\u65B9\u79D8\u793E\u5C01\u5370\u89E6\u53D1\u91CD\u7F6E_\u654C\u65B9\u79D8\u793E\u4E0E\u89D2\u8272\u5C01\u5370\u4E0D\u89E6\u53D1",
+      "TestBQ010_\u65E0\u9EC4\u8D44\u4EA7\u4E0D\u81EA\u5C01\u5370_\u5C01\u5370\u4E8E\u654C\u65B9\u79D8\u793E\u6216\u89D2\u8272\u4E0D\u89E6\u53D1\u68C0\u89C6",
+      "TestBQ010_\u66B4\u9732\u975E\u8D44\u4EA7\u6761\u4EF6\u751F\u6548_\u884C\u52A8\u6253\u51FA\u68C0\u89C6\u624B\u724C\u5E76\u72EC\u7ACB\u6293\u724C",
+      "TestBQ010_\u9690\u79D8\u5BF9\u6297\u540E\u8D44\u4EA7\u5177\u9EC4\u81EA\u5C01\u5370\u672C\u65B9\u79D8\u793E_\u65E0\u724C\u5E93\u53CC\u6301\u5E76\u8FDE\u9501\u89E6\u53D1\u68C0\u89C6\u624B\u724C",
+      "TestBQ012_\u6C34\u955C\u5360\u535C\u5148\u653E\u535C\u5366\u6807\u5FD7\u518D\u6309\u6700\u65B0\u603B\u6570\u9884\u6D4B\u5E76\u6293\u7B49\u91CF\u724C",
+      "TestBQ018_\u5A01\u540D\u7075\u4F53\u4E0E\u79D8\u793E\u5C01\u5370\u7CBE\u795E\u951A\u70B9\u8FDB\u573A\u6388\u767D\u5200\u9ED1\u5200\u5C4F\u969C_\u56DE\u5408\u7ED3\u675F\u64A4\u9500",
+      "TestBQ053_\u516C\u5F00\u62A4\u536B1\u4E0E\u8FDB\u573A\u79BB\u573A\u5404\u79FB\u9664\u4E00\u4E2A\u5931\u63A7\u6807\u5FD7_\u4ED6\u4EBA\u79BB\u573A\u4E0D\u89E6\u53D1",
+      "TestBQ064_\u63D0\u53D6\u6837\u672C\u79FB\u9664\u5168\u90E8\u5931\u63A7\u6807\u5FD7\u5E76\u6309\u5B9E\u9645\u79FB\u9664\u6570\u6293\u7B49\u91CF\u724C_\u96F6\u6807\u5FD7\u6293\u96F6\u5F20",
+      "TestBQ084_\u6218\u6817\u51F6\u7075\u8FDB\u573A\u6D17\u56DE\u79D8\u793E\u5C01\u5370\u7CBE\u795E\u951A\u70B9\u5E76\u590D\u6D3B\u5893\u5730\u89D2\u8272\u81F3\u672C\u5730\u533A",
+      "TestBQ084_\u65E0\u7CBE\u795E\u951A\u70B9\u6216\u73A9\u5BB6\u53D6\u6D88\u6D17\u56DE\u65F6\u963B\u65AD\u5893\u5730\u89D2\u8272\u8FDB\u573A",
+      "TestBQ096_\u70C8\u7130\u5B81\u8299\u5983\u5353\u62C9\u884C\u52A8\u5C01\u5370\u4E24\u5F20\u5893\u5730\u724C\u6253\u672C\u5730\u533A\u9B54\u6CD5\u9886\u57DF\u89D2\u8272_\u8FB9\u754C\u6821\u9A8C",
+      "TestBQ096_\u79D8\u793E\u5C01\u5370\u6EE1\u4E03\u5F20\u83B7\u5F97\u4E09\u767D\u773C_\u89E3\u5C01\u56DE\u843D\u516D\u5F20\u7ACB\u5373\u64A4\u9500",
+      "TestBQ097_\u5893\u5730\u884C\u52A8\u6A2A\u7F6E\u672A\u6A2A\u7F6E\u672C\u65B9\u6CD5\u5E08\u89D2\u8272\u81EA\u5C01\u5370\u672C\u65B9\u79D8\u793E\u5E76\u6293\u724C_\u7248\u672C\u53D8\u66F4\u963B\u65AD",
+      "TestBQ097_\u7070\u8D25\u975E\u8D44\u4EA7\u9690\u79D8\u7075\u4F53\u4E0E\u79D8\u793E\u5C01\u5370\u4E03\u5F20\u83B7\u9ED1\u773C\u9ED1\u661F_\u56DE\u843D\u5373\u64A4\u9500",
+      "TestBQThirdBatch_\u5168\u90E8\u5341\u5361ChoiceSpecs\u81EA\u6D3D\u4E0EEffectId\u65F6\u673A\u9010\u6761\u5BF9\u9F50"
     ],
     "BtCostChannelTests": [
       "TestP06_\u5148\u6253\u51FA\u540E\u73B0\u8EAB\u53EA\u6D88\u8D39\u4E00\u6B21",
@@ -25043,6 +27657,18 @@
       "TestCq026_\u5893\u5730\u95E8\u69DB",
       "TestCq037_\u9690\u79D8\u5BF9\u6297\u52A0\u6210\u4E0E\u6307\u793A\u7269"
     ],
+    "CqTenQuestionsFinishTests": [
+      "TestCQ015_\u593A\u63A7\u76EE\u6807\u6B7B\u540E\u68C0\u7D22\u6B7B\u524D\u64CD\u63A7\u8005_\u6D88\u706D\u88AB\u963B\u6B62\u5219\u4E0D\u68C0\u7D22",
+      "TestCQ018_\u5E26\u9501\u5B9A\u6807\u5FD7\u654C\u65B9\u89D2\u8272\u6F5C\u4F0F\u4E0E\u6697\u85CF\u8005\u79BB\u573A\u89E6\u53D1_\u9644\u5C5E\u4E0E\u65E0\u6807\u5FD7\u4E0D\u89E6\u53D1",
+      "TestCQ026_\u540C\u6279\u4E09\u5F20\u89D2\u8272\u5165\u5893\u53EA\u89E6\u53D1\u4E00\u6B21_\u4E24\u6B21\u72EC\u7ACB\u5165\u5893\u89E6\u53D1\u4E24\u6B21",
+      "TestCQ026_\u63A5\u53D7\u53EF\u9009\u5F03\u724C\u540E\u6293\u4E00_\u62D2\u7EDD\u6216\u7A7A\u624B\u4E0D\u6293\u724C",
+      "TestCQ026_\u975E\u89D2\u8272\u4E0E\u654C\u65B9\u724C\u5E93\u4E0E\u624B\u724C\u5F03\u7F6E\u5747\u4E0D\u89E6\u53D1",
+      "TestCQ030_\u975E\u654C\u65B9\u884C\u52A8\u6B65\u9AA4\u7981\u6B62\u654C\u65B9\u4ED8\u8D39\u7FFB\u9762_\u654C\u65B9\u884C\u52A8\u6B65\u9AA4\u4E0E\u6548\u679C\u7FFB\u9762\u653E\u884C",
+      "TestCQ036_\u653E\u9ED1\u5200\u540E\u6309\u6700\u7EC8\u9ED1\u5200\u6570\u4E25\u683C\u5C0F\u4E8E\u6A2A\u7F6E\u672C\u5730\u533A\u654C\u65B9\u89D2\u8272",
+      "TestCQ_\u5341\u95EE\u9ED8\u8BA4\u5141\u8BB8\u53D6\u81EA\u8EAB\u4E0ECQ027\u5893\u5730\u7248\u672C\u9501",
+      "TestMSCQ01_\u535C\u5366\u653E\u7F6E\u4E0E\u6253\u51FA\u6CD5\u672F\u9884\u6D4B\u4E0E\u9690\u79D8\u5BF9\u6297\u52A0\u6210",
+      "TestMSCQ02_\u5F00\u5C40\u6BC1\u706D\u5730\u533A\u4E09_\u56DB\u65F6\u95F4\u6807\u5FD7\u81EA\u52A8\u6BC1\u706D_\u8D62\u53D6\u5DF2\u6BC1\u706D\u5730\u533A\u6293\u724C"
+    ],
     "CqTkFourthBatchTests": [
       "TestCq009_\u73B0\u8EAB\u5BF9\u6297\u52A0\u6210\u7ED3\u6784",
       "TestCq027_\u4E24\u6761\u8BCD\u6761\u5206\u79BB",
@@ -25265,6 +27891,27 @@
       "TestDrawTo_\u76EE\u6807\u5F20\u6570\u975E\u6CD5\u65F6\u4E0D\u6293",
       "TestDrawTo_\u8865\u5230\u76EE\u6807\u624B\u724C\u6570",
       "TestDrawTo_\u8D1F\u4F8B_\u624B\u724C\u5DF2\u591F\u65F6\u4E00\u5F20\u4E0D\u6293"
+    ],
+    "DrinkBloodBatchATests": [
+      "TestBH016_\u8FDB\u573A\u6709\u9690\u79D8\u996E\u88401\u5E76\u8054\u52A8\u83B7\u9ED1\u773C_\u65E0\u9690\u79D8\u4E0D\u89E6\u53D1\u996E\u8840",
+      "TestBH016_\u9690\u79D8\u5C4F\u969C\u52A8\u6001\u5F00\u5173\u4E0E\u9644\u5C5E\u7ED3\u9644\u83B7\u9ED1\u773C",
+      "TestBH019_\u6B7B\u4EA1\u89E6\u53D1\u81F3\u591A\u4E24\u76EE\u6807\u672C\u65B9\u5438\u8840\u9B3C\u5404\u996E\u88401_\u4E32\u884C\u9632\u91CD\u4E0D\u62A2\u7528\u540C\u4E00\u5F20\u9C9C\u8840",
+      "TestBH019_\u989D\u5916\u8D39\u7528\u727A\u7272\u9C9C\u8840\u9644\u5C5E\u6BCF\u5F20\u51CF2\u8D39_\u975E\u9C9C\u8840\u4E0E\u654C\u65B9\u9C9C\u8840\u4E0D\u53EF\u727A\u7272",
+      "TestBQ027_\u5FEB\u901F\u884C\u52A8\u727A\u7272\u8840\u755C\u53EF\u4EE4\u4EFB\u610F\u5438\u8840\u9B3C\u996E\u88401_\u4E0D\u80FD\u6307\u5B9A\u81EA\u8EAB",
+      "TestBQ027_\u9690\u79D8\u5BF9\u6297\u540E\u4EC5\u53C2\u4E0E\u5C55\u793A\u89E6\u53D1\u76EE\u6807\u672C\u65B9\u5438\u8840\u9B3C\u996E\u88401",
+      "TestBQ029_\u66B4\u9732\u975E\u8D44\u4EA7\u4E0E\u989D\u5916\u8D39\u7528\u652F\u4ED81\u6216\u6709\u9690\u79D8\u8FDB\u573A\u996E\u88401",
+      "TestBQ031_\u66B4\u9732\u975E\u8D44\u4EA7\u4E0E\u9644\u5C5E\u7ED3\u9644\u672C\u65B9\u5438\u8840\u9B3C\u6216\u5FCD\u8005\u6BCF\u56DE\u5408\u9650\u4E00\u6B21\u654C\u65B9\u5F03\u724C",
+      "TestBQ031_\u8D62\u5F97\u9690\u79D8\u5BF9\u6297\u996E\u88401_\u5E73\u624B\u4E0E\u843D\u8D25\u4E0D\u89E6\u53D1",
+      "TestBQ032_\u66B4\u9732\u975E\u8D44\u4EA7\u4E0E\u73B0\u8EAB\u996E\u88402\u8DE8\u6E90\u6DF7\u9009_\u6B63\u9762\u6253\u51FA\u4E0D\u89E6\u53D1\u73B0\u8EAB\u4E0E\u795E\u79D8\u5B66\u535A\u5F082",
+      "TestBQ037_\u53E6\u4E00\u672C\u65B9\u5438\u8840\u9B3C\u8FDB\u573A\u53CC\u65B9\u5404\u996E\u88401_\u81EA\u8EAB\u4E0E\u654C\u65B9\u4E0E\u6697\u85CF\u4E0D\u89E6\u53D1",
+      "TestBQ037_\u884C\u52A81\u79C1\u5BC6\u7B5B\u9009\u672C\u65B9\u6697\u85CF\u5438\u8840\u9B3C\u514D\u4ED8\u8D39\u514D\u5FE0\u8BDA\u73B0\u8EAB\u4E0E\u6BCF\u56DE\u5408\u4E00\u6B21",
+      "TestDrinkBloodBatchA_\u516B\u5361\u6CE8\u518C\u4E0EChoiceSpecs\u81EA\u6D3D\u5BF9\u8D26",
+      "TestDrinkBlood_\u591A\u6E90\u6DF7\u5408\u5893\u5730\u4E0E\u79D8\u793E\u5C01\u5370_\u624B\u724C\u9C9C\u8840\u4E0D\u53EF\u9009_\u517C\u5BB9BQ040\u4E0EXQ014",
+      "TestDrinkBlood_\u8054\u673A\u7F51\u5173\u53EF\u9009\u90090\u5F20\u4E0E\u7B49\u5F85\u671F\u95F4\u7248\u672C\u9501\u9632\u62A2\u7528",
+      "TestMSBQ01_\u53D1\u724C\u524D\u5F00\u5C40\u68C0\u7D22\u9C9C\u8840\u5C01\u5370\u81F3\u79D8\u793E\u5E76\u6D17\u724C_\u4E0D\u53D1\u8FDB\u8D77\u624B",
+      "TestMSBQ01_\u54CD\u5E94\u671F\u95F4\u90E8\u5206\u9C9C\u8840\u79BB\u5893\u6216\u53D8\u7248\u8DF3\u8FC7_\u5176\u4F59\u9C9C\u8840\u6B63\u5E38\u5C01\u56DE\u79D8\u793E",
+      "TestMSBQ01_\u672C\u65B9\u89D2\u8272\u79BB\u573A\u9C9C\u8840\u5148\u5165\u5893\u518D\u7531\u5806\u53E0\u89E6\u53D1\u5C01\u56DE\u79D8\u793E_\u65E0\u9C9C\u8840\u4E0E\u654C\u65B9\u79BB\u573A\u4E0D\u89E6\u53D1",
+      "TestMSBQ01_\u6784\u7B51\u89C4\u5219\u9C9C\u8840\u4E0D\u9650\u91CF_\u975E\u9C9C\u8840\u4ECD\u53D7\u4E09\u5F20\u9650\u5236"
     ],
     "EffectDisplayTextTests": [
       "TestAllJCStackEffectsHaveCardText",
@@ -26201,6 +28848,7 @@
     "LCCardBatchBTests": [
       "TestCountExpr_\u7ED3\u9644\u9644\u5C5E\u6309\u5B50\u7C7B\u522B",
       "TestGuard_\u5C5E\u6027\u901A\u9053\u53EF\u8BFB",
+      "TestLC002_\u56FA\u6709\u5A01\u540D\u4F9B\u573A\u4E0A\u5173\u952E\u8BCD\u7B5B\u9009",
       "TestLC002_\u7ED3\u6784_\u5A01\u540D\u4E0E\u9690\u533F",
       "TestLC007_\u7ED3\u6784_\u7075\u4F53\u4E0E\u62A4\u536B1",
       "TestLC016_\u7ED3\u6784_\u521B\u4F242\u4E0E\u68C0\u7D22\u5230\u5893\u5730",
@@ -26468,11 +29116,13 @@
     "MswmCouncilTests": [
       "TestMSWM01_\u53D1\u52A8\u540E\u672C\u65B9\u5438\u8840\u9B3C\u4E0E\u6CD5\u5E08\u89D2\u8272\u83B7\u5F97\u9634\u9B42\u7C7B\u522B",
       "TestMSWM01_\u53D1\u52A8\u6293\u724C\u80FD\u529B\u6A2A\u7F6E\u6240\u9009\u9634\u9B42\u89D2\u8272\u5E76\u6293\u4E00\u5F20",
+      "TestMSWM01_\u623F\u95F4\u6784\u7B51\u63A5\u53D7\u8DE8\u6D3E\u7CFB\u4F8B\u5916\u4E14\u62D2\u7EDD\u4E0D\u7B26\u5408\u4F8B\u5916\u7684\u724C",
       "TestMSWM01_\u6784\u7B51\u767D\u540D\u5355\u84DD\u9EC4\u4E2D\u7ACB\u4E14\u5438\u8840\u9B3C\u9634\u9B42\u8C41\u514D",
       "TestMSWM01_\u79D8\u793E\u6709\u66B4\u9732\u4ECD\u53EF\u4ED8\u8D39\u53D1\u52A8\u4F46\u7ED3\u7B97\u4E0D\u6293\u724C",
       "TestMSWM01_\u9690\u79D8\u5BF9\u6297\u5C55\u793A\u7684\u9634\u9B42\u724C\u52A0\u4E00",
       "TestMSWM02_\u53EA\u6709\u9690\u79D8\u6CA1\u6709\u66B4\u9732\u65F6\u4E5F\u80FD\u6E05\u7A7A",
       "TestMSWM02_\u5F03\u5A92\u4F53\u4E92\u8054\u7F51\u724C\u53D1\u52A8\u9690\u79D8\u5BF9\u6297",
+      "TestMSWM02_\u623F\u95F4\u6784\u7B51\u63A5\u53D7\u8DE8\u6D3E\u7CFB\u4F8B\u5916\u4E14\u62D2\u7EDD\u4E0D\u7B26\u5408\u4F8B\u5916\u7684\u724C",
       "TestMSWM02_\u6784\u7B51\u767D\u540D\u5355\u7070\u9EC4\u4E2D\u7ACB\u4E14\u7279\u5DE5\u5A92\u4F53\u4E92\u8054\u7F51\u8C41\u514D",
       "TestMSWM02_\u6E05\u5BF9\u624B\u79D8\u793E\u4E0D\u78B0\u672C\u65B9",
       "TestMSWM02_\u6E05\u9664\u76EE\u6807\u79D8\u793E\u5168\u90E8\u66B4\u9732\u4E0E\u9690\u79D8\u6BCF\u5C40\u4E00\u6B21",
@@ -26481,6 +29131,7 @@
       "TestMSWM03_\u5F03\u975E\u7F6A\u72AF\u724C\u4E0D\u6F5C\u4F0F\u4F46\u6293\u724C\u7167\u5E38",
       "TestMSWM03_\u623F\u95F4\u6784\u7B51\u6821\u9A8C\u6309\u4EFD\u6570\u5C55\u5F00\u5341\u4E8C\u4E0E\u5341\u4E09",
       "TestMSWM03_\u6784\u7B51\u975E\u9ED1\u975E\u4E2D\u7ACB\u4E0D\u8D85\u8FC7\u5341\u4E8C\u5F20",
+      "TestMSWM04_XG032\u53EF\u4ECE\u4E03\u653E\u5230\u516B\u4E14\u4E0D\u80FD\u653E\u7B2C\u4E5D\u4E2A\u590D\u82CF\u6807\u5FD7",
       "TestMSWM04_\u514D\u8D39\u73B0\u8EAB\u4ECD\u53D7\u4E34\u65F6\u6307\u6325\u90E8\u9501\u5B9A\u7A0E",
       "TestMSWM04_\u5FFD\u7565\u672C\u65B9\u5361\u724C\u7D2B\u8272\u5FE0\u8BDA\u9700\u6C42",
       "TestMSWM04_\u623F\u95F4\u6784\u7B51\u6821\u9A8C\u5141\u8BB8\u5168\u7D2B\u5E76\u62D2\u7EDD\u4E00\u5F20\u4E2D\u7ACB",
@@ -26488,6 +29139,26 @@
       "TestMSWM04_\u6784\u7B51\u53EA\u5141\u8BB8\u7D2B\u6D3E\u7CFB",
       "TestMSWM04_\u79FB\u9664\u590D\u82CF\u6807\u5FD7\u68C0\u7D22\u8D1D\u5170\u4E39\u5A1C",
       "TestMSWM04_\u884C\u52A8\u96F6\u514D\u8D39\u6253\u51FA\u6216\u73B0\u8EAB\u6BCF\u56DE\u5408\u4E00\u6B21"
+    ],
+    "MysticGambitBatchTests": [
+      "TestBH040_\u65E0\u5408\u6CD5\u53EF\u727A\u7272\u89D2\u8272\u65F6\u7981\u53D1\u795E\u79D8\u5B66\u535A\u5F08_\u6697\u85CF\u8005\u4E0D\u53EF\u4F5C\u727A\u7272\u4EE3\u4EF7",
+      "TestBH040_\u73B0\u8EAB\u89E6\u53D1\u62C9\u672C\u65B9\u5893\u5730\u4E0D\u6B7B\u751F\u7269\u89D2\u8272\u6697\u85CF\u7F6E\u4E8E\u672C\u5730\u533A_\u6392\u9664\u975E\u4E0D\u6B7B\u751F\u7269\u4E0E\u654C\u65B9\u5893\u5730",
+      "TestBH040_\u795E\u79D8\u5B66\u535A\u5F08\u727A\u7272\u4E00\u4E2A\u89D2\u8272_\u7F51\u5173\u9009\u727A\u7272\u4EE3\u4EF7\u5E76\u5F03\u81EA\u8EAB\u89E6\u53D1\u6B7B\u4EA1\u4E0EOnDiscard",
+      "TestBH046_\u7075\u4F53\u5E38\u9A7B\u4E0E\u73B0\u8EAB\u89E6\u53D1\u5C06\u724C\u5E93\u9876\u724C\u5C01\u5370\u5728\u81EA\u8EAB\u4E0A",
+      "TestBH046_\u73B0\u8EAB\u89E6\u53D1\u7248\u672C\u9501\u4FDD\u62A4_\u7ED3\u7B97\u524D\u79BB\u573A\u4E0D\u5C01\u5370\u724C\u5E93\u9876\u724C",
+      "TestBQ002_\u6301\u7EED\u9690\u79D8\u83B7\u5F97\u767D\u773C_\u65E0\u9690\u79D8\u4E0D\u83B7\u5F97\u4E14\u62B5\u6D88\u540E\u7ACB\u5373\u64A4\u9500",
+      "TestBQ011_\u65E0\u9690\u79D8\u5BFB\u627E1\u5F20\u5C01\u5370\u672C\u65B9\u79D8\u793E\u5E76\u6D17\u724C",
+      "TestBQ011_\u6709\u9690\u79D8\u6539\u4E3A\u5BFB\u627E3\u5F20\u5C01\u5370\u672C\u65B9\u79D8\u793E_\u4E14\u517C\u5BB9\u724C\u5E93\u4E0D\u8DB33\u5F20",
+      "TestBQ020_\u5355\u5730\u533A\u65E0\u76F8\u90BB\u5730\u533A\u65F6\u4ECD\u62931\u5F20\u724C_\u76EE\u6807\u4E22\u5931\u65F6\u6574\u5F20\u4E8B\u52A1\u5361\u5931\u6548",
+      "TestBQ020_\u66B4\u9732\u975E\u8D44\u4EA7\u5F00\u5173\u4E0E\u5FEB\u901F\u884C\u52A8\u79FB\u52A8\u672C\u65B9\u6697\u85CF\u8005\u81F3\u76F8\u90BB\u5730\u533A\u5E76\u62931\u5F20",
+      "TestBQ074_\u66B4\u9732\u975E\u8D44\u4EA7\u4E0E\u884C\u52A8\u6293\u4E09\u5F03\u4E00_\u975E\u9996\u9879\u81EA\u9009\u5F03\u7F6E\u4E14\u652F\u6301\u624B\u724C\u795E\u79D8\u5B66\u535A\u5F082",
+      "TestBQ090_\u5E38\u9A7B\u975E\u8D44\u4EA7\u4E0E\u5FEB\u901F\u884C\u52A8\u6D88\u706D\u5370\u5237\u8D39\u7528\u81F3\u591A3\u7684\u76EE\u6807\u89D2\u8272_\u6392\u96644\u8D39\u4E0E\u6697\u85CF\u8005",
+      "TestBQ102_\u5728\u624B\u724C\u4EC5\u53EF\u53D1\u52A8\u795E\u79D8\u5B66\u535A\u5F082\u5728\u573A\u4E0A\u4EC5\u53EF\u53D1\u52A8\u5FEB\u901F\u5C01\u5370_\u533A\u9694\u4E92\u4E0D\u4E32\u6270",
+      "TestBQ102_\u7075\u4F53\u4E0E\u5FEB\u901F\u5C01\u5370\u624B\u724C\u81F3\u672C\u65B9\u79D8\u793E\u6BCF\u56DE\u5408\u4E00\u6B21\u83B7\u9ED1\u5200\u9ED1\u661F\u52A01\u9632_\u56DE\u5408\u7ED3\u675F\u64A4\u9500",
+      "TestMysticGambit_\u4E8B\u52A1\u5361\u4E0E\u9644\u5C5E\u5361\u624B\u724C\u5747\u53EF\u53D1\u52A8\u795E\u79D8\u5B66\u535A\u5F082_\u6295\u5F71\u4E0EEligible\u5747\u8986\u76D6\u4E09\u5361\u578B",
+      "TestMysticGambit_\u53EF\u9009shownBonus\u4EC5\u4F5C\u7528\u4E8E\u672C\u6B21\u5BF9\u6297\u4E14\u7A7A\u624B\u8DF3\u8FC7\u65F6\u4E0D\u6CC4\u6F0F\u81F3\u4E0B\u6B21\u5BF9\u6297",
+      "TestMysticGambit_\u89D2\u8272\u624B\u724C\u53D1\u52A8\u795E\u79D8\u5B66\u535A\u5F082_\u62632\u8D39\u5F03\u81EA\u8EAB\u5E7F\u64ADOnDiscard\u5E76\u8FDB\u884C\u65E0\u52A0\u6210\u9690\u79D8\u5BF9\u6297",
+      "TestMysticGambit_\u8D39\u7528\u4E0D\u8DB3\u4E0E\u975E\u884C\u52A8\u7A97\u53E3\u4E0E\u4E0D\u5728\u624B\u724C\u5747\u7981\u53D1\u4E14\u4E0D\u5F03\u724C"
     ],
     "NetCSTests": [
       "TestResolveEffectAsyncWithAutoGateway",
@@ -29052,7 +31723,16 @@
     ],
     "WmAbilityEvidenceTests": [
       "TestWM031_\u771F\u5B9E\u6807\u5FD7\u89E6\u53D1\u540E\u53CC\u65B9\u5404\u9009\u89D2\u8272\u5404\u53D7\u4E00\u70B9\u521B\u4F24\u4E14\u540C\u56DE\u5408\u53EA\u4E00\u6B21",
+      "TestWM041_\u4ED8\u8D39\u516C\u5F00\u89D2\u8272\u73B0\u8EAB\u6070\u597D\u89E6\u53D1\u4E00\u6B21",
+      "TestWM041_\u666E\u901A\u6253\u51FA\u516C\u5F00\u89D2\u8272\u6070\u597D\u89E6\u53D1\u4E00\u6B21",
       "TestWM044_\u771F\u5B9E\u7ED3\u9644\u672C\u65B9\u79D8\u793E\u800C\u654C\u65B9\u79D8\u793E\u88AB\u62D2",
+      "TestWM050_\u6697\u85CF\u68A6\u5883\u4E0D\u6EE1\u8DB3\u672C\u5730\u533A\u68A6\u5883\u524D\u63D0_\u73B0\u8EAB\u540E\u7ACB\u5373\u751F\u6548",
+      "TestWM052_\u7A7A\u5730\u533A\u610F\u56FE\u88AB\u62D2_\u5408\u6CD5\u5730\u533A\u5B8C\u6210\u5C55\u793A\u4E0E\u6697\u85CF",
+      "TestWM066_\u5C01\u5370\u5347\u7248\u6E05\u9664\u6A2A\u7F6E\u4E34\u65F6\u72B6\u6001\u4E0E\u6307\u793A\u7269",
+      "TestWM090_\u975E\u8D44\u4EA7\u62D2\u7EDD\u5EFA\u7ACB_\u666E\u901A\u624B\u724C\u4ECD\u53EF\u5EFA\u7ACB",
+      "TestWM094_\u771F\u5B9E\u7ED3\u9644\u672C\u65B9\u79D8\u793E\u800C\u654C\u65B9\u79D8\u793E\u88AB\u62D2",
+      "TestWM096_\u5BBF\u4E3B\u540C\u6B65\u884C\u52A8\u62D2\u7EDD\u6263\u8D39\u53CA\u5165\u6808_\u79BB\u573A\u540E\u80FD\u5B9E\u9645\u53D1\u52A8",
+      "TestWM096_\u5BBF\u4E3B\u5F02\u6B65\u884C\u52A8\u62D2\u7EDD\u5F00\u7A97_\u79BB\u573A\u540E\u80FD\u5F03\u724C\u5E76\u8FD4\u56DE\u624B\u724C",
       "TestWM096_\u771F\u5B9E\u7ED3\u9644\u6253\u51FA\u53EA\u63A5\u53D7\u89D2\u8272\u5E76\u9501\u4F4F\u5BBF\u4E3B",
       "TestZHWM026_\u80CC\u9762\u5F62\u6001\u79BB\u573A\u5373\u56DE\u9000\u5370\u5237\u9762\u4E14\u56DE\u573A\u53D8\u6210WM026"
     ],
@@ -29885,6 +32565,7 @@
     "SCN-WM022-BOUNDARY-49C345C620 \u2192 WmAdmissionCoverageTests.TestWM022_\u771F\u5B9E\u73B0\u8EAB\u8D62\u5F97\u9690\u6297\u540E\u53EF\u8BA9\u81EA\u5DF1\u6216\u5BF9\u624B\u81EA\u9009\u5F03\u724C / WmAdmissionCoverageTests.TestWM022_\u672C\u65B9\u5DF2\u83B7\u80DC\u8FC7\u5219\u968F\u540E\u73B0\u8EAB\u518D\u83B7\u80DC\u4E0D\u89E6\u53D1\u5F03\u724C",
     "SCN-WM025-BOUNDARY-91D082ACAC \u2192 WMCardBatchKTests.TestWM025_\u8D62\u5F97\u9690\u6297\u540E\u6BCF\u4E2A\u6709\u672C\u65B9\u5438\u8840\u9B3C\u7684\u5730\u533A\u5404\u653E\u4E00\u679A / WMCardBatchKTests.TestWM025_\u53EA\u6709\u6697\u85CF\u5438\u8840\u9B3C\u7684\u5730\u533A\u4E0D\u653E\u52BF\u529B\u6807\u5FD7",
     "SCN-WM041-AURA-RENOWN-DENY \u2192 WmD04D07GrantTests.TestWM041_\u672C\u65B9\u516C\u5F00\u89D2\u8272\u5F97\u58F0\u671B_\u654C\u65B9\u89D2\u8272\u5931\u53BB\u58F0\u671B / WmD04D07GrantTests.TestWM041_\u654C\u65B9\u6697\u85CF\u8005\u4E0D\u7B97\u89D2\u8272\u4E0D\u53D7\u5265\u593A",
+    "SCN-WM041-PLAY-ACTIVE-PUBLIC \u2192 WmAbilityEvidenceTests.TestWM041_\u666E\u901A\u6253\u51FA\u516C\u5F00\u89D2\u8272\u6070\u597D\u89E6\u53D1\u4E00\u6B21 / WmAdmissionCoverageTests.TestWM041_\u53EA\u54CD\u5E94\u6253\u51FA\u65F6\u786E\u5B9E\u516C\u5F00\u7684\u89D2\u8272",
     "SCN-WM049-BOUNDARY-8B1DE0B159 \u2192 WmCardTextGapTests.TestWM049_\u4ED8\u8D39\u73B0\u8EAB\u5F3A\u5236\u5BF9\u6297\u4E14\u52A0\u4E00\u4EC5\u7528\u4E8E\u672C\u6B21 / WmCardTextGapTests.TestWM049_\u73B0\u8EAB\u5BF9\u6297\u53D6\u6D88\u5C55\u793A\u540E\u672C\u6B21\u52A0\u4E00\u4E0D\u4F1A\u6CC4\u6F0F\u7ED9\u4E0B\u4E00\u6B21",
     "SCN-WM058-ENEMY-CARD-PLAY-TAX \u2192 WmCardTextGapTests.TestWM058_\u654C\u65B9\u5361\u724C\u6307\u5B9A\u7F6A\u72AF\u540E\u7531\u6253\u51FA\u8005\u8FFD\u52A0\u4ED8\u8D39\u6216\u7EC8\u6B62 / WmCardTextGapTests.TestWM058_\u62D2\u4ED8\u7EC8\u6B62\u4E8B\u52A1\u724C\u4E14\u654C\u65B9\u80FD\u529B\u53D6\u76EE\u6807\u4E0D\u5F81\u6536",
     "SCN-WM059-AREA-ARRIVAL-REVEAL \u2192 WmCardTextGapTests.TestWM059_\u6548\u679C\u73B0\u8EAB\u548C\u8DE8\u533A\u79FB\u52A8\u5404\u89E6\u53D1\u4E00\u6B21\u4E14\u540C\u533A\u79FB\u52A8\u4E0D\u89E6\u53D1 / WmCardTextGapTests.TestWM059_\u6B63\u5E38\u6253\u51FA\u548C\u4ED8\u8D39\u73B0\u8EAB\u5404\u6D88\u706D\u4E00\u6B21",
@@ -29892,46 +32573,118 @@
   ],
   "exportFailures": [],
   "costOver20Queue": [],
-  "unknownCards": [
-    "MSBQ04\uFF08res://Cards/Data/CouncilCards/BQ/MSBQ04_tianwenshanzhuang.tres\uFF09"
-  ],
+  "unknownCards": [],
   "cardsOutsideScope": [
+    "BH001",
     "BH002",
+    "BH003",
+    "BH004",
+    "BH006",
+    "BH007",
+    "BH008",
+    "BH009",
+    "BH010",
+    "BH011",
+    "BH012",
+    "BH013",
+    "BH016",
+    "BH017",
+    "BH018",
     "BH019",
+    "BH020",
     "BH022",
     "BH023",
     "BH026",
+    "BH030",
+    "BH033",
+    "BH034",
+    "BH035",
     "BH036",
+    "BH037",
+    "BH039",
+    "BH040",
     "BH042",
     "BH043",
+    "BH045",
+    "BH046",
+    "BH047",
+    "BH050",
     "BH052",
+    "BH053",
+    "BH055",
     "BH058",
     "BH059",
+    "BQ001",
+    "BQ002",
+    "BQ003",
+    "BQ004",
+    "BQ005",
+    "BQ006",
     "BQ007",
     "BQ008",
+    "BQ010",
+    "BQ011",
+    "BQ012",
+    "BQ013",
+    "BQ014",
     "BQ017",
+    "BQ018",
+    "BQ020",
+    "BQ021",
+    "BQ022",
+    "BQ027",
+    "BQ029",
+    "BQ030",
     "BQ031",
+    "BQ032",
     "BQ034",
+    "BQ035",
     "BQ036",
     "BQ037",
+    "BQ040",
+    "BQ042",
     "BQ043",
     "BQ044",
     "BQ045",
     "BQ046",
     "BQ052",
+    "BQ053",
+    "BQ054",
     "BQ055",
     "BQ057",
+    "BQ061",
+    "BQ064",
+    "BQ068",
     "BQ072",
+    "BQ073",
+    "BQ074",
+    "BQ075",
+    "BQ077",
+    "BQ078",
+    "BQ080",
     "BQ082",
+    "BQ083",
+    "BQ084",
     "BQ085",
     "BQ086",
     "BQ087",
+    "BQ089",
+    "BQ090",
+    "BQ091",
+    "BQ093",
+    "BQ094",
     "BQ095",
     "BQ096",
+    "BQ097",
     "BQ098",
+    "BQ102",
+    "BQ103",
+    "BQ104",
     "BQ105",
     "BQ106",
     "BQ107",
+    "BQ108",
+    "BQ110",
     "BQ112",
     "BQ114",
     "BQ115",
@@ -30165,6 +32918,7 @@
     "MSBQ01",
     "MSBQ02",
     "MSBQ03",
+    "MSBQ04",
     "MSCQ01",
     "MSCQ02",
     "MSJC001",

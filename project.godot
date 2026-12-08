@@ -15,6 +15,11 @@ run/main_scene="uid://dta6t737243d2"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.png"
 
+; 启动画面：白色衔尾蛇图标（源自 所有隐秘世界图标.png，已剥离无关元数据块）
+boot_splash/show_image=true
+boot_splash/image="res://Assets/Logo/ouroboros_logo.png"
+boot_splash/bg_color=Color(0.06, 0.06, 0.09, 1)
+
 [autoload]
 
 ; WebFontFallback 排在最前：它要在其它自动加载/UI 创建之前，

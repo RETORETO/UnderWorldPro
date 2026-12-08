@@ -68,7 +68,7 @@ namespace Script.UI
         public const string DialogBackgroundName = "DialogBackground";
 
         private const string ButtonStyleMeta = "uwpro_button_style";
-        private enum ButtonRole { Primary, Secondary, Danger }
+        private enum ButtonRole { Primary, Secondary, Danger, Featured }
 
         // ==================== 便捷方法 ====================
 
@@ -132,8 +132,17 @@ namespace Script.UI
         /// <summary>主按钮：暖金描边 + 金色文字（确认 / 开始 / 连接 等）。</summary>
         public static void ApplyPrimaryButton(Button button) => ApplyButton(button, ButtonRole.Primary);
 
+        public static void ApplyPrimaryButton(Button button, bool shellFeedback) =>
+            ApplyButton(button, ButtonRole.Primary, shellFeedback);
+
         /// <summary>次按钮：灰蓝文字 + 灰蓝边框（普通选项 / 返回 / 取消 等）。</summary>
         public static void ApplySecondaryButton(Button button) => ApplyButton(button, ButtonRole.Secondary);
+
+        public static void ApplySecondaryButton(Button button, bool shellFeedback) =>
+            ApplyButton(button, ButtonRole.Secondary, shellFeedback);
+
+        /// <summary>首页首要入口使用浅金底和深色文字。</summary>
+        public static void ApplyFeaturedButton(Button button) => ApplyButton(button, ButtonRole.Featured, shellFeedback: true);
 
         /// <summary>危险按钮：暗红底 + 红色描边（投降 / 删除 等）；本批仅提供公共样式。</summary>
         public static void ApplyDangerButton(Button button) => ApplyButton(button, ButtonRole.Danger);
@@ -160,7 +169,7 @@ namespace Script.UI
                 if (node is Label label) ApplyBody(label);
         }
 
-        private static void ApplyButton(Button button, ButtonRole role)
+        private static void ApplyButton(Button button, ButtonRole role, bool shellFeedback = false)
         {
             if (button == null) return;
             button.SetMeta(ButtonStyleMeta, (int)role);
@@ -180,21 +189,76 @@ namespace Script.UI
                 normalBorder = Danger; hoverBorder = Danger; pressedBorder = Danger;
                 normalText = Danger; hoverText = GoldBright; pressedText = GoldBright;
             }
+            else if (role == ButtonRole.Featured)
+            {
+                normalBg = new Color(0.83f, 0.69f, 0.48f);
+                hoverBg = new Color(0.93f, 0.80f, 0.59f);
+                pressedBg = new Color(0.68f, 0.54f, 0.35f);
+                normalBorder = normalBg; hoverBorder = GoldBright; pressedBorder = pressedBg;
+                normalText = hoverText = pressedText = new Color(0.10f, 0.08f, 0.07f);
+            }
 
             button.CustomMinimumSize = new Vector2(
                 button.CustomMinimumSize.X, Mathf.Max(36f, button.CustomMinimumSize.Y));
             button.AddThemeColorOverride("font_color", normalText);
             button.AddThemeColorOverride("font_hover_color", hoverText);
             button.AddThemeColorOverride("font_pressed_color", pressedText);
-            button.AddThemeColorOverride("font_hover_pressed_color", hoverText);
+            button.AddThemeColorOverride("font_hover_pressed_color", shellFeedback ? pressedText : hoverText);
             button.AddThemeColorOverride("font_focus_color", hoverText);
-            button.AddThemeColorOverride("font_disabled_color", Disabled);
-            button.AddThemeStyleboxOverride("normal", ButtonBox(normalBg, normalBorder));
-            button.AddThemeStyleboxOverride("hover", ButtonBox(hoverBg, hoverBorder));
-            button.AddThemeStyleboxOverride("pressed", ButtonBox(pressedBg, pressedBorder));
-            button.AddThemeStyleboxOverride("hover_pressed", ButtonBox(hoverBg, pressedBorder));
-            button.AddThemeStyleboxOverride("disabled", ButtonBox(DisabledBg, DisabledBorder));
-            button.AddThemeStyleboxOverride("focus", ButtonBox(new Color(0f, 0f, 0f, 0f), role == ButtonRole.Danger ? Danger : GoldBright, 2));
+            button.AddThemeColorOverride("font_disabled_color", shellFeedback ? Text.Darkened(0.16f) : Disabled);
+            var normal = ButtonBox(normalBg, normalBorder);
+            var hover = ButtonBox(hoverBg, hoverBorder);
+            var pressed = ButtonBox(pressedBg, pressedBorder);
+            var hoverPressed = ButtonBox(shellFeedback ? pressedBg : hoverBg, pressedBorder);
+            var disabled = ButtonBox(DisabledBg, DisabledBorder);
+            if (shellFeedback && button.Alignment == HorizontalAlignment.Left)
+            {
+                foreach (var style in new[] { normal, hover, pressed, hoverPressed, disabled })
+                {
+                    style.ContentMarginLeft = 20f;
+                    style.ContentMarginRight = 20f;
+                }
+            }
+            button.AddThemeStyleboxOverride("normal", normal);
+            button.AddThemeStyleboxOverride("hover", hover);
+            button.AddThemeStyleboxOverride("pressed", pressed);
+            button.AddThemeStyleboxOverride("hover_pressed", hoverPressed);
+            button.AddThemeStyleboxOverride("disabled", disabled);
+            var focus = ButtonBox(Colors.Transparent, role == ButtonRole.Danger ? Danger : GoldBright, 2);
+            if (shellFeedback)
+            {
+                button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+                focus.SetExpandMarginAll(3f);
+                AnimateShellHover(button, normal, hover, normalBg, hoverBg);
+            }
+            button.AddThemeStyleboxOverride("focus", focus);
+        }
+
+        private static void AnimateShellHover(Button button, StyleBoxFlat normal, StyleBoxFlat hover,
+            Color normalColor, Color hoverColor)
+        {
+            Tween transition = null;
+            button.MouseEntered += () =>
+            {
+                if (button.Disabled) return;
+                transition?.Kill();
+                hover.BgColor = normal.BgColor;
+                normal.BgColor = normalColor;
+                transition = button.CreateTween();
+                transition.TweenProperty(hover, "bg_color", hoverColor, 0.10);
+            };
+            button.MouseExited += () =>
+            {
+                transition?.Kill();
+                if (button.Disabled)
+                {
+                    normal.BgColor = normalColor;
+                    return;
+                }
+                normal.BgColor = hover.BgColor;
+                transition = button.CreateTween();
+                transition.TweenProperty(normal, "bg_color", normalColor, 0.12);
+            };
         }
 
         /// <summary>输入框：深底 + 灰蓝边框 + 金色文字。</summary>

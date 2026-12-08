@@ -1831,6 +1831,7 @@ public partial class TurnManager : Node
         var source = _cardManager.GetInstance(sourceUid);
         var ability = FindActivationAbilityFor(source, effectId);
         if (source == null || ability == null) return false;
+        if (EE.IsHostLocked(source)) return false;
         var target = string.IsNullOrEmpty(targetUid) ? null : _cardManager.GetInstance(targetUid);
         // 【2026-11-27 用户口径·JC036】目标版本号在**取目标这一刻**钉下来（与打出路径同一条规则）：
         // 后面还有"牺牲代价"等支付步骤，代价可以合法地把目标带走（牺牲宿主 ⇒ 结附其上的附属离场，D49），
@@ -7511,6 +7512,19 @@ public partial class TurnManager : Node
                     $"目标卡不合法：{_cardManager.GetInstance(targetCardUid)?.PlayerTemplate?.CardName ?? targetCardUid}");
         }
 
+        // 【WM052/072·2026-12-08 用户反馈】`NeedsAreaTarget` 的事务＝"打出时让玩家选一个目标地区"，
+        // 地区是**必选**，且必须在扣费/移牌/入栈**之前**拒绝（否则空地区一路走到结算动作才静默退出：
+        // 牌已进堆叠、费用已付、`PlaceHandCardToArea` 取不到地区 → 整条效果白丢）。
+        // 判据与客户端同一份声明（`PlayerCardData.GetRequiresTarget` / `GetAllowedTargets` 也读它）。
+        // 多目标槽位的地区在下方 `MultiTargetSlots.Validate` 里按槽校验，这里跳过以免误判。
+        if (tmpl?.EffectDataList?.Any(e => e?.Timing == EffectTiming.OnSorceryCast
+                && e.NeedsAreaTarget && !MultiTargetSlots.IsMultiTarget(e)) == true)
+        {
+            if (string.IsNullOrEmpty(targetUid) || (_areaManager?.GetSlotIndex(targetUid) ?? 0) <= 0)
+                return PlayDeny(PlayDenyStage.Target,
+                    $"「{tmpl.CardName}」需要指定一个有效的目标地区（当前{(string.IsNullOrEmpty(targetUid) ? "未指定" : targetUid)}）");
+        }
+
         // 显式结构化场上目标在任何支付之前复检；旧未声明卡仍沿用原路径。
         if (tmpl?.EffectDataList?.Any(e => e?.Timing == EffectTiming.OnSorceryCast
                 && e.Target?.StructuredFilter == true) == true
@@ -8352,6 +8366,7 @@ public partial class TurnManager : Node
         instance.SetTapped(revealWasTapped);   // 显式还原横置（需求1②，正常路径 no-op）
 
         // 入堆叠：构造 AmbushReveal 结算条目，箭头指向原本暗藏地区
+        StackEntry revealEntry = null;
         if (_stackManager != null)
         {
             var entry = new StackEntry(playerId, instance);
@@ -8371,6 +8386,7 @@ public partial class TurnManager : Node
                 });
             GD.Print($"[TurnManager] 暗藏者 {tmpl.CardName} 现身进入堆叠（指向地区 {originArea}），等待响应窗口结算");
             _stackManager.Push(entry);
+            revealEntry = entry;
         }
         else
         {
@@ -8383,6 +8399,28 @@ public partial class TurnManager : Node
 
         // 复位让过窗口 + 优先权分配（与打出卡牌同一口径）
         OpenPriorityWindow($"玩家{playerId} 暗藏者现身入堆叠");
+
+        // 【WM041·2026-12-08 用户反馈】"付费现身视为打出卡牌"（规则书 07 §96、17.1.2）
+        // ⇒ 与 `PlayCard` 广播**同一条反应事件**，让 `OnCardPlayed` 的旁听者
+        // （WM041「当你打出一张公开角色牌时」、XG018「当你打出一张声望角色牌时」…）在付费现身时也能收到。
+        // 边界（工单要求逐条守住）：
+        //  · 只补**付费现身**这一条玩家入口；效果驱动的翻面（`ActionVerb.Uncover` / `RevealCard`）
+        //    **不**广播——它不是"玩家打出"（十问 §二「现身属于进入地区」；JC055 裁定 U01 的
+        //    「不得扩大为『凡写打出即含现身』的全局解释」只约束费用通道，不约束本入口）。
+        //  · 事件卡＝**翻面之后**的实例：`SetCovert(false)` 已执行 ⇒ `EventCardMustBePublic` 读到的是
+        //    "现身后"的公开资格（暗藏期间 `HasPublicKeyword` 恒 false，会把本条永远漏收）。
+        //  · `CausePlay` 传本次入栈条目，与打出同构（"终止该卡"类消费者按条目定位）。
+        //  · 广播点与 `PlayCard` 对齐：`OpenPriorityWindow` 之后、`ReleaseAtomicAndFlushTriggers` 之前
+        //    ⇒ 触发收集进本次原子段，由段末统一派发（十问 §10.2）。
+        OnCardPlayed?.Invoke(playerId, cardUid, null);
+        _gameEventBus?.Emit(Script.Data.Effects.GameEvent.OnCardPlayed,
+            new Script.Data.Effects.TriggerContext
+            {
+                ContextCard = instance,
+                SourceCard = instance,
+                CausePlay = revealEntry,
+                TriggeringPlayerId = playerId,
+            });
 
         GD.Print($"[TurnManager] ✅ 玩家{playerId} 成功发动暗藏者现身 UID={cardUid}, 地区={originArea}");
 

@@ -4175,9 +4175,13 @@ namespace Script.Tests
             [Scenario("SCN-WM045-NETWORK-SHUFFLE-PRESENTATION")]
             public void TestGuiWM045_原序和变序都聚拢并分散匿名卡背()
             {
+                // 【2026-12-08·WM045】两条前置分支都要覆盖（工单："覆盖原序与换序、原已暗藏的牌"）：
+                //  · preCovert=false ⇒ 两张**正面**实卡，本卡效果把它们翻成暗藏者后洗混（用户实测的形态）；
+                //  · preCovert=true  ⇒ 两张**本来就暗藏**，洗混不改朝向（旧用例唯一覆盖的那条）。
                 foreach (int viewer in new[] { 1, 2 })
+                foreach (bool preCovert in new[] { false, true })
                 {
-                    using var rig = StartRig((ushort)(BasePort + 71 + viewer));
+                    using var rig = StartRig((ushort)(BasePort + 71 + viewer + (preCovert ? 2 : 0)));
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(viewer));
                     AdvanceToFirstTurn(rig);
                     var game = rig.Host.Game;
@@ -4186,7 +4190,8 @@ namespace Script.Tests
                     var first = JzWmFixture.Field(game, character);
                     var second = JzWmFixture.Field(game, character);
                     var other = JzWmFixture.Field(game, character, 2);
-                    foreach (var card in new[] { first, second, other }) card.SetCovert(true);
+                    other.SetCovert(true);                       // 对手的单张：永远不参与本组
+                    if (preCovert) { first.SetCovert(true); second.SetCovert(true); }
                     var plan = BtFixture.Hand(game, "WM045_jihuaxinzhixu");
                     foreach (var requirement in plan.PlayerTemplate.ColorLoyaltyRequirements)
                         for (int n = 0; n < requirement.Amount; n++) JzWmFixture.Asset(game, 1, requirement.Color);
@@ -4217,6 +4222,26 @@ namespace Script.Tests
 
                     GhostCard[] Ghosts() => rig.Arena.FindChildren("*", "", true, false).OfType<GhostCard>()
                         .Where(g => !g.IsQueuedForDeletion()).ToArray();
+                    // 【WM045·用户报障】"客户端探针在匿名牌背聚拢前已观测到洗后的排列"。
+                    // 判据取在**同一帧内**（快照已应用、匿名动画尚未起播），不靠逐帧采样时机：
+                    //  ① 洗混前的旧槽位已按公布张数抓齐（0 ＝没抓 ⇒ 动画会从洗后的新排列起播）；
+                    //  ② 此刻本组两张原节点必须**不可见** —— 否则玩家先看到"牌自己滑到新槽位"，
+                    //     再看到匿名卡背聚拢，等于把洗后的映射直接公开（正是报障的形态）；
+                    //  ③ 其它控制者的暗藏者不参与本组，不得被顺手藏掉。
+                    Assert.IsTrue(PumpUntilArena(rig.Arena,
+                        () => rig.Arena.CovertShuffleAppliedVisibleForTest != null, 15000),
+                        "洗混快照应已应用，并留下「应用后／起播前」这一帧的观测值");
+                    Assert.AreEqual(2, rig.Arena.FrozenCovertShuffleSlotsForTest(first.ZoneDetailId, 1),
+                        "洗混前必须按公布张数抓齐旧视觉槽位");
+                    var appliedVisible = rig.Arena.CovertShuffleAppliedVisibleForTest;
+                    Assert.IsTrue(appliedVisible.ContainsKey(first.UID) && appliedVisible.ContainsKey(second.UID),
+                        "本组两张都应落在观测范围内");
+                    Assert.IsFalse(appliedVisible[first.UID],
+                        "匿名聚拢起播前，原节点不得提前显示在洗后的新槽位");
+                    Assert.IsFalse(appliedVisible[second.UID],
+                        "匿名聚拢起播前，原节点不得提前显示在洗后的新槽位");
+                    Assert.IsFalse(appliedVisible.ContainsKey(other.UID), "其他控制者的暗藏者不参与本组");
+
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => Ghosts().Length == 2, 15000));
                     var ghosts = Ghosts();
                     Assert.IsTrue(ghosts.All(g => !g.IsFaceUp && g.SourceStableKey == null));

@@ -153,81 +153,34 @@ public partial class MainMenu : Control
         }
     }
 
-    /// <summary>应用统一主题：深色底 + 全屏场景背景图 + 金色标题 + 按钮统一样式。</summary>
     private void ApplyTheme()
     {
-        // 【2026-10-20 背景】两层背景放进独立容器并压到 index 0，保证一定在标题/按钮之下：
-        //   ① 纯深色底（图片加载失败时的兜底）  ② 全屏场景图（等比铺满裁切）。
         var backdrop = new Control
         {
-            Name = "__MenuBackdrop",
+            Name = "MenuBackdrop",
             MouseFilter = MouseFilterEnum.Ignore,
         };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
         MoveChild(backdrop, 0);
+        BackdropHelper.AttachCoverOver(backdrop, UITheme.Background, "res://Assets/Backdrops/scene_04.jpg", 0.10f);
 
-        var baseRect = UITheme.BackgroundRect();
-        backdrop.AddChild(baseRect);
-
-        // 场景里预留的空 Background 节点（还带 custom_maximum_size=250×250）一律停用，避免和上面的背景层打架。
-        if (GetNodeOrNull<TextureRect>("Background") is TextureRect legacyBg) legacyBg.Visible = false;
-
-        // ② 全屏场景图：桌面4（用户 2026-10-20 指定换封面），压暗 0.58 保证标题与按钮可读
-        //    （不追求"看清图"，只做氛围）。
-        // 【2026-10-20 缺陷修复】原来这里用默认 siblingIndex=0，把封面图搬到"最底层"，
-        // 而 index 0 已经被上面那张**不透明深色纯色块**（baseRect）占着 ⇒ 纯色块盖在图上，
-        // 整张封面图一个像素都看不到（用户看到的就是"背景还是 牌手信息 那块皮革 + 一片黑"）。
-        // 现在显式插到 index 1（纯色底之上、标题/按钮之下）。
-        GD.Print("[MainMenu] 首页封面背景 = res://Assets/Backdrops/scene_04.jpg（压暗 0.58）");
-        var cover = BackdropHelper.AttachCover(backdrop, "res://Assets/Backdrops/scene_04.jpg", 0.58f,
-                                               TextureRect.StretchModeEnum.KeepAspectCovered, siblingIndex: 1);
-        if (cover == null)
-            GD.PrintErr("[MainMenu] ⚠ 首页封面图加载失败：res://Assets/Backdrops/scene_04.jpg（只剩纯色底，需检查导入缓存）");
-
-        // 【2026-10-20 用户口径】**不要左侧皮革侧栏**。
-        // 原实现用 `BackdropHelper.LeatherPanel`（`牌手信息.jpg`，300×900 竖版）铺满左侧 360px，
-        // 本意是"书脊"装饰；用户明确要求「首页屏幕左侧的 牌手信息.jpg 的显示去掉」⇒ 整块删除。
-        // 注意：`牌手信息.jpg` 本身仍是**堆叠区（StackPanel）的皮革底**（`ArenaBackdrop`，
-        // `UiPilePickTests` 有硬断言），只是首页不再用它。
-        // 首页现在只剩两层：不透明纯色底 + 全屏 `桌面4.jpg`（压暗 0.58）。
-
-        var title = GetNodeOrNull<Label>("Title");
-        if (title != null)
+        var challengeButton = GetNode<Button>("ButtonContainer/ChallengeButton");
+        foreach (var button in new[] { _onlineButton, challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _quitButton })
         {
-            title.Text = "UWPro";
-            title.HorizontalAlignment = HorizontalAlignment.Center;
-            UITheme.ApplyTitle(title, 56);
-            // 金色标题压在图片上，需要描边才不糊
-            title.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.85f));
-            title.AddThemeConstantOverride("outline_size", 8);
+            if (button == null) continue;
+            button.CustomMinimumSize = new Vector2(0f, 58f);
+            button.Alignment = HorizontalAlignment.Left;
+            button.ClipText = true;
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.AddThemeFontSizeOverride("font_size", 24);
         }
 
-        // 【2026-10-20 用户口径】首页按钮尺寸必须完全统一：之前只有「单机测试模式 / 编辑卡组 / 退出游戏」
-        // 在场景里写了 custom_minimum_size=(0,50)，而「联机对战 / 建立主机」没写 ⇒ 后两个矮一截。
-        // 这里对所有按钮统一给同一尺寸，不再依赖 .tscn 里各自的写法。
-        const float btnHeight = 52f;
-        foreach (Button btn in new[] { _startButton, _onlineButton, _hostButton, _deckButton, _accountButton, _quitButton })
-        {
-            if (btn == null) continue;
-            btn.CustomMinimumSize = new Vector2(0f, btnHeight);
-            btn.CustomMaximumSize = new Vector2(-1f, btnHeight);
-        }
+        UITheme.ApplyFeaturedButton(_onlineButton);
+        foreach (var button in new[] { challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _quitButton })
+            UITheme.ApplySecondaryButton(button, shellFeedback: true);
 
-        if (_startButton != null) UITheme.ApplyPrimaryButton(_startButton);
-        if (_onlineButton != null) UITheme.ApplyPrimaryButton(_onlineButton);
-        if (_hostButton != null) UITheme.ApplyPrimaryButton(_hostButton);
-        if (_deckButton != null) UITheme.ApplyPrimaryButton(_deckButton);
-        // 登录 / 退出登录：与「退出游戏」同级的次级动作（不抢"开始游戏"的视觉位）
-        if (_accountButton != null) UITheme.ApplySecondaryButton(_accountButton);
-        if (_quitButton != null) UITheme.ApplySecondaryButton(_quitButton);
-        if (_accountLabel != null)
-        {
-            UITheme.ApplyBody(_accountLabel);
-            // 压在图上的小字要描边才读得清（与标题同一套做法）
-            _accountLabel.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.85f));
-            _accountLabel.AddThemeConstantOverride("outline_size", 4);
-        }
+        UITheme.ApplyBody(_accountLabel);
     }
 
     /// <summary>

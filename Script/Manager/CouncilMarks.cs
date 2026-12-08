@@ -112,6 +112,16 @@ namespace Script.Manager
             return council.Counters.TryGetValue(mark, out int n) && n > 0 ? n : 0;
         }
 
+        /// <summary>普通秘社标志的剩余容量。隐秘和暴露沿用抵消规则。</summary>
+        public static int RemainingCounterCapacity(CardInstance council, string mark)
+        {
+            if (council == null) return 0;
+            if (!string.IsNullOrEmpty(mark) && !IsCouncilMark(mark)
+                && council.CouncilTemplate?.CounterLimits.TryGetValue(mark, out int limit) == true)
+                return System.Math.Max(0, limit - CountOn(council, mark));
+            return int.MaxValue;
+        }
+
         /// <summary>该玩家的**手牌上限修正**＝隐秘数 − 暴露数（可负）。</summary>
         public static int HandLimitDelta(ZoneManager zm, int playerId)
             => CountFor(zm, playerId, Secret) - CountFor(zm, playerId, Exposed);

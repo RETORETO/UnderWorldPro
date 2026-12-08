@@ -44,6 +44,7 @@ namespace Script.UI.Online
 
         /// <summary>下拉框「下标 → 卡组全路径」映射（两个下拉框共用同一份目录）。</summary>
         private readonly List<string> _deckPaths = new List<string>();
+        private readonly SavedDeckFilters[] _deckFilters = new SavedDeckFilters[3];
 
         /// <summary>两个座位当前选中的卡组路径（下标 1/2；0 号不用）。</summary>
         private readonly string[] _chosenPath = new string[3];
@@ -86,8 +87,6 @@ namespace Script.UI.Online
             _beginButton = GetNodeOrNull<Button>("Panel/BeginButton");
             _backButton = GetNodeOrNull<Button>("Panel/BackButton");
 
-            if (_seat1Option != null) _seat1Option.ItemSelected += index => OnDeckSelected(1, index);
-            if (_seat2Option != null) _seat2Option.ItemSelected += index => OnDeckSelected(2, index);
             if (_beginButton != null) _beginButton.Pressed += OnBeginPressed;
             if (_backButton != null) _backButton.Pressed += OnBackPressed;
 
@@ -141,45 +140,45 @@ namespace Script.UI.Online
             if (_hintLabel != null) UITheme.ApplyBody(_hintLabel);
             if (_statusLabel != null) UITheme.ApplyBody(_statusLabel);
 
-            UITheme.ApplySecondaryButton(_seat1Option);
-            UITheme.ApplySecondaryButton(_seat2Option);
-            UITheme.ApplyPrimaryButton(_beginButton);
-            UITheme.ApplySecondaryButton(_backButton);
+            UITheme.ApplySecondaryButton(_seat1Option, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_seat2Option, shellFeedback: true);
+            UITheme.ApplyPrimaryButton(_beginButton, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_backButton, shellFeedback: true);
         }
 
         /// <summary>
         /// 两个下拉框都按 `res://Decks/` 全量列出（与联机房间同一取数口径 `DeckCatalog`）。
-        /// 默认值：两侧都取 `DeckSelection.ResolveForUi()`（上次使用 &gt; default_deck.json &gt; 目录第一个），
+        /// 默认值：两侧都取上次选择的卡组（找不到时用内置默认或目录第一份），
         /// 允许两份相同（同卡组对战是完全合法的玩法）。
         /// </summary>
         private void BuildDeckDropdowns()
         {
             var paths = DeckCatalog.ListDeckPaths();
-            if (paths.Count == 0) paths.Add(DeckCatalog.DefaultDeckPath);
+            int index = DeckSelection.ResolveDefaultIndex(paths);
 
             _deckPaths.Clear();
             _deckPaths.AddRange(paths);
 
-            string preferred = DeckSelection.ResolveForUi();
-            if (string.IsNullOrEmpty(preferred)) preferred = DeckCatalog.ResolveInitialDeck(paths, null);
-            int index = WebSafeText.IndexOfIgnoreCaseAscii(paths, preferred);
-            if (index < 0) index = 0;
-
-            FillDropdown(_seat1Option, index);
-            FillDropdown(_seat2Option, index);
-
             _chosenPath[1] = paths[index];
             _chosenPath[2] = paths[index];
+            BuildDeckPicker(1, _seat1Option, index);
+            BuildDeckPicker(2, _seat2Option, index);
             GD.Print($"[LocalRoomOl] 卡组下拉框已就绪：{paths.Count} 个，两侧默认「{DeckCatalog.DisplayName(paths[index])}」");
         }
 
-        private void FillDropdown(OptionButton option, int selected)
+        private void BuildDeckPicker(int seat, OptionButton option, int selected)
         {
             if (option == null) return;
+            _deckFilters[seat] = new SavedDeckFilters(() => RestoreSelection(seat, option));
+            _deckFilters[seat].AttachAbove(option);
+            option.ItemSelected += index => OnDeckSelected(seat, option.GetItemId((int)index));
+            FillDropdown(seat, option, selected);
+        }
+
+        private void FillDropdown(int seat, OptionButton option, int selected)
+        {
             _suppressSignal = true;
-            option.Clear();
-            foreach (var p in _deckPaths) option.AddItem(DeckCatalog.LabelOf(p));
-            option.Selected = selected;
+            _deckFilters[seat].FillPicker(option, _deckPaths, selected);
             _suppressSignal = false;
         }
 
@@ -224,8 +223,7 @@ namespace Script.UI.Online
                     : "勾选后座位2 交给 Bot（自动出牌、自动回决策）；你只操作座位1（F1 视角）。",
                 ButtonPressed = initial,
             };
-            // 【2026-11-07】座位面板加高到 208px（92→300）后，本行落在状态文字之下、面板内留 16px 下边距
-            check.Position = new Vector2(16, 158);
+            check.Position = new Vector2(16, 174);
             check.Size = new Vector2(406, 34);
             check.AddThemeColorOverride("font_color", UITheme.Text);
             check.AddThemeColorOverride("font_hover_color", UITheme.Text);
@@ -244,6 +242,7 @@ namespace Script.UI.Online
                 else LocalMatchLauncher.AutoBotSeat2 = false;
                 GD.Print($"[LocalRoomOl][冒烟] 自动勾上「座位{seat} 由电脑操作」");
                 check.ButtonPressed = true;
+                SelectDeckByKeyword(seat == 1 ? _seat1Option : _seat2Option, seat, "圣公会BOT");
             }
             else if (check.ButtonPressed)
             {
@@ -252,7 +251,7 @@ namespace Script.UI.Online
             }
         }
 
-        /// <summary>某个座位的「由电脑操作」开关变化：置位启动器 + 该座位卡组切到 Bot 专用卡组。</summary>
+        /// <summary>更换座位操作者，保留已选卡组。</summary>
         private void OnSeatBotToggled(int seat, bool on)
         {
             var launcher = LocalMatchLauncher.Instance;
@@ -262,13 +261,6 @@ namespace Script.UI.Online
                 else launcher.Seat2IsBot = on;
             }
             GD.Print($"[LocalRoomOl] 座位{seat} 由电脑操作：{(on ? "开" : "关")}");
-
-            var option = seat == 1 ? _seat1Option : _seat2Option;
-            if (on)
-            {
-                // 勾上就把该座位的卡组切到 Bot 专用卡组（玩家仍可在下拉框里改，开局前都有效）
-                SelectDeckByKeyword(option, seat, "圣公会BOT");
-            }
 
             bool bothBots = launcher != null && launcher.BothSeatsAreBots;
             if (bothBots)
@@ -282,7 +274,7 @@ namespace Script.UI.Online
             RefreshState();
         }
 
-        /// <summary>按文件名关键字给某座位选一份卡组（找不到就保持原选择，不报错）。</summary>
+        /// <summary>冒烟模式固定电脑卡组，以便复现实测。</summary>
         private void SelectDeckByKeyword(OptionButton option, int seat, string keyword)
         {
             if (option == null || string.IsNullOrEmpty(keyword)) return;
@@ -290,10 +282,8 @@ namespace Script.UI.Online
             {
                 if (_deckPaths[i] == null) continue;
                 if (_deckPaths[i].IndexOf(keyword, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                _suppressSignal = true;
-                option.Selected = i;
-                _suppressSignal = false;
                 _chosenPath[seat] = _deckPaths[i];
+                FillDropdown(seat, option, i);
                 _pendingSubmit[seat] = true;
                 FlushPendingSubmits();
                 GD.Print($"[LocalRoomOl] {SeatName(seat)} 卡组切到「{DeckCatalog.DisplayName(_deckPaths[i])}」");
@@ -314,6 +304,8 @@ namespace Script.UI.Online
                 return;
             }
             _chosenPath[seat] = _deckPaths[(int)index];
+            DeckSelection.Remember(_chosenPath[seat]);
+            FillDropdown(seat, option, (int)index);
             _pendingSubmit[seat] = true;                     // 真正的发送交给 RefreshState（阶段可能还没到）
             FlushPendingSubmits();
             RefreshState();
@@ -324,9 +316,7 @@ namespace Script.UI.Online
             if (option == null || string.IsNullOrEmpty(_chosenPath[seat])) return;
             int index = WebSafeText.IndexOfIgnoreCaseAscii(_deckPaths, _chosenPath[seat]);
             if (index < 0) return;
-            _suppressSignal = true;
-            option.Selected = index;
-            _suppressSignal = false;
+            FillDropdown(seat, option, index);
         }
 
         /// <summary>
@@ -443,6 +433,8 @@ namespace Script.UI.Online
             }
             if (_seat1Option != null) _seat1Option.Disabled = _begun || !waiting;
             if (_seat2Option != null) _seat2Option.Disabled = _begun || !waiting;
+            _deckFilters[1]?.SetLocked(_begun || !waiting);
+            _deckFilters[2]?.SetLocked(_begun || !waiting);
 
             if (_hintLabel != null)
             {

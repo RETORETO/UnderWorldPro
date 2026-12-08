@@ -1,4 +1,5 @@
 using Godot;
+using Script.Manager;
 using Script.Net;
 
 namespace Script.Net.Godot
@@ -143,6 +144,9 @@ namespace Script.Net.Godot
             // 单机热座端还会"把视角切到答者" ⇒ 玩家看到"P2 双击 XQ022，画面跳到 P1"。
             if (!_service.ResolveActivationActivator(requesterId, src, data, out int activator, out string idError))
                 throw new System.InvalidOperationException(idError ?? "激活意图的请求者校验未通过");
+
+            if (EffectEngine.Instance?.IsHostLocked(src) == true)
+                throw new System.InvalidOperationException("受结附影响：行动能力不能发动");
 
             // 【P2·联机】带"选择类入参"的激活（目标地区 / 牺牲代价 / 标志代价 / 目标玩家）：
             // 由**服务端接管**逐项下发选择请求（与单机那几套窗 1:1），收集完再激活。

@@ -373,6 +373,11 @@ public partial class CardManager : Node
         // 不是"本卡上有没有封印"（`IsSealed`＝**宿主**标记）。旧实现拦 `IsSealed` ⇒ 任何带封印的宿主
         // 都写不进卡上标志（JZ045 警用直升机在 JZ062 幻境之茧旁放锁定标志被静默吞掉，日志"+1（当前 0）"）。
         if (instance.IsSeal) return;
+        if (amount > 0 && instance.CurrentZone == CardZone.CouncilZone)
+        {
+            amount = System.Math.Min(amount, CouncilMarks.RemainingCounterCapacity(instance, type));
+            if (amount == 0) return;
+        }
         // 【BH 批4·BH043 蒂亚戈（BH-R08 裁定 A）】「不能被锁定」：仅拦截放置锁定标志动作（含双别名），
         // 不阻止本卡成为目标；被拦截时不写入计数器、不广播 OnMarkerPlaced。
         if (amount > 0 && IsLockMarkerName(type) && instance.HasStaticFlag(StaticKind.CannotBeLocked))

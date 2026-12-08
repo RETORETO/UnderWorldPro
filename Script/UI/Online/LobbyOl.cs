@@ -120,9 +120,9 @@ namespace Script.UI.Online
 
             if (_nameInput != null) UITheme.ApplyLineEdit(_nameInput);
 
-            UITheme.ApplyPrimaryButton(_createBtn);
-            UITheme.ApplySecondaryButton(_refreshBtn);
-            UITheme.ApplySecondaryButton(_backBtn);
+            UITheme.ApplyPrimaryButton(_createBtn, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_refreshBtn, shellFeedback: true);
+            UITheme.ApplySecondaryButton(_backBtn, shellFeedback: true);
         }
 
         /// <summary>
@@ -523,23 +523,60 @@ namespace Script.UI.Online
                 var card = new PanelContainer();
                 UITheme.ApplyPanel(card);
                 var row = new HBoxContainer();
-                row.AddThemeConstantOverride("separation", 10);
+                row.AddThemeConstantOverride("separation", 18);
                 card.AddChild(row);
 
-                var label = new Label
+                var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                identity.AddThemeConstantOverride("separation", 0);
+                row.AddChild(identity);
+                var roomName = new Label
                 {
-                    Text = $"{room.RoomName}    {room.PlayerCount}/{room.MaxPlayers}    房主：{room.HostDisplayName}    阶段：{room.Phase}",
-                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                    VerticalAlignment = VerticalAlignment.Center,
+                    Text = room.RoomName,
+                    ClipText = true,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 };
-                label.AddThemeColorOverride("font_color", UITheme.Gold);
-                row.AddChild(label);
+                UITheme.ApplyTitle(roomName, 22);
+                identity.AddChild(roomName);
+                var host = new Label
+                {
+                    Text = $"房主 {room.HostDisplayName}",
+                    ClipText = true,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                };
+                UITheme.ApplyBody(host);
+                identity.AddChild(host);
+
+                var seats = new Label { Text = $"{room.PlayerCount} / {room.MaxPlayers}" };
+                UITheme.ApplyBody(seats);
+                row.AddChild(seats);
+                var status = new Label
+                {
+                    CustomMinimumSize = new Vector2(88, 0),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Text = room.Phase switch
+                    {
+                        RoomPhase.Waiting => "等待中",
+                        RoomPhase.Ready => "已准备",
+                        RoomPhase.Starting => "开局中",
+                        RoomPhase.InMatch => "对局中",
+                        RoomPhase.Finished => "已结束",
+                        RoomPhase.Closed => "已关闭",
+                        _ => room.Phase.ToString(),
+                    },
+                };
+                status.AddThemeColorOverride("font_color", room.Phase == RoomPhase.Ready ? UITheme.Success : UITheme.Text);
+                row.AddChild(status);
 
                 // 【掉线重连 · 2026-11-05】「加入」按钮**常亮**（需求 2）：满员 / 对局中都允许点，
                 // 由服务端裁决后弹窗说明原因（满员 / 两名在线玩家 / 该对局只有原玩家能重连）。
                 // 置灰会让"掉线回来的玩家"根本点不到自己的重连入口。
-                var join = new Button { Text = "加入" };
-                UITheme.ApplySecondaryButton(join);
+                var join = new Button
+                {
+                    Text = "加入",
+                    CustomMinimumSize = new Vector2(80, 40),
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                };
+                UITheme.ApplySecondaryButton(join, shellFeedback: true);
                 string captured = room.RoomId;
                 join.Pressed += () => RequestJoin(captured);
                 row.AddChild(join);

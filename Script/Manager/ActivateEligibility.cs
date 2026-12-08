@@ -124,7 +124,7 @@ namespace Script.Manager
             // 【XQ 批2】"本地区所有角色不能发动…行动能力" ⇒ 不生成候选（不是"生成了但点了无效"）
             if (EffectEngine.Instance?.IsAbilityLocked(card, "行动") == true) return (false, "本地区禁止发动行动能力");
             // 【WM096·2026-12-01】「受此结附的角色…其行动能力不能发动」（琥珀囚笼）：
-            // 卡文只封**行动能力**（不含触发/快速能力——那是别的时点，卡文没写），故只在本门禁里判。
+            // 普通行动和快速行动共用激活门禁。触发能力走触发收集流程。
             if (EffectEngine.Instance?.IsHostLocked(card) == true) return (false, "受结附影响：行动能力不能发动");
 
             // 【LC028·2026-11-11 用户裁定】「不能被响应」**也封激活（行动）效果**：

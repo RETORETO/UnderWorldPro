@@ -37,7 +37,7 @@
   "excludedKinds": [
     {
       "kind": "action",
-      "count": 783
+      "count": 953
     },
     {
       "kind": "card",
@@ -46,39 +46,39 @@
   ],
   "note": "\u0060action\u0060\uFF0F\u0060card\u0060 \u4E0D\u662F\u8986\u76D6\u5355\u5143\uFF1A\u627F\u8BFA\u53EF\u6307\u5411\u67D0\u4E2A\u52A8\u4F5C\u8DEF\u5F84\uFF0C\u8986\u76D6\u5224\u5B9A\u6309\u8282\u70B9\u7956\u5148\u5173\u7CFB\u7B97\uFF1B\u6392\u9664\u8FD9\u4EF6\u4E8B\u5FC5\u987B\u53EF\u89C1\uFF0C\u5426\u5219\u8282\u70B9\u603B\u6570\u4F1A\u88AB\u8BEF\u8BFB\u3002",
   "counts": {
-    "cards": 704,
-    "nodes": 1439,
-    "integrated": 1103,
+    "cards": 705,
+    "nodes": 1680,
+    "integrated": 1104,
     "missingBinding": 0,
-    "pending": 336,
+    "pending": 576,
     "byPackage": [
       {
         "package": "BH",
         "cards": 59,
         "integrated": 13,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 82
       },
       {
         "package": "BQ",
         "cards": 117,
         "integrated": 29,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 134
       },
       {
         "package": "CQ",
         "cards": 39,
         "integrated": 154,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 3
       },
       {
         "package": "JC",
         "cards": 135,
         "integrated": 43,
         "missingBinding": 0,
-        "pending": 237
+        "pending": 239
       },
       {
         "package": "JZ",
@@ -90,23 +90,23 @@
       {
         "package": "LC",
         "cards": 30,
-        "integrated": 73,
+        "integrated": 74,
         "missingBinding": 0,
         "pending": 0
       },
       {
         "package": "MSBQ",
-        "cards": 3,
+        "cards": 4,
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 16
       },
       {
         "package": "MSCQ",
         "cards": 2,
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 11
       },
       {
         "package": "MSJC",
@@ -349,9 +349,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH001_1a_ZhiMouKeyword",
+          "kind": "ability",
+          "abilityKey": "BH001_1a_ZhiMouKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH001_1b_ZhiMou",
+          "kind": "ability",
+          "abilityKey": "BH001_1b_ZhiMou",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH001_2_EnterSpawnWebsite",
+          "kind": "ability",
+          "abilityKey": "BH001_2_EnterSpawnWebsite",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH002",
@@ -360,7 +385,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
       "nodes": [
         {
@@ -372,6 +397,30 @@
             "EXP-BH002-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH002_1a_ZhiMouKeyword",
+          "kind": "ability",
+          "abilityKey": "BH002_1a_ZhiMouKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH002_1b_ZhiMou",
+          "kind": "ability",
+          "abilityKey": "BH002_1b_ZhiMou",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH002_2_QuickDiscardCounterByCost",
+          "kind": "ability",
+          "abilityKey": "BH002_2_QuickDiscardCounterByCost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -382,9 +431,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH003_1_QuickBladesOrDefense",
+          "kind": "ability",
+          "abilityKey": "BH003_1_QuickBladesOrDefense",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH003_1_QuickBladesOrDefense/Modes/0",
+          "kind": "mode",
+          "abilityKey": "BH003_1_QuickBladesOrDefense",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH003_1_QuickBladesOrDefense/Modes/1",
+          "kind": "mode",
+          "abilityKey": "BH003_1_QuickBladesOrDefense",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH004",
@@ -393,9 +467,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH004_1_TerminateStackAttachmentAndPredict2",
+          "kind": "ability",
+          "abilityKey": "BH004_1_TerminateStackAttachmentAndPredict2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH005",
@@ -415,9 +498,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH006_1_EnterDrawThenDiscard",
+          "kind": "ability",
+          "abilityKey": "BH006_1_EnterDrawThenDiscard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH006_2_GrantHostZhiMou",
+          "kind": "ability",
+          "abilityKey": "BH006_2_GrantHostZhiMou",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH007",
@@ -426,9 +526,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH007_1_Public",
+          "kind": "ability",
+          "abilityKey": "BH007_1_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH007_2a_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "BH007_2a_WeiMingKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH007_2b_WeiMing",
+          "kind": "ability",
+          "abilityKey": "BH007_2b_WeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH007_3_QuickGainBlackBlade",
+          "kind": "ability",
+          "abilityKey": "BH007_3_QuickGainBlackBlade",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH008",
@@ -437,9 +570,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH008_1_FirstPlayerManeuver",
+          "kind": "ability",
+          "abilityKey": "BH008_1_FirstPlayerManeuver",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH008_2_LockAndGainEyeOnEnemyMove",
+          "kind": "ability",
+          "abilityKey": "BH008_2_LockAndGainEyeOnEnemyMove",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH009",
@@ -448,9 +598,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH009_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BH009_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH009_2_EnterSearchTop4RestToGrave",
+          "kind": "ability",
+          "abilityKey": "BH009_2_EnterSearchTop4RestToGrave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH010",
@@ -459,9 +626,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH010_1a_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "BH010_1a_WeiMingKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH010_1b_WeiMing",
+          "kind": "ability",
+          "abilityKey": "BH010_1b_WeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH010_2_OnWeiMingPlaceExtraPowerMark",
+          "kind": "ability",
+          "abilityKey": "BH010_2_OnWeiMingPlaceExtraPowerMark",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH011",
@@ -470,9 +662,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH011_1a_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "BH011_1a_WeiMingKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH011_1b_WeiMing",
+          "kind": "ability",
+          "abilityKey": "BH011_1b_WeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH011_2_OnWeiMingDraw1",
+          "kind": "ability",
+          "abilityKey": "BH011_2_OnWeiMingDraw1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH011_3_MindMindAuraWeiMingWhiteEye",
+          "kind": "ability",
+          "abilityKey": "BH011_3_MindMindAuraWeiMingWhiteEye",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH012",
@@ -481,9 +706,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH012_1_DirectDrawOnAttachedCovertPowerWin",
+          "kind": "ability",
+          "abilityKey": "BH012_1_DirectDrawOnAttachedCovertPowerWin",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH013",
@@ -492,9 +726,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH013_1_GrantHostBladeDefenseWeiMing",
+          "kind": "ability",
+          "abilityKey": "BH013_1_GrantHostBladeDefenseWeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH013_2_AttachFromGraveOnDiscard",
+          "kind": "ability",
+          "abilityKey": "BH013_2_AttachFromGraveOnDiscard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH014",
@@ -525,9 +776,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH016_1_SecretBarrier",
+          "kind": "ability",
+          "abilityKey": "BH016_1_SecretBarrier",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH016_2_EnterDrinkBloodIfSecret",
+          "kind": "ability",
+          "abilityKey": "BH016_2_EnterDrinkBloodIfSecret",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH016_3_BlackEyeIfAttached",
+          "kind": "ability",
+          "abilityKey": "BH016_3_BlackEyeIfAttached",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH017",
@@ -536,9 +812,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH017_1_UncoverCreateTwoBloodToGrave",
+          "kind": "ability",
+          "abilityKey": "BH017_1_UncoverCreateTwoBloodToGrave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH018",
@@ -547,9 +832,50 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 5
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH018_1_Stealth",
+          "kind": "ability",
+          "abilityKey": "BH018_1_Stealth",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH018_2_Strike1",
+          "kind": "ability",
+          "abilityKey": "BH018_2_Strike1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH018_3_CannotBeEquipped",
+          "kind": "ability",
+          "abilityKey": "BH018_3_CannotBeEquipped",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH018_4_LocalMageOrVampireBonus",
+          "kind": "ability",
+          "abilityKey": "BH018_4_LocalMageOrVampireBonus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH018_5_QuickDiscardBloodLatent",
+          "kind": "ability",
+          "abilityKey": "BH018_5_QuickDiscardBloodLatent",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH019",
@@ -558,9 +884,17 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
       "nodes": [
+        {
+          "path": "Cards/ExtraCost",
+          "kind": "cardRule",
+          "abilityKey": "ExtraCost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
@@ -569,6 +903,14 @@
           "coveredBy": [
             "EXP-BH019-HISTORICAL-UniqueField"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH019_2_DeathTwoVampiresDrinkBlood",
+          "kind": "ability",
+          "abilityKey": "BH019_2_DeathTwoVampiresDrinkBlood",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -580,9 +922,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Cards/SecretPlan",
+          "kind": "cardRule",
+          "abilityKey": "SecretPlan",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH020_2_DuelBonusVampireOrScheme",
+          "kind": "ability",
+          "abilityKey": "BH020_2_DuelBonusVampireOrScheme",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH020_3_QuickSacrificeLatentUpTo3",
+          "kind": "ability",
+          "abilityKey": "BH020_3_QuickSacrificeLatentUpTo3",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH021",
@@ -723,9 +1090,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH030_2_QuickEnemyLatentAndGainRenown",
+          "kind": "ability",
+          "abilityKey": "BH030_2_QuickEnemyLatentAndGainRenown",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH031",
@@ -777,9 +1153,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH033_2_ForcedDestroyOvercostedEntry",
+          "kind": "ability",
+          "abilityKey": "BH033_2_ForcedDestroyOvercostedEntry",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH034",
@@ -788,9 +1173,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH034_2_EnterLockDrawOrStealHost",
+          "kind": "ability",
+          "abilityKey": "BH034_2_EnterLockDrawOrStealHost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH034_2_EnterLockDrawOrStealHost/Modes/0",
+          "kind": "mode",
+          "abilityKey": "BH034_2_EnterLockDrawOrStealHost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH034_2_EnterLockDrawOrStealHost/Modes/1",
+          "kind": "mode",
+          "abilityKey": "BH034_2_EnterLockDrawOrStealHost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH035",
@@ -799,9 +1209,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH035_1_NonAssetIfExposed",
+          "kind": "ability",
+          "abilityKey": "BH035_1_NonAssetIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH035_2_UncoverCreateCorpseToGrave",
+          "kind": "ability",
+          "abilityKey": "BH035_2_UncoverCreateCorpseToGrave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH036",
@@ -832,9 +1259,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH037_1_DiscardHandDrawEqualBonus",
+          "kind": "ability",
+          "abilityKey": "BH037_1_DiscardHandDrawEqualBonus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH038",
@@ -854,9 +1290,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH039_1_ScaleWhiteEyePerSecret",
+          "kind": "ability",
+          "abilityKey": "BH039_1_ScaleWhiteEyePerSecret",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH039_2_OnEnterGraveyardPlacePower",
+          "kind": "ability",
+          "abilityKey": "BH039_2_OnEnterGraveyardPlacePower",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH040",
@@ -865,9 +1318,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH040_1_UncoverReviveUndeadCovert",
+          "kind": "ability",
+          "abilityKey": "BH040_1_UncoverReviveUndeadCovert",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH040_2_MysticGambitSacrificeCharacter",
+          "kind": "ability",
+          "abilityKey": "BH040_2_MysticGambitSacrificeCharacter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH041",
@@ -887,7 +1357,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
       "nodes": [
         {
@@ -899,6 +1369,38 @@
             "EXP-BH042-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH042_1a_RenownKeyword",
+          "kind": "ability",
+          "abilityKey": "BH042_1a_RenownKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH042_1b_Renown",
+          "kind": "ability",
+          "abilityKey": "BH042_1b_Renown",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH042_2_SecretWithdraw",
+          "kind": "ability",
+          "abilityKey": "BH042_2_SecretWithdraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH042_3_AuraScarabAreaAttachments",
+          "kind": "ability",
+          "abilityKey": "BH042_3_AuraScarabAreaAttachments",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -909,7 +1411,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 5
       },
       "nodes": [
         {
@@ -920,6 +1422,46 @@
           "coveredBy": [
             "EXP-BH043-HISTORICAL-UniqueField"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH043_1a_ZhiMouKeyword",
+          "kind": "ability",
+          "abilityKey": "BH043_1a_ZhiMouKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH043_1b_ZhiMou",
+          "kind": "ability",
+          "abilityKey": "BH043_1b_ZhiMou",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH043_1c_CannotBeLocked",
+          "kind": "ability",
+          "abilityKey": "BH043_1c_CannotBeLocked",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH043_2_SecretRewriteWhiteEyeToBlackEye",
+          "kind": "ability",
+          "abilityKey": "BH043_2_SecretRewriteWhiteEyeToBlackEye",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH043_3_QuickTapDiscardLatent",
+          "kind": "ability",
+          "abilityKey": "BH043_3_QuickTapDiscardLatent",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -942,9 +1484,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH045_1_SecretWithdraw",
+          "kind": "ability",
+          "abilityKey": "BH045_1_SecretWithdraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH045_2_EnterSecretDuelBonus2",
+          "kind": "ability",
+          "abilityKey": "BH045_2_EnterSecretDuelBonus2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH045_3_WinDuelRecoverFromGrave",
+          "kind": "ability",
+          "abilityKey": "BH045_3_WinDuelRecoverFromGrave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH046",
@@ -953,9 +1520,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH046_1_Spirit",
+          "kind": "ability",
+          "abilityKey": "BH046_1_Spirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH046_2_UncoverSealDeckTopOnSelf",
+          "kind": "ability",
+          "abilityKey": "BH046_2_UncoverSealDeckTopOnSelf",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH046_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BH046_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH047",
@@ -964,9 +1556,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH047_1_Public",
+          "kind": "ability",
+          "abilityKey": "BH047_1_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH047_2_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BH047_2_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH047_3_DreamwalkerCostMinusOne",
+          "kind": "ability",
+          "abilityKey": "BH047_3_DreamwalkerCostMinusOne",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH048",
@@ -997,9 +1614,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH050_1_EnterRevealTopOptionalSeal",
+          "kind": "ability",
+          "abilityKey": "BH050_1_EnterRevealTopOptionalSeal",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH050_2_ScaleBlackEyePerSealed",
+          "kind": "ability",
+          "abilityKey": "BH050_2_ScaleBlackEyePerSealed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH051",
@@ -1019,7 +1653,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
       "nodes": [
         {
@@ -1031,6 +1665,38 @@
             "EXP-BH052-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH052_1_SecretManeuver",
+          "kind": "ability",
+          "abilityKey": "BH052_1_SecretManeuver",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH052_2_CannotBeEquipped",
+          "kind": "ability",
+          "abilityKey": "BH052_2_CannotBeEquipped",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH052_3_UncoverSpawnWolves",
+          "kind": "ability",
+          "abilityKey": "BH052_3_UncoverSpawnWolves",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BH052_4_ScalePerOtherLocalWolf",
+          "kind": "ability",
+          "abilityKey": "BH052_4_ScalePerOtherLocalWolf",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -1041,9 +1707,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH053_1_UnrespondableTapAndBlockReveal",
+          "kind": "ability",
+          "abilityKey": "BH053_1_UnrespondableTapAndBlockReveal",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH054",
@@ -1063,9 +1738,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BH055_1_OnRenownOrWeiMingDeckTopToTappedAsset",
+          "kind": "ability",
+          "abilityKey": "BH055_1_OnRenownOrWeiMingDeckTopToTappedAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BH056",
@@ -1140,9 +1824,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ001_1_SecretDuelAnchorBonus",
+          "kind": "ability",
+          "abilityKey": "BQ001_1_SecretDuelAnchorBonus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ001_2_UncoverSealStarAndDraw",
+          "kind": "ability",
+          "abilityKey": "BQ001_2_UncoverSealStarAndDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ002",
@@ -1151,9 +1852,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ002_1_SecretWhiteEye",
+          "kind": "ability",
+          "abilityKey": "BQ002_1_SecretWhiteEye",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ002_2_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ002_2_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ003",
@@ -1162,9 +1880,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ003_1_SealTopOnSpellPlayed",
+          "kind": "ability",
+          "abilityKey": "BQ003_1_SealTopOnSpellPlayed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ003_2_SearchSpiritAnchorToTop",
+          "kind": "ability",
+          "abilityKey": "BQ003_2_SearchSpiritAnchorToTop",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ004",
@@ -1173,9 +1908,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ004_1_SealStarAndDrawOnDreamEnter",
+          "kind": "ability",
+          "abilityKey": "BQ004_1_SealStarAndDrawOnDreamEnter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ005",
@@ -1184,9 +1928,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ005_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ005_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ005_2_UntapOnFriendlyCouncilSealed",
+          "kind": "ability",
+          "abilityKey": "BQ005_2_UntapOnFriendlyCouncilSealed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ005_3_QuickTapAnyPermanent",
+          "kind": "ability",
+          "abilityKey": "BQ005_3_QuickTapAnyPermanent",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ006",
@@ -1195,9 +1964,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ006_1_SecretSpirit",
+          "kind": "ability",
+          "abilityKey": "BQ006_1_SecretSpirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ006_2_UncoverSearchDreamToArea",
+          "kind": "ability",
+          "abilityKey": "BQ006_2_UncoverSearchDreamToArea",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ007",
@@ -1261,9 +2047,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ010_1_SealSelfAfterSecretDuel",
+          "kind": "ability",
+          "abilityKey": "BQ010_1_SealSelfAfterSecretDuel",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ010_2_NonAssetIfExposed",
+          "kind": "ability",
+          "abilityKey": "BQ010_2_NonAssetIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ010_3_InspectHandAndDraw",
+          "kind": "ability",
+          "abilityKey": "BQ010_3_InspectHandAndDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ010_4_OnSealedFriendlyCouncilInspectHand",
+          "kind": "ability",
+          "abilityKey": "BQ010_4_OnSealedFriendlyCouncilInspectHand",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ011",
@@ -1272,9 +2091,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ011_1_SearchDeckSealOnCouncil",
+          "kind": "ability",
+          "abilityKey": "BQ011_1_SearchDeckSealOnCouncil",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ011_2_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ011_2_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ012",
@@ -1283,9 +2119,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ012_1_DivinationPredictAndDraw",
+          "kind": "ability",
+          "abilityKey": "BQ012_1_DivinationPredictAndDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ013",
@@ -1294,9 +2139,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Cards/ExtraCost",
+          "kind": "cardRule",
+          "abilityKey": "ExtraCost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ013_1_DamageTappedAndTapUntappedInArea",
+          "kind": "ability",
+          "abilityKey": "BQ013_1_DamageTappedAndTapUntappedInArea",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ014",
@@ -1305,9 +2167,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Cards/ExtraCost",
+          "kind": "cardRule",
+          "abilityKey": "ExtraCost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ014_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ014_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ014_2_DrawThreeThenSealHand",
+          "kind": "ability",
+          "abilityKey": "BQ014_2_DrawThreeThenSealHand",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ015",
@@ -1338,7 +2225,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
       "nodes": [
         {
@@ -1350,6 +2237,22 @@
             "EXP-BQ017-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ017_1_EnterAttachEquipFromGraveyard",
+          "kind": "ability",
+          "abilityKey": "BQ017_1_EnterAttachEquipFromGraveyard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ017_2_QuickTapGainBarrier",
+          "kind": "ability",
+          "abilityKey": "BQ017_2_QuickTapGainBarrier",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -1360,9 +2263,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ018_1_Spirit",
+          "kind": "ability",
+          "abilityKey": "BQ018_1_Spirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ018_2_WeiMing",
+          "kind": "ability",
+          "abilityKey": "BQ018_2_WeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ018_3_EnterBuffSpiritIfAnchorSealed",
+          "kind": "ability",
+          "abilityKey": "BQ018_3_EnterBuffSpiritIfAnchorSealed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ019",
@@ -1382,9 +2310,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ020_1_NonAssetIfExposed",
+          "kind": "ability",
+          "abilityKey": "BQ020_1_NonAssetIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ020_2_QuickMoveCovertAdjacentAndDraw",
+          "kind": "ability",
+          "abilityKey": "BQ020_2_QuickMoveCovertAdjacentAndDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ020_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ020_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ021",
@@ -1393,9 +2346,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ021_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ021_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ021_2_SearchEquipmentWeaponOrStatus",
+          "kind": "ability",
+          "abilityKey": "BQ021_2_SearchEquipmentWeaponOrStatus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ022",
@@ -1404,9 +2374,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ022_1_RecycleOnHostLeave",
+          "kind": "ability",
+          "abilityKey": "BQ022_1_RecycleOnHostLeave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ022_2_GrantHostBlade",
+          "kind": "ability",
+          "abilityKey": "BQ022_2_GrantHostBlade",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ023",
@@ -1459,9 +2446,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ027_2_AfterSecretDuelDrinkBlood",
+          "kind": "ability",
+          "abilityKey": "BQ027_2_AfterSecretDuelDrinkBlood",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ027_3_QuickSacrificeDrinkBlood",
+          "kind": "ability",
+          "abilityKey": "BQ027_3_QuickSacrificeDrinkBlood",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ028",
@@ -1481,9 +2485,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Cards/ExtraCost",
+          "kind": "cardRule",
+          "abilityKey": "ExtraCost",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ029_1a_ExposedNonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ029_1a_ExposedNonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ029_1b_Strike1",
+          "kind": "ability",
+          "abilityKey": "BQ029_1b_Strike1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ029_2_EnterDrinkBloodIfExtraOrSecret",
+          "kind": "ability",
+          "abilityKey": "BQ029_2_EnterDrinkBloodIfExtraOrSecret",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ030",
@@ -1492,9 +2529,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ030_1_OnAttachedToFriendlyCharacterDraw",
+          "kind": "ability",
+          "abilityKey": "BQ030_1_OnAttachedToFriendlyCharacterDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ031",
@@ -1503,7 +2549,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
       "nodes": [
         {
@@ -1515,6 +2561,38 @@
             "EXP-BQ031-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ031_1a_ExposedNonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ031_1a_ExposedNonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ031_1b_Strike1",
+          "kind": "ability",
+          "abilityKey": "BQ031_1b_Strike1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ031_2_OnAttachedDiscardEnemy",
+          "kind": "ability",
+          "abilityKey": "BQ031_2_OnAttachedDiscardEnemy",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ031_3_OnSecretDuelWonDrinkBlood",
+          "kind": "ability",
+          "abilityKey": "BQ031_3_OnSecretDuelWonDrinkBlood",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -1525,9 +2603,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ032_1a_ExposedNonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ032_1a_ExposedNonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ032_1b_Strike1",
+          "kind": "ability",
+          "abilityKey": "BQ032_1b_Strike1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ032_2_UncoverDrinkBlood2",
+          "kind": "ability",
+          "abilityKey": "BQ032_2_UncoverDrinkBlood2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ032_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ032_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ033",
@@ -1569,9 +2680,58 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 6
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ035_1a_ManeuverKeyword",
+          "kind": "ability",
+          "abilityKey": "BQ035_1a_ManeuverKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ035_1b_Maneuver",
+          "kind": "ability",
+          "abilityKey": "BQ035_1b_Maneuver",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ035_2a_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "BQ035_2a_WeiMingKeyword",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ035_2b_WeiMing",
+          "kind": "ability",
+          "abilityKey": "BQ035_2b_WeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ035_3_AuraBloodManeuver",
+          "kind": "ability",
+          "abilityKey": "BQ035_3_AuraBloodManeuver",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ035_4_AuraEquipWeaponWeiMing",
+          "kind": "ability",
+          "abilityKey": "BQ035_4_AuraEquipWeaponWeiMing",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ036",
@@ -1580,7 +2740,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
       "nodes": [
         {
@@ -1592,6 +2752,22 @@
             "EXP-BQ036-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ036_1_UncoverSearchTop6Attachments",
+          "kind": "ability",
+          "abilityKey": "BQ036_1_UncoverSearchTop6Attachments",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ036_2_ActionSacrificeAttachedForDuel",
+          "kind": "ability",
+          "abilityKey": "BQ036_2_ActionSacrificeAttachedForDuel",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -1602,7 +2778,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
       "nodes": [
         {
@@ -1613,6 +2789,22 @@
           "coveredBy": [
             "EXP-BQ037-HISTORICAL-UniqueField"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ037_1_OnOtherVampireEnterDrinkBlood",
+          "kind": "ability",
+          "abilityKey": "BQ037_1_OnOtherVampireEnterDrinkBlood",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ037_2_UncoverFriendlyCovertVampire",
+          "kind": "ability",
+          "abilityKey": "BQ037_2_UncoverFriendlyCovertVampire",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -1646,9 +2838,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ040_1_GrantHostDefenseAndBlade",
+          "kind": "ability",
+          "abilityKey": "BQ040_1_GrantHostDefenseAndBlade",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ041",
@@ -1668,9 +2869,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ042_1_SecretSpirit",
+          "kind": "ability",
+          "abilityKey": "BQ042_1_SecretSpirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ042_2_TimeMarker1",
+          "kind": "ability",
+          "abilityKey": "BQ042_2_TimeMarker1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ042_3_RemoveTimeMarkerDestroyAttachment",
+          "kind": "ability",
+          "abilityKey": "BQ042_3_RemoveTimeMarkerDestroyAttachment",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ043",
@@ -1844,9 +3070,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ053_1_Public",
+          "kind": "ability",
+          "abilityKey": "BQ053_1_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ053_2_Guard1",
+          "kind": "ability",
+          "abilityKey": "BQ053_2_Guard1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ053_3_EnterRemoveOutOfControl",
+          "kind": "ability",
+          "abilityKey": "BQ053_3_EnterRemoveOutOfControl",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ053_4_LeaveRemoveOutOfControl",
+          "kind": "ability",
+          "abilityKey": "BQ053_4_LeaveRemoveOutOfControl",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ054",
@@ -1855,9 +3114,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ054_1_EnterTapLocalCovert",
+          "kind": "ability",
+          "abilityKey": "BQ054_1_EnterTapLocalCovert",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ054_2_HandDiscardPlaceLockMarker",
+          "kind": "ability",
+          "abilityKey": "BQ054_2_HandDiscardPlaceLockMarker",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ055",
@@ -1954,9 +3230,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ061_1_ReturnPlanQuestOrOrderFromGraveyard",
+          "kind": "ability",
+          "abilityKey": "BQ061_1_ReturnPlanQuestOrOrderFromGraveyard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ062",
@@ -1987,9 +3272,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ064_1_RemoveAllOutOfControlAndDraw",
+          "kind": "ability",
+          "abilityKey": "BQ064_1_RemoveAllOutOfControlAndDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ065",
@@ -2031,9 +3325,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ068_1_PredictOnFriendlyCharacterDied",
+          "kind": "ability",
+          "abilityKey": "BQ068_1_PredictOnFriendlyCharacterDied",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ068_2_QuickTapGraveToBottomDuelBonus",
+          "kind": "ability",
+          "abilityKey": "BQ068_2_QuickTapGraveToBottomDuelBonus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ069",
@@ -2075,7 +3386,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
       "nodes": [
         {
@@ -2087,6 +3398,22 @@
             "EXP-BQ072-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ072_1_EnterSecretDuelWhiteBlackBonus2",
+          "kind": "ability",
+          "abilityKey": "BQ072_1_EnterSecretDuelWhiteBlackBonus2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ072_2_EndStepSearchResearchOrScarabAttachArea",
+          "kind": "ability",
+          "abilityKey": "BQ072_2_EndStepSearchResearchOrScarabAttachArea",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -2097,9 +3424,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ073_1_NonAssetIfExposed",
+          "kind": "ability",
+          "abilityKey": "BQ073_1_NonAssetIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ073_2_QuickActionPhaseShuffleBladeChar",
+          "kind": "ability",
+          "abilityKey": "BQ073_2_QuickActionPhaseShuffleBladeChar",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ074",
@@ -2108,9 +3452,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ074_1_NonAssetIfExposed",
+          "kind": "ability",
+          "abilityKey": "BQ074_1_NonAssetIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ074_2_Draw3ThenDiscard1",
+          "kind": "ability",
+          "abilityKey": "BQ074_2_Draw3ThenDiscard1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ074_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ074_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ075",
@@ -2119,9 +3488,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ075_1_PrepStepDrawIfGraveyardAtLeast7",
+          "kind": "ability",
+          "abilityKey": "BQ075_1_PrepStepDrawIfGraveyardAtLeast7",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ075_2_EnterArea1OnEnemyDiscard",
+          "kind": "ability",
+          "abilityKey": "BQ075_2_EnterArea1OnEnemyDiscard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ076",
@@ -2141,9 +3527,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ077_1_CannotBeAttached",
+          "kind": "ability",
+          "abilityKey": "BQ077_1_CannotBeAttached",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ077_2_BlackBladeInWaterArea",
+          "kind": "ability",
+          "abilityKey": "BQ077_2_BlackBladeInWaterArea",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ077_3_EnterWaterAreaFromDeckToGraveyard",
+          "kind": "ability",
+          "abilityKey": "BQ077_3_EnterWaterAreaFromDeckToGraveyard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ078",
@@ -2152,9 +3563,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ078_1_ExposedPublic",
+          "kind": "ability",
+          "abilityKey": "BQ078_1_ExposedPublic",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ078_2_EnterMillTargetPlayer4",
+          "kind": "ability",
+          "abilityKey": "BQ078_2_EnterMillTargetPlayer4",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ078_3_DeathReturnUnnamedCorpse",
+          "kind": "ability",
+          "abilityKey": "BQ078_3_DeathReturnUnnamedCorpse",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ079",
@@ -2174,9 +3610,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ080_1_Public",
+          "kind": "ability",
+          "abilityKey": "BQ080_1_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ080_2_Withdraw",
+          "kind": "ability",
+          "abilityKey": "BQ080_2_Withdraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ080_3_EnterReturnGraveyardCharacter",
+          "kind": "ability",
+          "abilityKey": "BQ080_3_EnterReturnGraveyardCharacter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ080_4_LatentOnScarabAttachmentEnter",
+          "kind": "ability",
+          "abilityKey": "BQ080_4_LatentOnScarabAttachmentEnter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ081",
@@ -2218,9 +3687,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ083_1_EnterDestroyLocalCharacter",
+          "kind": "ability",
+          "abilityKey": "BQ083_1_EnterDestroyLocalCharacter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ084",
@@ -2229,9 +3707,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ084_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ084_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ084_2_Spirit",
+          "kind": "ability",
+          "abilityKey": "BQ084_2_Spirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ084_3_EnterShuffleAnchorReanimateLocal",
+          "kind": "ability",
+          "abilityKey": "BQ084_3_EnterShuffleAnchorReanimateLocal",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ085",
@@ -2284,7 +3787,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
       "nodes": [
         {
@@ -2295,6 +3798,30 @@
           "coveredBy": [
             "EXP-BQ087-HISTORICAL-UniqueField"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ087_1_LeaderIfExposed",
+          "kind": "ability",
+          "abilityKey": "BQ087_1_LeaderIfExposed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ087_2_FamousIfHidden",
+          "kind": "ability",
+          "abilityKey": "BQ087_2_FamousIfHidden",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ087_3_PrepStepReviveToRandomArea",
+          "kind": "ability",
+          "abilityKey": "BQ087_3_PrepStepReviveToRandomArea",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -2317,9 +3844,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ089_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ089_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ089_2_ReviveGraveyardCharacterByHiddenCap",
+          "kind": "ability",
+          "abilityKey": "BQ089_2_ReviveGraveyardCharacterByHiddenCap",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ090",
@@ -2328,9 +3872,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ090_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ090_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ090_2_QuickDestroyCostAtMost3",
+          "kind": "ability",
+          "abilityKey": "BQ090_2_QuickDestroyCostAtMost3",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ090_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ090_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ091",
@@ -2339,9 +3908,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ091_1_PrepStepMill1",
+          "kind": "ability",
+          "abilityKey": "BQ091_1_PrepStepMill1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ091_2_BlackEyeIfGraveyardAtLeast7",
+          "kind": "ability",
+          "abilityKey": "BQ091_2_BlackEyeIfGraveyardAtLeast7",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ092",
@@ -2361,9 +3947,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ093_1_Mill1OnScarabAttachmentEnter",
+          "kind": "ability",
+          "abilityKey": "BQ093_1_Mill1OnScarabAttachmentEnter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ093_2_GrantBlackEyeToScarabAttachmentOnCharSealed",
+          "kind": "ability",
+          "abilityKey": "BQ093_2_GrantBlackEyeToScarabAttachmentOnCharSealed",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ094",
@@ -2372,9 +3975,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ094_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ094_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ094_2_ForcedPlaceTokenOnLocalAllyDied",
+          "kind": "ability",
+          "abilityKey": "BQ094_2_ForcedPlaceTokenOnLocalAllyDied",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ095",
@@ -2405,7 +4025,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
       "nodes": [
         {
@@ -2417,6 +4037,30 @@
             "EXP-BQ096-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ096_1_SecretSpirit",
+          "kind": "ability",
+          "abilityKey": "BQ096_1_SecretSpirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ096_2_ActionTapSealTwoGraveDeal1",
+          "kind": "ability",
+          "abilityKey": "BQ096_2_ActionTapSealTwoGraveDeal1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ096_3_CouncilSealed7ThreeWhiteEyes",
+          "kind": "ability",
+          "abilityKey": "BQ096_3_CouncilSealed7ThreeWhiteEyes",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
         }
       ]
     },
@@ -2427,9 +4071,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ097_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ097_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ097_2_SecretSpirit",
+          "kind": "ability",
+          "abilityKey": "BQ097_2_SecretSpirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ097_3_CouncilSealed7BlackEyeBlackStar",
+          "kind": "ability",
+          "abilityKey": "BQ097_3_CouncilSealed7BlackEyeBlackStar",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ097_4_GraveyardActionTapMageSealSelfDraw",
+          "kind": "ability",
+          "abilityKey": "BQ097_4_GraveyardActionTapMageSealSelfDraw",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ098",
@@ -2493,9 +4170,34 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ102_1_Spirit",
+          "kind": "ability",
+          "abilityKey": "BQ102_1_Spirit",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ102_2_QuickSealHandBuffSelf",
+          "kind": "ability",
+          "abilityKey": "BQ102_2_QuickSealHandBuffSelf",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ102_3_MysticGambit2",
+          "kind": "ability",
+          "abilityKey": "BQ102_3_MysticGambit2",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ103",
@@ -2504,9 +4206,42 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 4
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ103_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ103_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ103_2_SecretManeuver",
+          "kind": "ability",
+          "abilityKey": "BQ103_2_SecretManeuver",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ103_3_CannotBeAttached",
+          "kind": "ability",
+          "abilityKey": "BQ103_3_CannotBeAttached",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ103_4_UncoverSearchSnowWolf",
+          "kind": "ability",
+          "abilityKey": "BQ103_4_UncoverSearchSnowWolf",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ104",
@@ -2515,9 +4250,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ104_1_Public",
+          "kind": "ability",
+          "abilityKey": "BQ104_1_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ104_2_EnterSearchEmployeeCovert",
+          "kind": "ability",
+          "abilityKey": "BQ104_2_EnterSearchEmployeeCovert",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ105",
@@ -2526,7 +4278,7 @@
       "counts": {
         "integrated": 1,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 3
       },
       "nodes": [
         {
@@ -2537,6 +4289,30 @@
           "coveredBy": [
             "EXP-BQ105-HISTORICAL-UniqueField"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ105_1_NonAsset",
+          "kind": "ability",
+          "abilityKey": "BQ105_1_NonAsset",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ105_2_Public",
+          "kind": "ability",
+          "abilityKey": "BQ105_2_Public",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ105_3_ReduceFacilityOrScarabAttachmentCost",
+          "kind": "ability",
+          "abilityKey": "BQ105_3_ReduceFacilityOrScarabAttachmentCost",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -2592,9 +4368,18 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ108_1_EachSacrificeAttachmentAndCurb1",
+          "kind": "ability",
+          "abilityKey": "BQ108_1_EachSacrificeAttachmentAndCurb1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ109",
@@ -2614,9 +4399,26 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 2
       },
-      "nodes": []
+      "nodes": [
+        {
+          "path": "Effects/BQ110_1_RecycleOnHostLeave",
+          "kind": "ability",
+          "abilityKey": "BQ110_1_RecycleOnHostLeave",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/BQ110_2_GrantHostBladeWhiteStarTrauma1",
+          "kind": "ability",
+          "abilityKey": "BQ110_2_GrantHostBladeWhiteStarTrauma1",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
     },
     {
       "cardUid": "BQ111",
@@ -3997,7 +5799,7 @@
       "counts": {
         "integrated": 3,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       "nodes": [
         {
@@ -4028,6 +5830,14 @@
           "coveredBy": [
             "EXP-CQ026-GRANT-2BLACKEYEBLACKBLADEIFGRA"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/CQ026_3_DiscardThenDrawOnDeckCharToGrave",
+          "kind": "ability",
+          "abilityKey": "CQ026_3_DiscardThenDrawOnDeckCharToGrave",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -4235,7 +6045,7 @@
       "counts": {
         "integrated": 4,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       "nodes": [
         {
@@ -4259,9 +6069,9 @@
           "unboundScenarios": []
         },
         {
-          "path": "Effects/CQ030_2_SpiritIfSecret",
+          "path": "Effects/CQ030_2_Spirit",
           "kind": "ability",
-          "abilityKey": "CQ030_2_SpiritIfSecret",
+          "abilityKey": "CQ030_2_Spirit",
           "state": "Integrated",
           "coveredBy": [
             "EXP-CQ030-GRANT-2SPIRITIFSECRET"
@@ -4276,6 +6086,14 @@
           "coveredBy": [
             "EXP-CQ030-GRANT-3BARRIERIFSECRET"
           ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/CQ030_4_EnemyCovertPaidRevealOnlyOwnAction",
+          "kind": "ability",
+          "abilityKey": "CQ030_4_EnemyCovertPaidRevealOnlyOwnAction",
+          "state": "Pending",
+          "coveredBy": [],
           "unboundScenarios": []
         }
       ]
@@ -5231,13 +7049,21 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 3
       },
       "nodes": [
         {
           "path": "Effects/JC018_A_XinLingHeiDao",
           "kind": "ability",
           "abilityKey": "JC018_A_XinLingHeiDao",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/JC018_B0_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "JC018_B0_WeiMingKeyword",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []
@@ -5363,7 +7189,7 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 6
+        "pending": 7
       },
       "nodes": [
         {
@@ -5378,6 +7204,14 @@
           "path": "Effects/JC023_A_Leader",
           "kind": "ability",
           "abilityKey": "JC023_A_Leader",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/JC023_B0_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "JC023_B0_WeiMingKeyword",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []
@@ -11416,7 +13250,7 @@
       "package": "LC",
       "scopeStatus": "Managed",
       "counts": {
-        "integrated": 5,
+        "integrated": 6,
         "missingBinding": 0,
         "pending": 0
       },
@@ -11438,6 +13272,16 @@
           "state": "Integrated",
           "coveredBy": [
             "EXP-LC002-ADMISSION-22AFF1E8"
+          ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/LC002_1a_WeiMingKeyword",
+          "kind": "ability",
+          "abilityKey": "LC002_1a_WeiMingKeyword",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-LC002-1A-INHERENT-WEIMING"
           ],
           "unboundScenarios": []
         },
@@ -12480,13 +14324,29 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 3
       },
       "nodes": [
+        {
+          "path": "Cards/BeforeOpeningHandSearch",
+          "kind": "cardRule",
+          "abilityKey": "BeforeOpeningHandSearch",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSBQ01_3_SealLeftBloodAttachments",
+          "kind": "ability",
+          "abilityKey": "MSBQ01_3_SealLeftBloodAttachments",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []
@@ -12528,13 +14388,105 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 6
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0",
+          "kind": "mode",
+          "abilityKey": "Option",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0/Effects/MSBQ03_2_SealCorpseToScarabAttachment",
+          "kind": "ability",
+          "abilityKey": "MSBQ03_2_SealCorpseToScarabAttachment",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/1",
+          "kind": "mode",
+          "abilityKey": "Option",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/1/Effects/MSBQ03_4_SearchScarabIndustryCard",
+          "kind": "ability",
+          "abilityKey": "MSBQ03_4_SearchScarabIndustryCard",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSBQ03_3_AuraPowerPerSealedCharacter",
+          "kind": "ability",
+          "abilityKey": "MSBQ03_3_AuraPowerPerSealedCharacter",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        }
+      ]
+    },
+    {
+      "cardUid": "MSBQ04",
+      "package": "MSBQ",
+      "scopeStatus": "\u672A\u767B\u8BB0",
+      "counts": {
+        "integrated": 0,
+        "missingBinding": 0,
+        "pending": 5
+      },
+      "nodes": [
+        {
+          "path": "Options/0",
+          "kind": "mode",
+          "abilityKey": "Option",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0/Effects/MSBQ04_2a_InspectPlayerHand",
+          "kind": "ability",
+          "abilityKey": "MSBQ04_2a_InspectPlayerHand",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0/Effects/MSBQ04_2b_InspectCovert",
+          "kind": "ability",
+          "abilityKey": "MSBQ04_2b_InspectCovert",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0/Effects/MSBQ04_2c_InspectSecretPlan",
+          "kind": "ability",
+          "abilityKey": "MSBQ04_2c_InspectSecretPlan",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSBQ04_1_FirstPlayerSecretDuelPlus1",
+          "kind": "ability",
+          "abilityKey": "MSBQ04_1_FirstPlayerSecretDuelPlus1",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []
@@ -12548,13 +14500,53 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 6
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0",
+          "kind": "mode",
+          "abilityKey": "Option",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/0/Effects/MSCQ01_1_PlaceDivination",
+          "kind": "ability",
+          "abilityKey": "MSCQ01_1_PlaceDivination",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/1",
+          "kind": "mode",
+          "abilityKey": "Option",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Options/1/Effects/MSCQ01_3_SecretDuelWithDivinationBonus",
+          "kind": "ability",
+          "abilityKey": "MSCQ01_3_SecretDuelWithDivinationBonus",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSCQ01_2_PredictOnSpellPlayed",
+          "kind": "ability",
+          "abilityKey": "MSCQ01_2_PredictOnSpellPlayed",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []
@@ -12568,7 +14560,7 @@
       "counts": {
         "integrated": 0,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 5
       },
       "nodes": [
         {
@@ -12583,6 +14575,30 @@
           "path": "Cards/StartingHandSize",
           "kind": "cardRule",
           "abilityKey": "StartingHandSize",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Opening/MSCQ02_1_OpeningDestroyArea3",
+          "kind": "ability",
+          "abilityKey": "MSCQ02_1_OpeningDestroyArea3",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSCQ02_2_DestroyAreaAtFourTimeMarkers",
+          "kind": "ability",
+          "abilityKey": "MSCQ02_2_DestroyAreaAtFourTimeMarkers",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Static/MSCQ02_3_DrawOnDestroyedAreaWon",
+          "kind": "ability",
+          "abilityKey": "MSCQ02_3_DrawOnDestroyedAreaWon",
           "state": "Pending",
           "coveredBy": [],
           "unboundScenarios": []

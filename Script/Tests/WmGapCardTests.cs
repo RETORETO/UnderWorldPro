@@ -993,9 +993,15 @@ namespace Script.Tests
             var eff = mutant.PlayerTemplate.EffectDataList
                 .First(e => e.EffectId == "WM067_3_QuickSealOntoIconCharacter");
             Assert.IsTrue(game.EffectEngine.ActivateAbility(mutant, eff, victim), "有合法目标 ⇒ 可以发动");
+            // 「横置」是**发动代价**，入堆叠前就付 ⇒ 此刻还没结算，姿态必须是横置。
+            Assert.IsTrue(mutant.IsTapped, "「横置」是发动代价（入堆叠前支付）");
             JzWmFixture.Settle(game);
 
-            Assert.IsTrue(mutant.IsTapped, "「横置」是发动代价（入堆叠前支付）");
+            // 【WM066 裁定·2026-12-08】"版本号更新时应清除横置、临时状态和指示物"。
+            // 本卡是**把自己**封印到目标角色上 ⇒ 进封印区即升版，发动代价付掉的那次横置
+            // 随版本更新被清掉。旧断言要求"封印后仍横置"，与新裁定直接冲突，已按新判据反转；
+            // 代价确实付过这一事实由上一条（结算前）断言守住，不靠封印后的姿态倒推。
+            Assert.IsFalse(mutant.IsTapped, "进封印区升版 ⇒ 清除横置（WM066 裁定）");
             Assert.AreEqual(CardZone.SealedZone, mutant.CurrentZone, "★应被封印而不是留在争夺区");
             Assert.AreEqual(victim.UID, mutant.SealedBy?.UID, "★封印宿主＝目标角色");
 

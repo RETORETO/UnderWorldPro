@@ -25,20 +25,13 @@ public partial class DeckBuilder : Control
     private VBoxContainer _deckLoadList;
     /// <summary>卡组清单上方的筛选条（来源 + 颜色）。</summary>
     private HBoxContainer _deckLoadFilterBar;
-    private OptionButton _deckSrcFilterOption;
-    private OptionButton _deckColorFilterOption;
+    private SavedDeckFilters _deckLoadFilters;
     /// <summary>「删除」按钮（在「保存」左侧）。</summary>
     private Button _deckDeleteButton;
     /// <summary>当前载入/保存的卡组文件路径（删除按钮的默认目标；没载入任何卡组时为 null）。</summary>
     private string _loadedDeckPath;
     /// <summary>卡组提示/确认弹窗（自绘，支持"点弹窗外关闭"）。</summary>
     private Control _deckModal;
-    /// <summary>来源筛选：0 不限 / 1 云端 / 2 本地 / 3 内置。</summary>
-    private int _deckSrcFilter;
-    /// <summary>颜色筛选：-1 不限；0..8 = <see cref="CardColor"/>（棕黄白绿灰紫蓝黑红）。</summary>
-    private int _deckColorFilter = -1;
-    /// <summary>来源筛选的显示项（下标即 <see cref="_deckSrcFilter"/> 的取值）。</summary>
-    private static readonly string[] DeckSrcFilterNames = { "不限", "云端", "本地", "内置" };
     private LineEdit _searchBox;
     private Button _prevPage;
     private Button _nextPage;
@@ -285,7 +278,7 @@ public partial class DeckBuilder : Control
         _statsLabel.GetParent().AddChild(_statsDomainFlow);
         _statsLabel.GetParent().MoveChild(_statsDomainFlow, _statsLabel.GetIndex() + 2);
         // 【2026-12-01】费用段也改图标行：与颜色/领域同形，紧跟领域之后。
-        // StatsLabel 此时只剩「卡组构成：」前缀与不可打出的回落文字，宽度很窄。
+        // StatsLabel 只显示「卡组构成：」前缀，费用和张数由图标行展示。
         _statsCostFlow = new HBoxContainer { Name = "StatsCostFlow" };
         _statsCostFlow.AddThemeConstantOverride("h_separation", 6);
         _statsCostFlow.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
@@ -352,6 +345,9 @@ public partial class DeckBuilder : Control
 
         // 【2026-10-17】保存按钮已挪到卡组名输入框右侧（DeckPanel/DeckBar）
         var saveButton = GetNode<Button>("DeckPanel/DeckBar/SaveButton");
+        UITheme.ApplyPrimaryButton(saveButton, shellFeedback: true);
+        foreach (var button in new[] { backButton, _deckLoadButton, _prevPage, _nextPage })
+            UITheme.ApplySecondaryButton(button, shellFeedback: true);
         saveButton.Pressed += OnSave;
         // 【2026-11-29 用户口径】「删除」放在「保存」左侧：删的是**当前载入的卡组**，必须二次确认。
         var deckBar = GetNode<HBoxContainer>("DeckPanel/DeckBar");
@@ -885,12 +881,14 @@ public partial class DeckBuilder : Control
         foreach (var group in DeckCatalog.GroupBySource())
         {
             // 【2026-11-29】来源筛选：只保留选中的那一类（「不限」＝三类都保留）
-            if (!PassDeckSourceFilter(group.Key)) continue;
-            var paths = FilterDeckPathsByColor(group.Value);
+            if (!_deckLoadFilters.MatchesSource(group.Key)) continue;
+            var paths = _deckLoadFilters.Color.Selected > 0
+                ? group.Value.FindAll(_deckLoadFilters.MatchesColor)
+                : group.Value;
             shown += paths.Count;
             // 颜色筛选把本区清空时，不能沿用"还没有本地卡组"那句（玩家明明有，只是不含该颜色）
             string filteredHint = (group.Value.Count > 0 && paths.Count == 0)
-                ? "该来源下没有含「" + ColorFilterLabel() + "」的卡组"
+                ? "该来源下没有含「" + _deckLoadFilters.Color.GetItemText(_deckLoadFilters.Color.Selected) + "」的卡组"
                 : null;
             switch (group.Key)
             {
@@ -920,38 +918,6 @@ public partial class DeckBuilder : Control
         _deckLoadPanel.OffsetBottom = 42f + barH + Mathf.Clamp(content, DeckLoadRowH + 12, DeckLoadMaxH);
     }
 
-    /// <summary>来源筛选是否放行某一类（0 不限 全放行；1 云端 / 2 本地 / 3 内置）。</summary>
-    private bool PassDeckSourceFilter(DeckCatalog.DeckSource source)
-    {
-        switch (_deckSrcFilter)
-        {
-            case 1: return source == DeckCatalog.DeckSource.Cloud;
-            case 2: return source == DeckCatalog.DeckSource.Local;
-            case 3: return source == DeckCatalog.DeckSource.Builtin;
-            default: return true;
-        }
-    }
-
-    /// <summary>当前颜色筛选的显示名（不限时为空串）。</summary>
-    private string ColorFilterLabel()
-    {
-        int idx = _deckColorFilter + 1;   // FilterColorNames[0] = 不限
-        return (idx > 0 && idx < FilterColorNames.Length) ? FilterColorNames[idx] : "";
-    }
-
-    /// <summary>
-    /// 颜色筛选：卡组里**含该颜色**的卡组才保留（-1 不限）。
-    /// 颜色口径见 <see cref="DeckCatalog.ColorMaskOf"/>（按卡牌自身 Colors，不是忠诚需求）。
-    /// </summary>
-    private List<string> FilterDeckPathsByColor(List<string> paths)
-    {
-        if (_deckColorFilter < 0 || paths == null || paths.Count == 0) return paths ?? new List<string>();
-        int bit = 1 << _deckColorFilter;
-        var kept = new List<string>(paths.Count);
-        foreach (string p in paths)
-            if ((DeckCatalog.ColorMaskOf(p) & bit) != 0) kept.Add(p);
-        return kept;
-    }
 
     private void AddDeckZone(string title, string hint, List<string> paths,
         DeckCatalog.DeckSource source, Color tint, string emptyHint)
@@ -1186,7 +1152,8 @@ public partial class DeckBuilder : Control
         col.AddThemeConstantOverride("separation", 6);
         _deckLoadPanel.RemoveChild(scroll);
         _deckLoadPanel.AddChild(col);
-        _deckLoadFilterBar = BuildDeckLoadFilterBar();
+        _deckLoadFilters = new SavedDeckFilters(RefreshDeckLoadList);
+        _deckLoadFilterBar = _deckLoadFilters.Bar;
         col.AddChild(_deckLoadFilterBar);
         // 🔴 VBox 里没有 ExpandFill 的兄弟会把剩余高度留空：滚动区必须吃满"面板高度 − 筛选条"，
         //    否则清单只剩筛选条下面那一小条（PanelContainer 直接装它时是自动铺满的，包一层后要显式给）。
@@ -1194,78 +1161,22 @@ public partial class DeckBuilder : Control
         col.AddChild(scroll);
     }
 
-    private HBoxContainer BuildDeckLoadFilterBar()
-    {
-        var bar = new HBoxContainer { Name = "DeckLoadFilterBar" };
-        bar.AddThemeConstantOverride("separation", 6);
-
-        var lab = new Label { Text = "筛选", VerticalAlignment = VerticalAlignment.Center };
-        lab.AddThemeFontSizeOverride("font_size", 12);
-        lab.AddThemeColorOverride("font_color", new Color(0.72f, 0.73f, 0.78f, 1f));
-        bar.AddChild(lab);
-
-        // ① 来源：不限 / 云端 / 本地 / 内置（默认不限）
-        _deckSrcFilterOption = MkDeckFilterOption(84f);
-        for (int i = 0; i < DeckSrcFilterNames.Length; i++) _deckSrcFilterOption.AddItem(DeckSrcFilterNames[i]);
-        _deckSrcFilterOption.Select(0);
-        _deckSrcFilterOption.TooltipText = "按来源筛选卡组";
-        _deckSrcFilterOption.ItemSelected += i =>
-        {
-            _deckSrcFilter = (int)i;
-            RefreshDeckLoadList();
-        };
-        bar.AddChild(_deckSrcFilterOption);
-
-        // ② 颜色：不限 / 棕黄白绿灰紫蓝黑红（默认不限）
-        // 【2026-12-01】恢复图标：9 色（含棕/中立）全取 Color/ 图元并缩到 30px；仅「不限」及图元缺失回落文字。
-        _deckColorFilterOption = MkDeckFilterOption(84f);
-        _deckColorFilterOption.AddItem("不限");
-        for (int i = 1; i < FilterColorNames.Length; i++)
-        {
-            var ctex = DeckFilterIcons.ColorIcon((CardColor)(i - 1));
-            if (ctex != null) _deckColorFilterOption.AddIconItem(DeckFilterIcons.SizedIcon(ctex), FilterColorNames[i]);
-            else _deckColorFilterOption.AddItem(FilterColorNames[i]);
-        }
-        _deckColorFilterOption.Select(0);
-        _deckColorFilterOption.TooltipText = "只显示含该颜色的卡组";
-        _deckColorFilterOption.ItemSelected += i =>
-        {
-            _deckColorFilter = (int)i - 1;   // 0 = 不限 → -1
-            RefreshDeckLoadList();
-        };
-        bar.AddChild(_deckColorFilterOption);
-        return bar;
-    }
-
-    /// <summary>清单里的小下拉：字号 12、两字半宽（FitToLongestItem=false ⇒ 不被长项撑开）。</summary>
-    private static OptionButton MkDeckFilterOption(float minW)
-    {
-        var o = new OptionButton
-        {
-            FitToLongestItem = false,
-            ClipText = true,
-            CustomMinimumSize = new Vector2(minW, 26f),
-        };
-        o.AddThemeFontSizeOverride("font_size", 12);
-        return o;
-    }
-
     /// <summary>筛选下拉的弹窗是否打开着（打开时不能把清单面板收起来）。</summary>
     private bool IsDeckFilterPopupVisible()
     {
-        if (_deckSrcFilterOption != null && GodotObject.IsInstanceValid(_deckSrcFilterOption)
-            && _deckSrcFilterOption.GetPopup().Visible) return true;
-        if (_deckColorFilterOption != null && GodotObject.IsInstanceValid(_deckColorFilterOption)
-            && _deckColorFilterOption.GetPopup().Visible) return true;
+        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source)
+            && _deckLoadFilters.Source.GetPopup().Visible) return true;
+        if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color)
+            && _deckLoadFilters.Color.GetPopup().Visible) return true;
         return false;
     }
 
     private void CloseDeckFilterPopups()
     {
-        if (_deckSrcFilterOption != null && GodotObject.IsInstanceValid(_deckSrcFilterOption))
-            _deckSrcFilterOption.GetPopup().Hide();
-        if (_deckColorFilterOption != null && GodotObject.IsInstanceValid(_deckColorFilterOption))
-            _deckColorFilterOption.GetPopup().Hide();
+        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source))
+            _deckLoadFilters.Source.GetPopup().Hide();
+        if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color))
+            _deckLoadFilters.Color.GetPopup().Hide();
     }
 
     /// <summary>删除按钮：目标是**当前载入的卡组**；内置/云端卡组给明确说明而不是静默失败。</summary>
@@ -3047,7 +2958,7 @@ public partial class DeckBuilder : Control
     ///     只显示出现的领域（图标 + 合计点数），与游戏内忠诚条的领域段同形。
     ///
     /// 显示形如：<c>卡组构成： [费用图标12] [费用图标24] [颜色图标25] [领域图标6]</c>
-    /// 【2026-12-01】费用段由「1费12」文字改为 `Cost/` 图标+张数（不可打出仍回落文字）。
+    /// 费用段复用筛选图元，无费用用圈叉，0 费用用数字 0。
     /// </summary>
     private void RefreshDeckStats()
     {
@@ -3056,7 +2967,6 @@ public partial class DeckBuilder : Control
         var colorCounts = new int[9];
         var domainCounts = new int[DomainCount];
         var costCounts = new Dictionary<int, int>();
-        int unplayable = 0;
         bool any = false;
 
         foreach (var kv in _workingCards)
@@ -3081,8 +2991,8 @@ public partial class DeckBuilder : Control
 
             AccumulateCardDomains(data, copies, domainCounts);
 
-            if (data.Cost < 0) unplayable += copies;
-            else costCounts[data.Cost] = (costCounts.TryGetValue(data.Cost, out int n) ? n : 0) + copies;
+            int cost = data.Cost < 0 ? -1 : data.Cost;
+            costCounts[cost] = (costCounts.TryGetValue(cost, out int n) ? n : 0) + copies;
         }
 
         if (!any)
@@ -3130,8 +3040,7 @@ public partial class DeckBuilder : Control
             }
         }
 
-        // 费用段改图标行（2026-12-01）：每个出现的费用 = Cost/ 图元 + 张数；
-        // 图元缺失或费用超出 0~19 时回落「N费」文字，不静默丢信息。
+        // 费用档按与筛选一致的顺序显示。图元缺失时保留可辨认的文字和张数。
         if (_statsCostFlow != null)
         {
             ClearFlow(_statsCostFlow);
@@ -3140,12 +3049,13 @@ public partial class DeckBuilder : Control
             foreach (int c in costs)
             {
                 var tex = DeckFilterIcons.CostIcon(c);
-                var cell = new HBoxContainer();
+                string caption = c < 0 ? "无法打出（无费用）" : WebSafeText.Int(c) + "费";
+                var cell = new HBoxContainer { TooltipText = caption };
                 cell.AddThemeConstantOverride("separation", 2);
                 if (tex != null) cell.AddChild(DeckFilterIcons.MakeRect(tex, DeckFilterIcons.DisplayPixels));
                 else
                 {
-                    var fb = new Label { Text = WebSafeText.Int(c) + "费" };
+                    var fb = new Label { Text = caption };
                     fb.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
                     cell.AddChild(fb);
                 }
@@ -3154,12 +3064,7 @@ public partial class DeckBuilder : Control
             }
         }
 
-        // StatsLabel 只留前缀与「不可打出」回落文字；费用数字已搬进图标行。
-        var sb = new System.Text.StringBuilder("卡组构成：");
-        if (unplayable > 0)
-            sb.Append(' ').Append("不可打出").Append(WebSafeText.Int(unplayable));
-
-        _statsLabel.Text = sb.ToString();
+        _statsLabel.Text = "卡组构成：";
         FitStatsLabelWidth();
     }
 
@@ -3791,7 +3696,7 @@ public partial class DeckBuilder : Control
     private static readonly string[] FilterDomainNames = { "不限", "无", "心灵", "神圣", "星空", "死亡", "鲜血" };
 
     /// <summary>颜色下拉：下标 0 = 不限，下标 i&gt;0 对应枚举值 i-1（棕黄白绿灰紫蓝黑红）。</summary>
-    private static readonly string[] FilterColorNames = { "不限", "棕", "黄", "白", "绿", "灰", "紫", "蓝", "黑", "红" };
+    private static readonly string[] FilterColorNames = SavedDeckFilters.ColorNames;
 
     /// <summary>
     /// 【2026-11-20 用户口径】类别/领域/颜色/组织 四个下拉的宽度＝**正好装下两个字**。

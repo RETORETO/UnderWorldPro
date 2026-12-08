@@ -136,6 +136,7 @@ namespace Script.Tests
         /// 【CQ-F03 修正】CQ030「非资产　灵体　【隐秘】屏障」：
         /// 按 A11 口径，【隐秘】只修饰紧邻的「屏障」⇒ 非资产与灵体均无条件成立，屏障随【隐秘】两态切换。
         /// </summary>
+        [Scenario("SCN-CQ030-SPIRIT-AND-SECRET-BARRIER")]
         public void TestCq030_灵体与屏障随隐秘成立()
         {
             var game = NewGame();

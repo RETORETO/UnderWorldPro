@@ -217,9 +217,11 @@ fi
 
 echo "[test] 运行 $GODOT --headless res://Scenes/TestsRunner.tscn -- ${EXTRA[*]}"
 # APPDATA 重定向：Godot 在 Windows 用 %APPDATA% 作为 user:// 根；指向工作区内可避免沙箱拦截。
-# 退出码由测试宿主自己给出（0 全绿）；timeout 只作安全网（默认 3600s，正常会自己退出）。
-# 【2026-11-16】原默认 900s 已不够：全量实测 1861s（392 套件/3544 用例），
-#   旧口径"全量约 12 分钟"是 242 套件时代的数 ⇒ 直接跑 full 必被 900s 杀掉（exit 124）。
+# 退出码由测试宿主自己给出（0 全绿）；timeout 只作安全网。
+# 【2026-12-08 更新】默认 3600s 也已不够：本次全量实测 4712s（502 套件/5015 用例），
+#   跑 full 请显式 TEST_TIMEOUT=7200（≥2h），否则 3600s 默认门禁会杀掉（exit 124）。
+#   历史：2026-11-16 实测 1861s（392 套件/3544 用例）⇒ 当时 900s 默认已被杀；
+#   旧口径"全量约 12 分钟"是 242 套件时代的数，早已失效。
 # 超时被杀时，报告里的 currentSuite 字段会指出卡在哪个套件。
 set +e
 APPDATA="$(cygpath -w "$USERDIR")" timeout "${TEST_TIMEOUT:-3600}" \

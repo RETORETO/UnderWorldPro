@@ -254,6 +254,128 @@ namespace Script.Tests
             }
         }
 
+        public void TestDeckStatsShowsSharedUnplayableIconAndSeparateZeroCost()
+        {
+            var builder = Make(out var host);
+            try
+            {
+                var data = (System.Collections.Generic.Dictionary<string, PlayerCardData>)Fld(builder, "_boardData");
+                var cards = (System.Collections.Generic.Dictionary<string, int>)Fld(builder, "_workingCards");
+                data.Clear();
+                cards.Clear();
+                data["unplayable"] = new PlayerCardData { Cost = -1 };
+                data["otherNegative"] = new PlayerCardData { Cost = -3 };
+                data["free"] = new PlayerCardData { Cost = 0 };
+                cards["unplayable"] = 2;
+                cards["otherNegative"] = 1;
+                cards["free"] = 4;
+
+                Call(builder, "RefreshDeckStats");
+
+                var flow = (HBoxContainer)Fld(builder, "_statsCostFlow");
+                Assert.AreEqual(2, flow.GetChildCount(), "全部负费用应合并为一档，0 费用单独一档");
+                var unplayable = flow.GetChild<HBoxContainer>(0);
+                var free = flow.GetChild<HBoxContainer>(1);
+                Assert.AreEqual("res://Assets/Icons/Cost/x.webp", unplayable.GetChild<TextureRect>(0).Texture.ResourcePath,
+                    "费用统计应取筛选同款圈叉资源");
+                Assert.IsTrue(unplayable.GetChild<TextureRect>(0).Texture == DeckFilterIcons.CostIcon(-1),
+                    "费用统计和筛选共用圈叉图元");
+                Assert.AreEqual("3", unplayable.GetChild<Label>(1).Text, "负费用按实际份数相加");
+                Assert.IsTrue(free.GetChild<TextureRect>(0).Texture == DeckFilterIcons.CostIcon(0), "0 费用保留数字图标");
+                Assert.AreEqual("4", free.GetChild<Label>(1).Text, "0 费用数量单独显示");
+                Assert.AreEqual("卡组构成：", builder.GetNode<Label>("BottomBar/StatsLabel").Text,
+                    "统计标签不重复显示无费用文字和张数");
+            }
+            finally
+            {
+                if (builder.GetParent() == host) host.RemoveChild(builder);
+                builder.QueueFree();
+            }
+        }
+
+        public void TestRoomDeckPickersKeepSelectionWhenFilteredAndShareLastDeck()
+        {
+            const string card = "res://Cards/Data/PlayerCards/BH/BH046_sixushuimu.tres";
+            string probe = "__ts_deck_picker_" + System.Guid.NewGuid().ToString("N");
+            string first = Script.IO.DeckCatalog.SavePath(probe + "_1");
+            string second = Script.IO.DeckCatalog.SavePath(probe + "_2");
+            Script.IO.OnlineClientPrefs.EnsureLoaded();
+            string previous = Script.IO.OnlineClientPrefs.LastDeckPath;
+            var gm = GameManager.Instance;
+            string previousSelectedPath = gm?.SelectedDeckPath;
+            string previousEditorPath = gm?.EditingDeckPath;
+            bool previousUseSelected = gm?.UseSelectedDeck ?? false;
+            var sessionField = typeof(Script.IO.DeckSelection).GetField("_sessionChosen", BindingFlags.Static | BindingFlags.NonPublic);
+            bool previousSession = Script.IO.DeckSelection.SessionChosen;
+            var host = (Engine.GetMainLoop() as SceneTree).Root;
+            Node local = null;
+            Node online = null;
+            DeckBuilder editor = null;
+            try
+            {
+                var deck = new Script.IO.DeckList { DeckName = probe };
+                deck.Cards.Add(new Script.IO.DeckList.DeckEntry { TemplatePath = card, Copies = 1 });
+                Assert.IsTrue(Script.IO.DeckListLoader.Save(deck, first), "应能创建第一份选组输入");
+                deck.DeckName = probe + "_2";
+                Assert.IsTrue(Script.IO.DeckListLoader.Save(deck, second), "应能创建第二份选组输入");
+                Script.IO.DeckCatalog.InvalidateFacets();
+                Script.IO.OnlineClientPrefs.SaveDeck(first);
+                if (gm != null) gm.EditingDeckPath = null;
+
+                local = GD.Load<PackedScene>("res://Scenes/Net/LocalRoomOl.tscn").Instantiate();
+                host.AddChild(local);
+                var localPaths = (System.Collections.Generic.List<string>)Fld(local, "_deckPaths");
+                var localOption = local.GetNode<OptionButton>("Panel/Seat1Panel/Seat1Option");
+                var filters = ((SavedDeckFilters[])Fld(local, "_deckFilters"))[1];
+                Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "单机房间应打开上次选择的卡组");
+                filters.Source.Select(2);
+                filters.Source.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                filters.Color.Select(2);  // 黄，探针卡组仅有紫色卡
+                filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "当前卡组被筛掉时仍保持选择");
+                Assert.IsTrue(localOption.GetItemText(localOption.Selected).Contains("筛选外"), "当前卡组应标明在筛选外");
+                Assert.IsTrue(localOption.GetItemIndex(localPaths.IndexOf(second)) < 0, "颜色不匹配的其他卡组应隐藏");
+                Assert.AreEqual(first, Script.IO.OnlineClientPrefs.LastDeckPath, "仅改筛选不会改写默认卡组");
+
+                filters.Color.Select(6);  // 紫
+                filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 6L);
+                int secondItem = localOption.GetItemIndex(localPaths.IndexOf(second));
+                Assert.IsTrue(secondItem >= 0, "本地且含紫色的卡组应出现在房间下拉");
+                localOption.Select(secondItem);
+                localOption.EmitSignal(OptionButton.SignalName.ItemSelected, (long)secondItem);
+                Assert.AreEqual(second, Script.IO.OnlineClientPrefs.LastDeckPath, "实际换牌才更新所有入口的默认卡组");
+
+                online = GD.Load<PackedScene>("res://Scenes/Net/RoomOl.tscn").Instantiate();
+                var onlineOptions = (OptionButton[])Fld(online, "_seatOption");
+                onlineOptions[1] = online.GetNode<OptionButton>("Panel/Seat1Panel/Seat1Option");
+                onlineOptions[2] = online.GetNode<OptionButton>("Panel/Seat2Panel/Seat2Option");
+                Call(online, "BuildDeckDropdowns");  // 只验证未入席的初始选择，连接仍由联机套件覆盖
+                var onlinePaths = (System.Collections.Generic.List<string>)Fld(online, "_deckPaths");
+                foreach (int seat in new[] { 1, 2 })
+                    Assert.AreEqual(second, onlinePaths[onlineOptions[seat].GetSelectedId()], "新联机房间的双方默认应一致");
+
+                editor = Make(out _);
+                Assert.AreEqual(second, (string)Fld(editor, "_loadedDeckPath"), "组牌页应载入房间刚选的卡组");
+            }
+            finally
+            {
+                editor?.Free();
+                online?.Free();
+                local?.Free();
+                foreach (var path in new[] { first, second })
+                    if (Godot.FileAccess.FileExists(path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
+                Script.IO.DeckCatalog.InvalidateFacets();
+                Script.IO.OnlineClientPrefs.SaveDeck(previous);
+                sessionField?.SetValue(null, previousSession);
+                if (gm != null)
+                {
+                    gm.SelectedDeckPath = previousSelectedPath;
+                    gm.EditingDeckPath = previousEditorPath;
+                    gm.UseSelectedDeck = previousUseSelected;
+                }
+            }
+        }
+
         /// <summary>
         /// 【2026-11-03】7 个属性「单行优先」的布局契约（用户口径）：
         ///   顺序必须是 调查 · 战斗 · 势力 · 先手调查 · 先手战斗 · 先手势力 · 防御，
@@ -694,14 +816,17 @@ namespace Script.Tests
                 Assert.IsTrue(del.GetParent() is HBoxContainer, "删除按钮应与保存按钮同在卡组条上");
 
                 // ② 两个筛选下拉
-                var src = (OptionButton)Fld(b, "_deckSrcFilterOption");
+                var filters = (SavedDeckFilters)Fld(b, "_deckLoadFilters");
+                var src = filters.Source;
                 Assert.IsNotNull(src, "应有「来源」筛选下拉");
                 Assert.AreEqual(4, src.ItemCount, "来源＝不限/云端/本地/内置");
                 Assert.AreEqual("不限", src.GetItemText(0), "来源默认「不限」");
-                var color = (OptionButton)Fld(b, "_deckColorFilterOption");
+                var color = filters.Color;
                 Assert.IsNotNull(color, "应有「颜色」筛选下拉");
                 Assert.AreEqual(10, color.ItemCount, "颜色＝不限 + 9 色");
                 Assert.AreEqual("不限", color.GetItemText(0), "颜色默认「不限」");
+                Assert.AreEqual(DeckFilterIcons.DisplayPixels, color.GetItemIcon(6)?.GetWidth() ?? 0,
+                    "卡组颜色筛选应显示按统一尺寸缩放的图标");
 
                 // 筛选条占一行后，滚动区必须吃满剩余高度（否则清单被压成一条）
                 var scroll = (ScrollContainer)b.GetNode("DeckPanel/DeckLoadPanel/DeckLoadCol/DeckLoadScroll");

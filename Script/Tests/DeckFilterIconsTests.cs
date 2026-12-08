@@ -61,7 +61,7 @@ namespace Script.Tests
                 string path = DeckFilterIcons.AttrPath(ai);
                 if (path == null || !ResourceLoader.Exists(Root + path)) missing.Add("Attr/" + ai);
             }
-            // 费用图元：卡组构成统计条按 0~19 取图；X 另作特例（费用未知）
+            // 筛选和构成条共用费用图元，圈叉表示无费用。
             for (int cost = 0; cost <= 19; cost++)
             {
                 string name = DeckFilterIcons.CostName(cost);
@@ -69,13 +69,11 @@ namespace Script.Tests
                     missing.Add("Cost/" + cost);
             }
             if (!ResourceLoader.Exists(Root + "Cost/x.webp")) missing.Add("Cost/x");
-            Assert.IsNull(DeckFilterIcons.CostName(-1), "统计条的 CostName(-1) 仍走文字兜底");
-            // 费用【筛选档位】：无费用档取 x 图元；每个真实档位值都必须有对应图元
-            Assert.AreEqual("x", DeckFilterIcons.CostSlotIconName(-1), "无费用档位应取 x 圆圈叉");
+            Assert.AreEqual("x", DeckFilterIcons.CostName(-1), "无费用档位应取 x 圆圈叉");
             for (int i = 0; i < DeckFilterModel.CostSlotCount; i++)
             {
                 int value = DeckFilterModel.CostSlotValue(i);
-                string name = DeckFilterIcons.CostSlotIconName(value);
+                string name = DeckFilterIcons.CostName(value);
                 if (name == null || !ResourceLoader.Exists(Root + "Cost/" + name + ".webp"))
                     missing.Add("CostSlot/" + DeckFilterModel.CostSlotLabel(i));
             }
@@ -384,8 +382,6 @@ namespace Script.Tests
                 "颜色下拉应恢复图元项（经 SizedIcon 缩放）");
             Assert.IsTrue(src.Contains("_fOrgOption.AddIconItem(DeckFilterIcons.SizedIcon(otex)", System.StringComparison.Ordinal),
                 "组织下拉应恢复图元项（经 SizedIcon 缩放）");
-            Assert.IsTrue(src.Contains("_deckColorFilterOption.AddIconItem(DeckFilterIcons.SizedIcon(ctex)", System.StringComparison.Ordinal),
-                "卡组颜色筛选下拉应恢复图元项（经 SizedIcon 缩放）");
 
             // ③ 领域「无领域」→「无」
             Assert.IsTrue(src.Contains("\"不限\", \"无\", \"心灵\"", System.StringComparison.Ordinal),
@@ -451,8 +447,6 @@ namespace Script.Tests
             Assert.IsTrue(src.Contains("_fDomainOption.AddIconItem", System.StringComparison.Ordinal)
                           && src.Contains("_fColorOption.AddIconItem", System.StringComparison.Ordinal),
                 "领域/颜色下拉应恢复图元项");
-            Assert.IsTrue(src.Contains("_deckColorFilterOption.AddIconItem", System.StringComparison.Ordinal),
-                "卡组颜色筛选下拉应恢复图元项");
             Assert.IsTrue(src.Contains("_orgOptions.Add(DeckFilterModel.OrganizationNone)", System.StringComparison.Ordinal),
                 "组织下拉必须有「无组织」项（值为哨兵）");
         }

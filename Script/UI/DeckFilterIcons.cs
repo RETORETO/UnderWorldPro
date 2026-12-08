@@ -91,19 +91,10 @@ public static class DeckFilterIcons
     }
 
     /// <summary>
-    /// 费用数字 → `Cost/` 文件基名（卡组构成统计条用）。`Cost = -1` 不可直接打出，返回 null。
-    /// 费用**筛选档位**的图元走 <see cref="CostSlotIconName"/>（负费用取 `x.webp`，是另一套语义）。
+    /// 费用筛选与卡组构成共用 `Cost/` 图元。负费用（不可直接打出）取 `x.webp` 圆圈叉，0 仍取数字图元。
     /// </summary>
     public static string CostName(int cost)
-        => cost < 0 ? null : cost.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// 费用**档位值** → `Cost/` 图元基名：负值（无费用 / 不可直接打出）＝ `x`（圆圈叉），
-    /// 其余即数值。与 <see cref="CostName"/> 的区别只有负值分支：统计条把"不可打出"当文字，
-    /// 筛选项需要一个能和 0..19 并排的图元。
-    /// </summary>
-    public static string CostSlotIconName(int slotValue)
-        => slotValue < 0 ? "x" : slotValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        => cost < 0 ? "x" : cost.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// 组织中文名 → `Faction/Inline/` 文件基名。
@@ -171,22 +162,15 @@ public static class DeckFilterIcons
     }
 
     public static Texture2D CostIcon(int cost)
-    {
-        string n = CostName(cost);
-        return n == null ? null : Load("Cost/" + n + ".webp");
-    }
-
-    /// <summary>费用**筛选档位**图元（负值＝`x` 圆圈叉，其余为数字圆）。</summary>
-    public static Texture2D CostSlotIcon(int slotValue)
-        => Load("Cost/" + CostSlotIconName(slotValue) + ".webp");
+        => Load("Cost/" + CostName(cost) + ".webp");
 
     /// <summary>
-    /// 费用档位按钮专用小图：`CostSlotIcon` 原图 128×128，直接塞进按钮会把整行撑爆；
+    /// 费用档位按钮专用小图：<see cref="CostIcon"/> 原图 128×128，直接塞进按钮会把整行撑爆；
     /// 统一缩到 <see cref="TextPixels"/>（24px，比通用 30px 小一档，适配紧凑的 Toggle 行）。
     /// 图元缺失返回 null，调用方回落文字，不静默丢信息。
     /// </summary>
     public static Texture2D CostSlotButtonIcon(int slotValue)
-        => SizedIcon(CostSlotIcon(slotValue), TextPixels);
+        => SizedIcon(CostIcon(slotValue), TextPixels);
 
     public static Texture2D AttrIcon(int attrIndex)
     {

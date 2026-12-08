@@ -28,6 +28,17 @@ namespace Script.IO
             return DeckCatalog.ResolveInitialDeck(paths, OnlineClientPrefs.LastDeckPath);
         }
 
+        /// <summary>为选牌界面定位同一默认卡组。来源去重隐藏了上次所选文件时仍保留该文件。</summary>
+        public static int ResolveDefaultIndex(System.Collections.Generic.List<string> paths)
+        {
+            OnlineClientPrefs.EnsureLoaded();
+            string preferred = DeckCatalog.ResolveInitialDeck(paths, OnlineClientPrefs.LastDeckPath);
+            int index = WebSafeText.IndexOfIgnoreCaseAscii(paths, preferred);
+            if (index >= 0) return index;
+            paths.Add(preferred);
+            return paths.Count - 1;
+        }
+
         /// <summary>
         /// 记住某卡组为"上次使用/默认"：写盘 + 同步本场 <see cref="GameManager"/>
         /// （房间页与开局读的是 `SelectedDeckPath` / `UseSelectedDeck`）。

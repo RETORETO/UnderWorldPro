@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 489,
-    "methods": 4824,
-    "declared": 1787,
-    "distinctScenarios": 1769,
-    "sharedScenarios": 15,
+    "suites": 502,
+    "methods": 5028,
+    "declared": 1801,
+    "distinctScenarios": 1782,
+    "sharedScenarios": 16,
     "unboundReferenced": 0
   },
   "bindings": [
@@ -797,6 +797,11 @@
       "scenarioId": "SCN-CQ029-SUB-USER-EXAMPLE",
       "suite": "Cq029LoyaltySubstitutionTests",
       "method": "TestCq029_\u66FF\u4EE3_\u7528\u6237\u4F8B\u5B50\u4E09\u9EC4\u5BF9\u7EFF\u7EA2\u7D2B\u5404\u4E00"
+    },
+    {
+      "scenarioId": "SCN-CQ030-SPIRIT-AND-SECRET-BARRIER",
+      "suite": "CqTkThirdBatchTests",
+      "method": "TestCq030_\u7075\u4F53\u4E0E\u5C4F\u969C\u968F\u9690\u79D8\u6210\u7ACB"
     },
     {
       "scenarioId": "SCN-CQ031-DESTROY-PRINTED-MINIMUM",
@@ -2775,6 +2780,11 @@
       "method": "TestLC002_\u654C\u65B9\u6B63\u9762\u9AD8\u8D39\u89D2\u8272\u8DE8\u5730\u533A\u79FB\u5165\u624D\u89E6\u53D1\u73B0\u8EAB"
     },
     {
+      "scenarioId": "SCN-LC002-INHERENT-WEIMING",
+      "suite": "LCCardBatchBTests",
+      "method": "TestLC002_\u56FA\u6709\u5A01\u540D\u4F9B\u573A\u4E0A\u5173\u952E\u8BCD\u7B5B\u9009"
+    },
+    {
       "scenarioId": "SCN-LC002-REVEAL-ARRIVAL",
       "suite": "LCCardBatchB4Tests",
       "method": "TestLC002_\u654C\u65B9\u9AD8\u8D39\u89D2\u8272\u7FFB\u9762\u73B0\u8EAB\u4E5F\u89E6\u53D1\u73B0\u8EAB",
@@ -3572,6 +3582,11 @@
       "method": "TestMSWM01_\u53D1\u52A8\u540E\u672C\u65B9\u5438\u8840\u9B3C\u4E0E\u6CD5\u5E08\u89D2\u8272\u83B7\u5F97\u9634\u9B42\u7C7B\u522B"
     },
     {
+      "scenarioId": "SCN-MSWM01-ROOM-DECK-FACTION-EXEMPTION",
+      "suite": "MswmCouncilTests",
+      "method": "TestMSWM01_\u623F\u95F4\u6784\u7B51\u63A5\u53D7\u8DE8\u6D3E\u7CFB\u4F8B\u5916\u4E14\u62D2\u7EDD\u4E0D\u7B26\u5408\u4F8B\u5916\u7684\u724C"
+    },
+    {
       "scenarioId": "SCN-MSWM01-SHOWN-SPIRIT-PLUS1",
       "suite": "MswmCouncilTests",
       "method": "TestMSWM01_\u9690\u79D8\u5BF9\u6297\u5C55\u793A\u7684\u9634\u9B42\u724C\u52A0\u4E00"
@@ -3605,6 +3620,11 @@
       "scenarioId": "SCN-MSWM02-DISCARD-MEDIA-THEN-SECRET-DUEL",
       "suite": "MswmCouncilTests",
       "method": "TestMSWM02_\u5F03\u5A92\u4F53\u4E92\u8054\u7F51\u724C\u53D1\u52A8\u9690\u79D8\u5BF9\u6297"
+    },
+    {
+      "scenarioId": "SCN-MSWM02-ROOM-DECK-FACTION-EXEMPTION",
+      "suite": "MswmCouncilTests",
+      "method": "TestMSWM02_\u623F\u95F4\u6784\u7B51\u63A5\u53D7\u8DE8\u6D3E\u7CFB\u4F8B\u5916\u4E14\u62D2\u7EDD\u4E0D\u7B26\u5408\u4F8B\u5916\u7684\u724C"
     },
     {
       "scenarioId": "SCN-MSWM03-BEFORE-HAND-SEARCH-BLACK-MARKET",
@@ -3670,6 +3690,11 @@
       "scenarioId": "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8",
       "suite": "MswmCouncilTests",
       "method": "TestMSWM04_\u653E\u7F6E\u590D\u82CF\u6807\u5FD7\u4E14\u4E0A\u9650\u516B\u4E2A"
+    },
+    {
+      "scenarioId": "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT",
+      "suite": "MswmCouncilTests",
+      "method": "TestMSWM04_XG032\u53EF\u4ECE\u4E03\u653E\u5230\u516B\u4E14\u4E0D\u80FD\u653E\u7B2C\u4E5D\u4E2A\u590D\u82CF\u6807\u5FD7"
     },
     {
       "scenarioId": "SCN-MSWM04-ROOM-DECK-PURPLE-ONLY",
@@ -5259,6 +5284,16 @@
       "method": "TestWM041_\u53EA\u54CD\u5E94\u6253\u51FA\u65F6\u786E\u5B9E\u516C\u5F00\u7684\u89D2\u8272"
     },
     {
+      "scenarioId": "SCN-WM041-PAID-REVEAL-COUNTS-AS-PLAY",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM041_\u4ED8\u8D39\u516C\u5F00\u89D2\u8272\u73B0\u8EAB\u6070\u597D\u89E6\u53D1\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-WM041-PLAY-ACTIVE-PUBLIC",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM041_\u666E\u901A\u6253\u51FA\u516C\u5F00\u89D2\u8272\u6070\u597D\u89E6\u53D1\u4E00\u6B21"
+    },
+    {
       "scenarioId": "SCN-WM041-PLAY-ACTIVE-PUBLIC",
       "suite": "WmAdmissionCoverageTests",
       "method": "TestWM041_\u53EA\u54CD\u5E94\u6253\u51FA\u65F6\u786E\u5B9E\u516C\u5F00\u7684\u89D2\u8272"
@@ -5554,6 +5589,11 @@
       "method": "TestWM003_\u6709\u66B4\u9732\u624D\u7981\u6B62\u771F\u5B9E\u6697\u85CF\u6D3E\u9063"
     },
     {
+      "scenarioId": "SCN-WM050-COVERT-DREAM-DOES-NOT-QUALIFY",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM050_\u6697\u85CF\u68A6\u5883\u4E0D\u6EE1\u8DB3\u672C\u5730\u533A\u68A6\u5883\u524D\u63D0_\u73B0\u8EAB\u540E\u7ACB\u5373\u751F\u6548"
+    },
+    {
       "scenarioId": "SCN-WM050-DUSK-DREAM-SEALED-ANY",
       "suite": "WMCardBatchGTests",
       "method": "TestWM050_068_\u4E09\u9009\u4E00\u524D\u63D0\u9010\u6761\u6210\u7ACB"
@@ -5603,6 +5643,11 @@
       "scenarioId": "SCN-WM051-WIRING-A7E541BAB6",
       "suite": "WMCardBatchPTests",
       "method": "TestWM051_\u975E\u8D44\u4EA7"
+    },
+    {
+      "scenarioId": "SCN-WM052-AREA-REQUIRED",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM052_\u7A7A\u5730\u533A\u610F\u56FE\u88AB\u62D2_\u5408\u6CD5\u5730\u533A\u5B8C\u6210\u5C55\u793A\u4E0E\u6697\u85CF"
     },
     {
       "scenarioId": "SCN-WM052-BOUNDARY-5743215328",
@@ -5966,6 +6011,11 @@
       "scenarioId": "SCN-WM066-BOUNDARY-B33BB3FE39",
       "suite": "WmCardTextGapTests",
       "method": "TestWM066_\u771F\u5B9E\u5C01\u5370\u53EA\u6536\u81EA\u8EAB\u6216\u65C1\u89C2\u4E4B\u4E00\u5E76\u5728\u6240\u9009\u5730\u533A\u751F\u6210\u68A6\u9B47"
+    },
+    {
+      "scenarioId": "SCN-WM066-SEAL-VERSION-CLEANUP",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM066_\u5C01\u5370\u5347\u7248\u6E05\u9664\u6A2A\u7F6E\u4E34\u65F6\u72B6\u6001\u4E0E\u6307\u793A\u7269"
     },
     {
       "scenarioId": "SCN-WM066-WIRING-73E6777D55",
@@ -6717,6 +6767,11 @@
       "method": "TestWM090_\u62D2\u7EDD\u65E0\u6548\u73A9\u5BB6\u56DE\u5305\u4E14\u68C0\u89C6\u5F85\u786E\u8BA4\u671F\u95F4\u7559\u6808"
     },
     {
+      "scenarioId": "SCN-WM090-NONASSET-BLOCKS-ESTABLISH",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM090_\u975E\u8D44\u4EA7\u62D2\u7EDD\u5EFA\u7ACB_\u666E\u901A\u624B\u724C\u4ECD\u53EF\u5EFA\u7ACB"
+    },
+    {
       "scenarioId": "SCN-WM090-THREE-MODES",
       "suite": "WmCardTextGapTests",
       "method": "TestWM090_\u771F\u5B9E\u6253\u51FA\u4E09\u79CD\u6A21\u5F0F\u5404\u81EA\u53EA\u505A\u6240\u9009\u52A8\u4F5C"
@@ -6812,6 +6867,11 @@
       "method": "TestWM094_\u4E0D\u80FD\u88AB\u54CD\u5E94\u53EA\u7EA6\u675F\u8BE5\u80FD\u529B\u4E0D\u6CE2\u53CA\u672C\u4F53"
     },
     {
+      "scenarioId": "SCN-WM094-REAL-ATTACH-COUNCIL",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM094_\u771F\u5B9E\u7ED3\u9644\u672C\u65B9\u79D8\u793E\u800C\u654C\u65B9\u79D8\u793E\u88AB\u62D2"
+    },
+    {
       "scenarioId": "SCN-WM094-REVEAL-TAX-OR-TERMINATE",
       "suite": "WmGapCardTests",
       "method": "TestWM094_\u73B0\u8EAB\u987B\u4E3A\u6BCF\u4E2A\u9501\u5B9A\u6807\u5FD7\u4ED81\u5426\u5219\u7EC8\u6B62"
@@ -6840,6 +6900,16 @@
       "scenarioId": "SCN-WM096-BLANK-ATTACHMENT-NO-LOCK",
       "suite": "WmGapCardTests",
       "method": "TestWM096_\u9644\u5C5E\u6587\u672C\u7A7A\u767D\u65F6\u4E0D\u9501"
+    },
+    {
+      "scenarioId": "SCN-WM096-HOST-ACTIVATION-CHOICE",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM096_\u5BBF\u4E3B\u5F02\u6B65\u884C\u52A8\u62D2\u7EDD\u5F00\u7A97_\u79BB\u573A\u540E\u80FD\u5F03\u724C\u5E76\u8FD4\u56DE\u624B\u724C"
+    },
+    {
+      "scenarioId": "SCN-WM096-HOST-ACTIVATION-COMMIT",
+      "suite": "WmAbilityEvidenceTests",
+      "method": "TestWM096_\u5BBF\u4E3B\u540C\u6B65\u884C\u52A8\u62D2\u7EDD\u6263\u8D39\u53CA\u5165\u6808_\u79BB\u573A\u540E\u80FD\u5B9E\u9645\u53D1\u52A8"
     },
     {
       "scenarioId": "SCN-WM096-HOST-CANNOT-ACTIVATE",
@@ -8991,6 +9061,7 @@
     "SCN-WM022-BOUNDARY-49C345C620 \u2192 WmAdmissionCoverageTests.TestWM022_\u771F\u5B9E\u73B0\u8EAB\u8D62\u5F97\u9690\u6297\u540E\u53EF\u8BA9\u81EA\u5DF1\u6216\u5BF9\u624B\u81EA\u9009\u5F03\u724C / WmAdmissionCoverageTests.TestWM022_\u672C\u65B9\u5DF2\u83B7\u80DC\u8FC7\u5219\u968F\u540E\u73B0\u8EAB\u518D\u83B7\u80DC\u4E0D\u89E6\u53D1\u5F03\u724C",
     "SCN-WM025-BOUNDARY-91D082ACAC \u2192 WMCardBatchKTests.TestWM025_\u8D62\u5F97\u9690\u6297\u540E\u6BCF\u4E2A\u6709\u672C\u65B9\u5438\u8840\u9B3C\u7684\u5730\u533A\u5404\u653E\u4E00\u679A / WMCardBatchKTests.TestWM025_\u53EA\u6709\u6697\u85CF\u5438\u8840\u9B3C\u7684\u5730\u533A\u4E0D\u653E\u52BF\u529B\u6807\u5FD7",
     "SCN-WM041-AURA-RENOWN-DENY \u2192 WmD04D07GrantTests.TestWM041_\u672C\u65B9\u516C\u5F00\u89D2\u8272\u5F97\u58F0\u671B_\u654C\u65B9\u89D2\u8272\u5931\u53BB\u58F0\u671B / WmD04D07GrantTests.TestWM041_\u654C\u65B9\u6697\u85CF\u8005\u4E0D\u7B97\u89D2\u8272\u4E0D\u53D7\u5265\u593A",
+    "SCN-WM041-PLAY-ACTIVE-PUBLIC \u2192 WmAbilityEvidenceTests.TestWM041_\u666E\u901A\u6253\u51FA\u516C\u5F00\u89D2\u8272\u6070\u597D\u89E6\u53D1\u4E00\u6B21 / WmAdmissionCoverageTests.TestWM041_\u53EA\u54CD\u5E94\u6253\u51FA\u65F6\u786E\u5B9E\u516C\u5F00\u7684\u89D2\u8272",
     "SCN-WM049-BOUNDARY-8B1DE0B159 \u2192 WmCardTextGapTests.TestWM049_\u4ED8\u8D39\u73B0\u8EAB\u5F3A\u5236\u5BF9\u6297\u4E14\u52A0\u4E00\u4EC5\u7528\u4E8E\u672C\u6B21 / WmCardTextGapTests.TestWM049_\u73B0\u8EAB\u5BF9\u6297\u53D6\u6D88\u5C55\u793A\u540E\u672C\u6B21\u52A0\u4E00\u4E0D\u4F1A\u6CC4\u6F0F\u7ED9\u4E0B\u4E00\u6B21",
     "SCN-WM058-ENEMY-CARD-PLAY-TAX \u2192 WmCardTextGapTests.TestWM058_\u654C\u65B9\u5361\u724C\u6307\u5B9A\u7F6A\u72AF\u540E\u7531\u6253\u51FA\u8005\u8FFD\u52A0\u4ED8\u8D39\u6216\u7EC8\u6B62 / WmCardTextGapTests.TestWM058_\u62D2\u4ED8\u7EC8\u6B62\u4E8B\u52A1\u724C\u4E14\u654C\u65B9\u80FD\u529B\u53D6\u76EE\u6807\u4E0D\u5F81\u6536",
     "SCN-WM059-AREA-ARRIVAL-REVEAL \u2192 WmCardTextGapTests.TestWM059_\u6548\u679C\u73B0\u8EAB\u548C\u8DE8\u533A\u79FB\u52A8\u5404\u89E6\u53D1\u4E00\u6B21\u4E14\u540C\u533A\u79FB\u52A8\u4E0D\u89E6\u53D1 / WmCardTextGapTests.TestWM059_\u6B63\u5E38\u6253\u51FA\u548C\u4ED8\u8D39\u73B0\u8EAB\u5404\u6D88\u706D\u4E00\u6B21",

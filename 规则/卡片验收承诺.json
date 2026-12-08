@@ -261,7 +261,8 @@
         "res://Cards/Data/PlayerCards/WM/WM044_qingbaofenxizhongxin.tres"
       ],
       "requiredScenarios": [
-        "SCN-WM044-COVERT-SLOW-LIFECYCLE"
+        "SCN-WM044-COVERT-SLOW-LIFECYCLE",
+        "SCN-WM044-REAL-ATTACH-COUNCIL"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -506,7 +507,8 @@
         "res://Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres"
       ],
       "requiredScenarios": [
-        "SCN-WM050-DUSK-DREAM-SEALED-ANY"
+        "SCN-WM050-DUSK-DREAM-SEALED-ANY",
+        "SCN-WM050-COVERT-DREAM-DOES-NOT-QUALIFY"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -567,7 +569,7 @@
         "res://Cards/Data/PlayerCards/WM/WM090_chayezhanbufa.tres"
       ],
       "requiredScenarios": [
-        "SCN-WM090-THREE-MODES"
+        "SCN-WM090-NONASSET-BLOCKS-ESTABLISH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -5633,6 +5635,25 @@
       "decisionStatus": "Confirmed"
     },
     {
+      "expectationId": "EXP-LC002-1A-INHERENT-WEIMING",
+      "cardUid": "LC002",
+      "effectId": "LC002_1a_WeiMingKeyword",
+      "nodePath": "Effects/LC002_1a_WeiMingKeyword",
+      "contractIds": [
+        "CARD.INHERENT_RULES"
+      ],
+      "semanticClaims": [
+        "LC002 的固有威名提供模板关键词及场上有效关键词供筛选。战斗胜利触发由 LC002_1_WeiMing 承载。"
+      ],
+      "sourceRefs": [
+        "res://Cards/Data/PlayerCards/LC/LC002_chenganguohuangque.tres"
+      ],
+      "requiredScenarios": [
+        "SCN-LC002-INHERENT-WEIMING"
+      ],
+      "decisionStatus": "Confirmed"
+    },
+    {
       "expectationId": "EXP-LC002-ADMISSION-22AFF1E8",
       "cardUid": "LC002",
       "effectId": "LC002_1_WeiMing",
@@ -8121,7 +8142,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM009-WIRING-B7E05106FD",
-        "SCN-WM009-BOUNDARY-B7E05106FD"
+        "SCN-WM009-BOUNDARY-B7E05106FD",
+        "SCN-WM009-OPTIONAL-PAY-DESTROYS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -8950,7 +8972,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM031-WIRING-5626A299FD",
-        "SCN-WM031-REAL-FIRST-MARKER"
+        "SCN-WM031-REAL-FIRST-MARKER",
+        "SCN-WM031-REAL-TRAUMA-SETTLEMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -9434,7 +9457,8 @@
       "requiredScenarios": [
         "SCN-WM040-WIRING-3E2CBBE3C3",
         "SCN-WM040-BOUNDARY-3E2CBBE3C3",
-        "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY"
+        "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY",
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -9525,7 +9549,8 @@
       "requiredScenarios": [
         "SCN-WM041-WIRING-DA4D91487B",
         "SCN-WM041-BOUNDARY-DA4D91487B",
-        "SCN-WM041-PLAY-ACTIVE-PUBLIC"
+        "SCN-WM041-PLAY-ACTIVE-PUBLIC",
+        "SCN-WM041-PAID-REVEAL-COUNTS-AS-PLAY"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -9891,7 +9916,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM048-WIRING-D7CA16FDD6",
-        "SCN-WM048-BOUNDARY-D7CA16FDD6"
+        "SCN-WM048-BOUNDARY-D7CA16FDD6",
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10090,7 +10116,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM051-WIRING-A7E541BAB6",
-        "SCN-WM-NONASSET-REAL-ACTION"
+        "SCN-WM-NONASSET-REAL-ACTION",
+        "SCN-WM051-NONASSET-BLOCKS-ESTABLISH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10114,7 +10141,8 @@
       "requiredScenarios": [
         "SCN-WM052-WIRING-5743215328",
         "SCN-WM052-BOUNDARY-5743215328",
-        "SCN-WM052-UNWRITTEN-NONASSET"
+        "SCN-WM052-UNWRITTEN-NONASSET",
+        "SCN-WM052-AREA-REQUIRED"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10350,7 +10378,8 @@
       "requiredScenarios": [
         "SCN-WM060-WIRING-69ABDFA68F",
         "SCN-WM060-BOUNDARY-69ABDFA68F",
-        "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY"
+        "SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY",
+        "SCN-WM-CONDITIONAL-GRANT-MARK-SWITCH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10419,7 +10448,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM061-WIRING-DA54CF0C57",
-        "SCN-WM061-BOUNDARY-DA54CF0C57"
+        "SCN-WM061-BOUNDARY-DA54CF0C57",
+        "SCN-WM061-NOT-SHOWN-NO-MILL"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10689,7 +10719,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM066-WIRING-86CD0656BD",
-        "SCN-WM066-BOUNDARY-86CD0656BD"
+        "SCN-WM066-BOUNDARY-86CD0656BD",
+        "SCN-WM066-SEAL-VERSION-CLEANUP"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -12092,7 +12123,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM095-WIRING-85A8C15961",
-        "SCN-WM095-BOUNDARY-85A8C15961"
+        "SCN-WM095-BOUNDARY-85A8C15961",
+        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -17863,20 +17895,19 @@
     {
       "expectationId": "EXP-CQ030-GRANT-2SPIRITIFSECRET",
       "cardUid": "CQ030",
-      "effectId": "CQ030_2_SpiritIfSecret",
-      "nodePath": "Effects/CQ030_2_SpiritIfSecret",
+      "effectId": "CQ030_2_Spirit",
+      "nodePath": "Effects/CQ030_2_Spirit",
       "contractIds": [
         "CONTINUOUS.LIFECYCLE"
       ],
       "semanticClaims": [
-        "该词条是**条件授予**：前提「本方秘社有【隐秘】才有灵体」不成立时不得生效，成立即生效，撤销即失效（三态逐卡断言，不是只看字段）。",
-        "前提走结构化 `PrereqSpec`；模板回退不得绕过前提（NP42 已修），否则会变成恒真白送。"
+        "灵体是常驻关键词。依实卡卡文，【隐秘】只修饰其后的屏障，添加或移除标志均不改变灵体。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/CQ/CQ030_fengkuangzhiyingshaqila.tres"
       ],
       "requiredScenarios": [
-        "SCN-SYS03-GRANT-PREREQ-TOGGLE"
+        "SCN-CQ030-SPIRIT-AND-SECRET-BARRIER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -18978,7 +19009,8 @@
         "先例 JZ016：灵体须授予 Keyword"
       ],
       "requiredScenarios": [
-        "SCN-ZHWM026-SPIRIT-PREP-TRANSFORM"
+        "SCN-ZHWM026-SPIRIT-PREP-TRANSFORM",
+        "SCN-ZHWM026-LEAVE-REVERT-TO-FRONT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -20979,7 +21011,12 @@
       "requiredScenarios": [
         "SCN-WM055-SORCERY-SEALED-ON-RESOLVE",
         "SCN-WM055-SORCERY-ENTERS-GRAVEYARD-THEN-SEALED",
-        "SCN-WM055-NO-STORAGE-GOES-TO-GRAVEYARD"
+        "SCN-WM055-NO-STORAGE-GOES-TO-GRAVEYARD",
+        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY",
+        "SCN-WM055-ONLY-FROM-HAND",
+        "SCN-WM055-STORAGE-ENTERED-AFTER-STACK",
+        "SCN-WM055-STORAGE-LEFT-DURING-RESPONSE",
+        "SCN-WM055-STORAGE-REENTERED-DURING-RESPONSE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21064,6 +21101,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
+        "本体只可结附在本方秘社，结附落地后才提供附属行动。",
         "行动X，横置：玩家先选 X 并支付 X，在目标暗藏者上放置 X 个『锁定标志』；X=0 合法。",
         "该能力不能被响应（堆叠上不能以快速行动响应）。"
       ],
@@ -21072,7 +21110,9 @@
         "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查"
       ],
       "requiredScenarios": [
-        "SCN-WM094-ACTIVATE-LOCK-X"
+        "SCN-WM094-REAL-ATTACH-COUNCIL",
+        "SCN-WM094-ACTIVATE-LOCK-X",
+        "SCN-WM094-NONRESPONSIVE-SCOPE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21087,7 +21127,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "暗藏者现身时，其操控者须为该暗藏者身上每个锁定标志额外支付 1；付不起则现身被终止（卡留在原处、费用不动）。",
+        "暗藏者现身时，其操控者须为该暗藏者身上每个锁定标志额外支付 1。基础费用可付但锁定费用不足时，现身终止，角色直接入墓且不扣费。基础费用本身不足时按常规拒绝现身，卡留在原处。",
         "替换式费用（无排序窗）；多个来源各自相加；本卡离场后不再收费。"
       ],
       "sourceRefs": [
@@ -21096,6 +21136,7 @@
       ],
       "requiredScenarios": [
         "SCN-WM094-REVEAL-TAX-OR-TERMINATE",
+        "SCN-WM094-EFFECT-REVEAL-TAX",
         "SCN-WM094-NO-HEADQUARTERS-NO-TAX"
       ],
       "decisionStatus": "Confirmed"
@@ -21121,7 +21162,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM098-LEGEND-TO-WELL-NOT-GRAVEYARD",
-        "SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD"
+        "SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD",
+        "SCN-WM098-ATTACH-AREA-REAL-PLAY"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21267,7 +21309,10 @@
         "SCN-WM096-HOST-CANNOT-MOVE",
         "SCN-WM096-HOST-CANNOT-ACTIVATE",
         "SCN-WM096-UNLOCK-ON-LEAVE",
-        "SCN-WM096-BLANK-ATTACHMENT-NO-LOCK"
+        "SCN-WM096-BLANK-ATTACHMENT-NO-LOCK",
+        "SCN-WM096-REAL-ATTACH-PLAY",
+        "SCN-WM096-HOST-ACTIVATION-COMMIT",
+        "SCN-WM096-HOST-ACTIVATION-CHOICE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21724,14 +21769,15 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "放置数量与上限按当前标志数计算，满 8 后不再增加。"
+        "放置数量与上限按当前标志数计算。秘社的复苏上限为 8，对外部效果放置同样生效。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/WM/MSWM04_mengyanzhumu.tres",
         "制作指南/卡文落地十问.md；制作指南/新增工作接入门禁.md"
       ],
       "requiredScenarios": [
-        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8"
+        "SCN-MSWM04-PLACE-RECOVERY-MARK-CAP-8",
+        "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -22744,7 +22790,8 @@
         "文档/规则书/02_卡牌资料.md"
       ],
       "requiredScenarios": [
-        "SCN-MSWM01-DECK-FACTION-EXEMPTION"
+        "SCN-MSWM01-DECK-FACTION-EXEMPTION",
+        "SCN-MSWM01-ROOM-DECK-FACTION-EXEMPTION"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -22764,7 +22811,8 @@
         "文档/规则书/02_卡牌资料.md"
       ],
       "requiredScenarios": [
-        "SCN-MSWM02-DECK-FACTION-EXEMPTION"
+        "SCN-MSWM02-DECK-FACTION-EXEMPTION",
+        "SCN-MSWM02-ROOM-DECK-FACTION-EXEMPTION"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -23415,13 +23463,14 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "实际横置本方梦魇后才询问是否放置复苏标志。"
+        "实际横置本方梦魇后，仅在本方秘社能容纳该标志时询问是否放置。秘社达到复苏上限时，横置照常执行。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG032_beilandannadefuchu.tres"
       ],
       "requiredScenarios": [
-        "SCN-XG032-TAP-RESULT-OPTIONAL-RECOVERY"
+        "SCN-XG032-TAP-RESULT-OPTIONAL-RECOVERY",
+        "SCN-MSWM04-RECOVERY-CAP-EXTERNAL-PLACEMENT"
       ],
       "decisionStatus": "Confirmed"
     },

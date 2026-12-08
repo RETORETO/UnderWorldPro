@@ -157,17 +157,17 @@ namespace Script.UI.Online
             // 口径（2026-11-14）：**窗内这颗**按钮才是二态的 —— 未登录「登录 / 注册」，已登录「退出登录」。
             // 首页那颗按钮改成显示账号名、点击永远开这个窗（见 `MainMenu.RefreshAccountUi`）。
             _loginBtn = new Button { Text = "登录 / 注册", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            UITheme.ApplyPrimaryButton(_loginBtn);
+            UITheme.ApplyPrimaryButton(_loginBtn, shellFeedback: true);
             _loginBtn.Pressed += OnPrimaryPressed;
             btns.AddChild(_loginBtn);
 
             _guestBtn = new Button { Text = "游客模式", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            UITheme.ApplySecondaryButton(_guestBtn);
+            UITheme.ApplySecondaryButton(_guestBtn, shellFeedback: true);
             _guestBtn.Pressed += OnGuestPressed;
             btns.AddChild(_guestBtn);
 
             _cancelBtn = new Button { Text = "取消", CustomMinimumSize = new Vector2(90f, 0f) };
-            UITheme.ApplySecondaryButton(_cancelBtn);
+            UITheme.ApplySecondaryButton(_cancelBtn, shellFeedback: true);
             _cancelBtn.Pressed += Close;
             btns.AddChild(_cancelBtn);
 
