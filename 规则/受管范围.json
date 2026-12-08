@@ -5,6 +5,2416 @@
   },
   "nodes": [
     {
+      "cardUid": "BQ100",
+      "nodePath": "Cards/ExtraCost",
+      "note": "实卡验证对应 EXP-BQ100-OWN-COUNCIL-SEALED-DISCOUNT"
+    },
+    {
+      "cardUid": "BQ100",
+      "nodePath": "Effects/BQ100_2_PlayOneOwnedSealedCharacterPerTurn",
+      "note": "单座分支已核查，多源额度待裁，见 EXP-BQ100-SEALED-PLAY-ALLOWANCE-PENDING。"
+    },
+    {
+      "cardUid": "BQ063",
+      "nodePath": "Effects/BQ063_2_CoreCommandModes",
+      "note": "首次无法发动后的行为待裁，见 EXP-BQ063-CORE-MODES-PARTIAL-RULING。"
+    },
+    {
+      "cardUid": "BQ103",
+      "nodePath": "Effects/BQ103_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ103-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ103",
+      "nodePath": "Effects/BQ103_2_SecretManeuver",
+      "note": "实卡验证对应 EXP-BQ103-2-SECRET-MANEUVER"
+    },
+    {
+      "cardUid": "BQ103",
+      "nodePath": "Effects/BQ103_3_CannotBeAttached",
+      "note": "实卡验证对应 EXP-BQ103-3-CANNOT-BE-ATTACHED"
+    },
+    {
+      "cardUid": "BQ103",
+      "nodePath": "Effects/BQ103_4_UncoverSearchSnowWolf",
+      "note": "实卡验证对应 EXP-BQ103-4-UNCOVER-SEARCH-SNOW-WOLF"
+    },
+    {
+      "cardUid": "BQ086",
+      "nodePath": "Effects/BQ086_1_Trauma1",
+      "note": "实卡验证对应 EXP-BQ086-1-TRAUMA1"
+    },
+    {
+      "cardUid": "BQ086",
+      "nodePath": "Effects/BQ086_2_LocalFriendlyDeathEnemySacrifice",
+      "note": "实卡验证对应 EXP-BQ086-2-LOCALFRIENDLYDEATHENEMYSACRIFICE"
+    },
+    {
+      "cardUid": "BQ086",
+      "nodePath": "Effects/BQ086_3_EnterSealNamedCorpseOnResearch",
+      "note": "实卡验证对应 EXP-BQ086-3-ENTERSEALNAMEDCORPSEONRESEARCH"
+    },
+    {
+      "cardUid": "BQ088",
+      "nodePath": "Effects/BQ088_1_MillRaiseZombieAndSealRepeat",
+      "note": "实卡验证对应 EXP-BQ088-1-MILLRAISEZOMBIEANDSEALREPEAT"
+    },
+    {
+      "cardUid": "BQ100",
+      "nodePath": "Effects/BQ100_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ100-1-SPIRIT"
+    },
+    {
+      "cardUid": "BQ080",
+      "nodePath": "Effects/BQ080_4_LatentOnScarabAttachmentEnter",
+      "note": "实卡验证对应 EXP-BQ080-FRIENDLY-SCARAB-ENTRY-LATENT"
+    },
+    {
+      "cardUid": "BQ094",
+      "nodePath": "Effects/BQ094_2_ForcedPlaceTokenOnLocalAllyDied",
+      "note": "实卡验证对应 EXP-BQ094-LOCAL-FRIENDLY-DEATH-POWER"
+    },
+    {
+      "cardUid": "MSBQ01",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "实卡验证对应 EXP-MSBQ01-ROOM-COLOR-AND-BLOOD-COPIES"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "实卡验证对应 EXP-MSBQ03-ROOM-COLOR-AND-CORPSE-COPIES"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Options/1",
+      "note": "实卡验证对应 EXP-MSBQ03-PAID-SEARCH-ONCE-OPTION"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Options/1/Effects/MSBQ03_4_SearchScarabIndustryCard",
+      "note": "实卡验证对应 EXP-MSBQ03-PAID-SCARAB-SEARCH"
+    },
+    {
+      "cardUid": "MSBQ04",
+      "nodePath": "Static/MSBQ04_1_FirstPlayerSecretDuelPlus1",
+      "note": "实卡验证对应 EXP-MSBQ04-FIRST-PLAYER-DUEL-PLUS-ONE"
+    },
+    {
+      "cardUid": "BQ075",
+      "nodePath": "Effects/BQ075_1_PrepStepDrawIfGraveyardAtLeast7",
+      "note": "实卡验证对应 EXP-BQ075-1-PREPSTEPDRAWIFGRAVEYARDATLEAST7"
+    },
+    {
+      "cardUid": "BQ075",
+      "nodePath": "Effects/BQ075_2_EnterArea1OnEnemyDiscard",
+      "note": "实卡验证对应 EXP-BQ075-2-ENTERAREA1ONENEMYDISCARD"
+    },
+    {
+      "cardUid": "BQ093",
+      "nodePath": "Effects/BQ093_1_Mill1OnScarabAttachmentEnter",
+      "note": "实卡验证对应 EXP-BQ093-1-MILL1ONSCARABATTACHMENTENTER"
+    },
+    {
+      "cardUid": "BQ093",
+      "nodePath": "Effects/BQ093_2_GrantBlackEyeToScarabAttachmentOnCharSealed",
+      "note": "实卡验证对应 EXP-BQ093-2-GRANTBLACKEYETOSCARABATTACHMENTONCHARSEALED"
+    },
+    {
+      "cardUid": "BQ098",
+      "nodePath": "Effects/BQ098_1_EndStepDuelAfterCouncilSeal",
+      "note": "实卡验证对应 EXP-BQ098-1-ENDSTEPDUELAFTERCOUNCILSEAL"
+    },
+    {
+      "cardUid": "BQ098",
+      "nodePath": "Effects/BQ098_2_PlaySelfFromSupportedSealHost",
+      "note": "实卡验证对应 EXP-BQ098-2-PLAYSELFFROMSUPPORTEDSEALHOST"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ099-1-NONASSET"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_2_Rumor",
+      "note": "实卡验证对应 EXP-BQ099-2-RUMOR"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_3_Confusion",
+      "note": "实卡验证对应 EXP-BQ099-3-CONFUSION"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_4_Shield1",
+      "note": "实卡验证对应 EXP-BQ099-4-SHIELD1"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_5_PreventTermination",
+      "note": "实卡验证对应 EXP-BQ099-5-PREVENTTERMINATION"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_6_SkipLocalInvestigation",
+      "note": "实卡验证对应 EXP-BQ099-6-SKIPLOCALINVESTIGATION"
+    },
+    {
+      "cardUid": "BQ099",
+      "nodePath": "Effects/BQ099_7_LocalCovertsGainSlow",
+      "note": "实卡验证对应 EXP-BQ099-7-LOCALCOVERTSGAINSLOW"
+    },
+    {
+      "cardUid": "BQ029",
+      "nodePath": "Cards/ExtraCost",
+      "note": "实卡验证对应 EXP-BQ029-OPTIONAL-EXTRA-COST"
+    },
+    {
+      "cardUid": "BQ096",
+      "nodePath": "Effects/BQ096_1_SecretSpirit",
+      "note": "实卡验证对应 EXP-BQ096-1-SECRETSPIRIT"
+    },
+    {
+      "cardUid": "BQ106",
+      "nodePath": "Effects/BQ106_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ106-1-NONASSET"
+    },
+    {
+      "cardUid": "BQ053",
+      "nodePath": "Effects/BQ053_3_EnterRemoveOutOfControl",
+      "note": "实卡验证对应 EXP-BQ053-ENTER-REMOVE-RUNAWAY"
+    },
+    {
+      "cardUid": "BQ053",
+      "nodePath": "Effects/BQ053_4_LeaveRemoveOutOfControl",
+      "note": "实卡验证对应 EXP-BQ053-LEAVE-REMOVE-RUNAWAY"
+    },
+    {
+      "cardUid": "BQ077",
+      "nodePath": "Effects/BQ077_1_CannotBeAttached",
+      "note": "实卡验证对应 EXP-BQ077-EQUIPMENT-DENIED"
+    },
+    {
+      "cardUid": "BQ077",
+      "nodePath": "Effects/BQ077_2_BlackBladeInWaterArea",
+      "note": "实卡验证对应 EXP-BQ077-WATER-ONLY-BLACK-BLADE"
+    },
+    {
+      "cardUid": "BQ077",
+      "nodePath": "Effects/BQ077_3_EnterWaterAreaFromDeckToGraveyard",
+      "note": "实卡验证对应 EXP-BQ077-DECK-BURIAL-WATER-ENTRY"
+    },
+    {
+      "cardUid": "BQ080",
+      "nodePath": "Effects/BQ080_1_Public",
+      "note": "实卡验证对应 EXP-BQ080-PUBLIC-DEPLOY-DENIED"
+    },
+    {
+      "cardUid": "BQ080",
+      "nodePath": "Effects/BQ080_2_Withdraw",
+      "note": "实卡验证对应 EXP-BQ080-OWNER-HAND-ON-AREA-WIN"
+    },
+    {
+      "cardUid": "BQ080",
+      "nodePath": "Effects/BQ080_3_EnterReturnGraveyardCharacter",
+      "note": "实卡验证对应 EXP-BQ080-RETURN-SELECTED-GRAVEYARD-CHARACTER"
+    },
+    {
+      "cardUid": "BQ094",
+      "nodePath": "Effects/BQ094_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ094-NONASSET-AND-PURE-AREA-TARGET"
+    },
+    {
+      "cardUid": "BQ104",
+      "nodePath": "Effects/BQ104_1_Public",
+      "note": "实卡验证对应 EXP-BQ104-PUBLIC-DEPLOY-DENIED"
+    },
+    {
+      "cardUid": "BQ104",
+      "nodePath": "Effects/BQ104_2_EnterSearchEmployeeCovert",
+      "note": "实卡验证对应 EXP-BQ104-PRINTED-EMPLOYEE-SEARCH"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ113-TASK-REQUIRES-FOUR-POWER"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ115-TASK-REQUIRES-FOUR-POWER"
+    },
+    {
+      "cardUid": "BQ116",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ116-TASK-REQUIRES-FOUR-POWER"
+    },
+    {
+      "cardUid": "MSBQ01",
+      "nodePath": "Static/MSBQ01_3_SealLeftBloodAttachments",
+      "note": "实卡验证对应 EXP-MSBQ01-RESEAL-BLOOD-AFTER-HOST-LEAVE"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Cards/StartingHandSize",
+      "note": "实卡验证对应 EXP-MSBQ02-FIVE-CARD-OPENING-HAND"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Options/0",
+      "note": "实卡验证对应 EXP-MSBQ02-ONE-RENOWN-NEXT-COMMAND"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Options/0",
+      "note": "实卡验证对应 EXP-MSBQ03-PAID-CORPSE-SEAL-OPTION"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Options/0/Effects/MSBQ03_2_SealCorpseToScarabAttachment",
+      "note": "实卡验证对应 EXP-MSBQ03-SEAL-SELECTED-CORPSE"
+    },
+    {
+      "cardUid": "MSBQ03",
+      "nodePath": "Static/MSBQ03_3_AuraPowerPerSealedCharacter",
+      "note": "实卡验证对应 EXP-MSBQ03-SCARAB-BLACK-STAR-PER-SEALED-CHARACTER"
+    },
+    {
+      "cardUid": "MSBQ04",
+      "nodePath": "Options/0",
+      "note": "实卡验证对应 EXP-MSBQ04-THREE-PRIVATE-INSPECTION-CHOICES"
+    },
+    {
+      "cardUid": "MSBQ04",
+      "nodePath": "Options/0/Effects/MSBQ04_2a_InspectPlayerHand",
+      "note": "实卡验证对应 EXP-MSBQ04-INSPECT-INSPECT-PLAYER-HAND"
+    },
+    {
+      "cardUid": "MSBQ04",
+      "nodePath": "Options/0/Effects/MSBQ04_2b_InspectCovert",
+      "note": "实卡验证对应 EXP-MSBQ04-INSPECT-INSPECT-COVERT"
+    },
+    {
+      "cardUid": "MSBQ04",
+      "nodePath": "Options/0/Effects/MSBQ04_2c_InspectSecretPlan",
+      "note": "实卡验证对应 EXP-MSBQ04-INSPECT-INSPECT-SECRET-PLAN"
+    },
+    {
+      "cardUid": "BQ016",
+      "nodePath": "Effects/BQ016_1a_Public",
+      "note": "实卡验证对应 EXP-BQ016-1A-PUBLIC"
+    },
+    {
+      "cardUid": "BQ016",
+      "nodePath": "Effects/BQ016_1b_CannotMove",
+      "note": "实卡验证对应 EXP-BQ016-1B-CANNOT-MOVE"
+    },
+    {
+      "cardUid": "BQ016",
+      "nodePath": "Effects/BQ016_2_QuickSacrificeGrantBladeAndDeathDraw",
+      "note": "实卡验证对应 EXP-BQ016-2-QUICK-SACRIFICE-GRANT-BLADE-AND-DEATH-DRAW"
+    },
+    {
+      "cardUid": "BQ033",
+      "nodePath": "Cards/ExtraCost",
+      "note": "实卡验证对应 EXP-BQ033-EXTRA-COST"
+    },
+    {
+      "cardUid": "BQ033",
+      "nodePath": "Effects/BQ033_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ033-1-SPIRIT"
+    },
+    {
+      "cardUid": "BQ033",
+      "nodePath": "Effects/BQ033_2_EnterRandomDiscard",
+      "note": "实卡验证对应 EXP-BQ033-2-ENTER-RANDOM-DISCARD"
+    },
+    {
+      "cardUid": "BQ034",
+      "nodePath": "Effects/BQ034_2_ShownInSecretDuelDrinksWithTarget",
+      "note": "实卡验证对应 EXP-BQ034-2-SHOWN-IN-SECRET-DUEL-DRINKS-WITH-TARGET"
+    },
+    {
+      "cardUid": "BQ034",
+      "nodePath": "Effects/BQ034_3_EnterDrinkBlood",
+      "note": "实卡验证对应 EXP-BQ034-3-ENTER-DRINK-BLOOD"
+    },
+    {
+      "cardUid": "BQ034",
+      "nodePath": "Effects/BQ034_4_SacrificeAttachmentToTerminateTargetingCard",
+      "note": "实卡验证对应 EXP-BQ034-4-SACRIFICE-ATTACHMENT-TO-TERMINATE-TARGETING-CARD"
+    },
+    {
+      "cardUid": "BQ036",
+      "nodePath": "Effects/BQ036_1_UncoverSearchTop6Attachments",
+      "note": "实卡验证对应 EXP-BQ036-1-UNCOVER-SEARCH-TOP-6ATTACHMENTS"
+    },
+    {
+      "cardUid": "BQ036",
+      "nodePath": "Effects/BQ036_2_ActionSacrificeAttachedForDuel",
+      "note": "实卡验证对应 EXP-BQ036-2-ACTION-SACRIFICE-ATTACHED-FOR-DUEL"
+    },
+    {
+      "cardUid": "BQ038",
+      "nodePath": "Effects/BQ038_2_DrinkOnEachFriendlyStrike",
+      "note": "实卡验证对应 EXP-BQ038-2-DRINK-ON-EACH-FRIENDLY-STRIKE"
+    },
+    {
+      "cardUid": "BQ038",
+      "nodePath": "Effects/BQ038_3_DuelBonusPerFriendlyCharacterWithGear",
+      "note": "实卡验证对应 EXP-BQ038-3-DUEL-BONUS-PER-FRIENDLY-CHARACTER-WITH-GEAR"
+    },
+    {
+      "cardUid": "BQ041",
+      "nodePath": "Effects/BQ041_1_Withdraw",
+      "note": "实卡验证对应 EXP-BQ041-1-WITHDRAW"
+    },
+    {
+      "cardUid": "BQ041",
+      "nodePath": "Effects/BQ041_2_LocalBloodAttachmentUnlessEnemyPays",
+      "note": "实卡验证对应 EXP-BQ041-2-LOCAL-BLOOD-ATTACHMENT-UNLESS-ENEMY-PAYS"
+    },
+    {
+      "cardUid": "BQ070",
+      "nodePath": "Effects/BQ070_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ070-1-SPIRIT"
+    },
+    {
+      "cardUid": "BQ070",
+      "nodePath": "Effects/BQ070_2_EnterTransferFriendlyCouncilSeal",
+      "note": "实卡验证对应 EXP-BQ070-2-ENTER-TRANSFER-FRIENDLY-COUNCIL-SEAL"
+    },
+    {
+      "cardUid": "BQ070",
+      "nodePath": "Effects/BQ070_3_QuickShuffleSpiritAnchorAndFlicker",
+      "note": "实卡验证对应 EXP-BQ070-3-QUICK-SHUFFLE-SPIRIT-ANCHOR-AND-FLICKER"
+    },
+    {
+      "cardUid": "BQ071",
+      "nodePath": "Effects/BQ071_1_Public",
+      "note": "实卡验证对应 EXP-BQ071-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ071",
+      "nodePath": "Effects/BQ071_2_SacrificeToReturnOneTargetWhenItDies",
+      "note": "实卡验证对应 EXP-BQ071-2-SACRIFICE-TO-RETURN-ONE-TARGET-WHEN-IT-DIES"
+    },
+    {
+      "cardUid": "BQ081",
+      "nodePath": "Effects/BQ081_2_MillAfterShownInSecretDuel",
+      "note": "实卡验证对应 EXP-BQ081-2-MILL-AFTER-SHOWN-IN-SECRET-DUEL"
+    },
+    {
+      "cardUid": "BQ081",
+      "nodePath": "Effects/BQ081_3_GraveyardCharacterThenDestroyAttachment",
+      "note": "实卡验证对应 EXP-BQ081-3-GRAVEYARD-CHARACTER-THEN-DESTROY-ATTACHMENT"
+    },
+    {
+      "cardUid": "BQ082",
+      "nodePath": "Effects/BQ082_1_ExposedPublic",
+      "note": "实卡验证对应 EXP-BQ082-1-EXPOSED-PUBLIC"
+    },
+    {
+      "cardUid": "BQ082",
+      "nodePath": "Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon",
+      "note": "实卡验证对应 EXP-BQ082-2-ENTER-DUEL-PLUS-TWO-THEN-REVIVE-IF-WON"
+    },
+    {
+      "cardUid": "BQ006",
+      "nodePath": "Effects/BQ006_1_SecretSpirit",
+      "note": "实卡验证对应 EXP-BQ006-1-SECRETSPIRIT"
+    },
+    {
+      "cardUid": "BQ006",
+      "nodePath": "Effects/BQ006_2_UncoverSearchDreamToArea",
+      "note": "实卡验证对应 EXP-BQ006-2-UNCOVERSEARCHDREAMTOAREA"
+    },
+    {
+      "cardUid": "BQ010",
+      "nodePath": "Effects/BQ010_1_SealSelfAfterSecretDuel",
+      "note": "实卡验证对应 EXP-BQ010-1-SEALSELFAFTERSECRETDUEL"
+    },
+    {
+      "cardUid": "BQ010",
+      "nodePath": "Effects/BQ010_2_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BQ010-2-NONASSETIFEXPOSED"
+    },
+    {
+      "cardUid": "BQ010",
+      "nodePath": "Effects/BQ010_3_InspectHandAndDraw",
+      "note": "实卡验证对应 EXP-BQ010-3-INSPECTHANDANDDRAW"
+    },
+    {
+      "cardUid": "BQ010",
+      "nodePath": "Effects/BQ010_4_OnSealedFriendlyCouncilInspectHand",
+      "note": "实卡验证对应 EXP-BQ010-4-ONSEALEDFRIENDLYCOUNCILINSPECTHAND"
+    },
+    {
+      "cardUid": "BQ018",
+      "nodePath": "Effects/BQ018_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ018-1-SPIRIT"
+    },
+    {
+      "cardUid": "BQ018",
+      "nodePath": "Effects/BQ018_2_WeiMing",
+      "note": "实卡验证对应 EXP-BQ018-2-WEIMING"
+    },
+    {
+      "cardUid": "BQ018",
+      "nodePath": "Effects/BQ018_2a_WeiMingKeyword",
+      "note": "实卡验证对应 EXP-BQ018-2A-WEIMINGKEYWORD"
+    },
+    {
+      "cardUid": "BQ018",
+      "nodePath": "Effects/BQ018_3_EnterBuffSpiritIfAnchorSealed",
+      "note": "实卡验证对应 EXP-BQ018-3-ENTERBUFFSPIRITIFANCHORSEALED"
+    },
+    {
+      "cardUid": "BQ020",
+      "nodePath": "Effects/BQ020_1_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BQ020-1-NONASSETIFEXPOSED"
+    },
+    {
+      "cardUid": "BQ020",
+      "nodePath": "Effects/BQ020_2_QuickMoveCovertAdjacentAndDraw",
+      "note": "实卡验证对应 EXP-BQ020-2-QUICKMOVECOVERTADJACENTANDDRAW"
+    },
+    {
+      "cardUid": "BQ021",
+      "nodePath": "Effects/BQ021_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ021-1-NONASSET"
+    },
+    {
+      "cardUid": "BQ021",
+      "nodePath": "Effects/BQ021_2_SearchEquipmentWeaponOrStatus",
+      "note": "实卡验证对应 EXP-BQ021-2-SEARCHEQUIPMENTWEAPONORSTATUS"
+    },
+    {
+      "cardUid": "BQ027",
+      "nodePath": "Effects/BQ027_2_AfterSecretDuelDrinkBlood",
+      "note": "实卡验证对应 EXP-BQ027-2-AFTERSECRETDUELDRINKBLOOD"
+    },
+    {
+      "cardUid": "BQ027",
+      "nodePath": "Effects/BQ027_3_QuickSacrificeDrinkBlood",
+      "note": "实卡验证对应 EXP-BQ027-3-QUICKSACRIFICEDRINKBLOOD"
+    },
+    {
+      "cardUid": "BQ029",
+      "nodePath": "Effects/BQ029_1a_ExposedNonAsset",
+      "note": "实卡验证对应 EXP-BQ029-1A-EXPOSEDNONASSET"
+    },
+    {
+      "cardUid": "BQ029",
+      "nodePath": "Effects/BQ029_1b_Strike1",
+      "note": "实卡验证对应 EXP-BQ029-1B-STRIKE1"
+    },
+    {
+      "cardUid": "BQ029",
+      "nodePath": "Effects/BQ029_2_EnterDrinkBloodIfExtraOrSecret",
+      "note": "实卡验证对应 EXP-BQ029-2-ENTERDRINKBLOODIFEXTRAORSECRET"
+    },
+    {
+      "cardUid": "BQ031",
+      "nodePath": "Effects/BQ031_1a_ExposedNonAsset",
+      "note": "实卡验证对应 EXP-BQ031-1A-EXPOSEDNONASSET"
+    },
+    {
+      "cardUid": "BQ031",
+      "nodePath": "Effects/BQ031_1b_Strike1",
+      "note": "实卡验证对应 EXP-BQ031-1B-STRIKE1"
+    },
+    {
+      "cardUid": "BQ031",
+      "nodePath": "Effects/BQ031_2_OnAttachedDiscardEnemy",
+      "note": "实卡验证对应 EXP-BQ031-2-ONATTACHEDDISCARDENEMY"
+    },
+    {
+      "cardUid": "BQ031",
+      "nodePath": "Effects/BQ031_3_OnSecretDuelWonDrinkBlood",
+      "note": "实卡验证对应 EXP-BQ031-3-ONSECRETDUELWONDRINKBLOOD"
+    },
+    {
+      "cardUid": "BQ032",
+      "nodePath": "Effects/BQ032_2_UncoverDrinkBlood2",
+      "note": "实卡验证对应 EXP-BQ032-2-UNCOVERDRINKBLOOD2"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_1a_ManeuverKeyword",
+      "note": "实卡验证对应 EXP-BQ035-1A-MANEUVERKEYWORD"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_1b_Maneuver",
+      "note": "实卡验证对应 EXP-BQ035-1B-MANEUVER"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_2a_WeiMingKeyword",
+      "note": "实卡验证对应 EXP-BQ035-2A-WEIMINGKEYWORD"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_2b_WeiMing",
+      "note": "实卡验证对应 EXP-BQ035-2B-WEIMING"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_3_AuraBloodManeuver",
+      "note": "实卡验证对应 EXP-BQ035-3-AURABLOODMANEUVER"
+    },
+    {
+      "cardUid": "BQ035",
+      "nodePath": "Effects/BQ035_4_AuraEquipWeaponWeiMing",
+      "note": "实卡验证对应 EXP-BQ035-4-AURAEQUIPWEAPONWEIMING"
+    },
+    {
+      "cardUid": "BQ068",
+      "nodePath": "Effects/BQ068_1_PredictOnFriendlyCharacterDied",
+      "note": "实卡验证对应 EXP-BQ068-1-PREDICTONFRIENDLYCHARACTERDIED"
+    },
+    {
+      "cardUid": "BQ068",
+      "nodePath": "Effects/BQ068_2_QuickTapGraveToBottomDuelBonus",
+      "note": "实卡验证对应 EXP-BQ068-2-QUICKTAPGRAVETOBOTTOMDUELBONUS"
+    },
+    {
+      "cardUid": "BQ111",
+      "nodePath": "Effects/BQ111_2_GrantHostDefenseAndDeathTrigger/GrantedAbility",
+      "note": "实卡验证对应 EXP-BQ111-GRANTED-DEATH-MILLS-HOST-CONTROLLER"
+    },
+    {
+      "cardUid": "BQ026",
+      "nodePath": "Effects/BQ026_1_Public",
+      "note": "实卡验证对应 EXP-BQ026-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ026",
+      "nodePath": "Effects/BQ026_2_Maneuver",
+      "note": "实卡验证对应 EXP-BQ026-2-MANEUVER"
+    },
+    {
+      "cardUid": "BQ026",
+      "nodePath": "Effects/BQ026_3_CannotBeEquipped",
+      "note": "实卡验证对应 EXP-BQ026-3-CANNOTBEEQUIPPED"
+    },
+    {
+      "cardUid": "BQ026",
+      "nodePath": "Effects/BQ026_4_AttachToLocalVampire",
+      "note": "实卡验证对应 EXP-BQ026-4-ATTACHTOLOCALVAMPIRE"
+    },
+    {
+      "cardUid": "BQ026",
+      "nodePath": "Effects/BQ026_5_AttachedMovementAndProtection",
+      "note": "实卡验证对应 EXP-BQ026-5-ATTACHEDMOVEMENTANDPROTECTION"
+    },
+    {
+      "cardUid": "BQ055",
+      "nodePath": "Effects/BQ055_1_Public",
+      "note": "实卡验证对应 EXP-BQ055-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ057",
+      "nodePath": "Effects/BQ057_1_Public",
+      "note": "实卡验证对应 EXP-BQ057-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_1_Public",
+      "note": "实卡验证对应 EXP-BQ059-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ047",
+      "nodePath": "Effects/BQ047_2a_Famous",
+      "note": "实卡验证对应 EXP-BQ047-2A-FAMOUS"
+    },
+    {
+      "cardUid": "BQ047",
+      "nodePath": "Effects/BQ047_2b_KillOne",
+      "note": "实卡验证对应 EXP-BQ047-2B-KILL-ONE"
+    },
+    {
+      "cardUid": "BQ047",
+      "nodePath": "Effects/BQ047_3_DestroyAreaAndSacrificeAssetsForDoomsdayClock",
+      "note": "实卡验证对应 EXP-BQ047-3-DESTROY-AREA-AND-SACRIFICE-ASSETS-FOR-DOOMSDAY-CLOCK"
+    },
+    {
+      "cardUid": "BQ053",
+      "nodePath": "Effects/BQ053_1_Public",
+      "note": "实卡验证对应 EXP-BQ053-1-PUBLIC"
+    },
+    {
+      "cardUid": "BQ053",
+      "nodePath": "Effects/BQ053_2_Guard1",
+      "note": "实卡验证对应 EXP-BQ053-2-GUARD1"
+    },
+    {
+      "cardUid": "BQ056",
+      "nodePath": "Effects/BQ056_1_WhiteEyeWithLocalLockedEnemy",
+      "note": "实卡验证对应 EXP-BQ056-1-WHITE-EYE-WITH-LOCAL-LOCKED-ENEMY"
+    },
+    {
+      "cardUid": "BQ056",
+      "nodePath": "Effects/BQ056_2_FriendlyCoreEnterLockAndCurb",
+      "note": "实卡验证对应 EXP-BQ056-2-FRIENDLY-CORE-ENTER-LOCK-AND-CURB"
+    },
+    {
+      "cardUid": "BQ058",
+      "nodePath": "Effects/BQ058_1_SearchRevealTaskToHand",
+      "note": "实卡验证对应 EXP-BQ058-1-SEARCH-REVEAL-TASK-TO-HAND"
+    },
+    {
+      "cardUid": "BQ058",
+      "nodePath": "Effects/BQ058_2_WinAreaCanMoveCoreInsteadOfDeckBottom",
+      "note": "实卡验证对应 EXP-BQ058-2-WIN-AREA-CAN-MOVE-CORE-INSTEAD-OF-DECK-BOTTOM"
+    },
+    {
+      "cardUid": "BQ058",
+      "nodePath": "Effects/BQ058_3_OwnCoreGainsBlackEyeBlackBladeAndManeuver",
+      "note": "实卡验证对应 EXP-BQ058-3-OWN-CORE-GAINS-BLACK-EYE-BLACK-BLADE-AND-MANEUVER"
+    },
+    {
+      "cardUid": "BQ065",
+      "nodePath": "Cards/SecretPlan",
+      "note": "实卡验证对应 EXP-BQ065-SECRETPLAN"
+    },
+    {
+      "cardUid": "BQ065",
+      "nodePath": "Effects/BQ065_4_AdvanceToPrintedCoreCostAndPlaceWithOptionalShield",
+      "note": "实卡验证对应 EXP-BQ065-4-ADVANCE-TO-PRINTED-CORE-COST-AND-PLACE-WITH-OPTIONAL-SHIELD"
+    },
+    {
+      "cardUid": "BQ117",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ117-TASKREQUIREDPOWER"
+    },
+    {
+      "cardUid": "BQ117",
+      "nodePath": "Effects/BQ117_1_TapResearchAttachmentsAndGenerateZombies",
+      "note": "实卡验证对应 EXP-BQ117-1-TAP-RESEARCH-ATTACHMENTS-AND-GENERATE-ZOMBIES"
+    },
+    {
+      "cardUid": "BQ117",
+      "nodePath": "Effects/BQ117_2_WinPlacePowerPerFriendlyUndeadAtTarget",
+      "note": "实卡验证对应 EXP-BQ117-2-WIN-PLACE-POWER-PER-FRIENDLY-UNDEAD-AT-TARGET"
+    },
+    {
+      "cardUid": "BQ025",
+      "nodePath": "Effects/BQ025_2_RevealAndReattachAfterHostDeath",
+      "note": "实卡验证对应 EXP-BQ025-ACTUAL-HOST-DEATH-REVEAL-AND-REATTACH"
+    },
+    {
+      "cardUid": "BQ073",
+      "nodePath": "Effects/BQ073_1_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BQ073-1-NON-ASSET-IF-EXPOSED"
+    },
+    {
+      "cardUid": "BQ073",
+      "nodePath": "Effects/BQ073_2_QuickActionPhaseShuffleBladeChar",
+      "note": "实卡验证对应 EXP-BQ073-2-QUICK-ACTION-PHASE-SHUFFLE-BLADE-CHAR"
+    },
+    {
+      "cardUid": "BQ074",
+      "nodePath": "Effects/BQ074_1_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BQ074-1-NON-ASSET-IF-EXPOSED"
+    },
+    {
+      "cardUid": "BQ074",
+      "nodePath": "Effects/BQ074_2_Draw3ThenDiscard1",
+      "note": "实卡验证对应 EXP-BQ074-2-DRAW3THEN-DISCARD1"
+    },
+    {
+      "cardUid": "BQ074",
+      "nodePath": "Effects/BQ074_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ074-3-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ078",
+      "nodePath": "Effects/BQ078_1_ExposedPublic",
+      "note": "实卡验证对应 EXP-BQ078-1-EXPOSED-PUBLIC"
+    },
+    {
+      "cardUid": "BQ078",
+      "nodePath": "Effects/BQ078_2_EnterMillTargetPlayer4",
+      "note": "实卡验证对应 EXP-BQ078-2-ENTER-MILL-TARGET-PLAYER4"
+    },
+    {
+      "cardUid": "BQ078",
+      "nodePath": "Effects/BQ078_3_DeathReturnUnnamedCorpse",
+      "note": "实卡验证对应 EXP-BQ078-3-DEATH-RETURN-UNNAMED-CORPSE"
+    },
+    {
+      "cardUid": "BQ083",
+      "nodePath": "Effects/BQ083_1_EnterDestroyLocalCharacter",
+      "note": "实卡验证对应 EXP-BQ083-1-ENTER-DESTROY-LOCAL-CHARACTER"
+    },
+    {
+      "cardUid": "BQ084",
+      "nodePath": "Effects/BQ084_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ084-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ084",
+      "nodePath": "Effects/BQ084_2_Spirit",
+      "note": "实卡验证对应 EXP-BQ084-2-SPIRIT"
+    },
+    {
+      "cardUid": "BQ084",
+      "nodePath": "Effects/BQ084_3_EnterShuffleAnchorReanimateLocal",
+      "note": "实卡验证对应 EXP-BQ084-3-ENTER-SHUFFLE-ANCHOR-REANIMATE-LOCAL"
+    },
+    {
+      "cardUid": "BQ087",
+      "nodePath": "Effects/BQ087_1_LeaderIfExposed",
+      "note": "实卡验证对应 EXP-BQ087-1-LEADER-IF-EXPOSED"
+    },
+    {
+      "cardUid": "BQ087",
+      "nodePath": "Effects/BQ087_2_FamousIfHidden",
+      "note": "实卡验证对应 EXP-BQ087-2-FAMOUS-IF-HIDDEN"
+    },
+    {
+      "cardUid": "BQ087",
+      "nodePath": "Effects/BQ087_3_PrepStepReviveToRandomArea",
+      "note": "实卡验证对应 EXP-BQ087-3-PREP-STEP-REVIVE-TO-RANDOM-AREA"
+    },
+    {
+      "cardUid": "BQ089",
+      "nodePath": "Effects/BQ089_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ089-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ089",
+      "nodePath": "Effects/BQ089_2_ReviveGraveyardCharacterByHiddenCap",
+      "note": "实卡验证对应 EXP-BQ089-2-REVIVE-GRAVEYARD-CHARACTER-BY-HIDDEN-CAP"
+    },
+    {
+      "cardUid": "BQ090",
+      "nodePath": "Effects/BQ090_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ090-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ090",
+      "nodePath": "Effects/BQ090_2_QuickDestroyCostAtMost3",
+      "note": "实卡验证对应 EXP-BQ090-2-QUICK-DESTROY-COST-AT-MOST3"
+    },
+    {
+      "cardUid": "BQ090",
+      "nodePath": "Effects/BQ090_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ090-3-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ091",
+      "nodePath": "Effects/BQ091_1_PrepStepMill1",
+      "note": "实卡验证对应 EXP-BQ091-1-PREP-STEP-MILL1"
+    },
+    {
+      "cardUid": "BQ091",
+      "nodePath": "Effects/BQ091_2_BlackEyeIfGraveyardAtLeast7",
+      "note": "实卡验证对应 EXP-BQ091-2-BLACK-EYE-IF-GRAVEYARD-AT-LEAST7"
+    },
+    {
+      "cardUid": "BQ096",
+      "nodePath": "Effects/BQ096_2_ActionTapSealTwoGraveDeal1",
+      "note": "实卡验证对应 EXP-BQ096-2-ACTION-TAP-SEAL-TWO-GRAVE-DEAL1"
+    },
+    {
+      "cardUid": "BQ096",
+      "nodePath": "Effects/BQ096_3_CouncilSealed7ThreeWhiteEyes",
+      "note": "实卡验证对应 EXP-BQ096-3-COUNCIL-SEALED7THREE-WHITE-EYES"
+    },
+    {
+      "cardUid": "BQ097",
+      "nodePath": "Effects/BQ097_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ097-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ097",
+      "nodePath": "Effects/BQ097_2_SecretSpirit",
+      "note": "实卡验证对应 EXP-BQ097-2-SECRET-SPIRIT"
+    },
+    {
+      "cardUid": "BQ097",
+      "nodePath": "Effects/BQ097_3_CouncilSealed7BlackEyeBlackStar",
+      "note": "实卡验证对应 EXP-BQ097-3-COUNCIL-SEALED7BLACK-EYE-BLACK-STAR"
+    },
+    {
+      "cardUid": "BQ097",
+      "nodePath": "Effects/BQ097_4_GraveyardActionTapMageSealSelfDraw",
+      "note": "实卡验证对应 EXP-BQ097-4-GRAVEYARD-ACTION-TAP-MAGE-SEAL-SELF-DRAW"
+    },
+    {
+      "cardUid": "BQ102",
+      "nodePath": "Effects/BQ102_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ102-1-SPIRIT"
+    },
+    {
+      "cardUid": "BQ102",
+      "nodePath": "Effects/BQ102_2_QuickSealHandBuffSelf",
+      "note": "实卡验证对应 EXP-BQ102-2-QUICK-SEAL-HAND-BUFF-SELF"
+    },
+    {
+      "cardUid": "BQ102",
+      "nodePath": "Effects/BQ102_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ102-3-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ105",
+      "nodePath": "Effects/BQ105_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ105-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ105",
+      "nodePath": "Effects/BQ105_2_Public",
+      "note": "实卡验证对应 EXP-BQ105-2-PUBLIC"
+    },
+    {
+      "cardUid": "BQ105",
+      "nodePath": "Effects/BQ105_3_ReduceFacilityOrScarabAttachmentCost",
+      "note": "实卡验证对应 EXP-BQ105-3-REDUCE-FACILITY-OR-SCARAB-ATTACHMENT-COST"
+    },
+    {
+      "cardUid": "BQ108",
+      "nodePath": "Effects/BQ108_1_EachSacrificeAttachmentAndCurb1",
+      "note": "实卡验证对应 EXP-BQ108-1-EACH-SACRIFICE-ATTACHMENT-AND-CURB1"
+    },
+    {
+      "cardUid": "BQ110",
+      "nodePath": "Effects/BQ110_2_GrantHostBladeWhiteStarTrauma1",
+      "note": "实卡验证对应 EXP-BQ110-2-GRANT-HOST-BLADE-WHITE-STAR-TRAUMA1"
+    },
+    {
+      "cardUid": "BQ001",
+      "nodePath": "Effects/BQ001_1_SecretDuelAnchorBonus",
+      "note": "实卡验证对应 EXP-BQ001-1-SECRET-DUEL-ANCHOR-BONUS"
+    },
+    {
+      "cardUid": "BQ001",
+      "nodePath": "Effects/BQ001_2_UncoverSealStarAndDraw",
+      "note": "实卡验证对应 EXP-BQ001-2-UNCOVER-SEAL-STAR-AND-DRAW"
+    },
+    {
+      "cardUid": "BQ002",
+      "nodePath": "Effects/BQ002_1_SecretWhiteEye",
+      "note": "实卡验证对应 EXP-BQ002-1-SECRET-WHITE-EYE"
+    },
+    {
+      "cardUid": "BQ003",
+      "nodePath": "Effects/BQ003_1_SealTopOnSpellPlayed",
+      "note": "实卡验证对应 EXP-BQ003-1-SEAL-TOP-ON-SPELL-PLAYED"
+    },
+    {
+      "cardUid": "BQ004",
+      "nodePath": "Effects/BQ004_1_SealStarAndDrawOnDreamEnter",
+      "note": "实卡验证对应 EXP-BQ004-1-SEAL-STAR-AND-DRAW-ON-DREAM-ENTER"
+    },
+    {
+      "cardUid": "BQ005",
+      "nodePath": "Effects/BQ005_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ005-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ005",
+      "nodePath": "Effects/BQ005_2_UntapOnFriendlyCouncilSealed",
+      "note": "实卡验证对应 EXP-BQ005-2-UNTAP-ON-FRIENDLY-COUNCIL-SEALED"
+    },
+    {
+      "cardUid": "BQ005",
+      "nodePath": "Effects/BQ005_3_QuickTapAnyPermanent",
+      "note": "实卡验证对应 EXP-BQ005-3-QUICK-TAP-ANY-PERMANENT"
+    },
+    {
+      "cardUid": "BQ012",
+      "nodePath": "Effects/BQ012_1_DivinationPredictAndDraw",
+      "note": "实卡验证对应 EXP-BQ012-1-DIVINATION-PREDICT-AND-DRAW"
+    },
+    {
+      "cardUid": "BQ013",
+      "nodePath": "Effects/BQ013_1_DamageTappedAndTapUntappedInArea",
+      "note": "实卡验证对应 EXP-BQ013-1-DAMAGE-TAPPED-AND-TAP-UNTAPPED-IN-AREA"
+    },
+    {
+      "cardUid": "BQ014",
+      "nodePath": "Effects/BQ014_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ014-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ014",
+      "nodePath": "Effects/BQ014_2_DrawThreeThenSealHand",
+      "note": "实卡验证对应 EXP-BQ014-2-DRAW-THREE-THEN-SEAL-HAND"
+    },
+    {
+      "cardUid": "BQ017",
+      "nodePath": "Effects/BQ017_1_EnterAttachEquipFromGraveyard",
+      "note": "实卡验证对应 EXP-BQ017-1-ENTER-ATTACH-EQUIP-FROM-GRAVEYARD"
+    },
+    {
+      "cardUid": "BQ017",
+      "nodePath": "Effects/BQ017_2_QuickTapGainBarrier",
+      "note": "实卡验证对应 EXP-BQ017-2-QUICK-TAP-GAIN-BARRIER"
+    },
+    {
+      "cardUid": "BQ022",
+      "nodePath": "Effects/BQ022_2_GrantHostBlade",
+      "note": "实卡验证对应 EXP-BQ022-2-GRANT-HOST-BLADE"
+    },
+    {
+      "cardUid": "BQ030",
+      "nodePath": "Effects/BQ030_1_OnAttachedToFriendlyCharacterDraw",
+      "note": "实卡验证对应 EXP-BQ030-1-ON-ATTACHED-TO-FRIENDLY-CHARACTER-DRAW"
+    },
+    {
+      "cardUid": "BQ040",
+      "nodePath": "Effects/BQ040_1_GrantHostDefenseAndBlade",
+      "note": "实卡验证对应 EXP-BQ040-1-GRANT-HOST-DEFENSE-AND-BLADE"
+    },
+    {
+      "cardUid": "BQ042",
+      "nodePath": "Effects/BQ042_1_SecretSpirit",
+      "note": "实卡验证对应 EXP-BQ042-1-SECRET-SPIRIT"
+    },
+    {
+      "cardUid": "BQ042",
+      "nodePath": "Effects/BQ042_2_TimeMarker1",
+      "note": "实卡验证对应 EXP-BQ042-2-TIME-MARKER1"
+    },
+    {
+      "cardUid": "BQ042",
+      "nodePath": "Effects/BQ042_3_RemoveTimeMarkerDestroyAttachment",
+      "note": "实卡验证对应 EXP-BQ042-3-REMOVE-TIME-MARKER-DESTROY-ATTACHMENT"
+    },
+    {
+      "cardUid": "BQ054",
+      "nodePath": "Effects/BQ054_1_EnterTapLocalCovert",
+      "note": "实卡验证对应 EXP-BQ054-1-ENTER-TAP-LOCAL-COVERT"
+    },
+    {
+      "cardUid": "BQ054",
+      "nodePath": "Effects/BQ054_2_HandDiscardPlaceLockMarker",
+      "note": "实卡验证对应 EXP-BQ054-2-HAND-DISCARD-PLACE-LOCK-MARKER"
+    },
+    {
+      "cardUid": "BQ061",
+      "nodePath": "Effects/BQ061_1_ReturnPlanQuestOrOrderFromGraveyard",
+      "note": "实卡验证对应 EXP-BQ061-1-RETURN-PLAN-QUEST-OR-ORDER-FROM-GRAVEYARD"
+    },
+    {
+      "cardUid": "BQ064",
+      "nodePath": "Effects/BQ064_1_RemoveAllOutOfControlAndDraw",
+      "note": "实卡验证对应 EXP-BQ064-1-REMOVE-ALL-OUT-OF-CONTROL-AND-DRAW"
+    },
+    {
+      "cardUid": "BQ023",
+      "nodePath": "Effects/BQ023_2_QuickEquipmentAndWeapon",
+      "note": "实卡验证对应 EXP-BQ023-QUICK-WEAPON-AND-EQUIPMENT-PERMISSION"
+    },
+    {
+      "cardUid": "BQ023",
+      "nodePath": "Effects/BQ023_3_SearchEquipmentOrWeapon",
+      "note": "实卡验证对应 EXP-BQ023-SEARCH-REVEAL-AND-HAND"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Effects/BQ113_2_NonAsset",
+      "note": "实卡验证对应 EXP-BQ113-2-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Effects/BQ113_3_DuelAndOptionalCoreMove",
+      "note": "实卡验证对应 EXP-BQ113-3-DUEL-AND-OPTIONAL-CORE-MOVE"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Effects/BQ113_4a_ScoredSecretDuelBonus",
+      "note": "实卡验证对应 EXP-BQ113-4A-SCORED-SECRET-DUEL-BONUS"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Effects/BQ113_4b_ScoredSecretDuelWinInvokesCore",
+      "note": "实卡验证对应 EXP-BQ113-4B-SCORED-SECRET-DUEL-WIN-INVOKES-CORE"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Effects/BQ115_2_NonAsset",
+      "note": "实卡验证对应 EXP-BQ115-2-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Effects/BQ115_3_InvokeCoreAndOptionalMove",
+      "note": "实卡验证对应 EXP-BQ115-3-INVOKE-CORE-AND-OPTIONAL-MOVE"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Effects/BQ115_4_ScoredCoreInvocationMayDraw",
+      "note": "实卡验证对应 EXP-BQ115-4-SCORED-CORE-INVOCATION-MAY-DRAW"
+    },
+    {
+      "cardUid": "BH001",
+      "nodePath": "Effects/BH001_1a_ZhiMouKeyword",
+      "note": "实卡验证对应 EXP-BH001-1A-ZHI-MOU-KEYWORD"
+    },
+    {
+      "cardUid": "BH001",
+      "nodePath": "Effects/BH001_1b_ZhiMou",
+      "note": "实卡验证对应 EXP-BH001-1B-ZHI-MOU"
+    },
+    {
+      "cardUid": "BH001",
+      "nodePath": "Effects/BH001_2_EnterSpawnWebsite",
+      "note": "实卡验证对应 EXP-BH001-2-ENTER-SPAWN-WEBSITE"
+    },
+    {
+      "cardUid": "BH002",
+      "nodePath": "Effects/BH002_1a_ZhiMouKeyword",
+      "note": "实卡验证对应 EXP-BH002-1A-ZHI-MOU-KEYWORD"
+    },
+    {
+      "cardUid": "BH002",
+      "nodePath": "Effects/BH002_1b_ZhiMou",
+      "note": "实卡验证对应 EXP-BH002-1B-ZHI-MOU"
+    },
+    {
+      "cardUid": "BH002",
+      "nodePath": "Effects/BH002_2_QuickDiscardCounterByCost",
+      "note": "实卡验证对应 EXP-BH002-2-QUICK-DISCARD-COUNTER-BY-COST"
+    },
+    {
+      "cardUid": "BH003",
+      "nodePath": "Effects/BH003_1_QuickBladesOrDefense",
+      "note": "实卡验证对应 EXP-BH003-1-QUICK-BLADES-OR-DEFENSE"
+    },
+    {
+      "cardUid": "BH004",
+      "nodePath": "Effects/BH004_1_TerminateStackAttachmentAndPredict2",
+      "note": "实卡验证对应 EXP-BH004-1-TERMINATE-STACK-ATTACHMENT-AND-PREDICT-2"
+    },
+    {
+      "cardUid": "BH006",
+      "nodePath": "Effects/BH006_1_EnterDrawThenDiscard",
+      "note": "实卡验证对应 EXP-BH006-1-ENTER-DRAW-THEN-DISCARD"
+    },
+    {
+      "cardUid": "BH006",
+      "nodePath": "Effects/BH006_2_GrantHostZhiMou",
+      "note": "实卡验证对应 EXP-BH006-2-GRANT-HOST-ZHI-MOU"
+    },
+    {
+      "cardUid": "BH007",
+      "nodePath": "Effects/BH007_1_Public",
+      "note": "实卡验证对应 EXP-BH007-1-PUBLIC"
+    },
+    {
+      "cardUid": "BH007",
+      "nodePath": "Effects/BH007_2a_WeiMingKeyword",
+      "note": "实卡验证对应 EXP-BH007-2A-WEI-MING-KEYWORD"
+    },
+    {
+      "cardUid": "BH007",
+      "nodePath": "Effects/BH007_2b_WeiMing",
+      "note": "实卡验证对应 EXP-BH007-2B-WEI-MING"
+    },
+    {
+      "cardUid": "BH007",
+      "nodePath": "Effects/BH007_3_QuickGainBlackBlade",
+      "note": "实卡验证对应 EXP-BH007-3-QUICK-GAIN-BLACK-BLADE"
+    },
+    {
+      "cardUid": "BH008",
+      "nodePath": "Effects/BH008_1_FirstPlayerManeuver",
+      "note": "实卡验证对应 EXP-BH008-1-FIRST-PLAYER-MANEUVER"
+    },
+    {
+      "cardUid": "BH008",
+      "nodePath": "Effects/BH008_2_LockAndGainEyeOnEnemyMove",
+      "note": "实卡验证对应 EXP-BH008-2-LOCK-AND-GAIN-EYE-ON-ENEMY-MOVE"
+    },
+    {
+      "cardUid": "BH009",
+      "nodePath": "Effects/BH009_1_NonAsset",
+      "note": "实卡验证对应 EXP-BH009-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BH009",
+      "nodePath": "Effects/BH009_2_EnterSearchTop4RestToGrave",
+      "note": "实卡验证对应 EXP-BH009-2-ENTER-SEARCH-TOP-4REST-TO-GRAVE"
+    },
+    {
+      "cardUid": "BH010",
+      "nodePath": "Effects/BH010_1a_WeiMingKeyword",
+      "note": "实卡验证对应 EXP-BH010-1A-WEI-MING-KEYWORD"
+    },
+    {
+      "cardUid": "BH010",
+      "nodePath": "Effects/BH010_1b_WeiMing",
+      "note": "实卡验证对应 EXP-BH010-1B-WEI-MING"
+    },
+    {
+      "cardUid": "BH010",
+      "nodePath": "Effects/BH010_2_OnWeiMingPlaceExtraPowerMark",
+      "note": "实卡验证对应 EXP-BH010-2-ON-WEI-MING-PLACE-EXTRA-POWER-MARK"
+    },
+    {
+      "cardUid": "BH011",
+      "nodePath": "Effects/BH011_1a_WeiMingKeyword",
+      "note": "实卡验证对应 EXP-BH011-1A-WEI-MING-KEYWORD"
+    },
+    {
+      "cardUid": "BH011",
+      "nodePath": "Effects/BH011_1b_WeiMing",
+      "note": "实卡验证对应 EXP-BH011-1B-WEI-MING"
+    },
+    {
+      "cardUid": "BH011",
+      "nodePath": "Effects/BH011_2_OnWeiMingDraw1",
+      "note": "实卡验证对应 EXP-BH011-2-ON-WEI-MING-DRAW-1"
+    },
+    {
+      "cardUid": "BH011",
+      "nodePath": "Effects/BH011_3_MindMindAuraWeiMingWhiteEye",
+      "note": "实卡验证对应 EXP-BH011-3-MIND-MIND-AURA-WEI-MING-WHITE-EYE"
+    },
+    {
+      "cardUid": "BH012",
+      "nodePath": "Effects/BH012_1_DirectDrawOnAttachedCovertPowerWin",
+      "note": "实卡验证对应 EXP-BH012-1-DIRECT-DRAW-ON-ATTACHED-COVERT-POWER-WIN"
+    },
+    {
+      "cardUid": "BH013",
+      "nodePath": "Effects/BH013_1_GrantHostBladeDefenseWeiMing",
+      "note": "实卡验证对应 EXP-BH013-1-GRANT-HOST-BLADE-DEFENSE-WEI-MING"
+    },
+    {
+      "cardUid": "BH013",
+      "nodePath": "Effects/BH013_2_AttachFromGraveOnDiscard",
+      "note": "实卡验证对应 EXP-BH013-2-ATTACH-FROM-GRAVE-ON-DISCARD"
+    },
+    {
+      "cardUid": "BH016",
+      "nodePath": "Effects/BH016_1_SecretBarrier",
+      "note": "实卡验证对应 EXP-BH016-1-SECRET-BARRIER"
+    },
+    {
+      "cardUid": "BH016",
+      "nodePath": "Effects/BH016_2_EnterDrinkBloodIfSecret",
+      "note": "实卡验证对应 EXP-BH016-2-ENTER-DRINK-BLOOD-IF-SECRET"
+    },
+    {
+      "cardUid": "BH016",
+      "nodePath": "Effects/BH016_3_BlackEyeIfAttached",
+      "note": "实卡验证对应 EXP-BH016-3-BLACK-EYE-IF-ATTACHED"
+    },
+    {
+      "cardUid": "BH017",
+      "nodePath": "Effects/BH017_1_UncoverCreateTwoBloodToGrave",
+      "note": "实卡验证对应 EXP-BH017-1-UNCOVER-CREATE-TWO-BLOOD-TO-GRAVE"
+    },
+    {
+      "cardUid": "BH018",
+      "nodePath": "Effects/BH018_1_Stealth",
+      "note": "实卡验证对应 EXP-BH018-1-STEALTH"
+    },
+    {
+      "cardUid": "BH018",
+      "nodePath": "Effects/BH018_2_Strike1",
+      "note": "实卡验证对应 EXP-BH018-2-STRIKE-1"
+    },
+    {
+      "cardUid": "BH018",
+      "nodePath": "Effects/BH018_3_CannotBeEquipped",
+      "note": "实卡验证对应 EXP-BH018-3-CANNOT-BE-EQUIPPED"
+    },
+    {
+      "cardUid": "BH018",
+      "nodePath": "Effects/BH018_4_LocalMageOrVampireBonus",
+      "note": "实卡验证对应 EXP-BH018-4-LOCAL-MAGE-OR-VAMPIRE-BONUS"
+    },
+    {
+      "cardUid": "BH019",
+      "nodePath": "Effects/BH019_2_DeathTwoVampiresDrinkBlood",
+      "note": "实卡验证对应 EXP-BH019-2-DEATH-TWO-VAMPIRES-DRINK-BLOOD"
+    },
+    {
+      "cardUid": "BH020",
+      "nodePath": "Effects/BH020_3_QuickSacrificeLatentUpTo3",
+      "note": "实卡验证对应 EXP-BH020-3-QUICK-SACRIFICE-LATENT-UP-TO-3"
+    },
+    {
+      "cardUid": "BH027",
+      "nodePath": "Effects/BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw",
+      "note": "实卡验证对应 EXP-BH027-PREPARE-OUT-OF-CONTROL-MARK"
+    },
+    {
+      "cardUid": "BH032",
+      "nodePath": "Effects/BH032_4_SacrificeTopDeckSearch",
+      "note": "实卡验证对应 EXP-BH032-4"
+    },
+    {
+      "cardUid": "BH033",
+      "nodePath": "Effects/BH033_2_ForcedDestroyOvercostedEntry",
+      "note": "实卡验证对应 EXP-BH033-2-FORCED-DESTROY-OVERCOSTED-ENTRY"
+    },
+    {
+      "cardUid": "BH034",
+      "nodePath": "Effects/BH034_2_EnterLockDrawOrStealHost",
+      "note": "实卡验证对应 EXP-BH034-2-ENTER-LOCK-DRAW-OR-STEAL-HOST"
+    },
+    {
+      "cardUid": "BH035",
+      "nodePath": "Effects/BH035_1_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BH035-1-NON-ASSET-IF-EXPOSED"
+    },
+    {
+      "cardUid": "BH035",
+      "nodePath": "Effects/BH035_2_UncoverCreateCorpseToGrave",
+      "note": "实卡验证对应 EXP-BH035-2-UNCOVER-CREATE-CORPSE-TO-GRAVE"
+    },
+    {
+      "cardUid": "BH037",
+      "nodePath": "Effects/BH037_1_DiscardHandDrawEqualBonus",
+      "note": "实卡验证对应 EXP-BH037-1-DISCARD-HAND-DRAW-EQUAL-BONUS"
+    },
+    {
+      "cardUid": "BH039",
+      "nodePath": "Effects/BH039_1_ScaleWhiteEyePerSecret",
+      "note": "实卡验证对应 EXP-BH039-1-SCALE-WHITE-EYE-PER-SECRET"
+    },
+    {
+      "cardUid": "BH039",
+      "nodePath": "Effects/BH039_2_OnEnterGraveyardPlacePower",
+      "note": "实卡验证对应 EXP-BH039-2-ON-ENTER-GRAVEYARD-PLACE-POWER"
+    },
+    {
+      "cardUid": "BH040",
+      "nodePath": "Effects/BH040_1_UncoverReviveUndeadCovert",
+      "note": "实卡验证对应 EXP-BH040-1-UNCOVER-REVIVE-UNDEAD-COVERT"
+    },
+    {
+      "cardUid": "BH040",
+      "nodePath": "Effects/BH040_2_MysticGambitSacrificeCharacter",
+      "note": "实卡验证对应 EXP-BH040-2-MYSTIC-GAMBIT-SACRIFICE-CHARACTER"
+    },
+    {
+      "cardUid": "BH042",
+      "nodePath": "Effects/BH042_1a_RenownKeyword",
+      "note": "实卡验证对应 EXP-BH042-1A-RENOWN-KEYWORD"
+    },
+    {
+      "cardUid": "BH042",
+      "nodePath": "Effects/BH042_1b_Renown",
+      "note": "实卡验证对应 EXP-BH042-1B-RENOWN"
+    },
+    {
+      "cardUid": "BH042",
+      "nodePath": "Effects/BH042_3_AuraScarabAreaAttachments",
+      "note": "实卡验证对应 EXP-BH042-3-AURA-SCARAB-AREA-ATTACHMENTS"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Effects/BH043_1a_ZhiMouKeyword",
+      "note": "实卡验证对应 EXP-BH043-1A-ZHI-MOU-KEYWORD"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Effects/BH043_1b_ZhiMou",
+      "note": "实卡验证对应 EXP-BH043-1B-ZHI-MOU"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Effects/BH043_1c_CannotBeLocked",
+      "note": "实卡验证对应 EXP-BH043-1C-CANNOT-BE-LOCKED"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Effects/BH043_2_SecretRewriteWhiteEyeToBlackEye",
+      "note": "实卡验证对应 EXP-BH043-2-SECRET-REWRITE-WHITE-EYE-TO-BLACK-EYE"
+    },
+    {
+      "cardUid": "BH043",
+      "nodePath": "Effects/BH043_3_QuickTapDiscardLatent",
+      "note": "实卡验证对应 EXP-BH043-3-QUICK-TAP-DISCARD-LATENT"
+    },
+    {
+      "cardUid": "BH045",
+      "nodePath": "Effects/BH045_1_SecretWithdraw",
+      "note": "实卡验证对应 EXP-BH045-1-SECRET-WITHDRAW"
+    },
+    {
+      "cardUid": "BH045",
+      "nodePath": "Effects/BH045_2_EnterSecretDuelBonus2",
+      "note": "实卡验证对应 EXP-BH045-2-ENTER-SECRET-DUEL-BONUS-2"
+    },
+    {
+      "cardUid": "BH045",
+      "nodePath": "Effects/BH045_3_WinDuelRecoverFromGrave",
+      "note": "实卡验证对应 EXP-BH045-3-WIN-DUEL-RECOVER-FROM-GRAVE"
+    },
+    {
+      "cardUid": "BH046",
+      "nodePath": "Effects/BH046_1_Spirit",
+      "note": "实卡验证对应 EXP-BH046-1-SPIRIT"
+    },
+    {
+      "cardUid": "BH046",
+      "nodePath": "Effects/BH046_2_UncoverSealDeckTopOnSelf",
+      "note": "实卡验证对应 EXP-BH046-2-UNCOVER-SEAL-DECK-TOP-ON-SELF"
+    },
+    {
+      "cardUid": "BH046",
+      "nodePath": "Effects/BH046_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BH046-3-MYSTIC-GAMBIT-2"
+    },
+    {
+      "cardUid": "BH047",
+      "nodePath": "Effects/BH047_1_Public",
+      "note": "实卡验证对应 EXP-BH047-1-PUBLIC"
+    },
+    {
+      "cardUid": "BH047",
+      "nodePath": "Effects/BH047_2_NonAsset",
+      "note": "实卡验证对应 EXP-BH047-2-NON-ASSET"
+    },
+    {
+      "cardUid": "BH048",
+      "nodePath": "Effects/BH048_1_NonAssetIfExposed",
+      "note": "实卡验证对应 EXP-BH048-1-NON-ASSET-IF-EXPOSED"
+    },
+    {
+      "cardUid": "BH048",
+      "nodePath": "Effects/BH048_2_Spirit",
+      "note": "实卡验证对应 EXP-BH048-2-SPIRIT"
+    },
+    {
+      "cardUid": "BH050",
+      "nodePath": "Effects/BH050_1_EnterRevealTopOptionalSeal",
+      "note": "实卡验证对应 EXP-BH050-1-ENTER-REVEAL-TOP-OPTIONAL-SEAL"
+    },
+    {
+      "cardUid": "BH052",
+      "nodePath": "Effects/BH052_1_SecretManeuver",
+      "note": "实卡验证对应 EXP-BH052-1-SECRET-MANEUVER"
+    },
+    {
+      "cardUid": "BH052",
+      "nodePath": "Effects/BH052_2_CannotBeEquipped",
+      "note": "实卡验证对应 EXP-BH052-2-CANNOT-BE-EQUIPPED"
+    },
+    {
+      "cardUid": "BH052",
+      "nodePath": "Effects/BH052_3_UncoverSpawnWolves",
+      "note": "实卡验证对应 EXP-BH052-3-UNCOVER-SPAWN-WOLVES"
+    },
+    {
+      "cardUid": "BH052",
+      "nodePath": "Effects/BH052_4_ScalePerOtherLocalWolf",
+      "note": "实卡验证对应 EXP-BH052-4-SCALE-PER-OTHER-LOCAL-WOLF"
+    },
+    {
+      "cardUid": "BH055",
+      "nodePath": "Effects/BH055_1_OnRenownOrWeiMingDeckTopToTappedAsset",
+      "note": "实卡验证对应 EXP-BH055-1-ON-RENOWN-OR-WEI-MING-DECK-TOP-TO-TAPPED-ASSET"
+    },
+    {
+      "cardUid": "BQ008",
+      "nodePath": "Effects/BQ008_1_LeaderWhileExposed",
+      "note": "实卡验证对应 EXP-BQ008-1-LEADER-WHILE-EXPOSED"
+    },
+    {
+      "cardUid": "BQ008",
+      "nodePath": "Effects/BQ008_2_NonAssetWhileExposed",
+      "note": "实卡验证对应 EXP-BQ008-2-NON-ASSET-WHILE-EXPOSED"
+    },
+    {
+      "cardUid": "BQ008",
+      "nodePath": "Effects/BQ008_3_Spirit",
+      "note": "实卡验证对应 EXP-BQ008-3-SPIRIT"
+    },
+    {
+      "cardUid": "BQ008",
+      "nodePath": "Effects/BQ008_4_FriendlyMageEntersSealsTappedCharacter",
+      "note": "实卡验证对应 EXP-BQ008-4-FRIENDLY-MAGE-ENTERS-SEALS-TAPPED-CHARACTER"
+    },
+    {
+      "cardUid": "BQ009",
+      "nodePath": "Effects/BQ009_1_NoResolutionEffect",
+      "note": "实卡验证对应 EXP-BQ009-1-NO-RESOLUTION-EFFECT"
+    },
+    {
+      "cardUid": "BQ009",
+      "nodePath": "Effects/BQ009_3_WhenSealedOnOwnCouncil",
+      "note": "实卡验证对应 EXP-BQ009-3-WHEN-SEALED-ON-OWN-COUNCIL"
+    },
+    {
+      "cardUid": "BQ002",
+      "nodePath": "Effects/BQ002_2_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ002-2-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ011",
+      "nodePath": "Effects/BQ011_2_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ011-2-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ020",
+      "nodePath": "Effects/BQ020_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ020-3-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ032",
+      "nodePath": "Effects/BQ032_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ032-3-MYSTIC-GAMBIT2"
+    },
+    {
+      "cardUid": "BQ032",
+      "nodePath": "Effects/BQ032_1a_ExposedNonAsset",
+      "note": "实卡验证对应 EXP-BQ032-1A-EXPOSED-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ032",
+      "nodePath": "Effects/BQ032_1b_Strike1",
+      "note": "实卡验证对应 EXP-BQ032-1B-STRIKE1"
+    },
+    {
+      "cardUid": "BQ011",
+      "nodePath": "Effects/BQ011_1_SearchDeckSealOnCouncil",
+      "note": "实卡验证对应 EXP-BQ011-1-SEARCH-DECK-SEAL-ON-COUNCIL"
+    },
+    {
+      "cardUid": "BQ024",
+      "nodePath": "Effects/BQ024_2_DrawWithoutExposure",
+      "note": "实卡验证对应 EXP-BQ024-2-DRAW-WITHOUT-EXPOSURE"
+    },
+    {
+      "cardUid": "BQ024",
+      "nodePath": "Effects/BQ024_3_GrantPerControlledCharacterAttachment",
+      "note": "实卡验证对应 EXP-BQ024-3-GRANT-PER-CONTROLLED-CHARACTER-ATTACHMENT"
+    },
+    {
+      "cardUid": "BQ024",
+      "nodePath": "Effects/BQ024_4_PreventHostTrauma",
+      "note": "实卡验证对应 EXP-BQ024-4-PREVENT-HOST-TRAUMA"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_2_Kill4",
+      "note": "实卡验证对应 EXP-BQ059-2-KILL4"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_3_Guard4",
+      "note": "实卡验证对应 EXP-BQ059-3-GUARD4"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_4_RecruitByPrintedCost",
+      "note": "实卡验证对应 EXP-BQ059-4-RECRUIT-BY-PRINTED-COST"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_5_LocalFriendlyWithdraw",
+      "note": "实卡验证对应 EXP-BQ059-5-LOCAL-FRIENDLY-WITHDRAW"
+    },
+    {
+      "cardUid": "BQ050",
+      "nodePath": "Effects/BQ050_4_DamageCharacterAndDestroyEnemyCouncilAttachment",
+      "note": "实卡验证对应 EXP-BQ050-4-DAMAGE-CHARACTER-AND-DESTROY-ENEMY-COUNCIL-ATTACHMENT"
+    },
+    {
+      "cardUid": "BQ116",
+      "nodePath": "Effects/BQ116_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ116-1-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ116",
+      "nodePath": "Effects/BQ116_2_InvokeCoreAndOptionalMove",
+      "note": "实卡验证对应 EXP-BQ116-2-INVOKE-CORE-AND-OPTIONAL-MOVE"
+    },
+    {
+      "cardUid": "BQ116",
+      "nodePath": "Effects/BQ116_3_CoreEntryDiscountAndCannotBeRespondedTo",
+      "note": "实卡验证对应 EXP-BQ116-3-CORE-ENTRY-DISCOUNT-AND-CANNOT-BE-RESPONDED-TO"
+    },
+    {
+      "cardUid": "BQ050",
+      "nodePath": "Effects/BQ050_2_NonAssetWhenExposed",
+      "note": "实卡验证对应 EXP-BQ050-NON-ASSET-WHEN-EXPOSED"
+    },
+    {
+      "cardUid": "BQ050",
+      "nodePath": "Cards/ExtraCost",
+      "note": "实卡验证对应 EXP-BQ050-OWN-CORE-DISCOUNTS-REAL-PLAY"
+    },
+    {
+      "cardUid": "BH042",
+      "nodePath": "Effects/BH042_2_SecretWithdraw",
+      "note": "实卡验证对应 EXP-BH042-SECRET-WITHDRAW-AFTER-AREA-WIN"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Effects/BQ112_2_NonAsset",
+      "note": "实卡验证对应 EXP-BQ112-REAL-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Effects/BQ112_3_DrawAndOptionalMoveCore",
+      "note": "实卡验证对应 EXP-BQ112-TASK-ENTER-DRAW-AND-MOVE-CORE"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Effects/BQ112_4_WinRenownPlaceCoreAtFirstAndShield",
+      "note": "实卡验证对应 EXP-BQ112-TASK-WIN-RENOWN-PLACE-CORE-AND-SHIELD"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Effects/BQ114_2_NonAsset",
+      "note": "实卡验证对应 EXP-BQ114-REAL-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Effects/BQ114_3_RenownAndOptionalMoveCore",
+      "note": "实卡验证对应 EXP-BQ114-TASK-ENTER-RENOWN-AND-OPTIONAL-MOVE"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Effects/BQ114_4_CoreStatsFromScoreZone",
+      "note": "实卡验证对应 EXP-BQ114-CORE-BASE-STATS-FROM-SCORE"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Effects/BQ114_4_CoreBladesPerRunawayFromScoreZone",
+      "note": "实卡验证对应 EXP-BQ114-CORE-SCALED-BLADES-FROM-SCORE"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ112-REAL-TASK-POWER-THRESHOLD"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BQ114-REAL-TASK-POWER-THRESHOLD"
+    },
+    {
+      "cardUid": "BH023",
+      "nodePath": "Effects/BH023_1_Time2",
+      "note": "实卡验证对应 EXP-BH023-ENTER-WITH-TWO-TIME"
+    },
+    {
+      "cardUid": "BH023",
+      "nodePath": "Effects/BH023_2_SecretTime2",
+      "note": "实卡验证对应 EXP-BH023-SECRET-ENTERS-WITH-EXTRA-TWO-TIME"
+    },
+    {
+      "cardUid": "BH023",
+      "nodePath": "Effects/BH023_3_PayFourTimeChooseUpToTwo",
+      "note": "实卡验证对应 EXP-BH023-PAY-FOUR-TIME-CHOOSE-UP-TO-TWO-ORDERED"
+    },
+    {
+      "cardUid": "BH047",
+      "nodePath": "Effects/BH047_3_DreamwalkerCostMinusOne",
+      "note": "实卡验证对应 EXP-BH047-REAL-DREAMWALKER-PAID-COST-REDUCTION"
+    },
+    {
+      "cardUid": "BH050",
+      "nodePath": "Effects/BH050_2_ScaleBlackEyePerSealed",
+      "note": "实卡验证对应 EXP-BH050-LIVE-BLACK-EYE-PER-SEALED-CARD"
+    },
+    {
+      "cardUid": "BH053",
+      "nodePath": "Effects/BH053_1_UnrespondableTapAndBlockReveal",
+      "note": "实卡验证对应 EXP-BH053-UNRESPONDABLE-TAP-AND-TURN-REVEAL-LOCK"
+    },
+    {
+      "cardUid": "BH005",
+      "nodePath": "Effects/ZHBH005_1_Wit",
+      "note": "实卡验证对应 EXP-ZHBH005-TRANSFORMED-WIT-RULE"
+    },
+    {
+      "cardUid": "BH005",
+      "nodePath": "Effects/ZHBH005_2_WhiteEyePerAdvanceMarker",
+      "note": "实卡验证对应 EXP-ZHBH005-TRANSFORMED-ADVANCE-MARKERS-WHITE-EYE"
+    },
+    {
+      "cardUid": "BQ019",
+      "nodePath": "Effects/BQ019_3_MysticGambit2",
+      "note": "实卡验证对应 EXP-BQ019-REAL-HAND-MYSTIC-GAMBIT"
+    },
+    {
+      "cardUid": "BQ051",
+      "nodePath": "Effects/BQ051_2_DestroyNonCoreAtCoreOrTentacleAreasThenFillRunaway",
+      "note": "实卡验证对应 EXP-BQ051-CORE-AND-TENTACLE-AREAS-DESTROY-AND-FILL-RUNAWAY"
+    },
+    {
+      "cardUid": "BQ052",
+      "nodePath": "Effects/BQ052_2_PrepareGenerateRandomTentacle",
+      "note": "实卡验证对应 EXP-BQ052-PREPARE-RANDOM-TENTACLE"
+    },
+    {
+      "cardUid": "BQ052",
+      "nodePath": "Effects/BQ052_3_TentaclePowerWhenCoreOrSecret",
+      "note": "实卡验证对应 EXP-BQ052-TENTACLE-POWER-WHEN-CORE-OR-SECRET"
+    },
+    {
+      "cardUid": "BQ052",
+      "nodePath": "Effects/BQ052_4_SacrificeThreeTentaclesToPlaceCore",
+      "note": "实卡验证对应 EXP-BQ052-SACRIFICE-THREE-TENTACLES-DEPLOY-CORE"
+    },
+    {
+      "cardUid": "BQ066",
+      "nodePath": "Effects/BQ066_2_SearchAndDeployTask",
+      "note": "实卡验证对应 EXP-BQ066-SEARCH-AND-DEPLOY-TASK"
+    },
+    {
+      "cardUid": "BQ066",
+      "nodePath": "Effects/BQ066_3_CoreEntersTaskSacrificeAndPlacePower",
+      "note": "实卡验证对应 EXP-BQ066-ACTUAL-CORE-ENTERS-TASK"
+    },
+    {
+      "cardUid": "BH005",
+      "nodePath": "Effects/BH005_4_AdvanceTwoTransformEnterDraw",
+      "note": "实卡验证对应 EXP-BH005-ADVANCE-TWO-TRANSFORM-AND-DRAW"
+    },
+    {
+      "cardUid": "BH015",
+      "nodePath": "Effects/BH015_1_BecomeVampireThenDrink",
+      "note": "实卡验证对应 EXP-BH015-BECOME-VAMPIRE-THEN-DRINK"
+    },
+    {
+      "cardUid": "BH015",
+      "nodePath": "Effects/BH015_2_BecomeVampireMageThenDraw",
+      "note": "实卡验证对应 EXP-BH015-VAMPIRE-REQUIRED-BEFORE-MAGE-AND-DRAW"
+    },
+    {
+      "cardUid": "BH018",
+      "nodePath": "Effects/BH018_5_QuickDiscardBloodLatent",
+      "note": "实卡验证对应 EXP-BH018-PAY-BLOOD-THEN-LATENT"
+    },
+    {
+      "cardUid": "BH044",
+      "nodePath": "Effects/BH044_2_HostCharacterDefenseAndDeathDomainProtection",
+      "note": "实卡验证对应 EXP-BH044-CHARACTER-HOST-GAINS-DEFENSE-AND-DEATH-IMMUNITY"
+    },
+    {
+      "cardUid": "BH044",
+      "nodePath": "Effects/BH044_3_HostAttachmentBlackEye",
+      "note": "实卡验证对应 EXP-BH044-ATTACHMENT-HOST-GAINS-BLACK-EYE"
+    },
+    {
+      "cardUid": "BH057",
+      "nodePath": "Effects/BH057_2_EachPlayerChoosesCharacterCategory",
+      "note": "实卡验证对应 EXP-BH057-CHOOSE-ONE-CATEGORY-PER-SEAT"
+    },
+    {
+      "cardUid": "BH057",
+      "nodePath": "Effects/BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters",
+      "note": "实卡验证对应 EXP-BH057-OPPONENT-MAY-PAY-TO-DRAW"
+    },
+    {
+      "cardUid": "BQ060",
+      "nodePath": "Effects/BQ060_2_CoreCommandModes",
+      "note": "实卡验证对应 EXP-BQ060-REAL-THREE-FISSION-MODES"
+    },
+    {
+      "cardUid": "BQ067",
+      "nodePath": "Effects/BQ067_2_CoreDefensePerRestMarker",
+      "note": "实卡验证对应 EXP-BQ067-CORE-DEFENSE-DYNAMIC-PER-REST"
+    },
+    {
+      "cardUid": "BQ067",
+      "nodePath": "Effects/BQ067_3_SacrificeForCoreBarrier",
+      "note": "实卡验证对应 EXP-BQ067-RENOWN-AND-SACRIFICE-FOR-CORE-BARRIER"
+    },
+    {
+      "cardUid": "BQ049",
+      "nodePath": "Effects/BQ049_1_CoreCommandModes",
+      "note": "实卡验证对应 EXP-BQ049-TRUE-THREE-COMMAND-MODES"
+    },
+    {
+      "cardUid": "BQ062",
+      "nodePath": "Effects/BQ062_1_CoreCommandModes",
+      "note": "实卡验证对应 EXP-BQ062-TRUE-THREE-INFUSION-MODES"
+    },
+    {
+      "cardUid": "BQ109",
+      "nodePath": "Effects/BQ109_1_CoreCommandModes",
+      "note": "实卡验证对应 EXP-BQ109-TRUE-THREE-CORE-TEST-MODES"
+    },
+    {
+      "cardUid": "BQ043",
+      "nodePath": "Cards/RequiresCoreLoyalty",
+      "note": "实卡验证对应 EXP-BQ043-CORE-LOYALTY-IN-REAL-CARDS"
+    },
+    {
+      "cardUid": "BQ044",
+      "nodePath": "Cards/RequiresCoreLoyalty",
+      "note": "实卡验证对应 EXP-BQ044-CORE-LOYALTY-IN-REAL-CARDS"
+    },
+    {
+      "cardUid": "BQ045",
+      "nodePath": "Cards/RequiresCoreLoyalty",
+      "note": "实卡验证对应 EXP-BQ045-CORE-LOYALTY-IN-REAL-CARDS"
+    },
+    {
+      "cardUid": "BQ107",
+      "nodePath": "Effects/BQ107_2_ReplaceSeatedCore",
+      "note": "实卡验证对应 EXP-BQ107-REAL-CORE-REPLACEMENT-KEEPS-REST"
+    },
+    {
+      "cardUid": "BQ107",
+      "nodePath": "Effects/BQ107_3_PayRenownWhenCoreInvoked",
+      "note": "实卡验证对应 EXP-BQ107-OPTIONAL-RENOWN-DRAW-WHEN-CORE-INVOKED"
+    },
+    {
+      "cardUid": "BQ095",
+      "nodePath": "Effects/BQ095_2_OpenHeadquarters",
+      "note": "实卡验证对应 EXP-BQ095-OPEN-PERSISTENT-HEADQUARTERS"
+    },
+    {
+      "cardUid": "BQ095",
+      "nodePath": "Effects/BQ095_3_PrepareDrawThenDiscard",
+      "note": "实卡验证对应 EXP-BQ095-PREPARE-DRAW-TWO-DISCARD-ONE"
+    },
+    {
+      "cardUid": "BQ050",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ050-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ051",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ051-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ060",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ060-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ063",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ063-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ066",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ066-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ107",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ107-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ112",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ112-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ113",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ113-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ114",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ114-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BQ115",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BQ115-SHOGGOTH-COUNCIL-DECK-RESTRICTION"
+    },
+    {
+      "cardUid": "BH036",
+      "nodePath": "Effects/BH036_1_AttachmentAssetBarrier",
+      "note": "实卡验证对应 EXP-BH036-BARRIER-FOR-FRIENDLY-ASSETS-AND-ATTACHMENTS"
+    },
+    {
+      "cardUid": "BH036",
+      "nodePath": "Effects/BH036_2_FriendlyStackTerminationProtection",
+      "note": "实卡验证对应 EXP-BH036-FRIENDLY-STACK-CANNOT-BE-TERMINATED"
+    },
+    {
+      "cardUid": "BH036",
+      "nodePath": "Effects/BH036_3_MysticGambitTapAttachment",
+      "note": "实卡验证对应 EXP-BH036-HAND-GAMBIT-TAPS-FRIENDLY-ATTACHMENT"
+    },
+    {
+      "cardUid": "BH056",
+      "nodePath": "Effects/BH056_2_NonAsset",
+      "note": "实卡验证对应 EXP-BH056-CANNOT-ESTABLISH-ASSET"
+    },
+    {
+      "cardUid": "BH056",
+      "nodePath": "Effects/BH056_3_Time2",
+      "note": "实卡验证对应 EXP-BH056-ENTERS-WITH-TWO-TIME-MARKERS"
+    },
+    {
+      "cardUid": "BH056",
+      "nodePath": "Effects/BH056_4_EndStepRemoveTimeOrAttachRevealedFacility",
+      "note": "实卡验证对应 EXP-BH056-END-COUNTDOWN-AND-REVEALED-FACILITY"
+    },
+    {
+      "cardUid": "MSCQ02",
+      "nodePath": "Opening/MSCQ02_1_OpeningDestroyArea3",
+      "note": "实卡验证对应 EXP-MSCQ02-DESTROY-AREA-THREE-BEFORE-MULLIGAN"
+    },
+    {
+      "cardUid": "MSCQ02",
+      "nodePath": "Static/MSCQ02_2_DestroyAreaAtFourTimeMarkers",
+      "note": "实卡验证对应 EXP-MSCQ02-ALL-LOCAL-TIME-MARKERS-DESTROY-ON-FOURTH"
+    },
+    {
+      "cardUid": "BH014",
+      "nodePath": "Effects/BH014_2_HostPowerDefenseRenownHunter",
+      "note": "实卡验证对应 EXP-BH014-HOST-PRINTED-GRANTS"
+    },
+    {
+      "cardUid": "BH014",
+      "nodePath": "Effects/BH014_2_HostFirstPlayerBarrier",
+      "note": "实卡验证对应 EXP-BH014-HOST-FIRST-PLAYER-BARRIER"
+    },
+    {
+      "cardUid": "BH029",
+      "nodePath": "Effects/BH029_1_Spirit",
+      "note": "实卡验证对应 EXP-BH029-ACTIVE-SPIRIT"
+    },
+    {
+      "cardUid": "BH029",
+      "nodePath": "Effects/BH029_2_SecretShield",
+      "note": "实卡验证对应 EXP-BH029-CONDITIONAL-SECRET-SHIELD"
+    },
+    {
+      "cardUid": "BH029",
+      "nodePath": "Effects/BH029_3_LockEnemyPowerAndRenown",
+      "note": "实卡验证对应 EXP-BH029-OWN-LOCK-ENEMY-GETS-LOCAL-POWER-AND-RENOWN"
+    },
+    {
+      "cardUid": "BH029",
+      "nodePath": "Effects/BH029_4_PayRenownInvokeCore",
+      "note": "实卡验证对应 EXP-BH029-PAY-TWO-RENOWN-AND-INVOKE-CORE"
+    },
+    {
+      "cardUid": "BH031",
+      "nodePath": "Effects/BH031_1_UnderwaterOperationModes",
+      "note": "实卡验证对应 EXP-BH031-THREE-UNDERWATER-MODES"
+    },
+    {
+      "cardUid": "BQ046",
+      "nodePath": "Cards/RequiresCoreLoyalty",
+      "note": "实卡验证对应 EXP-BQ046-CORE-LOYALTY-AFTER-COUNCIL-REPLACEMENT"
+    },
+    {
+      "cardUid": "BH022",
+      "nodePath": "Cards/RequiresCoreLoyalty",
+      "note": "实卡验证对应 EXP-BH022-PRINTED-CORE-LOYALTY"
+    },
+    {
+      "cardUid": "BH014",
+      "nodePath": "Effects/BH014_3_FriendlyDestructionProtectionSnapshot",
+      "note": "实卡验证对应 EXP-BH014-DESTRUCTION-PROTECTION-SNAPSHOT"
+    },
+    {
+      "cardUid": "BQ019",
+      "nodePath": "Effects/BQ019_1_NonAsset",
+      "note": "实卡验证对应 EXP-BQ019-NO-ASSET-ESTABLISHMENT"
+    },
+    {
+      "cardUid": "BQ019",
+      "nodePath": "Effects/BQ019_2_BarrierAndAttachedCharacterDestructionProtection",
+      "note": "实卡验证对应 EXP-BQ019-BARRIER-AND-ATTACHED-PROTECTION"
+    },
+    {
+      "cardUid": "BQ007",
+      "nodePath": "Effects/BQ007_1_Spirit",
+      "note": "实卡验证对应 EXP-BQ007-VISIBLE-SPIRIT"
+    },
+    {
+      "cardUid": "BQ007",
+      "nodePath": "Effects/BQ007_2_Shield1",
+      "note": "实卡验证对应 EXP-BQ007-FACEUP-SHIELD-AND-COVERT-MARKER"
+    },
+    {
+      "cardUid": "BQ106",
+      "nodePath": "Effects/BQ106_2_Shield1",
+      "note": "实卡验证对应 EXP-BQ106-SHIELD-SPENDS-PHYSICAL-MARKER"
+    },
+    {
+      "cardUid": "BQ045",
+      "nodePath": "Effects/BQ045_1_SecretShield",
+      "note": "实卡验证对应 EXP-BQ045-CONDITIONAL-SECRET-SHIELD"
+    },
+    {
+      "cardUid": "BQ045",
+      "nodePath": "Effects/BQ045_2_TapTentacleDestroyLockedAndRenown",
+      "note": "实卡验证对应 EXP-BQ045-TAP-TENTACLE-AND-DESTROY-LOCKED-TARGET"
+    },
+    {
+      "cardUid": "BQ045",
+      "nodePath": "Effects/BQ045_3_CoreLockAndCurb",
+      "note": "实卡验证对应 EXP-BQ045-CORE-LOCK-AND-CURB"
+    },
+    {
+      "cardUid": "BH022",
+      "nodePath": "Effects/BH022_1_InvestigationAndDefensePerSecret",
+      "note": "实卡验证对应 EXP-BH022-CURRENT-SECRET-SCALES-ICONS"
+    },
+    {
+      "cardUid": "BH022",
+      "nodePath": "Effects/BH022_2_BarrierForOneCouncilSecret",
+      "note": "实卡验证对应 EXP-BH022-PAY-COUNCIL-SECRET-FOR-TIMED-BARRIER"
+    },
+    {
+      "cardUid": "BH022",
+      "nodePath": "Effects/BH022_3_CoreSacrificeThenSecret",
+      "note": "实卡验证对应 EXP-BH022-CORE-REAL-SACRIFICE-GRANTS-SECRET"
+    },
+    {
+      "cardUid": "BQ055",
+      "nodePath": "Effects/BQ055_2_CoreCostReduction",
+      "note": "实卡验证对应 EXP-BQ055-CORE-ONLY-COST-REDUCTION"
+    },
+    {
+      "cardUid": "BQ055",
+      "nodePath": "Effects/BQ055_3_CoreInPlayShownBonus",
+      "note": "实卡验证对应 EXP-BQ055-CORE-IN-PLAY-SECRET-DUEL-BONUS"
+    },
+    {
+      "cardUid": "BQ085",
+      "nodePath": "Effects/BQ085_2_ReturnGhoulOnFriendlyDeath",
+      "note": "实卡验证对应 EXP-BQ085-FRIENDLY-NON-GHOUL-DEATH-TAPPED-RETURN"
+    },
+    {
+      "cardUid": "BH025",
+      "nodePath": "Effects/BH025_2_PrepareTraumaAndDrawAtRuins",
+      "note": "实卡验证对应 EXP-BH025-PREPARE-TRAUMA-AND-RUINS-DRAW"
+    },
+    {
+      "cardUid": "BQ044",
+      "nodePath": "Effects/BQ044_1_OwnSacrificePayThenEnemySacrifice",
+      "note": "实卡验证对应 EXP-BQ044-REAL-SACRIFICE-AND-OPPONENT-CHOICE"
+    },
+    {
+      "cardUid": "BQ044",
+      "nodePath": "Effects/BQ044_2_CoreSacrificeDrawCurb",
+      "note": "实卡验证对应 EXP-BQ044-CORE-ACTUAL-SACRIFICE-DRAW-CURB"
+    },
+    {
+      "cardUid": "BQ085",
+      "nodePath": "Effects/BQ085_1_PrepareGraveyardUpkeep",
+      "note": "实卡验证对应 EXP-BQ085-TWO-GRAVE-CARDS-OR-SACRIFICE"
+    },
+    {
+      "cardUid": "BH028",
+      "nodePath": "Effects/BH028_1_EnterTakeSecretUnlessTargetPays",
+      "note": "实卡验证对应 EXP-BH028-TARGET-PAYS-OR-LOSES-SECRET"
+    },
+    {
+      "cardUid": "BH028",
+      "nodePath": "Effects/BH028_2_QuickRenownLatent",
+      "note": "实卡验证对应 EXP-BH028-QUICK-RENOWN-LATENT"
+    },
+    {
+      "cardUid": "BH054",
+      "nodePath": "Effects/BH054_2_FlickerWhenEnemyTargetsHost",
+      "note": "实卡验证对应 EXP-BH054-ENEMY-TARGET-FLICKER"
+    },
+    {
+      "cardUid": "BH054",
+      "nodePath": "Effects/BH054_3_QuickHandFlickerWithSecret",
+      "note": "实卡验证对应 EXP-BH054-HAND-QUICK-FLICKER"
+    },
+    {
+      "cardUid": "BQ007",
+      "nodePath": "Effects/BQ007_3_UncoverSealAnchors",
+      "note": "实卡验证对应 EXP-BQ007-UNCOVER-ANCHORS"
+    },
+    {
+      "cardUid": "BQ007",
+      "nodePath": "Effects/BQ007_4_SealOwnShownCard",
+      "note": "实卡验证对应 EXP-BQ007-R50-ORDERED-DUEL-END-SEAL"
+    },
+    {
+      "cardUid": "BQ069",
+      "nodePath": "Effects/BQ069_1_CannotBeEquipped",
+      "note": "实卡验证对应 EXP-BQ069-CANNOT-EQUIP"
+    },
+    {
+      "cardUid": "BQ069",
+      "nodePath": "Effects/BQ069_2_Guard1",
+      "note": "实卡验证对应 EXP-BQ069-GUARD-ONE"
+    },
+    {
+      "cardUid": "BQ069",
+      "nodePath": "Effects/BQ069_3_ProtectFriendlyCharacter",
+      "note": "实卡验证对应 EXP-BQ069-TERMINATE-EXACT-ENTRY"
+    },
+    {
+      "cardUid": "BH041",
+      "nodePath": "Effects/BH041_1_PrepareGraveyardUpkeep",
+      "note": "实卡验证对应 EXP-BH041-PREPARE-GRAVE-OR-SACRIFICE"
+    },
+    {
+      "cardUid": "BH041",
+      "nodePath": "Effects/BH041_2_EndDrawWithScarabOrDeparture",
+      "note": "实卡验证对应 EXP-BH041-END-DRAW-SCARAB-OR-GRAVE-DEPARTURE"
+    },
+    {
+      "cardUid": "BQ079",
+      "nodePath": "Effects/BQ079_1_PrepareGraveyardUpkeep",
+      "note": "实卡验证对应 EXP-BQ079-PREPARE-GRAVE-OR-SACRIFICE"
+    },
+    {
+      "cardUid": "BQ079",
+      "nodePath": "Effects/BQ079_2_OwnCorpseGraveyardMarkers",
+      "note": "实卡验证对应 EXP-BQ079-TWO-SEPARATE-ICON-MARKERS"
+    },
+    {
+      "cardUid": "BQ043",
+      "nodePath": "Effects/BQ043_1_SearchTaskToTop",
+      "note": "实卡验证对应 EXP-BQ043-SEARCH-TASK-SHUFFLE-SHOW-TOP"
+    },
+    {
+      "cardUid": "BQ043",
+      "nodePath": "Effects/BQ043_2_TaskWinDrawAndRenown",
+      "note": "实卡验证对应 EXP-BQ043-TASK-WIN-DRAW-RENOWN"
+    },
+    {
+      "cardUid": "BQ043",
+      "nodePath": "Effects/BQ043_3_CoreSpawnTentacle",
+      "note": "实卡验证对应 EXP-BQ043-CORE-SPAWN-TENTACLE"
+    },
+    {
+      "cardUid": "TK010",
+      "nodePath": "Effects/TK010_1_CoreDefense",
+      "note": "实卡验证对应 EXP-TK010-CHOSEN-CORE-DEFENSE"
+    },
+    {
+      "cardUid": "TK010",
+      "nodePath": "Effects/TK010_2_TwoWhiteStrikesWithCore",
+      "note": "实卡验证对应 EXP-TK010-LOCAL-CORE-WHITE-STRIKES"
+    },
+    {
+      "cardUid": "BH059",
+      "nodePath": "Effects/BH059_1_NonAsset",
+      "note": "实卡验证对应 EXP-BH059-TRUE-NON-ASSET"
+    },
+    {
+      "cardUid": "BQ057",
+      "nodePath": "Effects/BQ057_2_Withdraw",
+      "note": "实卡验证对应 EXP-BQ057-PUBLIC-WITHDRAW"
+    },
+    {
+      "cardUid": "BQ057",
+      "nodePath": "Effects/BQ057_3_DrawUnlessEnemyPays",
+      "note": "实卡验证对应 EXP-BQ057-ENEMY-ATTACHMENT-OPTIONAL-DRAW"
+    },
+    {
+      "cardUid": "BQ057",
+      "nodePath": "Effects/BQ057_4_AssetEntry",
+      "note": "实卡验证对应 EXP-BQ057-ACTIVATE-FROM-ASSET"
+    },
+    {
+      "cardUid": "BH038",
+      "nodePath": "Effects/BH038_1_Famous",
+      "note": "实卡验证对应 EXP-BH038-RUMOR-FROM-EFFECT"
+    },
+    {
+      "cardUid": "BH038",
+      "nodePath": "Effects/BH038_2_ThreeCategoryReveals",
+      "note": "实卡验证对应 EXP-BH038-THREE-INDEPENDENT-REVEALS"
+    },
+    {
+      "cardUid": "BH059",
+      "nodePath": "Cards/RequiredCouncilUid",
+      "note": "实卡验证对应 EXP-BH059-DECK-REQUIRES-SHOGGOTH"
+    },
+    {
+      "cardUid": "BH059",
+      "nodePath": "Effects/BH059_2_PlaceCoreAtTask",
+      "note": "实卡验证对应 EXP-BH059-PLACE-CORE-IN-TASK"
+    },
+    {
+      "cardUid": "BH059",
+      "nodePath": "Effects/BH059_3_WinRenownDrawAndOptionalCoreToHand",
+      "note": "实卡验证对应 EXP-BH059-WIN-RENOWN-DRAW-CORE"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Static/MSBQ02_2_RunawayOnRedPlayOrPaidReveal",
+      "note": "实卡验证对应 EXP-MSBQ02-RED-PLAY-AND-PAID-REVEAL"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Cards/CoreRunawayThreshold",
+      "note": "实卡验证对应 EXP-MSBQ02-THREE-RUNAWAY-RESTRICTION"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Options/0/Effects/MSBQ02_4_NextCommandDiscount",
+      "note": "实卡验证对应 EXP-MSBQ02-RENOWN-NEXT-COMMAND"
+    },
+    {
+      "cardUid": "BQ046",
+      "nodePath": "Effects/BQ046_1_TakeBottomForRenown",
+      "note": "实卡验证对应 EXP-BQ046-RENOWN-BOTTOM-ONCE-PER-TURN"
+    },
+    {
+      "cardUid": "BQ046",
+      "nodePath": "Effects/BQ046_2_CorePredict3",
+      "note": "实卡验证对应 EXP-BQ046-CORE-PREDICT-THROUGH-COMMAND"
+    },
+    {
+      "cardUid": "BQ048",
+      "nodePath": "Effects/BQ048_1_CoreCommandModes",
+      "note": "实卡验证对应 EXP-BQ048-CORE-COMMAND-ALL-MODES"
+    },
+    {
+      "cardUid": "BQ028",
+      "nodePath": "Effects/BQ028_1_CannotBeEquipped",
+      "note": "实卡验证对应 EXP-BQ028-CANNOT-BE-EQUIPPED"
+    },
+    {
+      "cardUid": "BQ111",
+      "nodePath": "Effects/BQ111_1_RecycleOnHostLeave",
+      "note": "实卡验证对应 EXP-BQ111-RECYCLE-CURRENT-HOST"
+    },
+    {
+      "cardUid": "BQ111",
+      "nodePath": "Effects/BQ111_2_GrantHostDefenseAndDeathTrigger",
+      "note": "实卡验证对应 EXP-BQ111-HOST-DEFENSE-AND-DEATH"
+    },
+    {
+      "cardUid": "BQ106",
+      "nodePath": "Effects/BQ106_3a_SpellShield",
+      "note": "实卡验证对应 EXP-BQ106-SPELL-GRANT-SHIELD"
+    },
+    {
+      "cardUid": "BQ106",
+      "nodePath": "Effects/BQ106_3b_DuelShield",
+      "note": "实卡验证对应 EXP-BQ106-DUEL-GRANT-SHIELD"
+    },
+    {
+      "cardUid": "BQ059",
+      "nodePath": "Effects/BQ059_Shield2",
+      "note": "实卡验证对应 EXP-BQ059-SHIELD-KEYWORD-AND-ACTIVATION"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Static/MSBQ02_5_ThreeTaskAreasWin",
+      "note": "实卡验证对应 EXP-MSBQ02-THREE-REAL-TASK-WINS"
+    },
+    {
+      "cardUid": "BH058",
+      "nodePath": "Cards/TaskRequiredPower",
+      "note": "实卡验证对应 EXP-BH058-TASK-WIN-POWER-THRESHOLD"
+    },
+    {
+      "cardUid": "BH058",
+      "nodePath": "Effects/BH058_2_EnterMoveFriendlyCovert",
+      "note": "真实任务区域生成、可选移动和赢取槽位生命周期"
+    },
+    {
+      "cardUid": "BQ028",
+      "nodePath": "Effects/BQ028_2_InspectAndDiscardAttachment",
+      "note": "真实现身目标、私密检视和任选弃置附属"
+    },
+    {
+      "cardUid": "BH021",
+      "nodePath": "Effects/BH021_1_TimeMarker2",
+      "note": "实卡进场置时间标志"
+    },
+    {
+      "cardUid": "BH021",
+      "nodePath": "Effects/BH021_2_DeathRemoveCoreRestMarker",
+      "note": "实卡死亡消费本方休整"
+    },
+    {
+      "cardUid": "BH024",
+      "nodePath": "Effects/BH024_1_NonAssetIfExposed",
+      "note": "暴露期间资产门禁"
+    },
+    {
+      "cardUid": "BH024",
+      "nodePath": "Effects/BH024_2_DuelTimeMarkersAndDestroyArea",
+      "note": "实卡同次对抗、分开处理目标失效"
+    },
+    {
+      "cardUid": "BH026",
+      "nodePath": "Effects/BH026_3_RevealTopOptionalEntryThenLatent",
+      "note": "数值费用分摊、展示牌及延时潜伏"
+    },
+    {
+      "cardUid": "BH051",
+      "nodePath": "Effects/BH051_1_DuelSearchAndSeal",
+      "note": "同次隐秘对抗及范围内检索落位"
+    },
+    {
+      "cardUid": "TK011",
+      "nodePath": "Effects/TK011_4_WinAreaGainRenown",
+      "note": "更换秘社后仍由核心区收集赢区触发"
+    },
+    {
+      "cardUid": "BQ015",
+      "nodePath": "Effects/BQ015_2_NonAsset",
+      "note": "真实非资产资格"
+    },
+    {
+      "cardUid": "BQ015",
+      "nodePath": "Effects/BQ015_3_Famous",
+      "note": "磨牌进入墓地与传闻选择"
+    },
+    {
+      "cardUid": "BQ015",
+      "nodePath": "Effects/BQ015_4_SealDeckAndBlockDrawForMatch",
+      "note": "入栈响应锁、全库封印及逐席禁抓"
+    },
+    {
+      "cardUid": "MSCQ01",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "真实构筑颜色及异色法师或法术"
+    },
+    {
+      "cardUid": "MSCQ02",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "真实构筑颜色及灾难、时间或命运例外"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Cards/CoreCharacterSubCardName",
+      "note": "独立核心名额，验证权威构筑、开局区域和替换秘社"
+    },
+    {
+      "cardUid": "BH049",
+      "nodePath": "Effects/BH049_1_NonAsset",
+      "note": "真实资产资格"
+    },
+    {
+      "cardUid": "BH049",
+      "nodePath": "Effects/BH049_2_DeathRevealAndDistributeDeckTop",
+      "note": "死亡公开展示顺序、选择身份及实际落位"
+    },
+    {
+      "cardUid": "MSCQ01",
+      "nodePath": "Options/0/Effects/MSCQ01_1_PlaceDivination",
+      "note": "正常秘社行动"
+    },
+    {
+      "cardUid": "MSCQ01",
+      "nodePath": "Static/MSCQ01_2_PredictOnSpellPlayed",
+      "note": "实际打出本方法术"
+    },
+    {
+      "cardUid": "MSCQ01",
+      "nodePath": "Options/1/Effects/MSCQ01_3_SecretDuelWithDivinationBonus",
+      "note": "当次隐秘对抗限定及取消"
+    },
+    {
+      "cardUid": "MSCQ02",
+      "nodePath": "Static/MSCQ02_3_DrawOnDestroyedAreaWon",
+      "note": "已毁灭地区真实赢取"
+    },
+    {
+      "cardUid": "MSBQ02",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "核心构筑槽、数量、色系和命令"
+    },
+    {
+      "cardUid": "BQ039",
+      "nodePath": "Effects/BQ039_2_DiscardOnHostCombatWin",
+      "note": "真实结附、参战事实及敌席选择"
+    },
+    {
+      "cardUid": "BQ039",
+      "nodePath": "Effects/BQ039_3_MysticGambit2",
+      "note": "实际手牌支付与双席对抗"
+    },
+    {
+      "cardUid": "BQ076",
+      "nodePath": "Effects/BQ076_1_SealCharacterFromGrave",
+      "note": "真实圣甲虫附属进场与本方墓地择牌"
+    },
+    {
+      "cardUid": "BQ076",
+      "nodePath": "Effects/BQ076_2_ReplaceDrawWithOwnSeal",
+      "note": "抓牌前的选取替代、顺位和换局"
+    },
+    {
+      "cardUid": "BH048",
+      "nodePath": "Effects/BH048_3_SkipNextDrawOutsideDrawStep",
+      "note": "本回合下一次非抓牌步骤全批略过"
+    },
+    {
+      "cardUid": "BQ092",
+      "nodePath": "Effects/BQ092_2_TapWithScarabForTemporaryMana",
+      "note": "真实结附、不同附属两份横置及回包复检"
+    },
+    {
+      "cardUid": "BQ092",
+      "nodePath": "Effects/BQ092_3_MysticGambit2",
+      "note": "真实手牌支付及双席隐秘对抗"
+    },
+    {
+      "cardUid": "BQ003",
+      "nodePath": "Effects/BQ003_2_SearchSpiritAnchorToTop",
+      "note": "展示、洗牌、置顶顺序与空检索洗牌"
+    },
+    {
+      "cardUid": "BH026",
+      "nodePath": "Effects/BH026_2_PreparePlaceTimeMarker",
+      "note": "准备触发及结附限定"
+    },
+    {
+      "cardUid": "BH030",
+      "nodePath": "Effects/BH030_2_QuickEnemyLatentAndGainRenown",
+      "note": "敌方自行选择潜伏及独立收益"
+    },
+    {
+      "cardUid": "BQ037",
+      "nodePath": "Effects/BQ037_1_OnOtherVampireEnterDrinkBlood",
+      "note": "事件角色与来源分别饮血"
+    },
+    {
+      "cardUid": "BQ037",
+      "nodePath": "Effects/BQ037_2_UncoverFriendlyCovertVampire",
+      "note": "私密候选、可选现身、实例回合限制"
+    },
+    {
+      "cardUid": "MSBQ01",
+      "nodePath": "Cards/BeforeOpeningHandSearch",
+      "note": "开局检索封印与发牌"
+    },
+    {
+      "cardUid": "BQ101",
+      "nodePath": "Effects/BQ101_2_OnHostDeathUnsealCharacter",
+      "note": "宿主死亡、本方秘社候选与对象版本"
+    },
+    {
+      "cardUid": "BH020",
+      "nodePath": "Effects/BH020_2_DuelBonusVampireOrScheme",
+      "note": "正背面状态及吸血鬼／阴谋参与隐秘对抗的实际加值"
+    },
+    {
+      "cardUid": "BQ072",
+      "nodePath": "Effects/BQ072_1_EnterSecretDuelWhiteBlackBonus2",
+      "note": "真实进场和双席对抗实际加值"
+    },
+    {
+      "cardUid": "BQ072",
+      "nodePath": "Effects/BQ072_2_EndStepSearchResearchOrScarabAttachArea",
+      "note": "真实结束步骤、赢对抗事实、选中落点及实际洗牌"
+    },
+    {
+      "cardUid": "BQ022",
+      "nodePath": "Effects/BQ022_1_RecycleOnHostLeave",
+      "note": "A13 宿主潜伏离场，先按宿主关系收集回收再正常消灭附属"
+    },
+    {
+      "cardUid": "BQ110",
+      "nodePath": "Effects/BQ110_1_RecycleOnHostLeave",
+      "note": "A13 宿主潜伏离场，先按宿主关系收集回收再正常消灭附属"
+    },
+    {
       "cardUid": "MSWM03",
       "nodePath": "Cards/DeckRestriction",
       "note": "真实资源及房间权威构筑用例"
@@ -343,6 +2753,11 @@
       "cardUid": "CQ005",
       "nodePath": "Cards/UniqueField",
       "note": "历史节点按现行卡文和规则验收"
+    },
+    {
+      "cardUid": "CQ005",
+      "nodePath": "Effects/CQ005_2_BecomeCopyOfTargetCharacter",
+      "note": "真实付费激活的自身及普通目标复制验证"
     },
     {
       "cardUid": "CQ006",
@@ -2685,6 +5100,11 @@
       "note": "B3-2 条件授予：本方墓地至少 7 张才有【黑眼】【黑刀】"
     },
     {
+      "cardUid": "CQ026",
+      "nodePath": "Effects/CQ026_3_DiscardThenDrawOnDeckCharToGrave",
+      "note": "真实牌库入墓批次、选择、实际弃牌和从属抓牌"
+    },
+    {
       "cardUid": "CQ027",
       "nodePath": "Effects/CQ027_3_NonAssetIfExposed",
       "note": "B3-2 条件授予：本方秘社有【暴露】才是非资产"
@@ -2692,12 +5112,17 @@
     {
       "cardUid": "CQ030",
       "nodePath": "Effects/CQ030_2_Spirit",
-      "note": "B3-2 条件授予：本方秘社有【隐秘】才有灵体"
+      "note": "灵体是常驻词条，【隐秘】限定后续屏障"
     },
     {
       "cardUid": "CQ030",
       "nodePath": "Effects/CQ030_3_BarrierIfSecret",
       "note": "B3-2 条件授予：本方秘社有【隐秘】才有屏障"
+    },
+    {
+      "cardUid": "CQ030",
+      "nodePath": "Effects/CQ030_4_EnemyCovertPaidRevealOnlyOwnAction",
+      "note": "真实普通付费现身、效果现身与来源离场后的权威验证"
     },
     {
       "cardUid": "CQ034",
@@ -4017,6 +6442,11 @@
   ],
   "note": "受管迁移范围：覆盖检查的唯一范围来源。Managed＝本批承诺必须覆盖该卡每个真实节点（能力／模式／卡级规则）；Pending＝已知但尚未迁移，只计数不判违规。不要把未迁移卡写成 Managed 再假填承诺。",
   "cards": [
+    {
+      "cardUid": "BH027",
+      "status": "Managed",
+      "note": "首次实现，真实打出与准备步骤验证创伤、移除标志及可选抓牌"
+    },
     {
       "cardUid": "WM015",
       "status": "Managed",

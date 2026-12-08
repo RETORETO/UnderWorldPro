@@ -725,16 +725,57 @@ namespace Script.Tests
                 }
                 var target = Hand(game, "WM001");
                 Assert.IsTrue(target.PlayerTemplate.HasInherentKeyword("公开"));
-                var input = TestGateway.InstallAny(game, new AutoAnswerGateway { PreferUid = target.UID });
+                var nonCharacter = Hand(game, "WM007");
+                var input = TestGateway.InstallAny(game, new PendingGateway { SuspendInspect = true });
                 var spell = Hand(game, "WM052");
                 string area = JzWmFixture.Area(game, 1);
+                var secondCard = Hand(game, "WM004");
+                var topCard = Hand(game, "WM013");
+                game.ZoneManager.MoveToDeckTop(secondCard, 1, toTop: true);
+                game.ZoneManager.MoveToDeckTop(topCard, 1, toTop: true);
+                var deck = game.TurnManager.GetDeckOf(1).ToArray();
+                Assert.AreEqual(topCard, deck[0]);
+                Assert.AreEqual(secondCard, deck[1]);
                 Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, targetUid: area));
+                var pick = input.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, pick?.RequestKind);
+                Assert.AreEqual(1, pick.PlayerId);
+                Assert.IsTrue(pick.OptionUids.Contains(target.UID), "FAQ 允许展示公开角色");
+                Assert.IsFalse(pick.OptionUids.Contains(nonCharacter.UID), "事务不在手牌角色候选内");
+                input.AnswerAt(0, target.UID);
+                Top(game);
+
+                var display = input.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.InspectCards, display?.RequestKind);
+                Assert.AreEqual(2, display.PlayerId);
+                Assert.AreEqual(target.UID, display.OptionUids.Single());
+                Assert.AreEqual(target.Template.UID, display.OptionCardRefs.Single().TemplateUid);
+                Assert.AreEqual(CardZone.Stack, spell.CurrentZone, "对手尚未确认展示时事务仍在结算");
                 Assert.AreEqual(CardZone.Hand, target.CurrentZone);
-                JzWmFixture.Settle(game);
+                Assert.IsTrue(game.TurnManager.DecisionHoldDepth > 0);
+                Assert.AreEqual(0, input.CountOf(ChoiceRequest.Kind.Prediction));
+                input.AnswerManyAt(0);
                 Assert.AreEqual(CardZone.AreaZone, target.CurrentZone);
                 Assert.AreEqual(area, target.ZoneDetailId);
                 Assert.IsTrue(target.IsCovert);
-                Assert.AreEqual(hermit, input.LastOf(ChoiceRequest.Kind.Prediction) != null);
+                Assert.AreEqual(hermit ? 1 : 0, input.CountOf(ChoiceRequest.Kind.Prediction));
+                if (hermit)
+                {
+                    var prediction = input.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.Prediction, prediction?.RequestKind);
+                    Assert.AreEqual(1, prediction.PlayerId);
+                    Assert.AreEqual(1, prediction.Amount);
+                    Assert.AreEqual(topCard.UID, prediction.OptionUids.Single());
+                    input.AnswerManyAt(0);  // 不留顶，将唯一一张置于牌库底。
+                }
+                JzWmFixture.Settle(game);
+                var expectedDeck = hermit ? deck.Skip(1).Append(deck[0]) : deck;
+                Assert.IsTrue(expectedDeck.SequenceEqual(game.TurnManager.GetDeckOf(1)), "除隐士预测指定的置底外，牌序应保持");
+                Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+                Assert.AreEqual(CardZone.Hand, nonCharacter.CurrentZone);
+                Assert.AreEqual(0, input.PendingCount);
+                Assert.AreEqual(0, game.TurnManager.DecisionHoldDepth);
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
             }
         }
 

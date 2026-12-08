@@ -42,7 +42,13 @@ namespace Script.Enums
     public enum CardZone
     {
         Hand, Deck, Graveyard, CouncilZone, AssetZone, ScoreZone,
-        AreaZone, Stack, AttachedZone, SealedZone, Exiled
+        AreaZone, Stack, AttachedZone, SealedZone, Exiled, CoreZone, HeadquartersZone
+    }
+
+    public static class CardZoneRules
+    {
+        public static bool IsGraveyardLike(this CardZone zone)
+            => zone is CardZone.Graveyard or CardZone.HeadquartersZone;
     }
 
     /// <summary>

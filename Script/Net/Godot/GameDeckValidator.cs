@@ -112,6 +112,11 @@ namespace Script.Net.Godot
                 return false;
             }
 
+            var core = string.IsNullOrWhiteSpace(deck.CoreCharacterPath)
+                ? null : CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath);
+            error = Script.Data.Cards.CoreDeckRule.Validate(councilTemplates, expanded, deck.CoreCharacterPath, core);
+            if (error != null) return false;
+
             // ⑥ 构筑规则 c：同名张数（每名 ≤3 / 唯一牌 ≤1 / 卡文或秘社声明"数量不限"的卡名豁免）
             //    与客户端构筑界面**共用** `DeckCopyLimit`（唯一实现），避免"界面只提示的量"与"这里拦的量"不一致。
             var copyFailures = Script.Data.Cards.DeckCopyLimit.Describe(expanded, councilTemplates);

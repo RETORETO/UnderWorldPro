@@ -6,6 +6,7 @@ using Script.Data.Cards;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Data.Effects;
+using Script.Data.Effects.Contracts;
 
 /// <summary>
 /// AreaManager - 地区管理器（纯逻辑层）
@@ -31,6 +32,7 @@ public partial class AreaManager : Node
 
     /// <summary>基础地区赢取完成（5步结算后）：携带 (areaUid, winnerId, scoreGained)，供 UI 刷新计分区与总分显示</summary>
     public event Action<string, int, int> OnAreaWonResolved;
+    public event Action<CardInstance, int> OnTaskAreaWonResolved;
 
     // ============================================================
     // 依赖
@@ -70,6 +72,12 @@ public partial class AreaManager : Node
         public CardInstance Instance;    // 彻底方案B：地区卡实例（赢取时 MoveToScore 进分数区）
     }
     private Dictionary<string, AreaInfo> _areas = new Dictionary<string, AreaInfo>();
+    private readonly Dictionary<int, int> _taskAreaWins = new Dictionary<int, int>();
+
+    public int GetTaskAreaWinCount(int playerId)
+        => _taskAreaWins.TryGetValue(playerId, out int count) ? count : 0;
+
+    public Dictionary<int, int> GetTaskAreaWinSnapshot() => new(_taskAreaWins);
 
     /// <summary>注册/更新一个地区到逻辑注册表（Arena 在创建/替换/前移槽位时调用）。
     /// areaUid 即 CardInstance.UID（彻底方案B：用实例 UID 作为槽位身份 ID）。</summary>
@@ -86,6 +94,12 @@ public partial class AreaManager : Node
             Score = data.Score,
             Instance = instance,
         };
+    }
+
+    internal void AppendTaskArea(CardInstance card)
+    {
+        int slot = _areas.Count == 0 ? 1 : _areas.Values.Max(area => area.SlotIndex) + 1;
+        RegisterArea(card.UID, slot, card);
     }
 
     /// <summary>移除一个地区（任务地区销毁时调用）</summary>
@@ -174,6 +188,7 @@ public partial class AreaManager : Node
     {
         _areas.Clear();
         _marks.Clear();
+        _taskAreaWins.Clear();
         // 【NP74】对局级重置必须清空"效果指定赢取"的排队请求：地区注册表已清，
         // 残留请求只会在下一次收尾时被当作"地区已注销"逐条丢弃（打三条 PrintErr），换局日志会被污染。
         if (_pendingWins.Count > 0)
@@ -234,14 +249,14 @@ public partial class AreaManager : Node
     // 经响应窗口后执行步骤1~5结算。任务地区(Quest|Land)走独立规则（本期沿用移除逻辑）。
     // ============================================================
 
-    /// <summary>检查当前可赢取的基础地区列表（按槽位编号升序），返回 (areaUid, winnerId)。</summary>
+    /// <summary>检查当前可赢取的地区列表（按槽位编号升序），返回 (areaUid, winnerId)。</summary>
     public List<(string areaUid, int winnerId)> CheckWinableAreas()
     {
         var result = new List<(string areaUid, int winnerId)>();
         foreach (var kv in _areas)
         {
             var info = kv.Value;
-            if (info.Category != CardCategory.Land) continue;   // 仅基础地区（任务地区走其他规则）
+            if ((info.Category & CardCategory.Land) == 0) continue;
             var m = GetPowerForAreaWin(kv.Key);
             int required = info.RequiredPower;
             if (required <= 0) continue;
@@ -455,9 +470,10 @@ public partial class AreaManager : Node
     /// "归牌库底"处理 —— 附属会整批错进牌库底而不是墓地。故本方法**只负责先问**，
     /// 把顺序存进 `_awayOrder`，真正执行仍由 `ResolveAreaWon → SendAreaCardsAway` **同步**完成。
     /// </summary>
-    public bool TryDeferResolveAreaWonForOrdering(string areaUid, int winnerId, Action onDone)
+    public bool TryDeferResolveAreaWonForOrdering(string areaUid, int winnerId, Action onDone,
+        Script.Manager.EffectEngine effectEngine = null)
     {
-        var ee = Script.Manager.EffectEngine.Instance;
+        var ee = effectEngine ?? Script.Manager.EffectEngine.Instance;
         if (ee == null || !ee.HasGateway) return false;      // headless / 无网关：按原序同步结算
         if (string.IsNullOrEmpty(areaUid) || !_areas.ContainsKey(areaUid)) return false;
 
@@ -478,7 +494,9 @@ public partial class AreaManager : Node
         foreach (var kv in groups) if (kv.Value.Count >= 2) needAsk = true;
         if (!needAsk) return false;
 
-        _ = AskAwayOrderThenResolveAsync(ee, areaUid, winnerId, groups, onDone);
+        // 真实堆叠条目从本局引擎开启自己的会话；按原序同步结算的分支无需挂起。
+        var settlement = effectEngine?.BeginSettlementIfNeeded();
+        _ = AskAwayOrderThenResolveAsync(ee, areaUid, winnerId, groups, onDone, settlement);
         return true;
     }
 
@@ -489,16 +507,20 @@ public partial class AreaManager : Node
     /// </summary>
     private async System.Threading.Tasks.Task AskAwayOrderThenResolveAsync(
         Script.Manager.EffectEngine ee, string areaUid, int winnerId,
-        Dictionary<int, List<AwayUnit>> groups, Action onDone)
+        Dictionary<int, List<AwayUnit>> groups, Action onDone, SettlementSession settlement)
     {
         string ctx = $"dbo_{areaUid}_{++_awaySeq}";
+        int generation = ee.SettlementGeneration;
+        settlement?.AwaitInput(ctx); // 两席各有 request ID，本次结算等两份顺序共同完成。
         var order = new Dictionary<int, List<string>>();
         bool settled = false;
 
         // 顺序到手后才真正结算（步骤2~4 全在 ResolveAreaWon 里，同步完成）。
         void Settle()
         {
-            if (settled) return;      // 幂等：持锁内正常结算 + 外层 catch 兜底，只允许跑一次
+            // 过期回包不能移动旧地区的卡，也不能关闭当前结算的原子段。
+            if (settled || generation != ee.SettlementGeneration) return;
+            if (settlement != null && (!ReferenceEquals(settlement, ee.CurrentSettlement) || !settlement.Resume(ctx))) return;
             settled = true;
             if (order.Count > 0) _awayOrder[areaUid] = order;
             GD.Print($"[6-1] 地区 {areaUid} 归位顺序已就绪：{DescribeOrder(order)}");
@@ -810,6 +832,14 @@ public partial class AreaManager : Node
 
         // 通知 UI 刷新分数
         OnAreaWonResolved?.Invoke(areaUid, winnerId, scoreGained);
+        if (isTaskArea && info.Instance?.CurrentZone == CardZone.ScoreZone
+            && _zoneManager?.GetZoneCards(CardZone.ScoreZone, winnerId).Contains(info.Instance) == true)
+        {
+            int total = GetTaskAreaWinCount(winnerId) + 1;
+            _taskAreaWins[winnerId] = total;
+            _triggerEmitPoints?.OnTaskAreaWon(info.Instance, winnerId, total);
+            OnTaskAreaWonResolved?.Invoke(info.Instance, winnerId);
+        }
         GD.Print($"✅ [AreaManager] 地区 {areaUid} 赢取结算完成，P{winnerId} 获得 {scoreGained} 分");
     }
 
@@ -1157,6 +1187,13 @@ public partial class AreaManager : Node
                 // 与"黄昏＝地区子类别"的口径分叉。印刷类别由客户端按模板自行还原，这里只送实例层。
                 SubCategories = new System.Collections.Generic.List<string>(),
             });
+            if (info.Instance.PlayerTemplate?.IsTaskArea == true)
+            {
+                var taskRef = list[list.Count - 1];
+                taskRef.BaseTemplateUid = info.Instance.BaseTemplate?.UID ?? "";
+                taskRef.ControllerId = info.Instance.ControllerId;
+                taskRef.VersionId = info.Instance.VersionId;
+            }
             if (info.Instance.Counters != null)
                 foreach (var cnt in info.Instance.Counters)
                     if (!string.IsNullOrEmpty(cnt.Key) && cnt.Value > 0) list[list.Count - 1].Counters[cnt.Key] = cnt.Value;
@@ -1186,10 +1223,15 @@ public partial class AreaManager : Node
     /// 势力标记：从 AreaMarkSnap 快照直接恢复。
     /// </summary>
     public void ApplySnapshot(System.Collections.Generic.List<Script.Net.ZoneCardRef> areaCards,
-        System.Collections.Generic.List<Script.Net.AreaMarkSnap> marks)
+        System.Collections.Generic.List<Script.Net.AreaMarkSnap> marks,
+        Dictionary<int, int> taskAreaWins = null)
     {
         // 1) 重建地区注册表（从快照 AreaCards 重建实例 + 槽位）
         _areas.Clear();
+        _taskAreaWins.Clear();
+        if (taskAreaWins != null)
+            foreach (var (playerId, count) in taskAreaWins)
+                if ((playerId is 1 or 2) && count > 0) _taskAreaWins[playerId] = count;
         if (areaCards != null)
         {
             foreach (var r in areaCards)
@@ -1199,6 +1241,7 @@ public partial class AreaManager : Node
                 int slot = 0;
                 if (r.ZoneDetailId != null) foreach (char c in r.ZoneDetailId) if (c >= '0' && c <= '9') slot = slot * 10 + (c - '0');
                 RegisterArea(r.Uid, slot, inst);
+                if (inst.PlayerTemplate?.IsTaskArea == true) inst.ZoneDetailId = r.Uid;
             }
         }
         // 2) 恢复势力标记

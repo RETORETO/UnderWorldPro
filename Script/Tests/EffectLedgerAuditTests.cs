@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Cards.Effects;
 using Godot;
+using Script.Data.Effects;
 
 namespace Script.Tests
 {
@@ -150,7 +152,7 @@ namespace Script.Tests
             return set;
         }
 
-        /// <summary>有实现文件的卡号（文件名 = UID）。</summary>
+        /// <summary>按文件名发现实现，转变面也可以与原面共用生产注册文件。</summary>
         private static HashSet<string> ImplementedCardNos()
         {
             var stems = new List<string>();
@@ -163,6 +165,12 @@ namespace Script.Tests
                 if (s.EndsWith("Effects", StringComparison.Ordinal)) continue;
                 set.Add(CardNoOf(s));
             }
+            var playerUids = new List<string>();
+            CollectStems("res://" + PlayerCardDir, ".tres", playerUids);
+            AllEffects.RegisterAll();
+            foreach (var uid in playerUids)
+                if (uid.StartsWith("ZH", StringComparison.Ordinal) && CardEffectFactory.IsRegistered(uid))
+                    set.Add(CardNoOf(uid));
             return set;
         }
 

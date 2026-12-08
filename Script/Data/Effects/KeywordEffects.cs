@@ -19,6 +19,19 @@ namespace Script.Data.Effects
     /// </summary>
     public static class KeywordEffects
     {
+        /// <summary>进场时强制放置护盾标志，标志的消费由公共目标规则处理。</summary>
+        public static EffectData Shield(int amount) => new()
+        {
+            CardText = $"护盾{amount}",
+            Timing = EffectTiming.EnterTrigger,
+            Forced = true,
+            Actions = new Array<EffectAction>
+            {
+                new() { Verb = ActionVerb.PlaceCounter, Args = new Array<string> { GameMarkers.Shield, amount.ToString(), "自身" } },
+            },
+            Duration = "瞬时",
+        };
+
         /// <summary>
         /// 【P3·K13】"**触发类**关键词"→ 其触发形态的模板（供**运行期授予**的关键字参与触发收集）。
         ///

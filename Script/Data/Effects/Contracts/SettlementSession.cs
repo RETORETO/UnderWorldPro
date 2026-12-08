@@ -47,6 +47,18 @@ namespace Script.Data.Effects.Contracts
     public sealed class SettlementSession
     {
         private readonly HashSet<string> _consumedRequests = new HashSet<string>();
+        private readonly Dictionary<(string SourceUid, string EffectId), int> _secretDuelWinners = new();
+
+        internal void RecordSecretDuelWinner(string sourceUid, string effectId, int winnerId)
+        {
+            if (!IsTerminal && !string.IsNullOrEmpty(sourceUid) && !string.IsNullOrEmpty(effectId))
+                _secretDuelWinners[(sourceUid, effectId)] = winnerId;
+        }
+
+        internal bool WonSecretDuelForEffect(string sourceUid, string effectId, int playerId)
+            => !IsTerminal && playerId is 1 or 2
+                && _secretDuelWinners.TryGetValue((sourceUid, effectId), out int winner)
+                && playerId == winner;
 
         public SettlementSession(long sessionId, int generation)
         {

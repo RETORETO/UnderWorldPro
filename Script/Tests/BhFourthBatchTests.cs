@@ -130,6 +130,7 @@ namespace Script.Tests
 
         // ==================== 1. BH010 默契搭档 ====================
 
+        [Scenario("SCN-BH010-WEIMING-EXTRA-MARKS")]
         public void TestBH010_本方威名放置势力标志独立触发额外放置_绕过去重且不无限循环()
         {
             var g = NewGame(areas: 2);
@@ -156,14 +157,20 @@ namespace Script.Tests
             Assert.AreEqual(2, g.AreaManager.GetPowerMark(a0, 1), "地区0 势力标志数不应被错误改动");
 
             // ③ 双 BH010 在场：单次威名放置后两张 BH010 各独立触发 1 次（+1 威名 + 2 额外 = +3，无互相循环）
-            JzWmFixture.Field(g, bh010Tmpl, 1, 0);
-            int beforeA0 = g.AreaManager.GetPowerMark(a0, 1);
-            g.TurnManager.EmitPoints.OnCombatWon(1, a0);
-            JzWmFixture.Settle(g);
-            Assert.AreEqual(beforeA0 + 3, g.AreaManager.GetPowerMark(a0, 1),
+            var doubleGame = NewGame(areas: 0);
+            var areaData = ResourceLoader.Load<AreaCardData>("res://Cards/Data/AreaCards/DQ016_luoshanji.tres");
+            Assert.IsNotNull(areaData);
+            var area = doubleGame.CardManager.CreateCardInstance(areaData, 0);
+            doubleGame.PlayerActionService.RegisterArea(area.UID, 1, area);
+            JzWmFixture.Field(doubleGame, bh010Tmpl, 1);
+            JzWmFixture.Field(doubleGame, bh010Tmpl, 1);
+            doubleGame.TurnManager.EmitPoints.OnCombatWon(1, area.UID);
+            JzWmFixture.Settle(doubleGame);
+            Assert.AreEqual(3, doubleGame.AreaManager.GetPowerMark(area.UID, 1),
                 "双 BH010 在场时单次威名应共放置 3 枚（1 威名 + 2 独立额外），不得互相触发无限循环");
         }
 
+        [Scenario("SCN-BH010-OTHER-SOURCES-AND-ENEMY-REJECTED")]
         public void TestBH010_非威名来源与敌方威名不触发()
         {
             var g = NewGame(areas: 2);
@@ -194,6 +201,7 @@ namespace Script.Tests
 
         // ==================== 2. BH011 窥秘灵能者 ====================
 
+        [Scenario("SCN-BH011-WEIMING-CAUSE-DRAWS-ONCE")]
         public void TestBH011_本方威名放置势力标志抓一张牌_非威名与BH010额外放置不二次抓牌()
         {
             var g = NewGame(areas: 2);
@@ -225,6 +233,7 @@ namespace Script.Tests
                 "声望/智谋/普通/敌方威名均不得触发 BH011 抓牌");
         }
 
+        [Scenario("SCN-BH011-TWO-MIND-WEIMING-AURA")]
         public void TestBH011_资产区心心光环授予本方威名角色含自身白眼_不足两心不生效并自动撤销()
         {
             var g = NewGame(areas: 2);
@@ -264,6 +273,7 @@ namespace Script.Tests
 
         // ==================== 3. BH012 夜班员工 ====================
 
+        [Scenario("SCN-BH012-REAL-ATTACH-AND-COHORT-DIRECT-DRAW")]
         public void TestBH012_结附目标仅限本方暗藏者_赢得所结附暗藏者参与的势力对抗无堆叠直结抓牌()
         {
             var g = NewGame(areas: 2);
@@ -286,7 +296,12 @@ namespace Script.Tests
 
             // 结附于本方暗藏者，压制敌方暗藏者（使其横置）确保 P1 以 1:0 赢得地区0 势力对抗
             enemyCovert.SetTapped(true);
-            g.ZoneManager.AttachAndRegister(att, allyCovert);
+            g.ZoneManager.MoveToHand(att, 1);
+            Assert.IsFalse(g.TurnManager.PlayCard(1, att.UID, targetCardUid: allyFaceUp.UID));
+            Assert.IsFalse(g.TurnManager.PlayCard(1, att.UID, targetCardUid: enemyCovert.UID));
+            Assert.IsTrue(g.TurnManager.PlayCard(1, att.UID, targetCardUid: allyCovert.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(allyCovert, att.AttachedTo);
             ClearHand(g, 1);
             PutOnDeckTop(g, 1, CharacterProbe("bh012-draw1"));
             PutOnDeckTop(g, 1, CharacterProbe("bh012-draw2"));
@@ -303,6 +318,7 @@ namespace Script.Tests
             Assert.AreEqual(2, g.CardManager.GetHandCardsByOwner(1).Count, "异步势力对抗获胜应再直结抓 1 张牌");
         }
 
+        [Scenario("SCN-BH012-DIRECT-DRAW-PARTICIPATION-BOUNDARIES")]
         public void TestBH012_暗藏者横置或异区或敌方获胜不抓牌()
         {
             var g = NewGame(areas: 2);
@@ -380,6 +396,7 @@ namespace Script.Tests
 
         // ==================== 4. BH017 觅血者 ====================
 
+        [Scenario("SCN-BH017-REVEAL-ADDS-TWO-REAL-BLOOD-CARDS")]
         public void TestBH017_觅血者现身触发从游戏外置入两张鲜血至本方墓地_无上限且广播入墓()
         {
             var g = NewGame(areas: 2);
@@ -436,6 +453,7 @@ namespace Script.Tests
 
         // ==================== 5. BH035 看护哈拉和林的乌都干 ====================
 
+        [Scenario("SCN-BH035-EXPOSED-ASSET-DENIAL")]
         public void TestBH035_暴露非资产随秘社暴露标志实时开关()
         {
             var g = NewGame(areas: 2);
@@ -462,6 +480,7 @@ namespace Script.Tests
             Assert.IsFalse(c2.HasCurrentKeyword("非资产"), "移除【暴露】后非资产应立即解除");
         }
 
+        [Scenario("SCN-BH035-REVEAL-NAMELESS-CORPSE")]
         public void TestBH035_乌都干现身触发置入无名尸体至本方墓地_普通正面进场不触发()
         {
             var g = NewGame(areas: 2);
@@ -507,6 +526,7 @@ namespace Script.Tests
 
         // ==================== 6. BH043 蒂亚戈 ====================
 
+        [Scenario("SCN-BH043-WIT-AND-LOCK-TOKEN-IMMUNITY")]
         public void TestBH043_固有智谋单触发与不能被锁定仅拦放标志不拦成为目标()
         {
             var g = NewGame(areas: 2);
@@ -551,6 +571,7 @@ namespace Script.Tests
             Assert.AreEqual(1, tiago.Counters.GetValueOrDefault("锁定标志", 0), "暗藏状态下的蒂亚戈可被放置锁定标志");
         }
 
+        [Scenario("SCN-BH043-SECRET-REWRITES-FRIENDLY-WHITE-EYES")]
         public void TestBH043_秘社隐秘持续将本方黑或罪犯白眼替换为黑眼_并集覆盖与失隐秘还原()
         {
             var g = NewGame(areas: 2);
@@ -593,6 +614,7 @@ namespace Script.Tests
             Assert.AreEqual(0, allyCrimOnly.CurrentInvestigation);
         }
 
+        [Scenario("SCN-BH043-PAID-TAP-DISCARD-LATENT")]
         public void TestBH043_快速行动横置弃一张牌潜伏_已横置或空手牌不可发动()
         {
             var g = NewGame(areas: 2);
@@ -625,6 +647,7 @@ namespace Script.Tests
 
         // ==================== 7. BH055 名利场 ====================
 
+        [Scenario("SCN-BH055-REAL-ATTACH-RENOWN-AND-WEIMING-ASSETS")]
         public void TestBH055_结附本方秘社_声望与威名均触发牌库顶正面横置置入资产区()
         {
             var g = NewGame(areas: 2);
@@ -642,7 +665,11 @@ namespace Script.Tests
             Assert.IsTrue(TargetValidity.Check(vanity, councilP1, rule, pm: g.PlayerManager).valid, "名利场应允许结附于本方秘社");
             Assert.IsFalse(TargetValidity.Check(vanity, councilP2, rule, pm: g.PlayerManager).valid, "名利场不得结附于敌方秘社");
 
-            g.ZoneManager.AttachAndRegister(vanity, councilP1);
+            g.ZoneManager.MoveToHand(vanity, 1);
+            Assert.IsFalse(g.TurnManager.PlayCard(1, vanity.UID, targetCardUid: councilP2.UID));
+            Assert.IsTrue(g.TurnManager.PlayCard(1, vanity.UID, targetCardUid: councilP1.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(councilP1, vanity.AttachedTo);
             ClearAssets(g, 1);
             ClearDeck(g, 1);
 

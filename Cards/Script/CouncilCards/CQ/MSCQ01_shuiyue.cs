@@ -95,16 +95,12 @@ namespace Cards.Script.CouncilCards.CQ
                 {
                     new EffectAction
                     {
-                        Verb = ActionVerb.NextSecretDuelBonus,
-                        Args = new Array<string> { "$X" },
-                    },
-                    new EffectAction
-                    {
                         Verb = ActionVerb.SecretDuel,
+                        Args = new Array<string> { "加成|自己||+$X" },
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "水月上无卜卦标志时不可发动；一次性加值仅作用于本次紧随其后的隐秘对抗，不会继承到下一次对抗。",
+                FaqNote = "水月上无卜卦标志时不可发动。加值只随本次隐秘对抗结算；取消选牌时同样在本次结束。",
             });
             ActivationOptions.Add(opt2);
         }

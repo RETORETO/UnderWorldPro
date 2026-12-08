@@ -16,6 +16,7 @@ namespace Script.Data.Effects
     /// </summary>
     public class StackEffectInstance
     {
+        internal SecretDuelReturn DuelShownReturn { get; set; }
         public StackEffectInstance CopyForAdditionalTrigger()
         {
             var copy = (StackEffectInstance)MemberwiseClone();

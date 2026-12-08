@@ -120,6 +120,8 @@ namespace Script.Tests
                 new GuiInputSmokeTests.XgRoundThreeGuiTests(),    // XG 第三轮 GUI：XG025 角标激活 / XG043 弃牌座位隐秘
                 new GuiInputSmokeTests.WmFeedbackFollowupGuiTests(),
                 new GuiInputSmokeTests.WmPlanGestureGuiTests(),   // WM 对局反馈 S01：计划双击「推进 / 快速行动」二选一
+                new GuiInputSmokeTests.CqPaidRevealGuiTests(),
+                new GuiInputSmokeTests.BqAssetActionGuiTests(),
                 new Np40MarkerCopyTests(),             // NP40：本次标志名透传 ＋ 复制标志防自指（CQ023④）
                 new Np47Np49Tests(),                   // NP47 本回合曾赢隐秘对抗（CQ009②）＋ NP49 墓地牌封印夺控（CQ032③）
                 new Np48Np51Tests(),                   // NP48 牺牲 N 个作发动代价 ＋ NP51 我方墓地→牌库底（CQ027）
@@ -478,6 +480,9 @@ namespace Script.Tests
                 new BotBrainTests(),                   // 【对战自动机·路线B】Bot 决策大脑：决策回包形状 + 行动窗口优先级（纯逻辑，不占端口）
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new SmartBotMatchTests(),              // 【对战自动机·路线B】两 Bot 经内嵌服务端跑真实对局（推进到第 2 回合＋确有意图）
+                new SeededBotMatchTests(),             // 双会话正式终局、同种子复跑、动作上限复现
+                new SeededBotShoggothMatchTests(),
+                new SeededBotAreaWinRegressionTests(), // 种子 71 旧组合：赢取归位后解锁并继续下一回合
                 new DeckBottomOrderTests(),            // 【6-1】赢取地区归位顺序：按回包落地(左→右=顶→底) / 双方隔离 / 撤回不入序 / 单张不问 / 取消回落原序 / body 内不得 await
                 new XQLCQuickActionWindowTests(),       // 【XQLC 十问体检·E2】「快速行动」不得被 `Contains("行动")` 锁进行动档（分类矩阵 + 端到端 + 数据侧 + 源码契约）
                 new XQLCBarrierMassTests(),              // 【XQLC 十问体检·E1】屏障只拦"被指定为目标"：群体集合必须包含敌方屏障角色（含真实卡 XQ007）
@@ -526,6 +531,18 @@ namespace Script.Tests
                 // ---- 【BH/BQ 第二批接入·2026-12-06】2项引擎修复 + BH 9 卡 + BQ022/072 ----
                 new BhThirdBatchTests(),                 // BH 第三批 9 卡（BH018/020/030/033/034/037/039/050/053）+ 2项引擎修复
                 new BqSecondBatchReadyTests(),           // BQ 第二批就绪 2 卡：BQ022/BQ072
+                new BqNewCardTests(),
+                new BqCoreAreaTests(),
+                new BqVisionTests(),
+                new BqTacticalEffectsTests(),
+                new BqTacticalFollowupTests(),
+                new BqHeadquartersTests(),
+                new BqEquipmentTests(),
+                new BqArmoryTests(),
+                new BqHostDeathAttachmentTests(),
+                new BqBatAttachmentTests(),
+                new BqSealedAndAreaTests(),
+                new BqSealedPlayTests(),
                 new BqThirdBatchTests(),                 // BQ 第三批 10 卡（BQ001/005/010/012/018/053/064/084/096/097）+ 7项封印/标志原语
                 new BqFourthBatchATests(),               // BQ 第四批A 6 卡（BQ017/030/035/036 + BH042 + MSBQ03）+ 4项附属/光环原语
                 new BqFourthBatchBTests(),               // BQ 第四批B 6 卡（BQ013/073/075/087/089/093）+ 6项小原语扩展

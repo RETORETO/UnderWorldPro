@@ -174,6 +174,7 @@ namespace Script.Tests
 
         // ==================== 1. BQ001 脑叶专家 ====================
 
+        [Scenario("SCN-BQ001-ACTUAL-ANCHOR-DUEL-BONUS")]
         public void TestBQ001_隐秘对抗按本方秘社封印精神锚点数加值_他名与敌方秘社不计()
         {
             var g = NewGame();
@@ -226,6 +227,7 @@ namespace Script.Tests
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
         }
 
+        [Scenario("SCN-BQ001-UNCOVER-SEAL-STAR-AND-DRAW")]
         public void TestBQ001_现身触发选星领域手牌封印本方秘社并抓牌_无星领域手牌时不抓牌()
         {
             // 正例：2 张【星】领域 + 1 张非【星】领域手牌 → 候选仅含【星】领域，显式选第 2 张，封印并抓 1
@@ -285,6 +287,7 @@ namespace Script.Tests
 
         // ==================== 2. BQ005 多重梦境迷宫 ====================
 
+        [Scenario("SCN-BQ005-NONASSET-AND-UNTAP-ON-OWN-COUNCIL-SEAL")]
         public void TestBQ005_非资产与本方秘社封印触发重置_敌方秘社与角色封印不触发()
         {
             var g = NewGame();
@@ -322,6 +325,7 @@ namespace Script.Tests
             Assert.IsFalse(maze.IsTapped, "牌被封印至本方秘社后应触发重置多重梦境迷宫");
         }
 
+        [Scenario("SCN-BQ005-TAP-REAL-PERMANENT-KINDS")]
         public void TestBQ005_快速行动横置目标角色附属或资产_三路合法与可指定自身()
         {
             var g = NewGame();
@@ -367,6 +371,7 @@ namespace Script.Tests
 
         // ==================== 3. BQ010 读心术 ====================
 
+        [Scenario("SCN-BQ010-YELLOW-ASSET-SELF-SEAL-AND-FRIENDLY-COUNCIL-INSPECTION")]
         public void TestBQ010_隐秘对抗后资产具黄自封印本方秘社_无牌库双持并连锁触发检视手牌()
         {
             var g = NewGame();
@@ -409,6 +414,7 @@ namespace Script.Tests
             Assert.IsTrue(gw.CountOf(ChoiceRequest.Kind.InspectCards) >= 1, "结算后应下发 InspectCards 检视目标玩家手牌");
         }
 
+        [Scenario("SCN-BQ010-NO-YELLOW-OR-WRONG-SEAL-HOST")]
         public void TestBQ010_无黄资产不自封印_封印于敌方秘社或角色不触发检视()
         {
             // 反例 A：无【黄】资产 → 隐秘对抗后不自封印
@@ -420,12 +426,17 @@ namespace Script.Tests
 
                 var mindRead = g.CardManager.CreateCardInstance(LoadBq("BQ010_duxinshu"), 1);
                 var p2Card = g.CardManager.CreateCardInstance(MakeChar("bq010-no-y-p2", cost: 5), 2);
+                g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq010-no-y-p1-keep"), 1), 1);
+                g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq010-no-y-p2-keep"), 2), 2);
                 g.ZoneManager.MoveToHand(mindRead, 1);
                 g.ZoneManager.MoveToHand(p2Card, 2);
 
                 _ = g.EffectEngine.PmStartSecretDuelAsync(1);
-                gw.AnswerOnlyCandidate();
-                gw.AnswerOnlyCandidate();
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gw.PendingRequestAt(0)?.RequestKind);
+                gw.AnswerAt(0, mindRead.UID);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gw.PendingRequestAt(0)?.RequestKind);
+                gw.AnswerAt(0, p2Card.UID);
+                Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, gw.PendingRequestAt(0)?.RequestKind);
                 gw.AnswerAt(0, SecretDuelRule.OwnSecretOption);
                 JzWmFixture.Settle(g);
 
@@ -451,6 +462,7 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-BQ010-PAID-INSPECT-TARGET-HAND-AND-INDEPENDENT-DRAW")]
         public void TestBQ010_暴露非资产条件生效_行动打出检视手牌并独立抓牌()
         {
             var g = NewGame();
@@ -475,10 +487,29 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             Assert.AreEqual(CardZone.Hand, drawTop.CurrentZone, "即使目标玩家手牌为空，抓一张牌为独立句仍应抓 1");
             Assert.AreEqual(CardZone.Graveyard, mindRead.CurrentZone, "事务卡结算完应进墓地");
+
+            var nextTop = PutOnDeckTop(g, 1, MakeChar("bq010-second-draw"));
+            var rivalHand = g.CardManager.CreateCardInstance(MakeChar("bq010-rival-hand"), 2);
+            g.ZoneManager.MoveToHand(rivalHand, 2);
+            var nextRead = BtFixture.Hand(g, tmpl.UID);
+            g.TurnManager.PriorityPlayerId = 1;
+            gw.SuspendInspect = true;
+            Assert.IsTrue(g.TurnManager.PlayCard(1, nextRead.UID, targetPlayerId: 2), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            var inspect = gw.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.InspectCards, inspect?.RequestKind);
+            Assert.AreEqual(1, inspect.PlayerId);
+            Assert.IsTrue(inspect.OptionUids.Contains(rivalHand.UID));
+            Assert.IsFalse(inspect.OptionUids.Contains(drawTop.UID));
+            gw.AnswerManyAt(0);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Hand, nextTop.CurrentZone);
+            Assert.AreEqual(CardZone.Graveyard, nextRead.CurrentZone);
         }
 
         // ==================== 4. BQ012 水镜占卜 ====================
 
+        [Scenario("SCN-BQ012-ADD-DIVINATION-THEN-PREDICT-AND-DRAW")]
         public void TestBQ012_水镜占卜先放卜卦标志再按最新总数预测并抓等量牌()
         {
             var g = NewGame();
@@ -529,6 +560,7 @@ namespace Script.Tests
 
         // ==================== 5. BQ018 仲夏欢宴 ====================
 
+        [Scenario("SCN-BQ018-SPIRIT-AND-ACTUAL-WEIMING-WIN")]
         public void TestBQ018_威名灵体与秘社封印精神锚点进场授白刀黑刀屏障_回合结束撤销()
         {
             // 反例：本方秘社仅有他名封印牌、或敌方秘社封印有「精神锚点」→ 条件不满足，不触发
@@ -548,6 +580,14 @@ namespace Script.Tests
                 Assert.IsFalse(JzWmFixture.Condition(g, feast, "秘社封印有", "精神锚点"), "敌方秘社或他名封印牌不得满足「秘社封印有」");
                 Assert.AreEqual(0, gw.CountOf(ChoiceRequest.Kind.SelectTarget), "条件不满足时不得弹出选目标窗");
                 Assert.IsTrue(feast.HasActiveKeyword("灵体"), "仲夏欢宴常驻具有灵体");
+                Assert.IsTrue(feast.HasActiveKeyword("威名"));
+                string area = JzWmFixture.Area(g);
+                int before = g.AreaManager.GetPowerMark(area, 1);
+                bool completed = false;
+                g.CombatManager.ResolveAreaCombat(CombatManager.CombatType.Strength, area, 1, () => completed = true);
+                Assert.IsTrue(completed);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(before + 1, g.AreaManager.GetPowerMark(area, 1));
             }
 
             // 正例：本方秘社封印有「精神锚点」→ 候选仅含灵体角色（排除非灵体，含自身与另一灵体），授白刀+黑刀+屏障直到回合结束
@@ -589,6 +629,8 @@ namespace Script.Tests
 
         // ==================== 6. BQ053 老看守 ====================
 
+        [Scenario("SCN-BQ053-ENTER-REMOVE-ONE-RUNAWAY")]
+        [Scenario("SCN-BQ053-OWN-DEPARTURE-REMOVE-ONE-RUNAWAY")]
         public void TestBQ053_公开护卫1与进场离场各移除一个失控标志_他人离场不触发()
         {
             var g = NewGame();
@@ -632,6 +674,7 @@ namespace Script.Tests
 
         // ==================== 7. BQ064 提取样本 ====================
 
+        [Scenario("SCN-BQ064-REMOVE-ACTUAL-RUNAWAY-THEN-DRAW")]
         public void TestBQ064_提取样本移除全部失控标志并按实际移除数抓等量牌_零标志抓零张()
         {
             // 正例：本方秘社 3 个失控标志、敌方秘社 2 个 → 仅移除本方 3 个并抓 3 张牌
@@ -675,11 +718,12 @@ namespace Script.Tests
 
         // ==================== 8. BQ084 战栗凶灵 ====================
 
+        [Scenario("SCN-BQ084-REAL-ENTRY-NONASSET-SPIRIT-AND-REANIMATION")]
         public void TestBQ084_战栗凶灵进场洗回秘社封印精神锚点并复活墓地角色至本地区()
         {
             var g = NewGame();
             var gw = TestGateway.InstallAny(g, new PendingGateway());
-            ClearHandsAndDecks(g);
+            Assert.AreEqual(0, g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count, "摆入两张指定角色前先确认本方墓地为空");
 
             var tmpl = LoadBq("BQ084_zhanlixiongling");
             var inHand = g.CardManager.CreateCardInstance(tmpl, 1);
@@ -727,17 +771,22 @@ namespace Script.Tests
             Assert.IsFalse(sealReq.ForceChoice, "「你可以」应允许取消");
             Assert.IsFalse(sealReq.OptionUids.Contains(junk.UID), "非「精神锚点」封印牌不得进入候选");
             Assert.AreEqual(2, sealReq.OptionUids.Count);
+            var p1Deck = g.TurnManager.GetDeckOf(1).ToArray();
+            var p2Shuffled = g.TurnManager.GetDeckOf(2).Append(anchor2P2).Reverse().ToArray();
+            g.DeckManager.Initialize(g.CardManager, new WmFeedbackD5Tests.FixedShuffleRng());
             gw.AnswerAt(0, anchor2P2.UID); // 显式选第 2 张（拥有者为 P2）
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.Deck, anchor2P2.CurrentZone, "所选精神锚点应洗入其拥有者牌库");
-            Assert.IsTrue(g.TurnManager.GetDeckOf(2).Contains(anchor2P2), "拥有者为 P2 时应洗入 P2 牌库");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(2).SequenceEqual(p2Shuffled), "加入后洗拥有者 P2 的牌库");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(p1Deck), "本方操控者 P1 的牌库顺序保持不变");
             Assert.IsFalse(p1Council.SealedCards.Contains(anchor2P2), "应从 P1 秘社 SealedCards 移除");
             Assert.AreEqual(CardZone.AreaZone, gyChar2.CurrentZone, "所选墓地角色应被放置进场");
             Assert.AreEqual(targetArea, gyChar2.ZoneDetailId, "墓地角色应置于战栗凶灵所在的本地区");
             Assert.IsFalse(gyChar2.IsCovert, "应正面进场");
         }
 
+        [Scenario("SCN-BQ084-NEEDS-ANCHOR-RETURN-BEFORE-REANIMATION")]
         public void TestBQ084_无精神锚点或玩家取消洗回时阻断墓地角色进场()
         {
             // 分支 A：有精神锚点但玩家取消选择 → 不洗牌且阻断复活
@@ -784,6 +833,7 @@ namespace Script.Tests
 
         // ==================== 9. BQ096 烈焰宁芙妃卓拉 ====================
 
+        [Scenario("SCN-BQ096-TRUE-LOCAL-DOMAIN-DAMAGE-AND-GRAVE-SEAL")]
         public void TestBQ096_烈焰宁芙妃卓拉行动封印两张墓地牌打本地区魔法领域角色_边界校验()
         {
             var g = NewGame();
@@ -827,6 +877,7 @@ namespace Script.Tests
             Assert.AreEqual(1, localMagic.Damage, "目标角色应受到 1 点伤害");
         }
 
+        [Scenario("SCN-BQ096-LIVE-SEALED-THRESHOLD-WHITE-EYES")]
         public void TestBQ096_秘社封印满七张获得三白眼_解封回落六张立即撤销()
         {
             var g = NewGame();
@@ -872,6 +923,7 @@ namespace Script.Tests
 
         // ==================== 10. BQ097 灰败 ====================
 
+        [Scenario("SCN-BQ097-NONASSET-SPIRIT-AND-SEALED-THRESHOLD")]
         public void TestBQ097_灰败非资产隐秘灵体与秘社封印七张获黑眼黑星_回落即撤销()
         {
             var g = NewGame();
@@ -906,6 +958,7 @@ namespace Script.Tests
             Assert.AreEqual(0, ash.GetAttribute("势力"), "回落 6 张应立即撤销［黑星］");
         }
 
+        [Scenario("SCN-BQ097-GRAVEYARD-ACTION-SEALS-SELF-THEN-DRAWS")]
         public void TestBQ097_墓地行动横置未横置本方法师角色自封印本方秘社并抓牌_版本变更阻断()
         {
             // 分支 A：非法代价拒接 + 合法法师代价成功自封印并抓 1

@@ -37,12 +37,16 @@ namespace Script.Manager
             // 【K14】补 资产区/墓地：供"消灭目标附属或资产"（JC107）等以资产/墓地为目标的卡选到目标。
             var candidates = new List<CardInstance>();
             candidates.AddRange(cm.GetAreaCards() ?? new List<CardInstance>());
+            foreach (var card in candidates)
+                if (card?.IsCovert == true && card.EffectiveControllerId != viewerPlayerId
+                    && CovertInspectRule.CanViewerSeeCardFace(card, viewerPlayerId, cm))
+                    view.InspectableCovertUids.Add(card.UID);
             candidates.AddRange(zm.GetZoneCards(CardZone.AttachedZone, 0));
             candidates.AddRange(zm.GetZoneCards(CardZone.CouncilZone, 0));
             candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 1));
             candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 2));
-            candidates.AddRange(zm.GetZoneCards(CardZone.Graveyard, 1));
-            candidates.AddRange(zm.GetZoneCards(CardZone.Graveyard, 2));
+            candidates.AddRange(zm.GetGraveyardCardsForEffect(viewerPlayerId, 1));
+            candidates.AddRange(zm.GetGraveyardCardsForEffect(viewerPlayerId, 2));
             // 【XQ004·2026-11-11】**堆叠区**：XQ004 抹除现实「终止目标堆叠中的卡牌」的目标就是
             // 响应窗口里还没结算的卡本体。漏了这一块 ⇒ 服务端投影 `PlayTargets` 恒空 ⇒
             // 客户端判"无合法目标"，玩家明明看见堆叠上有卡却打不出（用户实测）。
@@ -54,6 +58,12 @@ namespace Script.Manager
             // （"就如同其在你的手上一样"）→ 也为其枚举合法卡目标，供客户端拖拽/选择。
             var playSources = new List<CardInstance>();
             playSources.AddRange(zm.GetZoneCards(CardZone.Hand, viewerPlayerId));
+            var core = zm.GetCoreCharacter(viewerPlayerId);
+            if (tm.TryQuoteCorePlayForProjection(viewerPlayerId, core, out _))
+            {
+                view.CorePlayUids.Add(core.UID);
+                playSources.Add(core);
+            }
             // 【JZ-F03·2026-11-24】**墓地可打出源＝印刷 `PlayableFromGraveyard` ∪ 效果授予的
             // `PlayPermissionZone`**（JZ052 大维齐尔迈哈穆德「你可以从墓地中正面打出【死】领域的角色牌」、
             // CQ014 盖罗涅类"许可受前提门控"）。旧写法只认印刷标志 ⇒ 效果授予的卡在投影里没有来源记录：
@@ -66,7 +76,7 @@ namespace Script.Manager
                    && (c.PlayerTemplate.PlayableFromGraveyard
                        || tm.EffectEngineRef?.HasPlaySourcePermission(c, viewerPlayerId) == true);
 
-            foreach (var gy in zm.GetZoneCards(CardZone.Graveyard, viewerPlayerId))
+            foreach (var gy in zm.GetGraveyardCards(viewerPlayerId))
                 if (GraveyardSourceAuthorized(gy))
                 {
                     // 字段语义＝「该查看者**实际**可从墓地打出的卡」（两种来源合一），
@@ -75,7 +85,7 @@ namespace Script.Manager
                     playSources.Add(gy);
                 }
 
-            foreach (var sealedCard in zm.GetZoneCards(CardZone.SealedZone, viewerPlayerId))
+            foreach (var sealedCard in zm.GetZoneCards(CardZone.SealedZone, 0))
                 if (tm.EffectEngineRef?.HasPlaySourcePermission(sealedCard, viewerPlayerId) == true)
                 {
                     view.SealedPlayUids.Add(sealedCard.UID);
@@ -98,12 +108,15 @@ namespace Script.Manager
             foreach (var hand in playSources)
             {
                 if (hand?.PlayerTemplate == null) continue;
+                if (tm.HasQuickPlayPermission(hand)) view.QuickPlayUids.Add(hand.UID);
                 var entry = new PlayTargetSnap { SourceUid = hand.UID };
                 foreach (var t in candidates)
                 {
                     if (t == null || t == hand) continue;
                     if (t.IsDying) continue;   // 【触发语义】正在死亡的卡不再是合法目标（与 GetLocalZoneTargets 同判据）
-                    if (cm.IsLegalPlayTarget(hand, t)) entry.TargetUids.Add(t.UID);
+                    if (cm.IsLegalPlayTarget(hand, t,
+                            hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1))
+                        entry.TargetUids.Add(t.UID);
                 }
                 view.PlayTargets.Add(entry);
             }
@@ -111,6 +124,10 @@ namespace Script.Manager
             // ---------- 2) 可发动 + 3) 激活类效果的合法目标 ----------
             foreach (var card in EnumerateViewerFieldCards(cm, zm, viewerPlayerId))
             {
+                if (card.ControllerId == viewerPlayerId && CardManager.IsCovertOnFieldForPaidReveal(card)
+                    && tm.EffectEngineRef?.IsPaidRevealBlocked(card, viewerPlayerId) == true)
+                    view.PaidRevealBlockedUids.Add(card.UID);
+
                 // 可发动：与客户端高亮/拖拽起手同一门禁，**测试/投影不设任何放宽**。
                 // （`ignoreAtomicLock` 已于 2026-11-03 撤销：最终态快照恒在锁外生成，锁内只有
                 //   "逐人决策中间态"快照，而那一刻玩家本就该冻结 —— 显示不可发动是真相。）
@@ -123,10 +140,7 @@ namespace Script.Manager
 
                 // 【WM010·2026-11-30】**付费推进**：判据与 `TurnManager.AdvancePlan` 同一份
                 //（`CanAdvancePlan` 已含阶段/行动权/原子锁/归属秘社/费用），客户端只做成员判断。
-                // 只投影"查看者自己控制的、卡面声明可推进的附属"——别人的计划既不可推进、也不该亮。
-                if (card.CurrentZone == CardZone.AttachedZone
-                    && card.ControllerId == viewerPlayerId
-                    && (card.PlayerTemplate?.CanAdvance ?? false)
+                if (card.PlayerTemplate?.CanAdvance == true
                     && tm.CanAdvancePlan(viewerPlayerId, card.UID, out _))
                 {
                     view.AdvancePlanUids.Add(card.UID);
@@ -231,8 +245,10 @@ namespace Script.Manager
                 if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
             foreach (var c in zm.GetZoneCards(CardZone.SealedZone, viewerPlayerId))
                 if (ActivateEligibility.HasCharacterSealScopedActivation(c)) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.Graveyard, viewerPlayerId))
+            foreach (var c in zm.GetGraveyardCards(viewerPlayerId))
                 if (ActivateEligibility.HasGraveyardScopedActivation(c)) yield return c;
+            foreach (var c in zm.GetZoneCards(CardZone.AssetZone, viewerPlayerId))
+                if (ActivateEligibility.HasAssetScopedActivation(c)) yield return c;
             foreach (var c in zm.GetZoneCards(CardZone.Hand, viewerPlayerId))
                 if (ActivateEligibility.HasHandScopedActivation(c)) yield return c;
         }

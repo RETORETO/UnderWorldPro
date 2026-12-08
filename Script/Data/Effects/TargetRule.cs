@@ -144,6 +144,18 @@ namespace Script.Data.Effects
         /// 【BQ037·BQ-R03 裁定】仅限本方暗藏者且其正面为具有 `Param` 子类别的角色牌（私密校验，不向对手泄露暗藏者信息）。
         /// </summary>
         CovertFaceSubCategory,
+        /// <summary>位于本方核心角色或本方触手角色所在地区。</summary>
+        InFriendlyCoreOrTentacleArea,
+        /// <summary>排除当前在任一座位实际登记的核心角色。</summary>
+        NotRegisteredCoreCharacter,
+        /// <summary>位于场上的本方已选核心或可识别的本方触手指示物角色。</summary>
+        FriendlyCoreOrTentacle,
+        /// <summary>只能指定任务地区。</summary>
+        TaskArea,
+        /// <summary>目标附属的当前宿主为敌方秘社。</summary>
+        HostIsEnemyCouncil,
+        /// <summary>目标牌当前封印在本方秘社上。</summary>
+        SealedOnFriendlyCouncil,
         // 未来扩展位（按需添加 case）：Tapped, Untapped, HasKeyword, HasAttribute, LoyaltyColor, Domain, StrengthAtLeast...
     }
 

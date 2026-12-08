@@ -233,6 +233,7 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
         }
 
+        [Scenario("SCN-BQ013-DAMAGE-TAPPED-THEN-TAP-UNTAPPED")]
         public void TestBQ013_顺序群体_先伤已横置4再横置未横置_屏障不阻挡且他区与暗藏不受影响()
         {
             var g = NewGame();
@@ -275,6 +276,7 @@ namespace Script.Tests
             Assert.AreEqual(0, otherAreaChar.Damage, "其他地区角色不得受伤");
         }
 
+        [Scenario("SCN-BQ013-NO-TAPPED-TARGETS-DOES-NOT-STOP-TAP")]
         public void TestBQ013_无已横置角色时第2段仍横置未横置角色_C_BQ013()
         {
             var g = NewGame();
@@ -301,6 +303,7 @@ namespace Script.Tests
 
         // ==================== 2. BQ073 安宁 ====================
 
+        [Scenario("SCN-BQ073-QUICK-DURING-ACTION-ONLY")]
         public void TestBQ073_行动阶段白名单门禁_非行动阶段拒打_行动阶段可快速响应堆叠()
         {
             var g = NewGame();
@@ -363,6 +366,7 @@ namespace Script.Tests
                 "行动阶段应允许快速响应打出安宁");
         }
 
+        [Scenario("SCN-BQ073-BLADE-TARGET-SHUFFLED-INTO-OWNER-DECK")]
         public void TestBQ073_目标黑刀或白刀合法_无刀非法_洗入拥有者牌库含夺控场景()
         {
             var g = NewGame();
@@ -397,6 +401,7 @@ namespace Script.Tests
             Assert.IsTrue(g.TurnManager.GetDeckOf(2).Contains(whiteBlade));
         }
 
+        [Scenario("SCN-BQ073-NONASSET-ONLY-WHILE-EXPOSED")]
         public void TestBQ073_暴露非资产_无暴露可建资产_有暴露拦截()
         {
             var g = NewGame();
@@ -420,6 +425,7 @@ namespace Script.Tests
 
         // ==================== 3. BQ075 病理化验室 ====================
 
+        [Scenario("SCN-BQ075-LEGAL-AREA-ATTACHMENT-AND-SEVEN-GRAVE-DRAW")]
         public void TestBQ075_准备步骤墓地7张抓1_不足7张不触发()
         {
             var g = NewGame();
@@ -429,7 +435,7 @@ namespace Script.Tests
             var tmpl = LoadPlayer("BQ", "BQ075_binglihuayanshi");
             string area0 = g.AreaManager.GetOrderedAreaUids()[0];
             var lab = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(lab, null, area0);
+            PlayAreaAttachment(g, lab, area0);
 
             PutOnDeckTop(g, 1, MakeChar("bq075-d1", "牌库一"));
             PutOnDeckTop(g, 1, MakeChar("bq075-d2", "牌库二"));
@@ -441,18 +447,19 @@ namespace Script.Tests
                 g.ZoneManager.MoveToGraveyard(gc, 1);
             }
             int handBefore6 = g.CardManager.GetHandCardsByOwner(1).Count;
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             JzWmFixture.Settle(g);
             Assert.AreEqual(handBefore6, g.CardManager.GetHandCardsByOwner(1).Count, "本方墓地 6 张时准备步骤不得抓牌");
 
             // 补至 7 张：准备步骤抓 1 张牌
             var g7 = g.CardManager.CreateCardInstance(MakeChar("bq075-g6"), 1);
             g.ZoneManager.MoveToGraveyard(g7, 1);
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             JzWmFixture.Settle(g);
             Assert.AreEqual(handBefore6 + 1, g.CardManager.GetHandCardsByOwner(1).Count, "本方墓地达到 7 张时准备步骤应抓 1 张牌");
         }
 
+        [Scenario("SCN-BQ075-ENEMY-DISCARD-PLACES-ATTACHMENT-IN-AREA-ONE")]
         public void TestBQ075_敌方令弃置时结附进场地区一_进附属区且激活附属区效果()
         {
             var g = NewGame();
@@ -482,12 +489,13 @@ namespace Script.Tests
                 g.ZoneManager.MoveToGraveyard(gc, 1);
             }
             int handBefore = g.CardManager.GetHandCardsByOwner(1).Count;
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             JzWmFixture.Settle(g);
             Assert.AreEqual(handBefore + 1, g.CardManager.GetHandCardsByOwner(1).Count,
                 "以地区附属身份落地区一后，准备步骤墓地>=7抓1效果应正常激活");
         }
 
+        [Scenario("SCN-BQ075-SELF-DISCARD-AND-STALE-ATTACHMENT-REJECTED")]
         public void TestBQ075_己方主动弃牌或无致因不触发_结算前离墓受版本锁保护()
         {
             // 分支 A：己方主动弃牌（causePlayerId=1）与无致因弃牌（NoPlayer）均不触发
@@ -533,6 +541,7 @@ namespace Script.Tests
 
         // ==================== 4. BQ087 赫雀瑟，黄金之蛇 ====================
 
+        [Scenario("SCN-BQ087-REAL-PREPARE-REVIVAL-SELECTS-RANDOM-AREA")]
         public void TestBQ087_准备阶段复活墓地目标角色至随机地区_可控随机源覆盖多地区且显式选非首候选()
         {
             var g = NewGame(areas: 3);
@@ -559,7 +568,7 @@ namespace Script.Tests
             g.ZoneManager.MoveToGraveyard(c3, 1);
 
             // 第 1 次准备阶段：显式选第 2 个候选 c2，随机序列首值=2 → 落地区 areas[2]
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             var req1 = gw.PendingRequestAt(0);
             Assert.IsNotNull(req1, "准备阶段应弹出墓地目标角色选择窗");
             Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, req1.RequestKind);
@@ -573,7 +582,7 @@ namespace Script.Tests
             Assert.AreEqual(areas[2], c2.ZoneDetailId, "可控随机源第 1 次返回 2 → 应落地区 3");
 
             // 第 2 次准备阶段：显式选第 2 个剩余候选 c3，随机序列次值=0 → 落地区 areas[0]
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             var req2 = gw.PendingRequestAt(0);
             Assert.IsNotNull(req2);
             Assert.AreEqual(2, req2.OptionUids.Count);
@@ -583,7 +592,7 @@ namespace Script.Tests
             Assert.AreEqual(areas[0], c3.ZoneDetailId, "可控随机源第 2 次返回 0 → 应落地区 1");
 
             // 第 3 次准备阶段：仅剩 c1，随机序列末值=1 → 落地区 areas[1]
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             var req3 = gw.PendingRequestAt(0);
             Assert.IsNotNull(req3);
             gw.AnswerAt(0, c1.UID);
@@ -592,6 +601,7 @@ namespace Script.Tests
             Assert.AreEqual(areas[1], c1.ZoneDetailId, "可控随机源第 3 次返回 1 → 应落地区 2");
         }
 
+        [Scenario("SCN-BQ087-EXPOSURE-LEADER-STATE")]
         public void TestBQ087_暴露领袖_无暴露不成立_有暴露成立()
         {
             var g = NewGame();
@@ -607,6 +617,7 @@ namespace Script.Tests
             Assert.IsTrue(bq087.HasActiveKeyword("领袖"), "有【暴露】时 HasActiveKeyword(领袖) 应为 true");
         }
 
+        [Scenario("SCN-BQ087-SECRET-RUMOR-ON-ACTUAL-DISCARD")]
         public void TestBQ087_隐秘传闻_无隐秘不触发_有隐秘效果弃牌触发封印至目标角色()
         {
             // 分支 A：无【隐秘】标志 → 效果弃牌进墓地不触发传闻
@@ -661,6 +672,7 @@ namespace Script.Tests
 
         // ==================== 5. BQ089 生化改造手术 ====================
 
+        [Scenario("SCN-BQ089-CONDITIONAL-COST-REANIMATE-CAP")]
         public void TestBQ089_二段阶跃费用上限_无隐秘限3费_1或3枚隐秘均严格限5费()
         {
             var g = NewGame();
@@ -732,6 +744,7 @@ namespace Script.Tests
             Assert.AreEqual(areas[2], c5.ZoneDetailId, "c5 应落于选定目标地区");
         }
 
+        [Scenario("SCN-BQ089-NONASSET-AND-OWN-GRAVEYARD-CHARACTER")]
         public void TestBQ089_非资产常驻生效_排除对手墓地与非角色牌()
         {
             var g = NewGame();
@@ -760,6 +773,7 @@ namespace Script.Tests
 
         // ==================== 6. BQ093 样本陈列室 ====================
 
+        [Scenario("SCN-BQ093-LEGAL-AREA-ATTACHMENT-AND-FRIENDLY-SCARAB-MILL")]
         public void TestBQ093_圣甲虫产业本方附属进场磨1_自身进场与其他均触发_非圣甲虫与敌方不触发_C_BQ093()
         {
             var g = NewGame();
@@ -774,8 +788,7 @@ namespace Script.Tests
 
             // 1) 样本陈列室自身进场（C-BQ093：卡文未写「其他」，自身亦为副名圣甲虫产业的本方附属 → 磨 1）
             var room = g.CardManager.CreateCardInstance(LoadPlayer("BQ", "BQ093_yangbenchenlieshi"), 1);
-            g.ZoneManager.AttachAndRegister(room, null, area0);
-            JzWmFixture.Settle(g);
+            PlayAreaAttachment(g, room, area0);
             Assert.AreEqual(1, g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count,
                 "遵循 C-BQ093：样本陈列室自身进场应触发磨 1");
 
@@ -797,6 +810,7 @@ namespace Script.Tests
                 "非圣甲虫产业附属或敌方圣甲虫产业附属进场不得触发样本陈列室磨牌");
         }
 
+        [Scenario("SCN-BQ093-FRIENDLY-SCARAB-HOST-GAINS-BLACK-EYE-UNTIL-END")]
         public void TestBQ093_角色牌封印在本方圣甲虫产业附属授予黑眼至回合结束_负例过滤与到期回退()
         {
             var g = NewGame();
@@ -860,6 +874,7 @@ namespace Script.Tests
             Assert.AreEqual(invBefore, targetScarab.CurrentInvestigation, "回合结束后调查属性应还原");
         }
 
+        [Scenario("SCN-BQ093-STALE-SCARAB-HOST-DOES-NOT-GAIN-BLACK-EYE")]
         public void TestBQ093_事件封印宿主版本锁_结算前宿主离场不授予也不回落自身()
         {
             var g = NewGame();
@@ -887,6 +902,21 @@ namespace Script.Tests
 
             Assert.IsFalse(targetScarab.HasIcon("黑眼"), "事件封印宿主离场变版后不得授予［黑眼］");
             Assert.IsFalse(room.HasIcon("黑眼"), "宿主失配时不得错误回落授予样本陈列室自身");
+        }
+
+        private static void PlayAreaAttachment(GameInitializer game, CardInstance attachment, string area)
+        {
+            game.ZoneManager.MoveToHand(attachment, 1);
+            int before = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, attachment.UID));
+            Assert.IsFalse(game.PlayerActionService.PlayCard(1, attachment.UID, targetUid: "not-an-area"));
+            Assert.AreEqual(before, game.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Hand, attachment.CurrentZone);
+            Assert.IsTrue(game.PlayerActionService.PlayCard(1, attachment.UID, targetUid: area));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone);
+            Assert.AreEqual(area, attachment.ZoneDetailId);
+            Assert.IsNull(attachment.AttachedTo);
         }
     }
 }

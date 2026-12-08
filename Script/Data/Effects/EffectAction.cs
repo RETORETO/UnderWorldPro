@@ -1,5 +1,6 @@
 using Godot;
 using Godot.Collections;
+using Script.Game.Entities;
 
 namespace Script.Data.Effects
 {
@@ -143,6 +144,7 @@ namespace Script.Data.Effects
                                   // ⚠ 与 `DestroyAllWithCostAtMost` 的唯一差别＝**不按印刷费用筛**；两条各留一份
                                   //（"条件筛"与"无条件全灭"在卡文上是两件事，合并会让后者被迫传一个假上限）。
         PlaceHandCardToArea,      // 【秘社批次·MSJC015①】从**手牌**选一张符合条件的牌，**展示**后放进**目标地区**。
+                                  // Args[5]="宣告时选择" 令事务在付费入栈前私下锁定手牌，结算才展示和放置（WM052）。
                                   // Args：[筛选（`DeckSearchFilter` 语法，如 `"类别:角色"`）, 朝向（`"暗藏"` 缺省 / `"正面"`）,
                                   //        目的地（`"目标地区"` 缺省，取 `targetAreaId`）, 附加（含 `"展示"` 时公开揭示）]
                                   // 语义：候选＝该控制者手牌中命中的牌；由玩家选一张（单机 `（已删除的）IGameUIHooks.PromptPickCard`、
@@ -409,6 +411,54 @@ namespace Script.Data.Effects
         /// </summary>
         SealLeftAttachedBloodToSelf,
 
+        /// <summary>略过本回合下一次非抓牌步骤的实际抓牌。多份登记共同消费。</summary>
+        SkipNextDrawOutsideDrawStep,
+        /// <summary>展示牌库顶三张，按手牌、目标角色封印、墓地的顺序分配可用牌。</summary>
+        RevealDeckTopToHandSealAndGrave,
+        /// <summary>检索牌库顶范围并封印在入栈目标上。Args 为范围、张数、赢得本效果中的隐秘对抗时增加的张数。未选牌随机置底。</summary>
+        SearchDeckTopSealToTarget,
+        /// <summary>展示牌库顶牌，可将其中的角色置入目标地区，并登记其回合末潜伏。</summary>
+        RevealTopOptionalCharacterEntryThenLatent,
+        /// <summary>本局内禁止本效果的控制者抓牌（BQ015）。</summary>
+        BlockDrawForMatch,
+        /// <summary>按指定数量从触发控制者的核心区移除休整标志。</summary>
+        RemoveOwnCoreRestMarkers,
+        WinMatch,
+        /// <summary>逐轮选择牌类别、展示牌库顶，命中置入手牌，否则置入墓地。</summary>
+        RevealRepeatedCategoryToHandOrGrave,
+        ReturnGraveCardToBottomOrSacrificeSource,
+        /// <summary>从入栈目标玩家的秘社实际移除一个标志，再在本方秘社放置一个同类标志。</summary>
+        TakeTargetPlayerCouncilMarker,
+        PreventDestructionUntilTurnEnd,
+        /// <summary>在具有指定地区子类别的地区内，为敌方角色和暗藏者放置标志。</summary>
+        PlaceCounterOnEnemiesInAreaType,
+        RemoveTimeOrRevealFacility,
+        TransformAttachmentIntoArea,
+        EachPlayerRememberCharacterSubCategory,
+        EntrantsOpponentMayPayToDraw,
+        /// <summary>执行本方选定核心角色的【核心】能力。</summary>
+        InvokeCoreAbility,
+        /// <summary>选择本次发动的【核心】能力所需目标，交给下一条动作使用。</summary>
+        ChooseInvokedCoreTarget,
+        /// <summary>将本方核心从核心区放置进本地区或移回本方手牌。</summary>
+        MoveCoreFromCoreArea,
+        /// <summary>移除自身一枚护盾标志，尝试终止令自身成为目标的确切堆叠条目。</summary>
+        SpendShieldToTerminateCause,
+        /// <summary>引发打出者可支付指定费用，阻止本效果后续的从属动作。Args[0] 为费用。</summary>
+        PayToPreventFollowup,
+        /// <summary>终止宣告时选定并锁定的堆叠条目，可作用于卡牌或能力。</summary>
+        TerminateSelectedStackEntry,
+        ReplaceCoreFromCatalog,
+        AffectCoreAndTentacleAreas,
+        /// <summary>将结算控制者的墓地迁为本局持久的集团总部区。</summary>
+        OpenGraveyardHeadquarters,
+        AnnounceCoreAbilityInvoked,
+        EachPlayerSacrificeAssetBatch,
+        TapFriendlyAttachmentsForCount,
+        RevealUntilCharacterAndReattachSource,
+        SacrificeTargetHostAttachmentToTerminate,
+        GrantDeathTriggerUntilTurnEnd,
+
     }
 
     /// <summary>单个动作原语及其参数。
@@ -420,10 +470,13 @@ namespace Script.Data.Effects
     ///  · `Args[0]` = 张数（缺省 1）
     ///  · `Args[1]` = 弃牌者：`"自己"`（缺省，= source 控制者）/ `"对手"`（= 其对手）/ `"双方"`（各弃）
     ///  · `Args[2]` = 选择方式：`"自选"`（缺省，由**弃牌者自己**选）/ `"随机"` / `"由施术者指定"`（JC114：施术者从弃牌者手牌中选）
+    ///  · 单张选择的 `Args[3]="可以不弃"` 允许在选牌窗内直接放弃。未弃牌时阻断从属动作（CQ026、BQ028）。
+    ///  · `Args[4]` 可为选择窗限定候选，使用 `DeckSearchFilter` 语法（BQ028「类别:附属」）。
     ///
     /// 【P2】`Seal` 的 Args 约定（被封印者 → 宿主）：
     ///  · `Args[0]` = 被封印者来源：`"自身"`（缺省，= source）/ `"目标"`（= target，如 JC009 把目标角色封在自己身上）
-    ///    / `"牌库顶"`（= 控制者牌库顶，如 JC099/JC108）/ `"手牌"`（由控制者从自己手牌中选一张，如 JC119）
+    ///    / `"牌库顶"`（= 控制者牌库顶，如 JC099/JC108）/ `"整个牌库"`（= 控制者牌库中的全部牌，如 BQ015）
+    ///    / `"手牌"`（由控制者从自己手牌中选一张，如 JC119）
     ///  · `Args[1]` = 宿主：`"目标"`（缺省，= target，如 JC100/JC110 把自身封在目标角色上）/ `"自身"`（= source）
     ///  · `Args[2]` = 附加：可含 `"背面朝上"`（JC119：对手不能检视该封印牌）
     ///
@@ -447,6 +500,7 @@ namespace Script.Data.Effects
     ///    **每位玩家各自检索自己的牌库、自己挑、洗自己的牌库**，逐位串行（先手优先）。
     ///    卡文出处：DQ001/DQ021/DQ027/DQ028「**每位玩家**从他的牌库中寻找一张牌…」。
     ///  · 去向 `"牌库顶"`（【地区卡批次·2026-11】）：把检索到的牌置于其**拥有者牌库顶**（DQ001 沉没的废墟）。
+    ///    `Args[2]="展示"` 先洗牌再展示（WM077）；`Args[2]="展示后洗牌"` 先展示选中的牌，再洗牌并置顶（BQ003）。
     ///    ⚠ 该去向**自己**先洗牌再放顶（卡文"将他的牌库洗牌，然后将该牌置于其牌库顶"），
     ///    调用方不得在收尾再洗一次，否则刚放上去的牌会被洗进牌库。
     ///  语义：**检索后必定洗牌**（卡文"然后洗牌"），找不到也洗（用户确认）；**检索一律强制、不可取消**
@@ -519,6 +573,8 @@ namespace Script.Data.Effects
     [GlobalClass]
     public partial class EffectAction : RefCounted
     {
+        internal CardInstance CapturedCoreSource { get; set; }
+        internal EffectData CapturedCoreAbility { get; set; }
         /// <summary>在群体当前目标上求值，不复用整条效果开头的 X；语法沿用取值器。</summary>
         [Export] public string PerTargetValueExpr { get; set; } = "";
         /// <summary>伤害来源为已选择的第 N 个卡目标槽（1-based，0 使用效果来源）；同为该动作的取值来源。</summary>
@@ -542,6 +598,7 @@ namespace Script.Data.Effects
 
         /// <summary>动作类型。</summary>
         [Export] public ActionVerb Verb { get; set; }
+        [Export] public EffectData GrantedDeathTrigger { get; set; }
 
         /// <summary>
         /// 【XQ 批B·2026-10-31】**动作级可选**：执行到本动作前先问来源控制者"是否执行"，

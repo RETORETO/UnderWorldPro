@@ -8,8 +8,10 @@ using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
+using Script.IO;
 using Script.Manager;
 using Script.Net;
+using Script.Net.Godot;
 
 namespace Script.Tests
 {
@@ -167,13 +169,17 @@ namespace Script.Tests
             var req1 = gw.PendingRequestAt(0);
             Assert.IsNotNull(req1, "隐秘对抗应弹出 P1 展示选牌窗");
             Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, req1.RequestKind);
+            Assert.AreEqual(1, req1.PlayerId);
             Assert.IsTrue(req1.OptionUids.Contains(p1Show.UID), "P1 展示候选应含指定手牌");
+            Assert.IsFalse(req1.OptionUids.Contains(p2Show.UID), "P1 不能选择 P2 的手牌");
             gw.AnswerAt(0, p1Show.UID);
 
             var req2 = gw.PendingRequestAt(0);
             Assert.IsNotNull(req2, "隐秘对抗应弹出 P2 展示选牌窗");
             Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, req2.RequestKind);
+            Assert.AreEqual(2, req2.PlayerId);
             Assert.IsTrue(req2.OptionUids.Contains(p2Show.UID), "P2 展示候选应含指定手牌");
+            Assert.IsFalse(req2.OptionUids.Contains(p1Show.UID), "P2 不能选择 P1 的手牌");
             gw.AnswerAt(0, p2Show.UID);
 
             var reward = gw.PendingRequestAt(0);
@@ -401,6 +407,7 @@ namespace Script.Tests
 
         // ==================== 2. BH040 西哈努克唤灵者 ====================
 
+        [Scenario("SCN-BH040-REVEAL-LOCAL-COVERT-UNDEAD")]
         public void TestBH040_现身触发拉本方墓地不死生物角色暗藏置于本地区_排除非不死生物与敌方墓地()
         {
             var g = NewGame();
@@ -448,6 +455,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, undead1.CurrentZone, "未选中的另一张不死生物应留在墓地");
         }
 
+        [Scenario("SCN-BH040-MYSTIC-GAMBIT-PAID-SACRIFICE")]
         public void TestBH040_神秘学博弈牺牲一个角色_网关选牺牲代价并弃自身触发死亡与OnDiscard()
         {
             var g = NewGame();
@@ -530,6 +538,7 @@ namespace Script.Tests
 
         // ==================== 3. BH046 思绪水母 ====================
 
+        [Scenario("SCN-BH046-SPIRIT-AND-REAL-REVEAL-SELF-SEAL")]
         public void TestBH046_灵体常驻与现身触发将牌库顶牌封印在自身上()
         {
             var g = NewGame();
@@ -555,6 +564,7 @@ namespace Script.Tests
             Assert.AreEqual(1, g.TurnManager.GetDeckOf(1).Count, "牌库应仅剩第 2 张牌");
         }
 
+        [Scenario("SCN-BH046-STALE-REVEAL-SEAL-REJECTED")]
         public void TestBH046_现身触发版本锁保护_结算前离场不封印牌库顶牌()
         {
             var g = NewGame();
@@ -582,6 +592,7 @@ namespace Script.Tests
 
         // ==================== 4. BQ002 敏锐的猫头鹰 ====================
 
+        [Scenario("SCN-BQ002-ACTUAL-COUNCIL-SECRET-REBUILDS-WHITE-EYE")]
         public void TestBQ002_持续隐秘获得白眼_无隐秘不获得且抵消后立即撤销()
         {
             var g = NewGame();
@@ -603,8 +614,188 @@ namespace Script.Tests
             Assert.AreEqual(0, owl.CurrentFirstStrikeInvestigation, "【隐秘】标志归零后应立即撤销［白眼］");
         }
 
+        [Scenario("SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED")]
+        public void TestBQ008_暴露词条与灵体_本方法师真实进场封印横置目标()
+        {
+            var game = NewGame();
+            string area = JzWmFixture.Area(game);
+            var card = BtFixture.Hand(game, "BQ008_feinandierhaliman");
+            var tapped = JzWmFixture.Field(game, MakeChar("bq008-tapped"), 2, 1);
+            var untapped = JzWmFixture.Field(game, MakeChar("bq008-untapped"), 2, 1);
+            tapped.SetTapped(true);
+            Assert.IsFalse(InherentKeywordRule.HasActiveInherentKeyword(card, "非资产", game.EffectEngine));
+            CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Exposed, 1);
+            Assert.IsFalse(game.TurnManager.EstablishAsset(1, card.UID));
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+            var gate = TestGateway.InstallAny(game, new PendingGateway());
+            Assert.IsTrue(game.TurnManager.PlayCard(1, card.UID, targetUid: area), game.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(LeaderRule.IsLeader(card));
+            Assert.IsTrue(card.HasActiveKeyword("灵体"));
+            var target = gate.PendingRequestAt(0);
+            Assert.IsNotNull(target, "费南迪尔本人也是本方法师");
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, target.RequestKind);
+            Assert.IsTrue(target.OptionUids.Contains(tapped.UID));
+            Assert.IsFalse(target.OptionUids.Contains(untapped.UID));
+            gate.CancelAt(0);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AreaZone, tapped.CurrentZone);
+
+            JzWmFixture.Field(game, MakeChar("bq008-own-other"), 1, 0);
+            JzWmFixture.Field(game, MakeChar("bq008-enemy-mage", subs: new[] { "法师" }), 2, 0);
+            Assert.AreEqual(0, gate.PendingCount);
+            var mage = game.CardManager.CreateCardInstance(MakeChar("bq008-own-mage", subs: new[] { "法师" }), 1);
+            game.ZoneManager.MoveToHand(mage, 1);
+            game.TurnManager.PriorityPlayerId = 1;
+            Assert.IsTrue(game.TurnManager.PlayCard(1, mage.UID, targetUid: area), game.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(game);
+            Assert.IsNotNull(gate.PendingRequestAt(0));
+            gate.AnswerAt(0, tapped.UID);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CouncilMarks.GetCouncil(game.ZoneManager, 1), tapped.SealedBy);
+            Assert.AreEqual(CardZone.AreaZone, untapped.CurrentZone);
+
+            CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret, 1);
+            Assert.IsFalse(LeaderRule.IsLeader(card));
+            Assert.IsTrue(card.HasActiveKeyword("灵体"));
+        }
+
+        [Scenario("SCN-BQ009-CAST-COPY-LIMIT-FRIENDLY-SEAL-MODES")]
+        public void TestBQ009_普通结算空_只在貘组构筑不限_本方秘社封印可遏制或预测或放弃()
+        {
+            var anchor = LoadCard("BQ", "BQ009_jingshenmaodian");
+            var mozu = ResourceLoader.Load<CouncilCardData>("res://Cards/Data/CouncilCards/JC/MSJC010_mozu.tres");
+            var four = Enumerable.Repeat(anchor, 4);
+            Assert.IsTrue(DeckCopyLimit.Inspect(four).Single().IsViolation);
+            Assert.IsFalse(DeckCopyLimit.Inspect(four, new[] { mozu }).Single().IsViolation);
+            var list = new DeckList { DeckName = "精神锚点构筑验证" };
+            list.Cards.Add(new DeckList.DeckEntry { TemplatePath = anchor.ResourcePath, Copies = 4 });
+            list.Cards.Add(new DeckList.DeckEntry
+            {
+                TemplatePath = "res://Cards/Data/PlayerCards/JC/JC125_wuzhiluren.tres",
+                Copies = 46,
+            });
+            list.Councils.Add(new DeckList.DeckEntry { TemplatePath = mozu.ResourcePath, Copies = 1 });
+            var validator = new GameDeckValidator();
+            Assert.IsTrue(validator.Validate(DeckListLoader.ToJsonText(list), null, out _, out _, out int count, out string error), error);
+            Assert.AreEqual(50, count);
+
+            var game = NewGame();
+            var gate = TestGateway.InstallAny(game, new PendingGateway { SuspendEffectMode = true });
+            var ownCouncil = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            var enemyCouncil = CouncilMarks.GetCouncil(game.ZoneManager, 2);
+            var character = JzWmFixture.Field(game, MakeChar("bq009-host"));
+            string area = JzWmFixture.Area(game);
+            var normal = BtFixture.Hand(game, anchor.UID);
+            int hand = game.CardManager.GetHandCardsByOwner(1).Count;
+            int deck = game.TurnManager.GetDeckOf(1).Count;
+            Assert.IsTrue(game.TurnManager.PlayCard(1, normal.UID));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, normal.CurrentZone);
+            Assert.AreEqual(hand - 1, game.CardManager.GetHandCardsByOwner(1).Count);
+            Assert.AreEqual(deck, game.TurnManager.GetDeckOf(1).Count);
+            Assert.AreEqual(0, gate.PendingCount);
+            foreach (var host in new[] { enemyCouncil, character })
+            {
+                Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, anchor.UID), host));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(0, gate.PendingCount);
+            }
+
+            Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, anchor.UID), ownCouncil));
+            Assert.AreEqual(ChoiceRequest.Kind.SelectEffectMode, gate.PendingRequestAt(0)?.RequestKind);
+            gate.CancelAt(0);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(0, gate.PendingCount);
+
+            game.AreaManager.AddPowerMark(area, 2, 2);
+            Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, anchor.UID), ownCouncil));
+            gate.AnswerModeAt(0, 0);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(ChoiceRequest.Kind.CurbMarks, gate.PendingRequestAt(0)?.RequestKind);
+            gate.AnswerAllocationAt(0, (area, 1));
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 2));
+
+            Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, anchor.UID), ownCouncil));
+            gate.AnswerModeAt(0, 1);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(ChoiceRequest.Kind.Prediction, gate.PendingRequestAt(0)?.RequestKind);
+            Assert.AreEqual(1, gate.PendingRequestAt(0).OptionUids.Count);
+            gate.AnswerManyAt(0);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+        }
+
+        [Scenario("SCN-BQ002-BQ011-BQ020-BQ032-PAID-HAND-MYSTIC-GAMBIT")]
+        [Scenario("SCN-BH046-PAID-HAND-MYSTIC-GAMBIT")]
+        public void TestBQ002_BQ011_BQ020_BQ032_BH046_实卡手牌博弈支付弃置后进行双方展示()
+        {
+            foreach (var (uid, effectId) in new[]
+            {
+                ("BQ002_minruidemaotouying", "BQ002_2_MysticGambit2"),
+                ("BQ011_cangyushencengyishi", "BQ011_2_MysticGambit2"),
+                ("BQ020_yexun", "BQ020_3_MysticGambit2"),
+                ("BQ032_yanhuisiyi", "BQ032_3_MysticGambit2"),
+                ("BH046_sixushuimu", "BH046_3_MysticGambit2"),
+            })
+            {
+                var game = NewGame();
+                ClearHandsAndDecks(game);
+                var source = BtFixture.Hand(game, uid);
+                var own = game.CardManager.CreateCardInstance(MakeChar("bq-gambit-own", secretValue: 4), 1);
+                var enemy = game.CardManager.CreateCardInstance(MakeChar("bq-gambit-enemy", secretValue: 1), 2);
+                game.ZoneManager.MoveToHand(own, 1);
+                game.ZoneManager.MoveToHand(enemy, 2);
+                game.ZoneManager.MoveToHand(game.CardManager.CreateCardInstance(MakeChar("bq-gambit-own-alternate"), 1), 1);
+                game.ZoneManager.MoveToHand(game.CardManager.CreateCardInstance(MakeChar("bq-gambit-enemy-alternate"), 2), 2);
+                var gate = TestGateway.InstallAny(game, new PendingGateway());
+                int mana = game.PlayerManager.GetAvailableMana(1);
+                var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+                router.ActivateAbility(source.UID, effectId, null, 1);
+                Assert.AreEqual(mana - 2, game.PlayerManager.GetAvailableMana(1), uid);
+                Assert.AreEqual(CardZone.Graveyard, source.CurrentZone, uid);
+                Assert.AreEqual(0, gate.PendingCount);
+                JzWmFixture.Settle(game);
+                Assert.IsFalse(gate.PendingRequestAt(0).OptionUids.Contains(source.UID), uid);
+                AnswerSecretDuel(gate, own, enemy, 1, SecretDuelRule.OwnSecretOption);
+                Assert.AreEqual(1, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Secret), uid);
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            }
+        }
+
+        [Scenario("SCN-BQ032-EXPOSED-ASSET-AND-PAID-REVEAL-STRIKE")]
+        public void TestBQ032_暴露阻止建立资产_实际付费现身袭击同区目标()
+        {
+            var game = NewGame();
+            ClearHandsAndDecks(game);
+            var card = BtFixture.Hand(game, "BQ032_yanhuisiyi");
+            var local = JzWmFixture.Field(game, MakeChar("bq032-local"), 2, 0);
+            var distant = JzWmFixture.Field(game, MakeChar("bq032-distant"), 2, 1);
+            string area = JzWmFixture.Area(game);
+            Assert.IsFalse(InherentKeywordRule.HasActiveInherentKeyword(card, "非资产", game.EffectEngine));
+            CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Exposed, 1);
+            Assert.IsFalse(game.TurnManager.EstablishAsset(1, card.UID));
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+            Assert.IsTrue(game.TurnManager.DeployCovert(1, card.UID, area));
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(card.IsCovert);
+            var gate = TestGateway.InstallAny(game, new PendingGateway());
+            game.TurnManager.PriorityPlayerId = 1;
+            Assert.IsTrue(game.TurnManager.RevealCovert(1, card.UID));
+            JzWmFixture.Settle(game);
+            var choice = gate.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, choice?.RequestKind);
+            Assert.IsTrue(choice.OptionUids.Contains(local.UID));
+            Assert.IsFalse(choice.OptionUids.Contains(distant.UID));
+            gate.AnswerAt(0, local.UID);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, local.Damage);
+            Assert.AreEqual(0, distant.Damage);
+            Assert.IsFalse(card.IsCovert);
+        }
+
         // ==================== 5. BQ011 藏于深层意识 ====================
 
+        [Scenario("SCN-BQ011-SEARCH-ONE-WITHOUT-SECRET")]
         public void TestBQ011_无隐秘寻找1张封印本方秘社并洗牌()
         {
             var g = NewGame();
@@ -637,6 +828,7 @@ namespace Script.Tests
             Assert.IsTrue(g.TurnManager.GetDeckOf(1).Contains(c1) && g.TurnManager.GetDeckOf(1).Contains(c3));
         }
 
+        [Scenario("SCN-BQ011-SEARCH-THREE-WITH-SECRET-OR-DECK-SIZE")]
         public void TestBQ011_有隐秘改为寻找3张封印本方秘社_且兼容牌库不足3张()
         {
             // 分支 A：本方秘社有【隐秘】且牌库 5 张 → 必须寻找 3 张封印在本方秘社上
@@ -708,6 +900,7 @@ namespace Script.Tests
 
         // ==================== 6. BQ020 夜巡 ====================
 
+        [Scenario("SCN-BQ020-EXPOSURE-AND-RESPONSE-ADJACENT-COVERT-MOVE-DRAW")]
         public void TestBQ020_暴露非资产开关与快速行动移动本方暗藏者至相邻地区并抓1张()
         {
             var g = NewGame(areas: 3);
@@ -762,6 +955,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, drawCard.CurrentZone, "移动后应抓一张牌");
         }
 
+        [Scenario("SCN-BQ020-NO-DESTINATION-DRAWS-BUT-INVALID-TARGET-FIZZLES")]
         public void TestBQ020_单地区无相邻地区时仍抓1张牌_目标丢失时整张事务卡失效()
         {
             // 分支 A：仅 1 个地区（无相邻地区）→ 移动无效但不阻断逗号后的「抓一张牌」
@@ -808,6 +1002,7 @@ namespace Script.Tests
 
         // ==================== 7. BQ074 病理探究 ====================
 
+        [Scenario("SCN-BQ074-EXPOSED-ASSET-DRAW-DISCARD-AND-GAMBIT")]
         public void TestBQ074_暴露非资产与行动抓三弃一_非首项自选弃置且支持手牌神秘学博弈2()
         {
             var g = NewGame();
@@ -853,6 +1048,7 @@ namespace Script.Tests
             var copy = g.CardManager.CreateCardInstance(tmpl, 1);
             var gambit = FindEffect(tmpl, "BQ074_3_MysticGambit2");
             g.ZoneManager.MoveToHand(copy, 1);
+            g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq074-p2-other", "P2其他牌"), 2), 2);
             var p2Show = g.CardManager.CreateCardInstance(MakeChar("bq074-p2", "P2零", cost: 0), 2);
             g.ZoneManager.MoveToHand(p2Show, 2);
 
@@ -863,10 +1059,13 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             // 原有 1 枚【暴露】与新放 1 枚【隐秘】抵消归 0
             Assert.AreEqual(0, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Exposed), "赢得博弈选放【隐秘】应抵消原 1 枚【暴露】");
+            Assert.AreEqual(d3, g.TurnManager.GetDeckOf(1).Last());
+            Assert.AreEqual(p2Show, g.TurnManager.GetDeckOf(2).Last());
         }
 
         // ==================== 8. BQ090 淘汰弱者 ====================
 
+        [Scenario("SCN-BQ090-NONASSET-THREE-COST-LIMIT-AND-GAMBIT")]
         public void TestBQ090_常驻非资产与快速行动消灭印刷费用至多3的目标角色_排除4费与暗藏者()
         {
             var g = NewGame();
@@ -902,20 +1101,26 @@ namespace Script.Tests
             var copy = g.CardManager.CreateCardInstance(tmpl, 1);
             var gambit = FindEffect(tmpl, "BQ090_3_MysticGambit2");
             g.ZoneManager.MoveToHand(copy, 1);
+            g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq090-p1-other", "P1其他牌"), 1), 1);
+            g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq090-p2-other", "P2其他牌"), 2), 2);
             var p1Show = g.CardManager.CreateCardInstance(MakeChar("bq090-p1", "P1四费", cost: 4), 1);
             var p2Show = g.CardManager.CreateCardInstance(MakeChar("bq090-p2", "P2一费", cost: 1), 2);
             g.ZoneManager.MoveToHand(p1Show, 1);
             g.ZoneManager.MoveToHand(p2Show, 2);
 
             Assert.IsTrue(g.EffectEngine.ActivateAbility(copy, gambit, null));
+            Assert.AreEqual(CardZone.Graveyard, copy.CurrentZone);
             JzWmFixture.Settle(g);
             AnswerSecretDuel(gw, p1Show, p2Show, expectedWinner: 1, rewardOption: SecretDuelRule.OwnSecretOption);
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.AreEqual(p1Show, g.TurnManager.GetDeckOf(1).Last());
+            Assert.AreEqual(p2Show, g.TurnManager.GetDeckOf(2).Last());
         }
 
         // ==================== 9. BQ102 心理阴影 ====================
 
+        [Scenario("SCN-BQ102-SPIRIT-AND-PAID-TEMPORARY-GRANTS")]
         public void TestBQ102_灵体与快速封印手牌至本方秘社每回合一次获黑刀黑星加1防_回合结束撤销()
         {
             var g = NewGame();
@@ -980,6 +1185,7 @@ namespace Script.Tests
             Assert.AreEqual(baseDef, shadow.CurrentDefense, "回合结束应撤销 +1 防御力");
         }
 
+        [Scenario("SCN-BQ102-REAL-HAND-GAMBIT-AND-SEPARATE-FIELD-ABILITY")]
         public void TestBQ102_在手牌仅可发动神秘学博弈2在场上仅可发动快速封印_区隔互不串扰()
         {
             var g = NewGame();
@@ -994,6 +1200,8 @@ namespace Script.Tests
             var extraHand = g.CardManager.CreateCardInstance(MakeChar("bq102-extra", "余手牌", cost: 4), 1);
             var enemyHand = g.CardManager.CreateCardInstance(MakeChar("bq102-en", "敌手牌", cost: 1), 2);
             g.ZoneManager.MoveToHand(inHand, 1);
+            g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq102-p1-other", "P1其他牌"), 1), 1);
+            g.ZoneManager.MoveToHand(g.CardManager.CreateCardInstance(MakeChar("bq102-p2-other", "P2其他牌"), 2), 2);
             g.ZoneManager.MoveToHand(extraHand, 1);
             g.ZoneManager.MoveToHand(enemyHand, 2);
 
@@ -1021,6 +1229,8 @@ namespace Script.Tests
             AnswerSecretDuel(gw, extraHand, enemyHand, expectedWinner: 1, rewardOption: SecretDuelRule.OwnSecretOption);
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.AreEqual(extraHand, g.TurnManager.GetDeckOf(1).Last());
+            Assert.AreEqual(enemyHand, g.TurnManager.GetDeckOf(2).Last());
         }
     }
 }

@@ -11,6 +11,7 @@
 script = ExtResource("1")
 Cost = 1
 Score = 1
+TaskRequiredPower = 3
 ColorLoyaltyRequirements = Array[ExtResource("2")]([])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])
 CategoryFlag = 24

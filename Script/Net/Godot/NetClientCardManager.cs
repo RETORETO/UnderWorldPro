@@ -15,8 +15,7 @@ namespace Script.Net.Godot
     /// 本类让客户端能从快照里的 TemplateUid 反查本地模板库并重建卡实例，同时把 UID 重置为服务端权威值，
     /// 保证 GetInstance 能按快照 UID 命中、且后续快照能正确复用/覆盖同一实例。
     ///
-    /// 与单进程回环的区别：单进程回环客户端复用服务端 CardManager（ResolveInstance 直接命中已建实例）；
-    /// 本类用于真跨进程（两个独立 Godot 进程）。
+    /// 单进程回环也使用独立客户端实例，并按所属席位的可见内容还原。
     /// </summary>
     [GlobalClass]
     public partial class NetClientCardManager : CardManager

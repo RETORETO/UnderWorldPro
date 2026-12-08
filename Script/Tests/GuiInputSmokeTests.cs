@@ -71,7 +71,7 @@ namespace Script.Tests
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig(ushort port, string firstSeatDeck = null)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
@@ -85,12 +85,13 @@ namespace Script.Tests
 
                 string deck = Script.IO.DeckSelection.ResolveDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
-                Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, deck, out var e1), $"座位1 提交卡组应成功：{e1}");
+                firstSeatDeck ??= deck;
+                Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, firstSeatDeck, out var e1), $"座位1 提交卡组应成功：{e1}");
                 PumpUntil(() => rig.Launcher.DeckStateOfSeat(1)?.DeckValid == true, 15000);
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, deck, out var e2), $"座位2 提交卡组应成功：{e2}");
                 Assert.IsTrue(PumpUntil(() => rig.Launcher.BothDecksReady, 15000), "两侧卡组都通过校验后 BothDecksReady 应为 true");
 
-                Assert.IsTrue(rig.Launcher.BeginMatch(deck, deck, out var beginError), $"应可开始对局：{beginError}");
+                Assert.IsTrue(rig.Launcher.BeginMatch(firstSeatDeck, deck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                     $"应进入对局（当前：{DescribeStage(rig.Launcher)}）");
 
@@ -118,6 +119,64 @@ namespace Script.Tests
             {
                 rig.Dispose();
                 throw;
+            }
+        }
+
+        [Scenario("SCN-TK011-CORE-NET-DRAG-AND-PAYMENT-WINDOW")]
+        public void TestNetTK011_CoreDragSendsRealPlayAndDisplaysSplit()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"tk011-drag-{Guid.NewGuid():N}.json");
+            System.IO.File.WriteAllText(path, Script.IO.DeckListLoader.ToJsonText(BqCoreAreaTests.ShoggothDeck()));
+            try
+            {
+                using var rig = StartRig(BasePort + 85, path);
+                AdvanceToFirstTurn(rig);
+                var game = rig.Host.Game;
+                var core = game.ZoneManager.GetCoreCharacter(1);
+                Assert.IsNotNull(core);
+                string area = JzWmFixture.Area(game);
+                var client = (IMatchClientView)rig.Launcher.Seat1;
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                Assert.IsTrue(game.CardManager.MoveCardToArea(core, area));
+                Assert.IsTrue(game.CardManager.DestroyInstance(core, 2));
+                var offer = rig.Host.Gateway.PeekPendingRequest(1);
+                Assert.IsNotNull(offer);
+                client.SendChoiceResult(new ChoiceResult { RequestId = offer.RequestId, SelectedUid = global::TurnManager.ReturnCoreUid });
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => core.CurrentZone == Script.Enums.CardZone.CoreZone
+                    && !game.TurnManager.IsAtomicLocked, 15000));
+
+                BtFixture.Action(game);
+                JzWmFixture.Asset(game, 1, core.PlayerTemplate.ColorLoyaltyRequirements[0].Color);
+                game.PlayerManager.GrantTemporaryMana(1, 6);
+                game.CardManager.AddCounter(CouncilMarks.GetCouncil(game.ZoneManager, 1), EffectEngine.RenownMarker, 2);
+                int mana = game.PlayerManager.GetAvailableMana(1);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => client.LastSnapshot?.View.CorePlayUids.Contains(core.UID) == true
+                    && rig.Arena.CardUIForTest(core.UID)?.CanDrag == true, 15000));
+                var ui = rig.Arena.CardUIForTest(core.UID);
+                Assert.AreEqual(Script.Enums.CardZone.CoreZone, ui.Instance.CurrentZone);
+                PumpCardToTarget(ui);
+                var drop = rig.Arena.OwnAreaHalfCenterForTest(area) + ui.GlobalPosition - ui.GetVisualGlobalRect().GetCenter();
+                Assert.IsTrue(TryDragHandCardOnce(rig, core.UID, area, dropAt: drop));
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindChoicePanel(rig.Arena, "确认") is { Visible: true }, 15000));
+                var panel = FindChoicePanel(rig.Arena, "确认");
+                var input = panel.FindChildren("*", "LineEdit", owned: false).OfType<LineEdit>().Single();
+                var preview = panel.FindChildren("*", "Label", owned: false).OfType<Label>()
+                    .Single(label => label.Text.StartsWith("常规费用"));
+                Assert.AreEqual("常规费用 3 + 休整费用 2，另支付 0 名誉点", preview.Text);
+                Assert.AreEqual(Script.Enums.CardZone.CoreZone, core.CurrentZone);
+                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+                input.Text = "1";
+                input.EmitSignal(LineEdit.SignalName.TextChanged, input.Text);
+                Assert.AreEqual("常规费用 3 + 休整费用 1，另支付 1 名誉点", preview.Text);
+                ButtonsOf(panel).Single(button => button.Text == "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => core.CurrentZone == Script.Enums.CardZone.Stack, 15000));
+                Assert.AreEqual(mana - 4, game.PlayerManager.GetAvailableMana(1));
+                Assert.AreEqual(1, game.EffectEngine.GetRenown(1));
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
             }
         }
 
@@ -771,6 +830,150 @@ namespace Script.Tests
             finally
             {
                 if (rig != null) rig.Dispose(); else CleanupStatic();
+            }
+        }
+
+        public sealed class BqAssetActionGuiTests : TestRunner
+        {
+            [Scenario("SCN-BQ057-ASSET-GESTURE-AND-AREA-CANCEL", "WINDOW_CHAIN")]
+            public void TestBQ057_资产面板区分取费与发动_地区取消零支付()
+            {
+                using var rig = StartRig(BasePort + 89);
+                AdvanceToFirstTurn(rig);
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                var game = rig.Host.Game;
+                var tm = game.TurnManager;
+                Assert.IsTrue(tm.JumpToPhase(global::TurnManager.TurnPhase.ActionFirst, 1, out _));
+                if (tm.PriorityPlayerId != 1)
+                    Assert.IsTrue(tm.JumpToPhase(global::TurnManager.TurnPhase.ActionSecond, 1, out _));
+                Assert.AreEqual(1, tm.PriorityPlayerId);
+                var senator = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", "BQ057_pitegangsaleisi"), 1);
+                game.ZoneManager.MoveToAsset(senator, 1);
+                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                game.CardManager.AddCounter(council, EffectEngine.RenownMarker, 2);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.AnyCardUIForTest(senator.UID) != null, 15000));
+                Assert.IsTrue(DismissPendingTriggerOrder(rig));
+
+                rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => FindWindow<AssetGestureChoiceWindow>(rig.Arena) is { Visible: true, PlayDisabled: true }, 15000),
+                    "只有两点名誉时，资产行动置灰、取费仍可用");
+                var gesture = FindWindow<AssetGestureChoiceWindow>(rig.Arena);
+                Assert.IsFalse(gesture.TapDisabled);
+                gesture.CancelButtonForTest.EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.AreEqual(2, game.EffectEngine.GetRenown(1));
+                Assert.IsFalse(senator.IsTapped);
+
+                game.CardManager.AddCounter(council, EffectEngine.RenownMarker, 1);
+                rig.Host.PushSnapshot();
+                var client = (IMatchClientView)rig.Launcher.Seat1;
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => client.LastSnapshot?.View?.ActivatableUids.Contains(senator.UID) == true, 15000));
+                rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => FindWindow<AssetGestureChoiceWindow>(rig.Arena) is { Visible: true, PlayDisabled: false }, 15000));
+                gesture = FindWindow<AssetGestureChoiceWindow>(rig.Arena);
+                gesture.PlayButtonForTest.EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => FindWindow<TargetSelectionWindow>(rig.Arena) is { Visible: true }, 15000));
+                var target = FindWindow<TargetSelectionWindow>(rig.Arena);
+                ButtonsOf(target).Single(button => button.Visible && button.Text.Contains("取消"))
+                    .EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => !tm.IsAtomicLocked, 15000));
+                Assert.AreEqual(3, game.EffectEngine.GetRenown(1));
+                Assert.AreEqual(Script.Enums.CardZone.AssetZone, senator.CurrentZone);
+                Assert.IsFalse(senator.IsTapped);
+
+                int mana = game.PlayerManager.GetTemporaryMana(1);
+                rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<AssetGestureChoiceWindow>(rig.Arena) is { Visible: true }, 15000));
+                gesture = FindWindow<AssetGestureChoiceWindow>(rig.Arena);
+                gesture.TapButtonForTest.EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => senator.IsTapped
+                    && rig.Arena.AnyCardUIForTest(senator.UID) is CardUI assetUi && assetUi.Instance?.IsTapped == true, 15000));
+                Assert.AreEqual(mana + 1, game.PlayerManager.GetTemporaryMana(1));
+                Assert.AreEqual(3, game.EffectEngine.GetRenown(1));
+
+                string area = JzWmFixture.Area(game);
+                rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
+                bool AreaHitReady()
+                {
+                    var slot = rig.Arena.AreaSlotForTest(area);
+                    if (slot?.IsTargetSelectable != true || !rig.Arena.ActivationTargetSelectionActiveForTest) return false;
+                    var point = slot.GetGlobalRect().GetCenter();
+                    return rig.Arena.GetViewport().GetVisibleRect().HasPoint(point)
+                        && rig.Arena.CurbHitProbeForTest(point) == area;
+                }
+                Assert.IsTrue(PumpUntilArena(rig.Arena, AreaHitReady, 15000), "目标地区在当前视口内并可命中");
+                GuiInputDriver.Click(rig.Arena, rig.Arena.AreaSlotForTest(area).GetGlobalRect().GetCenter(), MouseButton.Left);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => game.StackManager.Top?.SourceCardUid == senator.UID, 15000),
+                    "真实左键目标地区后，服务器收到选择并把资产行动入栈");
+                Assert.AreEqual(0, game.EffectEngine.GetRenown(1));
+                Assert.AreEqual(mana + 1, game.PlayerManager.GetTemporaryMana(1));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(Script.Enums.CardZone.AreaZone, senator.CurrentZone);
+                Assert.AreEqual(area, senator.ZoneDetailId);
+            }
+        }
+
+        public sealed class CqPaidRevealGuiTests : TestRunner
+        {
+            [Scenario("SCN-CQ030-CLIENT-PAID-REVEAL-BLOCK")]
+            public void TestCQ030_联机座位投影置灰并拦住暗藏双击_进入行动步骤恢复()
+            {
+                using var rig = StartRig(BasePort + 77);
+                AdvanceToFirstTurn(rig);
+                var game = rig.Host.Game;
+                JzWmFixture.Field(game, JzWmFixture.Load("CQ", "CQ030_fengkuangzhiyingshaqila"), 1, 0);
+                var covert = JzWmFixture.Field(game, JzWmFixture.Load("CQ", "CQ005_huanshenglingmakeximu"), 2, 1);
+                covert.SetCovert(true);
+                var asset = game.CardManager.CreateCardInstance(covert.PlayerTemplate, 2);
+                game.ZoneManager.MoveToAsset(asset, 2);
+                game.PlayerManager.GrantTemporaryMana(2, 8);
+                game.TurnManager.FirstPlayerId = 1;
+                game.TurnManager.PriorityPlayerId = 2;
+                game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(2));
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(covert.UID)?.Instance?.IsCovert == true,
+                    15000), "控制者客户端重建实际的暗藏牌背");
+                var owner = (IMatchClientView)rig.Launcher.Seat2;
+                var opponent = (IMatchClientView)rig.Launcher.Seat1;
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => opponent.LastSnapshot?.Zones.Any(card =>
+                    card.StableId == covert.StableId && card.IsCovert) == true, 15000), "对手也收到场上暗藏状态");
+                Assert.IsTrue(owner.LastSnapshot.View.PaidRevealBlockedUids.Contains(covert.UID));
+                Assert.IsFalse(opponent.LastSnapshot.View.PaidRevealBlockedUids.Contains(covert.UID));
+
+                var ui = rig.Arena.CardUIForTest(covert.UID);
+                Assert.IsTrue(ui.GetNode<TextureRect>("Backface").Modulate.R < 1f, "受到 CQ030 限制的暗藏者牌背置灰");
+                int notifications = 0;
+                ui.CovertRevealRequested += _ => notifications++;
+                PressDoubleClick(ui);
+                Assert.AreEqual(0, notifications, "受限控件不发出现身请求");
+                int mana = game.PlayerManager.GetAvailableMana(2);
+                Assert.IsTrue(covert.IsCovert);
+
+                game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => owner.LastSnapshot?.CurrentPhase == (int)TurnManager.TurnPhase.ActionSecond,
+                    15000), "实时投影收到敌方自己的行动步骤");
+                ui = rig.Arena.CardUIForTest(covert.UID);
+                Assert.AreEqual(Colors.White, ui.GetNode<TextureRect>("Backface").Modulate, "付费现身放行后解除置灰");
+                PressDoubleClick(ui);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => !covert.IsCovert, 15000), "双击实际驱动网络服务端付费现身");
+                Assert.AreEqual(mana - covert.PlayerTemplate.Cost, game.PlayerManager.GetAvailableMana(2));
+
+                static void PressDoubleClick(CardUI card)
+                {
+                    var center = card.GetVisualGlobalRect().GetCenter();
+                    using var click = new InputEventMouseButton
+                    {
+                        Position = center, GlobalPosition = center,
+                        ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true,
+                    };
+                    card.EmitSignal(Control.SignalName.GuiInput, click);
+                }
             }
         }
 

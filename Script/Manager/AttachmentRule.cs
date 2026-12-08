@@ -18,8 +18,7 @@ namespace Script.Manager
     ///    否则 JC036 把宿主的人类类别改写为吸血鬼后，"结附于印刷类别为人类的角色"会立刻不成立、初拥当场自毁；
     ///  · 只处理 `AttachedTo` 指向该宿主的**附属**（结附于地区/秘社的附属不受影响：秘社不会翻面）。
     ///
-    /// 消费点：卡"翻面为暗藏者"之后（`CardChangeKind.CovertChanged` 且 `IsCovert == true`），
-    /// 由装配层 `GameInitializer` 订阅 `CardManager.OnCardStateChanged` 后调用（与 `OnLatent` 广播同一处）。
+    /// 消费点：`ZoneManager.ResolveFaceDownFlip` 收集宿主离场触发后调用，附属死亡触发并入同一批。
     /// 落地方式＝`CardManager.DestroyInstance`（**消灭＝死亡**，照常广播死亡触发、走墓地）。
     /// </summary>
     public static class AttachmentRule

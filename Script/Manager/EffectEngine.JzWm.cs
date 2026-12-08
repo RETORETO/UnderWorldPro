@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Script.Data.Cards;
 using Script.Data.Effects;
+using Script.Data.Effects.Contracts;
 using Script.Enums;
 using Script.Game.Entities;
 
@@ -254,6 +255,8 @@ namespace Script.Manager
                 if (mod.RequireRememberedMagicDomain
                     && (source.RememberedMagicDomain is not MagicDomain domain || card?.HasMagicDomain(domain) != true))
                     return;
+                if (mod.RequireFriendlyCoreCharacter && (card == null
+                    || ZoneManagerRef?.GetCoreCharacter(playerId) != card || card.EffectiveControllerId != playerId)) return;
                 if (!CostModFilter.Matches(mod.Filter, card, card?.PlayerTemplate?.CardName, card?.PlayerTemplate?.Organization)) return;
                 var ctx = new EffectValueResolver.ValueContext { Source = source, Target = card, CardManager = CM,
                     ZoneManager = ZoneManagerRef, PlayerManager = TurnManagerRef?.PlayerManagerRef, AreaManager = TurnManagerRef?.AreaManagerRef };
@@ -345,15 +348,39 @@ namespace Script.Manager
         }
 
         public bool HasPlaySourcePermission(CardInstance card, int playerId)
+            => FindPlaySourcePermission(card, playerId).Effect != null;
+
+        internal (CardInstance Source, EffectData Effect) FindPlaySourcePermission(CardInstance card, int playerId)
         {
-            if (card == null || card.EffectiveControllerId != playerId || playerId is not (1 or 2)) return false;
-            string zone = card.CurrentZone switch { CardZone.Graveyard => "墓地", CardZone.SealedZone => "封印区", CardZone.AssetZone => "资产区", _ => "" };
-            if (zone == "") return false;
+            if (card == null || playerId is not (1 or 2)) return default;
+            string zone = card.CurrentZone switch { CardZone.Graveyard or CardZone.HeadquartersZone => "墓地", CardZone.SealedZone => "封印区", CardZone.AssetZone => "资产区", _ => "" };
+            if (zone == "") return default;
+            (CardInstance Source, EffectData Effect) limited = default;
             foreach (var (source, effect) in ActiveDeclarations())
-                if (source.EffectiveControllerId == playerId && effect.PlayPermissionZone == zone
-                    && (!effect.PlayPermissionSelfOnly || source == card)
-                    && DeckSearchFilter.Matches(effect.PlayPermissionFilter, card)) return true;
-            return false;
+            {
+                if (source.EffectiveControllerId != playerId || effect.PlayPermissionZone != zone
+                    || (effect.PlayPermissionSelfOnly && source != card)
+                    || (effect.PlayPermissionByOwner ? card.OwnerId : card.EffectiveControllerId) != playerId
+                    || (effect.PlayPermissionRequiresCharacterAttachmentOrOwnCouncil && !IsSupportedPlaySealHost(card, playerId))
+                    || !DeckSearchFilter.Matches(effect.PlayPermissionFilter, card)) continue;
+                if (effect.PlayPermissionUsesPerTurn <= 0) return (source, effect);
+                if (limited.Effect == null && !source.IsAbilityLimitReached(effect.TurnUseKey(playerId), effect.PlayPermissionUsesPerTurn))
+                    limited = (source, effect);
+            }
+            return limited;
+        }
+
+        private static bool IsSupportedPlaySealHost(CardInstance card, int playerId)
+        {
+            var host = card.CurrentZone == CardZone.SealedZone && card.IsSeal ? card.SealedBy : null;
+            if (host == null || host.IsDying) return false;
+            return host.CurrentZone switch
+            {
+                CardZone.CouncilZone => host.CouncilTemplate != null && host.EffectiveControllerId == playerId,
+                CardZone.AreaZone => CardManager.IsFaceUpAreaCharacter(host),
+                CardZone.AttachedZone => (host.EffectiveCategoryFlag & CardCategory.Attachment) != 0,
+                _ => false,
+            };
         }
 
         public bool IsOwnHandCharacterPlayBlocked(CardInstance card, int playerId)
@@ -370,7 +397,7 @@ namespace Script.Manager
         {
             var to = ArgAt(action, 1, "目标") switch
             { "自身" => source, "目标" => target, "结附宿主" => source?.AttachedTo, _ => null };
-            if (from == null || to == null || from == to || from.CurrentZone != CardZone.Graveyard
+            if (from == null || to == null || from == to || !from.CurrentZone.IsGraveyardLike()
                 || from.DeathCounterVersion != from.VersionId || !IsInPlayZone(to.CurrentZone) || to.IsDying || to.IsSealed)
             { MarkActionIneffective("MoveAllCounters", "死亡快照已失效或落点不合法"); return; }
             int moved = 0;
@@ -511,6 +538,31 @@ namespace Script.Manager
                 if (result?.Cancelled != false || result.SelectedUid != DirectAskYesUid || !players.SpendMana(payer, cost))
                     Terminate();
             });
+        }
+
+        private async System.Threading.Tasks.Task ResolvePayToPreventFollowupAsync(EffectAction action, CardInstance source)
+        {
+            var play = TurnManagerRef?.StackManagerRef?.Resolving?.CausePlay;
+            int payer = ArgAt(action, 1, "") == "目标玩家" ? _currentTargetPlayerId : play?.ControllerId ?? -1;
+            var players = TurnManagerRef?.PlayerManagerRef;
+            if (payer is not (1 or 2) || players == null || !int.TryParse(ArgAt(action, 0, ""), out int cost) || cost <= 0
+                || players.GetAvailableMana(payer) < cost) return;
+
+            var request = new Script.Net.ChoiceRequest
+            {
+                PlayerId = payer,
+                SourceUid = source?.UID,
+                RequestKind = Script.Net.ChoiceRequest.Kind.ForceChoice,
+                Prompt = $"是否额外支付 {cost} 阻止此效果的后续动作？",
+                OptionUids = new System.Collections.Generic.List<string> { DirectAskYesUid, DirectAskNoUid },
+                OptionLabels = new System.Collections.Generic.List<string> { $"支付 {cost}", "不支付" },
+                ForceChoice = true,
+            };
+            int generation = SettlementGeneration;
+            var answer = await AskAsync(payer, request);
+            if (generation == SettlementGeneration && answer?.Cancelled == false
+                && answer.SelectedUid == DirectAskYesUid && players.SpendMana(payer, cost))
+                MarkActionIneffective(nameof(ActionVerb.PayToPreventFollowup), $"玩家{payer}支付了 {cost} 点费用", ActionOutcomeKind.Blocked);
         }
 
         private async System.Threading.Tasks.Task<CardInstance> ChooseOwnCharacterForDamageAsync(CardInstance source, int playerId)

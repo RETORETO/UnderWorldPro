@@ -10,7 +10,7 @@ namespace Script.Data.Effects
     ///
     /// 收录口径：
     ///  · **能放在卡/秘社上的**标志（角色、附属、秘社、地区卡实例的 `Counters`）全都收；
-    ///  · 只出现在卡文里、目前没有实现消费点的（`护盾标志` / `休整标志`）也收 ——
+    ///  · 还没有消费点的卡文标志也登记在这里 ——
     ///    调试命令的用途正是"提前把状态摆出来"，能不能摆不该由"有没有人读"决定；
     ///  · **收「势力标志」但列在最后**（`AreaPower`）：它**不是**卡上计数器（`AreaManager` 的旁表），
     ///    但 `placemarker` 会按种类把它**改道**到 `AreaManager.AddPowerMark` / `RemovePowerMark`
@@ -37,7 +37,7 @@ namespace Script.Data.Effects
         public const string Meditation = "冥想标志";
         /// <summary>「哲人石标志」：JC124 尼古拉斯·勒梅。</summary>
         public const string PhilosopherStone = "哲人石标志";
-        /// <summary>「护盾标志」：仅见于卡文（BQ 烈变等），暂无引擎消费点。</summary>
+        /// <summary>公开的角色或附属成为敌方条目的目标时，护盾触发尝试抵消该条目。</summary>
         public const string Shield = "护盾标志";
         /// <summary>「失控标志」：秘社 BQ 修格斯（上限 3）。</summary>
         public const string OutOfControl = "失控标志";

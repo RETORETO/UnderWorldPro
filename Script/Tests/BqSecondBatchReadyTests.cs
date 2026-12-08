@@ -124,6 +124,7 @@ namespace Script.Tests
 
         // ==================== 1. BQ022 合金指虎 ====================
 
+        [Scenario("SCN-BQ022-LOCKED-HOST-BLADE-AND-BATTLE")]
         public void TestBQ022_结附人类或吸血鬼双通道黑刀战斗_拒绝其他子类别与动态转类放行()
         {
             var g = NewGame();
@@ -165,6 +166,7 @@ namespace Script.Tests
             Assert.AreEqual(0, allyHuman.GetAttribute("战斗"), "离场后宿主战斗加成归 0");
         }
 
+        [Scenario("SCN-BQ022-RECYCLE-FROM-ACTUAL-HOST-LEAVE")]
         public void TestBQ022_回收覆盖宿主死亡潜伏与离场回手_非宿主离场不触发()
         {
             var g = NewGame();
@@ -211,8 +213,114 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, knuckle.CurrentZone, "宿主回牌库离场时回收应将合金指虎移回手牌");
         }
 
+        [Scenario("SCN-BQ-RECYCLE-LATENT-ACCEPT")]
+        public void TestBQ022与BQ110_同一宿主被警车追捕潜伏_接受两项回收() => CheckLatentRecycle(accept: true);
+
+        [Scenario("SCN-BQ-RECYCLE-LATENT-DECLINE")]
+        public void TestBQ022与BQ110_同一宿主被警车追捕潜伏_放弃两项回收() => CheckLatentRecycle(accept: false);
+
+        private static void CheckLatentRecycle(bool accept)
+        {
+            // C-S4 / A13：角色翻背是离场，两个回收都由其附属的操控者选择。
+            var g = BtFixture.Game();
+            var host = JzWmFixture.Field(g, JzWmFixture.Load("JC", "JC002_jushizhenkanhuren"), 2);
+            var area = host.ZoneDetailId;
+            var knuckle = BtFixture.Hand(g, "BQ022_hejinzhihu");
+            var rifle = BtFixture.Hand(g, "BQ110_M16buqiang");
+            foreach (var attachment in new[] { knuckle, rifle })
+            {
+                BtFixture.Action(g);
+                Assert.IsTrue(g.TurnManager.PlayCard(1, attachment.UID, targetCardUid: host.UID));
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone);
+                Assert.AreEqual(host, attachment.AttachedTo);
+            }
+            Assert.AreEqual(2, IconCountRule.CountOnCard(host, "黑刀"), "翻面前两件装备均在授予宿主黑刀");
+
+            var pursuit = BtFixture.Hand(g, "JC063_jingchezhuibu");
+            var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendTriggerOrder = true });
+            BtFixture.Action(g);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, pursuit.UID, targetCardUid: host.UID, modeIndex: 0));
+            BtFixture.AssertStacked(g, pursuit);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder));
+            JzWmFixture.Settle(g);
+
+            Assert.IsTrue(host.IsCovert);
+            Assert.AreEqual(CardZone.AreaZone, host.CurrentZone);
+            Assert.AreEqual(area, host.ZoneDetailId);
+            Assert.AreEqual(CardZone.Graveyard, pursuit.CurrentZone);
+            Assert.AreEqual(1, gateway.PendingCount, "翻背必须产生一个仍在等待回包的回收排序请求");
+            var request = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, request.RequestKind);
+            Assert.AreEqual(1, request.PlayerId, "回收由两件装备的操控者选择");
+            Assert.AreEqual(2, request.OptionUids.Count, "首个排序请求必须同时包含两项回收");
+            int knuckleIndex = request.OptionUids.IndexOf(knuckle.UID);
+            int rifleIndex = request.OptionUids.IndexOf(rifle.UID);
+            Assert.IsTrue(knuckleIndex >= 0 && rifleIndex >= 0, "排序候选必须对应本次翻背宿主的两件装备");
+            Assert.IsFalse(request.ForceChoice || request.OptionForced.Any(forced => forced), "两项回收都可放弃");
+            Assert.IsTrue(g.TurnManager.IsAtomicLocked, "等待排序回包时保持原子锁");
+            Assert.AreEqual(CardZone.Graveyard, knuckle.CurrentZone, "回包前合金指虎已依翻背规则入墓");
+            Assert.AreEqual(CardZone.Graveyard, rifle.CurrentZone, "回包前 M16步枪已依翻背规则入墓");
+            Assert.AreEqual(0, host.AttachedCards.Count);
+
+            if (accept)
+            {
+                gateway.AnswerOrderAt(0, rifleIndex, knuckleIndex);
+                Assert.AreEqual(2, g.StackManager.Entries.Count);
+                Assert.AreEqual(knuckle.UID, g.StackManager.Top.SourceCardUid, "指定步枪先入栈，指虎从栈顶先回手");
+                JzWmFixture.Invoke(g, "ResolveStackTop");
+                Assert.AreEqual(CardZone.Hand, knuckle.CurrentZone);
+                Assert.AreEqual(CardZone.Graveyard, rifle.CurrentZone);
+                JzWmFixture.Settle(g);
+            }
+            else
+            {
+                gateway.CancelAt(0);
+            }
+
+            var expectedZone = accept ? CardZone.Hand : CardZone.Graveyard;
+            foreach (var attachment in new[] { knuckle, rifle })
+            {
+                Assert.AreEqual(expectedZone, attachment.CurrentZone);
+                Assert.AreEqual(1, g.ZoneManager.GetZoneCards(expectedZone, 1).Count(c => c == attachment));
+                Assert.IsNull(attachment.AttachedTo);
+            }
+            Assert.AreEqual(0, IconCountRule.CountOnCard(host, "黑刀"), "脱落的装备不再授予宿主黑刀");
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder), "同一次潜伏只派发一批触发");
+            Assert.IsTrue(g.StackManager.IsEmpty);
+            Assert.IsFalse(g.TurnManager.IsAtomicLocked);
+        }
+
+        [Scenario("SCN-CQ038-REAL-HOST-LATENT")]
+        public void TestCQ038_同型离场触发在真实宿主潜伏后回手并抓牌()
+        {
+            var g = BtFixture.Game();
+            var host = JzWmFixture.Field(g, JzWmFixture.Load("JC", "JC002_jushizhenkanhuren"), 2);
+            JzWmFixture.Asset(g, 1, CardColor.Brown, MagicDomain.Divine);
+            var sword = BtFixture.Hand(g, "CQ038_tianzhicongyun");
+            BtFixture.Action(g);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, sword.UID, targetCardUid: host.UID));
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(host, sword.AttachedTo);
+            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
+
+            var pursuit = BtFixture.Hand(g, "JC063_jingchezhuibu");
+            BtFixture.Action(g);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, pursuit.UID, targetCardUid: host.UID, modeIndex: 0));
+            int handBefore = g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
+            JzWmFixture.Invoke(g, "ResolveStackTop");
+            Assert.IsTrue(host.IsCovert);
+            Assert.AreEqual(CardZone.Graveyard, sword.CurrentZone);
+            Assert.AreEqual("CQ038_3_BounceOnHostLeave", g.StackManager.Top?.EffectDataEffect?.EffectId);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Hand, sword.CurrentZone);
+            Assert.AreEqual(handBefore + 2, g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count, "先回手，再因本方秘社有【隐秘】抓一张");
+        }
+
         // ==================== 2. BQ072 卢锡安博士 ====================
 
+        [Scenario("SCN-BQ072-ENTER-DUEL-COLOR-BONUS")]
         public void TestBQ072_进场隐秘对抗本方白牌与黑牌加二_他色及敌方不加二()
         {
             // 场景 A：P1 展示【白】1 费（1+2=3） vs P2 展示【红】2 费（2）⇒ P1 胜
@@ -313,8 +421,26 @@ namespace Script.Tests
                 Assert.IsFalse(g.EffectEngine.HasWonSecretDuelThisTurn(1), "平手不得记录 P1 赢得隐秘对抗");
                 Assert.IsFalse(g.EffectEngine.HasWonSecretDuelThisTurn(2), "平手不得记录 P2 赢得隐秘对抗");
             }
+
+            foreach (var color in new[] { CardColor.White, CardColor.Black })
+            {
+                var g = NewGame();
+                var gw = TestGateway.InstallAny(g, new PendingGateway());
+                ClearHandsAndDecks(g);
+                var own = g.CardManager.CreateCardInstance(MakeCharacterProbe("bq072-own", cost: 1, color: color), 1);
+                var enemy = g.CardManager.CreateCardInstance(MakeCharacterProbe("bq072-enemy", cost: 3, color: color), 2);
+                g.ZoneManager.MoveToHand(own, 1);
+                g.ZoneManager.MoveToHand(enemy, 2);
+                JzWmFixture.Field(g, LoadBq("BQ072_luxianboshi"), 1);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(0, gw.PendingCount, $"本方 {color} 牌只加 2，1+2 与敌方同色 3 费牌平手");
+                Assert.AreEqual(CardZone.Deck, own.CurrentZone, "平手对抗已完成，两张展示牌均回各自牌库");
+                Assert.AreEqual(CardZone.Deck, enemy.CurrentZone);
+                Assert.IsFalse(g.EffectEngine.HasWonSecretDuelThisTurn(1) || g.EffectEngine.HasWonSecretDuelThisTurn(2));
+            }
         }
 
+        [Scenario("SCN-BQ072-END-SEARCH-ATTACH-SHUFFLE")]
         public void TestBQ072_结束步骤赢得隐秘对抗从顶五搜研究或圣甲虫产业附属结附本地区并洗牌()
         {
             var g = NewGame();
@@ -341,12 +467,14 @@ namespace Script.Tests
 
             // 清空牌库后精确摆 6 张牌（栈顶顺序：第 1~5 张在顶五内，第 6 张在顶五外）
             ClearHandsAndDecks(g);
-            var outOfTop5 = PutOnDeckTop(g, 1, MakeAttachmentProbe("bq072-att-6th-research", subs: new[] { "研究" }));
-            var plainAtt = PutOnDeckTop(g, 1, MakeAttachmentProbe("bq072-att-5th-plain", subCardName: "普通设施", subs: new[] { "设施" }));
+            var outOfTop5 = PutOnDeckTop(g, 1, LoadBq("BQ091_feiqishourongsuo"));
+            var plainAtt = PutOnDeckTop(g, 1, LoadBq("BQ022_hejinzhihu"));
             var researchChar = PutOnDeckTop(g, 1, MakeCharacterProbe("bq072-char-4th-research", subs: new[] { "研究" }));
             var scarabChar = PutOnDeckTop(g, 1, MakeCharacterProbe("bq072-char-3rd-scarab", subCardName: "圣甲虫产业", subs: new[] { "人类" }));
+            // 现有圣甲虫产业附属也属于研究，单条件探针验证独立的副名分支。
             var scarabOnlyAtt = PutOnDeckTop(g, 1, MakeAttachmentProbe("bq072-att-2nd-scarab", subCardName: "圣甲虫产业", subs: new[] { "设施" }));
-            var researchOnlyAtt = PutOnDeckTop(g, 1, MakeAttachmentProbe("bq072-att-1st-research", subCardName: "", subs: new[] { "研究" }));
+            var researchOnlyAtt = PutOnDeckTop(g, 1, JzWmFixture.Load("BH", "BH045_zousichuan"));
+            g.DeckManager.Initialize(g.CardManager, new WmFeedbackD5Tests.FixedShuffleRng());
 
             // 进入结束步骤，触发 BQ072②
             g.TurnManager.EnterPhase(TurnManager.TurnPhase.EndCleanup);
@@ -365,6 +493,8 @@ namespace Script.Tests
             Assert.IsFalse(req.OptionUids.Contains(researchChar.UID), "子类别为研究的【角色牌】不得命中附属 OR 筛选");
             Assert.IsFalse(req.OptionUids.Contains(plainAtt.UID), "非研究且非圣甲虫产业的普通附属不得命中");
             Assert.IsFalse(req.OptionUids.Contains(outOfTop5.UID), "第 6 张（顶 5 之外）的研究附属不得进入候选");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(new[]
+                { researchOnlyAtt, scarabOnlyAtt, scarabChar, researchChar, plainAtt, outOfTop5 }), "选择挂起时牌库仍未洗牌");
 
             // 显式选择第二项（圣甲虫产业附属，非首候选验证）
             gw.AnswerAt(0, scarabOnlyAtt.UID);
@@ -375,12 +505,14 @@ namespace Script.Tests
             Assert.IsTrue(scarabOnlyAtt.IsAttached, "所选附属应处于结附状态");
             Assert.IsNull(scarabOnlyAtt.AttachedTo, "结附于地区时 AttachedTo 应为 null");
             Assert.AreEqual(area0, scarabOnlyAtt.ZoneDetailId, "所选附属应直接结附于卢锡安博士所在本地区");
-            Assert.AreEqual(5, g.TurnManager.GetDeckOf(1).Count, "其余 5 张牌（含未选中的顶 5 其余牌与第 6 张）应留在牌库并已洗牌");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(new[]
+                { outOfTop5, plainAtt, researchChar, scarabChar, researchOnlyAtt }), "所选牌移出后，其余整副牌库按注入的洗牌源逆序一次");
             Assert.AreEqual(CardZone.Deck, researchOnlyAtt.CurrentZone, "未选中的研究附属应洗回牌库");
             Assert.AreEqual(CardZone.Deck, outOfTop5.CurrentZone, "顶 5 之外的牌应留在牌库");
             Assert.AreEqual(CardZone.AreaZone, doctor.CurrentZone, "卢锡安博士仍在场上");
         }
 
+        [Scenario("SCN-BQ072-END-SEARCH-GATES-AND-NO-MATCH")]
         public void TestBQ072_未赢对抗或对手赢对抗时不触发_顶五无匹配时洗牌不报错()
         {
             // 反例 1：本回合未进行过隐秘对抗 ⇒ 结束步骤不触发
@@ -462,13 +594,15 @@ namespace Script.Tests
                 var sixthResearch = PutOnDeckTop(g, 1, MakeAttachmentProbe("bq072-neg3-6th-res", subs: new[] { "研究" }));
                 for (int i = 0; i < 5; i++)
                     PutOnDeckTop(g, 1, MakeCharacterProbe($"bq072-neg3-miss-{i}", subs: new[] { "研究" }));
+                var expected = g.TurnManager.GetDeckOf(1).AsEnumerable().Reverse().ToArray();
+                g.DeckManager.Initialize(g.CardManager, new WmFeedbackD5Tests.FixedShuffleRng());
 
                 g.TurnManager.EnterPhase(TurnManager.TurnPhase.EndCleanup);
                 JzWmFixture.Settle(g);
 
                 Assert.AreEqual(0, gw.CountOf(ChoiceRequest.Kind.SelectDeckCard), "顶 5 无合法附属时不得弹出 SelectDeckCard");
                 Assert.AreEqual(CardZone.Deck, sixthResearch.CurrentZone, "第 6 张研究附属不得被检出结附");
-                Assert.AreEqual(6, g.TurnManager.GetDeckOf(1).Count, "无匹配时全部 6 张牌保留在牌库");
+                Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(expected), "无匹配时原有 6 张牌照样洗牌一次");
             }
         }
     }

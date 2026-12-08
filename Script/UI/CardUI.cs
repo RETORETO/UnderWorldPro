@@ -886,7 +886,7 @@ namespace Script.UI
                 && revealMouse.DoubleClick
                 && global::CardManager.IsCovertOnFieldForPaidReveal(_instance))
             {
-                EmitSignal(SignalName.CovertRevealRequested, this);
+                if (!_paidRevealBlocked) EmitSignal(SignalName.CovertRevealRequested, this);
                 AcceptEvent();
                 return;
             }
@@ -898,7 +898,7 @@ namespace Script.UI
                 && graveMouse.Pressed
                 && graveMouse.DoubleClick
                 && _instance != null
-                && _instance.CurrentZone == CardZone.Graveyard
+                && _instance.CurrentZone.IsGraveyardLike()
                 && (_instance.PlayerTemplate?.PlayableFromGraveyard == true
                     || GraveyardPlayAuthorizer?.Invoke(_instance) == true))
             {
@@ -922,7 +922,7 @@ namespace Script.UI
                 && (_instance.IsAttached
                     || (_instance.CurrentZone == CardZone.AreaZone && !_instance.IsCovert)
                     || (_instance.CurrentZone == CardZone.Hand && HasHandScopedActivation(_instance))
-                    || (_instance.CurrentZone == CardZone.Graveyard
+                    || (_instance.CurrentZone.IsGraveyardLike()
                         && Script.Manager.ActivateEligibility.HasGraveyardScopedActivation(_instance))))
             {
                 EmitSignal(SignalName.AttachmentDoubleClicked, this);
@@ -1500,6 +1500,15 @@ namespace Script.UI
         /// 这个属性读的是**意图字段本身**，与 `SetTargetHighlight` 同源，才是该守的契约。
         /// </summary>
         public bool IsTargetHighlighted => _targetHighlight;
+
+        private bool _paidRevealBlocked;
+
+        public void SetPaidRevealBlocked(bool blocked)
+        {
+            _paidRevealBlocked = blocked;
+            if (_backface != null)
+                _backface.Modulate = blocked ? new Color(0.55f, 0.55f, 0.55f) : Colors.White;
+        }
 
         /// <summary>
         /// "可取目标"高亮的配色。**提取成常量**是因为翻面动画也要按这个意图复算 `Modulate`

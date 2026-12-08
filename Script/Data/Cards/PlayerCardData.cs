@@ -42,6 +42,9 @@ namespace Script.Data.Cards
         /// <summary>卡级秘社组织限定；与 CouncilCardData.Organization 同口径，空串不限。</summary>
         [Export] public string RequiredCouncilOrganization { get; set; } = "";
 
+        /// <summary>在构筑时要求指定的秘社卡 UID。</summary>
+        [Export] public string RequiredCouncilUid { get; set; } = "";
+
         /// <summary>
         /// **【构筑·数量不限】** 卡文「持续：名称为〈某卡名〉的牌，构筑时在牌组中的数量没有限制」。
         /// 命中后该**卡名**完全豁免"每名 ≤3 / 唯一 ≤1"（与卡文口径一致：按卡名豁免，跨编号同名一并生效）。
@@ -60,10 +63,35 @@ namespace Script.Data.Cards
         /// <summary>领域忠诚度需求列表（DomainLoyaltyRequirements）—— 需要拥有的各魔法领域忠诚度点数</summary>
         [Export] public Array<DomainLoyaltyRequirement> DomainLoyaltyRequirements { get; set; } = new Array<DomainLoyaltyRequirement>();
 
+        /// <summary>卡面印刷的独立「核」忠诚需求。</summary>
+        [Export] public bool RequiresCoreLoyalty { get; set; }
+
         // ==================== 分类与颜色/领域归属 ====================
 
         /// <summary>卡牌主类别标志（CategoryFlag）—— 使用位掩码表示卡牌类型（角色事务附属任务）</summary>
         [Export] public CardCategory CategoryFlag { get; set; }
+
+        /// <summary>任务地区印刷的赢取势力门槛（独立于分值）。</summary>
+        [Export] public int TaskRequiredPower { get; set; }
+
+        internal bool IsTaskArea => (CategoryFlag & CardCategory.QuestLand) == CardCategory.QuestLand;
+
+        private AreaCardData _taskAreaView;
+
+        /// <summary>供地区槽位和计分区沿用地区卡投影，原实例仍持有本玩家卡模板。</summary>
+        internal AreaCardData GetTaskAreaView()
+        {
+            if (!IsTaskArea || TaskRequiredPower <= 0) return null;
+            return _taskAreaView ??= new AreaCardData
+            {
+                UID = UID,
+                CardName = CardName,
+                Category = CardCategory.QuestLand,
+                Score = Score,
+                RequiredPower = TaskRequiredPower,
+                SubCategories = SubCategories,
+            };
+        }
 
         /// <summary>
         /// 【JC121·2026-11-27】**以附属形式结附于角色时，仍保留「角色」资格**（卡面声明，双端同解）。
@@ -232,6 +260,7 @@ namespace Script.Data.Cards
         /// 费用/忠诚/行动步骤等其余门禁**照常**（卡文"就如同其在你的手上一样"）。
         /// </summary>
         [Export] public bool PlayableFromGraveyard { get; set; } = false;
+        [Export] public bool PlayFromGraveyardOnly { get; set; }
 
         /// <summary>
         /// 【XQ 批J·2026-11-03】卡文「**不能正面打出或付费现身**」（XQ019 熵力化身 / XQ035 白骨仆人，全库 2 张）。
@@ -767,6 +796,7 @@ namespace Script.Data.Cards
                 Cost = Cost,
                 ColorLoyaltyRequirements = CopyArr(ColorLoyaltyRequirements),
                 DomainLoyaltyRequirements = CopyArr(DomainLoyaltyRequirements),
+                RequiresCoreLoyalty = RequiresCoreLoyalty,
 
                 CategoryFlag = CategoryFlag,
                 CharacterWhileAttached = CharacterWhileAttached,
@@ -796,6 +826,7 @@ namespace Script.Data.Cards
                 SecretPlanNeedsCovertMark = SecretPlanNeedsCovertMark,
                 LimitToActionPhaseOnly = LimitToActionPhaseOnly,
                 PlayableFromGraveyard = PlayableFromGraveyard,
+                PlayFromGraveyardOnly = PlayFromGraveyardOnly,
                 CannotBePlayedNormally = CannotBePlayedNormally,
 
                 // 独有卡名**不复制**（用户 2026-11-30 裁定：「卡名和独有卡名都不复制」）⇒ 由调用方传入
@@ -804,6 +835,7 @@ namespace Script.Data.Cards
                 IsUnique = keepIsUnique,
                 UnlimitedDeckCopies = UnlimitedDeckCopies,
                 RequiredCouncilOrganization = RequiredCouncilOrganization,
+                RequiredCouncilUid = RequiredCouncilUid,
 
                 AllowedTargets = CopyArr(AllowedTargets),
                 TargetRequirement = TargetRequirement,

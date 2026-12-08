@@ -166,12 +166,17 @@ namespace Script.Tests
                 E("CQ025_3_SealChangguiOnEnemyDeathInArea", EffectTiming.OnCardDied, null, false,
                   "从本方牌库或墓地检索一张伥鬼并封印在自身；跨牌库/墓地的检索窗类型待独立验证"));
             yield return S("CQ026", null, null,
-                E("CQ026_3_DiscardThenDrawOnDeckCharToGrave", EffectTiming.OnDeckCardsEnteredGraveyard, ChoiceRequest.Kind.ForceChoice, true,
-                  "本方牌库角色牌批次入墓时询问是否弃一张牌以抓一张牌"),
                 E("CQ026_3_DiscardThenDrawOnDeckCharToGrave", EffectTiming.OnDeckCardsEnteredGraveyard, ChoiceRequest.Kind.SelectHandCard, true,
-                  "确认弃牌后选择要弃置的手牌"));
+                  "接受本方牌库角色牌批次入墓触发后直接选一张手牌弃置，或在同一窗口放弃"));
             yield return S("CQ028", null, null,
                 E("CQ028_PickTwo", EffectTiming.OnSorceryCast, null, false, "打出时选两项且可重复，按项独立选择目标"));
+            yield return S("MSCQ01", null, null,
+                E("MSCQ01_2_PredictOnSpellPlayed", EffectTiming.OnCardPlayed, ChoiceRequest.Kind.Prediction, true,
+                    "接受本方法术触发后按当前卜卦标志数预测。"),
+                E("MSCQ01_3_SecretDuelWithDivinationBonus", EffectTiming.CouncilActivated, ChoiceRequest.Kind.SelectHandCard, false,
+                    "隐秘对抗双方在各自手中秘密选展示牌；仅有一张时直接选用。"),
+                E("MSCQ01_3_SecretDuelWithDivinationBonus", EffectTiming.CouncilActivated, ChoiceRequest.Kind.ForceChoice, false,
+                    "本次赢得隐秘对抗的一方选择奖励。"));
             yield return S("CQ031", null, null,
                 E("CQ031_2_DestroyLowestCost", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget, false, "仅并列最低时从并列角色中选一张"));
             yield return S("CQ033", null, null,

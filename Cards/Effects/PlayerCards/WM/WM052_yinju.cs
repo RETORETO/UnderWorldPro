@@ -17,7 +17,7 @@ namespace Cards.Effects.PlayerCards.WM
     ///  · 「隐秘：**若**…，+5」是**条件式隐秘值**，写在卡数据（`SecretValueConditional` ＋
     ///    `SecretValueCondition="秘社是=隐士"`），**不是效果**——数据侧已就位，本侧不重复声明。
     ///  · 「以暗藏者状态置于目标地区」＝ `PlaceHandCardToArea{"类别:角色","暗藏","目标地区","展示"}`，
-    ///    地区靠 `NeedsAreaTarget` 取；**展示**是卡文写明的，必须给（不展示会变成"偷偷放"）。
+    ///    地区靠 `NeedsAreaTarget` 取，手牌在宣告时私下选择。进入堆叠后，结算时展示并置入。
     ///  · 「若本方秘社为隐士，预测1」是**动作级条件**（`RequirePredicate`），不是整条效果的门禁：
     ///    秘社不是隐士时照样要放卡，只是不预测（写成 `Condition.Predicate` 会让整条不发动）。
     ///  · FAQ：展示**公开**角色牌也合法 ⇒ 筛选串只写 `类别:角色`，不加"非公开"。
@@ -42,7 +42,7 @@ namespace Cards.Effects.PlayerCards.WM
                     new EffectAction
                     {
                         Verb = ActionVerb.PlaceHandCardToArea,
-                        Args = new Array<string> { "类别:角色", "暗藏", "目标地区", "展示" },
+                        Args = new Array<string> { "类别:角色", "暗藏", "目标地区", "展示", "", "宣告时选择" },
                     },
                     new EffectAction
                     {
@@ -54,7 +54,7 @@ namespace Cards.Effects.PlayerCards.WM
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "行动：从手中展示一张角色牌（公开角色牌也可以），以暗藏者状态放到目标地区；"
+                FaqNote = "宣告时确定目标地区与要展示的角色牌（可以选公开角色）；放弃选择则不发动。结算时展示所选手牌并暗藏置入；"
                         + "本方秘社为隐士时再预测 1。",
             });
         }

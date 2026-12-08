@@ -260,14 +260,14 @@ namespace Script.Manager
                     if (!CardManager.IsFaceUpAreaCharacter(entry.Card) || entry.Card.IsDying
                         || !CM.ResolveDeath(entry.Card, CardManager.DeathCause.Sacrifice)) continue;
                     sacrificed++;
-                    if (entry.Card.CurrentZone == CardZone.Graveyard)
+                    if (entry.Card.CurrentZone.IsGraveyardLike())
                         returnable.Add((entry.Card, entry.Area, entry.Card.VersionId));
                 }
                 // 「然后」只在整个牺牲集合完成时继续；合法去向替代与指示物消失仍算牺牲成功。
                 RecordActionOutcome(ActionVerb.SacrificeAndReturnGroup, sacrificed, null, expected: cards.Count);
                 if (sacrificed < cards.Count) return;
                 foreach (var entry in returnable)
-                    if (entry.Card.CurrentZone == CardZone.Graveyard && entry.Card.VersionId == entry.Version
+                    if (entry.Card.CurrentZone.IsGraveyardLike() && entry.Card.VersionId == entry.Version
                         && TurnManagerRef.AreaManagerRef.GetAreaInstance(entry.Area) != null)
                         ZoneManagerRef.MoveToArea(entry.Card, entry.Area, entry.Card.OwnerId);
             }

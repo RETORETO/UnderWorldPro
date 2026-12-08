@@ -26,6 +26,7 @@ namespace Script.Manager
 
         /// <summary>暴露标志的计数器名（卡文 `【暴露】`）。</summary>
         public const string Exposed = "暴露";
+        public const string Runaway = "失控标志";
 
         /// <summary>该计数器名是否属于秘社双标志（决定要不要走本类的抵消口径）。</summary>
         public static bool IsCouncilMark(string mark)

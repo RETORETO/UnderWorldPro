@@ -27,6 +27,11 @@ namespace Script.Net
         public int CombatAreaNo;
         public List<PlayerSnapshot> Players = new List<PlayerSnapshot>();
         public List<ZoneCardRef> Zones = new List<ZoneCardRef>();
+        /// <summary>有持久核心区的座位。核心角色在别处时保留该区，区内牌由 Zones 表示。</summary>
+        public List<int> CoreAreaPlayers = new List<int>();
+        public Dictionary<int, int> CoreRestMarks = new Dictionary<int, int>();
+        /// <summary>本局已把墓地改为集团总部的座位；区域为空时仍保留其身份。</summary>
+        public List<int> HeadquartersPlayers = new List<int>();
         public List<StackEntrySnap> Stack = new List<StackEntrySnap>();
         /// <summary>世界牌库（地区牌堆）剩余地区卡快照，自顶向下顺序（第三批：客户端投影重建地区牌堆）。
         /// 用 ZoneCardRef（含 TemplateUid）使客户端能跨进程从模板重建地区卡实例（仅 UID 在独立 CardManager 下无法解析）。</summary>
@@ -35,6 +40,8 @@ namespace Script.Net
         public List<AreaMarkSnap> AreaMarks = new List<AreaMarkSnap>();
         /// <summary>已注册的地区卡快照（第三批·跨进程修复）：含地区卡模板与槽位，客户端从模板重建并注册，使 AreaManager 投影完整。</summary>
         public List<ZoneCardRef> AreaCards = new List<ZoneCardRef>();
+        /// <summary>各座位本局通过地区赢取结算取得的任务牌数。</summary>
+        public Dictionary<int, int> TaskAreaWins = new Dictionary<int, int>();
         /// <summary>服务端当前"挂起等待某玩家输入"的请求（若有），用于断线重连恢复 pending 结算。</summary>
         public ChoiceRequest PendingInput;
 
@@ -199,9 +206,18 @@ namespace Script.Net
         /// <summary>本视图对应的查看者座位。</summary>
         public int ViewerPlayerId;
 
+        /// <summary>该席当前获准查看牌面的敌方暗藏者。</summary>
+        public List<string> InspectableCovertUids = new List<string>();
+
+        /// <summary>该席位获得快速打出时机许可的卡。其它打出门禁继续复检。</summary>
+        public List<string> QuickPlayUids = new List<string>();
+
         /// <summary>当前"可发动"的场上卡 UID（服务端 `ActivateEligibility.CanActivate` 的结论）。
         /// 客户端据此做可发动高亮与激活拖拽起手门禁，不再自行判定。</summary>
         public List<string> ActivatableUids = new List<string>();
+
+        /// <summary>该座位控制的暗藏者中，受规则限制暂不能付费现身的卡。</summary>
+        public List<string> PaidRevealBlockedUids = new List<string>();
 
         /// <summary>激活类效果各自的可选目标（来源卡 UID + EffectId → 目标卡 UID 集合）。
         /// 只包含"至少有一个合法目标"的条目。</summary>
@@ -234,6 +250,9 @@ namespace Script.Net
         /// 客户端据此决定是否提供"打出"手势；提交后服务端仍会按费用/忠诚/目标/来源复检。
         /// </summary>
         public List<string> AssetPlayUids = new List<string>();
+
+        /// <summary>该席位当前能从核心区打出的角色。</summary>
+        public List<string> CorePlayUids = new List<string>();
 
         /// <summary>已有来源许可，但当前无法开始打出的资产及服务端原因。</summary>
         public Dictionary<string, string> AssetPlayBlockReasons = new Dictionary<string, string>();
@@ -291,6 +310,7 @@ namespace Script.Net
         public int Amount;         // 修正量（负数为增费）
         public string FilterText;  // 匹配过滤：空=全匹配；否则卡名含该串 或 Organization 等于该串
         public string AttachmentHostFilter;
+        public string AffectedCardUid; // 精确实例修正，只投影给该玩家
         public bool ConsumeOnce;   // 一次性（"下一张"）
         public int ExpireTurn;     // 到期回合
     }
@@ -309,6 +329,7 @@ namespace Script.Net
         public int StorybookCount;   // 故事书/资源计数（按实际字段定）
         public bool IsGameOver;
         public int ScoreTotal;       // 胜利分数（分数区总分，联机客户端展示/结算用）
+        public bool CharacterLeftGraveyardThisTurn;
 
         /// <summary>【P1】该玩家当前是否被"未横置的阿格斯IV"封锁秘密派遣（JC068-B 全局封锁）。
         /// 权威来源是服务端 `EffectEngine.IsDeployCovertBlocked`（持续效果注册表），客户端无该引擎，
@@ -526,6 +547,7 @@ namespace Script.Net
     public class StackEntrySnap
     {
         public int OwnerId;
+        public bool NonResponsiveCoreEntry;
         public string EffectText;
         /// <summary>
         /// 【2026-11·堆叠区精确卡文】效果型条目要显示的真实卡文（由服务端 `StackManager.ToSnapshot`

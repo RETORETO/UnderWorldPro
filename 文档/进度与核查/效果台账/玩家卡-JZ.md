@@ -20,7 +20,7 @@
 ## 本包进度
 
 - 卡：**77** 张，效果条目：**162** 条
-- ➖ 非效果 2 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 1 ｜ ✅ 已核查 159 ｜ ⛔ 阻塞 0
+- ➖ 非效果 2 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 2 ｜ ✅ 已核查 158 ｜ ⛔ 阻塞 0
 - 待拆分可疑切分：**0** 条（备注列带 `⚠待拆分`，人工修文字即可）
 
 | # | 卡号 卡名 | 效果（卡面原文） | 状态 | 实现位置 | 单测 | 备注 |
@@ -39,7 +39,8 @@
 | JZ007-2 | JZ007 咒法古卷 | 触发：当咒法古卷因受此结附的角色闪烁而进入墓地时，将咒法古卷改为收藏，然后抓两张牌。 ·收藏：结附于本方秘社 | ✅ 已核查 | JZ007_zhoufagujuan.cs | `JZCardBatchLTests` | 2026-11-12 用户暂定：因宿主闪烁进入墓地触发，随后 Attach{本方秘社}，然后抓两张。普通潜伏/消灭不触发；来源版本变化失效。机器已验证，待人工。 ｜2026-11-26 核查：`OnEnterGraveyard`＋`Scope=Graveyard`＋`EventCardMustBeSelf`＋`EnterGraveyardByHostFlickerOnly`（普通潜伏/消灭不触发）→ `Attach 本方秘社` → `Draw 2`（`ThenDependent`：收藏未完成不抓牌） |
 | JZ007-3 | JZ007 咒法古卷 | 行动1，横置：预测1。 | ✅ 已核查 | JZ007_zhoufagujuan.cs | `JZCardBatchLTests` | 补 HostIsCouncil：只有收藏状态可发动；借阅不得付费横置。保留行动1/横置/Predict{1}；原批J夹具结附地区不符卡文，已改为本方秘社。待人工。 ｜2026-11-26 核查：`AttachmentActivated`＋`ActivateWindow="行动"`＋`Cost=1`＋`ActivateCondition="横置本角色"`＋`Condition=HostIsCouncil`（仅收藏态）→ `Predict 1` |
 | JZ008-1 | JZ008 幸运新人 | [前缀] 屏障（该角色不能成为敌方卡牌或能力的目标。） | ✅ 已核查 | JZ008_xingyunxinren.cs | JZCardBatchATests | `KeywordEffects.Barrier()`；用例断言 `HasKeyword("屏障")` |
-| JZ009-1 | JZ009 指挥官谢尔盖，“游隼” | 领袖 行动X：从你的牌库中寻找一张副名为“猛禽”战术小组，且印刷费用为X的角色牌，将其正面置于本地区，然后洗牌。该能力每回合只能发动一次。 | ✅ 已核查 | JZ009_zhihuiguanxieergaiyousun.cs | `JzRemainderCardTests` | 精确副名匹配现有卡面数据。入栈前输入 X，允许 0。 ｜2026-11-26 核查：`KeywordEffects.Leader()`＋`CharacterActivated`＋`VariableManaCost`＋`ValueExpr="代价数量"`＋`MaxUsesPerTurn=1`；Search 筛 `副名:“猛禽”战术小组;费用=$X`；用例 SCN-JZ009-VARIABLE-MANA-RAPTOR |
+| JZ009-1 | JZ009 指挥官谢尔盖，“游隼” | [前缀] 领袖 | ✅ 已核查 | JZ009_zhihuiguanxieergaiyousun.cs | `JzRemainderCardTests` | 精确副名匹配现有卡面数据。入栈前输入 X，允许 0。 ｜2026-11-26 核查：`KeywordEffects.Leader()`＋`CharacterActivated`＋`VariableManaCost`＋`ValueExpr="代价数量"`＋`MaxUsesPerTurn=1`；Search 筛 `副名:“猛禽”战术小组;费用=$X`；用例 SCN-JZ009-VARIABLE-MANA-RAPTOR |
+| JZ009-2 | JZ009 指挥官谢尔盖，“游隼” | 行动X：从你的牌库中寻找一张副名为“猛禽”战术小组，且印刷费用为X的角色牌，将其正面置于本地区，然后洗牌。该能力每回合只能发动一次。 | 🟡 已接线 | JZ009_zhihuiguanxieergaiyousun.cs | — |  |
 | JZ010-1 | JZ010 “伯劳” | 创伤袭击1 | ✅ 已核查 | JZ010_bolao.cs | JZCardBatchJTests | `KeywordEffects.TraumaStrike(1)`（用户 2026-11-07 口径：**一个**造成创伤的袭击1，不是两段伤害）；端到端断言 `Trauma+1` 且 `Damage` 仍 0 |
 | JZ010-2 | JZ010 “伯劳” | 触发：若有角色因“伯劳”的袭击能力而死亡，你可以将“伯劳”移动到另一个地区并潜伏。 | ✅ 已核查 | JZ010_bolao.cs | `JzRemainderCardTests` | 锁定本卡袭击致死事实，移动到另一个地区后潜伏。 ｜2026-11-26 核查：`OnCardDied`＋`OwnLethalStrikeOnly`（只认本卡袭击致死）＋`EventCardFilter=角色正面`；`Move{"自身","","并潜伏"}`。「另一个地区」由**触发侧地区候选默认口径**（`GetValidTargetUidsForTrigger` 的 `a != own`）保证，不声明 `AreaTargetExcludesCardArea`（该字段读 `cardTarget`，自身移动时为 null ⇒ 声明了反而不排除） |
 | JZ011-1 | JZ011 幸运兔脚 | [前缀] 结附于目标本方角色 | ✅ 已核查 | JZ011_xingyuntujiao.cs | JZCardBatchETests | `TargetRule.Make(TargetKind.Character, Friendly)` |
@@ -83,8 +84,8 @@
 | JZ031-1 | JZ031 破茧者秘教线人 | 死亡触发：在本地区上放置一个本方势力标志。 | ✅ 已核查 | JZ031_pojianzhemijiaoxianren.cs | JZCardBatchATests | 切分碎片：与下一行同属「死亡触发：…」一句；`EventCardMustBeSelf=true`（本卡自己死） |
 | JZ032-1 | JZ032 癫狂的先知 | 持续：若位于已毁灭的地区，则癫狂的先知获得［黑星］［黑星］和声望。 | ✅ 已核查 | JZ032_diankuangdexianzhi.cs | JZCardBatchB3Tests | 持续前提 `PrereqKind.SelfAreaDestroyed`（判据收口 `AreaManager.IsAreaDestroyed`）+ 图标/属性双通道 |
 | JZ032-2 | JZ032 癫狂的先知 | 行动1，牺牲癫狂的先知：将一张名为诅咒沙漏的牌从本方墓地中放置进场，并结附于本地区。 | ✅ 已核查 | JZ032_diankuangdexianzhi.cs | JZCardBatchITests | 代价＝`ActivateCondition="牺牲本角色"`（JC013 同款）；`Search{名称:诅咒沙漏, 结附, 地区, 本方墓地}`（**墓地范围**＝本轮扩写）。⚠ 来源已死 ⇒ 落点靠 `LastDeathAreaUid` 兜底 |
-| JZ033-1 | JZ033 蚀日星魔 | 额外费用：每有一个已毁灭的地区，正面打出蚀日星魔的所需费用减少2。 进场强制 | ✅ 已核查 | JZ033_shirixingmo.cs | `JZCardBatchMTests` | DynamicDiscount：2×已毁灭地区；仅正面打出 ｜2026-11-26 核查：`ExtraCost=DynamicDiscount`＋`DiscountExpr="乘算:2:计数:已毁灭地区"`；用例 SCN-JZ033-DISCOUNT-EXPR |
-| JZ033-2 | JZ033 蚀日星魔 | 触发：对已毁灭地区上的所有角色造成一点伤害。 | ✅ 已核查 | JZ033_shirixingmo.cs | `JZCardBatchMTests` | 进场强制；已毁灭地区的全部正面角色，含符合条件的自身 ｜2026-11-26 核查：`EnterTrigger`＋`Forced=true`（卡文「进场**强制**」）＋`MassMode.AllInArea`＋`AllAreas`＋`AreaMustBeDestroyed` → `DealDamage 1`；用例 SCN-JZ033-ENTER-REAL-DAMAGE |
+| JZ033-1 | JZ033 蚀日星魔 | 额外费用：每有一个已毁灭的地区，正面打出蚀日星魔的所需费用减少2。 | ✅ 已核查 | JZ033_shirixingmo.cs | `JZCardBatchMTests` | DynamicDiscount：2×已毁灭地区；仅正面打出 ｜2026-11-26 核查：`ExtraCost=DynamicDiscount`＋`DiscountExpr="乘算:2:计数:已毁灭地区"`；用例 SCN-JZ033-DISCOUNT-EXPR |
+| JZ033-2 | JZ033 蚀日星魔 | 进场强制触发：对已毁灭地区上的所有角色造成一点伤害。 | ✅ 已核查 | JZ033_shirixingmo.cs | `JZCardBatchMTests` | 进场强制；已毁灭地区的全部正面角色，含符合条件的自身 ｜2026-11-26 核查：`EnterTrigger`＋`Forced=true`（卡文「进场**强制**」）＋`MassMode.AllInArea`＋`AllAreas`＋`AreaMustBeDestroyed` → `DealDamage 1`；用例 SCN-JZ033-ENTER-REAL-DAMAGE |
 | JZ034-1 | JZ034 主祭伊兹帕帕洛特 | [前缀] 领袖 | ✅ 已核查 | JZ034_zhujiyizipapaluote.cs | JZCardBatchB3Tests | `Leader()` |
 | JZ034-2 | JZ034 主祭伊兹帕帕洛特 | 进场触发：牺牲另一个本地区的角色，然后毁灭本地区。 | ✅ 已核查 | JZ034_zhujiyizipapaluote.cs | JZCardBatchB3Tests | `SacrificeChoice{"另一个角色","自己","本地区"}`（`Args[0]` 含"另一个"⇒ 候选排除来源自身）+ 然后 `DestroyArea{"本地区"}` |
 | JZ034-3 | JZ034 主祭伊兹帕帕洛特 | 触发：每当另一个角色死亡时，在目标已毁灭地区上放置一个本方势力标志。 | ✅ 已核查 | JZ034_zhujiyizipapaluote.cs | JZCardBatchITests | `OnCardDied`＋`EventCardFilter="类别:角色"`＋`EventCardExcludeSelf`＋`Target.Kind=Area`＋`AreaTargetDestroyedOnly`＋`PlaceToken{势力标志,1,"",目标地区}`。⚠ 结算端**地区目标不能走卡目标丢失判定**（触发上下文卡会 BumpVersion） |
@@ -153,8 +154,7 @@
 | JZ063-2 | JZ063 噬想兽 | 持续：若噬想兽被封印中，你可以如同其在手上一样将其正面打出。（你仍需要支付其费用，且需满足其忠诚需求。） | ✅ 已核查 | JZ063_shixiangshou.cs | `Sys02NonHandPlayTests` | 封印区自身正面打出许可；仍支付费用与忠诚 ｜2026-11-26 核查：`Scope=SealedZone`＋`PlayPermissionZone="封印区"`＋`PlayPermissionSelfOnly=true`；用例 SCN-JZ063-SEALED-REAL-PLAY（仍付费、仍需声明落点） |
 | JZ064-1 | JZ064 幽灵鲸 | [前缀] 灵体 | ✅ 已核查 | JZ064_youlingjing.cs | JZCardBatchCTests | 手写 `Keyword:灵体`（`KeywordEffects` 无 `Spirit()`） |
 | JZ064-2 | JZ064 幽灵鲸 | 触发：当另一个本方灵体角色进场或一张本方灵体角色牌被封印时，将你牌库底的一张牌置于手中。 | ✅ 已核查 | JZ064_youlingjing.cs | `JzRemainderCardTests` / `JZFeedback20261124Tests` | 2026-11-12 两批原语：EnterTriggerOther 与 OnSealedOther 共用抓牌动作；旁观封印不再被自身门禁拦截，改动后待人工复核。 ｜2026-11-26 核查：`EnterTriggerOther`＋`EventCardFilter="关键字:灵体;类别:角色"`＋`EventCardRelation=本方`＋`EventCardExcludeSelf` → `DrawFromBottom(1, 不计抓牌)`；用例 SCN-JZ064-CURRENT-SPIRIT-ENTER / SCN-JZ064-BOTTOM-PLACE-NOT-DRAW |
-| JZ065-1 | JZ065 葛丽特和汉塞尔 | 强制 | ✅ 已核查 | JZ065_gelitehehansaier.cs | JZCardBatchHTests | 状态触发（`StateCondition`＋`SealedAtLeast`）＋`TransformCard{"自身"}`。经用户裁定（"转变没有经过任何测试，可以改"）补齐 ⑯ 三件事后成立 |
-| JZ065-2 | JZ065 葛丽特和汉塞尔 | 触发：当葛丽特和汉塞尔封印着三张或更多牌时，转变。 | ✅ 已核查 | JZ065_gelitehehansaier.cs | JZCardBatchHTests | 同上（-1 是"强制"标记，-2 是效果正文，同一 `EffectData`） |
+| JZ065-1 | JZ065 葛丽特和汉塞尔 | 强制触发：当葛丽特和汉塞尔封印着三张或更多牌时，转变。 | ✅ 已核查 | JZ065_gelitehehansaier.cs | JZCardBatchHTests | 状态触发（`StateCondition`＋`SealedAtLeast`）＋`TransformCard{"自身"}`。经用户裁定（"转变没有经过任何测试，可以改"）补齐 ⑯ 三件事后成立 |
 | JZ066-1 | JZ066 沉眠的海拉忒密沃森 | [前缀] 屏障 | ✅ 已核查 | JZ066_chenmiandehailatemiwosen.cs | JZCardBatchKTests | `KeywordEffects.Barrier()`（判定收口 `TargetValidity`） |
 | JZ066-2 | JZ066 沉眠的海拉忒密沃森 | 持续：所有玩家在非抓牌步骤不能抓牌。 | ✅ 已核查 | JZ066_chenmiandehailatemiwosen.cs | `JZCardBatchLTests` | StaticKind.BlockDrawOutsideDrawStep；双方顶/底抓牌统一限制；不计抓牌的取牌不拦。正面在争夺区生效，暗藏或离场即解除。机器已验证，待人工。 ｜2026-11-26 核查：`StaticKind.BlockDrawOutsideDrawStep`，消费点 `ActiveScopedRules(kind, AreaZone)`（同时接受 `Static`／`Continuous` 两种 Timing）⇒ `Timing=Static` 有效，不是静默失效；用例 SCN-JZ066-DRAW-LIMIT |
 | JZ066-3 | JZ066 沉眠的海拉忒密沃森 | 触发：当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有【紫】，你可以将其封印在目标水域地区。 封印 | ✅ 已核查 | JZ066_chenmiandehailatemiwosen.cs | `JZCardBatchLTests` | 2026-11-12 用户裁定：是入墓后触发，删除错误「改为」；OnEnterGraveyard + 墓地生效 + 自身事件 + 资产区有{颜色:紫}；AreaTargetSubCategory=水域不限制正常打出；来源版本变化失效。待人工。 ｜2026-11-26 核查：`OnEnterGraveyard`＋`Scope=Graveyard`＋`EventCardMustBeSelf`＋`Condition=资产区有(颜色:紫)`＋`Seal(自身,目标地区)`，`AreaTargetSubCategory="水域"`；用例 SCN-JZ066-DEATH-SEAL |

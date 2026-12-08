@@ -18,7 +18,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///  ③ 触发（CQ-F02 / NP09）：「每当有一张或更多角色牌从本方牌库置入墓地时，你可以弃一张牌，
     ///     若你如此做，抓一张牌」——`OnDeckCardsEnteredGraveyard` 批次时机（同一次牌库入墓动作只收集一次，
     ///     逐张 `OnEnterGraveyard` 保持原语义）；`EventCardRelation="本方"` ＋ `EventCardFilter="类别:角色"`；
-    ///     动作链 `Discard{"1","自己","自选"}`（`Optional=true`）→ `Draw{"1"}`（`ThenDependent=true`）。
+    ///     动作链 `Discard{"1","自己","自选","可以不弃"}` → `Draw{"1"}`（`ThenDependent=true`）。
     ///     拒绝、空手或弃牌未落地均阻断从属抓牌。
     /// </summary>
     public static class CQ026_mutianshiliruier_Effects
@@ -77,8 +77,7 @@ namespace Cards.Effects.PlayerCards.CQ
                     new EffectAction
                     {
                         Verb = ActionVerb.Discard,
-                        Args = new Array<string> { "1", "自己", "自选" },
-                        Optional = true,
+                        Args = new Array<string> { "1", "自己", "自选", "可以不弃" },
                     },
                     new EffectAction
                     {
@@ -89,7 +88,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 },
                 Duration = "瞬时",
                 FaqNote = "批次语义：同一次牌库入墓动作即使置入多张角色牌也只触发一次；两次独立操作各自触发一次。" +
-                          "全为非角色、敌方牌库或从手牌弃置不触发；拒绝弃牌、手牌为空或弃牌未落地时不抓牌。",
+                          "接受触发后直接进入可放弃的手牌选择窗，实际弃牌才抓。全为非角色、敌方牌库或从手牌弃置不触发。",
             });
         }
     }

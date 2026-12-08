@@ -242,21 +242,11 @@ private System.Action<int> _turnStartAuraHandler;
                 // 【P3·F】翻面也会改变"你操控的暗藏者数量"（JC037 每操控一个暗藏者 → 一个黑眼）→ 双方都重判
                 effectEngine.ReevaluatePrereqs(card.ControllerId);
                 effectEngine.ReevaluatePrereqs(card.ControllerId == 1 ? 2 : 1);
-                // 【P3·"被潜伏/翻面时"】只在本卡**翻为暗藏者**时广播（反方向＝现身，走既有 UncoverTrigger）。
-                if (card.IsCovert)
-                {
-                    if (card.CurrentZone == CardZone.AreaZone) SlowKeywordRule.ApplyOnEntry(card);
-                    triggerEmitPoints.OnLatent(card, card.ControllerId, card.ZoneDetailId ?? "");
-                }
-                // 【P3·K4】通用规则（用户 2026-09 口径，来源 JC036 初拥 FAQ 第二条）：
-                // **宿主翻面为暗藏者 ⇒ 其上「结附于角色」的附属被消灭**（消灭＝死亡，照常走墓地与死亡触发）。
-                // 放在本分支末尾：翻面自身的时机广播先完成，附属的死亡触发再进收集管线（同批由玩家排序）。
+                // 正→背由 ZoneManager.ResolveFaceDownFlip 统一收集潜伏、离场和附属死亡触发。
                 // 【BH 批4·BH012（BH-R02 裁定）】反向翻面（暗藏者翻面现身 / `SetCovert(false)` 版本号更新）时，
                 // 若宿主上仍有结附附属（如结附于暗藏者的 `BH012 夜班员工`），立即脱落送入拥有者墓地并终止影响
                 // （与 `CardManager.RevealCard` → `DetachHostRelations` 规范同源；已脱离时为空操作）。
-                if (card.IsCovert)
-                    Script.Manager.AttachmentRule.EnforceOnCovertChange(card, CardManager);
-                else if (card.AttachedCards != null && card.AttachedCards.Count > 0)
+                if (!card.IsCovert && card.AttachedCards != null && card.AttachedCards.Count > 0)
                     ZoneManager.DetachHostRelations(card, includeSeals: false);
             }
         };
@@ -283,6 +273,7 @@ private System.Action<int> _turnStartAuraHandler;
 
         // 3.5 ZoneManager（统一区域移动，单一真相源）
         ZoneManager = new ZoneManager();
+        triggerRegistry.CoreAreaEffectSource = ZoneManager.GetCoreAreaEffectSource;
         AddChild(ZoneManager);
         ZoneManager.Initialize(CardManager, DeckManager);
         ZoneManager.SetTriggerEmitPoints(triggerEmitPoints);   //【MVC 收口】注入触发广播封装层
@@ -301,6 +292,7 @@ private System.Action<int> _turnStartAuraHandler;
         CardManager.DamagePreventer = (target, amount, isTrauma) =>
             (!isTrauma && Script.Manager.DamageRules.IsSpiritPrevention(target, ZoneManager))
             || effectEngine?.IsDamagePrevented(target, isTrauma) == true
+            || (isTrauma && effectEngine?.IsTraumaPrevented(target) == true)
             // 【XQ 批K·2026-11-04】第三条并联：**只防非战斗伤害**的持续规则（XQ006 入梦的费南迪尔）。
             // 与上两条的区别只在"伤害来源维度"：战斗伤害分配（`CombatManager` 传 `isCombat: true`）照常落地。
             || effectEngine?.IsNonCombatDamagePrevented(target, CardManager.CurrentDamageIsCombat, isTrauma) == true;
@@ -461,6 +453,7 @@ private System.Action<int> _turnStartAuraHandler;
         // 依赖 TurnManager / CardManager / ZoneManager / AreaManager / PlayerManager，故须在 AreaManager 之后创建
         PlayerActionService = new PlayerActionService(TurnManager, CardManager, ZoneManager, AreaManager, PlayerManager);
         PlayerActionService.EffectEngineRef = effectEngine;   // 静态单例治理：显式注入 EffectEngine
+        PlayerActionService.AfterInitialAreasSetup = ApplyCouncilOpeningEffectsBeforeMulligan;
         if (VerboseSetup) GD.Print("  ✅ PlayerActionService");
 
         // 6.5 CombatManager（三种对抗计算与势力标记产出，依赖 ZoneManager + AreaManager）
@@ -705,6 +698,7 @@ private System.Action<int> _turnStartAuraHandler;
         GD.Print("=== GameInitializer: 对局重置 (ResetMatch) ===");
         // 【2026-11-01】"秘社开局效果本局已结算"标记随换局复位：否则第二局起【隐秘】标志永远不会再放。
         _openingEffectsApplied = false;
+        _preMulliganOpeningEffectsApplied = false;
         _openingHandDeal = null;
         _openingHandGeneration++;
         // 1. 先清效果注册表（最关键）
@@ -778,6 +772,14 @@ private System.Action<int> _turnStartAuraHandler;
     /// 两条路径在"重开一局"时都会再次触发，故必须幂等，否则【隐秘】标志会被放两次（2 张标志）。
     /// </summary>
     private bool _openingEffectsApplied;
+    private bool _preMulliganOpeningEffectsApplied;
+
+    private void ApplyCouncilOpeningEffectsBeforeMulligan()
+    {
+        if (_preMulliganOpeningEffectsApplied) return;
+        _preMulliganOpeningEffectsApplied = true;
+        ApplyCouncilOpeningEffects(beforeMulligan: true);
+    }
 
     /// <summary>幂等包装：本局只在**第一次**调用时真正结算秘社开局效果（见 `_openingEffectsApplied`）。</summary>
     public void ApplyCouncilOpeningEffectsOnce()
@@ -787,7 +789,9 @@ private System.Action<int> _turnStartAuraHandler;
         ApplyCouncilOpeningEffects();
     }
 
-    public void ApplyCouncilOpeningEffects()
+    public void ApplyCouncilOpeningEffects() => ApplyCouncilOpeningEffects(beforeMulligan: false);
+
+    private void ApplyCouncilOpeningEffects(bool beforeMulligan)
     {
         if (_effectEngine == null || ZoneManager == null || CardManager == null) return;
         bool any = false;
@@ -801,7 +805,14 @@ private System.Action<int> _turnStartAuraHandler;
                 if (list == null || list.Count == 0) continue;
                 foreach (var e in list)
                 {
-                    if (e == null) continue;
+                    if (e == null || e.ResolveBeforeMulligan != beforeMulligan) continue;
+                    if (beforeMulligan)
+                    {
+                        // 调度开始前尚未分配优先权，地区设置完成后直接完成开局效果。
+                        _effectEngine.ResolveEffect(e, council, null);
+                        any = true;
+                        continue;
+                    }
                     // 【2026-11-01 用户口径·隐士】"放置隐秘标志的效果没有经过堆叠直接生效了，需要经过堆叠"。
                     // ⇒ 开局效果不再**就地结算**，而是作为一条堆叠条目入栈（与激活/触发同款），
                     // 由正常结算流程（双方让过后）解栈，对手有机会响应、UI 也有堆叠区可看。
@@ -851,6 +862,7 @@ private System.Action<int> _turnStartAuraHandler;
         // 或房间内改选了卡组路径）⇒ 照常重装。详见 ReloadDecks 的幂等说明。
         ReloadDecks();
         SetupCouncils();
+        PlaceOpeningCoreCharacters();
 
         if (HasBeforeOpeningHandSearch)
         {
@@ -879,6 +891,21 @@ private System.Action<int> _turnStartAuraHandler;
         PlayerActionService.DrawCards(1, hand1);
         PlayerActionService.DrawCards(2, hand2);
         GD.Print($"[GameInitializer] 起始手牌：座位1 = {hand1} 张 / 座位2 = {hand2} 张");
+    }
+
+    private void PlaceOpeningCoreCharacters()
+    {
+        for (int playerId = 1; playerId <= 2; playerId++)
+        {
+            var path = GetDeckForPlayer(playerId)?.CoreCharacterPath;
+            if (string.IsNullOrWhiteSpace(path) || ZoneManager.GetCoreCharacter(playerId) != null) continue;
+            if (!ZoneManager.GetZoneCards(CardZone.CouncilZone, playerId)
+                    .Exists(c => CoreDeckRule.UsesCoreArea(c?.CouncilTemplate))) continue;
+
+            var core = CardTemplateLookup.LoadPlayerByPath(path);
+            if (!CoreDeckRule.IsCoreCharacter(core)) continue;
+            ZoneManager.PlaceOpeningCoreCharacter(CardManager.CreateCardInstance(core, playerId), playerId);
+        }
     }
 
     // ==================== C/S 化 P0-B 输入网关装配 ====================
@@ -923,6 +950,10 @@ private System.Action<int> _turnStartAuraHandler;
         snap.WorldDeckCards = WorldDeckManager?.ToSnapshotUids() ?? snap.WorldDeckCards;
         snap.AreaCards = AreaManager?.ToSnapshot() ?? snap.AreaCards;
         snap.AreaMarks = AreaManager?.ToSnapshotMarks() ?? snap.AreaMarks;
+        snap.TaskAreaWins = AreaManager?.GetTaskAreaWinSnapshot() ?? snap.TaskAreaWins;
+        snap.CoreAreaPlayers = ZoneManager?.GetCoreAreaPlayers() ?? snap.CoreAreaPlayers;
+        snap.CoreRestMarks = ZoneManager?.GetCoreRestMarkSnapshot() ?? snap.CoreRestMarks;
+        snap.HeadquartersPlayers = ZoneManager?.GetHeadquartersPlayers() ?? snap.HeadquartersPlayers;
         // 玩家级费用修正（JC012① 等）：下行给客户端做减费展示（结算仍以服务端为准）
         snap.CostMods = _effectEngine?.GetActiveCostMods() ?? snap.CostMods;
         // 【调查对抗·客户端 UI 对齐】把待分配的调查卡一并下发（仅决策者本人可见，由 SnapshotFilter 过滤）
@@ -973,7 +1004,8 @@ private System.Action<int> _turnStartAuraHandler;
     {
         if (snap == null) return false;
 
-        ZoneManager?.ApplySnapshot(snap.Zones);
+        ZoneManager?.ApplySnapshot(snap.Zones, headquartersPlayers: snap.HeadquartersPlayers);
+        ZoneManager?.RestoreGraveyardCharacterDepartures(snap.Players, snap.TurnCount);
         WorldDeckManager?.ApplySnapshotUids(snap.WorldDeckCards);
         PlayerManager?.ApplySnapshot(snap.Players);
         StackManager?.ApplySnapshot(snap.Stack);
@@ -981,7 +1013,7 @@ private System.Action<int> _turnStartAuraHandler;
         // 先手标志由回合字段派生（ToSnapshot 不单独导出它），与客户端路径保持同一口径
         if (PlayerManager != null && TurnManager != null)
             PlayerManager.SetFirstPlayer(TurnManager.FirstPlayerId);
-        AreaManager?.ApplySnapshot(snap.AreaCards, snap.AreaMarks);
+        AreaManager?.ApplySnapshot(snap.AreaCards, snap.AreaMarks, snap.TaskAreaWins);
         return true;
     }
 

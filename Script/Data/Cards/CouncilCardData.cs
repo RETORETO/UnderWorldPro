@@ -16,10 +16,12 @@ namespace Script.Data.Cards
         {
             /// <summary>起始手牌数量（StartingHandSize），默认6张；玩家携带本秘社时开局抓牌数覆盖默认6张</summary>
             [Export] public int StartingHandSize { get; set; } = 6;
+            [Export] public string CoreCharacterSubCardName { get; set; } = "";
             /// <summary>不可通过构筑选择的转变面或替换专用秘社。</summary>
             [Export] public bool CanBeInitialCouncil { get; set; } = true;
 
             public string RequiredPlayAndUncoverSubCategory { get; set; }
+            public int CoreRunawayThreshold { get; set; }
             public int DestroyMarksToWin { get; set; }
             public bool PreventsScoreGain { get; set; }
             public System.Collections.Generic.Dictionary<string, int> CounterLimits { get; } = new();

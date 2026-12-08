@@ -13,6 +13,7 @@ Amount = 1
 
 [resource]
 script = ExtResource("1")
+RequiredCouncilUid = "MSBQ02_xiugesi"
 Cost = 1
 ColorLoyaltyRequirements = Array[ExtResource("2")]([SubResource("Resource_color_0")])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])

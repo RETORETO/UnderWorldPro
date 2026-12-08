@@ -59,6 +59,8 @@ namespace Script.UI
 
         private Control _p1Hand;
         private Control _p2Hand;
+        private float _p1DefaultHandLeft;
+        private float _p2DefaultHandLeft;
         private Control _areasContainer;
 
         // 专用区域组件（与单机 Arena 一致）：牌库/墓地/世界牌库用各自的组件渲染，
@@ -663,6 +665,8 @@ namespace Script.UI
 
             _p1Hand = GetNodeOrNull<Control>("Player1Area/HandContainer");
             _p2Hand = GetNodeOrNull<Control>("Player2Area/HandContainer");
+            _p1DefaultHandLeft = _p1Hand?.OffsetLeft ?? 0;
+            _p2DefaultHandLeft = _p2Hand?.OffsetLeft ?? 0;
             _areasContainer = GetNodeOrNull<Control>("CenterArea/AreasContainer");
             _p1DeckZone = GetNodeOrNull<OnlineDeckZone>("Player1Area/DeckZone");
             _p2DeckZone = GetNodeOrNull<OnlineDeckZone>("Player2Area/DeckZone");
@@ -1500,7 +1504,7 @@ namespace Script.UI
 
             var card = ui.Instance;
             if (card.CurrentZone == CardZone.SealedZone
-                && _viewSeat == _actingSeat && card.EffectiveControllerId == _actingSeat
+                && _viewSeat == _actingSeat
                 && ClientLegalityView?.SealedPlayUids?.Contains(card.UID) == true)
             {
                 HealStaleLocalModalFlag();
@@ -1886,7 +1890,7 @@ namespace Script.UI
 
             _badgePeek?.HideNow();
 
-            if (inst.CurrentZone == CardZone.Graveyard && IsGraveyardPlaySource(inst))
+            if (inst.CurrentZone.IsGraveyardLike() && IsGraveyardPlaySource(inst))
             {
                 GD.Print($"[ArenaOl] 浮层列表双击（墓地行动）：{inst.PlayerTemplate.CardName}（{inst.UID}）");
                 OnGraveyardPlayRequested(ui);
@@ -1911,7 +1915,7 @@ namespace Script.UI
         /// </summary>
         private bool IsGraveyardPlaySource(CardInstance inst)
         {
-            if (inst == null || inst.CurrentZone != CardZone.Graveyard) return false;
+            if (inst == null || !inst.CurrentZone.IsGraveyardLike()) return false;
             var view = ClientLegalityView;
             if (view?.GraveyardPlayUids != null) return view.GraveyardPlayUids.Contains(inst.UID);
             return inst.PlayerTemplate?.PlayableFromGraveyard == true;
@@ -2017,6 +2021,21 @@ namespace Script.UI
             var tapState = GetTapForManaState(inst, out int tapGain, out string tapReason);
             bool canTap = tapState == TapForManaState.Ready;
 
+            if (inst.ControllerId == _viewSeat && ActivateEligibility.HasAssetScopedActivation(inst))
+            {
+                var abilities = CollectOnlineActivateAbilities(inst).Where(e => e.Scope == ZoneScope.AssetZone).ToList();
+                bool canActivate = abilities.Any(e => !IsActivationEffectDisabled(inst, e));
+                if (canTap && abilities.Count > 0)
+                {
+                    ShowAssetActivationGestureChoice(inst, abilities[0], tapGain, canActivate);
+                    return;
+                }
+                if (canActivate)
+                {
+                    ActivateFromAssetByUid(inst.UID);
+                    return;
+                }
+            }
             if (canTap && IsAssetPlaySource(inst))
             {
                 ShowAssetGestureChoice(inst, tapGain, canPlay, playBlock);
@@ -2040,6 +2059,38 @@ namespace Script.UI
 
         /// <summary>当前正在显示的资产手势二选一窗（同屏只留一个，避免连点叠窗）。</summary>
         private AssetGestureChoiceWindow _assetGestureWindow;
+
+        private void ShowAssetActivationGestureChoice(CardInstance inst, EffectData ability, int tapGain, bool canActivate)
+        {
+            if (_assetGestureWindow != null && GodotObject.IsInstanceValid(_assetGestureWindow)) return;
+
+            string uid = inst.UID;
+            string name = inst.PlayerTemplate?.CardName ?? uid;
+            var win = new AssetGestureChoiceWindow();
+            AddChild(win);
+            win.OnClosed = () => { _assetGestureWindow = null; };
+            win.Init(title: $"「{name}」",
+                playLabel: "发动资产区行动" + (canActivate ? "" : EffectDisabledReason(inst, ability)),
+                playDisabled: !canActivate,
+                tapLabel: $"横置「{name}」产 {tapGain} 点临时费用",
+                tapDisabled: false,
+                onPlay: () => ActivateFromAssetByUid(uid),
+                onTap: () => TapAssetForTemporaryManaByUid(uid),
+                cancelLabel: "取消");
+            _assetGestureWindow = win;
+            win.PopupCentered();
+        }
+
+        private void ActivateFromAssetByUid(string uid)
+        {
+            var inst = FindInstanceInAllZones(uid);
+            if (!ActivateEligibility.HasAssetScopedActivation(inst) || inst.ControllerId != _viewSeat) return;
+            var abilities = CollectOnlineActivateAbilities(inst).Where(e => e.Scope == ZoneScope.AssetZone).ToList();
+            if (!abilities.Any(e => !IsActivationEffectDisabled(inst, e))) return;
+            _badgePeek?.HideNow();
+            if (abilities.Count == 1) ChooseActivationAbility(inst, abilities[0]);
+            else ShowOnlineEffectChoice(inst, abilities);
+        }
 
         /// <summary>
         /// 弹「打出 / 横置产费」二选一窗。回调只带 **UID**：窗是非阻塞的，玩家可能等一会儿才点，
@@ -2234,7 +2285,7 @@ namespace Script.UI
         {
             var inst = ui?.Instance;
             if (inst == null || _matchClient == null) return false;
-            if (inst.CurrentZone != CardZone.AttachedZone) return false;
+            if (inst.CurrentZone is not (CardZone.AttachedZone or CardZone.AreaZone)) return false;
             if (inst.PlayerTemplate?.CanAdvance != true) return false;   // 卡面没写「可推进」⇒ 与推进无关
 
             var view = ClientLegalityView;
@@ -2335,7 +2386,7 @@ namespace Script.UI
         private void AdvancePlanByUid(string uid)
         {
             var inst = FindInstanceInAllZones(uid);
-            if (inst == null || inst.CurrentZone != CardZone.AttachedZone
+            if (inst == null || inst.CurrentZone is not (CardZone.AttachedZone or CardZone.AreaZone)
                 || inst.PlayerTemplate?.CanAdvance != true)
             {
                 ShowNoticeWindow("这张计划已经不在场上。");
@@ -3474,7 +3525,7 @@ namespace Script.UI
                         int have = (i < maxes.Count) ? maxes[i] : 0;
                         allocation.TryGetValue(uid, out int used);
                         string name = (i < labels.Count && !string.IsNullOrEmpty(labels[i])) ? labels[i] : uid;
-                        bool full = used >= have;
+                        bool full = used >= have || req.NumberMax > 0 && total >= req.NumberMax;
                         string capturedUid = uid;
                         items.Add(new ActivationChoiceItem
                         {
@@ -3506,21 +3557,21 @@ namespace Script.UI
                                 GD.Print($"[ArenaOl] 激活标志代价已回包：{res.SelectedUids.Count} 张卡、共 {total} 个标志");
                             },
                         });
-                        if (total > 0) items.Add(new ActivationChoiceItem
-                        {
-                            Label = "重置选择",
-                            OnChosen = () => { allocation.Clear(); reopen(); },
-                        });
                     }
                     else
                     {
                         items.Add(new ActivationChoiceItem
                         {
-                            Label = "（请至少选择 1 个标志才能确认）",
+                            Label = req.NumberMax > 0 ? $"（请选择恰好 {req.NumberMax} 个标志）" : "（请至少选择 1 个标志才能确认）",
                             Disabled = true,
                             OnChosen = () => { },
                         });
                     }
+                    if (total > 0) items.Add(new ActivationChoiceItem
+                    {
+                        Label = "重置选择",
+                        OnChosen = () => { allocation.Clear(); reopen(); },
+                    });
                     items.Add(new ActivationChoiceItem { Label = "取消（不发动）", OnChosen = cancel });
                     OpenOnlineChoiceWindow(items, cancel);
                 };
@@ -4317,7 +4368,7 @@ namespace Script.UI
         /// <summary>
         /// 触发/效果选目标：对齐单机 `TriggerInteractionCoordinator.RequestTargetSelection` ——
         /// 复用联机既有"场上点击选目标"状态机（`TargetSelectionWindow` + 合法目标高亮），点选合法目标即回包；
-        /// 单机该路径**不可取消**（必须点一个合法目标），故不提供取消按钮，仅保留服务端超时兜底。
+        /// 是否可以取消由服务端请求声明。
         /// 目标可为**场上卡**（`OptionUids` 指向卡实例）或**地区**（机动类触发，指向地区 UID）。
         /// </summary>
         private bool OpenOnlineTargetSelectionWindow(Script.Net.ChoiceRequest req)
@@ -4432,6 +4483,16 @@ namespace Script.UI
                     SelectedUid = optionalSlot ? string.Empty : null,
                     Cancelled = !optionalSlot,
                 });
+            }
+            else if (call.AllowCancel && onExtra == null)
+            {
+                call.OnCancelled = () =>
+                {
+                    if (_pendingChoiceTargetRequest?.RequestId != captured.RequestId) return;
+                    _pendingChoiceTargetRequest = null;
+                    ClearActivationTargetSelection();
+                    ReplyChoice(new Script.Net.ChoiceResult { RequestId = captured.RequestId, Cancelled = true });
+                };
             }
 
             if (PresentPick(kind, call))
@@ -6043,7 +6104,7 @@ namespace Script.UI
             {
                 CheckZone(CardZone.Hand, HandCtr(seat), seat);
                 CheckZone(CardZone.AssetZone, AssetCtr(seat), seat);
-                CheckZone(CardZone.Graveyard, GraveZoneOf(seat), seat);
+                CheckZone(zone.HasHeadquarters(seat) ? CardZone.HeadquartersZone : CardZone.Graveyard, GraveZoneOf(seat), seat);
             }
 
             // 【B 现象】"所有卡都不显示"：映射里有节点但一个可见的都没有。
@@ -6080,7 +6141,7 @@ namespace Script.UI
                         continue;
                     }
                     var parent = ui.GetParent();
-                    bool ok = z == CardZone.Graveyard ? IsUnder(ui, ctr) : ReferenceEquals(parent, ctr);
+                    bool ok = z.IsGraveyardLike() ? IsUnder(ui, ctr) : ReferenceEquals(parent, ctr);
                     if (!ok)
                         GD.Print($"[PROBE] 🔴 {z}/P{seat} 卡 {inst.UID} 挂错容器："
                                  + $"实际父={parent?.Name}（{parent?.GetType().Name}） 期望={ctr.Name} "
@@ -6202,8 +6263,9 @@ namespace Script.UI
                 // 【P1】座位→容器走视角归一：本方恒在下方
                 RebuildHandPart(RebuildPart.Hand1, 1, zone.GetZoneCards(CardZone.Hand, 1), forceAll);
                 RebuildHandPart(RebuildPart.Hand2, 2, zone.GetZoneCards(CardZone.Hand, 2), forceAll);
-                RebuildGraveyardPart(zone.GetZoneCards(CardZone.Graveyard, 1),
-                                     zone.GetZoneCards(CardZone.Graveyard, 2), forceAll);
+                GraveZoneOf(1)?.SetHeadquarters(zone.HasHeadquarters(1));
+                GraveZoneOf(2)?.SetHeadquarters(zone.HasHeadquarters(2));
+                RebuildGraveyardPart(zone.GetGraveyardCards(1), zone.GetGraveyardCards(2), forceAll);
                 RebuildAssetPart(RebuildPart.Asset1, 1, zone.GetZoneCards(CardZone.AssetZone, 1), forceAll);
                 RebuildAssetPart(RebuildPart.Asset2, 2, zone.GetZoneCards(CardZone.AssetZone, 2), forceAll);
             }
@@ -6232,7 +6294,7 @@ namespace Script.UI
             // P2：秘社区 / 附属封印区 / 分数区 / 堆叠 / 势力标记（与单机 Arena 对齐）
             // 【7-1·第二批】顺序不得调整：Council 先于 AttachSeal（后者按 `_councilCardUIMap` 找秘社宿主），
             // Areas 先于 Score（`RebuildAreas` 里 `_areaCardUIMap.Clear()` 会连分数区那份一起清掉，Score 之后写回）。
-            if (BeginPart(RebuildPart.Council, SigCouncil(), forceAll)) RebuildCouncils();
+            if (BeginPart(RebuildPart.Council, SigCouncil(snap), forceAll)) RebuildCouncils(snap);
             if (BeginPart(RebuildPart.AttachSeal, SigAttachSeal(), forceAll)) RebuildAttachmentsAndSeals();
             if (BeginPart(RebuildPart.Score, SigScore(), forceAll)) RebuildScoreZone(snap);
             // 堆叠 / 势力标记**不分区**：它们不是卡节点重建 —— 堆叠条目自带 S7 的差异淡入（自己就有"变没变"的判据，
@@ -6737,12 +6799,13 @@ namespace Script.UI
                 if (inst == null || inst.IsHidden) continue;   // 占位实例（信息隔离）不参与可发动判定
                 if (!_cardUIMap.TryGetValue(inst.UID, out var ui)) continue;
                 if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
+                ui.SetPaidRevealBlocked(IsPaidRevealBlockedForClient(inst));
                 ui.SetActivatableHighlight(IsActivatableForClient(inst));
             }
             // 【2026-10 用户口径·JC085·联机】**墓地行动**卡的高亮：与单机同一门禁
             // （`TurnManager.CanPlayFromGraveyardNow`，喂**快照投影**态）＋"服务端投影里该卡是可打出源"
             // （`GameViewSnap.PlayTargets` 含 SourceUid ⇒ 服务端认可"就是其在你的手上一样"）。
-            foreach (var inst in zone.GetZoneCards(CardZone.Graveyard, 0))
+            foreach (var inst in zone.GetGraveyardCards(0))
             {
                 if (inst == null || inst.IsHidden) continue;
                 if (inst.ControllerId != _viewSeat) continue;
@@ -6762,7 +6825,7 @@ namespace Script.UI
         private bool IsCardActivatableForUi(CardInstance inst)
         {
             if (inst == null || inst.IsHidden) return false;
-            if (inst.CurrentZone == CardZone.Graveyard)
+            if (inst.CurrentZone.IsGraveyardLike())
             {
                 if (inst.ControllerId != _viewSeat) return false;
                 if (ActivateEligibility.HasGraveyardScopedActivation(inst) && IsActivatableForClient(inst))
@@ -6781,6 +6844,10 @@ namespace Script.UI
 
         /// <summary>服务端为本客户端下发的合法性投影（随最近一次快照；null=未下发）。</summary>
         private Script.Net.GameViewSnap ClientLegalityView => _matchClient?.LastSnapshot?.View;
+
+        private bool IsPaidRevealBlockedForClient(CardInstance inst)
+            => inst != null && inst.ControllerId == _viewSeat
+                && ClientLegalityView?.PaidRevealBlockedUids?.Contains(inst.UID) == true;
 
         /// <summary>某张场上卡此刻是否"可发动"（投影优先，退回同一规则函数）。</summary>
         private bool IsActivatableForClient(CardInstance inst)
@@ -6999,7 +7066,7 @@ namespace Script.UI
         // ==================== P2：四区域 UI / 堆叠 / 势力标记 / 剩余交互 ====================
 
         /// <summary>重建双方秘社区（CouncilZone）：用 CouncilCardUI 显示秘社卡（正面、横置同步）。</summary>
-        private void RebuildCouncils()
+        private void RebuildCouncils(GameSnapshot snap)
         {
             if (_councilUIScene == null) return;
             var zone = _matchClient?.ClientZoneManager;
@@ -7052,8 +7119,97 @@ namespace Script.UI
                 // 与单机 Arena 一致：经共享排版设置位置/尺寸/枢轴/TargetPosition（全局），
                 // 否则 CouncilCardUI._Process 会把卡平滑拉向"本地坐标被当作全局坐标"的屏幕左上角。
                 CardLayoutHelper.LayoutCardsEvenly(container, cards);
+                int restMarks = snap.CoreRestMarks != null && snap.CoreRestMarks.TryGetValue(p, out var rest) ? rest : 0;
+                RebuildCoreArea(container, HandCtr(p), snap.CoreAreaPlayers?.Contains(p) == true,
+                    zone.GetZoneCards(CardZone.CoreZone, p), restMarks, snap.View?.CorePlayUids);
             }
         }
+
+        private void RebuildCoreArea(Control council, Control hand, bool present, List<CardInstance> cards,
+            int restMarks, List<string> playUids)
+        {
+            if (council.GetNodeOrNull<Control>("CoreArea") is Control old)
+            {
+                foreach (var slot in old.GetChildren()) UnmapCardsIn(slot);
+                council.RemoveChild(old);
+                old.QueueFree();
+            }
+            float defaultHandLeft = hand == _p1Hand ? _p1DefaultHandLeft : _p2DefaultHandLeft;
+            if (!present)
+            {
+                if (hand != null) hand.OffsetLeft = defaultHandLeft;
+                return;
+            }
+
+            const float gap = 8;
+            var strip = new HBoxContainer
+            {
+                Name = "CoreArea",
+                Position = new Vector2(council.Size.X + gap, 0),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            strip.AddThemeConstantOverride("separation", (int)gap);
+            council.AddChild(strip);
+            var region = CoreAreaImage(CardArtPath.ForPlayer("TK011_xiugesidehexinqu"), "修格斯的核心区");
+            strip.AddChild(region);
+            if (restMarks > 0)
+            {
+                var indicator = new Label
+                {
+                    Text = $"休整 ×{restMarks}",
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                region.AddChild(indicator);
+                indicator.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+                indicator.AddThemeColorOverride("font_outline_color", Colors.Black);
+                indicator.AddThemeConstantOverride("outline_size", 4);
+            }
+            foreach (var core in cards)
+            {
+                if (core?.PlayerTemplate == null || _cardUIScene == null) continue;
+                var slot = new Control
+                {
+                    CustomMinimumSize = new Vector2(CouncilCardUI.CARD_WIDTH, CouncilCardUI.CARD_HEIGHT),
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                strip.AddChild(slot);
+                var ui = _cardUIScene.Instantiate<CardUI>();
+                slot.AddChild(ui);
+                SetupCardUI(ui, core);
+                ui.CanDrag = IsLocalPlayer(core.ControllerId) && playUids?.Contains(core.UID) == true;
+                ui.CardDragEnded += OnCoreCardDragEnded;
+                RegisterOnlineCardUI(core, ui);
+                CardLayoutHelper.PlaceCardInContainer(slot, ui, 0, 0);
+            }
+
+            float stripWidth = CouncilCardUI.CARD_WIDTH * 2 + gap;
+            if (hand != null) hand.OffsetLeft = Mathf.Max(defaultHandLeft, council.OffsetRight + stripWidth + gap * 2);
+        }
+
+        private void OnCoreCardDragEnded(CardUI ui, bool _)
+        {
+            HealStaleLocalModalFlag();
+            var core = ui?.Instance;
+            if (_activationSelectionBusy || _noticeWindowOpen || _maskMode != MaskMode.None || core == null
+                || core.CurrentZone != CardZone.CoreZone || core.ControllerId != _actingSeat
+                || ClientLegalityView?.CorePlayUids?.Contains(core.UID) != true) return;
+
+            var dropCenter = ui.GetVisualGlobalRect().GetCenter();
+            var areaUid = FindOwnAreaUidAt(dropCenter);
+            if (!string.IsNullOrEmpty(areaUid)) SendPlayIntent(ui, dropCenter, PlayerIntent.Kind.PlayCard, core.UID, areaUid, "");
+        }
+
+        private static TextureRect CoreAreaImage(string path, string name)
+            => new TextureRect
+            {
+                Texture = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                CustomMinimumSize = new Vector2(CouncilCardUI.CARD_WIDTH, CouncilCardUI.CARD_HEIGHT),
+                TooltipText = name,
+                MouseFilter = MouseFilterEnum.Pass,
+            };
 
         /// <summary>重建附属/封印区（AttachedZone / SealedZone）：挂到宿主卡同容器并相对宿主对齐。
         /// 全量重建语义：宿主卡已由 RebuildAreaZoneCards / RebuildCouncils 先行渲染，此处只补附属/封印卡。
@@ -8549,7 +8705,7 @@ namespace Script.UI
                 if (!GravePileContains(panel, globalPos)) continue;
 
                 seat = s;
-                var cards = zone.GetZoneCards(CardZone.Graveyard, s);
+                var cards = zone.GetGraveyardCards(s);
                 if (cards == null || cards.Count == 0) return null;
                 return Script.UI.Pm.PmPadSpecs.InstUidOf(cards[cards.Count - 1]);
             }
@@ -8735,6 +8891,7 @@ namespace Script.UI
             if (_activationSelectionBusy || _noticeWindowOpen) { GD.Print($"[ArenaOl] ⏸ 交互被本地模态吞掉（busy={_activationSelectionBusy} notice={_noticeWindowOpen}）→ 已提示并自愈检查"); return; }   // 本地模态：效果选择/选目标/提示窗期间禁止现身暗藏
             if (cardUI?.Instance == null || _matchClient == null) return;
             if (cardUI.Instance.ControllerId != _viewSeat) return;   // 输入隔离：只能现身自己的暗藏
+            if (IsPaidRevealBlockedForClient(cardUI.Instance)) return;
             _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.RevealCovert, cardUI.Instance.UID);
             GD.Print($"[ArenaOl] 上行 RevealCovert: {cardUI.Instance.PlayerTemplate?.CardName}");
         }
@@ -8803,6 +8960,7 @@ namespace Script.UI
                 return;
             }
             var inst = cardUI.Instance;
+            if (inst.CurrentZone == CardZone.AreaZone && TryAdvancePlanByDoubleClick(cardUI, "地区角色")) return;
             // 【2026-09 修复·JC019/JC024（与单机 Arena 同款）】候选＝**模板 ∪ 运行期授予**
             // （`GetAllActivateAbilities`）：JC019 授予宿主的激活能力不在宿主模板里，
             // 旧写法（只读 `EffectDataList`）会判成"无可激活能力"直接忽略双击。
@@ -8911,7 +9069,7 @@ namespace Script.UI
                 GD.Print($"[ArenaOl] 墓地行动忽略：{tmpl?.CardName} 未声明『墓地行动』也未获得打出许可");
                 return;
             }
-            if (inst.CurrentZone != CardZone.Graveyard)
+            if (!inst.CurrentZone.IsGraveyardLike())
             {
                 GD.Print($"[ArenaOl] 墓地行动忽略：{tmpl.CardName} 当前不在墓地（{inst.CurrentZone}）");
                 return;
@@ -9961,7 +10119,9 @@ namespace Script.UI
                 ?? card.PlayerTemplate?.EffectDataList?.FirstOrDefault(e => e?.Timing == EffectTiming.OnSorceryCast);
             bool optionalArea = areaEffect?.OptionalPlayAreaTarget == true;
             bool fromSeal = card.CurrentZone == CardZone.SealedZone;
-            if (fromSeal && _matchClient.ClientPlayerManager is { } players
+            if (fromSeal && card.ControllerId == _actingSeat
+                && card.PlayerTemplate.ExtraCost?.Kind != ExtraCostKind.DynamicDiscount
+                && _matchClient.ClientPlayerManager is { } players
                 && players.GetAvailableMana(_viewSeat) < Math.Max(0, card.PlayerTemplate.Cost - ComputeClientCostMod(card)))
             {
                 ShowNoticeWindow($"不能打出「{card.PlayerTemplate.CardName}」：费用不足");
@@ -10119,8 +10279,8 @@ namespace Script.UI
                 candidates.AddRange(zone.GetZoneCards(CardZone.CouncilZone, 0));
                 candidates.AddRange(zone.GetZoneCards(CardZone.AssetZone, 1));
                 candidates.AddRange(zone.GetZoneCards(CardZone.AssetZone, 2));
-                candidates.AddRange(zone.GetZoneCards(CardZone.Graveyard, 1));
-                candidates.AddRange(zone.GetZoneCards(CardZone.Graveyard, 2));
+                candidates.AddRange(zone.GetGraveyardCardsForEffect(_viewSeat, 1));
+                candidates.AddRange(zone.GetGraveyardCardsForEffect(_viewSeat, 2));
                 // 【XQ004·2026-11-11】堆叠区：无投影时的本地兜底也必须含堆叠卡，
                 // 否则"堆叠上有卡却判无合法目标"（与 LegalityProjection 同一候选范围）。
                 candidates.AddRange(zone.GetZoneCards(CardZone.Stack, 0));
@@ -10937,7 +11097,9 @@ namespace Script.UI
             if (kind == PlayerIntent.Kind.PlayCard && args != null && args.Length > 0)
                 NotePlayCardIntentForTest(args[0],
                     args.Length > 1 ? args[1] : null, args.Length > 2 ? args[2] : null);
-            BeginLocalPresentation(handCard, intentId, dropCenter, kind);
+            // 核心角色可能还要确认休整费用。等待权威移区后再离开核心区。
+            if (handCard?.Instance?.CurrentZone != CardZone.CoreZone)
+                BeginLocalPresentation(handCard, intentId, dropCenter, kind);
             return intentId;
         }
 
@@ -11469,7 +11631,7 @@ namespace Script.UI
             foreach (var moves in batches)
             {
                 if (FindUiByKey(moves.Key) is not CardUI ui || !ui.IsVisibleInTree() || !ui.IsFaceUp
-                    || ui.Instance?.PlayerTemplate == null || moves.First().Zone != CardZone.Graveyard
+                    || ui.Instance?.PlayerTemplate == null || !moves.First().Zone.IsGraveyardLike()
                     || FlyAnchorFor(GraveZoneOf(moves.First().Seat), ui.Size) == Vector2.Zero) continue;
                 var art = CardArtStore.Get(CardArtPath.ForTemplate(ui.Instance.PlayerTemplate, moves.Key));
                 if (art == null) continue;
@@ -11497,7 +11659,7 @@ namespace Script.UI
                 var waypoints = new Queue<Vector2>();
                 foreach (var move in path.Moves)
                 {
-                    var waypoint = move.Zone == CardZone.Graveyard
+                    var waypoint = move.Zone.IsGraveyardLike()
                         ? FlyAnchorFor(GraveZoneOf(move.Seat), ghost.Size)
                         : matchesLanding && ReferenceEquals(move, last)
                             ? landingUi.GlobalPosition : path.Origin;
@@ -12262,6 +12424,7 @@ namespace Script.UI
             foreach (var m in mods)
             {
                 if (m == null || m.PlayerId != inst.ControllerId) continue;
+                if (!string.IsNullOrEmpty(m.AffectedCardUid) && m.AffectedCardUid != inst.UID) continue;
                 if (!string.IsNullOrEmpty(m.AttachmentHostFilter)) continue;
                 if (Script.Manager.CostModFilter.Matches(m.FilterText, inst, tmpl.CardName, tmpl.Organization))
                     total += m.Amount;
@@ -12336,7 +12499,8 @@ namespace Script.UI
                 // 【P1】镜像视图：地区"调查/战斗/势力"统计与势力标记文案跟着座位换半边（必须在 Setup 之前设，
                 // Setup 末尾会 RefreshStatsLabels 一次）
                 slot.MirrorSeats = ViewMirrored;
-                slot.Setup(inst, i + 1, false, _areaCardUIScene);
+                bool isTask = (inst.AreaTemplate.Category & CardCategory.Quest) != 0;
+                slot.Setup(inst, i + 1, isTask, _areaCardUIScene);
                 // 【2026-11-04·M4】登记槽位内的地区卡面（键＝地区实例 UID）：
                 // 赢取 / 被替换时它会在分数区或世界牌堆重建，靠这张表才能"从原位飞过去"。
                 var areaUi = slot.GetAreaCardUI();
@@ -12911,7 +13075,7 @@ namespace Script.UI
         /// 秘社卡不走 `SetupCardUI`，角标是 `RebuildCouncils` 里单独补的 `CardBadges.ApplyFor`
         /// ⇒ 附属/封印数同样必须进签名（理由见 `AppendCardSig`）。
         /// </summary>
-        private string SigCouncil()
+        private string SigCouncil(GameSnapshot snap)
         {
             var sb = new System.Text.StringBuilder(128);
             var zone = _matchClient?.ClientZoneManager;
@@ -12932,6 +13096,13 @@ namespace Script.UI
                         AppendBadgeSig(sb, inst);
                         sb.Append(';');
                     }
+                }
+                if (snap.CoreAreaPlayers?.Contains(p) == true)
+                {
+                    sb.Append("core:").Append(snap.CoreRestMarks != null && snap.CoreRestMarks.TryGetValue(p, out var rest) ? rest : 0).Append(':');
+                    foreach (var card in zone.GetZoneCards(CardZone.CoreZone, p))
+                        sb.Append(card.UID).Append(':').Append(card.PlayerTemplate?.UID).Append(':')
+                          .Append(snap.View?.CorePlayUids?.Contains(card.UID) == true ? '1' : '0').Append(';');
                 }
                 sb.Append('}');
             }

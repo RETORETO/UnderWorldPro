@@ -15,11 +15,8 @@ namespace Script.Net.Godot
     ///
     /// 结构（单 Godot 进程内 Server + Client 回环，MTGA 类"房主即服务端"）：
     ///   - 服务端：持有 GameInitializer 的真实 Manager（ZoneManager/CardManager/...），权威执行规则；
-    ///   - 客户端：持有【独立的投影 ZoneManager】+【与服务端共享的 CardManager 实例】。
-    ///     共享 CardManager 是因为同进程内卡实例本就由服务端建好，ResolveInstance 可直接命中（避免重复建实例/UID 漂移）；
-    ///     投影 ZoneManager 独立，则客户端 ApplySnapshot 只重建自己的区域桶，不污染服务端权威状态。
-    ///     跨进程场景（未来）时，客户端 CardManager 也独立，届时需补"从模板建实例"路径（见 CardManager.RebuildFromRef 注释），
-    ///     本启动器通过注入独立 CardManager 即可适配，无需改动主干。
+    ///   - 客户端：持有独立的投影 ZoneManager 和 CardManager，按本席收到的牌面与权威 UID 重建。
+    ///     同进程回环与跨进程联机均使用相同的快照重建路径（`CardManager.RebuildFromRef`）。
     ///
     /// 消息协议（同一 transport 通道复用，用前缀区分）：
     ///   - 客户端上行：PlayerIntent JSON（IntentSerializer 已含 IncludeFields）；
@@ -116,9 +113,7 @@ namespace Script.Net.Godot
         /// 设计：传输层可注入（INetTransport 契约）。默认用 GodotEnetTransport（真实 ENet 联机）；
         /// 单进程端到端测试可注入 LoopbackTransport（内存回环，无需真实握手）以稳定验证投影闭环。
         ///
-        /// clientCardManager：客户端投影的 CardManager。默认 null = 复用服务端 CardManager（单进程回环，
-        /// 共享实例，ResolveInstance 直接命中）；传入独立实例（如跨进程场景的 ClientCardManager 子类）
-        /// 则模拟"客户端不共享服务端实例、仅靠快照从模板重建"，验证跨进程重建路径。
+        /// clientCardManager：可传入已有的独立客户端投影；缺省时从快照重建专用投影。
         /// </summary>
         public void StartLocalLoopback(GameInitializer serverGame, ushort port = 18920,
             INetTransport serverTransport = null, INetTransport clientTransport = null,
@@ -127,9 +122,9 @@ namespace Script.Net.Godot
             if (serverGame == null) throw new ArgumentNullException(nameof(serverGame));
             _serverGame = serverGame;
 
-            // 服务端权威 + 客户端投影（单进程回环；clientCardManager 传入独立实例则模拟跨进程）
             StartServerOnly(serverGame, port, serverTransport);
-            StartClientOnly(clientCardManager ?? serverGame.CardManager, port, clientTransport);
+            StartClientOnly(ReferenceEquals(clientCardManager, serverGame.CardManager) ? null : clientCardManager,
+                port, clientTransport);
 
             GD.Print($"[NetworkMatchLauncher] 本地回环联机已启动（服务端权威 + 客户端投影）");
         }
@@ -187,7 +182,8 @@ namespace Script.Net.Godot
         {
             // 【增量 B】投影装配与消息分发已抽出为 `ClientMatchView`（与大厅路径共用同一份实现），
             // 本类只保留"单场装配器"的接线：把视图事件转发到既有公开事件，并把上行绑定到本类的发送路径。
-            _matchView = new ClientMatchView(clientCard, _localSeat);
+            _matchView = new ClientMatchView(clientCard ?? new NetClientCardManager(), _localSeat,
+                ownsCardManager: clientCard == null);
             _matchView.OnClientSnapshot += snap => OnClientSnapshot?.Invoke(snap);
             _matchView.OnClientChoiceRequest += req => OnClientChoiceRequest?.Invoke(req);
             _matchView.OnClientChoiceAck += ack => OnClientChoiceAck?.Invoke(ack);
@@ -208,8 +204,8 @@ namespace Script.Net.Godot
         public void StartClientOnly(CardManager clientCard, ushort port = 18920,
             INetTransport clientTransport = null, int playerId = 1, string serverAddress = "127.0.0.1")
         {
-            AssembleClientProjection(clientCard);
             _localSeat = playerId;
+            AssembleClientProjection(clientCard);
 
             _clientTransport = clientTransport ?? new GodotEnetTransport(EnetRole.Client)
             {
@@ -496,6 +492,8 @@ namespace Script.Net.Godot
         {
             _serverTransport?.Stop();
             _clientTransport?.Stop();
+            _matchView?.Dispose();
+            _matchView = null;
             GD.Print("[NetworkMatchLauncher] 本地回环联机已停止");
         }
     }

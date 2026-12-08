@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Script.Enums;
 using Script.Game.Entities;
 
 namespace Script.Data.Effects
@@ -26,18 +28,23 @@ namespace Script.Data.Effects
             VersionId = card?.VersionId ?? -1;
             LandedInGraveyard = false;
         }
+
+        public bool MatchesCurrentGraveVersion(CardInstance attachment)
+            => LandedInGraveyard && attachment != null && ReferenceEquals(Card, attachment) && attachment.CurrentZone.IsGraveyardLike()
+                && attachment.VersionId == VersionId;
     }
 
     /// <summary>一次死亡的上下文版本，去向落实后由该次死亡更新一次。</summary>
     public sealed class DeathEventVersion
     {
-        public DeathEventVersion(CardInstance card, string areaUid, bool wasCharacter)
+        public DeathEventVersion(CardInstance card, string areaUid, bool wasCharacter, bool wasSacrificed = false)
         {
             VersionId = card.VersionId;
             CardUid = card.UID;
             ControllerId = card.ControllerId;
             AreaUid = areaUid;
             WasCharacter = wasCharacter;
+            WasSacrificed = wasSacrificed;
             WasSpirit = card.HadActiveKeywordAtDeath("灵体");
             SubCategories = new System.Collections.Generic.List<string>(card.SubCategoriesAtDeath).AsReadOnly();
             var counters = new System.Collections.Generic.Dictionary<string, int>();
@@ -49,11 +56,14 @@ namespace Script.Data.Effects
         public int ControllerId { get; }
         public string AreaUid { get; }
         public bool WasCharacter { get; }
+        public bool WasSacrificed { get; }
         public bool WasSpirit { get; }
         public System.Collections.ObjectModel.ReadOnlyCollection<string> SubCategories { get; }
         public System.Collections.Generic.IReadOnlyDictionary<string, int> Counters { get; }
         public bool HasSubCategory(string name) => SubCategories.Contains(name);
         public bool HasCounter(string name) => !string.IsNullOrEmpty(name) && Counters.TryGetValue(name.Trim(), out int n) && n > 0;
+
+        internal IReadOnlyList<LeftAttachedCardRef> DetachedAttachments { get; set; }
     }
 
     /// <summary>
@@ -70,7 +80,11 @@ namespace Script.Data.Effects
     /// </summary>
     public class TriggerContext
     {
+        internal SecretDuelReturn DuelShownReturn { get; set; }
         internal StackEntry CausePlay { get; set; }
+
+        /// <summary>暗藏者由效果直接现身产生的打出事实。没有可被终止的独立打出条目。</summary>
+        public bool PlayedByEffectReveal { get; set; }
 
         /// <summary>触发上下文卡（事件宾语，如"刚被打出的卡"，供反应触发条件判定 PlayedSorcery 等）。</summary>
         public CardInstance ContextCard { get; set; }

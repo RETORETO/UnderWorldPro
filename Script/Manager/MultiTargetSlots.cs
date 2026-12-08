@@ -578,7 +578,7 @@ namespace Script.Manager
             if (TargetZonePool.IsZonePileSpec(spec))
             {
                 foreach (var c in TargetZonePool.Collect(spec, sourceController, zm, pm))
-                    if (!IsBlockedBySorcery(data, c, cm) && PassesSlotExtras(slot, slotIndex, c, chosenArea, chosen, source, cm)
+                    if (!IsBlockedBySorcery(data, c, cm, sourceController) && PassesSlotExtras(slot, slotIndex, c, chosenArea, chosen, source, cm)
                         && !result.Contains(c)) result.Add(c);
                 if (!mixedFieldAndPile) return result;
             }
@@ -593,7 +593,7 @@ namespace Script.Manager
             foreach (var areaUid in areas)
                 foreach (var c in zm.GetZoneCards(CardZone.AreaZone, 0, areaUid))
                 {
-                    if (c == null || c.IsDying || IsBlockedBySorcery(data, c, cm)) continue;
+                    if (c == null || c.IsDying || IsBlockedBySorcery(data, c, cm, sourceController)) continue;
                     if (!PassesSlotExtras(slot, slotIndex, c, chosenArea, chosen, source, cm)) continue;
                     if (!MassTargetPool.Matches(spec, c, sourceController, pm)) continue;
                     if (result.Contains(c)) continue;
@@ -602,8 +602,8 @@ namespace Script.Manager
             return result;
         }
 
-        private static bool IsBlockedBySorcery(EffectData data, CardInstance target, CardManager cm)
-            => data.Timing == EffectTiming.OnSorceryCast && cm?.EffectEngineRef?.IsSorceryTargetBlocked(target) == true;
+        private static bool IsBlockedBySorcery(EffectData data, CardInstance target, CardManager cm, int sourceController)
+            => data.Timing == EffectTiming.OnSorceryCast && cm?.EffectEngineRef?.IsSorceryTargetBlocked(target, sourceController) == true;
 
         /// <summary>槽的"附加条件"：本槽自身约束（排除已选/排除来源自身）+ 地区互斥 + 同控制者依赖。
         /// `slotIndex` 用于把"本槽自己的选择"排除在"同一张卡不能占两个槽"的判定之外。</summary>
@@ -689,7 +689,7 @@ namespace Script.Manager
 
             var card = cm?.GetInstance(choice.Uid);
             if (card == null) { reason = $"目标卡 {choice.Uid} 不存在"; return false; }
-            if (IsBlockedBySorcery(data, card, cm))
+            if (IsBlockedBySorcery(data, card, cm, sourceController))
             { reason = "该卡不能被事务牌指定为目标"; return false; }
             // 与候选池同源判定（含地区互斥 / 同卡不可占两槽 / 自身排除）
             string chosenArea = ChosenAreaUid(data, chosen);

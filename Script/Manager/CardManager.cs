@@ -108,6 +108,7 @@ public partial class CardManager : Node
     public void Reset()
     {
         _allInstances.Clear();
+        _pendingTraumaDeaths.Clear();
         _nextUID = 1;
         GD.Print("[CardManager] Reset: 卡实例注册表已清空, _nextUID=1");
     }
@@ -157,8 +158,8 @@ public partial class CardManager : Node
 
         // 【A13·2026-11-19 用户裁定】正面→背面同样算"离场"：
         // 卡在**场上**被翻成暗藏者时，广播 `OnCardLeft`（在手牌/牌库翻面不算）。
-        // 判"是否在场上"由 ZoneManager 负责（`EmitCardLeftForFlip`），Model 不持有区域真相。
-        instance.CovertToFaceDownHook = c => _zoneManager?.EmitCardLeftForFlip(c);
+        // ZoneManager 在同一批次收集潜伏、离场与附属死亡触发，并判定卡是否在场上。
+        instance.CovertToFaceDownHook = c => _zoneManager?.ResolveFaceDownFlip(c);
 
         // 【指示物·2026-11-25 用户口径】"指示物角色/附属**只要改变了版本号**就消失（包括翻面）"。
         // 钩子挂在版本号自增的唯一出口（`CardInstance.AdvanceVersion`）⇒ 迁区/翻面/转变全覆盖；
@@ -176,10 +177,11 @@ public partial class CardManager : Node
     // 内部：实例死亡处理（Controller 层死亡流程入口）
     // 由 DealDamageToInstance 在写入伤害后做规则判定调用，不再由 Model 自触发。
     // ============================================================
-    private void HandleInstanceDeath(CardInstance instance, bool combatDamageDeath = false,
-        string lethalStrikeSourceUid = null, System.Collections.Generic.IReadOnlyList<string> simultaneousCategories = null)
+    private bool HandleInstanceDeath(CardInstance instance, bool combatDamageDeath = false,
+        string lethalStrikeSourceUid = null, System.Collections.Generic.IReadOnlyList<string> simultaneousCategories = null,
+        bool causedByTrauma = false)
         => ResolveDeathEvent(instance, DeathCause.Damage, CardZone.Graveyard, TriggerContext.NoPlayer,
-            combatDamageDeath, ruleSacrifice: false, lethalStrikeSourceUid, simultaneousCategories);
+            combatDamageDeath, ruleSacrifice: false, lethalStrikeSourceUid, simultaneousCategories, causedByTrauma) != null;
 
     /// <summary>
     /// 死亡原因（死亡是一个**行为**，不是一个"卡从场上进墓地"的动作）。
@@ -233,7 +235,7 @@ public partial class CardManager : Node
 
     private DeathEventVersion ResolveDeathEvent(CardInstance instance, DeathCause cause, CardZone destination,
         int causePlayerId, bool combatDamageDeath, bool ruleSacrifice, string lethalStrikeSourceUid = null,
-        System.Collections.Generic.IReadOnlyList<string> simultaneousCategories = null)
+        System.Collections.Generic.IReadOnlyList<string> simultaneousCategories = null, bool causedByTrauma = false)
     {
         if (instance == null) return null;
         int controllerAtDeath = instance.EffectiveControllerId;
@@ -247,7 +249,7 @@ public partial class CardManager : Node
         if (!onField)
         {
             GD.Print($"[CardManager] {instance.PlayerTemplate?.CardName} 在 {zoneAtDeath} 被{cause}：非场上卡，不产生死亡事件");
-            if (destination == CardZone.Graveyard && zoneAtDeath != CardZone.Graveyard)
+            if (destination.IsGraveyardLike() && !zoneAtDeath.IsGraveyardLike())
                 MoveCardToGraveyard(instance);
             return null;
         }
@@ -255,7 +257,11 @@ public partial class CardManager : Node
         // 【死亡语义·唯一阻止点】替代/防止效果成立时：卡不死、留在场上、**不广播死亡触发**。
         // 典型：「此卡不会因为敌方效果被消灭」「不能被牺牲」；伤害类则由 `DamagePreventer` 在伤害收口处拦下
         // （伤害没落地 → 无死亡，同样不广播）。
-        if ((!ruleSacrifice && destination == CardZone.Graveyard && EternalCardRule.IsProtectedFromGraveyard(instance))
+        bool destructionPrevented = (cause == DeathCause.Destroy
+            || cause == DeathCause.Damage && !causedByTrauma && instance.CurrentDefense > 0)
+            && EE?.HasDestructionProtection(instance) == true;
+        if (destructionPrevented
+            || (!ruleSacrifice && destination.IsGraveyardLike() && EternalCardRule.IsProtectedFromGraveyard(instance))
             || DeathPreventer?.Invoke(instance, cause) == true)
         {
             GD.Print($"[CardManager] {instance.PlayerTemplate?.CardName} 本次死亡({cause})被效果阻止 → 卡留在场上、不产生死亡触发");
@@ -306,7 +312,7 @@ public partial class CardManager : Node
             // 【S05·2026-12-03】同时交出**致死来源卡 UID**：引擎据此核对"这条命是不是本次袭击打的"，
             // 窗口内别的来源造成的同步死亡不能再被算到这次袭击头上。
             EE?.NoteLethalForCurrentStrike(instance, lethalStrikeSourceUid);
-            deathVersion = new DeathEventVersion(instance, areaAtDeath, wasCharacterAtDeath);
+            deathVersion = new DeathEventVersion(instance, areaAtDeath, wasCharacterAtDeath, cause == DeathCause.Sacrifice);
             // 【XQ 批M·2026-11-04】死亡回合号（用户口径：「XQ030 可以增加时间戳记录」）。
             // 与上面两个快照同一时点、同一理由：进墓地会 ResetToBaseState，事后就取不到了。
             instance.DiedTurn = EE?.TurnManagerRef?.TurnCount ?? -1;
@@ -322,6 +328,12 @@ public partial class CardManager : Node
         {
             instance.IsDying = false;
         }
+
+        var departingAttachments = instance.AttachedCards?.Count > 0
+            ? instance.AttachedCards.Where(attachment => attachment != null && ReferenceEquals(attachment.AttachedTo, instance)
+                    && attachment.CurrentZone == CardZone.AttachedZone)
+                .Select(attachment => new LeftAttachedCardRef(attachment)).ToArray()
+            : null;
 
         // 2) 按去向离场（死亡触发已成立，去向不参与判定）
         switch (destination)
@@ -341,6 +353,14 @@ public partial class CardManager : Node
         }
 
         // 只完成本次事件的版本记录，同时供已入栈和还在等待排序的触发读取。
+        if (departingAttachments != null)
+            foreach (var attachmentRef in departingAttachments)
+                if (attachmentRef.Card.AttachedTo == null && attachmentRef.Card.CurrentZone.IsGraveyardLike())
+                {
+                    attachmentRef.VersionId = attachmentRef.Card.VersionId;
+                    attachmentRef.LandedInGraveyard = true;
+                }
+        deathVersion.DetachedAttachments = departingAttachments;
         deathVersion.VersionId = instance.VersionId;
         instance.DeathCounterVersion = instance.VersionId;
         EE?.RecordDeathForReturns(instance, controllerAtDeath, areaAtDeath, cause, causePlayerId, combatDamageDeath, wasCharacterAtDeath);
@@ -366,7 +386,8 @@ public partial class CardManager : Node
         => string.Equals(type, "锁定标志", System.StringComparison.Ordinal)
            || string.Equals(type, "锁定标记", System.StringComparison.Ordinal);
 
-    public void AddCounter(CardInstance instance, string type, int amount = 1, string suppressEffectKey = null)
+    public void AddCounter(CardInstance instance, string type, int amount = 1, string suppressEffectKey = null,
+        int placementActorId = TriggerContext.NoPlayer)
     {
         if (instance == null) return;
         // 【JZ-RF06·2026-11-23】封印守卫要判**本卡是不是封印卡**（`IsSeal`，已进封印区），
@@ -392,7 +413,7 @@ public partial class CardManager : Node
         // "伤害+创伤 ≥ 防御即死亡"）：必须在标志落地后立刻补一次死亡判定，否则角色会带着被打穿的
         // 上限继续站在场上，直到下一次受伤才死。
         if (string.Equals(type, CardInstance.TraumaMarkCounter, System.StringComparison.Ordinal) && amount > 0)
-            RecheckDeathAfterDefenseDrop(instance);
+            RecheckDeathAfterDefenseDrop(instance, causedByTrauma: true);
         // 【P3·F】卡上标志增减 → 重判"按计数缩放的持续授予"（如 JC045 每有一个时间标志 → 一个黑星）
         ReevaluateMarkerPrerequisites(instance, type);
         // 【P3·K20】卡上标志增减 → 重算"持续失去图标"的受影响集合（JC123：具锁定标记者失去黑星/白星）
@@ -406,7 +427,7 @@ public partial class CardManager : Node
         {
             bool first = instance.NoteFirstMarkerThisTurn(EE?.TurnManagerRef?.TurnCount ?? 1);
             _triggerEmitPoints?.OnMarkerPlaced(type, amount, instance.ControllerId, instance.ZoneDetailId, instance, first,
-                suppressEffectKey);
+                suppressEffectKey, placementActorId: placementActorId);
         }
     }
 
@@ -532,8 +553,14 @@ public partial class CardManager : Node
     /// 旧实现只打日志、`void` 返回 ⇒ 效果引擎的"然后…"从属段照样执行（JZ019 阿卡迪亚之桥的仙灵
     /// 留在原地却拿到【黑刀】）。调用方（`EffectEngine` 的 `Move`）据此决定后段是否执行。
     /// </summary>
-    public bool MoveCardToArea(CardInstance instance, string areaDetailId, int entryControllerId = -1)
+    public bool MoveCardToArea(CardInstance instance, string areaDetailId, int entryControllerId = -1,
+        bool enterTapped = false)
     {
+        if (instance?.CurrentZone == CardZone.AttachedZone && instance.IsExertingEffects
+            && MapInstanceToTargetKind(instance.AttachedTo) == TargetKind.Character
+            && EE?.IsTextBlank(instance) != true && instance.HasStaticFlag(StaticKind.CannotMoveWhileAttached))
+            return false;
+
         // 【P3·K4】"不能移动"静止规则（JC121 空鸣御守前缀；用户口径 A18/A19）：
         //  · 仅**未结附于角色**时生效（结附后本卡随宿主一起移动，本条不适用）；
         //  · 覆盖机动 / 效果移动 / 置换（它们全部经本方法这一个收口）。
@@ -571,7 +598,8 @@ public partial class CardManager : Node
             return false;
         }
         // 机动移动按控制者归属（ControllerId），维持控制者不变。
-        _zoneManager?.MoveToArea(instance, areaDetailId, entryControllerId > 0 ? entryControllerId : instance.ControllerId);
+        _zoneManager?.MoveToArea(instance, areaDetailId, entryControllerId > 0 ? entryControllerId : instance.ControllerId,
+            enterTapped: enterTapped);
         return instance != null && instance.CurrentZone == CardZone.AreaZone;
     }
 
@@ -611,6 +639,7 @@ public partial class CardManager : Node
 
         if (EE?.TurnManagerRef?.PayEffectRevealTax(instance) == false) return false;
 
+        bool wasCovertOnField = IsCovertOnFieldForPaidReveal(instance);
         // 【需求3·翻面统一清理】翻正面 = 版本号变动 ⇒ 宿主关系脱离：附属进各自拥有者墓地、
         // 封印卡回各自拥有者手牌（与 GM `flip` 命令同口径；收敛 PM 里两份私有实现）。
         _zoneManager?.DetachHostRelations(instance);
@@ -661,6 +690,7 @@ public partial class CardManager : Node
         // 位置与 `MoveToArea` 同款：必须在 `ReevaluateAuras`（光环授予的迟缓此刻才算得出来）之后、
         // 最终落点已定（"本地区【死】角色获得迟缓"按落点判）之后、**两类触发广播之前**（触发要看到已横置）。
         SlowKeywordRule.ApplyOnEntry(instance);
+        if (wasCovertOnField) _triggerEmitPoints?.OnPlayedByEffectReveal(instance);
         _triggerEmitPoints?.EnterTrigger(instance, instance.ControllerId, areaId);
         _triggerEmitPoints?.UncoverTrigger(instance, instance.ControllerId, areaId);
         // 【2026-09·领袖口径】在**原地翻为正面**（非"回地区"路径，故不会经过 `OnCardEnteredArea`）时，
@@ -704,8 +734,14 @@ public partial class CardManager : Node
     public List<CardInstance> GetAreaCards()
         => _zoneManager != null ? _zoneManager.GetZoneCards(CardZone.AreaZone, 0) : new List<CardInstance>();
     public List<CardInstance> GetGraveyardCards()
-        => _zoneManager != null ? _zoneManager.GetZoneCards(CardZone.Graveyard, 0) : new List<CardInstance>();
+        => _zoneManager != null ? _zoneManager.GetGraveyardCards(0) : new List<CardInstance>();
     public CardInstance GetInstance(string uid) => _allInstances.GetValueOrDefault(uid);
+
+    internal void ForgetExiledInstance(CardInstance instance)
+    {
+        if (instance?.CurrentZone == CardZone.Exiled && ReferenceEquals(GetInstance(instance.UID), instance))
+            _allInstances.Remove(instance.UID);
+    }
 
     /// <summary>只解析公开位置的秘密计划占位，不反查隐藏手牌/牌库。</summary>
     public string ResolvePublicTargetUid(string uid)
@@ -738,7 +774,8 @@ public partial class CardManager : Node
         // 在调用 ResolveInstance 之前统一处理，保证任何子类 override（跨进程客户端/测试替身/未来纯托管）
         // 都能正确得到占位实例，且不会因 TemplateUid 为空而走模板查找（历史上会抛 Dictionary key 为空）。
         // 占位 UID 稳定 → 跨快照复用同一实例。
-        if (r.IsHidden)
+        bool publicCovert = r.IsHidden && r.IsCovert && r.Zone == CardZone.AreaZone;
+        if (r.IsHidden && !publicCovert)
         {
             var existed = GetInstance(r.Uid);
             var hidden = existed ?? new CardInstance(null, r.Uid);
@@ -757,7 +794,7 @@ public partial class CardManager : Node
             return hidden;
         }
 
-        var inst = ResolveInstance(r);
+        var inst = publicCovert ? ResolvePublicCovert(r) : ResolveInstance(r);
         if (inst == null)
         {
             GD.PrintErr($"[CardManager] RebuildFromRef: 无法解析实例 UID={r.Uid}（模板 {r.TemplateUid}），已跳过");
@@ -866,7 +903,7 @@ public partial class CardManager : Node
         }
         // 【P05·2026-11-13】"下一次…时"的机会态随快照下行（同款：客户端收集侧与服务端同解）
         inst.SetOpportunitiesThisTurn(r.OpportunityIds);
-        inst.IsHidden = r.IsHidden;   // Phase B 信息隔离：占位实例标记（只画卡背，不参与规则/交互）
+        inst.IsHidden = r.IsHidden && !publicCovert;
         inst.SyncVersion(r.VersionId);
         if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("B fields", r.Uid ?? "null");
 
@@ -912,6 +949,31 @@ public partial class CardManager : Node
                 r.PrintedEffectsSuppressed, zeroPrintedStatistics: false, formEffects: null);
 
         return inst;
+    }
+
+    private static PlayerCardData _publicCovertTemplate;
+
+    private CardInstance ResolvePublicCovert(Script.Net.ZoneCardRef r)
+    {
+        _publicCovertTemplate ??= new PlayerCardData
+        {
+            UID = "__public_covert",
+            CardName = "暗藏者",
+            CategoryFlag = CardCategory.Character,
+            _effectsInjected = true,
+        };
+        var card = GetInstance(r.Uid);
+        if (card == null)
+        {
+            card = new CardInstance(_publicCovertTemplate, r.Uid);
+            _allInstances[r.Uid] = card;
+        }
+        else if (!ReferenceEquals(card.BaseTemplate, _publicCovertTemplate))
+        {
+            card.RestoreTemplateProjection(_publicCovertTemplate, null);
+            card.ClearFormOverride();
+        }
+        return card;
     }
 
     /// <summary>
@@ -1024,7 +1086,7 @@ public partial class CardManager : Node
 
     /// <summary>按所有者查询墓地</summary>
     public List<CardInstance> GetGraveyardCardsByOwner(int ownerId)
-        => _zoneManager != null ? _zoneManager.GetZoneCards(CardZone.Graveyard, ownerId) : new List<CardInstance>();
+        => _zoneManager != null ? _zoneManager.GetGraveyardCards(ownerId) : new List<CardInstance>();
 
     public List<CardInstance> GetAreaInstancesBySlot(string slotUid)
         => _zoneManager != null ? _zoneManager.GetAreaCardsBySlot(slotUid) : new List<CardInstance>();
@@ -1144,6 +1206,8 @@ public partial class CardManager : Node
         // 死亡判定上移至 Controller：写入伤害后统一检查，避免 Model 内嵌流程逻辑
         if (instance.IsDead())
         {
+            // 被保护时伤害照常落下。不要登记成批内待死亡，后续创伤仍可按原判据致死。
+            if (!isTrauma && instance.CurrentDefense > 0 && EE?.HasDestructionProtection(instance) == true) return;
             // 【同时伤害·死亡批次 2026-11-01】一次"群体伤害"（战斗伤害分配 / 群体效果）是**同时**发生的：
             // 批内**只标记"已死待离场"**（`IsDying = true`），真正的死亡结算统一推到 `EndDeathBatch`。
             // 为什么必须这样：灵体防止（`DamageRules.IsSpiritPrevention`）读的是**此刻**地区的魔法领域图标数，
@@ -1162,13 +1226,15 @@ public partial class CardManager : Node
                 {
                     _pendingDeaths.Add(instance);
                     if (isCombat && !isTrauma) _pendingCombatDeaths.Add(instance.UID);
+                    if (isTrauma) _pendingTraumaDeaths.Add(instance.UID);
                     if (amount > 0 && lethalStrikeSourceUid != null)
                         _pendingLethalStrikes[instance.UID] = lethalStrikeSourceUid;
                 }
             }
             else
             {
-                HandleInstanceDeath(instance, isCombat && !isTrauma, amount > 0 ? lethalStrikeSourceUid : null);
+                HandleInstanceDeath(instance, isCombat && !isTrauma, amount > 0 ? lethalStrikeSourceUid : null,
+                    causedByTrauma: isTrauma);
             }
         }
         else if (isTrauma && amount > 0)
@@ -1193,6 +1259,7 @@ public partial class CardManager : Node
     /// </summary>
     private int _deathBatchDepth;
     private readonly HashSet<string> _pendingCombatDeaths = new();
+    private readonly HashSet<string> _pendingTraumaDeaths = new();
     private readonly Dictionary<string, string> _pendingLethalStrikes = new();
     private readonly System.Collections.Generic.List<CardInstance> _pendingDeaths
         = new System.Collections.Generic.List<CardInstance>();
@@ -1207,7 +1274,8 @@ public partial class CardManager : Node
     private Script.Data.Effects.DeathBatchSnapshot _deathBatchListeners;
 
     private Script.Data.Effects.DeathBatchSnapshot CaptureDeathBatchListeners()
-        => Script.Data.Effects.DeathBatchSnapshot.Capture(GetAllInstances(), EE?.CaptureExtraDeathTriggerProviders());
+        => Script.Data.Effects.DeathBatchSnapshot.Capture(GetAllInstances(), EE?.CaptureExtraDeathTriggerProviders(),
+            EE == null ? null : EE.GetGrantedDeathTriggers);
 
     /// <summary>
     /// 【2026-11-25·用户反馈「JZ034 和其他卡一起死亡有可能不触发」】监听资格快照的**操作级作用域**。
@@ -1297,13 +1365,14 @@ public partial class CardManager : Node
             if (c == null) continue;
             c.IsDying = false;   // 由 `ResolveDeath` 自己置位（这里先清掉"待离场"标记）
             bool fromCombat = _pendingCombatDeaths.Remove(c.UID);
+            bool fromTrauma = _pendingTraumaDeaths.Remove(c.UID);
             _pendingLethalStrikes.Remove(c.UID, out string strikeSourceUid);
             if (!c.IsDead())
             {
                 GD.Print($"[CardManager] ↩ {c.PlayerTemplate?.CardName} 批内已被救回（不再满足死亡判据）→ 不结算死亡");
                 continue;
             }
-            HandleInstanceDeath(c, fromCombat, strikeSourceUid, simultaneousCategories[c]);
+            HandleInstanceDeath(c, fromCombat, strikeSourceUid, simultaneousCategories[c], causedByTrauma: fromTrauma);
         }
     }
 
@@ -1330,7 +1399,7 @@ public partial class CardManager : Node
     /// 才走既有死亡流程 `HandleInstanceDeath`（含死亡时机广播与墓地处理），与伤害入口同口径地排除暗藏者。
     /// </summary>
     /// <returns>true ＝ 本次判定导致该卡死亡。</returns>
-    public bool RecheckDeathAfterDefenseDrop(CardInstance instance)
+    public bool RecheckDeathAfterDefenseDrop(CardInstance instance, bool causedByTrauma = false)
     {
         // 已判死待离场的角色由当前同时伤害批次完成，保留该笔类别与伤害来源。
         if (instance == null || instance.IsDying) return false;
@@ -1347,8 +1416,7 @@ public partial class CardManager : Node
         GD.Print($"[CardManager] 💀 {instance.PlayerTemplate?.CardName} **防御力下降**后满足死亡判据" +
                  $"（伤害{instance.Damage} ≥ 上限{instance.CurrentDefense}" +
                  $"[印刷/授予后 {(instance.Trauma > 0 ? $"已扣创伤{instance.Trauma}" : "无创伤")}]）→ 死亡");
-        HandleInstanceDeath(instance);
-        return true;
+        return HandleInstanceDeath(instance, causedByTrauma: causedByTrauma);
     }
 
     /// <summary>
@@ -1471,7 +1539,7 @@ public partial class CardManager : Node
     public static TargetKind MapInstanceToTargetKind(CardInstance inst)
     {
         if (inst == null) return TargetKind.None;
-        if (inst.CurrentZone == CardZone.Graveyard) return TargetKind.Graveyard;   // 【K14】墓地目标
+        if (inst.CurrentZone.IsGraveyardLike()) return TargetKind.Graveyard;   // 墓地或作己方墓地使用的总部
         if (inst.CurrentZone == CardZone.Hand) return TargetKind.Hand;             // 【K14】手牌目标
         if (inst.CurrentZone == CardZone.AssetZone) return TargetKind.Asset;       // 【K14】资产目标
         // 【XQ 批M】堆叠里的卡（正在被打出/等待结算）——`TargetKind.StackCard`（XQ004 抹除现实的唯一目标形态）。
@@ -1579,7 +1647,7 @@ public partial class CardManager : Node
            && AcceptsTargetKind(card, TargetKind.Character);
 
     /// <summary>判断 dragging 这张手牌是否能以 target 这张场上卡为合法目标（数据驱动 TargetRules 裁决）。</summary>
-    public bool IsLegalPlayTarget(CardInstance dragging, CardInstance target)
+    public bool IsLegalPlayTarget(CardInstance dragging, CardInstance target, int actingPlayerId = -1)
     {
         if (dragging == null || target == null || dragging == target) return false;
         var tmpl = dragging.PlayerTemplate;
@@ -1587,6 +1655,7 @@ public partial class CardManager : Node
 
         if (EffectEngine.IsAttachmentBlocked(dragging, target))
             return false;
+        if (EE?.IsTargetBlockedBySourceDomain(dragging, target) == true) return false;
 
         // 【JC081】"**除装备与祝福外不受附属**"（与上条同类实现，把"一律禁止"放宽成"白名单允许"）：
         // 目标声明了子类别白名单（`OnlyAttachWithSubCategories.Param`，本卡＝`装备,祝福`）→
@@ -1602,7 +1671,7 @@ public partial class CardManager : Node
             }
         }
 
-        int sourceController = dragging.ControllerId;   // 打出者/来源方
+        int sourceController = actingPlayerId is 1 or 2 ? actingPlayerId : dragging.ControllerId;
         if (MatchesTemplateTargets(tmpl, target, sourceController))
             return true;
 
@@ -1625,7 +1694,8 @@ public partial class CardManager : Node
     private bool MatchesTemplateTargets(PlayerCardData tmpl, CardInstance target, int sourceController)
     {
         if (tmpl == null || target == null) return false;
-        if ((tmpl.CategoryFlag & CardCategory.Sorcery) != 0 && EE?.IsSorceryTargetBlocked(target) == true) return false;
+        if ((tmpl.CategoryFlag & CardCategory.Sorcery) != 0 && EE?.IsSorceryTargetBlocked(target, sourceController) == true)
+            return false;
 
         var structured = tmpl.EffectDataList?.Where(e => e != null && e.Timing == EffectTiming.OnSorceryCast
             && e.Target?.StructuredFilter == true).ToList();

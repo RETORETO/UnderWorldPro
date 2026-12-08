@@ -29,6 +29,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["隐秘：+4 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。"])
+Effects = Array[String](["隐秘：+4 结附于本方角色 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。"])
 UID = "BQ101_xuanwotizhi"
 CardName = "漩涡体质"

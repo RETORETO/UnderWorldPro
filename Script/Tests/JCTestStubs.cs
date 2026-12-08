@@ -397,6 +397,21 @@ namespace Script.Tests
             p.Tcs.TrySetResult(result);
         }
 
+        public void AnswerFieldAt(int i, string areaUid, params string[] cardUids)
+        {
+            if (i < 0 || i >= _pending.Count) return;
+            var pending = _pending[i];
+            _pending.RemoveAt(i);
+            var result = new Script.Net.ChoiceResult
+            {
+                RequestId = pending.Request.RequestId,
+                Confirmed = true,
+                SelectedUids = new List<string>(cardUids),
+                SelectedAreaUids = new List<string> { areaUid },
+            };
+            pending.Tcs.TrySetResult(result);
+        }
+
         /// <summary>给"最早一个"待回应请求回包（选它的第一个候选）。</summary>
         public void AnswerOldest()
         {

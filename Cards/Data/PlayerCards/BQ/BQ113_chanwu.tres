@@ -9,6 +9,8 @@
 
 [resource]
 script = ExtResource("1")
+RequiredCouncilUid = "MSBQ02_xiugesi"
+TaskRequiredPower = 4
 Cost = 1
 ColorLoyaltyRequirements = Array[ExtResource("2")]([])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])

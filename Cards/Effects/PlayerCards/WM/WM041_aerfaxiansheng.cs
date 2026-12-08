@@ -117,6 +117,7 @@ namespace Cards.Effects.PlayerCards.WM
                 EventCardRelation = "本方",                       // "**你**打出"
                 EventCardFilter = "类别:角色",
                 EventCardMustBePublic = true,
+                ListenForEffectRevealAsPlay = true,
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
@@ -131,8 +132,7 @@ namespace Cards.Effects.PlayerCards.WM
                     new EffectAction { Verb = ActionVerb.Draw, Args = new Array<string> { "1" } },
                 },
                 Duration = "瞬时",
-                FaqNote = "只有**本方**打出的、同时具【公开】关键字与角色类别的牌才触发；"
-                        + "以效果放进场的角色不走 PlayCard，不触发。",
+                FaqNote = "只旁听本方的公开角色牌。普通打出、付费现身和由效果驱动的现身均计算；效果直接置入场独立处理。",
             });
         }
     }

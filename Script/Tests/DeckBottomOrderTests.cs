@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Script.Data.Cards;
+using Script.Data.Effects.Contracts;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
@@ -845,6 +846,89 @@ namespace Script.Tests
                 + "收尾（`CollectAndDispatchAreaWinTriggers`）在原子锁仍被持有时被调用，触发阶段没能真正派发");
             Assert.AreEqual(1, p2.Damage, "同上（对方角色）");
             Assert.IsFalse(game.TurnManager.IsAtomicLocked, "流程走完必须解锁");
+        }
+
+        [Scenario("SCN-CONTRACT-AREA-WIN-ORDER-RESUME-AFTER-SETTLED")]
+        public void Test前一条效果已收尾_地区归位仍解锁并派发一次赢取触发()
+            => AssertAreaOrderAfterCompletedSettlement(startAnotherMatch: false);
+
+        public void Test另一局覆盖全局引擎_地区归位仍通过原对局完成()
+            => AssertAreaOrderAfterCompletedSettlement(startAnotherMatch: true);
+
+        private static void AssertAreaOrderAfterCompletedSettlement(bool startAnotherMatch)
+        {
+            var game = NewGame();
+            string area = PlantAreaAtSlot0(game, LoadAreaData(Dq007Tres), 1);
+            string otherArea = game.AreaManager.GetOrderedAreaUids()[1];
+            var p1 = Field(game, "DBO_previous_p1", 1, otherArea);
+            var p2 = Field(game, "DBO_previous_p2", 2, otherArea);
+            var cardsToReturn = new[]
+            {
+                Field(game, "DBO_previous_o1", 1, area), Field(game, "DBO_previous_o2", 1, area),
+                Field(game, "DBO_previous_o3", 2, area), Field(game, "DBO_previous_o4", 2, area),
+            };
+
+            JzWmFixture.Asset(game, 1, CardColor.Red);
+            JzWmFixture.Asset(game, 1, CardColor.Red);
+            BtFixture.Action(game);
+            var source = OnField(game, JzWmFixture.Load("CQ", "CQ005_huanshenglingmakeximu"), 1, otherArea);
+            var copy = BtFixture.Effect(source, "CQ005_2_BecomeCopyOfTargetCharacter");
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(source, copy, p2), "用真实行动能力开启前一条结算");
+            Drain(game);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.AreEqual(p2.CurrentDefense, source.CurrentDefense, "前一条能力已产生实际结果");
+            var previousSession = game.EffectEngine.CurrentSettlement;
+            Assert.IsNotNull(previousSession, "前一条能力确实创建了结算会话");
+            Assert.AreEqual(SettlementState.Completed, previousSession.State, "旧会话必须已达终态");
+
+            PendingGateway otherGateway = null;
+            if (startAnotherMatch)
+            {
+                var otherGame = NewGame();
+                otherGateway = TestGateway.InstallAny(otherGame, new PendingGateway());
+                Assert.IsTrue(ReferenceEquals(otherGame.EffectEngine, EffectEngine.Instance), "第二局覆盖了旧的静态入口");
+                Assert.IsFalse(ReferenceEquals(game.EffectEngine, EffectEngine.Instance), "首局仍持有自己的引擎");
+            }
+
+            int areaSettlements = 0;
+            game.AreaManager.OnAreaWonResolved += (uid, _, _) => { if (uid == area) areaSettlements++; };
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            game.AreaManager.AddPowerMark(area, 1, 30);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            Assert.AreEqual(2, gateway.PendingCount, "两席归位顺序同时挂起");
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked, "等待两席作答时仍须持锁");
+            var areaSession = game.EffectEngine.CurrentSettlement;
+            Assert.IsFalse(ReferenceEquals(previousSession, areaSession), "地区条目使用自己的结算会话");
+            Assert.AreEqual(SettlementState.AwaitingInput, areaSession.State);
+
+            var first = gateway.PendingRequestAt(0);
+            var second = gateway.PendingRequestAt(1);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.DeckBottomOrder, first.RequestKind);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.DeckBottomOrder, second.RequestKind);
+            Assert.IsTrue(first.PlayerId != second.PlayerId, "两个请求分别属于两席");
+            gateway.AnswerManyAt(0, first.OptionUids.ToArray());
+            Assert.AreEqual(0, areaSettlements, "一席作答后不能提前结算");
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+            Assert.AreEqual(0, areaSession.ResumeCount, "第一席作答时结算尚未续算");
+            gateway.AnswerManyAt(0, second.OptionUids.ToArray());
+
+            Assert.AreEqual(1, areaSettlements, "两个回包共同完成同一次地区赢取");
+            foreach (var card in cardsToReturn)
+                Assert.AreEqual(CardZone.Deck, card.CurrentZone, "归位后区内卡回到牌库");
+            Assert.AreEqual(0, gateway.PendingCount, "归位与后续排序均无未答请求");
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked, "新条目的归位收尾必须关闭自己的原子段");
+            Assert.AreEqual(0, game.TurnManager.AtomicSectionDepth);
+            Assert.AreEqual(0, game.TurnManager.DecisionHoldDepth);
+            Assert.AreEqual(1, areaSession.ResumeCount, "两个回包共同恢复一次结算");
+            Assert.AreEqual(1, areaSession.TailRuns, "地区结算仅收尾一次");
+            Assert.AreEqual(SettlementState.Completed, areaSession.State);
+            if (otherGateway != null)
+                Assert.AreEqual(0, otherGateway.Requests.Count, "地区归位与触发均未向第二局下发请求");
+            Drain(game);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.AreEqual(1, p1.Damage, "缓冲的 DQ007 赢取触发必须恰好结算一次");
+            Assert.AreEqual(1, p2.Damage, "另一席角色也恰好受到 1 点伤害");
         }
     }
 }

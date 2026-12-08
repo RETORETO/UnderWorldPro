@@ -25,7 +25,7 @@ namespace Script.Manager
         public void RecordDeathForReturns(CardInstance dead, int controllerAtDeath, string area, CardManager.DeathCause cause,
             int causePlayer, bool combatDamageDeath, bool wasCharacterAtDeath)
         {
-            if (dead?.CurrentZone != CardZone.Graveyard) return;
+            if (dead == null || !dead.CurrentZone.IsGraveyardLike()) return;
             foreach (var watch in _deathReturns)
                 if (watch.Turn == CurrentTurn && watch.Player == controllerAtDeath && watch.Area == area
                     && wasCharacterAtDeath
@@ -42,7 +42,7 @@ namespace Script.Manager
             {
                 if (TurnManagerRef?.AreaManagerRef.GetAreaInstance(watch.Area) == null) continue;
                 foreach (var entry in watch.Deaths)
-                    if (entry.Card.CurrentZone == CardZone.Graveyard && entry.Card.VersionId == entry.Version)
+                    if (entry.Card.CurrentZone.IsGraveyardLike() && entry.Card.VersionId == entry.Version)
                         ZoneManagerRef.MoveToArea(entry.Card, watch.Area, entry.Card.OwnerId);
             }
         }

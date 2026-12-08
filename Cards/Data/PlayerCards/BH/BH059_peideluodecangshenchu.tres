@@ -28,3 +28,5 @@ Effects = Array[String](["修格斯秘社限定 非资产 进场触发：将你�
 UID = "BH059_peideluodecangshenchu"
 CardName = "佩德罗的藏身处"
 UniqueField = "佩德罗的藏身处"
+RequiredCouncilUid = "MSBQ02_xiugesi"
+TaskRequiredPower = 3

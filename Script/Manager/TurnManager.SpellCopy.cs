@@ -144,7 +144,7 @@ public partial class TurnManager
                         && (string.IsNullOrEmpty(effect.AreaTargetSubCategory)
                             || _areaManager.AreaHasSubCategory(uid, effect.AreaTargetSubCategory))).ToList();
             if (spec.Kind != TargetKind.Area || spec.SpecAlt != null)
-                candidates.Cards = GetTargetUidsForSpec(spec, source)
+                candidates.Cards = GetTargetUidsForSpec(spec, source, sorceryCaster: copy.ControllerId)
                     .Select(uid => _cardManager.GetInstance(uid)).Where(card => card != null).ToList();
             candidates.IsArea = candidates.AreaUids.Count > 0 && candidates.Cards.Count == 0;
         }
@@ -173,7 +173,6 @@ public partial class TurnManager
         {
             var candidates = MultiTargetSlots.CollectSlot(effect, i, copy.ControllerId, choices, _zoneManager,
                 _cardManager, _playerManager, copy.SourceCard, _areaManager);
-            candidates.Cards.RemoveAll(EE.IsSorceryTargetBlocked);
             var (valid, selected) = await PickSpellCopyTargetAsync(trigger, copy, candidates, effect.TargetSlots[i].Spec);
             if (!valid) return false;
             if (selected.IsEmpty) continue;

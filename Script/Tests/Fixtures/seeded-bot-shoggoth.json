@@ -1,0 +1,20 @@
+{
+  "deckName": "双 Bot 终局试点 · 修格斯",
+  "coreCharacterPath": "res://Cards/Data/PlayerCards/BQ/BQ046_tanxunzhemojiana.tres",
+  "cards": [
+    { "templatePath": "res://Cards/Data/PlayerCards/JC/JC125_wuzhiluren.tres", "copies": 20 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BH/BH058_huangjiaojiayouzhan.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BH/BH029_yitizhiyuanzu.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ053_laokanshou.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ054_shaditezhongbing.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ055_yanjiuyuandaiweisi.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ059_yierjizhandoujiqun.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ060_liebian.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BH/BH031_shuixiazuoye.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ062_xinxiguanzhu.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ064_tiquyangben.tres", "copies": 3 }
+  ],
+  "councils": [
+    { "templatePath": "res://Cards/Data/CouncilCards/BQ/MSBQ02_xiugesi.tres", "copies": 1 }
+  ]
+}

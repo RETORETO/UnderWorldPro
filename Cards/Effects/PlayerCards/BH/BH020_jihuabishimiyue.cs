@@ -43,7 +43,7 @@ namespace Cards.Effects.PlayerCards.BH
                 EffectId = "BH020_2_DuelBonusVampireOrScheme",
                 Timing = EffectTiming.Continuous,
                 Scope = ZoneScope.AttachTarget,
-                ContinuousPrereq = "常驻（正面状态生效）",
+                ContinuousPrereq = "常驻",
                 ContinuousEffect = "在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2",
                 SecretDuelShownBonus = 2,
                 SecretDuelShownBonusFilter = "子类别:吸血鬼,阴谋",

@@ -17,6 +17,9 @@ public class DeckList
     /// <summary>所选秘社：(模板资源路径, 份数)。路径形如 res://Cards/Data/CouncilCards/JC/MSJC001_xxx.tres。</summary>
     public List<DeckEntry> Councils = new List<DeckEntry>();
 
+    /// <summary>修格斯秘社所选核心角色的模板路径。该牌独立于主牌组与起手牌。</summary>
+    public string CoreCharacterPath = "";
+
     /// <summary>卡组总张数（玩家卡份数之和，不含秘社）。</summary>
     public int TotalCardCount
     {

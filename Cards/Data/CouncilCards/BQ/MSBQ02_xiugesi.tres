@@ -27,6 +27,7 @@ CardText = "持续：构筑时选择一张副名称为修格斯的角色牌作�
 核心 初始手牌：5"
 CardImagePath = "res://Cards/Image/CouncilCards/BQ/MSBQ002_xiugesi.webp"
 StartingHandSize = 5
+CoreCharacterSubCardName = "修格斯"
 SubType = "秘社-神话生物/突变体"
 Colors = Array[int]([4])
 Organization = "国家机构"

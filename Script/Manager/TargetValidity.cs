@@ -144,11 +144,15 @@ namespace Script.Manager
             // 0. 实例不存在 / 已移出游戏
             if (target == null || target.CurrentZone == CardZone.Exiled)
                 return (false, TargetLossReason.Gone);
+            if (ctx.IsTargeting && EffectEngine.Instance?.IsTargetBlockedBySourceDomain(ctx.Source, target) == true)
+                return (false, TargetLossReason.Illegal);
 
             // 【WM018-3·2026-11-30】「所有墓地中的牌不能成为卡牌或能力的目标」。
             // 放在最前（早于大类/朝向判定）：封锁是**资格性**的，"墓地里的角色牌"连大类都不该通过。
             // 三处（取目标/发动/结算）共用本函数 ⇒ 候选里给不出、选中后被拒、结算时判丢失，三者同源。
-            if (target.CurrentZone == CardZone.Graveyard && EffectEngine.Instance?.IsGraveyardLocked() == true)
+            if (target.CurrentZone == CardZone.HeadquartersZone && target.EffectiveControllerId != ctx.SourceControllerId)
+                return (false, TargetLossReason.Illegal);
+            if (target.CurrentZone.IsGraveyardLike() && EffectEngine.Instance?.IsGraveyardLocked(target) == true)
                 return (false, TargetLossReason.Illegal);
 
             // 1. 大类对应的合法区域（含翻面朝向判定）：离场或翻面都在此合一处理
@@ -456,6 +460,14 @@ namespace Script.Manager
                             return false;
                         }
                         break;
+                    case TargetRestriction.SealedOnFriendlyCouncil:
+                        if (!TargetZonePool.IsSealedOnCouncilOf(t, sourceController)) return false;
+                        break;
+                    case TargetRestriction.HostIsEnemyCouncil:
+                        if (t.AttachedTo?.CurrentZone != CardZone.CouncilZone || sourceController <= 0
+                            || t.AttachedTo.EffectiveControllerId <= 0 || t.AttachedTo.EffectiveControllerId == sourceController)
+                            return false;
+                        break;
                     // 【P3·复合目标限制】目标须是**直接结附于地区**的附属（无宿主；JC043 的另一条
                     // 与 `LocalZone` 组合＝"结附于本地区的附属"，与"结附于该地区角色的附属"区分开）。
                     case TargetRestriction.AttachedToArea:
@@ -531,6 +543,21 @@ namespace Script.Manager
                         if (!int.TryParse(costParam, out int minCost) || t.PlayerTemplate?.Cost < minCost) return false;
                         break;
                     case TargetRestriction.LocalZone:                        // 本地区：比较基准随阶段不同，交由调用方判定（结算侧见 Check 规则⑥），此处跳过。
+                        break;
+                    case TargetRestriction.InFriendlyCoreOrTentacleArea:
+                    {
+                        var zones = pm?.EffectEngineRef?.ZoneManagerRef;
+                        if (zones?.IsCoreOrTentacleArea(sourceController, t.ZoneDetailId) != true) return false;
+                        break;
+                    }
+                    case TargetRestriction.NotRegisteredCoreCharacter:
+                        if (pm?.IsRegisteredCoreCharacter(t) == true) return false;
+                        break;
+                    case TargetRestriction.FriendlyCoreOrTentacle:
+                        if (pm?.EffectEngineRef?.ZoneManagerRef?.IsFriendlyCoreOrTentacle(t, sourceController) != true) return false;
+                        break;
+                    case TargetRestriction.TaskArea:
+                        if (t.AreaTemplate == null || (t.AreaTemplate.Category & CardCategory.Quest) == 0) return false;
                         break;
                     // ---- 【P1】新增精筛条件 ----
                     case TargetRestriction.CostAtMost:
@@ -752,7 +779,7 @@ namespace Script.Manager
 
                 case TargetKind.Graveyard:
                     // 规则⑧：以墓地内卡为目标
-                    if (target.CurrentZone != CardZone.Graveyard)
+                    if (!target.CurrentZone.IsGraveyardLike())
                         return (false, TargetLossReason.LeftZone);
                     return (true, TargetLossReason.None);
 

@@ -259,6 +259,9 @@ namespace Script.Tests
                 "Players", "Zones", "Stack", "WorldDeckCards", "AreaMarks", "AreaCards",
                 "PendingInput", "Random", "CostMods", "InvestigationCards", "DeckTopPeekPlayers",
                 "DeckTopReveal", "RevealLog", "View",
+                // 核心区持有者和休整标志最多两席，随快照头完整发送。
+                "CoreAreaPlayers", "CoreRestMarks", "HeadquartersPlayers",
+                "TaskAreaWins", // 最多两席的公开赢取计数，随快照头完整发送。
                 // 固定上限的公开移动事件，与 RevealLog 一样随非 Zones 部门传输。
                 "PublicZoneMoves",
                 "CovertShuffles", // 少量公开动画事实，有限长度事件表随完整快照头发送。

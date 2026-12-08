@@ -83,6 +83,18 @@ namespace Script.Tests
             return c;
         }
 
+        private static void AssertPublicHandRejectsDeployment(GameInitializer g, CardInstance card, string area)
+        {
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+            Assert.IsTrue(card.HasPublicKeyword, "手牌中的公开词条应生效");
+            Assert.IsTrue(g.PlayerManager.HasDeployCovertCharge(1), "前置：仍有秘密派遣次数");
+            int manaBefore = g.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(g.TurnManager.DeployCovert(1, card.UID, area), "正式派遣入口应拒绝公开牌");
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone, "拒绝后留在手牌");
+            Assert.AreEqual(manaBefore, g.PlayerManager.GetAvailableMana(1), "拒绝不扣费");
+            Assert.IsTrue(g.PlayerManager.HasDeployCovertCharge(1), "拒绝不消耗派遣次数");
+        }
+
         private static PlayerCardData MakeAttachmentProbe(string uid, string subCardName = "", params string[] subs)
         {
             var t = new PlayerCardData
@@ -118,6 +130,7 @@ namespace Script.Tests
 
         // ==================== 1. BQ078 专业清理员 ====================
 
+        [Scenario("SCN-BQ078-EXPOSED-PUBLIC-AND-PLAYER-MILL-FOUR")]
         public void TestBQ078_暴露公开门控与进场目标玩家磨四()
         {
             var g = NewGame();
@@ -133,19 +146,26 @@ namespace Script.Tests
             int p2GraveBefore = g.ZoneManager.GetZoneCards(CardZone.Graveyard, 2).Count;
 
             // 手牌期无【暴露】⇒ 不具有「公开」；加上【暴露】⇒ 具有「公开」；撤掉即失去
-            var bq078 = g.CardManager.CreateCardInstance(LoadBq("BQ078_zhuanyeqingliyuan"), 1);
+            var template = LoadBq("BQ078_zhuanyeqingliyuan");
+            var bq078 = g.CardManager.CreateCardInstance(template, 1);
             g.ZoneManager.MoveToHand(bq078, 1);
-            g.EffectEngine.RegisterPersistent(bq078);
             Assert.IsFalse(bq078.HasActiveKeyword("公开"), "无【暴露】标志时 BQ078 不得具有「公开」");
 
             CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Exposed, 1);
             Assert.IsTrue(bq078.HasActiveKeyword("公开"), "有【暴露】标志时 BQ078 应获得「公开」");
+            string area = JzWmFixture.Area(g, 0);
+            AssertPublicHandRejectsDeployment(g, bq078, area);
 
             CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Exposed, 1);
             Assert.IsFalse(bq078.HasActiveKeyword("公开"), "移除【暴露】标志后 BQ078 应失去「公开」");
+            Assert.IsTrue(g.TurnManager.DeployCovert(1, bq078.UID, area), "撤销公开后，同一张手牌可以秘密派遣");
+            Assert.AreEqual(CardZone.AreaZone, bq078.CurrentZone);
+            Assert.AreEqual(area, bq078.ZoneDetailId);
+            Assert.IsTrue(bq078.IsCovert);
+            Assert.AreEqual(0, gw.PendingCount, "秘密派遣不发动印刷进场触发");
 
             // 进场触发：选择目标玩家 P2 磨 4
-            g.ZoneManager.MoveToArea(bq078, JzWmFixture.Area(g, 0), 1);
+            JzWmFixture.Field(g, template, 1, 0);
             Assert.AreEqual(1, gw.PendingCount, "BQ078 进场应打开 SelectPlayer 选择窗");
             var req = gw.PendingRequestAt(0);
             Assert.AreEqual(ChoiceRequest.Kind.SelectPlayer, req.RequestKind);
@@ -158,6 +178,7 @@ namespace Script.Tests
                 "未指定的 P1 牌库不应被磨");
         }
 
+        [Scenario("SCN-BQ078-ACTUAL-DEATH-RETURN-OWN-UNNAMED-CORPSE")]
         public void TestBQ078_死亡触发取回本方墓地无名尸体_他人死亡或无同名不生效()
         {
             var g = NewGame();
@@ -201,6 +222,7 @@ namespace Script.Tests
 
         // ==================== 2. BQ080 回收专员 ====================
 
+        [Scenario("SCN-BQ080-WITHDRAW-TO-OWNER-HAND-ON-REAL-AREA-WIN")]
         public void TestBQ080_公开撤回与进场墓地角色回手()
         {
             var g = NewGame();
@@ -217,7 +239,11 @@ namespace Script.Tests
             g.ZoneManager.MoveToGraveyard(graveChar1, 1);
             g.ZoneManager.MoveToGraveyard(graveChar2, 1);
 
-            var bq080 = JzWmFixture.Field(g, tmpl, 1, 0);
+            string area = JzWmFixture.Area(g, 0);
+            var bq080 = g.CardManager.CreateCardInstance(tmpl, 1);
+            g.ZoneManager.MoveToHand(bq080, 1);
+            AssertPublicHandRejectsDeployment(g, bq080, area);
+            g.ZoneManager.MoveToArea(bq080, area, 1);
             Assert.AreEqual(1, gw.PendingCount, "BQ080 进场应询问墓地目标角色牌");
             var req = gw.PendingRequestAt(0);
             Assert.IsTrue(req.OptionUids.Contains(graveChar1.UID), "候选应包含墓地角色 1");
@@ -232,8 +258,17 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, graveChar1.CurrentZone, "未选中的角色 1 应留在墓地");
             Assert.AreEqual(CardZone.Graveyard, graveAtt.CurrentZone, "墓地附属牌应留在墓地");
             Assert.IsTrue(bq080.HasActiveKeyword("撤回"), "BQ080 在场时应具有撤回");
+            var ordinary = JzWmFixture.Field(g, JzWmFixture.Load("JC", "JC125_wuzhiluren"));
+            g.AreaManager.RequestAreaWin(area, 2);
+            g.AreaManager.TryStartAreaWin(g.StackManager);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Hand, bq080.CurrentZone, "被敌方赢取时撤回仍回到其拥有者手中");
+            Assert.IsTrue(g.TurnManager.GetHandOf(1).Contains(bq080));
+            Assert.AreEqual(CardZone.Deck, ordinary.CurrentZone, "普通角色照常归位");
+            Assert.AreEqual(ordinary, g.TurnManager.GetDeckOf(1).Last());
         }
 
+        [Scenario("SCN-BQ080-FRIENDLY-ENTERING-SCARAB-ATTACHMENT-LATENTS-SELF")]
         public void TestBQ080_本方圣甲虫产业附属进场潜伏自身_敌方或非圣甲虫不触发()
         {
             var g = NewGame();
@@ -264,6 +299,7 @@ namespace Script.Tests
 
         // ==================== 3. BQ083 索命骷髅 ====================
 
+        [Scenario("SCN-BQ083-LOCAL-FACEUP-DESTROY-ELIGIBILITY")]
         public void TestBQ083_进场触发可指定自身并限定本地区正面角色()
         {
             var g = NewGame();
@@ -296,6 +332,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone, localEnemy.CurrentZone, "未选中的敌方角色应存活");
         }
 
+        [Scenario("SCN-BQ083-LOCAL-ENEMY-CHARACTER-DESTROY")]
         public void TestBQ083_进场消灭本地区敌方角色()
         {
             var g = NewGame();
@@ -313,6 +350,7 @@ namespace Script.Tests
 
         // ==================== 5. BQ091 废弃收容所 ====================
 
+        [Scenario("SCN-BQ091-REAL-PREPARE-MILL-ONE")]
         public void TestBQ091_结附地区与准备阶段触发磨一()
         {
             var g = NewGame();
@@ -325,17 +363,20 @@ namespace Script.Tests
             var bq091 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.AttachAndRegister(bq091, null, JzWmFixture.Area(g, 0));
 
-            PutOnDeckTop(g, 1, MakeCharacterProbe("bq091-d1"));
-            PutOnDeckTop(g, 1, MakeCharacterProbe("bq091-d2"));
+            var secondCard = PutOnDeckTop(g, 1, MakeCharacterProbe("bq091-d1"));
+            var topCard = PutOnDeckTop(g, 1, MakeCharacterProbe("bq091-d2"));
             int graveBefore = g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count;
 
-            g.TurnManager.EmitPoints.OnTurnStarted();
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(graveBefore + 1, g.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Count,
                 "准备阶段触发应将本方牌库顶 1 张牌置于墓地");
+            Assert.AreEqual(CardZone.Graveyard, topCard.CurrentZone, "实际磨入墓地的是原牌库顶");
+            Assert.AreEqual(CardZone.Deck, secondCard.CurrentZone, "第二张牌仍须留在牌库");
         }
 
+        [Scenario("SCN-BQ091-LIVE-GRAVEYARD-SEVEN-GRANTS-EYE")]
         public void TestBQ091_墓地七张阈值切换黑眼双通道()
         {
             var g = NewGame();
@@ -366,6 +407,7 @@ namespace Script.Tests
 
         // ==================== 6. BQ094 费格马变量实验室 ====================
 
+        [Scenario("SCN-BQ094-AUTHORITATIVE-NONASSET-AND-PURE-AREA-ATTACHMENT")]
         public void TestBQ094_非资产与白眼不双算()
         {
             var g = NewGame();
@@ -374,12 +416,30 @@ namespace Script.Tests
             Assert.AreEqual(1, tmpl.FirstStrikeInvestigation, ".tres 已有印刷白眼 FirstStrikeInvestigation = 1");
 
             var bq094 = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(bq094, null, JzWmFixture.Area(g, 0));
+            g.ZoneManager.MoveToHand(bq094, 1);
+            string area = JzWmFixture.Area(g, 1);
+            var router = new Script.Net.Godot.GodotIntentRouter(g.PlayerActionService, g.CardManager);
+            int mana = g.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(g.PlayerManager.HasEstablishAssetCharge(1));
+            Assert.IsFalse(router.EstablishAsset(1, bq094.UID, out _));
+            Assert.IsTrue(g.PlayerManager.HasEstablishAssetCharge(1));
+            Assert.IsFalse(router.PlayCard(1, bq094.UID, null, null, out _));
+            Assert.IsFalse(router.PlayCard(1, bq094.UID, "expired-area", null, out _));
+            var character = JzWmFixture.Field(g, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 1, 1);
+            Assert.IsFalse(router.PlayCard(1, bq094.UID, null, character.UID, out _));
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Hand, bq094.CurrentZone);
+            Assert.IsTrue(router.PlayCard(1, bq094.UID, area, null, out string reason), reason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.AttachedZone, bq094.CurrentZone);
+            Assert.AreEqual(area, bq094.ZoneDetailId);
+            Assert.IsNull(bq094.AttachedTo);
 
             Assert.AreEqual(1, bq094.FirstStrikeInvestigationTotal, "印刷［白眼］不得被持续效果重复授予成 2");
             Assert.AreEqual(1, IconCountRule.CountOnCard(bq094, "白眼"), "［白眼］图标计数应恰为 1");
         }
 
+        [Scenario("SCN-BQ094-ONLY-LOCAL-FRIENDLY-CHARACTER-DEATH-PLACES-POWER")]
         public void TestBQ094_强制触发本地区本方角色死亡放势力标志_敌方或外地区不触发()
         {
             var g = NewGame();
@@ -414,6 +474,7 @@ namespace Script.Tests
 
         // ==================== 7. BQ103 雪原狼 ====================
 
+        [Scenario("SCN-BQ103-REAL-ASSET-AND-EQUIPMENT-GATES-SECRET-MANEUVER")]
         public void TestBQ103_非资产与不能被装备结附与隐秘机动切换不双触()
         {
             var g = NewGame();
@@ -426,8 +487,22 @@ namespace Script.Tests
 
             string area0 = JzWmFixture.Area(g, 0);
             string area1 = JzWmFixture.Area(g, 1);
-            var bq103 = JzWmFixture.Field(g, tmpl, 1, 0);
+            var bq103 = BtFixture.Hand(g, tmpl.UID);
+            Assert.IsTrue(g.PlayerManager.HasEstablishAssetCharge(1));
+            Assert.IsFalse(g.TurnManager.EstablishAsset(1, bq103.UID));
+            Assert.AreEqual(CardZone.Hand, bq103.CurrentZone);
+            Assert.IsTrue(g.PlayerManager.HasEstablishAssetCharge(1));
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bq103.UID, targetUid: area0), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
             Assert.IsTrue(bq103.HasStaticFlag(StaticKind.CannotBeAttached), "BQ103 在场时应具有 CannotBeAttached 静止标记");
+            var equipment = BtFixture.Hand(g, "JC019_mierdundezhenmoqiang");
+            Assert.IsFalse(g.TurnManager.PlayCard(1, equipment.UID, targetCardUid: bq103.UID));
+            Assert.AreEqual(TurnManager.PlayDenyStage.Target, g.TurnManager.LastPlayDenyStage);
+            Assert.AreEqual(CardZone.Hand, equipment.CurrentZone);
+            var status = BtFixture.Hand(g, "BH013_xingyedejueyi");
+            Assert.IsTrue(g.TurnManager.PlayCard(1, status.UID, targetCardUid: bq103.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(bq103, status.AttachedTo);
 
             // 无【隐秘】⇒ 无机动，对抗前不产生机动触发
             Assert.IsFalse(bq103.HasActiveKeyword("机动"), "无【隐秘】标志时不应具有机动");
@@ -449,6 +524,7 @@ namespace Script.Tests
             Assert.IsFalse(bq103.HasActiveKeyword("机动"), "移除【隐秘】标志后应立即失去机动");
         }
 
+        [Scenario("SCN-BQ103-PAID-REVEAL-NAMED-SEARCH-PUBLIC-SHOW-THEN-SHUFFLE")]
         public void TestBQ103_现身触发精确检索雪原狼入手()
         {
             var g = NewGame();
@@ -458,28 +534,56 @@ namespace Script.Tests
             var wolfInDeck = PutOnDeckTop(g, 1, tmpl);
             var otherInDeck = PutOnDeckTop(g, 1, MakeCharacterProbe("bq103-not-wolf", 1, "", "狼"));
 
-            var fieldWolf = JzWmFixture.Field(g, tmpl, 1, 0);
-            fieldWolf.SetCovert(true);
+            var fieldWolf = BtFixture.Hand(g, tmpl.UID);
+            Assert.IsTrue(g.TurnManager.DeployCovert(1, fieldWolf.UID, JzWmFixture.Area(g)));
             JzWmFixture.Settle(g);
 
-            // 真实现身（RevealCard）⇒ 触发 UncoverTrigger 检索精确名为「雪原狼」的牌
-            Assert.IsTrue(g.CardManager.RevealCard(fieldWolf), "暗藏雪原狼应能现身");
-            JzWmFixture.Invoke(g, "ResolveStackTop");
-            if (gw.PendingCount > 0)
+            bool shownBeforeHand = false;
+            g.ZoneManager.OnCardMoved += (card, zone, _, _) =>
             {
-                var req = gw.PendingRequestAt(0);
-                Assert.IsTrue(req.OptionUids.Contains(wolfInDeck.UID), "牌库中的雪原狼应在候选内");
-                Assert.IsFalse(req.OptionUids.Contains(otherInDeck.UID), "非雪原狼牌不得混入候选");
-                gw.AnswerOnlyCandidate();
-            }
+                if (card == wolfInDeck && zone == CardZone.Hand)
+                    shownBeforeHand = g.BuildSnapshotFor(2).RevealLog.Any(reveal => reveal.Card?.Uid == wolfInDeck.UID);
+            };
+            int shuffles = 0;
+            g.DeckManager.Initialize(g.CardManager, new ShuffleObserver(() =>
+            {
+                shuffles++;
+                Assert.AreEqual(CardZone.Hand, wolfInDeck.CurrentZone, "牌应先置入手中，然后洗剩余牌库");
+                Assert.IsFalse(g.TurnManager.GetDeckOf(1).Contains(wolfInDeck));
+            }));
+            BtFixture.Action(g);
+            int mana = g.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(g.TurnManager.RevealCovert(1, fieldWolf.UID), "暗藏雪原狼应能通过权威入口付费现身");
+            Assert.AreEqual(mana - tmpl.Cost, g.PlayerManager.GetAvailableMana(1));
+            JzWmFixture.Settle(g);
+            var req = gw.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, req?.RequestKind);
+            Assert.IsTrue(req.OptionUids.Contains(wolfInDeck.UID), "牌库中的雪原狼应在候选内");
+            Assert.IsFalse(req.OptionUids.Contains(otherInDeck.UID), "非雪原狼牌不得混入候选");
+            gw.AnswerOnlyCandidate();
             JzWmFixture.Settle(g);
 
+            Assert.IsTrue(shownBeforeHand);
+            Assert.AreEqual(1, shuffles);
             Assert.AreEqual(CardZone.Hand, wolfInDeck.CurrentZone, "检索到的雪原狼应置入手牌");
             Assert.AreEqual(CardZone.Deck, otherInDeck.CurrentZone, "非同名牌应留在牌库");
         }
 
+        private sealed class ShuffleObserver(System.Action onShuffle) : Script.Game.IRandomSource
+        {
+            private readonly Script.Game.IRandomSource _rng = new Script.Game.SeededRandomSource(103);
+            public int Next(int maxExclusive) => _rng.Next(maxExclusive);
+            public int Next(int minInclusive, int maxExclusive) => _rng.Next(minInclusive, maxExclusive);
+            public void Shuffle<T>(IList<T> cards)
+            {
+                onShuffle();
+                _rng.Shuffle(cards);
+            }
+        }
+
         // ==================== 8. BQ104 猎头顾问 ====================
 
+        [Scenario("SCN-BQ104-PRINTED-EMPLOYEE-SEARCH-REVEAL-LOCAL-COVERT-AND-SHUFFLE")]
         public void TestBQ104_公开与进场检索三费以下雇员角色暗藏进场()
         {
             var g = NewGame();
@@ -489,8 +593,8 @@ namespace Script.Tests
             Assert.IsTrue(tmpl.HasUnconditionalInherentKeyword("公开"), "BQ104 应有无条件公开");
 
             // 构造牌库：2 个合法候选（2 费/3 费雇员角色）+ 3 个不合法干扰项（4 费雇员、2 费非雇员、2 费雇员附属）
-            var emp2 = PutOnDeckTop(g, 1, MakeCharacterProbe("bq104-emp2", cost: 2, subs: new[] { "人类", "雇员" }));
-            var emp3 = PutOnDeckTop(g, 1, MakeCharacterProbe("bq104-emp3", cost: 3, subs: new[] { "雇员" }));
+            var emp2 = PutOnDeckTop(g, 1, LoadBq("BQ078_zhuanyeqingliyuan"));
+            var emp3 = PutOnDeckTop(g, 1, LoadBq("BQ080_huishouzhuanyuan"));
             var emp4 = PutOnDeckTop(g, 1, MakeCharacterProbe("bq104-emp4", cost: 4, subs: new[] { "雇员" }));
             var nonEmp = PutOnDeckTop(g, 1, MakeCharacterProbe("bq104-nonemp", cost: 2, subs: new[] { "人类" }));
             var empAttTmpl = MakeAttachmentProbe("bq104-emp-att", "", "雇员");
@@ -498,8 +602,12 @@ namespace Script.Tests
             var empAtt = PutOnDeckTop(g, 1, empAttTmpl);
 
             string area0 = JzWmFixture.Area(g, 0);
-            JzWmFixture.Field(g, tmpl, 1, 0);
-            JzWmFixture.Invoke(g, "ResolveStackTop");
+            var bq104 = g.CardManager.CreateCardInstance(tmpl, 1);
+            g.ZoneManager.MoveToHand(bq104, 1);
+            AssertPublicHandRejectsDeployment(g, bq104, area0);
+            var router = new Script.Net.Godot.GodotIntentRouter(g.PlayerActionService, g.CardManager);
+            Assert.IsTrue(router.PlayCard(1, bq104.UID, area0, null, out string reason), reason);
+            JzWmFixture.Settle(g);
 
             Assert.AreEqual(1, gw.PendingCount, "进场检索应打开选牌窗");
             var req = gw.PendingRequestAt(0);
@@ -511,16 +619,20 @@ namespace Script.Tests
             Assert.IsFalse(req.OptionUids.Contains(empAtt.UID), "雇员附属牌不是角色不得入选");
 
             // 显式选边界 3 费候选 emp3
+            var before = g.TurnManager.GetDeckOf(1).Where(card => card != emp3).Select(card => card.UID).ToArray();
             gw.AnswerAt(0, emp3.UID);
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.AreaZone, emp3.CurrentZone, "检索到的雇员角色应进入争夺区");
             Assert.AreEqual(area0, emp3.ZoneDetailId, "应置于 BQ104 所在本地区");
             Assert.IsTrue(emp3.IsCovert, "必须以暗藏者状态置于本地区");
+            Assert.IsTrue(g.BuildSnapshotFor(2).RevealLog.Any(reveal => reveal.Card?.Uid == emp3.UID));
+            Assert.IsFalse(before.SequenceEqual(g.TurnManager.GetDeckOf(1).Select(card => card.UID)));
         }
 
         // ==================== 9. BQ105 精算师爱娃 ====================
 
+        [Scenario("SCN-BQ105-NONASSET-PUBLIC-AND-UNIQUE-APPLICABLE-DISCOUNT")]
         public void TestBQ105_非资产公开与设施或圣甲虫产业附属持续减费不双减()
         {
             var g = NewGame();
@@ -531,7 +643,14 @@ namespace Script.Tests
             var costEff = tmpl.EffectDataList.First(e => e.EffectId == "BQ105_3_ReduceFacilityOrScarabAttachmentCost");
             Assert.IsFalse(costEff.ContinuousCostMod.PerTurn, "卡文无『每回合第一张』，PerTurn 必须为 false");
 
-            var bq105 = JzWmFixture.Field(g, tmpl, 1, 0);
+            var bq105 = g.CardManager.CreateCardInstance(tmpl, 1);
+            g.ZoneManager.MoveToHand(bq105, 1);
+            Assert.IsTrue(g.PlayerManager.HasEstablishAssetCharge(1));
+            Assert.IsFalse(g.TurnManager.EstablishAsset(1, bq105.UID), "非资产应在真实建立资产入口被拒绝");
+            Assert.AreEqual(CardZone.Hand, bq105.CurrentZone);
+            var area = JzWmFixture.Area(g, 0);
+            AssertPublicHandRejectsDeployment(g, bq105, area);
+            g.ZoneManager.MoveToArea(bq105, area, 1);
 
             // 候选矩阵
             var pureFacilityAtt = g.CardManager.CreateCardInstance(MakeAttachmentProbe("bq105-fac-only", "", "设施"), 1);
@@ -555,6 +674,14 @@ namespace Script.Tests
             Assert.AreEqual(0, g.EffectEngine.GetCostModification(2, bothAtt, bothAtt.PlayerTemplate.CardName, "", "打出"),
                 "不得惠及对手");
 
+            g.ZoneManager.MoveToHand(bothAtt, 1);
+            int manaBefore = g.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bothAtt.UID, area), "真实打出兼具两项条件的废弃收容所");
+            Assert.AreEqual(manaBefore - (bothAtt.PlayerTemplate.Cost - 1), g.PlayerManager.GetAvailableMana(1),
+                "真实费用只减少 1");
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.AttachedZone, bothAtt.CurrentZone);
+
             // BQ105 离场 ⇒ 减费撤销
             g.ZoneManager.MoveToGraveyard(bq105, 1);
             Assert.AreEqual(0, g.EffectEngine.GetCostModification(1, bothAtt, bothAtt.PlayerTemplate.CardName, "", "打出"),
@@ -563,6 +690,7 @@ namespace Script.Tests
 
         // ==================== 10. BQ108 山火 ====================
 
+        [Scenario("SCN-BQ108-EACH-SEAT-SACRIFICES-OWN-ATTACHMENT")]
         public void TestBQ108_快速事务双方各牺牲一附属并遏制一()
         {
             var g = NewGame();
@@ -583,8 +711,9 @@ namespace Script.Tests
             g.AreaManager.AddPowerMark(area0, 2, 2);
 
             var sorcery = g.CardManager.CreateCardInstance(tmpl, 1);
-            var eff = tmpl.EffectDataList.First(e => e.EffectId == "BQ108_1_EachSacrificeAttachmentAndCurb1");
-            g.EffectEngine.ResolveEffect(eff, sorcery, null, area0);
+            g.ZoneManager.MoveToHand(sorcery, 1);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, sorcery.UID), "真实打出山火并结算");
+            JzWmFixture.Invoke(g, "ResolveStackTop");
 
             // 按先手依次询问 P1、P2 牺牲附属，然后询问 P2 遏制 1
             int safety = 0;
@@ -617,6 +746,7 @@ namespace Script.Tests
             Assert.AreEqual(1, g.AreaManager.GetPowerMark(area0, 2), "遏制 1 应移除对手 1 枚势力标志（2→1）");
         }
 
+        [Scenario("SCN-BQ108-NO-ATTACHMENT-STILL-CURBS")]
         public void TestBQ108_无附属可牺牲时遏制一仍独立结算()
         {
             var g = NewGame();
@@ -630,7 +760,8 @@ namespace Script.Tests
             var eff = tmpl.EffectDataList.First(e => e.EffectId == "BQ108_1_EachSacrificeAttachmentAndCurb1");
             Assert.IsFalse(eff.Actions[1].ThenDependent, "遏制 1 为独立句，不得标 ThenDependent");
 
-            g.EffectEngine.ResolveEffect(eff, sorcery, null, area0);
+            g.ZoneManager.MoveToHand(sorcery, 1);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, sorcery.UID), "场上无附属时也能打出山火");
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(0, g.AreaManager.GetPowerMark(area0, 2),
@@ -639,6 +770,7 @@ namespace Script.Tests
 
         // ==================== 11. BQ110 M16步枪 ====================
 
+        [Scenario("SCN-BQ110-HOST-GRANTS-AND-REMOVAL")]
         public void TestBQ110_持续授予宿主黑刀白星创伤一并随离场撤销()
         {
             var g = NewGame();

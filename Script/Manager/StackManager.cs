@@ -9,6 +9,7 @@ public partial class StackManager : Node
 
     /// <summary>堆叠内容变化（增/删/清空）时触发，UI 订阅以刷新</summary>
     public event System.Action OnStackChanged;
+    internal event System.Action<StackEntry> OnEntryPushed;
 
     // ─────────────────────────────────────────────────────────────
     // 【D16 统一收口】目标版本号登记
@@ -181,6 +182,7 @@ public partial class StackManager : Node
         else if (_sequenceCount >= MaxStackSequence - 5)
             GD.PrintErr($"⚠️ [Stack] 累计压入 {_sequenceCount}/{MaxStackSequence}，接近熔断阈值（疑似效果递归）");
 
+        OnEntryPushed?.Invoke(entry);
         OnStackChanged?.Invoke();
         return true;
     }
@@ -266,6 +268,7 @@ public partial class StackManager : Node
                 if (s == null) continue;
                 var entry = new Script.Game.Entities.StackEntry(s.OwnerId, s.EffectText ?? "");
                 entry.IsCard = s.IsCard;
+                entry.NonResponsiveCoreEntry = s.NonResponsiveCoreEntry;
                 entry.Kind = (Script.Game.Entities.ResolveKind)s.Kind;
                 entry.ControllerId = s.ControllerId > 0 ? s.ControllerId : s.OwnerId;
                 entry.WonAreaUid = s.WonAreaUid;
@@ -340,6 +343,7 @@ public partial class StackManager : Node
         // 【2026-11·赢取触发卡图】地区卡来源（AreaWon 条目 / AreaWinTrigger 触发）：
         // 客户端要用横版 AreaCardUI 显示，故单独标记 + 下发卡表里的精确卡图路径。
         var areaSrc = AreaSourceOf(e);
+        bool hideCovertShieldFace = Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(e);
         return new Script.Net.StackEntrySnap
         {
             OwnerId = e.OwnerId,
@@ -348,6 +352,7 @@ public partial class StackManager : Node
             // 【2026-11·堆叠区精确卡文】分支 → 单条 → 来源卡整段 → 空（客户端回退 EffectText）
             EffectCardText = BuildEffectCardText(e),
             IsCard = e.IsCard,
+            NonResponsiveCoreEntry = e.NonResponsiveCoreEntry,
             Kind = (int)e.Kind,
             // 客户端堆叠 UI 对齐单机所需（箭头/地区卡面/来源卡图）
             ControllerId = e.ControllerId,
@@ -355,7 +360,7 @@ public partial class StackManager : Node
             // 【2026-10-20】来源模板同时支持玩家卡与**秘社卡**（秘社没有 PlayerTemplate，
             // 旧实现只取 PlayerTemplate ⇒ 秘社发动效果时客户端拿不到卡图）。
             // 【2026-11】再补**地区卡**（地区卡既非玩家卡也非秘社卡）。
-            SourceTemplateUid = e.SourceCard?.PlayerTemplate?.UID
+            SourceTemplateUid = hideCovertShieldFace ? null : e.SourceCard?.PlayerTemplate?.UID
                                 ?? e.StackEffect?.Source?.PlayerTemplate?.UID
                                 ?? e.SourceCard?.CouncilTemplate?.UID
                                 ?? e.StackEffect?.Source?.CouncilTemplate?.UID
@@ -370,7 +375,7 @@ public partial class StackManager : Node
             // 【2026-10-20】秘社卡图目录与 UID 前缀不一致（`CouncilCards/JC` vs `MSJC`），
             // 客户端只有 UID 时拼不出正确路径 ⇒ 服务端把卡表里的完整路径直接下发。
             // 【2026-11】地区卡同理：卡图路径只在卡表 `AreaCardData.CardImagePath`，按 UID 也拼不出来。
-            SourceArtPath = e.SourceCard?.CouncilTemplate?.CardImagePath
+            SourceArtPath = hideCovertShieldFace ? "" : e.SourceCard?.CouncilTemplate?.CardImagePath
                             ?? e.StackEffect?.Source?.CouncilTemplate?.CardImagePath
                             ?? areaSrc?.AreaTemplate?.CardImagePath
                             ?? "",
@@ -403,6 +408,12 @@ public partial class StackManager : Node
     /// </summary>
     private static string BuildEffectCardText(StackEntry e)
     {
+        if (e.OrderedActivationModes != null)
+        {
+            var choices = new System.Collections.Generic.List<string>();
+            foreach (var mode in e.OrderedActivationModes) choices.Add(mode.CardText);
+            return choices.Count == 0 ? "未选择任何一项。" : string.Join("\n", choices);
+        }
         // 【NP02-E·2026-11-21】多模式条目：显示**实际选中的两项**（`ModeIndex=-1` 会回退成整段卡文，看不出选了什么）。
         if (e.ModePicks != null && e.ModePicks.Count > 0)
         {

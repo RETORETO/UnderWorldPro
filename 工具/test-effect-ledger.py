@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("effect_ledger", Path(__file__).with_name("生成效果台账.py"))
 ledger = importlib.util.module_from_spec(spec)
@@ -56,6 +57,47 @@ class EffectLedgerTests(unittest.TestCase):
             [("", "强制触发：牺牲本卡。"), ("", "墓地触发：将本卡置于你的手中。")],
             ledger.split_line(text),
         )
+
+    def test_secret_score_with_punctuation_keeps_following_ability(self):
+        ability = "行动2：换生灵马克西姆成为目标角色的复制品，但其名称仍为换生灵马克西姆，且仍然具有此能力。"
+        self.assertEqual(
+            [("➖", "隐秘：+4。"), ("", ability)],
+            ledger.split_line(f"隐秘：+4。 {ability}"),
+        )
+
+    def test_terminal_core_keyword_keeps_sentence_end_without_fake_effect(self):
+        action = "行动，支付1【名誉点】：将你牌库底的一张牌置于手中。该能力每回合只能发动一次。"
+        self.assertEqual(
+            [("", action), ("[前缀]", "【核心】预测3。")],
+            ledger.split_line(f"{action} 【核心】预测3。"),
+        )
+
+    def test_phase_and_task_win_prefixes_stay_with_their_triggers(self):
+        for trigger in (
+            "准备阶段触发：抓一张牌。",
+            "结束步骤触发：抓一张牌。",
+            "结束阶段强制触发：抓一张牌。",
+            "赢取触发：抓一张牌。",
+        ):
+            with self.subTest(trigger=trigger):
+                self.assertEqual(
+                    [("", "进场触发：放置一个时间标志。"), ("", trigger)],
+                    ledger.split_line(f"进场触发：放置一个时间标志。 {trigger}"),
+                )
+
+    def test_standalone_shoggoth_deck_requirement_is_not_an_effect(self):
+        self.assertEqual([("➖", "修格斯秘社限定")], ledger.split_line("修格斯秘社限定"))
+        self.assertEqual([("➖", "修格斯秘社限定 唯一")], ledger.split_line("修格斯秘社限定 唯一"))
+
+    def test_transform_registration_can_share_the_front_face_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "Cards/Effects/PlayerCards/BH/BH005_jihuaxunidaoshi.cs"
+            source.parent.mkdir(parents=True)
+            source.write_text('CardEffectFactory.Register("ZHBH005_jihuaxunidaoshi", Build);', encoding="utf-8")
+            with patch.object(ledger, "ROOT", root):
+                implementations = ledger.index_impl()
+            self.assertEqual(implementations["BH005_jihuaxunidaoshi"], implementations["ZHBH005_jihuaxunidaoshi"])
 
 
 if __name__ == "__main__":

@@ -257,6 +257,20 @@ namespace Script.Tests
                 AddCardRule(result, uid, resourcePath, registered, "RequiredCouncilOrganization",
                     "Cards/RequiredCouncilOrganization", new List<string> { "RequiredCouncilOrganization" },
                     new List<string> { "构筑秘社组织限定：" + requiredCouncilOrganization });
+            string requiredCouncilUid = ReadOptionalProperty<string>(tmpl, "RequiredCouncilUid");
+            if (!string.IsNullOrWhiteSpace(requiredCouncilUid))
+                AddCardRule(result, uid, resourcePath, registered, "RequiredCouncilUid",
+                    "Cards/RequiredCouncilUid", new List<string> { requiredCouncilUid },
+                    new List<string> { "构筑秘社身份限定：" + requiredCouncilUid });
+            if (ReadOptionalProperty<bool>(tmpl, "RequiresCoreLoyalty"))
+                AddCardRule(result, uid, resourcePath, registered, "RequiresCoreLoyalty",
+                    "Cards/RequiresCoreLoyalty", new List<string> { "RequiresCoreLoyalty" },
+                    new List<string> { "核忠诚由本方已有核心区供应" });
+            int taskRequiredPower = ReadOptionalProperty<int>(tmpl, "TaskRequiredPower");
+            if (taskRequiredPower > 0)
+                AddCardRule(result, uid, resourcePath, registered, "TaskRequiredPower",
+                    "Cards/TaskRequiredPower", new List<string> { taskRequiredPower.ToString(CultureInfo.InvariantCulture) },
+                    new List<string> { "任务地区势力门槛：" + taskRequiredPower.ToString(CultureInfo.InvariantCulture) });
             if (tmpl.UnlimitedDeckCopies)
                 AddCardRule(result, uid, resourcePath, registered, "UnlimitedDeckCopies",
                     "Cards/UnlimitedDeckCopies", new List<string>(), new List<string> { "构筑：同名张数不受限" });
@@ -408,7 +422,7 @@ namespace Script.Tests
                 ResourcePath = resourcePath,
                 Registered = registered,
                 Fields = fields,
-                ContractIds = ruleKey == "RequiredCouncilOrganization"
+                ContractIds = ruleKey is "RequiredCouncilOrganization" or "RequiredCouncilUid"
                     ? new List<string> { CouncilDeckRestrictionContractId } : new List<string>(),
                 Note = string.Join("；", claims),
             };
@@ -551,6 +565,16 @@ namespace Script.Tests
                 AddCouncilRule(result, uid, resourcePath, "BeforeOpeningHandSearch",
                     new List<string> { Declared(beforeOpeningHand) }, "发起始手牌前检索");
             ExportCouncilDeckRestrictions(result, uid, resourcePath, tmpl.Restrictions);
+            var coreSubtitle = ReadOptionalProperty<string>(tmpl, "CoreCharacterSubCardName");
+            if (!string.IsNullOrWhiteSpace(coreSubtitle))
+                AddCouncilRule(result, uid, resourcePath, "CoreCharacterSubCardName",
+                    new List<string> { coreSubtitle }, "独立核心构筑槽要求的角色副名",
+                    CouncilDeckRestrictionContractId);
+            int coreRunawayThreshold = ReadOptionalProperty<int>(tmpl, "CoreRunawayThreshold");
+            if (coreRunawayThreshold > 0)
+                AddCouncilRule(result, uid, resourcePath, "CoreRunawayThreshold",
+                    new List<string> { coreRunawayThreshold.ToString(CultureInfo.InvariantCulture) },
+                    "核心混乱及限制打出的失控标志门槛", "CONTINUOUS.LIFECYCLE");
 
             // 激活选项：每项本身是一个"模式"节点，选项内效果挂在其下
             if (tmpl.ActivationOptions != null)

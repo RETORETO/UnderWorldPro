@@ -11,6 +11,7 @@ public partial class GraveyardZone : Control
     [Export] private Label _countLabel;
 
     private List<CardUI> _graveyardCards = new List<CardUI>();
+    private string _zoneName = "墓地";
 
     // 【P0】墓地是"缩略牌堆"：面板只有 100×140，卡面按面板尺寸缩放（刻意小于战场卡 140×196），
     // 故这里不引用 CardLayoutHelper；CustomMinimumSize 必须与 Size 同设，否则被 140×196 的最小尺寸钳回。
@@ -98,8 +99,14 @@ public partial class GraveyardZone : Control
         {
             // 【2026-10-20·用户口径】张数文字改为封/附同款角标风格（"墓地×12"），并抬到绝对层避免被卡背遮挡
             CardBadgeStyle.ApplyZoneCountLabel(_countLabel);
-            _countLabel.Text = $"墓地×{_graveyardCards.Count}";
+            _countLabel.Text = $"{_zoneName}×{_graveyardCards.Count}";
         }
+    }
+
+    public void SetHeadquarters(bool isHeadquarters)
+    {
+        _zoneName = isHeadquarters ? "集团总部" : "墓地";
+        UpdateCount();
     }
 
     public List<CardUI> GetCards() => _graveyardCards;

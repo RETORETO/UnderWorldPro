@@ -365,6 +365,8 @@ namespace Script.Data.Effects.Contracts
                     new(ContractStage.Resolution, "EffectEngine.Draw", true, "S05：不再丢弃回执——禁抓记 Blocked 并阻断从属段；牌库不足记 PartiallyCompleted 与真实张数（2026-11-14 用户裁定「不放行」⇒ 同样阻断从属段；不改 15.6 判负口径）"),
                     new(ContractStage.Resolution, "EffectEngine.SacrificeSelfOptional", true, "S05·J02：消费 `ResolveDeath` 返回值——被防止/已离场记 NotPerformed，`若你如此做` 后段不执行"),
                     new(ContractStage.Resolution, "TurnManager.DrawCardsForPlayer", true, "S05：void → int（返回实际张数）；未纳入：DrawTo／DrawFromBottom 等其它取牌点仍不回报结果"),
+                    new(ContractStage.Resolution, "TurnManager.DrawCardsForPlayerAsync", true,
+                        "抓牌执行前先询问已声明的替代选项。发生实际抓牌时进入统一抓牌门禁和本回合略过处理，返回实际抓取张数。"),
                     new(ContractStage.Resolution, "EffectEngine.CollectSacrificePicks/LandSacrifice（RequireActualSacrifice）", true,
                         "JZ-F07：声明「牺牲实际成功才继续」时会话**落地计数**；空候选／窗口期被搬走／取消／非法回包一律 "
                         + "`MarkActionIneffective` ⇒ 阻断 `ThenDependent`（选择记录本身不算完成）"),
@@ -415,6 +417,7 @@ namespace Script.Data.Effects.Contracts
                 {
                     "CardInstance.ControllerAtDeathOrNow",
                     "CardInstance.SnapshotKeywordFactsAtDeath",
+                    "ZoneManager.ResolveFaceDownFlip",
                     // 【SYS-01 补项·2026-11-24】"一组同时死亡"的离场前事实（同批监听资格的唯一来源）
                     "DeathBatchSnapshot.For",
                 },
@@ -448,13 +451,16 @@ namespace Script.Data.Effects.Contracts
                     "SCN-EFFECT-FACTS-XQ050-PAID-COST", "SCN-EFFECT-FACTS-JC031-TWO-DEATHS",
                     "SCN-SYS01C-ENTRY-COMBAT-DAMAGE", "SCN-SYS01C-ENTRY-SACRIFICE-MANY",
                     "SCN-SYS01C-ENTRY-LOWEST-COST-DESTROY", "SCN-SYS01C-ENTRY-SACRIFICE-RETURN",
-                    "SCN-JZ038-DEATH-BATCH-PROVIDER" },
+                    "SCN-JZ038-DEATH-BATCH-PROVIDER", "SCN-BQ-RECYCLE-LATENT-ACCEPT",
+                    "SCN-BQ-RECYCLE-LATENT-DECLINE", "SCN-CQ038-REAL-HOST-LATENT" },
                 // 【S10.3】死亡事实的其它回归面（死亡分支／死亡封印／死亡转移）
                 // 【SYS-01 补项】再加入"同批死亡"的三条真实回归面：同时伤害判定、死亡分支、触发合批
                 RelatedSuiteFilters = { "Death", "LCCardBatchB4Tests", "SimultaneousDamage", "TriggerSystemBatch", "Jz034SacrificeThenDestroyTests" },
                 Consumers =
                 {
                     new(ContractStage.Selection, "TriggerRegistry", false, "收集阶段读实时实例（J05 断点在结算期重读）"),
+                    new(ContractStage.Selection, "ZoneManager.ResolveFaceDownFlip", true,
+                        "按翻背前的宿主关系收集离场，再消灭旧附属，同批派发潜伏、离场和附属死亡触发"),
                     new(ContractStage.Selection, "CardManager.BeginDeathBatch", true,
                         "SYS-01 补项：最外层开批抓「离场前全场事实」（区域/地区/控制者/横置/暗藏）"),
                     new(ContractStage.Selection, "EffectEngine.ExtraDeathTriggerCount", true,
@@ -559,6 +565,7 @@ namespace Script.Data.Effects.Contracts
                 {
                     "SettlementSession.Resume",
                     "EffectEngine.HasPendingSettlement",
+                    "AreaManager.TryDeferResolveAreaWonForOrdering",
                 },
                 SemanticsSource = "XQ…清单 §二 Q04；JC…清单 §三 V02",
                 ApplicableSelector = "任何会挂起等待回包的效果链（数值／指示物／检索／检视／分支询问）",
@@ -571,6 +578,7 @@ namespace Script.Data.Effects.Contracts
                 },
                 RequiredScenarioIds = { "SCN-CONTRACT-PENDING-ZONE", "SCN-CONTRACT-PENDING-STACK-UI",
                     "SCN-CONTRACT-PENDING-CONTINUOUS-WINDOWS",
+                    "SCN-CONTRACT-AREA-WIN-ORDER-RESUME-AFTER-SETTLED",
                     // 【SYS-01·2026-11-24】原子分段嵌套（内层释放不开窗/最外层整批派发）与"真实完成才清理区位与展示"
                     "SCN-SYS01-ATOMIC-NESTED-RELEASE", "SCN-SYS01-SETTLEMENT-NO-EARLY-CLEANUP",
                     "SCN-PLAY-GATE-ATOMIC-AUTHORITY", "SCN-WM086-ASSET-COST-BEFORE-TAP",
@@ -764,6 +772,8 @@ namespace Script.Data.Effects.Contracts
                         "上游依赖登记：确认资产手势后解除输入占用并交回出牌流程，不直调契约入口；改动须跑 AssetGesture/ChoiceWindow 相关套件"),
                     new(ContractStage.Selection, "SecretDuelRule.OptionLabels", true,
                         "胜者选择奖励前按同一秘社落点标明放置或抵消"),
+                    new(ContractStage.Selection, "TurnManager.TryReplaceDrawWithSealedCardAsync", true,
+                        "由抓牌者本人选择封印牌，遵守该座位的可见性，并在回包后复检宿主、封印牌及会话代次。"),
                     new(ContractStage.Resolution, "EffectEngine.MoveToChosenAdjacentAreaAsync", true,
                         "潜伏完成后按角色当前地区列相邻候选，等待回包并复检身份与地区；取消只跳过移动"),
                     new(ContractStage.Selection, "CombatManager.AskToUseStrengthIconsAsync", true,

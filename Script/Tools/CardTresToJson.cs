@@ -125,6 +125,7 @@ namespace Script.Tools
                 UniqueField = p.UniqueField,
                 Cost = p.Cost,
                 CategoryFlag = p.CategoryFlag.ToString(),
+                RequiredPower = p.TaskRequiredPower,
                 Organization = p.Organization,
                 Investigation = p.Investigation,
                 Strength = p.Strength,

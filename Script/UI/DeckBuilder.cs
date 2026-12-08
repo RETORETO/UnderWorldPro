@@ -1,5 +1,6 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
 using Script.Data.Cards;
 using Script.Enums;
 using Script.IO;
@@ -203,6 +204,9 @@ public partial class DeckBuilder : Control
     // 编辑态
     private Dictionary<string, int> _workingCards = new Dictionary<string, int>();   // 模板路径 -> 份数
     private string _workingCouncil = "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres";
+    private string _workingCoreCharacter = "";
+    private OptionButton _coreCharacterSelect;
+    private List<string> _coreCharacterOptions;
 
     // 卡池（模板路径列表，用于渲染）
     private List<string> _poolPaths = new List<string>();          // 过滤后用于渲染
@@ -1104,6 +1108,7 @@ public partial class DeckBuilder : Control
     private void ClearWorkingDeck()
     {
         _workingCards.Clear();
+        _workingCoreCharacter = "";
         _nameEdit.Text = "";
         RefreshDeckView();
         GD.Print("【DeckBuilder】已切换为新建卡组");
@@ -2103,6 +2108,7 @@ public partial class DeckBuilder : Control
 
         bool replaced = !string.IsNullOrEmpty(_workingCouncil) && _workingCouncil != path;
         _workingCouncil = path;
+        if (!CoreDeckRule.UsesCoreArea(CardTemplateLookup.LoadCouncilByPath(path))) _workingCoreCharacter = "";
 
         RefreshDeckView();                        // 卡组侧展示 + 重算构筑限制
         if (_councilMode) RefreshPoolView();      // 刷新"当前秘社"标记
@@ -2114,6 +2120,7 @@ public partial class DeckBuilder : Control
     {
         if (string.IsNullOrEmpty(_workingCouncil)) return;
         _workingCouncil = "";
+        _workingCoreCharacter = "";
         RefreshDeckView();
         if (_councilMode) RefreshPoolView();
         GD.Print("【DeckBuilder】已移除卡组秘社");
@@ -3161,6 +3168,7 @@ public partial class DeckBuilder : Control
         RebuildDeckBoard();
         // 秘社信息条（卡组框之外；内容量保持原样：卡图 + 名称 + 移除）
         BuildCouncilInfoStrip();
+        RefreshCoreCharacterSelector();
 
         int total = GetDeckCardCount();
         _countLabel.Text = $"{total} 张";
@@ -3236,6 +3244,7 @@ public partial class DeckBuilder : Control
             ? System.IO.Path.GetFileNameWithoutExtension(path)
             : deck.DeckName;
         if (deck.Councils.Count > 0) _workingCouncil = deck.Councils[0].TemplatePath;
+        _workingCoreCharacter = deck.CoreCharacterPath;
         _loadedDeckPath = path;   // 【2026-11-29】「删除」按钮默认删这一份
         RefreshDeckView();
         GD.Print($"【DeckBuilder】已载入卡组：{path}");
@@ -3258,6 +3267,14 @@ public partial class DeckBuilder : Control
         _restrictionBox = new VBoxContainer { Name = "RestrictionBox", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _restrictionBox.AddThemeConstantOverride("separation", 2);
         host.AddChild(_restrictionBox);
+
+        _coreCharacterSelect = new OptionButton { Name = "CoreCharacterSelect", Visible = false };
+        _coreCharacterSelect.ItemSelected += option =>
+        {
+            _workingCoreCharacter = option > 0 ? _coreCharacterOptions[(int)option - 1] : "";
+            RefreshRestrictionView();
+        };
+        _restrictionBox.AddChild(_coreCharacterSelect);
 
         _restrictionSummary = new Label { Name = "RestrictionSummary", Text = "" };
         _restrictionSummary.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
@@ -3295,6 +3312,21 @@ public partial class DeckBuilder : Control
         _copyLimitBox.AddChild(_copyLimitLines);
     }
 
+    private void RefreshCoreCharacterSelector()
+    {
+        if (_coreCharacterSelect == null) return;
+        _coreCharacterSelect.Visible = CoreDeckRule.UsesCoreArea(CardTemplateLookup.LoadCouncilByPath(_workingCouncil));
+        if (!_coreCharacterSelect.Visible) return;
+        if (_coreCharacterOptions == null)
+        {
+            var options = CoreDeckRule.GetCoreCharacterTemplates();
+            _coreCharacterOptions = options.Select(card => card.ResourcePath).ToList();
+            _coreCharacterSelect.AddItem("选择核心角色");
+            foreach (var card in options) _coreCharacterSelect.AddItem(card.CardName);
+        }
+        _coreCharacterSelect.Select(_coreCharacterOptions.IndexOf(_workingCoreCharacter) + 1);
+    }
+
     /// <summary>
     /// 重算并渲染当前秘社的构筑限制进度。逐条显示 `Describe(actual)`；满足=绿色、不满足=红色。
     /// 返回未满足的明细列表（空＝全部满足）——`CollectDeckViolations` 用它汇总违规原因。
@@ -3327,7 +3359,14 @@ public partial class DeckBuilder : Control
         // 展开当前编辑中的卡组（按份数展开；构筑限制按**实际张数**统计，必须展开）
         var expanded = BuildExpandedWorkingDeck();
 
-        bool allOk = true;
+        var coreTemplate = string.IsNullOrWhiteSpace(_workingCoreCharacter) ? null : CardTemplateLookup.LoadPlayerByPath(_workingCoreCharacter);
+        string coreError = CoreDeckRule.Validate(new[] { council }, expanded, _workingCoreCharacter, coreTemplate);
+        bool allOk = coreError == null;
+        if (coreError != null)
+        {
+            result.Add((coreError, false, 0, 1));
+            _restrictionLines.AddChild(new Label { Text = coreError, Modulate = new Color(1f, 0.5f, 0.5f) });
+        }
         foreach (var r in council.Restrictions)
         {
             if (r == null) continue;
@@ -3450,6 +3489,14 @@ public partial class DeckBuilder : Control
         if (copyBad.Count > 0)
             reasons.Add("同名卡超出构筑限制：" + string.Join("；", copyBad));
 
+        var council = string.IsNullOrWhiteSpace(_workingCouncil) ? null : CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
+        if (council?.HasRestrictions != true)
+        {
+            var coreTemplate = string.IsNullOrWhiteSpace(_workingCoreCharacter) ? null : CardTemplateLookup.LoadPlayerByPath(_workingCoreCharacter);
+            var coreError = CoreDeckRule.Validate(new[] { council }, BuildExpandedWorkingDeck(), _workingCoreCharacter, coreTemplate);
+            if (coreError != null) reasons.Add(coreError);
+        }
+
         return reasons;
     }
 
@@ -3490,13 +3537,9 @@ public partial class DeckBuilder : Control
             if (badNames.Contains(key)) illegal.Add(kv.Key);
         }
 
-        var orgs = new HashSet<string>(System.StringComparer.Ordinal);
-        if (council != null && !string.IsNullOrWhiteSpace(council.Organization)) orgs.Add(council.Organization);
+        var selectedCouncil = council == null ? System.Array.Empty<CouncilCardData>() : new[] { council };
         foreach (var kv in pathData)
-        {
-            string need = kv.Value.RequiredCouncilOrganization;
-            if (!string.IsNullOrWhiteSpace(need) && !orgs.Contains(need)) illegal.Add(kv.Key);
-        }
+            if (CardCouncilRestriction.Violations(kv.Value, selectedCouncil).Any()) illegal.Add(kv.Key);
         // 白名单模式：既不在 AllowedColors、又没命中例外的牌逐张违规
         if (council != null && council.Restrictions != null)
             foreach (var r in council.Restrictions)
@@ -3541,6 +3584,7 @@ public partial class DeckBuilder : Control
         var deck = new DeckList
         {
             DeckName = display,
+            CoreCharacterPath = _workingCoreCharacter,
         };
         foreach (var kv in _workingCards)
             deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = kv.Key, Copies = kv.Value });

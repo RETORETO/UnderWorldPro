@@ -390,6 +390,12 @@ namespace Script.Data.Effects
         /// 筛选宿主类型与阵营（如 BQ030「当一个附属结附于本方角色上时」）。
         /// </summary>
         OnAttached,
+        /// <summary>只由写明【核心】的其他效果发动。</summary>
+        CoreAbility,
+        /// <summary>任务地区已由赢家取得并完成赢取结算。</summary>
+        OnTaskAreaWon,
+        OnCoreAbilityInvoked,
+        OnStrikeStacked,
     }
 
     /// <summary>
@@ -428,6 +434,8 @@ namespace Script.Data.Effects
         /// 语义＝"当你赢得…所参与的势力对抗时"（引擎级无堆叠直结）。
         /// </summary>
         PowerCombatWon = 3,
+        SecretDuelWon,
+        CoreAbilityInvoked,
     }
 
     /// <summary>打出时机（仅事务卡/快速行动用，描述"何时允许打出"）。</summary>
@@ -470,6 +478,7 @@ namespace Script.Data.Effects
         /// </summary>
         HandOrArea,
         AreaOrSealedOnCharacter,
+        ScoreZone,
     }
 
     /// <summary>静止/禁止效果种类（D19-⑤ 打通：让"不能被装备结附"等静止效果可被系统识别与校验）。
@@ -858,6 +867,10 @@ namespace Script.Data.Effects
         /// 拦截 `"锁定标志"` / `"锁定标记"`，不阻止本卡成为放置锁定标志卡牌或能力的目标。
         /// </summary>
         CannotBeLocked,
+        /// <summary>抓牌前可将封印在本附属上的一张牌置于手中，替代整次抓牌。Param 标记请求的能力 ID。</summary>
+        ReplaceDrawWithOwnSealedCard,
+        /// <summary>锁定已结附于角色的来源自身主动移动，宿主移动时照常携带。</summary>
+        CannotMoveWhileAttached,
         // CannotBeTarget,  // 未来：不能成为目标
         // CannotBeTapped,  // 未来：不能被横置
     }
@@ -963,6 +976,11 @@ namespace Script.Data.Effects
         /// </summary>
         [Export] public bool AmountByPlayerChoice { get; set; } = false;
 
+        /// <summary>恰好移除 Amount 个标志，允许从不同的合法卡牌分担。</summary>
+        [Export] public bool SplitAmountAcrossCards { get; set; } = false;
+
+        public bool RequiresAllocation => AmountByPlayerChoice || SplitAmountAcrossCards;
+
         /// <summary>标志支付来源的有效卡牌大类。None 沿用原先区域候选。</summary>
         [Export] public CardCategory SourceCategories { get; set; }
 
@@ -972,6 +990,8 @@ namespace Script.Data.Effects
         /// 用途：XQ032 面壁苦修「移除至少四个冥想标志」——只数它自己身上的标志，**别的卡的标志不能代付**。
         /// </summary>
         [Export] public bool SelfOnly { get; set; } = false;
+        /// <summary>仅允许从发动者当前秘社移除标志。</summary>
+        [Export] public bool CouncilOnly { get; set; }
 
         /// <summary>
         /// 【P04·2026-11-13】`Amount` 是**下限**（卡文"移除**至少**四个"），可以移除更多（上限＝卡上实际持有）。
@@ -1061,6 +1081,8 @@ namespace Script.Data.Effects
         ControlsNamedCharacter,
         /// <summary>控制者操控具有 `ConditionParam` 子类别的正面角色（逗号＝并集；与持续前提 `ControlsSubCategoryCharacter` 同一判据）。</summary>
         ControlsSubCategoryCharacter,
+        /// <summary>控制者当前操控本方登记的正面在场核心角色。</summary>
+        ControlsOwnCore,
     }
 
     /// <summary>
@@ -1161,6 +1183,8 @@ namespace Script.Data.Effects
         /// （CQ014 从手牌打出**不弃**、从墓地打出才弃）。
         /// </summary>
         DiscardColored,
+        /// <summary>打出或付费现身前，选择并处理一张牌作为必付额外费用。</summary>
+        PayOneCard,
     }
 
     /// <summary>
@@ -1173,6 +1197,7 @@ namespace Script.Data.Effects
     {
         /// <summary>额外费用种类；`None` ＝ 不启用。</summary>
         [Export] public ExtraCostKind Kind { get; set; } = ExtraCostKind.None;
+        [Export] public CardCostSpec CardPayment { get; set; }
 
         /// <summary>是否**必须**支付：JC049＝true（不满足则整张**不能打出**）；
         /// JC081＝false（不展示＝不减免，仍可全额打出）。</summary>
@@ -1491,6 +1516,8 @@ namespace Script.Data.Effects
         /// <summary>"**不具有能力图标和防御力**"（JC028）：实例的印刷能力值（含先手值）与防御清零，
         /// 且**属性重算也不会复活**（`ResetToBaseValues` 共同尊重）。</summary>
         [Export] public bool ZeroPrintedStatistics { get; set; } = false;
+        /// <summary>非空时，仅当要改变形态的实例具有该子类别才执行。</summary>
+        [Export] public string FormSubjectRequiresSubCategory { get; set; } = "";
 
         /// <summary>形态生效期间**追加**的子类别（JC027＝「地精」）；撤销形态时移除。</summary>
         [Export] public Array<string> AddSubCategories { get; set; } = new Array<string>();
@@ -1828,6 +1855,8 @@ namespace Script.Data.Effects
         /// 均调用 `ReevaluatePrereqs`，故持续授予随封印牌数量跨过阈值自动施加/撤销。
         /// </summary>
         CouncilSealedAtLeast,
+        OwnCoreInSourceArea,
+        OwnCoreInPlay,
     }
 
     /// <summary>目标选择的规模模式（【K2】群体/批量动作）。</summary>
@@ -1887,6 +1916,10 @@ namespace Script.Data.Effects
         /// **不**放宽"有候选却选了非法目标"的校验：给了目标就必须合法（`TargetValidity.Check` 照常）。
         /// </summary>
         [Export] public bool Optional { get; set; } = false;
+
+        /// <summary>没有合法目标时仍可入堆叠。有候选时必须照常指定。</summary>
+        [Export] public bool MayOmitTargetWhenEmpty { get; set; } = false;
+        public bool AllowsEmptyTarget => Optional || MayOmitTargetWhenEmpty;
 
         /// <summary>是否允许以来源自身（施法者）为目标。默认 false（触发效果一般不能打自己）。
         /// "袭击"类关键词（KeywordEffects.Strike）设为 true：巨型蝙蝠现身袭击可指定自身为目标。
@@ -2142,7 +2175,10 @@ namespace Script.Data.Effects
         /// <summary>额外要求被打出的牌具有来源选择的领域。仅用在动态费用修正。</summary>
         [Export] public bool RequireRememberedMagicDomain { get; set; }
 
-        public bool IsDynamic => RequireRememberedMagicDomain || !string.IsNullOrEmpty(AmountExpr);
+        /// <summary>只减来源控制者在本局登记的核心角色实例。</summary>
+        [Export] public bool RequireFriendlyCoreCharacter { get; set; }
+
+        public bool IsDynamic => RequireRememberedMagicDomain || RequireFriendlyCoreCharacter || !string.IsNullOrEmpty(AmountExpr);
 
         /// <summary>修正值：**正值＝减费**（与 `Gain{"费用减少",N}` 同一约定：`实际费用 = 印刷费用 - mod`），如 1。</summary>
         [Export] public int Amount { get; set; } = 1;
@@ -2288,6 +2324,8 @@ namespace Script.Data.Effects
     {
         /// <summary>目标丢失时仍执行明确独立的动作；丢失对象以 null 传给动作。</summary>
         [Export] public bool ContinueWithoutLostTarget { get; set; } = false;
+        /// <summary>独立地区目标丢失时保留其余动作，丢失的地区以空值传给结算。</summary>
+        [Export] public bool ContinueWithoutLostAreaTarget { get; set; } = false;
         /// <summary>打出前可选择不取地区；已选地区仍须遵守原目标规则。</summary>
         [Export] public bool OptionalPlayAreaTarget { get; set; } = false;
         // ---- 调度元信息 ----
@@ -2295,9 +2333,13 @@ namespace Script.Data.Effects
         /// <summary>历史匿名能力补齐 ID 时，用于导出同一声明的原指纹。</summary>
         [System.ComponentModel.DefaultValue(-1)] public int FormerAnonymousOrdinal { get; set; } = -1;
         [Export] public EffectTiming Timing { get; set; }
+        /// <summary>秘社开局效果在初始地区全部就位后、双方调度前结算。</summary>
+        [Export] public bool ResolveBeforeMulligan { get; set; }
         [Export] public PlayTiming PlayTiming { get; set; } = PlayTiming.MainPhase; // 仅事务卡用
         /// <summary>本张牌在堆叠中时禁止响应；与快速打出时机正交。旧 NonResponsive 声明仍兼容。</summary>
         [Export] public bool CannotBeRespondedTo { get; set; }
+        /// <summary>本持续效果生效时，正常打出或付费现身本方核心的卡条目不能被响应。</summary>
+        [Export] public bool FriendlyCoreEntryCannotBeRespondedTo { get; set; }
         [Export] public string ActivateWindow { get; set; } = "";   // 快速行动/行动/触发（角色·附属激活）
         /// <summary>
         /// 【K26·阶段排除】本效果**不可发动 / 不可（作为该卡效果）打出**的阶段名（多个用 `,` 分隔，空=无排除）。
@@ -2351,6 +2393,12 @@ namespace Script.Data.Effects
         ///  · 实扣 `EffectEngine.ActivateAbility` 付完后再 `SpendRenown`。
         /// </summary>
         [Export] public int RenownAltCost { get; set; } = 0;
+
+        /// <summary>发动时必须支付的名誉点，可与普通费用同时存在。</summary>
+        [Export] public int RenownCost { get; set; } = 0;
+
+        /// <summary>发动时选择一个已指定本方角色的待结算堆叠条目。</summary>
+        [Export] public bool TargetPendingEntryAimingAtFriendlyCharacter { get; set; }
 
         /// <summary>
         /// 【2026-10 用户口径·JC108】**该激活能力的发动方式＝双击**（用户："可以把效果改为双击激活效果选择目标"）：
@@ -2429,6 +2477,7 @@ namespace Script.Data.Effects
         ///    与动作级条件（`RequirePredicate`）、`$X` 替换全部照常生效，执行器一行不改。
         /// </summary>
         [Export] public string RepeatExpr { get; set; } = "";
+        [Export] public bool RepeatOptional { get; set; }
 
         // 展示牌的「隐秘」段属于可放弃的对抗后触发。
         private bool _forced;
@@ -2664,12 +2713,24 @@ namespace Script.Data.Effects
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool PreventStackTermination { get; set; }
 
+        /// <summary>该持续效果生效时，控制者在堆叠中的卡牌和能力不能被终止。</summary>
+        [Export] public bool PreventFriendlyStackTermination { get; set; }
+
         /// <summary>Actors at the attached area skip only the reset step.</summary>
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool SkipAttachedAreaReset { get; set; }
 
         /// <summary>作用期间禁止事务牌指定本实例为目标。</summary>
         [Export] public bool BlocksSorceryTarget { get; set; }
+
+        /// <summary>阻止相对本附属为敌方的事务牌指定受此结附的角色。</summary>
+        [Export] public bool BlocksEnemySorceryTargetingHost { get; set; }
+
+        /// <summary>生效时防止结附角色此后受到的创伤。</summary>
+        [Export] public bool PreventsAttachedCharacterTrauma { get; set; }
+
+        /// <summary>该持续效果允许控制者按快速时机打出匹配筛选的附属牌。</summary>
+        [Export] public string QuickPlayAttachmentFilter { get; set; } = "";
 
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool BlockEnemyPlayAtRememberedCost { get; set; }
@@ -2730,6 +2791,10 @@ namespace Script.Data.Effects
         [Export] public string PlayPermissionZone { get; set; } = "";
         [Export] public string PlayPermissionFilter { get; set; } = "";
         [Export] public bool PlayPermissionSelfOnly { get; set; }
+
+        [Export] public bool PlayPermissionByOwner { get; set; }
+        [Export] public bool PlayPermissionRequiresCharacterAttachmentOrOwnCouncil { get; set; }
+        [Export] public int PlayPermissionUsesPerTurn { get; set; }
         /// <summary>持续合法性：本方秘社组织不符时规则牺牲自身，不入堆叠；空串不启用。</summary>
         [Export] public string SacrificeUnlessCouncilOrganization { get; set; } = "";
         /// <summary>持续合法性：本方秘社卡名不符时规则牺牲自身。</summary>
@@ -2801,6 +2866,10 @@ namespace Script.Data.Effects
         /// 与 `AuraAttachedToAreaOnly` 正交：本项涵盖全部场上附属（地区/角色/秘社附属）；后者进一步收窄为仅地区附属。
         /// </summary>
         [Export] public bool AuraTargetsAttachments { get; set; } = false;
+        /// <summary>光环作用于资产；也可与附属候选合用。</summary>
+        [Export] public bool AuraTargetsAssets { get; set; }
+        /// <summary>光环仅授予本方选定的核心角色实例。</summary>
+        [Export] public bool AuraTargetsOwnCore { get; set; }
 
         /// <summary>
         /// 【BQ 批4A·BH042】光环仅作用于「结附于地区上」的附属（`CurrentZone == AttachedZone && AttachedTo == null`）。
@@ -2813,6 +2882,8 @@ namespace Script.Data.Effects
         /// 用于「副名为圣甲虫产业的本方附属」。
         /// </summary>
         [Export] public string AuraFilterSubCardName { get; set; } = "";
+        /// <summary>仅授予指定印刷模板的角色。</summary>
+        [Export] public string AuraFilterCardUid { get; set; } = "";
 
         /// <summary>
         /// 【BQ 批4A·MSBQ03】光环逐目标动态缩放表达式（空＝不缩放，恒 1 倍）。
@@ -2839,6 +2910,7 @@ namespace Script.Data.Effects
         /// </summary>
         [Export, System.ComponentModel.DefaultValue("")]
         public string AttachHostFilter { get; set; } = "";
+        [Export] public bool AttachHostMustBeInSourceArea { get; set; }
 
         /// <summary>
         /// 【MSBQ01·MS-R01 裁定 B】`OnCardLeft` 触发门禁：仅当离场角色当时结附有至少一张名为「鲜血」的附属时才收集。
@@ -2913,6 +2985,9 @@ namespace Script.Data.Effects
         /// 联机 ＝ `ChoiceRequest.Kind.ForceChoice` 两按钮列表（天然不带"取消"按钮）。
         /// </summary>
         [Export] public int OptionalPayCost { get; set; } = 0;
+        /// <summary>每有一个本方指定秘社标志，可选触发费用减少一点。</summary>
+        [Export] public string OptionalPayCostCouncilMarker { get; set; } = "";
+        [Export] public bool OptionalPayUsesRenown { get; set; }
 
         /// <summary>
         /// 【2026-10·JC082 用户口径】**入堆叠前的"是/否"确认**（非支付型"你可以…"）：
@@ -3206,9 +3281,14 @@ namespace Script.Data.Effects
         [Export] public string EventCardFilter { get; set; } = "";
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool EventCardRequiresFieldCharacter { get; set; }
+        [Export] public bool EventCardMustBeOwnCore { get; set; }
+        [Export] public bool EventAreaMustBeTask { get; set; }
         /// <summary>要求事件牌此刻具有公开，包括当前满足前提的条件公开。</summary>
         [Export, System.ComponentModel.DefaultValue(false)]
         public bool EventCardMustBePublic { get; set; }
+
+        /// <summary>打出旁听也接受由效果驱动的暗藏者现身（R57，WM041）。</summary>
+        public bool ListenForEffectRevealAsPlay { get; set; }
         /// <summary>事件发生时必须为暗藏者或秘密计划；不在结算时复查。</summary>
         [Export] public bool EventFaceDownOnly { get; set; }
         [Export] public bool FirstMarkerThisTurnOnly { get; set; }
@@ -3260,6 +3340,9 @@ namespace Script.Data.Effects
         /// <summary>本卡须为本次隐秘对抗展示牌；缺参与者信息不放行。</summary>
         [Export] public bool SecretDuelParticipantOnly { get; set; }
 
+        /// <summary>在场上监听对抗结束，普通触发结算前保留本方展示的牌。</summary>
+        [Export] public bool KeepOwnDuelShownUntilTrigger { get; set; }
+
 
         /// <summary>
         /// 【XQ 批次·2026-10-31】事件卡与本条效果的**来源卡**之间的阵营关系：
@@ -3288,6 +3371,9 @@ namespace Script.Data.Effects
         /// （与 `EventCardRelation` 同一套解析口径，避免"拼错静默放行全场"）。
         /// </summary>
         [Export] public string EventSubjectRelation { get; set; } = "";
+        [Export] public bool EventSubjectRequiresFaceUpCharacter { get; set; }
+        [Export] public bool EventRequiresCardPlay { get; set; }
+        internal int GrantedTriggerSourceVersion { get; set; } = -1;
 
         /// <summary>
         /// 【XQ 批次·2026-10-31】事件卡**须不是**本条效果的来源卡（卡文"当**另一个**…进场时"）。
@@ -3366,6 +3452,15 @@ namespace Script.Data.Effects
         [Export]
         [System.ComponentModel.DefaultValue("")]
         public string RequiredPlacementSourceTags { get; set; } = "";
+
+        /// <summary>OnMarkerPlaced 所需的标志名，支持逗号分隔的印刷别名。</summary>
+        [Export] public string RequiredPlacedMarkerNames { get; set; } = "";
+        [Export] public int RequiredPlacedMarkerThreshold { get; set; }
+        [Export] public string RequiredPlacedMarkerThresholdExpr { get; set; } = "";
+        [Export] public bool RevealSecretPlanOnTrigger { get; set; }
+
+        /// <summary>OnMarkerPlaced 只响应由此能力控制者实际放置的标志。</summary>
+        [Export] public bool RequireMarkerPlacedByController { get; set; }
 
         /// <summary>
         /// 【LC 批B4·2026-11-08】**「先兆（从手中展示此牌）」**：手牌行动发动时先把**本卡公开显示**给双方。
@@ -3472,6 +3567,8 @@ namespace Script.Data.Effects
         /// 缺省 `false` ＝ 授予来源卡自身。宿主不存在（附属未结附于卡，如结附秘社/地区）时**不授予**（用户 2026-09 口径）。
         /// </summary>
         [Export] public bool GrantToHost { get; set; } = false;
+        /// <summary>持续禁止指定结附宿主的来源领域；-1 不启用。</summary>
+        [Export] public MagicDomain BlocksHostTargetingFromDomain { get; set; } = (MagicDomain)(-1);
 
         /// <summary>
         /// 【P3】持续性的**玩家级费用修正**（卡文"**每个回合中**你所打出的**第一张**某类牌，其所需费用减少1"）：
@@ -3593,6 +3690,10 @@ namespace Script.Data.Effects
         /// 多模式只在 `ModePicks` 非空时生效，`ModeIndex` 保持 -1。
         /// </summary>
         [Export] public int ModePickCount { get; set; } = 1;
+        /// <summary>允许在达到此下限后结束选择，上限仍为 ModePickCount；按印刷顺序结算。</summary>
+        [Export] public int ModePickMinimum { get; set; }
+        /// <summary>激活宣告时依序选零到指定数量的无目标模式；缺省走原有单模式入口。</summary>
+        [Export] public int ActivationModePickLimit { get; set; }
 
         /// <summary>
         /// 【NP02-E】多选时**允许重复选同一条**（卡文"你可以重复选择同一项"）。

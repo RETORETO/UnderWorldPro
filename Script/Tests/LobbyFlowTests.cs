@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Godot;
+using Script.Data.Cards;
+using Script.Enums;
 using Script.IO;
 using Script.Net;
 using Script.Net.Godot;
@@ -577,6 +579,151 @@ namespace Script.Tests
             Assert.IsTrue(Pump(rig, 3000, () => rig.Last1?.Phase == RoomPhase.Ready), "双方准备后应为 Ready");
             rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
             Assert.IsTrue(Pump(rig, 8000, () => rig.Last1?.Phase == RoomPhase.InMatch), "合法卡组应能开始对局");
+        }
+
+        [Scenario("SCN-MSCQ01-DECK-FACTION-OR-SUBTYPE")]
+        [Scenario("SCN-MSCQ02-DECK-FACTION-OR-SUBTYPE")]
+        public void TestCqCouncilsValidateColorAndSubtypeExceptionsOnBothSeats()
+        {
+            using var rig = StartRig();
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.CreateRoom });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1 != null), "座位一应创建房间");
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = rig.Last1.RoomId });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last2?.SeatState(2)?.PlayerName != null), "座位二应加入房间");
+
+            const string waterMoon = "MSCQ01_shuiyue";
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", null, true); // 中立
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BH/BH001_xunilangyouzhe", true); // 黄，既非法师也非法术
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BH/BH023_yuguolaolunsi", true); // 红色法师
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BH/BH021_fatiao", false); // 红色非例外角色
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BH/BH024_yuguodeshijianliu", true); // 红色法术
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BQ/BQ048_weigeyapo", false); // 红色非例外事务
+            CheckCouncilDeck(rig, 1, waterMoon, "水月", "BH/BH001_xunilangyouzhe", true);
+
+            const string norvi = "MSCQ02_nuoerweiyinxiuhui";
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", null, true); // 中立
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH021_fatiao", true); // 红，未命中例外类别
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BQ/BQ088_shenghuaxielou", true); // 黑色研究、灾难
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BQ/BQ089_shenghuagaizaoshoushu", false); // 黑色研究
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH004_huanmieshizhi", true); // 黄色法术、命运
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH003_magelitedenengliangguanzhu", false); // 黄色非例外法术
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH026_yuguodesushizhuangzhi", true); // 实卡红色时间
+
+            // 现有玩家卡的「时间」只有红色与中立。复制实卡并换为黄色，单独鉴别「时间」例外。
+            var time = ResourceLoader.Load<PlayerCardData>("res://Cards/Data/PlayerCards/BH/BH026_yuguodesushizhuangzhi.tres");
+            var offColorTime = (PlayerCardData)time.Duplicate();
+            offColorTime.UID = $"TEST_MSCQ02_{Guid.NewGuid():N}";
+            offColorTime.Colors = new Godot.Collections.Array<CardColor> { CardColor.Yellow };
+            string tempPath = $"user://{offColorTime.UID}.tres";
+            try
+            {
+                Assert.AreEqual(Error.Ok, ResourceSaver.Save(offColorTime, tempPath), "应能保存测试用的异色时间资源");
+                CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", tempPath, true);
+                CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH006_shuijingqiu", false); // 黄色非例外附属
+            }
+            finally
+            {
+                DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(tempPath));
+            }
+
+            CheckCouncilDeck(rig, 2, norvi, "诺尔维隐修会", "BH/BH021_fatiao", true);
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1.Phase == RoomPhase.Ready && rig.Last2.Phase == RoomPhase.Ready),
+                "两席各自换回符合秘社限制的实卡组后均可准备");
+        }
+
+        [Scenario("SCN-MSCQ02-DESTROYED-AREA-BEFORE-BOTH-MULLIGANS")]
+        public void TestMSCQ02AreaThreeIsDestroyedBeforeBothClientsMulligan()
+        {
+            using var rig = StartRig();
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.CreateRoom });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1 != null));
+            string roomId = rig.Last1.RoomId;
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = roomId });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last2?.SeatState(2)?.PlayerName != null));
+            CheckCouncilDeck(rig, 1, "MSCQ01_shuiyue", "水月", null, true);
+            CheckCouncilDeck(rig, 2, "MSCQ02_nuoerweiyinxiuhui", "诺尔维隐修会", null, true);
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1?.Phase == RoomPhase.Ready));
+
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+            int mulligan = (int)TurnManager.TurnPhase.Mulligan;
+            Assert.IsTrue(Pump(rig, 4000, () => rig.Host1.MatchView.LastSnapshot?.CurrentPhase == mulligan
+                && rig.Guest2.MatchView.LastSnapshot?.CurrentPhase == mulligan));
+            var match = (MatchHost)rig.Lobby.GetRoom(roomId).Match;
+            var game = match.Game;
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            Assert.AreEqual(3, areas.Count);
+            Assert.AreEqual(1, game.AreaManager.GetDestroyMarkCount(areas[2]), "调度尚无人提交时服务器已毁灭地区三");
+            foreach (var client in new[] { rig.Host1, rig.Guest2 })
+            {
+                Assert.AreEqual(0, client.MatchView.LastSnapshot.TurnCount);
+                Assert.AreEqual(0, client.MatchView.ClientAreaManager.GetDestroyMarkCount(areas[0]));
+                Assert.AreEqual(0, client.MatchView.ClientAreaManager.GetDestroyMarkCount(areas[1]));
+                Assert.AreEqual(1, client.MatchView.ClientAreaManager.GetDestroyMarkCount(areas[2]));
+            }
+            var oldCard = rig.Guest2.MatchView.LastSnapshot.Zones.Find(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == 2);
+            Assert.IsNotNull(oldCard);
+            Assert.IsTrue(match.Clock.IsTiming(2));
+            rig.Guest2.SendMatchIntent(PlayerIntent.Kind.MulliganReport, oldCard.Uid);
+            Assert.IsTrue(Pump(rig, 3000, () => !match.Clock.IsTiming(2)));
+            Assert.IsTrue(game.TurnManager.IsMulliganPhase, "另一席提交之前仍停在调度");
+            Assert.AreEqual(1, game.AreaManager.GetDestroyMarkCount(areas[2]));
+            rig.Host1.SendMatchIntent(PlayerIntent.Kind.MulliganReport);
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Host1.MatchView.LastSnapshot?.TurnCount == 1
+                && rig.Guest2.MatchView.LastSnapshot?.TurnCount == 1));
+            Assert.IsFalse(rig.Guest2.MatchView.LastSnapshot.Zones.Exists(card => card.Zone == CardZone.Hand && card.Uid == oldCard.Uid));
+            Assert.AreEqual(1, game.AreaManager.GetDestroyMarkCount(areas[2]), "第一回合不重复放置毁灭标志");
+        }
+
+        private static void CheckCouncilDeck(Rig rig, int seat, string council, string councilName, string card, bool legal)
+        {
+            var deck = new DeckList { DeckName = $"{councilName}：{card ?? "中立"}" };
+            int minimum = GameDeckValidator.MinDeckCardCount;
+            deck.Cards.Add(new DeckList.DeckEntry
+            {
+                TemplatePath = "res://Cards/Data/PlayerCards/JC/JC125_wuzhiluren.tres",
+                Copies = card == null ? minimum : minimum - 1,
+            });
+            if (card != null)
+            {
+                string path = card.StartsWith("user://", StringComparison.Ordinal)
+                    ? card : $"res://Cards/Data/PlayerCards/{card}.tres";
+                deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = path, Copies = 1 });
+            }
+            deck.Councils.Add(new DeckList.DeckEntry
+            {
+                TemplatePath = $"res://Cards/Data/CouncilCards/CQ/{council}.tres",
+                Copies = 1,
+            });
+
+            var client = seat == 1 ? rig.Host1 : rig.Guest2;
+            var responses = seat == 1 ? rig.ResH1 : rig.ResH2;
+            string requestId = Guid.NewGuid().ToString("N");
+            client.Send(new LobbyRequest
+            {
+                RequestId = requestId,
+                Kind = LobbyRequestKind.SelectDeck,
+                DeckJson = DeckListLoader.ToJsonText(deck),
+            });
+            Assert.IsTrue(Pump(rig, 4000, () => responses.Exists(r => r.RequestId == requestId)), $"座位 {seat} 应收到 {deck.DeckName} 的回执");
+            var response = responses.Find(r => r.RequestId == requestId);
+            var state = response.RoomState.SeatState(seat);
+            Assert.AreEqual(legal, response.Ok, $"座位 {seat} 校验 {deck.DeckName}：{response.ErrorText}");
+            Assert.AreEqual(legal, state.DeckValid, "房间席位的校验结果应与回执一致");
+            if (legal)
+            {
+                Assert.AreEqual(deck.DeckName, state.DeckName);
+                Assert.AreEqual(minimum, state.DeckCardCount);
+            }
+            else
+            {
+                Assert.AreEqual(LobbyErrorCode.InvalidDeck, response.ErrorCode);
+                Assert.IsTrue(state.DeckError?.Contains($"不符合秘社「{councilName}」的构筑限制") == true, state.DeckError);
+                Assert.IsFalse(state.HasDeck);
+            }
         }
 
         // ==================== 流程 4：阶段守卫 / 异常回退 / 关闭通知（H1·H2·M1·M5） ====================

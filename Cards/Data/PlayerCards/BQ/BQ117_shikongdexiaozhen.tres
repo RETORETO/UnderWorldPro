@@ -13,6 +13,7 @@ Amount = 1
 
 [resource]
 script = ExtResource("1")
+TaskRequiredPower = 3
 Cost = 2
 ColorLoyaltyRequirements = Array[ExtResource("2")]([SubResource("Resource_color_0")])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])

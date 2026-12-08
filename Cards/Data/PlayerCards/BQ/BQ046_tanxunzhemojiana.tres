@@ -16,6 +16,7 @@ script = ExtResource("1")
 Cost = 3
 ColorLoyaltyRequirements = Array[ExtResource("2")]([SubResource("Resource_color_0")])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])
+RequiresCoreLoyalty = true
 CategoryFlag = 1
 SubCategories = Array[String](["神话生物", "克隆体"])
 Colors = Array[int]([8])

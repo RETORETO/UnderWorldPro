@@ -455,7 +455,7 @@ namespace Script.UI
             // 注意：地区卡资源（AreaCards/xxx.jpg）本身就是完整正面，只赋给 CardImage 即可
             if (_cardImage != null)
             {
-                string imagePath = data.CardImagePath;
+                string imagePath = CardArtPath.ForArea(data);
                 if (string.IsNullOrEmpty(imagePath))
                 {
                     GD.PrintErr($"[AreaCardUI] 地区卡 {data.CardName} 的 CardImagePath 为空，使用默认占位图");

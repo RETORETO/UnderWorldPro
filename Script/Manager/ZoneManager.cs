@@ -5,6 +5,7 @@ using Script.Enums;
 using Script.Manager;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>
 /// ZoneManager — 统一的卡牌区域移动管理器（逻辑层，单一真相源）。
@@ -27,6 +28,20 @@ public partial class ZoneManager : Node
     private DeckManager _deckManager;
     //【MVC 收口】触发广播封装层实例（由 Composition Root 装配注入）
     private TriggerEmitPoints _triggerEmitPoints;
+    private readonly Dictionary<int, int> _lastCharacterDepartureFromGraveyard = new();
+
+    public bool CharacterLeftGraveyardThisTurn(int playerId)
+        => TurnManagerRef != null && _lastCharacterDepartureFromGraveyard.TryGetValue(playerId, out int turn)
+            && turn == TurnManagerRef.TurnCount;
+
+    internal void RestoreGraveyardCharacterDepartures(IEnumerable<Script.Net.PlayerSnapshot> players, int turn)
+    {
+        _lastCharacterDepartureFromGraveyard.Clear();
+        if (players == null) return;
+        foreach (var player in players)
+            if (player?.CharacterLeftGraveyardThisTurn == true && player.PlayerId is 1 or 2)
+                _lastCharacterDepartureFromGraveyard[player.PlayerId] = turn;
+    }
 
     /// <summary>
     /// 移动级诊断日志开关（降噪）。默认 false：测试/联机/正常运行只保留必要日志，避免刷屏；
@@ -92,6 +107,12 @@ public partial class ZoneManager : Node
     private Dictionary<int, List<CardInstance>> _asset = new Dictionary<int, List<CardInstance>>();
     private Dictionary<int, List<CardInstance>> _score = new Dictionary<int, List<CardInstance>>();
     private Dictionary<int, List<CardInstance>> _council = new Dictionary<int, List<CardInstance>>();
+    private Dictionary<int, List<CardInstance>> _coreZone = new Dictionary<int, List<CardInstance>>();
+    private readonly Dictionary<int, CardInstance> _coreCharacters = new Dictionary<int, CardInstance>();
+    private readonly HashSet<int> _projectedCoreAreaPlayers = new HashSet<int>();
+    private readonly HashSet<int> _headquartersPlayers = new HashSet<int>();
+    private readonly Dictionary<int, int> _coreRestMarks = new Dictionary<int, int>();
+    private readonly Dictionary<int, CardInstance> _coreAreaEffectSources = new Dictionary<int, CardInstance>();
     private List<CardInstance> _area = new List<CardInstance>();   // 争夺区
     private List<CardInstance> _attached = new List<CardInstance>(); // 附属子区域（实例独立附属区，不进 _area）
     private List<CardInstance> _sealed = new List<CardInstance>();   // 封印子区域（实例独立封印区，不进 _area）
@@ -121,6 +142,7 @@ public partial class ZoneManager : Node
     {
         _hand.Clear();
         _graveyard.Clear();
+        _lastCharacterDepartureFromGraveyard.Clear();
         _asset.Clear();
         _score.Clear();
         // 【2026-11-24】秘社区**不能**直接 `Clear()`：旧实例的状态会停在 `CouncilZone`（悬空引用），
@@ -129,6 +151,14 @@ public partial class ZoneManager : Node
         // 换局后旧实例 `CurrentZone` 仍是 `CouncilZone`）。走同一份实现即保持两条路径口径一致。
         for (int pid = 1; pid <= 2; pid++) ClearCouncilZone(pid);
         _council.Clear();
+        foreach (var core in _coreZone.Values)
+            foreach (var card in core) card.CurrentZone = CardZone.Exiled;
+        _coreZone.Clear();
+        _coreCharacters.Clear();
+        _projectedCoreAreaPlayers.Clear();
+        _headquartersPlayers.Clear();
+        _coreRestMarks.Clear();
+        _coreAreaEffectSources.Clear();
         _area.Clear();
         _attached.Clear();
         _sealed.Clear();
@@ -288,12 +318,19 @@ public partial class ZoneManager : Node
         // 效果搬运…），与 `MoveToGraveyard` 之于"进入墓地"同一思路；逐入口打点必然漏且漏了不报错。
         // 时刻：此刻 `CurrentZone` 仍为 `Graveyard`（落位在调用方），所以效果里读"自身所在区"读到墓地，
         // 去向区由发点带进 `ExtraString`。放在摘牌之前——摘牌后本函数还会做一串清理，语义上"离开"已发生。
-        if (card.CurrentZone == CardZone.Graveyard && targetZone != CardZone.Graveyard)
+        if (card.CurrentZone.IsGraveyardLike() && !targetZone.IsGraveyardLike())
+        {
+            if (TurnManagerRef != null && (card.EffectiveCategoryFlag & CardCategory.Character) != 0)
+            {
+                foreach (var (playerId, pile) in _graveyard)
+                    if (pile.Contains(card)) _lastCharacterDepartureFromGraveyard[playerId] = TurnManagerRef.TurnCount;
+            }
             _triggerEmitPoints?.LeaveGraveyard(card, card.OwnerId, targetZone);
+        }
         // 按 UID 移除所有匹配实例（而非 list.Remove(card) 只移一个引用）。
         // 防御跨进程下可能出现"同 UID 但不同引用/重复 entry"的残留：移动卡（如建立资产）时必须把该 UID 的所有
         // 副本从源桶清干净，否则快照手牌桶仍残留该卡，UI 会显示"建立资产的卡回到手牌"。
-        foreach (var dict in new[] { _hand, _graveyard, _asset, _score, _council })
+        foreach (var dict in new[] { _hand, _graveyard, _asset, _score, _council, _coreZone })
             foreach (var list in dict.Values) list.RemoveAll(c => c.UID == card.UID);
         _area.RemoveAll(c => c.UID == card.UID);
         _attached.RemoveAll(c => c.UID == card.UID);
@@ -496,7 +533,8 @@ public partial class ZoneManager : Node
     /// bumpVersion=false 时【不刷新版本号】，用于"争夺区→争夺区"移动（含跨地区机动、含夺控换边）：
     /// 按规则该类移动不使以其为目标的效果丢失；离开争夺区（进堆叠/手牌/墓地等）仍照常刷新。
     /// </summary>
-    private void FireMoved(CardInstance card, CardZone zone, int playerId, string detailId, bool bumpVersion = true)
+    private void FireMoved(CardInstance card, CardZone zone, int playerId, string detailId, bool bumpVersion = true,
+        bool transformedEntry = false)
     {
         EE?.ClearSourceBoundControlAfterMove(card);
         OnCardMoved?.Invoke(card, zone, playerId, detailId);
@@ -521,7 +559,8 @@ public partial class ZoneManager : Node
         int fireMovedVerBefore = card.VersionId;
         if (bumpVersion)
         {
-            card.BumpVersion();
+            if (transformedEntry) card.BumpVersionForTransformedEntry();
+            else card.BumpVersion();
             if (VerboseMoves) GD.Print($"🔢 [版本号] FireMoved BumpVersion: {card.PlayerTemplate?.CardName}(UID={card.UID}) 版本号 {fireMovedVerBefore}→{card.VersionId}（区域移动触发）");
         }
         else
@@ -554,7 +593,8 @@ public partial class ZoneManager : Node
         switch (targetZone)
         {
             case CardZone.Hand: MoveToHand(card, playerId); break;
-            case CardZone.Graveyard: MoveToGraveyard(card, playerId); break;
+            case CardZone.Graveyard:
+            case CardZone.HeadquartersZone: MoveToGraveyard(card, playerId); break;
             case CardZone.AssetZone: MoveToAsset(card, playerId); break;
             case CardZone.AreaZone: MoveToArea(card, detailId ?? "", playerId); break;
             case CardZone.AttachedZone: MoveToAttachedZone(card, detailId ?? "", playerId); break;
@@ -613,7 +653,7 @@ public partial class ZoneManager : Node
     /// <summary>【P1·触发接线】离场触发（OnCardLeft）：仅当卡"原本在场上"时广播。
     /// 必须在区域字段被改写**之前**调用（OnCardLeft 的 TargetAreaId 取离开时的 ZoneDetailId）。
     /// 【A13·2026-11-19 用户裁定】「离场」＝**任意形式**从争夺区前往非争夺区（**含死亡**，`MoveToGraveyard`
-    /// 也走这里）＋ 场上正面翻面为背面（见 `EmitCardLeftForFlip`）。⇒ `OnCardLeft` 与 `OnCardDied`
+    /// 也走这里）＋ 场上正面翻面为背面（见 `ResolveFaceDownFlip`）。⇒ `OnCardLeft` 与 `OnCardDied`
     /// **不再互补**：同一张卡只能留一条 `OnCardLeft`，否则一次死亡双触发。</summary>
     private void EmitCardLeftIfLeavingField(CardInstance card, CardZone fromZone, CardZone toZone)
         => EmitCardLeftIfLeavingField(card, fromZone, toZone.ToString());
@@ -682,24 +722,29 @@ public partial class ZoneManager : Node
     }
 
     /// <summary>
-    /// 【A13·2026-11-19 用户裁定】「卡从**正面翻面为背面**也算离场」的唯一发点。
-    ///
-    /// 由 `CardInstance.SetCovert(true)` 经 `CovertToFaceDownHook` 调用（只在"正→背"方向触发）。
-    /// 只有**本来就在场上**（争夺区/附属区/封印区）的卡才算离场——在手牌/牌库/堆叠里翻面不是离场。
-    /// `toZoneName` 记 `"Covert"`：翻面没有"去向区域"，消费方不要拿它当区域名解析。
+    /// 正面翻背完成状态刷新后，按同一批次收集潜伏、离场与附属死亡触发。
+    /// A13 将场上翻背视为离场，事件去向用 "Covert" 表示没有实际换区。
     /// </summary>
-    public void EmitCardLeftForFlip(CardInstance card)
+    internal void ResolveFaceDownFlip(CardInstance card)
     {
-        if (card == null) return;
-        bool wasOnField = card.CurrentZone == CardZone.AreaZone || card.CurrentZone == CardZone.AttachedZone
-                          || card.CurrentZone == CardZone.SealedZone;
-        if (!wasOnField) return;   // 在手牌/牌库/堆叠里翻面不是离场
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, "Covert");
-        // 【翻面＝离场·2026-11-22】「直到来源离场」的控制权租约必须与"离场"同口径。
-        // 租约原本只在 `FireMoved`（区域移动）里清账，而翻面不走移动 ⇒ 哈达莎翻成暗藏者后，
-        // 被夺控的角色仍归本方、仍带「奴仆」（用户 2026-11-22 报障）。
-        // 放在离场广播**之后**：`OnCardLeft` 是收集（原子锁内不即时结算），顺序不影响租约裁决。
-        EE?.ClearSourceBoundControlAfterFlip(card);
+        var turnManager = EffectEngineRef?.TurnManagerRef;
+        turnManager?.BeginTriggerBatch();
+        try
+        {
+            if (card.CurrentZone == CardZone.AreaZone) SlowKeywordRule.ApplyOnEntry(card);
+            _triggerEmitPoints?.OnLatent(card, card.ControllerId, card.ZoneDetailId ?? "");
+            if (card.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.SealedZone)) return;
+
+            // 回收的生效区和宿主门禁都在离场事件收集时检查。先收集，再依规则消灭附属。
+            EmitCardLeftIfLeavingField(card, card.CurrentZone, "Covert");
+            AttachmentRule.EnforceOnCovertChange(card, _cardManager);
+            EffectEngineRef?.ClearSourceBoundControlAfterFlip(card);
+            TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
+        }
+        finally
+        {
+            turnManager?.EndTriggerBatch();
+        }
     }
 
     /// <summary>进入手牌：转移归属 + 重置临时状态，清 ZoneDetailId</summary>
@@ -717,6 +762,7 @@ public partial class ZoneManager : Node
         if (HasHandPersistentEffects(card)) EE?.RegisterPersistent(card);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 进入玩家{playerId}手牌");
         FireMoved(card, CardZone.Hand, playerId, null);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
     private static bool HasHandPersistentEffects(CardInstance card)
@@ -730,10 +776,42 @@ public partial class ZoneManager : Node
         bool? byEffect = null)
         => MoveToGraveyard(card, playerId, ruleSacrifice: false, cause, byEffect);
 
+    public bool HasHeadquarters(int playerId) => _headquartersPlayers.Contains(playerId);
+
+    public List<int> GetHeadquartersPlayers()
+    {
+        var players = new List<int>(_headquartersPlayers);
+        players.Sort();
+        return players;
+    }
+
+    public bool OpenHeadquarters(int playerId)
+    {
+        if (playerId is not (1 or 2) || !_headquartersPlayers.Add(playerId)) return false;
+        var migrating = Filter(_graveyard, playerId).ToArray();
+        foreach (var card in migrating)
+        {
+            card.ZoneBeforeVersionChange = card.CurrentZone;
+            card.CurrentZone = CardZone.HeadquartersZone;
+        }
+        foreach (var card in migrating)
+            FireMoved(card, CardZone.HeadquartersZone, playerId, null);
+        return true;
+    }
+
+    public bool CanAffectGraveyard(int actor, int playerId) => !HasHeadquarters(playerId) || actor == playerId;
+
+    public List<CardInstance> GetGraveyardCards(int playerId) => Filter(_graveyard, playerId);
+
+    public List<CardInstance> GetGraveyardCardsForEffect(int actor, int playerId)
+        => GetGraveyardCards(playerId)
+            .FindAll(card => card.CurrentZone != CardZone.HeadquartersZone || card.EffectiveControllerId == actor);
+
     internal void MoveToGraveyard(CardInstance card, int playerId, bool ruleSacrifice,
         GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null)
     {
         if (card == null) return;
+        var destination = HasHeadquarters(playerId) ? CardZone.HeadquartersZone : CardZone.Graveyard;
         // 【S04·2026-12-03】**入墓致因是二维事实**：`cause` 说明"走的哪条路"（弃牌/磨牌/搬运），
         // `byEffect` 说明"是不是效果造成的"。两者正交：效果弃牌＝(Discard, true)，手牌上限＝(Discard, false)，
         // 效果直接送墓＝(Effect, true)，PM 搬运＝(Move, false)。
@@ -746,7 +824,7 @@ public partial class ZoneManager : Node
         // 放在最前（连「永恒」替代之前）：规则上指示物根本不进墓地，"不因能力进墓地"的替代对它没有对象。
         // 死亡事件本身不受影响——`CardManager` 的死亡广播在调用本方法**之前**已发出（方案要求"角色 Token
         // 实际死亡时仍发死亡事件，目的区事件只在实际进入相应区位时发"）。
-        if (VanishTokenIfLeavingPlay(card, CardZone.Graveyard)) return;
+        if (VanishTokenIfLeavingPlay(card, destination)) return;
 
         // 【LC015 莲月合一·永恒】**替代式**：已置入场中的「永恒」卡不会因**任何能力**进墓地
         // （FAQ：「若此卡已置入场中，不会因任何能力置入墓地，但此卡在堆叠中可被抹除现实指定」）。
@@ -776,9 +854,9 @@ public partial class ZoneManager : Node
         // 于是"离场触发"在卡被打死时永远不响（CQ038 的逻辑武器随宿主死亡不回手、CQ013 死亡不清场）。
         // 必须在 `RemoveFromAllZones`/`ResetToBaseState` **之前**：消费方要读"离开前所在地区"与
         // 卡上的标志（`ResetToBaseState` 会清空 `Counters`）。
-        EmitCardLeftIfLeavingField(card, fromZone, CardZone.Graveyard);
+        EmitCardLeftIfLeavingField(card, fromZone, destination);
 
-        RemoveFromAllZones(card, CardZone.Graveyard);
+        RemoveFromAllZones(card, destination);
         // 【XQ010·2026-11-12】进墓地会把控制者重置为拥有者（下一行），而"死亡触发"在本行之后才结算。
         // 先抓一份"死前控制者"，供 `EffectEngine.AttributionController` 归因"是谁的能力造成的"——
         // 否则"我方夺控的敌方卡"死亡触发会被算回敌方（用户实测：XQ012 的死亡触发误触发 XQ010）。
@@ -786,11 +864,11 @@ public partial class ZoneManager : Node
             card.LastControllerBeforeDeath = card.ControllerId;
         TransferOwnership(card, playerId);
         card.ResetToBaseState();
-        card.CurrentZone = CardZone.Graveyard;
+        card.CurrentZone = destination;
         card.ZoneDetailId = null;
         Ensure(_graveyard, playerId).Add(card);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 进入墓地");
-        FireMoved(card, CardZone.Graveyard, playerId, null);
+        FireMoved(card, destination, playerId, null);
         // 【MSBQ01·MS-R01 裁定 B】若该卡是刚随离场角色拆下进墓地的「鲜血」附属，
         // 在 `FireMoved` 完成入墓版本号递增后立即回填精确版本号并标记已落地墓地。
         if (_pendingLeftBloodRefs.Remove(card.UID, out var landedRefs))
@@ -813,6 +891,7 @@ public partial class ZoneManager : Node
         // 【CQ-F02·NP09】牌库入墓批次事实：单卡从牌库入墓立刻发一批，批次期内按牌库拥有者合批并在最外层结束时广播。
         if (fromZone == CardZone.Deck)
             RecordDeckToGraveyardBatch(card.OwnerId, card);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
     // ==================== 【MSBQ01·MS-R01 裁定 B】宿主离场鲜血入墓版本号回填表 ====================
@@ -877,10 +956,43 @@ public partial class ZoneManager : Node
         Ensure(_asset, playerId).Add(card);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 进入玩家{playerId}资产区");
         FireMoved(card, CardZone.AssetZone, playerId, null);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
+    }
+
+    /// <summary>原任务牌成为一个新地区，先注册再广播，不进入任何一侧争夺区。</summary>
+    public bool PlaceTaskArea(CardInstance card, int playerId)
+    {
+        var areas = TurnManagerRef?.AreaManagerRef;
+        if (areas == null || card?.PlayerTemplate?.GetTaskAreaView() == null || playerId is not (1 or 2)
+            || areas.GetSlotIndex(card.UID) > 0 || card.IsCovert
+            || card.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone)
+            return false;
+
+        RemoveFromAllZones(card, CardZone.AreaZone);
+        TransferOwnership(card, playerId);
+        card.CurrentZone = CardZone.AreaZone;
+        card.ZoneDetailId = card.UID;
+        areas.AppendTaskArea(card);
+        FireMoved(card, CardZone.AreaZone, playerId, card.UID);
+        _triggerEmitPoints?.EnterTrigger(card, playerId, card.UID);
+        if (card.CurrentZone == CardZone.AreaZone) EE?.RegisterPersistent(card);
+        return true;
     }
 
     /// <summary>进入争夺区：detailId 为地区UID；保留状态(进入场上保留打出时状态)</summary>
-    public void MoveToArea(CardInstance card, string areaDetailId, int playerId, bool chooseByConfusion = false)
+    public void MoveToArea(CardInstance card, string areaDetailId, int playerId, bool chooseByConfusion = false,
+        bool enterTapped = false)
+        => MoveToAreaCore(card, areaDetailId, playerId, chooseByConfusion, enterTapped, transformedEntry: false);
+
+    internal void MoveTransformedAttachmentToArea(CardInstance card, string areaDetailId)
+    {
+        if (card?.CurrentZone != CardZone.AttachedZone || !card.IsTransformed) return;
+        MoveToAreaCore(card, areaDetailId, card.EffectiveControllerId, chooseByConfusion: false,
+            enterTapped: false, transformedEntry: true);
+    }
+
+    private void MoveToAreaCore(CardInstance card, string areaDetailId, int playerId, bool chooseByConfusion,
+        bool enterTapped, bool transformedEntry)
     {
         if (card == null) return;
         // 进场判定依据：进入场地区前的来源区（此时 card.CurrentZone 仍为旧区，尚未被下方赋值覆盖）。
@@ -891,7 +1003,7 @@ public partial class ZoneManager : Node
         // 【WM018-3·2026-11-30】「角色或附属不能从墓地进场」——放在唯一改区入口的最前段
         // （早于混乱重定向/控制者转移/版本号策略），拒绝时**不产生任何副作用**。
         // 只管"从墓地进场"：墓地→墓地、墓地→手牌/牌库/封印区 都不受影响（那些不是"进场"）。
-        if (fromZone == CardZone.Graveyard && Script.Manager.EffectEngine.Instance?.IsGraveyardLocked() == true)
+        if (fromZone.IsGraveyardLike() && EE?.IsGraveyardLocked(card) == true)
         {
             GD.Print($"[ZoneManager] ⛔ 墓地被封锁（WM018-3）：{card.PlayerTemplate?.CardName} 不能从墓地进场");
             return;
@@ -940,8 +1052,9 @@ public partial class ZoneManager : Node
             att.ZoneDetailId = areaDetailId;
         }
         _area.Add(card);
+        if (enterTapped && fromZone != CardZone.AreaZone) card.SetTapped(true);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName}(UID={card.UID}) 进入地区 {areaDetailId} (玩家{playerId})，当前版本号={card.VersionId}");
-        FireMoved(card, CardZone.AreaZone, playerId, areaDetailId, bumpVersion);
+        FireMoved(card, CardZone.AreaZone, playerId, areaDetailId, bumpVersion, transformedEntry);
         // 【批4·2026-11-12 用户实测】"两个领袖同时在场的开窗要优先于触发弹出：先选完牺牲的领袖，
         // 才能弹触发排序窗"。本段里的**规则性钩子**（`OnCardEnteredArea` → 领袖/独有唯一性）可能向玩家提问，
         // 而进场/移动触发（`EnterTrigger` / `OnMove`）也在这里收集 —— 两者都会经网关下发窗口，
@@ -1121,7 +1234,7 @@ public partial class ZoneManager : Node
     /// 与 MoveToArea 区分：附属卡不再被战力统计/伤害分配误当作普通地区卡（除非显式纳入）。
     /// 双向引用 AttachedTo 由调用方（ExecuteAttach）先建立。</summary>
     public void MoveToAttachedZone(CardInstance card, string areaDetailId, int playerId, bool revealing = false,
-        CardInstance pendingHost = null)
+        CardInstance pendingHost = null, bool enterTapped = false)
     {
         if (card == null) return;
         // 【控制者收口 2026-10-21】附属进附属区**不得**被改成"玩家0"：
@@ -1131,7 +1244,7 @@ public partial class ZoneManager : Node
         CardZone fromZone = card.CurrentZone;
         string fromZoneAreaDetail = card.ZoneDetailId;
         // 【WM018-3·2026-11-30】「附属不能从墓地进场」——与 `MoveToArea` 同款门禁（同一份判据）。
-        if (fromZone == CardZone.Graveyard && Script.Manager.EffectEngine.Instance?.IsGraveyardLocked() == true)
+        if (fromZone.IsGraveyardLike() && EE?.IsGraveyardLocked(card) == true)
         {
             GD.Print($"[ZoneManager] ⛔ 墓地被封锁（WM018-3）：{card.PlayerTemplate?.CardName} 不能从墓地结附进场");
             return;
@@ -1159,6 +1272,7 @@ public partial class ZoneManager : Node
         IsAttachmentLanding = true;
         try
         {
+            if (enterTapped) card.SetTapped(true);
             // 先提交移动身份，再广播进场；同步触发排序也必须锁定移动后的版本。
             FireMoved(card, CardZone.AttachedZone, playerId, areaDetailId);
             // JC068 阿格斯IV 结附于秘社（AttachedZone）后需注册其持续效果（未横置→封锁对手派遣）。
@@ -1198,7 +1312,8 @@ public partial class ZoneManager : Node
     /// <param name="att">要落地的附属卡。</param>
     /// <param name="host">宿主卡；传 null ＝"结附于地区"（无宿主）。</param>
     /// <param name="zoneDetailUid">附属的 `ZoneDetailId`（所属地区）；null ⇒ 取宿主所在地区。</param>
-    public void AttachAndRegister(CardInstance att, CardInstance host, string zoneDetailUid = null, bool revealing = false)
+    public void AttachAndRegister(CardInstance att, CardInstance host, string zoneDetailUid = null, bool revealing = false,
+        bool enterTapped = false, int entryControllerId = -1)
     {
         if (att == null || EffectEngine.IsAttachmentBlocked(att, host)) return;
         string detail = zoneDetailUid ?? (host?.ZoneDetailId ?? "");
@@ -1211,11 +1326,12 @@ public partial class ZoneManager : Node
         // 玩家2 的附属（控制者恰好为 0 的实例，如由牌库/墓地被效果结附的牌）会被**改成玩家1的附属**，
         // 之后"你赢取本地区"类效果落地就会进入**错误一方的资产区**（用户实测 JC120）。
         // 现统一走 `EffectiveControllerId`（控制者 → 拥有者），两者都无效才退回 1。
-        int attController = att.EffectiveControllerId > 0 ? att.EffectiveControllerId : 1;
+        int attController = entryControllerId > 0 ? entryControllerId
+            : att.EffectiveControllerId > 0 ? att.EffectiveControllerId : 1;
         TurnManagerRef?.BeginTriggerBatch();
         try
         {
-            MoveToAttachedZone(att, detail, attController, revealing, pendingHost: host);
+            MoveToAttachedZone(att, detail, attController, revealing, pendingHost: host, enterTapped: enterTapped);
             if (att.CurrentZone != CardZone.AttachedZone) return; // 落地期间已离场，不能重新标记为结附。
             att.IsAttached = true;
             att.AttachedTo = host;                   // 结附地区时 host==null（地区附属不指向具体卡）
@@ -1300,6 +1416,10 @@ public partial class ZoneManager : Node
         if (carriedDestroyMarks > 0) card.AddCounter(AreaManager.DestroyMarkName, carriedDestroyMarks);
         Ensure(_score, playerId).Add(card);
         FireMoved(card, CardZone.ScoreZone, playerId, null);
+        if (card.PlayerTemplate?.EffectDataList?.Any(effect =>
+                effect?.Scope == ZoneScope.ScoreZone && effect.Timing == EffectTiming.Continuous) == true)
+            EE?.RegisterPersistent(card);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
     public void MoveToCouncil(CardInstance card, int playerId)
@@ -1315,6 +1435,142 @@ public partial class ZoneManager : Node
         FireMoved(card, CardZone.CouncilZone, playerId, null);
     }
 
+    public CardInstance GetCoreCharacter(int playerId)
+        => _coreCharacters.TryGetValue(playerId, out var core) ? core : null;
+
+    public bool HasCoreArea(int playerId)
+        => _coreCharacters.ContainsKey(playerId) || _projectedCoreAreaPlayers.Contains(playerId);
+
+    private bool IsCoreRunawayActive(int playerId)
+    {
+        var council = CouncilMarks.GetCouncil(this, playerId);
+        int threshold = council?.CouncilTemplate?.CoreRunawayThreshold ?? 0;
+        return threshold > 0 && CouncilMarks.CountOn(council, CouncilMarks.Runaway) >= threshold;
+    }
+
+    internal bool IsCoreRunawayPlayBlocked(CardInstance card, int playerId)
+        => card != null && IsCoreRunawayActive(playerId) && GetCoreCharacter(playerId) != card && !card.HasSubCategory("命令");
+
+    internal CardInstance GetCoreCharacterInPlay(int playerId)
+    {
+        var core = GetCoreCharacter(playerId);
+        return CardManager.IsFaceUpAreaCharacter(core) && !core.IsDying ? core : null;
+    }
+
+    internal bool IsFriendlyCoreOrTentacle(CardInstance card, int playerId)
+        => CardManager.IsFaceUpAreaCharacter(card) && !card.IsDying
+            && (ReferenceEquals(GetCoreCharacter(playerId), card)
+                || card.ControllerId == playerId && card.PlayerTemplate.UID == "TK010_chushou");
+
+    internal bool IsCoreOrTentacleArea(int playerId, string areaUid)
+    {
+        if (playerId <= 0 || string.IsNullOrEmpty(areaUid)) return false;
+        if (GetCoreCharacterInPlay(playerId)?.ZoneDetailId == areaUid) return true;
+        foreach (var card in GetZoneCards(CardZone.AreaZone, playerId))
+            if (card.ZoneDetailId == areaUid && IsFriendlyCoreOrTentacle(card, playerId)) return true;
+        return false;
+    }
+
+    // 只用于效果排序与结算。核心区本身不进入卡牌区、卡牌索引或地区槽位。
+    internal CardInstance GetCoreAreaEffectSource(int playerId)
+    {
+        if (!_coreCharacters.ContainsKey(playerId)) return null;
+        if (_coreAreaEffectSources.TryGetValue(playerId, out var source)) return source;
+
+        const string path = "res://Cards/Data/PlayerCards/TK/TK011_xiugesidehexinqu.tres";
+        var template = GD.Load<Script.Data.Cards.PlayerCardData>(path);
+        if (template == null) return null;
+        CardEffectFactory.EnsureEffects(template);
+        source = new CardInstance(template, $"core_area_{playerId}") { OwnerId = playerId, ControllerId = playerId };
+        _coreAreaEffectSources.Add(playerId, source);
+        return source;
+    }
+
+    internal CardInstance ResolveCoreAreaEffectSource(int playerId, CardInstance expected)
+        => _coreAreaEffectSources.TryGetValue(playerId, out var actual) && ReferenceEquals(actual, expected) ? actual : null;
+
+    internal int GetCoreAreaOwner(CardInstance card)
+    {
+        foreach (var (playerId, core) in _coreCharacters)
+            if (ReferenceEquals(core, card)) return playerId;
+        return 0;
+    }
+
+    public int GetCoreRestMarks(int playerId)
+        => _coreRestMarks.TryGetValue(playerId, out int amount) ? amount : 0;
+
+    public Dictionary<int, int> GetCoreRestMarkSnapshot() => new(_coreRestMarks);
+
+    public int RemoveCoreRestMarks(int playerId, int amount)
+    {
+        int current = GetCoreRestMarks(playerId);
+        int removed = Math.Min(current, Math.Max(0, amount));
+        if (removed == current) _coreRestMarks.Remove(playerId);
+        else if (removed > 0) _coreRestMarks[playerId] = current - removed;
+        if (removed > 0) EE?.ReevaluateAuras(playerId);
+        return removed;
+    }
+
+    public List<int> GetCoreAreaPlayers()
+    {
+        var players = new List<int>(_coreCharacters.Keys);
+        players.Sort();
+        return players;
+    }
+
+    public bool PlaceOpeningCoreCharacter(CardInstance card, int playerId)
+    {
+        if (card == null || playerId is not (1 or 2) || card.OwnerId != playerId
+            || _coreCharacters.ContainsKey(playerId) || !Script.Data.Cards.CoreDeckRule.IsCoreCharacter(card.PlayerTemplate))
+            return false;
+
+        _coreCharacters.Add(playerId, card);
+        card.HasRuleGrantedKeyword = keyword => keyword == ConfusionEntryRule.Keyword
+            && GetCoreCharacter(playerId) == card && IsCoreRunawayActive(playerId);
+        MoveCoreToItsArea(card, playerId);
+        return true;
+    }
+
+    internal bool ReturnCoreCharacter(CardInstance card, int playerId)
+    {
+        if (card == null || GetCoreCharacter(playerId) != card || card.CurrentZone == CardZone.CoreZone) return false;
+        MoveCoreToItsArea(card, playerId);
+        _coreRestMarks[playerId] = GetCoreRestMarks(playerId) + 1;
+        return true;
+    }
+
+    internal bool ReplaceCoreCharacter(int playerId, CardInstance previous, int previousVersion,
+        Script.Data.Cards.PlayerCardData replacement)
+    {
+        if (previous?.CurrentZone != CardZone.CoreZone || previous.VersionId != previousVersion
+            || !ReferenceEquals(GetCoreCharacter(playerId), previous) || _cardManager == null
+            || !Script.Data.Cards.CoreDeckRule.IsCoreCharacter(replacement)
+            || previous.BaseTemplate.UID == replacement.UID)
+            return false;
+
+        var next = _cardManager.CreateCardInstance(replacement, playerId);
+        _coreCharacters[playerId] = next;
+        next.HasRuleGrantedKeyword = keyword => keyword == ConfusionEntryRule.Keyword
+            && GetCoreCharacter(playerId) == next && IsCoreRunawayActive(playerId);
+        MoveToExiled(previous);
+        _cardManager.ForgetExiledInstance(previous);
+        MoveCoreToItsArea(next, playerId);
+        return true;
+    }
+
+    private void MoveCoreToItsArea(CardInstance card, int playerId)
+    {
+        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.CoreZone);
+        RemoveFromAllZones(card, CardZone.CoreZone);
+        card.OwnerId = playerId;
+        TransferOwnership(card, playerId);
+        card.ResetToBaseState();
+        card.CurrentZone = CardZone.CoreZone;
+        card.ZoneDetailId = null;
+        Ensure(_coreZone, playerId).Add(card);
+        FireMoved(card, CardZone.CoreZone, playerId, null);
+    }
+
     /// <summary>离开游戏；沿用版本变化引起的附属/封印脱离，不经过死亡或入墓广播。</summary>
     public void MoveToExiled(CardInstance card)
     {
@@ -1325,6 +1581,7 @@ public partial class ZoneManager : Node
         card.CurrentZone = CardZone.Exiled; card.ZoneDetailId = null;
         card.ResetToBaseState();
         FireMoved(card, CardZone.Exiled, owner, null);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
     public void MoveToDeckTop(CardInstance card, int playerId, bool toTop = true)
@@ -1353,6 +1610,7 @@ public partial class ZoneManager : Node
         else _deckManager.ReturnToDeckPlayer2(card, toTop);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 返回玩家{playerId}牌库");
         FireMoved(card, CardZone.Deck, playerId, null);
+        TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
     // ============================================================
@@ -1370,10 +1628,13 @@ public partial class ZoneManager : Node
                 if (_deckManager == null) return new List<CardInstance>();
                 return playerId == 2 ? _deckManager.GetDeckPlayer2() : _deckManager.GetDeckPlayer1();
             }
-            case CardZone.Graveyard: return Filter(_graveyard, playerId);
+            case CardZone.Graveyard:
+            case CardZone.HeadquartersZone:
+                return GetGraveyardCards(playerId).FindAll(card => card.CurrentZone == zone);
             case CardZone.AssetZone: return Filter(_asset, playerId);
             case CardZone.ScoreZone: return Filter(_score, playerId);
             case CardZone.CouncilZone: return Filter(_council, playerId);
+            case CardZone.CoreZone: return Filter(_coreZone, playerId);
             case CardZone.AreaZone:
             {
                 var result = new List<CardInstance>(_area);
@@ -1575,10 +1836,11 @@ public partial class ZoneManager : Node
         {
             result.AddRange(ExportBucket(CardZone.Hand, pid));
             result.AddRange(ExportBucket(CardZone.Deck, pid));
-            result.AddRange(ExportBucket(CardZone.Graveyard, pid));
+            foreach (var card in Filter(_graveyard, pid)) result.Add(ToCardRef(card, card.CurrentZone, pid));
             result.AddRange(ExportBucket(CardZone.AssetZone, pid));
             result.AddRange(ExportBucket(CardZone.ScoreZone, pid));
             result.AddRange(ExportBucket(CardZone.CouncilZone, pid));
+            result.AddRange(ExportBucket(CardZone.CoreZone, pid));
         }
         // 全局桶（无 playerId 分桶）
         foreach (var c in _area) result.Add(ToCardRef(c, CardZone.AreaZone, -1));
@@ -1685,6 +1947,8 @@ public partial class ZoneManager : Node
         r.PrintedEffectsSuppressed = c.IsPrintedEffectsSuppressed;
         if (c.GrantedKeywords != null)
             foreach (var k in c.GrantedKeywords) r.GrantedKeywords.Add(k);
+        if (c.HasKeyword(ConfusionEntryRule.Keyword) && !r.GrantedKeywords.Contains(ConfusionEntryRule.Keyword))
+            r.GrantedKeywords.Add(ConfusionEntryRule.Keyword);
         if (c.GrantedIcons != null)
             foreach (var i in c.GrantedIcons) r.GrantedIcons.Add(i);
         if (c.GrantedAttributes != null)
@@ -1738,13 +2002,18 @@ public partial class ZoneManager : Node
     //  - 实例新建/注册已由 CardManager.RebuildFromRef 负责（以 UID 为键，复用牌库/卡组已加载的实例）；
     //  - 本方法只负责"按 Zone/ZoneOwnerId/ZoneDetailId 把实例归位到对应桶"，并刷新各桶；
     //  - 单机路径不会调用此方法（仅服务端权威重建 / 客户端重连恢复时调用），对单机零影响。
-    public void ApplySnapshot(System.Collections.Generic.List<Script.Net.ZoneCardRef> refs)
+    public void ApplySnapshot(System.Collections.Generic.List<Script.Net.ZoneCardRef> refs, List<int> coreAreaPlayers = null,
+        List<int> headquartersPlayers = null)
     {
         if (refs == null) return;
+        _projectedCoreAreaPlayers.Clear();
+        if (coreAreaPlayers != null) _projectedCoreAreaPlayers.UnionWith(coreAreaPlayers);
+        _headquartersPlayers.Clear();
+        if (headquartersPlayers != null) _headquartersPlayers.UnionWith(headquartersPlayers);
 
         // 1) 清空所有区域桶（Dictionary.Clear 移除全部 key/value；归位时 Ensure 会按需重建 key）
         _hand.Clear(); _graveyard.Clear(); _asset.Clear();
-        _score.Clear(); _council.Clear();
+        _score.Clear(); _council.Clear(); _coreZone.Clear();
         _area.Clear(); _attached.Clear(); _sealed.Clear();
         _stack.Clear();
         if (_deckManager != null)
@@ -1834,9 +2103,11 @@ public partial class ZoneManager : Node
             case CardZone.Hand:
                 Ensure(_hand, pid).Add(inst);
                 break;
-            case CardZone.Graveyard: Ensure(_graveyard, pid).Add(inst); break;
+            case CardZone.Graveyard:
+            case CardZone.HeadquartersZone: Ensure(_graveyard, pid).Add(inst); break;
             case CardZone.AssetZone: Ensure(_asset, pid).Add(inst); break;
             case CardZone.ScoreZone: Ensure(_score, pid).Add(inst); break;
+            case CardZone.CoreZone: Ensure(_coreZone, pid).Add(inst); break;
             case CardZone.CouncilZone:
                 if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("P to-council");
                 Ensure(_council, pid).Add(inst);

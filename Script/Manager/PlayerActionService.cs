@@ -39,6 +39,8 @@ public class PlayerActionService
     /// <summary>显式注入的 EffectEngine 引用（静态单例治理：核心逻辑不再依赖 EffectEngine.Instance）。</summary>
     public Script.Manager.EffectEngine EffectEngineRef { get; set; }
 
+    internal System.Action AfterInitialAreasSetup { get; set; }
+
     /// <summary>未显式注入时回退静态 Instance（向后兼容）。</summary>
     private Script.Manager.EffectEngine EE => EffectEngineRef ?? Script.Manager.EffectEngine.Instance;
 
@@ -314,6 +316,9 @@ public class PlayerActionService
     public void DrawCards(int playerId, int count)
         => _turnManager.DrawCardsForPlayer(playerId, count);
 
+    internal System.Threading.Tasks.Task<int> DrawCardsAsync(int playerId, int count)
+        => _turnManager.DrawCardsForPlayerAsync(playerId, count);
+
     // ---------- 伤害意图（战斗窗口）----------
     public void DealDamage(CardInstance instance, int amount, bool isTrauma = false)
         => _cardManager.DealDamageToInstance(instance, amount, isTrauma);
@@ -369,6 +374,7 @@ public class PlayerActionService
         var areas = _areaManager.DrawInitialAreas(count);
         for (int i = 0; i < areas.Count; i++)
             _areaManager.RegisterArea(areas[i].UID, i + 1, areas[i]);
+        if (areas.Count > 0) AfterInitialAreasSetup?.Invoke();
         return areas;
     }
 
@@ -467,7 +473,7 @@ public class PlayerActionService
         var ability = FindActivationAbility(inst, effectId);
         if (inst == null || ability == null) return false;
 
-        bool hasChoice = ability.NeedsAreaTarget || ability.VariableManaCost
+        bool hasChoice = ability.NeedsAreaTarget || ability.VariableManaCost || ability.TargetPendingEntryAimingAtFriendlyCharacter
                          || ability.SacrificeCost != null
                          // 【NP48】"牺牲 N 个角色"同样是选择类入参（多选）：漏掉它 ⇒ 不接管 ⇒
                          // 同步路径拿不到 `sacrificeUids` ⇒ 走确定性兜底"取前 N 个"，玩家永远没机会选。

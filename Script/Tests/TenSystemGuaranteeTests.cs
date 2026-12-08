@@ -414,8 +414,7 @@ namespace Script.Tests
         ///
         /// WM077 智囊团「…寻找一张策略、计划或阴谋牌，**将你的牌库洗牌，然后展示该牌**并将其置于你的牌库顶」：
         /// 顺序是 **先洗牌 → 再展示 → 最后置顶**。
-        ///  · 展示事件发生的那一刻该牌仍在**牌库**（尚未置顶）——旧实现虽然也在迁区前展示，
-        ///    但洗牌被放在展示之后（`ApplySearchDestination` 的 `牌库顶` 分支里），与卡文顺序相反；
+        ///  · 展示事件发生时，逆序桩已洗牌，所选牌仍在牌库并且尚未置顶；
         ///  · 结算完成后该牌必须是**牌库顶**（`PeekDeckOf(…,1)[0]`）。
         /// 展示只对"确实被选中的那一张"发生（本条同时守住"不泄漏候选"）。
         /// </summary>
@@ -428,20 +427,30 @@ namespace Script.Tests
             var bus = UiNotificationBus.Instance;
             Assert.IsNotNull(bus, "应有 UI 通知总线");
 
+            var first = g.CardManager.CreateCardInstance(JzWmFixture.Probe("wm077_order_first"), 1);
             var plan = g.CardManager.CreateCardInstance(Load("BH", "BH032_jihuachuangshiji"), 1);
-            g.ZoneManager.MoveToDeckBottom(plan, 1, false);
+            var last = g.CardManager.CreateCardInstance(JzWmFixture.Probe("wm077_order_last"), 1);
+            var deckBefore = new[] { first, plan, last };
+            foreach (var card in deckBefore) g.ZoneManager.MoveToDeckBottom(card, 1, false);
+            g.DeckManager.SetDeckPlayer1(deckBefore.ToList());
+            g.DeckManager.Initialize(g.CardManager, new WmFeedbackD5Tests.FixedShuffleRng());
 
             var advisor = JzWmFixture.Field(g, Load("WM", "WM077_zhinangtuan"), 1, 0);
             JzWmFixture.Settle(g);
             advisor.AddCounter("时间标志", 1);   // 发动代价：移除一个时间标志
 
             CardZone? zoneAtReveal = null;
+            List<CardInstance> deckAtReveal = null;
             var revealed = new List<string>();
             System.Action<CardInstance, int> onRevealed = (card, by) =>
             {
                 if (card == null) return;
                 revealed.Add(card.UID);
-                if (card.UID == plan.UID) zoneAtReveal = card.CurrentZone;
+                if (card == plan)
+                {
+                    zoneAtReveal = card.CurrentZone;
+                    deckAtReveal = g.TurnManager.GetDeckOf(1).ToList();
+                }
             };
             bus.CardRevealed += onRevealed;
             try
@@ -459,9 +468,9 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Deck, zoneAtReveal,
                 $"★展示必须发生在置顶之前：展示那一刻该牌仍在牌库（实际 {zoneAtReveal?.ToString() ?? "未收到展示事件"}）");
             Assert.AreEqual(1, revealed.Count, $"★只展示被选中的那一张（实际展示 {revealed.Count} 张：{string.Join(",", revealed)}）");
-            var top = g.TurnManager.PeekDeckOf(1, 1);
-            Assert.IsTrue(top.Count == 1 && top[0].UID == plan.UID,
-                "★检索结果必须落在牌库顶（`牌库顶` 去向）");
+            Assert.IsTrue(deckAtReveal.SequenceEqual(deckBefore.Reverse()), "WM077 必须先洗牌，再展示仍在牌库中间的牌");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(new[] { plan, last, first }),
+                "WM077 展示后置顶所选牌，其余牌保持已洗好的牌序");
         }
 
         private static int Counters(CardInstance c, string marker)

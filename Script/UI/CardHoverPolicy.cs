@@ -104,6 +104,7 @@ namespace Script.UI
                 // 【墓地】公开信息，保留单卡浮层；但墓地是"一摞叠起来的卡"，放大只会糊成一团，
                 // 故不放大。整块区域的悬浮展开面板（CardBadgePeek）不受影响。
                 case CardZone.Graveyard:
+                case CardZone.HeadquartersZone:
                     return HoverStyle.PreviewOnly;
 
                 // 【堆叠】条目是被 `StackEntryUI` 每帧硬锁位置、且 `ProcessMode=Disabled` 的卡，

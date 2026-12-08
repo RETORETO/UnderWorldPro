@@ -1324,6 +1324,295 @@
       "statusReason": "用户指正后对照印刷卡图确认",
       "confirmedAt": "2026-12-05",
       "supersedes": []
+    },
+    {
+      "rulingId": "R55",
+      "decision": "依然复制另一张CQ005的卡牌模板，而不是实例，逻辑上约等于效果无效",
+      "decisionNormalized": "当另一张 CQ005 已经复制成其他角色时，复制它仍取其原始印刷模板。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "CQ005 复制另一张已经成为复制品的 CQ005",
+        "affectedCards": ["CQ005"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，CQ005 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R56",
+      "decision": "直接进入选牌窗，可以在选牌窗口选择弃牌或不弃牌，弃牌完成才抓牌",
+      "decisionNormalized": "接受 CQ026 的有效触发后，直接弹出可选零或一张手牌的窗口。实际弃置一张手牌才抓一张牌。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "CQ026 触发结算时的可选弃牌和抓牌",
+        "affectedCards": ["CQ026"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，CQ026 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R57",
+      "decision": "也算打出",
+      "decisionNormalized": "从暗藏翻面且由效果驱动的现身也满足 WM041 的打出措辞。直接正面置入仍按既有直接置入路径处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "WM041 打出公开角色时的效果驱动现身",
+        "affectedCards": ["WM041"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，WM041 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R58",
+      "decision": "现在的游戏逻辑只有堆叠为空才可能地区中途消失（赢取地区逻辑），再加上原子锁设定限制下不需要考虑效果发动过程中地区会无效或者消失的情况，所有选择完成效果才会进堆叠，按玩家的选择加入堆叠，任意选择步骤中取消效果都不进堆叠。由于原子锁设定，正常情况下也不会出现选择一半效果被终止的情况，目前所有终止都要进堆叠才能生效，如果有例外和我反馈",
+      "decisionNormalized": "WM052 宣告时在原子锁内确定全部选择，再按选定对象建栈。选择阶段取消即放弃宣告。赢取地区只在空栈处理，原子选择过程无需处理地区被赢取。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "WM052 选择、原子锁和入栈时机",
+        "affectedCards": ["WM052"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，WM052 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R59",
+      "decision": "游戏中不存在这种情况，如果存在可以举出，理论上如果附属被移区并重新结附，那他的宿主自然已经变化了，和原有宿主没有关系",
+      "decisionNormalized": "沿用 A13 普通回收。若附属已经独立移区并重新结附，旧宿主的离场事件不追踪已建立的新结附关系。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ022／110／111 附属离场回收与新宿主关系",
+        "affectedCards": [
+          "BQ022",
+          "BQ110",
+          "BQ111"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BQ022／110／111 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R60",
+      "decision": "按卡文顺序优先。目标离场整段效果拦截，因为效果并没有用句号分割，所有效果是同一部分处理，丢失目标效果全部丢失",
+      "decisionNormalized": "BH049 的牌库顶不足三张时，按卡文列出的分配次序处理现有牌。入栈目标离场时，整段效果均失效。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BH049 牌库顶不足三张时的分配次序",
+        "affectedCards": [
+          "BH049"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BH049 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R61",
+      "decision": "裁定已经回填，A9和A10可以找找之前是否有裁定，TK011比起当作指示物，最好当一个区域处理，因为A9几乎不可能从游戏中消失。TK007不做，已经用其他等效系统实现TK007",
+      "decisionNormalized": "A9 本轮启动。TK011 设为持久的核心区区域，按 M05 承载开局放置、休整和跨区核心能力。普通打出的休整混付沿用 R53。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "A9 TK011 核心区的表示与制作",
+        "affectedCards": [
+          "TK011",
+          "MSBQ02"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 A 系列续裁回执，R61",
+      "status": "Confirmed",
+      "statusReason": "用户在制作会话中明确裁定",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R62",
+      "decision": "TK007不做，已经用其他等效系统实现TK007",
+      "decisionNormalized": "延续历史 A10。TK007 不制作独立卡效，使用已实现的等效系统。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "A10 TK007 先手标志实现范围",
+        "affectedCards": [
+          "TK007"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 A 系列续裁回执，R62",
+      "status": "Confirmed",
+      "statusReason": "用户在制作会话中明确裁定",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R63",
+      "decision": "其他A系列全部按你的倾向处理",
+      "decisionNormalized": "除本轮单独更新的 A9/A10 外，待裁表中 A 系列按记录的倾向处理。A4 已按现有模式通道结案。A7/A11 沿用前缀只修饰紧邻词条。A8 沿用普通行动。A12 沿用构筑层处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "A 系列其余记录的处理",
+        "affectedCards": [
+          "CQ027",
+          "XG043",
+          "XG048",
+          "XG032",
+          "XG036"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 A 系列续裁回执，R63",
+      "status": "Confirmed",
+      "statusReason": "用户在制作会话中明确裁定",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R64",
+      "decision": "注意游戏中有替换秘社效果，秘社替换后仍然保留核心区",
+      "decisionNormalized": "已经建立的 TK011 核心区由该席位持有。在该局通过效果更换秘社后，该席位的核心区仍继续存在。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "TK011 核心区在真实秘社替换后的生命周期",
+        "affectedCards": ["TK011", "MSBQ02", "JZ042"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 A 系列续裁回执，R64",
+      "status": "Confirmed",
+      "statusReason": "用户在制作会话中明确裁定",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R65",
+      "decision": "共用 ，牺牲照常处理，创伤依然致死，不包括后续进场的新角色和新操控的角色",
+      "decisionNormalized": "BH014 与 BQ019 共用防止普通致命伤害与直接消灭的机制。牺牲与创伤致死照常处理。既有领袖超额处理属于规则性牺牲。BH014 在结算时确定本方角色，之后进场或新取得操控权的角色不获得保护。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "S3 不能被消灭与死亡原因",
+        "affectedCards": ["BH014", "BQ019"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BH014／BQ019 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填，领袖按规则书第 16.3.10 节既有牺牲口径执行",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R66",
+      "decision": "暗藏者如果有护盾标志，成为敌方目标强制触发消耗护盾。注意此处要求的是护盾标志不是护盾效果，几乎没有效果能给暗藏者放置护盾标志",
+      "decisionNormalized": "暗藏者实有护盾标志时，成为敌方效果的目标会按既有护盾流程强制消耗并尝试终止敌方条目。暗藏卡仅有护盾词条或能力时，不计为已有标志。护盾终止及多个显式目标的处理沿用 R47 和 R51。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "Q07 暗藏者成为敌方效果目标时的实体护盾标志",
+        "affectedCards": ["BQ106"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BQ106 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R67",
+      "decision": "依然满足核忠诚",
+      "decisionNormalized": "实际替换秘社后，R64 保留的核心区仍供应核忠诚。核忠诚的权威判定须涵盖已有核心区的席位。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "更换秘社后核心区继续供应核忠诚",
+        "affectedCards": ["MSBQ02", "TK011", "BH022", "BQ043", "BQ044", "BQ045", "BQ046", "JZ042"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，核忠诚行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R68",
+      "decision": "取发动效果，效果加入堆叠时的快照核心效果",
+      "decisionNormalized": "BQ063 的第三模式读取该牌效果加入堆叠时的核心能力快照。重复发动使用该快照，结算期间核心变化不改读新能力。第一次未能发动时是否仍尝试第二次，另行确认。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "Q04 BQ063 两次核心发动使用入栈时能力快照",
+        "affectedCards": ["BQ063"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BQ063 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单，裁定范围限于快照取时",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R69",
+      "decision": "调度前毁灭 ，按地区内的所有时间标志计算，任意形式导致第四个时间标志放置时直接放置毁灭标志",
+      "decisionNormalized": "MSCQ02 的开局毁灭在双方调度前发生。地区自动毁灭统计该地区全部时间标志。任何合法来源放上第四个时立即放置毁灭标志。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "MSCQ02 开局毁灭时机与任意来源的地区时间标志",
+        "affectedCards": ["MSCQ02"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，MSCQ02 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R70",
+      "decision": "原核心从游戏中消失，休整标志保留",
+      "decisionNormalized": "BQ107 成功更换核心后，原核心牌离开对局，原核心区的休整标志保留。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ107 换核时的原核心与已有休整标志",
+        "affectedCards": ["BQ107", "TK011"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BQ107 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R71",
+      "decision": "按印刷顺序执行，有一项目标无效另一项继续执行。在成功入栈前统一收完必需目标",
+      "decisionNormalized": "BQ050 在宣告入栈前统一选完所有已选项的必需目标，沿 R58 原子提交。成功入栈后按印刷顺序执行，并分别复检各项选择。某项目标失效跳过该项，其余合法选项继续执行。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "Q05 BQ050 多选目标宣告及独立失效",
+        "affectedCards": ["BQ050"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/执行工作台/待裁定与阻塞清单.md",
+      "sourceAnchor": "2026-12-08 四包继续制作待裁索引，BQ050 行「裁定结果」",
+      "status": "Confirmed",
+      "statusReason": "用户直接回填制作清单",
+      "confirmedAt": "2026-12-08",
+      "supersedes": []
     }
   ]
 }

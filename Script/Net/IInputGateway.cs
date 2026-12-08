@@ -421,6 +421,9 @@ namespace Script.Net
         public int NumberMin;
         /// <summary>NumberInput：允许的最大值（如"可支付的最大费用"）。</summary>
         public int NumberMax;
+        /// <summary>核心休整附加费用，名誉点只用于这一部分。</summary>
+        public int CoreRestTotal;
+        public int CoreRegularMana;
         /// <summary>NumberInput：输入框初始值（已钳制到 [Min,Max]）。</summary>
         public int NumberDefault;
 
@@ -430,6 +433,15 @@ namespace Script.Net
         /// （不用 `OptionUids` 硬塞；与 `OptionLabels` 可选同序给出显示名）。
         /// </summary>
         public List<int> OptionPlayerIds = new List<int>();
+
+        internal ChoiceRequest WithOptionProjection(List<ZoneCardRef> cards, List<string> labels, List<string> texts)
+        {
+            var copy = (ChoiceRequest)MemberwiseClone();
+            copy.OptionCardRefs = cards;
+            copy.OptionLabels = labels;
+            copy.OptionTexts = texts;
+            return copy;
+        }
     }
 
     public class ChoiceResult

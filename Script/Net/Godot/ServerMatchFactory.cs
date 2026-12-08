@@ -28,6 +28,9 @@ namespace Script.Net.Godot
         /// </summary>
         public int ActionTimeoutMs { get; set; }
 
+        /// <summary>按场固定开局随机源；默认沿用 GameInitializer 自动选种。</summary>
+        internal int? MatchSeed { get; init; }
+
         public ServerMatchFactory(Node owner, INetTransport transport)
         {
             _owner = owner;
@@ -44,6 +47,7 @@ namespace Script.Net.Godot
             Destroy(room);
 
             var game = new GameInitializer { Name = $"Match_{room.RoomId}" };
+            if (MatchSeed.HasValue) game.DebugSeed = MatchSeed.Value;
             if (_owner != null && GodotObject.IsInstanceValid(_owner)) _owner.AddChild(game);
 
             // 双方卡组（房间内已通过校验；此处仍做空值保护）

@@ -3,6 +3,7 @@ using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Game.Entities;
 using System.Collections.Generic;
+using System.Linq;
 using Script.Enums;
 
 namespace Script.Manager
@@ -156,6 +157,8 @@ namespace Script.Manager
             if (!MeetsSourcePrereqs(card, e, AreaManagerRef, out string prereqReason))
                 return (false, prereqReason ?? "来源前提不满足");
             // 费用
+            if (e.RenownCost > 0 && EffectEngine.Instance?.HasRenown(manaPayerId, e.RenownCost) != true)
+                return (false, $"名誉点不足（需 {e.RenownCost}）");
             // 【LC 秘社批2·2026-11-08·MSLC03】「支付 N【名誉点】**或** M」：名誉点够就**不必**看费用
             // （两条支付方式任一成立即可发动）。名誉点余额取自秘社上的指示物，与实扣侧同源。
             bool renownPays = e.RenownAltCost > 0
@@ -200,6 +203,8 @@ namespace Script.Manager
             }
             // 【P3】结算条件（前置谓词）
             if (!ConditionAllowsActivation(e, card)) return (false, "前置条件不满足");
+            if (e.TargetPendingEntryAimingAtFriendlyCharacter && !tm.GetEntriesTargetingFriendlyCharacter(actor).Any())
+                return (false, "没有以本方角色为目标的堆叠条目");
             // 卡目标：`Kind == None` 不参与（`EffectData.Target` 默认值非 null，忘了清空会永远不可发动）
             // 【XQ029·2026-11-11】`Target.Optional`＝"然后**你可以**…"的目标：没有合法候选也允许发动
             // （结算时依赖目标的动作会因目标为空而自动跳过，其余动作照常）。
@@ -256,16 +261,20 @@ namespace Script.Manager
             // 与手牌行动同构，把该玩家墓地里**显式声明墓地生效区**的卡也纳入候选。
             // 只收声明过的卡（不是整个墓地）：`CanActivateEffect` 的生效区判定本就会筛掉其余效果，
             // 这里先筛一遍是为了别把几十张墓地卡无谓地带进遍历。
-            var graveCards = cm.ZoneManagerRef?.GetZoneCards(CardZone.Graveyard, playerId);
+            var graveCards = cm.ZoneManagerRef?.GetGraveyardCards(playerId);
             if (graveCards != null)
                 foreach (var g in graveCards)
                     if (g != null && g.ControllerId == playerId
-                        && g.CurrentZone == CardZone.Graveyard
+                        && g.CurrentZone.IsGraveyardLike()
                         && HasGraveyardScopedActivation(g) && !scan.Contains(g)) scan.Add(g);
             if (cm.ZoneManagerRef != null)
+            {
+                foreach (var asset in cm.ZoneManagerRef.GetZoneCards(CardZone.AssetZone, playerId))
+                    if (HasAssetScopedActivation(asset) && !scan.Contains(asset)) scan.Add(asset);
                 foreach (var sealedCard in cm.ZoneManagerRef.GetZoneCards(CardZone.SealedZone, playerId))
                     if (HasCharacterSealScopedActivation(sealedCard) && !scan.Contains(sealedCard))
                         scan.Add(sealedCard);
+            }
             foreach (var card in scan)
             {
                 if (card == null) continue;
@@ -542,6 +551,9 @@ namespace Script.Manager
         public static bool HasGraveyardScopedActivation(CardInstance card)
             => HasZoneScopedActivation(card, ZoneScope.Graveyard);
 
+        public static bool HasAssetScopedActivation(CardInstance card)
+            => card?.CurrentZone == CardZone.AssetZone && HasZoneScopedActivation(card, ZoneScope.AssetZone);
+
         /// <summary>"在**指定非场上区域**发动的激活能力"的共同判据（手牌行动 / 墓地行动共用一份）。</summary>
         private static bool HasZoneScopedActivation(CardInstance card, ZoneScope scope)
         {
@@ -641,7 +653,7 @@ namespace Script.Manager
             if (card.CurrentZone == CardZone.AreaZone) return !card.IsCovert;
             if (card.CurrentZone == CardZone.Hand) return HasHandScopedActivation(card);
             // 【LC 批B4】墓地行动（LC026③）：墓地里声明了墓地生效区的卡可双击进入激活流程。
-            if (card.CurrentZone == CardZone.Graveyard) return HasGraveyardScopedActivation(card);
+            if (card.CurrentZone.IsGraveyardLike()) return HasGraveyardScopedActivation(card);
             return false;
         }
 

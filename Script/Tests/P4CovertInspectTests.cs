@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot.Collections;
 using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
+using Script.Net.Godot;
 
 namespace Script.Tests
 {
@@ -131,6 +134,117 @@ namespace Script.Tests
                 "**对手暗藏者**默认不可见（无 JC057 授权时）");
             Assert.IsTrue(CovertInspectRule.CanViewerSeeCardFace(enemyFaceUp, 1, game.CardManager),
                 "对手的**场上正面卡**是公开信息 → 可见（用户口径：所有可见卡都弹）");
+        }
+
+        [Scenario("SCN-COVERT-OPPONENT-FACE-REDACTION-AND-AUTHORIZED-RESTORE")]
+        public void TestCovertSnapshot_仅授权查看底牌且保持场上可选和实体标志()
+        {
+            var game = NewGame();
+            string area = JzWmFixture.Area(game);
+            var facedown = BtFixture.Hand(game, "BQ007_saixiliya", 2);
+            facedown.SetCovert(true);
+            game.ZoneManager.MoveToArea(facedown, area, 2);
+            facedown.SetTapped(true);
+            game.CardManager.AddCounter(facedown, GameMarkers.Shield, 1);
+            using var opposingClient = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            using var owningClient = new ClientMatchView(new NetClientCardManager(), 2, ownsCardManager: true);
+            string templateUid = facedown.PlayerTemplate.UID;
+
+            ZoneCardRef Push(ClientMatchView client, int seat)
+            {
+                var snap = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(game.BuildSnapshotFor(seat)));
+                client.ApplySnapshot(snap);
+                return snap.Zones.Single(card => card.Uid == facedown.UID);
+            }
+
+            var redacted = Push(opposingClient, 1);
+            Assert.IsTrue(string.IsNullOrEmpty(redacted.TemplateUid));
+            Assert.IsTrue(string.IsNullOrEmpty(redacted.BaseTemplateUid));
+            Assert.AreEqual(area, redacted.ZoneDetailId);
+            Assert.AreEqual(2, redacted.ControllerId);
+            Assert.IsTrue(redacted.IsCovert && redacted.IsTapped);
+            Assert.AreEqual(1, redacted.Counters[GameMarkers.Shield]);
+            var target = opposingClient.ClientCardManager.GetInstance(facedown.UID);
+            Assert.AreEqual(TargetKind.Covert, CardManager.MapInstanceToTargetKind(target));
+            Assert.AreEqual(1, target.Counters[GameMarkers.Shield]);
+            Assert.IsTrue(opposingClient.ClientZoneManager.GetZoneCards(CardZone.AreaZone, 2)
+                .Any(card => card.UID == facedown.UID), "隐藏牌面后保留场上可选实体的真实 UID");
+            Assert.AreEqual(templateUid, Push(owningClient, 2).TemplateUid);
+
+            var inspector = JzWmFixture.Field(game, Load("JC057_jiankongyuan"));
+            Assert.AreEqual(templateUid, Push(opposingClient, 1).TemplateUid, "监控员在同地区时授权查看牌面");
+            Assert.AreEqual(templateUid, opposingClient.ClientCardManager.GetInstance(facedown.UID).PlayerTemplate.UID);
+            inspector.SetTapped(true);
+            Assert.IsTrue(string.IsNullOrEmpty(Push(opposingClient, 1).TemplateUid));
+            Assert.AreNotEqual(templateUid, opposingClient.ClientCardManager.GetInstance(facedown.UID).PlayerTemplate.UID);
+
+            var wodi = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM076_wodi"), 2, 0);
+            Assert.AreEqual(templateUid, Push(opposingClient, 1).TemplateUid, "规则授予的临时查看权限能恢复牌面");
+            game.ZoneManager.MoveToHand(wodi, 2);
+            Assert.IsTrue(string.IsNullOrEmpty(Push(opposingClient, 1).TemplateUid));
+            Assert.IsTrue(game.CardManager.RevealCard(facedown));
+            Assert.AreEqual(templateUid, Push(opposingClient, 1).TemplateUid, "同一 UID 在现身后恢复实卡模板");
+            Assert.IsFalse(opposingClient.ClientCardManager.GetInstance(facedown.UID).IsCovert);
+        }
+
+        [Scenario("SCN-COVERT-PRIVATE-NETWORK-CHOICE-THEN-AUTHORIZED-INSPECT")]
+        public void TestCovertNetworkChoice_按UID选择暗藏者并且仅在检视结算中提供牌面()
+        {
+            var game = NewGame();
+            BtFixture.Action(game);
+            var facedown = BtFixture.Hand(game, "BQ007_saixiliya", 2);
+            facedown.SetCovert(true);
+            game.ZoneManager.MoveToArea(facedown, JzWmFixture.Area(game), 2);
+            var dossier = BtFixture.Hand(game, "JC062_diaochadangan", 1);
+            JzWmFixture.Asset(game, 1, CardColor.Gray);
+            var loop = new LoopbackTransport();
+            var launcher = new NetworkMatchLauncher();
+            ChoiceRequest targetRequest = null;
+            ChoiceRequest privateInspection = null;
+            launcher.OnClientChoiceRequest += request =>
+            {
+                if (request.RequestKind == ChoiceRequest.Kind.FieldMultiPick)
+                    targetRequest = request;
+                else if (request.RequestKind == ChoiceRequest.Kind.InspectCards)
+                {
+                    privateInspection = request;
+                    launcher.SendChoiceResult(new ChoiceResult { RequestId = request.RequestId, Confirmed = true });
+                }
+            };
+
+            try
+            {
+                launcher.StartLocalLoopback(game, 19844, loop, loop);
+                launcher.PushSnapshot();
+                var projected = launcher.ClientCardManager.GetInstance(facedown.UID);
+                Assert.IsNotNull(projected);
+                Assert.AreNotEqual(facedown.PlayerTemplate.UID, projected.PlayerTemplate.UID);
+                Assert.AreEqual("BQ007_saixiliya", facedown.PlayerTemplate.UID, "本地回环也不覆盖权威实例");
+
+                var play = game.TurnManager.PlayMultiTargetCardAsync(1, dossier.UID, freePlay: true);
+                Assert.IsNotNull(targetRequest);
+                var targetRef = targetRequest.OptionCardRefs.Single(card => card.Uid == facedown.UID);
+                Assert.IsTrue(string.IsNullOrEmpty(targetRef.TemplateUid));
+                Assert.IsTrue(string.IsNullOrEmpty(targetRef.BaseTemplateUid));
+                Assert.AreEqual("暗藏者", targetRequest.OptionLabels[targetRequest.OptionUids.IndexOf(facedown.UID)]);
+                launcher.SendChoiceResult(new ChoiceResult { RequestId = targetRequest.RequestId,
+                    Confirmed = true, SelectedUids = new List<string> { facedown.UID } });
+                Assert.IsTrue(play.IsCompleted && play.GetAwaiter().GetResult(), "选择隐藏 UID 后可依法打出调查档案");
+                JzWmFixture.Settle(game);
+
+                Assert.IsNotNull(privateInspection);
+                Assert.AreEqual(facedown.PlayerTemplate.UID,
+                    privateInspection.OptionCardRefs.Single(card => card.Uid == facedown.UID).TemplateUid);
+                Assert.IsTrue(facedown.IsCovert, "私密检视后仍暗藏");
+                launcher.PushSnapshot();
+                Assert.AreNotEqual(facedown.PlayerTemplate.UID,
+                    launcher.ClientCardManager.GetInstance(facedown.UID).PlayerTemplate.UID);
+            }
+            finally
+            {
+                launcher.Stop();
+                launcher.Free();
+            }
         }
 
         // ==================== ④ JC057 在场且未横置、且同地区 → 授权检视敌方暗藏者 ====================

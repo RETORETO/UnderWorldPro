@@ -24,6 +24,11 @@ namespace Script.Manager
     /// </summary>
     public static class TargetZonePool
     {
+        public static bool IsSealedOnCouncilOf(CardInstance card, int seat)
+            => seat is 1 or 2 && card?.CurrentZone == CardZone.SealedZone
+               && card.SealedBy is { CurrentZone: CardZone.CouncilZone } council
+               && council.EffectiveControllerId == seat;
+
         /// <summary>该目标大类是否属于"非争夺区目标"（墓地 / 手牌 / 资产 / 附属 / 秘社 / 封印）——决定候选池与选择窗口的分支。
         /// 【2026-09 用户口径】候选池**允许扩大**到 附属区 + 秘社群（此前取目标候选只扫争夺区，
         /// 导致"横置目标角色**或附属**"这类卡（JC013 等）永远取不到附属目标）。
@@ -109,7 +114,9 @@ namespace Script.Manager
                 if (zone == null) continue;   // 该大类由别的候选池负责
                 for (int p = 1; p <= 2; p++)
                 {
-                    foreach (var c in zm.GetZoneCards(zone.Value, p))
+                    var cards = zone == CardZone.Graveyard ? zm.GetGraveyardCardsForEffect(sourceController, p)
+                        : zm.GetZoneCards(zone.Value, p);
+                    foreach (var c in cards)
                     {
                         if (c == null || c.IsHidden && !(c.IsPlanFaceDown && c.CurrentZone == CardZone.AttachedZone)) continue;
                         if (result.Contains(c)) continue;        // 两个大类可能命中同一张（如附属同时也是资产？防御性去重）

@@ -22,6 +22,18 @@ namespace Script.Tests
     /// </summary>
     public class DrinkBloodBatchATests : TestRunner
     {
+        private sealed class ReverseDeckShuffle : Script.Game.IRandomSource
+        {
+            public int Next(int maxExclusive) => 0;
+            public int Next(int minInclusive, int maxExclusive) => minInclusive;
+
+            public void Shuffle<T>(IList<T> cards)
+            {
+                for (int left = 0, right = cards.Count - 1; left < right; left++, right--)
+                    (cards[left], cards[right]) = (cards[right], cards[left]);
+            }
+        }
+
         private static void RegisterAllEffects()
         {
             Cards.Effects.AllEffects.RegisterAll();
@@ -257,6 +269,7 @@ namespace Script.Tests
 
         // ==================== 2. MSBQ01 龙之欢宴 ====================
 
+        [Scenario("SCN-MSBQ01-BLOOD-EXEMPT-FROM-COPY-LIMIT")]
         public void TestMSBQ01_构筑规则鲜血不限量_非鲜血仍受三张限制()
         {
             var msTmpl = LoadCouncil("BQ", "MSBQ01_longzhihuanyan");
@@ -276,6 +289,7 @@ namespace Script.Tests
                 "非「鲜血」牌在龙之欢宴下仍须遵守同名上限 3 张");
         }
 
+        [Scenario("SCN-MSBQ01-BEFORE-OPENING-SEAL-BLOOD")]
         public void TestMSBQ01_发牌前开局检索鲜血封印至秘社并洗牌_不发进起手()
         {
             const string councilPath = "res://Cards/Data/CouncilCards/BQ/MSBQ01_longzhihuanyan.tres";
@@ -292,13 +306,13 @@ namespace Script.Tests
             g.PlayerActionService.SetupInitialAreas(2);
             g.TurnManager.SetTriggerView(new EnterAllTriggerView());
 
-            var council = CouncilMarks.GetCouncil(g.ZoneManager, 1);
-            Assert.IsNotNull(council?.CouncilTemplate?.BeforeOpeningHandSearch,
-                "MSBQ01 必须通过 BeforeOpeningHandSearch 声明发牌前检索");
-
             var gw = TestGateway.InstallAny(g, new PendingGateway());
             var deal = g.DealOpeningHandsAsync();
             Assert.IsFalse(deal.IsCompleted, "开局检索窗必须在发起始手牌前挂起");
+            var council = CouncilMarks.GetCouncil(g.ZoneManager, 1);
+            Assert.IsNotNull(council?.CouncilTemplate?.BeforeOpeningHandSearch,
+                "发牌阶段重建的当局秘社须声明发牌前检索");
+            Assert.AreEqual("龙之欢宴", council.CouncilTemplate.CardName);
             Assert.AreEqual(0, g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count, "检索期间尚未发放起始手牌");
 
             var req = gw.PendingRequestAt(0);
@@ -310,6 +324,10 @@ namespace Script.Tests
             // 显式选择第 2 个非首候选
             string chosenUid = req.OptionUids[1];
             var chosenBlood = g.CardManager.GetInstance(chosenUid);
+            var shuffled = g.TurnManager.GetDeckOf(1).Where(c => c.UID != chosenUid).Reverse().ToList();
+            g.DeckManager.Initialize(g.CardManager, new ReverseDeckShuffle());
+            var dealt = new List<CardInstance>();
+            g.TurnManager.OnCardDrawn += (pid, card) => { if (pid == 1) dealt.Add(card); };
             gw.AnswerAt(0, chosenUid);
 
             Assert.IsTrue(deal.IsCompletedSuccessfully, "答完检索窗后应立刻完成起始发牌");
@@ -319,8 +337,11 @@ namespace Script.Tests
             Assert.AreEqual(6, g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count, "龙之欢宴起始手牌应为 6 张");
             Assert.IsFalse(g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Contains(chosenBlood),
                 "已被封印在龙之欢宴上的鲜血不得出现在起始手牌中");
+            Assert.IsTrue(dealt.SequenceEqual(shuffled.Take(6)), "起始手牌必须从封印后重新洗过的牌库顶发放");
+            Assert.IsTrue(g.TurnManager.GetDeckOf(1).SequenceEqual(shuffled.Skip(6)), "牌库余牌须保留洗牌后的次序");
         }
 
+        [Scenario("SCN-MSBQ01-HOST-LEAVE-BLOOD-RESEALS-AFTER-GRAVEYARD")]
         public void TestMSBQ01_本方角色离场鲜血先入墓再由堆叠触发封回秘社_无鲜血与敌方离场不触发()
         {
             var g = NewGame();
@@ -368,6 +389,7 @@ namespace Script.Tests
                 "敌方角色离场不应触发我方 MSBQ01");
         }
 
+        [Scenario("SCN-MSBQ01-BLOOD-RESEAL-LOCKS-ONLY-ORIGINAL-GRAVEYARD-VERSION")]
         public void TestMSBQ01_响应期间部分鲜血离墓或变版跳过_其余鲜血正常封回秘社()
         {
             var g = NewGame();
@@ -404,6 +426,7 @@ namespace Script.Tests
 
         // ==================== 3. BH016 堕落神父 ====================
 
+        [Scenario("SCN-BH016-SECRET-BARRIER-AND-ATTACHMENT-EYE")]
         public void TestBH016_隐秘屏障动态开关与附属结附获黑眼()
         {
             var g = NewGame();
@@ -429,6 +452,7 @@ namespace Script.Tests
             Assert.AreEqual(0, priest.CurrentInvestigation, "附属脱离后［黑眼］应实时撤销");
         }
 
+        [Scenario("SCN-BH016-SECRET-ENTRY-DRINK-BLOOD")]
         public void TestBH016_进场有隐秘饮血1并联动获黑眼_无隐秘不触发饮血()
         {
             var g = NewGame();
@@ -509,6 +533,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AttachedZone, otherAtt.CurrentZone, "未牺牲的非鲜血附属仍留在场上");
         }
 
+        [Scenario("SCN-BH019-DEATH-TWO-FRIENDLY-VAMPIRES-DRINK")]
         public void TestBH019_死亡触发至多两目标本方吸血鬼各饮血1_串行防重不抢用同一张鲜血()
         {
             var g = NewGame();
@@ -563,23 +588,38 @@ namespace Script.Tests
 
         // ==================== 5. BQ027 血畜 ====================
 
+        [Scenario("SCN-BQ027-FINISHED-REAL-DUEL-SHOWN-THRALL-DRINK")]
         public void TestBQ027_隐秘对抗后仅参与展示触发目标本方吸血鬼饮血1()
         {
             var g = NewGame();
             ClearGraveyards(g);
+            ClearHands(g);
             var gw = TestGateway.InstallAny(g, new PendingGateway());
 
             var bq027Tmpl = LoadPlayer("BQ", "BQ027_xuechu");
             var shownThrall = g.CardManager.CreateCardInstance(bq027Tmpl, 1);
-            g.ZoneManager.MoveToDeckBottom(shownThrall, 1, false);
+            g.ZoneManager.MoveToHand(shownThrall, 1);
             var idleThrall = PutChar(g, bq027Tmpl, 1, 0);
 
             var allyVamp = PutChar(g, MakeChar("bq027-av", "本方吸血鬼", 2, 2, "吸血鬼"), 1, 0);
             var enemyVamp = PutChar(g, MakeChar("bq027-ev", "敌方吸血鬼", 2, 2, "吸血鬼"), 2, 0);
             var blood = PutBloodInGrave(g, 1, useXq: false);
 
-            // 仅 shownThrall 作为展示牌参与隐秘对抗（平局 winner=0 也应触发）
-            g.TurnManager.EmitPoints.SecretDuelEnded(0, new List<CardInstance> { shownThrall });
+            var rivalShownTemplate = MakeChar("bq027-duel-tie", "敌方展示牌", cost: bq027Tmpl.Cost);
+            rivalShownTemplate.SecretValue = bq027Tmpl.SecretValue;
+            var rivalShown = g.CardManager.CreateCardInstance(rivalShownTemplate, 2);
+            g.ZoneManager.MoveToHand(rivalShown, 2);
+            var gambit = BtFixture.Hand(g, "BQ002_minruidemaotouying");
+            var router = new Script.Net.Godot.GodotIntentRouter(g.PlayerActionService, g.CardManager);
+            router.ActivateAbility(gambit.UID, "BQ002_2_MysticGambit2", null, 1);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Graveyard, gambit.CurrentZone);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gw.PendingRequestAt(0)?.RequestKind);
+            gw.AnswerAt(0, shownThrall.UID);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gw.PendingRequestAt(0)?.RequestKind);
+            gw.AnswerAt(0, rivalShown.UID);
+            Assert.AreEqual(CardZone.Deck, shownThrall.CurrentZone, "本次对抗实际展示并归还该血畜");
+            Assert.AreEqual(0, gw.CountOf(ChoiceRequest.Kind.ForceChoice), "平局无胜者奖励，仍触发血畜的后置能力");
 
             Assert.AreEqual(1, gw.PendingCount, "仅参与展示的血畜应弹出 1 个目标选择窗（场上未参与的 idleThrall 不触发）");
             var tgtReq = gw.PendingRequestAt(0);
@@ -597,6 +637,7 @@ namespace Script.Tests
             Assert.AreEqual(0, idleThrall.AttachedCards.Count);
         }
 
+        [Scenario("SCN-BQ027-PAID-SACRIFICE-DRINK-WITH-EITHER-SEAT-VAMPIRE")]
         public void TestBQ027_快速行动牺牲血畜可令任意吸血鬼饮血1_不能指定自身()
         {
             var g = NewGame();
@@ -623,6 +664,7 @@ namespace Script.Tests
 
         // ==================== 6. BQ029 赤鳞近卫 ====================
 
+        [Scenario("SCN-BQ029-OPTIONAL-MANA-ACTUALLY-PAID")]
         public void TestBQ029_暴露非资产与额外费用支付1或有隐秘进场饮血1()
         {
             var g = NewGame();
@@ -673,6 +715,7 @@ namespace Script.Tests
 
         // ==================== 7. BQ031 雾羽千军 ====================
 
+        [Scenario("SCN-BQ031-FRIENDLY-VAMPIRE-OR-NINJA-ATTACHMENT-DISCARD-ONCE")]
         public void TestBQ031_暴露非资产与附属结附本方吸血鬼或忍者每回合限一次敌方弃牌()
         {
             var g = NewGame();
@@ -754,6 +797,7 @@ namespace Script.Tests
 
         // ==================== 8. BQ032 宴会司仪 ====================
 
+        [Scenario("SCN-BQ032-REVEAL-DRINK-TWO-FROM-GRAVEYARD-AND-COUNCIL")]
         public void TestBQ032_暴露非资产与现身饮血2跨源混选_正面打出不触发现身与神秘学博弈2()
         {
             var g = NewGame();
@@ -806,6 +850,7 @@ namespace Script.Tests
 
         // ==================== 9. BQ037 穿刺公弗拉德三世 ====================
 
+        [Scenario("SCN-BQ037-NEW-VAMPIRE-BOTH-DRINK")]
         public void TestBQ037_另一本方吸血鬼进场双方各饮血1_自身与敌方与暗藏不触发()
         {
             var g = NewGame();
@@ -837,6 +882,7 @@ namespace Script.Tests
             var req1 = gw.PendingRequestAt(0);
             Assert.AreEqual(2, req1.OptionUids.Count);
             gw.AnswerManyAt(0, blood2.UID);
+            Assert.AreEqual(newcomer, blood2.AttachedTo, "第一个饮血者是引发触发的进场角色");
 
             // 第 2 窗：弗拉德饮血 1，仅剩 blood1（串行防重）
             Assert.AreEqual(1, gw.PendingCount, "进场吸血鬼答完后应为弗拉德打开饮血 1 选窗");
@@ -850,9 +896,11 @@ namespace Script.Tests
             Assert.IsTrue(object.ReferenceEquals(vlad, blood1.AttachedTo), "弗拉德三世应结附 blood1");
         }
 
+        [Scenario("SCN-BQ037-OPTIONAL-PRIVATE-UNCOVER")]
+        [Scenario("SCN-BQ037-TURN-INSTANCE-LIMIT", "TURN_INSTANCE_LIMIT")]
         public void TestBQ037_行动1私密筛选本方暗藏吸血鬼免付费免忠诚现身与每回合一次()
         {
-            // 仅给 1 点无色临时费、0 资产（完全不满足目标吸血鬼的 6 费与蓝 3 忠诚！）
+            // 仅给 2 点无色临时费、0 资产（不满足目标吸血鬼的 6 费与蓝 3 忠诚）
             var g = NewGame(areas: 2, seedAssets: false);
             ClearGraveyards(g);
             g.PlayerManager.GrantTemporaryMana(1, 2);
@@ -869,6 +917,9 @@ namespace Script.Tests
             var allyCovertHuman = PutChar(g, MakeChar("bq037-chum", "暗藏人类", 1, 1, "人类"), 1, 0, covert: true);
             var allyFaceUpVamp = PutChar(g, MakeChar("bq037-fuv", "正面吸血鬼", 2, 2, "吸血鬼"), 1, 0, covert: false);
             var enemyCovertVamp = PutChar(g, highVampTmpl, 2, 0, covert: true);
+            JzWmFixture.Settle(g);
+            Assert.IsTrue(g.StackManager.IsEmpty, "先结算夹具中正面吸血鬼进场造成的饮血触发");
+            var gw = TestGateway.InstallAny(g, new PendingGateway());
 
             // ① BQ-R03 私密目标筛选：仅本方暗藏吸血鬼合法
             Assert.IsTrue(ActivateEligibility.IsLegalActivateTarget(vlad, act2, allyCovertVamp, g.CardManager, g.PlayerManager),
@@ -893,6 +944,13 @@ namespace Script.Tests
 
                 // 结算：无视 6 费与蓝 3 忠诚（当前仅余 1 费且 0 资产）直接现身！
                 JzWmFixture.Settle(g);
+                var choice = gw.PendingRequestAt(0);
+                Assert.IsNotNull(choice);
+                Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, choice.RequestKind);
+                Assert.AreEqual(1, choice.PlayerId);
+                Assert.IsTrue(allyCovertVamp.IsCovert, "现身由发动者在结算时确认");
+                gw.AnswerAt(0, choice.OptionUids[0]);
+                JzWmFixture.Settle(g);
                 Assert.IsFalse(allyCovertVamp.IsCovert, "BQ-R03：应免付费且免忠诚令目标暗藏吸血鬼现身");
                 Assert.AreEqual(1, g.PlayerManager.GetAvailableMana(1), "仅应消耗行动 1 的 1 点费用，不扣除吸血鬼的 6 费现身费用");
             }
@@ -906,6 +964,44 @@ namespace Script.Tests
             Assert.IsFalse(canSecond, "BQ037 行动 1 每回合只能发动一次，第二次应被拒绝");
             Assert.IsFalse(g.EffectEngine.ActivateAbility(vlad, act2, allyCovertVamp2),
                 "同回合第二次发动应返回 false");
+
+            int turn = g.TurnManager.TurnCount;
+            int version = vlad.VersionId;
+            vlad.SetCovert(true);
+            Assert.IsTrue(g.CardManager.RevealCard(vlad));
+            Assert.IsTrue(vlad.VersionId != version);
+            Assert.AreEqual(turn, g.TurnManager.TurnCount);
+            BtFixture.Action(g);
+            Assert.IsTrue(g.EffectEngine.ActivateAbility(vlad, act2, allyCovertVamp2), "同回合真实变版后可重新发动");
+            JzWmFixture.Settle(g);
+            var afterVersionChange = gw.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, afterVersionChange?.RequestKind);
+            gw.AnswerAt(0, afterVersionChange.OptionUids[1]);
+            JzWmFixture.Settle(g);
+        }
+
+        [Scenario("SCN-BQ037-OPTIONAL-PRIVATE-UNCOVER")]
+        public void TestBQ037_放弃现身仍消耗行动费和本回合发动次数()
+        {
+            var g = NewGame(areas: 2, seedAssets: false);
+            var vlad = PutChar(g, LoadPlayer("BQ", "BQ037_chuancigongfuladesanshi"), 1, 0);
+            var effect = FindEffect(vlad.PlayerTemplate, "BQ037_2_UncoverFriendlyCovertVampire");
+            var covert = PutChar(g, MakeChar("bq037-decline", "暗藏吸血鬼", 6, 2, "吸血鬼"), 1, 1, covert: true);
+            var gw = TestGateway.InstallAny(g, new PendingGateway());
+            g.PlayerManager.GrantTemporaryMana(1, 2);
+
+            Assert.IsTrue(g.EffectEngine.ActivateAbility(vlad, effect, covert));
+            JzWmFixture.Settle(g);
+            var choice = gw.PendingRequestAt(0);
+            Assert.IsNotNull(choice);
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, choice.RequestKind);
+            gw.AnswerAt(0, choice.OptionUids[1]);
+            JzWmFixture.Settle(g);
+            Assert.IsTrue(covert.IsCovert);
+            Assert.AreEqual(1, g.PlayerManager.GetAvailableMana(1));
+            Assert.IsFalse(g.EffectEngine.ActivateAbility(vlad, effect, covert));
+            Assert.AreEqual(0, gw.PendingCount);
+            Assert.IsFalse(g.TurnManager.IsAtomicLocked);
         }
 
         // ==================== 10. 8 卡注册与 ChoiceSpecs 自洽对账 ====================

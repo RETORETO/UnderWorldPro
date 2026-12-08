@@ -85,7 +85,7 @@ PREFIX_RE = re.compile(r"^(" + "|".join(sorted(PREFIX_WORDS, key=len, reverse=Tr
 # 全卡池实测该词共 33 处，其中 29 处前面是汉字（BH033/BQ004/BQ022/BQ111…）。
 CUT_RE = re.compile(
     r"(?<![\"“])(?:"
-    r"(?:准备步骤|进场|现身|离场|死亡|墓地)(?:强制)?触发"
+    r"(?:准备步骤|准备阶段|结束步骤|结束阶段|进场|现身|离场|死亡|墓地|赢取)(?:强制)?触发"
     r"|(?<![\u4e00-\u9fff])(?:进场时|现身时|离场时)"
     r"|快速行动(?:[XＸ]|\d*)|行动(?:[XＸ]|\d*)[，,：:]|持续：|威名：|神秘学博弈|(?:强制)?触发："
     r")"
@@ -166,6 +166,8 @@ def split_face_text(text):
 def _classify(s):
     if VALUE_ONLY_RE.match(s) or ATTR_RE.match(s):
         return ("➖", s)
+    if s in ("修格斯秘社限定", "修格斯秘社限定 唯一"):
+        return ("➖", s)
     if MARK_PREFIX_RE.match(s) or (PREFIX_RE.match(s) and len(s) <= 40):
         return ("[前缀]", s)
     return ("", s)
@@ -185,7 +187,7 @@ def split_line(text):
         k = text.find("在本次隐秘对抗后")
         if k < 0:
             # 纯属性：`隐秘：+5`；但同一行可能还挂着静态词条（`隐秘：+4 结附于本方秘社`）
-            m = re.match(r"^((?:隐秘|暴露)：\s*[+＋-]\s*\d+)\s+(.+)$", text)
+            m = re.match(r"^((?:隐秘|暴露)：\s*[+＋-]\s*\d+[。.]?)\s+(.+)$", text)
             if m:
                 return [("➖", m.group(1)), *split_line(m.group(2))]
             return [("➖", text)]
@@ -204,8 +206,15 @@ def split_line(text):
             cuts.add(m.start(1))
             cuts.add(m.end(1))
     cuts = sorted(cuts)
-    segs = [text[cuts[i]:cuts[i + 1]].strip() for i in range(len(cuts) - 1)]
-    out.extend(_classify(s) for s in segs if s)
+    for start, end in zip(cuts, cuts[1:]):
+        segment = text[start:end].strip()
+        if not segment:
+            continue
+        if out and re.fullmatch(r"[。；]+", segment):
+            tag, preceding = out[-1]
+            out[-1] = (tag, preceding + segment)
+        else:
+            out.append(_classify(segment))
     return out
 
 
@@ -258,13 +267,18 @@ def index_impl():
                 if stem.lower().endswith("effects"):  # 包级汇总 XGEffects.cs
                     continue
                 full = os.path.join(dirpath, f)
+                source = ""
                 try:
                     with open(full, encoding="utf-8", errors="ignore") as fh:
-                        if PLACEHOLDER_MARK in fh.read():
+                        source = fh.read()
+                        if PLACEHOLDER_MARK in source:
                             continue
                 except OSError:
                     pass
-                impl.setdefault(stem, os.path.relpath(full, ROOT).replace("\\", "/"))
+                path = os.path.relpath(full, ROOT).replace("\\", "/")
+                impl.setdefault(stem, path)
+                for uid in re.findall(r'CardEffectFactory\.Register\(\s*"(ZH[A-Z]{2}\d{3}_[^"]+)"', source):
+                    impl.setdefault(uid, path)
     return impl
 
 
@@ -415,19 +429,19 @@ def render_index(summary, total_cards, total_entries, agg):
         label = "秘社卡" if pack == "MS" else f"玩家卡 `{pack}` 包"
         done = stat[ST_VERIFIED]
         real = n_entries - stat[ST_NA]
-        pct = f"{done * 100 // real}%" if real else "—"
+        pct = f"{done / real:.0%}" if real else "—"
         rows.append(f"| [{label}]({fname}) | {n_cards} | {n_entries} | {stat[ST_NA]} | "
                     f"{stat[ST_NOT_STARTED]} | {stat[ST_WIRED]} | **{done}** | {stat[ST_BLOCKED]} | {pct} |")
 
     real_total = total_entries - agg[ST_NA]
-    pct_total = f"{agg[ST_VERIFIED] * 100 // real_total}%" if real_total else "—"
+    pct_total = f"{agg[ST_VERIFIED] / real_total:.0%}" if real_total else "—"
     n_player = sum(c for p, c, _, _, _, _ in summary if p != "MS")
     n_council = sum(c for p, c, _, _, _, _ in summary if p == "MS")
 
     return f"""# 全卡效果台账（总索引）
 
-> **一条效果一行**，覆盖玩家卡 **{n_player}** 张 + 秘社卡 **{n_council}** 张 = **{total_cards} 张卡 / {total_entries} 条效果**。
-> 地区卡 29 张**不纳入**——`AreaCardData` 没有效果字段，地区规则在 `AreaManager` 里，不按卡文逐条实现。
+> 覆盖玩家卡 **{n_player}** 张、秘社卡 **{n_council}** 张，合计 **{total_cards} 张卡 / {total_entries} 条记录**，包含非效果行。
+> 地区卡另列核查批次，从真实地区资源、[地区效果注册](../../../Cards/Effects/AreaEffects.cs)及对应生产入口核对。
 >
 > 「状态」列是进度唯一真相源；门禁测试 `EffectLedgerAuditTests` 会读它交叉校验，台账与代码对不上就红。
 
@@ -438,8 +452,7 @@ def render_index(summary, total_cards, total_entries, agg):
 {chr(10).join(rows)}
 | **合计** | **{total_cards}** | **{total_entries}** | {agg[ST_NA]} | {agg[ST_NOT_STARTED]} | {agg[ST_WIRED]} | **{agg[ST_VERIFIED]}** | {agg[ST_BLOCKED]} | {pct_total} |
 
-⚠ **核查率 0% 是当前真实状态，不是脚本坏了**：`✅已核查` 只能人工填（脚本永远不填），
-而 `🟡已接线` 只代表「有实现文件」，不代表卡面语义已比对过。详见下文状态表。
+核查率为已核查占有效效果的比例。`🟡已接线` 表示存在实现文件，证据范围以逐能力记录为准。
 
 ## 状态取值（只有这五个，门禁会拒收其他值）
 
@@ -465,8 +478,7 @@ python 工具/生成效果台账.py --check            # 只校验（CI/门禁�
 ```
 
 **手改范围**：只能改「状态」「单测」「备注」三列。卡面原文 / 实现位置 / 单测归属由脚本算，
-改卡文请改 `.tres` 再重跑。重跑按「卡号 + 卡内序号」匹配旧行搬运这三列，**不会丢人工成果**；
-卡文改动导致条数变多/变少时，对不上的旧行会丢失——所以改卡文前后请先 `git diff` 看一眼。
+重跑按「卡号 + 卡内序号」匹配旧行搬运这三列。卡文或分段规则有变化时，用 `git diff` 核对被拆分或合并行的状态、单测和备注归属。
 
 ## 门禁（`Script/Tests/EffectLedgerAuditTests.cs`）
 

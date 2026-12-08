@@ -220,7 +220,7 @@ namespace Script.UI
                 // 时机：基础窗放行一切常规牌；否则只有 C 档（含 Response 效果）且**持行动权**才可能打出
                 if (!basicWindow)
                 {
-                    if (!t.CanPlayAsResponse()) continue;
+                    if (!t.CanPlayAsResponse() && !tm.HasQuickPlayPermission(inst)) continue;
                     if (!hasPriority) continue;
                 }
 

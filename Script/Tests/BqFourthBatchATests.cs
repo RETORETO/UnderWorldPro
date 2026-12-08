@@ -198,6 +198,7 @@ namespace Script.Tests
 
         // ==================== 1. BQ017 星野葵 ====================
 
+        [Scenario("SCN-BQ017-OWN-GRAVE-EQUIPMENT-WITHOUT-EXPOSURE")]
         public void TestBQ017_进场无暴露从墓地固定结附装备至自身_有暴露或非装备武器不触发()
         {
             // 分支 A：本方秘社有【暴露】→ 进场不弹窗不结附
@@ -257,6 +258,7 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-BQ017-OLD-ENTER-SOURCE-CANNOT-ATTACH")]
         public void TestBQ017_进场触发版本锁保护_结算前离场不结附()
         {
             var g = NewGame();
@@ -280,6 +282,7 @@ namespace Script.Tests
             Assert.IsNull(weapon.AttachedTo);
         }
 
+        [Scenario("SCN-BQ017-QUICK-BARRIER")]
         public void TestBQ017_快速行动1横置自身获屏障直到回合结束_版本锁保护()
         {
             // 分支 A：正常发动与结算，回合结束撤销屏障
@@ -294,13 +297,15 @@ namespace Script.Tests
                 Assert.IsTrue(g.EffectEngine.ActivateAbility(aoi, quick, null), "快速行动1 应可发动");
                 Assert.AreEqual(manaBefore - 1, g.PlayerManager.GetAvailableMana(1), "发动应扣除 1 点费用");
                 Assert.IsFalse(aoi.IsTapped, "横置星野葵写在冒号后属于效果而非发动代价，入栈前不应提前横置");
+                Assert.IsFalse(TargetValidity.IsBarrierBlocking(aoi, 2), "入堆叠时尚未获得屏障");
 
                 JzWmFixture.Settle(g);
                 Assert.IsTrue(aoi.IsTapped, "结算后星野葵应被横置");
-                Assert.IsTrue(aoi.HasActiveKeyword("屏障"), "结算后星野葵应获得屏障");
+                Assert.IsTrue(TargetValidity.IsBarrierBlocking(aoi, 2), "结算后获得的屏障应拦截敌方取目标");
+                Assert.IsFalse(TargetValidity.IsBarrierBlocking(aoi, 1), "屏障不拦截本方取目标");
 
                 g.EffectEngine.ExpireTurnEndEffects(g.TurnManager.TurnCount);
-                Assert.IsFalse(aoi.HasActiveKeyword("屏障"), "回合结束后屏障必须自动撤销");
+                Assert.IsFalse(TargetValidity.IsBarrierBlocking(aoi, 2), "回合结束后屏障必须自动撤销");
             }
 
             // 分支 B：版本锁保护——结算前离场不授予屏障
@@ -314,12 +319,14 @@ namespace Script.Tests
                 Assert.IsTrue(g.EffectEngine.ActivateAbility(aoi, quick, null));
                 g.ZoneManager.MoveToHand(aoi, 1);
                 JzWmFixture.Settle(g);
-                Assert.IsFalse(aoi.HasActiveKeyword("屏障"), "离场后版本变更，不得授予屏障");
+                Assert.IsFalse(aoi.IsTapped, "来源离场变更版本后不横置");
+                Assert.IsFalse(TargetValidity.IsBarrierBlocking(aoi, 2), "来源离场变更版本后不授予屏障");
             }
         }
 
         // ==================== 2. BQ030 裁定官 ====================
 
+        [Scenario("SCN-BQ030-ACTUAL-ATTACHMENT-TO-FRIENDLY-CHARACTER-DRAWS")]
         public void TestBQ030_附属结附于本方角色触发抓牌_含敌方附属与自身_排除地区秘社敌方与暗藏()
         {
             var g = NewGame();
@@ -386,6 +393,7 @@ namespace Script.Tests
 
         // ==================== 3. BQ035 幽冥骑士 ====================
 
+        [Scenario("SCN-BQ035-FRIENDLY-VAMPIRE-ATTACHMENT-AURAS-AND-LIFECYCLE")]
         public void TestBQ035_固有机动与威名不双触发_且光环按鲜血与装备武器授予本方吸血鬼()
         {
             var g = NewGame();
@@ -456,6 +464,7 @@ namespace Script.Tests
             Assert.IsFalse(vampB.HasActiveKeyword("威名"), "幽冥骑士离场后光环授予的威名必须撤销");
         }
 
+        [Scenario("SCN-BQ035-TRANSFORMED-BLOOD-GRANTS-MANEUVER")]
         public void TestBQ035_变形为鲜血的附属同样命中鲜血机动光环()
         {
             var g = NewGame();
@@ -474,6 +483,7 @@ namespace Script.Tests
 
         // ==================== 4. BQ036 菲尼克斯 ====================
 
+        [Scenario("SCN-BQ036-PAID-REVEAL-TOP-SIX-SHOW-HAND-OR-ZERO")]
         public void TestBQ036_现身触发顶6寻任意数量装备武器状态附属展示置手_支持多选非首项与零选()
         {
             // 分支 A：顶 6 中有 3 张合格附属（装备/武器/状态）+ 3 张不合格牌，第 7 张武器在范围外；显式选非首 2 张
@@ -492,7 +502,7 @@ namespace Script.Tests
 
                 var phoenix = JzWmFixture.Field(g, LoadPlayer("BQ", "BQ036_feinikesi"), 1, 0);
                 phoenix.SetCovert(true);
-                Assert.IsTrue(g.CardManager.RevealCard(phoenix), "菲尼克斯应成功现身");
+                Assert.IsTrue(g.TurnManager.RevealCovert(1, phoenix.UID), "菲尼克斯应成功付费现身");
                 JzWmFixture.Settle(g);
 
                 var req = gw.PendingRequestAt(0);
@@ -527,7 +537,7 @@ namespace Script.Tests
                 var hitEquip = PutOnDeckTop(g, 1, MakeAttachment("bq036-zero-eq", "轻甲", TargetKind.Character, "", "装备"));
                 var phoenix = JzWmFixture.Field(g, LoadPlayer("BQ", "BQ036_feinikesi"), 1, 0);
                 phoenix.SetCovert(true);
-                Assert.IsTrue(g.CardManager.RevealCard(phoenix));
+                Assert.IsTrue(g.TurnManager.RevealCovert(1, phoenix.UID));
                 JzWmFixture.Settle(g);
 
                 var req = gw.PendingRequestAt(0);
@@ -541,6 +551,7 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-BQ036-SACRIFICE-FRIENDLY-HOST-ATTACHMENT-WIN-DUEL")]
         public void TestBQ036_行动1牺牲结附于本方角色的附属发起加2隐秘对抗_排除地区秘社与敌方()
         {
             var g = NewGame();
@@ -616,6 +627,7 @@ namespace Script.Tests
 
         // ==================== 5. BH042 威廉夫妇 ====================
 
+        [Scenario("SCN-BH042-RENOWN-SINGLE-TRIGGER")]
         public void TestBH042_固有声望与隐秘撤回随标志开关()
         {
             var g = NewGame();
@@ -642,6 +654,7 @@ namespace Script.Tests
             Assert.IsFalse(couple.HasActiveKeyword("撤回"), "本方秘社移除【隐秘】标志后威廉夫妇应失去撤回");
         }
 
+        [Scenario("SCN-BH042-SCARAB-AREA-ATTACHMENT-AURA")]
         public void TestBH042_地区圣甲虫产业附属获黑眼黑星并计入地区属性_排除秘社附属与敌方()
         {
             var g = NewGame();
@@ -699,6 +712,7 @@ namespace Script.Tests
 
         // ==================== 6. MSBQ03 圣甲虫药业 ====================
 
+        [Scenario("SCN-MSBQ03-SCARAB-BLACK-STAR-COUNTS-ACTUAL-SEALED-CHARACTERS")]
         public void TestMSBQ03_持续光环按封印角色牌数动态授黑星并计入地区势力_含解封与非角色排除及与BH042叠加()
         {
             var g = NewGame();
@@ -762,6 +776,7 @@ namespace Script.Tests
             Assert.AreEqual(0, lab.CurrentPower);
         }
 
+        [Scenario("SCN-MSBQ03-PAID-TAP-SEALS-CHOSEN-CORPSE-TO-FRIENDLY-SCARAB")]
         public void TestMSBQ03_行动2横置封印墓地无名尸体至目标圣甲虫产业附属_多候选显式选非首项()
         {
             var g = NewGame();
@@ -816,6 +831,7 @@ namespace Script.Tests
             Assert.AreEqual(1, lab.CurrentPower, "封印角色牌后应立即触发 MSBQ03 光环获得 +1 势力");
         }
 
+        [Scenario("SCN-MSBQ03-PAID-SCARAB-SEARCH-ONLY-ONCE-PER-MATCH")]
         public void TestMSBQ03_行动3横置检索圣甲虫产业牌展示置手_每局仅一次()
         {
             var g = NewGame();
@@ -826,9 +842,10 @@ namespace Script.Tests
             var council = PutCouncil(g, msTmpl, 1);
             var searchEff = msTmpl.ActivationOptions[1].EffectDataList[0];
 
-            var missCard = PutOnDeckTop(g, 1, MakeAttachment("msbq03-s-miss", "无关附属", TargetKind.Area, "其他"));
-            var hit1 = PutOnDeckTop(g, 1, MakeAttachment("msbq03-s-hit1", "化验室A", TargetKind.Area, "圣甲虫产业"));
-            var hit2 = PutOnDeckTop(g, 1, MakeAttachment("msbq03-s-hit2", "化验室B", TargetKind.Area, "圣甲虫产业"));
+            var missCard = PutOnDeckTop(g, 1, LoadPlayer("JC", "JC125_wuzhiluren"));
+            for (int i = 0; i < 5; i++) PutOnDeckTop(g, 1, missCard.PlayerTemplate);
+            var hit1 = PutOnDeckTop(g, 1, LoadPlayer("BQ", "BQ075_binglihuayanshi"));
+            var hit2 = PutOnDeckTop(g, 1, LoadPlayer("BQ", "BQ094_feigemabianliangshiyanshi"));
 
             int manaBefore = g.PlayerManager.GetAvailableMana(1);
             Assert.IsTrue(g.EffectEngine.ActivateAbility(council, searchEff, null),
@@ -845,12 +862,15 @@ namespace Script.Tests
             Assert.IsTrue(req.OptionUids.Contains(hit2.UID));
 
             // 显式选第 2 张候选
+            var orderBefore = g.TurnManager.GetDeckOf(1).Where(card => card != hit2).Select(card => card.UID).ToArray();
             gw.AnswerAt(0, hit2.UID);
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(CardZone.Hand, hit2.CurrentZone, "选中的第 2 张圣甲虫产业牌应置入手牌");
             Assert.AreEqual(CardZone.Deck, hit1.CurrentZone, "未选中的牌应留在牌库");
             Assert.AreEqual(CardZone.Deck, missCard.CurrentZone);
+            Assert.IsTrue(g.BuildSnapshotFor(2).RevealLog.Any(reveal => reveal.Card?.Uid == hit2.UID));
+            Assert.IsFalse(orderBefore.SequenceEqual(g.TurnManager.GetDeckOf(1).Select(card => card.UID)));
 
             // 每局仅一次：重置秘社后同一局内不得再次发动
             council.SetTapped(false);
@@ -858,6 +878,7 @@ namespace Script.Tests
                 "该能力每局游戏只能发动一次，第二次发动必须被拒");
         }
 
+        [Scenario("SCN-MSBQ03-NAMELESS-CORPSE-EXEMPT-FROM-COPY-LIMIT")]
         public void TestMSBQ03_构筑规则无名尸体不限量_非无名尸体仍受三张限制()
         {
             var msTmpl = LoadCouncil("BQ", "MSBQ03_shengjiachongyaoye");

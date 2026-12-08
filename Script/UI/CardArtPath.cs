@@ -90,7 +90,8 @@ namespace Script.UI
         public static string ForArea(AreaCardData data)
         {
             if (data == null) return null;
-            return string.IsNullOrEmpty(data.CardImagePath) ? null : data.CardImagePath;
+            if (!string.IsNullOrEmpty(data.CardImagePath)) return data.CardImagePath;
+            return (data.Category & Script.Enums.CardCategory.Quest) != 0 ? ForPlayer(data.UID) : null;
         }
 
         /// <summary>

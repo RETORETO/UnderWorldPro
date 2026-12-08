@@ -42,6 +42,8 @@ namespace Script.Tests
                 "多目标：逐槽选中的每个卡目标各执行一次"),
             ("Script/Manager/EffectEngine.cs", "ExecuteSequentialSlotActions",
                 "顺序槽：一条序列里每个动作按自己的槽取卡（CQ004 类）"),
+            ("Script/Manager/EffectEngine.OrderedModes.cs", "DealDamageToCharactersAtSourceArea",
+                "选定模式按入栈地区对实际仍在本地区的所有角色同时造成伤害"),
         };
 
         // Existing direct callers. A new caller or an additional direct call in an existing
@@ -61,8 +63,12 @@ namespace Script.Tests
             ["CardManager.cs::ResolveSacrificeCost"] = 1,
             ["EffectEngine.cs::ActivateAbility"] = 1,
             // 【WM084·2026-12-01】`Sacrifice` 新增 `Args[0]=="目标"` 分支（"牺牲一个附属"）：
-            // 在**本次激活结算的原子段**内对刚选定的目标走 `ResolveDeath`（与"牺牲来源"同类归属）⇒ 11 处。
-            ["EffectEngine.cs::ExecuteVerb"] = 11,
+            // 在**本次激活结算的原子段**内对刚选定的目标走 `ResolveDeath`（与"牺牲来源"同类归属）。
+            ["EffectEngine.cs::ExecuteVerb"] = 10,
+            // 既有 DestroyWithMinCounters 整段保留在该动作的结算原子段。抓牌选择只在消灭循环结束后开始。
+            ["EffectEngine.DrawReplacement.cs::ResolveDestroyWithMinCountersAsync"] = 1,
+            // 食尸鬼维护整段持结算原子锁。选择结束且未实际置底才由此牺牲。
+            ["EffectEngine.GraveyardUpkeep.cs::ReturnGraveCardToBottomOrSacrificeSourceAsync"] = 1,
             ["EffectEngine.cs::LandSacrifice"] = 1,
             ["EffectEngine.cs::PaySacrificeCost"] = 1,
             ["EffectEngine.cs::PaySacrificeManyCost"] = 1,

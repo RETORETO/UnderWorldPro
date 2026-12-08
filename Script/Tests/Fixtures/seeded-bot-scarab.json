@@ -1,0 +1,19 @@
+{
+  "deckName": "双 Bot 终局试点 · 圣甲虫药业",
+  "cards": [
+    { "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ046_wumingshiti.tres", "copies": 20 },
+    { "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ036_shengjiachongdeqingliyuan.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ078_zhuanyeqingliyuan.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/WM/WM061_tuguitu.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ091_feiqishourongsuo.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/XG/XG028_weijinpinlinshishourongsuo.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BH/BH039_yunhepandeliulanger.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ088_shenghuaxielou.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ090_taotairuozhe.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ037_yezonghuikanmenren.tres", "copies": 3 },
+    { "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ077_jinhaishirenyu.tres", "copies": 3 }
+  ],
+  "councils": [
+    { "templatePath": "res://Cards/Data/CouncilCards/BQ/MSBQ03_shengjiachongyaoye.tres", "copies": 1 }
+  ]
+}

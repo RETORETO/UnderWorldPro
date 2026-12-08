@@ -101,7 +101,7 @@ namespace Script.Tests
             var secretCards = new[]
             {
                 ("CQ", "CQ025_changhu", "灵体", "CQ025【隐秘】灵体"),
-                ("CQ", "CQ030_", "灵体", "CQ030【隐秘】灵体"),
+                ("CQ", "CQ030_fengkuangzhiyingshaqila", "屏障", "CQ030【隐秘】屏障"),
                 ("CQ", "CQ034_lingnenghaitunjisen", "传闻", "CQ034【隐秘】传闻"),
                 ("CQ", "CQ037_nigulasileimeidashi", "领袖", "CQ037【隐秘】领袖"),
                 ("XG", "XG011_yinhunshushi", "灵体", "XG011【隐秘】灵体"),

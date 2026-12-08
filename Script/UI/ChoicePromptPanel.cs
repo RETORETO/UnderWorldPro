@@ -919,6 +919,7 @@ namespace Script.UI
 
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
+            if (request.CoreRestTotal > 0) row.AddChild(new Label { Text = "名誉点" });
             var input = new LineEdit
             {
                 Text = def.ToString(),
@@ -928,6 +929,23 @@ namespace Script.UI
             row.AddChild(input);
             _buttonBox.AddChild(row);
 
+            int CurrentAmount()
+                => int.TryParse(input.Text?.Trim(), out var parsed) ? System.Math.Clamp(parsed, min, max) : def;
+
+            if (request.CoreRestTotal > 0)
+            {
+                var preview = new Label();
+                void RefreshCoreRestPreview()
+                {
+                    int fame = CurrentAmount();
+                    int restMana = request.CoreRestTotal - fame;
+                    preview.Text = $"常规费用 {request.CoreRegularMana} + 休整费用 {restMana}，另支付 {fame} 名誉点";
+                }
+                input.TextChanged += _ => RefreshCoreRestPreview();
+                RefreshCoreRestPreview();
+                _buttonBox.AddChild(preview);
+            }
+
             var confirm = new Button
             {
                 Text = (request.OptionLabels != null && request.OptionLabels.Count > 0 && !string.IsNullOrEmpty(request.OptionLabels[0]))
@@ -935,11 +953,8 @@ namespace Script.UI
             };
             confirm.Pressed += () =>
             {
-                int value = def;
-                if (int.TryParse(input.Text?.Trim(), out var parsed)) value = parsed;
-                value = System.Math.Clamp(value, min, max);
                 var r = new ChoiceResult { Cancelled = false };
-                r.SelectedAmounts.Add(value);
+                r.SelectedAmounts.Add(CurrentAmount());
                 Complete(r);
             };
             UITheme.ApplyPrimaryButton(confirm);

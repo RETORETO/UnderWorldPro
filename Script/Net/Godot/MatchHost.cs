@@ -140,7 +140,8 @@ namespace Script.Net.Godot
                     string sid = SessionOfSeat(seat);
                     return !string.IsNullOrEmpty(sid) && _transport.IsSessionConnected(sid);
                 },
-                publishStateBeforeChoice: PushSnapshot);
+                publishStateBeforeChoice: PushSnapshot,
+                projectChoice: (request, seat) => SnapshotFilter.ProjectChoiceTargets(request, seat, Game.CardManager));
 
             Game.TurnManager.InputGateway = _gateway;
             Game.CombatManager.InputGateway = _gateway;

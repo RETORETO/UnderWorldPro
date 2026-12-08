@@ -67,6 +67,7 @@ namespace Script.Manager
         /// 合成出来并**并入同一批收集结果**（走完全相同的触发管线：排序窗口 → 入堆叠 → 让过 → 结算）。
         /// </summary>
         public Func<EffectTiming, TriggerContext, EffectEngine, List<StackEffectInstance>> DeckLevelCollector { get; set; }
+        internal Func<int, CardInstance> CoreAreaEffectSource { get; set; }
 
         /// <summary>
         /// 【2026-09 修复·JC043】**"没有合法目标的效果不得加入触发排序窗口"**：
@@ -159,7 +160,8 @@ namespace Script.Manager
             if (councils == null || councils.Count == 0) return;
             foreach (var council in councils)
             {
-                if (council == null || council.CouncilTemplate == null) continue;
+                if (council == null || council.CouncilTemplate == null
+                    || CannotObserveHeadquarters(timing, ctx, council.EffectiveControllerId)) continue;
                 var list = council.CouncilTemplate.StaticEffectList;
                 if (list == null || list.Count == 0) continue;
                 foreach (var e in list)
@@ -228,6 +230,9 @@ namespace Script.Manager
             // —— 2026-08-05 补全批次：枚举与映射已就绪，触点 Emit 见各 EffectTiming 注释【待接】 ——
             { GameEvent.OnCardDied,    EffectTiming.OnCardDied },     // 反应：卡进墓地死亡时（触点 CardManager.HandleInstanceDeath）
             { GameEvent.OnAreaWon,     EffectTiming.OnAreaWon },      // 触发：地区被赢取时（触点 AreaManager.ResolveAreaWon）
+            { GameEvent.OnTaskAreaWon, EffectTiming.OnTaskAreaWon },
+            { GameEvent.OnCoreAbilityInvoked, EffectTiming.OnCoreAbilityInvoked },
+            { GameEvent.OnStrikeStacked, EffectTiming.OnStrikeStacked },
             { GameEvent.OnTurnStarted, EffectTiming.OnTurnStarted },  // 触发：回合开始/准备步骤（触点 TurnManager.NextTurn）
             { GameEvent.OnDraw,        EffectTiming.OnDraw },         // 反应：抓牌动作完成时（触点 EffectEngine.Instance.Draw）
             { GameEvent.OnDiscard,     EffectTiming.OnDiscard },      // 触发：手牌弃置时（触点 HandManager/EffectEngine.Instance.Discard）
@@ -252,6 +257,7 @@ namespace Script.Manager
             { GameEvent.OnLatent,      EffectTiming.OnLatent },        // 【P3】触发：本卡被潜伏/翻面为暗藏者时（触点装配层 CovertChanged → TriggerEmitPoints.OnLatent；自身语义）
             { GameEvent.OnSecretDuelWon,   EffectTiming.OnSecretDuelWon },    // 【隐秘对抗】分出胜者时（触点 EffectEngine.SecretDuel 奖励落地后）
             { GameEvent.OnSecretDuelEnded, EffectTiming.OnSecretDuelEnded },  // 【隐秘对抗】结束（含平手；触点同上、展示牌回底前）
+            { GameEvent.OnSecretDuelEndingBeforeShownReturn, EffectTiming.OnSecretDuelEnded },
             { GameEvent.OnDamaged, EffectTiming.OnDamaged },  // 【LC 批B5】受伤（触点 CardManager.DealDamageToInstance 写伤害后）
             { GameEvent.OnTrauma,  EffectTiming.OnTrauma },   // 【LC 批B5】受创伤（同上；与伤害互斥）
         };
@@ -271,6 +277,56 @@ namespace Script.Manager
             trigger.SourceVersionAtCollection = source.VersionId;
             if (source.AttachedTo != null)
                 trigger.AttachHostLock = LockedCardRef.Lock(source.AttachedTo, LockPurpose.AttachHost, "TriggerCollection");
+        }
+
+        private static readonly EffectData ShieldTrigger = new()
+        {
+            EffectId = "Keyword_Shield_Targeted",
+            CardText = "强制触发：移除一枚护盾标志，尝试终止令本卡成为目标的敌方卡牌或能力。",
+            Timing = EffectTiming.OnBecomeTarget,
+            TriggerCovertMode = CovertTriggerMode.Either,
+            Forced = true,
+            RequireSourceVersionUnchanged = true,
+            Actions = new Godot.Collections.Array<EffectAction>
+            {
+                new() { Verb = ActionVerb.SpendShieldToTerminateCause },
+            },
+        };
+
+        private static bool CannotObserveHeadquarters(EffectTiming timing, TriggerContext ctx, int listener)
+            => timing is EffectTiming.OnEnterGraveyard or EffectTiming.OnLeaveGraveyard or EffectTiming.OnDeckCardsEnteredGraveyard
+                && ctx?.SourceZoneAtTrigger == CardZone.HeadquartersZone && ctx.TriggeringPlayerId != listener;
+
+        internal static bool KeepsCovertShieldSourceFaceHidden(StackEntry entry)
+            => ReferenceEquals(entry?.EffectDataEffect, ShieldTrigger) && entry.StackEffect?.Source?.IsCovert == true;
+
+        internal void CollectShieldTriggers(StackEntry cause, int caster, IEnumerable<CardInstance> targets)
+        {
+            if (RunTriggerPhase == null || IsCircuitBroken?.Invoke() == true || caster is not (1 or 2)) return;
+
+            var collected = new List<StackEffectInstance>();
+            foreach (var card in targets)
+            {
+                if (card == null || card.IsPlanFaceDown || card.EffectiveControllerId == caster) continue;
+                if (card.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone)) continue;
+                if (CardManager.MapInstanceToTargetKind(card) is not (TargetKind.Character or TargetKind.Attachment or TargetKind.Covert)) continue;
+                if (!card.Counters.TryGetValue(GameMarkers.Shield, out int amount) || amount <= 0) continue;
+                if (EE?.IsAbilityLocked(card, "触发") == true) continue;
+
+                collected.Add(new StackEffectInstance
+                {
+                    UID = Guid.NewGuid().ToString("N"),
+                    Source = card,
+                    OwnerPlayerId = card.EffectiveControllerId,
+                    ControllerId = card.EffectiveControllerId,
+                    EffectDataRef = ShieldTrigger,
+                    SourceVersionAtCollection = card.VersionId,
+                    SourceAreaAtTrigger = card.ZoneDetailId,
+                    CausePlay = cause,
+                    HasValidTarget = true,
+                });
+            }
+            if (collected.Count > 0) RunTriggerPhase(collected);
         }
 
         private static string EventCardUidFor(Script.Data.Effects.EffectData data, TriggerContext ctx)
@@ -315,16 +371,17 @@ namespace Script.Manager
         ///  · `EventCardFilter` ⇒ 复用 `DeckSearchFilter`（`;`＝AND，`,`＝OR），未知字段 fail-closed。
         /// 只应在**收集阶段**调用——事件卡在结算时已不是同一个上下文（见 `EventCardFilter` 注释）。
         /// </summary>
-        private static bool MatchesEventCardGate(Script.Data.Effects.EffectData data, CardInstance self,
+        private bool MatchesEventCardGate(Script.Data.Effects.EffectData data, CardInstance self,
             CardInstance eventCard, TriggerContext ctx = null)
         {
             if (data == null) return true;
+            if (ctx?.PlayedByEffectReveal == true && !data.ListenForEffectRevealAsPlay) return false;
             bool hasFilter = !string.IsNullOrWhiteSpace(data.EventCardFilter);
             bool hasRelation = !string.IsNullOrWhiteSpace(data.EventCardRelation);
             if (!hasFilter && !hasRelation && !data.EventCardMustBePublic && !data.EventCardExcludeSelf && !data.EventCardMustBeSelf
                 && !data.EventCardNameMatchesRemembered && !data.EventCardIsAttachHost
                 && !data.EventCardSameAreaAsSelf && !data.EventCardRequiresFieldCharacter
-                && !data.EventCardMustBeCharacterOrCovert
+                && !data.EventCardMustBeCharacterOrCovert && !data.EventCardMustBeOwnCore && !data.EventAreaMustBeTask
                 && string.IsNullOrWhiteSpace(data.EventCardHasCounter)) return true;
 
             if (eventCard == null)
@@ -333,6 +390,13 @@ namespace Script.Manager
                 return false;
             }
             if (data.EventCardExcludeSelf && eventCard == self) return false;
+            if (data.EventCardMustBeOwnCore
+                && EE?.ZoneManagerRef?.GetCoreCharacter(self?.EffectiveControllerId ?? -1) != eventCard) return false;
+            if (data.EventAreaMustBeTask)
+            {
+                var area = EE?.TurnManagerRef?.AreaManagerRef?.GetAreaInstance(ctx?.TargetAreaId);
+                if (area?.AreaTemplate == null || (area.AreaTemplate.Category & CardCategory.Quest) == 0) return false;
+            }
             if (data.EventCardMustBeCharacterOrCovert)
             {
                 bool isCharOrCovert = ctx?.HasLeaveSnapshot == true
@@ -819,7 +883,8 @@ namespace Script.Manager
             //  · 展示牌已按规则回**牌库底**（`SecretDuelReturnShownToBottom`）⇒ `GetAllInstances()` 扫不到；
             //  · 反过来"扫全场"会让任何一次隐秘对抗结束都触发场上所有同名卡（静默多触发）。
             // 缺展示名单也不回退到场上扫描，场上获胜触发另走 OnSecretDuelWon。
-            bool isSecretDuelEnded = timing == EffectTiming.OnSecretDuelEnded;
+            bool keepDuelCards = evt == GameEvent.OnSecretDuelEndingBeforeShownReturn;
+            bool isSecretDuelEnded = evt == GameEvent.OnSecretDuelEnded;
             if (isSecretDuelEnded && EE?.IsSecretBoxBlanked() == true) return;
             var scanSource = isSecretDuelEnded
                 ? (System.Collections.Generic.IEnumerable<CardInstance>)ctx.SecretDuelShown ?? System.Linq.Enumerable.Empty<CardInstance>()
@@ -839,8 +904,8 @@ namespace Script.Manager
                 //  · 死亡事件（`OnCardDied`）不改行为：死亡时点早于"在墓地中"，死亡触发照常收集；
                 //  · 其余事件在来源卡此刻位于墓地时一律不收集（含「进入墓地时触发」＝转生 WM071、
                 //    以及墓地自身发动的触发）。
-                if (card.CurrentZone == CardZone.Graveyard && evt != GameEvent.OnCardDied
-                    && EE?.IsGraveyardLocked() == true)
+                if (card.CurrentZone.IsGraveyardLike() && evt != GameEvent.OnCardDied
+                    && EE?.IsGraveyardLocked(card) == true)
                 {
                     GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过：墓地被封锁（WM018-3），不能在墓地中发动触发能力");
                     continue;
@@ -857,7 +922,13 @@ namespace Script.Manager
                 // 已收敛为下方 foreach 内的 IsEffectActiveInZone(data, card) 效果粒度判定；
                 // 进场/现身例外（规则1.6）仍在 foreach 内单独保留（仅触发来源卡自身），勿在此重复写区判断。
 
-                var effectDataList = tmpl.EffectDataList ?? new Godot.Collections.Array<Script.Data.Effects.EffectData>();
+                IEnumerable<EffectData> effectDataList = tmpl.EffectDataList ?? new Godot.Collections.Array<EffectData>();
+                if (timing == EffectTiming.OnCardDied && ReferenceEquals(card, ctx.SourceCard))
+                {
+                    var grants = ctx.DeathBatchListeners?.For(card)?.GrantedDeathTriggers ?? EE?.GetGrantedDeathTriggers(card);
+                    if (grants?.Count > 0) effectDataList = effectDataList.Concat(grants.Where(effect =>
+                        effect.GrantedTriggerSourceVersion < 0 || effect.GrantedTriggerSourceVersion == card.VersionId));
+                }
                 // 【触发语义·场景校正】触发只判"条件是否满足过"，不看来源此刻身在何处：
                 // 当扫描到的正是"事件主体卡"（或事件本身无主体卡，如赢取地区）时，用上下文带来的
                 // **触发时区域**替代实时 CurrentZone 做生效区判定。覆盖两类必须成立的场景：
@@ -875,6 +946,7 @@ namespace Script.Manager
                 int listenerControllerId = isEventSubject
                     ? card.EffectiveControllerId
                     : (batchFacts?.ControllerId ?? card.EffectiveControllerId);
+                if (CannotObserveHeadquarters(timing, ctx, listenerControllerId)) continue;
                 // 【JZ016·2026-11-28】**来源地区 ≠ 事件地区**，两者必须分开取：
                 //  · 事件主体：上下文带来的历史事实（死亡地/进场地）优先 —— 此刻卡可能已在墓地；
                 //  · 旁听者：**当时自己所在的地区**（同批死亡取离场前快照），绝不能读事件地区
@@ -898,6 +970,9 @@ namespace Script.Manager
                 foreach (var data in effectDataList)
                 {
                     if (data == null) continue;
+                    if ((keepDuelCards || isSecretDuelEnded) && data.KeepOwnDuelShownUntilTrigger != keepDuelCards) continue;
+                    if (keepDuelCards && (ctx.DuelShownReturn == null || listenerControllerId is not (1 or 2)
+                        || ctx.DuelShownReturn.UnmovedShown(listenerControllerId) == null)) continue;
                     // 【XQ 批·2026-10-31】**旁观进场**（`EnterTriggerOther`）与自身进场共用同一个总线事件
                     // `GameEvent.EnterTrigger`（触点不变）——故这里显式放行，其余时机仍要求精确相等。
                     // 【JZ 批E·2026-11-11】同款：**旁观现身**（`UncoverTriggerOther`）与自身现身共用
@@ -1027,6 +1102,9 @@ namespace Script.Manager
                             if (!string.IsNullOrWhiteSpace(sub) && am.AreaHasSubCategory(area, sub.Trim())) matches = true;
                         if (!matches) continue;
                     }
+                    if (data.EventRequiresCardPlay && ctx.CausePlay?.IsCard != true) continue;
+                    if (data.EventSubjectRequiresFaceUpCharacter
+                        && !CardManager.IsFaceUpAreaCharacter(ctx.SourceCard ?? ctx.ContextCard)) continue;
                     if (data.SecretDuelParticipantOnly && !ctx.IsSecretDuelParticipant(card)) continue;
                     if (data.EventFaceDownOnly && !ctx.EventWasFaceDown) continue;
                     if (data.FirstMarkerThisTurnOnly && !ctx.IsFirstMarkerThisTurn) continue;
@@ -1084,6 +1162,24 @@ namespace Script.Manager
                     if (!string.IsNullOrEmpty(data.AttachHostFilter)
                         && (ctx.AttachHost == null || !DeckSearchFilter.Matches(data.AttachHostFilter, ctx.AttachHost)))
                         continue;
+                    if (data.AttachHostMustBeInSourceArea && (string.IsNullOrEmpty(card.ZoneDetailId)
+                        || ctx.AttachHost?.ZoneDetailId != card.ZoneDetailId)) continue;
+                    if (data.RequireMarkerPlacedByController
+                        && (!ctx.HasCausePlayer || ctx.CausePlayerId != card.EffectiveControllerId)) continue;
+                    if (!string.IsNullOrEmpty(data.RequiredPlacedMarkerNames)
+                        && !data.RequiredPlacedMarkerNames.Split(',').Any(name => name.Trim() == ctx.ExtraString)) continue;
+                    int markerThreshold = data.RequiredPlacedMarkerThreshold;
+                    if (!string.IsNullOrEmpty(data.RequiredPlacedMarkerThresholdExpr))
+                    {
+                        var valueContext = new EffectValueResolver.ValueContext { Source = card, ZoneManager = EE?.ZoneManagerRef };
+                        if (EffectValueResolver.Evaluate(data.RequiredPlacedMarkerThresholdExpr, in valueContext,
+                                out markerThreshold, out _) != EffectValueResolver.ValueEvalResult.Ok) continue;
+                    }
+                    if (markerThreshold > 0
+                        && (ctx.SourceCard == null
+                            || !ctx.SourceCard.Counters.TryGetValue(ctx.ExtraString ?? "", out int markerTotal)
+                            || markerTotal < markerThreshold
+                            || markerTotal - ctx.ExtraInt >= markerThreshold)) continue;
                     // 【BH 批4·BH010/011/055】放置来源能力标签门禁（OnMarkerPlaced 专用，如 "威名" 或 "声望,威名"）
                     if (!string.IsNullOrEmpty(data.RequiredPlacementSourceTags))
                     {
@@ -1227,7 +1323,7 @@ namespace Script.Manager
                     // 【D10 WM057·2026-11-28】`TargetSpec.Optional`（卡文「然后你**可以**…」）不参与本门禁：
                     // 一个候选都没有是**合法局面**（＝这一可选段什么都不做），不能因此把整条触发丢掉
                     // （旧实现连 WM057 必做的「遏制1」一起丢；复核 D10 实测）。
-                    bool optionalTarget = data.Target?.Optional == true;
+                    bool optionalTarget = data.Target?.AllowsEmptyTarget == true;
                     if (!optionalTarget && !targetsAtDispatch && !HasLegalTargetsFor(card, data, ctx, SourceAreaForSnapshot()))
                     {
                         skippedCond++;
@@ -1336,6 +1432,15 @@ namespace Script.Manager
                         GD.Print($"[Trigger] 🎯 消费机会『{data.ConsumeOpportunityId}』"
                                  + $"（EffectId={data.EffectId}, 来源={tmpl.CardName}）→ {(consumed ? "已消费" : "未持有（异常：条件应已挡住）")}");
                     }
+                    if (keepDuelCards)
+                    {
+                        ctx.DuelShownReturn.Hold(listenerControllerId);
+                        inst.DuelShownReturn = ctx.DuelShownReturn;
+                    }
+                    else if (isSecretDuelEnded && ctx.DuelShownReturn?.Holds(card) == true)
+                    {
+                        inst.DuelShownReturn = ctx.DuelShownReturn;
+                    }
                     collected.Add(inst);
                     if (timing == EffectTiming.OnCardDied && ReferenceEquals(card, ctx.SourceCard))
                         for (int repeat = 0, repeats = EE?.ExtraDeathTriggerCount(card, ctx.DeathBatchListeners) ?? 0;
@@ -1344,6 +1449,7 @@ namespace Script.Manager
                     GD.Print($"[Trigger] 触发收集: EffectId={data.EffectId}, 来源={tmpl.CardName}, 控制者=P{card.ControllerId}, 事件={evt}");
                 }
 
+                if (keepDuelCards) continue;
                 // 【2026-11·K13 修正】运行期授予的袭击：**每个授予来源各成一条独立触发**。
                 // 卡面自带的袭击已由上面的 `EffectDataList` 扫描逐条收集（不再合并）；
                 // 授予的没有 `EffectData`，故按 `GrantedStrikeAmounts` 逐条合成（一条 = 一次授予的点数）。
@@ -1440,6 +1546,13 @@ namespace Script.Manager
                 CollectInherentKeywordTriggers(timing, ctx, card, zoneAtTrigger, isEventSubject, collected);
             }
 
+            if (keepDuelCards)
+            {
+                foreach (var trigger in collected) CaptureTriggerIdentity(trigger);
+                if (collected.Count > 0) RunTriggerPhase(collected);
+                return;
+            }
+
             // 【秘社批次·2026-10 用户口径】**秘社卡的"首个准备步骤触发"必须入堆叠**：
             // 用户原文："MSJC016 触发效果是第一个准备步骤触发，**需要入堆叠**，现在没有入堆叠直接结算了"。
             // 秘社的触发列表挂在 `CouncilTemplate.TurnStartEffectList`（不在 `PlayerTemplate.EffectDataList` 里，
@@ -1452,6 +1565,7 @@ namespace Script.Manager
             // 【LC 秘社批1·2026-11-08·MSLC02】秘社的**事件型触发**（"当你赢取一个地区时…"）走同一个收集器：
             // 上面那个只承担"首个准备步骤"一次性时机，每回合都发生的秘社触发必须从 `StaticEffectList` 收集。
             CollectCouncilEventTriggers(timing, ctx, collected);
+            CollectCoreAreaWinnerTrigger(timing, ctx, collected);
 
             // 【P3·一次性待触发承诺】把"本回合中，当你…下一次…时，你可以…"类承诺在**时机出现时**兑现一次：
             // 承诺由 `EffectEngine.RegisterPending` 登记（效果声明 `EffectData.Pending`），此处按
@@ -1609,6 +1723,23 @@ namespace Script.Manager
 
             // 反应/机动触发：走标准排序窗口 → 入栈 → 双方让过
             RunTriggerPhase(collected);
+        }
+
+        private void CollectCoreAreaWinnerTrigger(EffectTiming timing, TriggerContext ctx, List<StackEffectInstance> collected)
+        {
+            if (timing != EffectTiming.OnAreaWon) return;
+            int seat = ctx.TriggeringPlayerId;
+            var source = CoreAreaEffectSource?.Invoke(seat);
+            if (source?.PlayerTemplate?.EffectDataList == null) return;
+            foreach (var effect in source.PlayerTemplate.EffectDataList)
+            {
+                if (effect?.Timing != timing) continue;
+                collected.Add(new StackEffectInstance
+                {
+                    UID = Guid.NewGuid().ToString("N"), Source = source, EffectDataRef = effect,
+                    OwnerPlayerId = seat, ControllerId = seat, WinnerId = seat, TargetAreaId = ctx.TargetAreaId,
+                });
+            }
         }
 
         /// <summary>

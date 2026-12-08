@@ -7,6 +7,7 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -108,30 +109,6 @@ namespace Script.Tests
             return t;
         }
 
-        private static PlayerCardData SorceryProbe(string uid, int cost = 1)
-        {
-            var t = new PlayerCardData
-            {
-                UID = uid,
-                CardName = uid,
-                Cost = cost,
-                Defense = -1,
-                CategoryFlag = CardCategory.Sorcery,
-                Colors = new Array<CardColor> { CardColor.Brown },
-                _effectsInjected = true,
-            };
-            t.SubCategories.Add("法术");
-            t.EffectDataList.Add(new EffectData
-            {
-                EffectId = uid + "_Noop",
-                Timing = EffectTiming.OnSorceryCast,
-                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
-                Actions = new Array<EffectAction>(),
-                Duration = "瞬时",
-            });
-            return t;
-        }
-
         private static List<StackEffectInstance> CollectTriggers(
             GameInitializer g, GameEvent evt, TriggerContext ctx, params CardInstance[] listeners)
         {
@@ -167,6 +144,7 @@ namespace Script.Tests
 
         // ==================== 1. BH003 玛格丽特的能量灌注 ====================
 
+        [Scenario("SCN-BH003-FAST-BLADES-EXPIRE")]
         public void TestBH003_快速行动模式一获两黑刀不双算且回合结束还原()
         {
             var g = NewGame();
@@ -193,6 +171,7 @@ namespace Script.Tests
             Assert.AreEqual(1, ally.CurrentStrength, "回合结束后［黑刀］×2 战力加成应自动还原");
         }
 
+        [Scenario("SCN-BH003-FAST-DEFENSE-EXPIRES")]
         public void TestBH003_模式二加两防御且可指定敌方外地区角色()
         {
             var g = NewGame();
@@ -214,6 +193,7 @@ namespace Script.Tests
 
         // ==================== 2. BH004 幻灭实质 ====================
 
+        [Scenario("SCN-BH004-COUNTER-ATTACHMENT-AND-PREDICT")]
         public void TestBH004_终止堆叠目标附属并预测2_不选中非附属()
         {
             var g = NewGame();
@@ -224,24 +204,28 @@ namespace Script.Tests
             Assert.IsTrue(eff.ContinueWithoutLostTarget, "预测 2 独立于目标终止，必须开启 ContinueWithoutLostTarget");
             Assert.IsFalse(eff.Actions[1].ThenDependent, "预测 2 非从属段，ThenDependent 必须为 false");
 
-            PutOnDeckTop(g, 1, CharacterProbe("bh004-top-1"));
-            PutOnDeckTop(g, 1, CharacterProbe("bh004-top-2"));
+            var second = PutOnDeckTop(g, 1, LoadBh("BH001_xunilangyouzhe"));
+            var first = PutOnDeckTop(g, 1, LoadBh("BH005_jihuaxunidaoshi"));
 
             var host = JzWmFixture.Field(g, CharacterProbe("bh004-host"), 2, 0);
-            var att = g.CardManager.CreateCardInstance(AttachmentProbe("bh004-att", 1, "状态"), 2);
-            var spell = g.CardManager.CreateCardInstance(SorceryProbe("bh004-spell", 1), 2);
-            g.ZoneManager.MoveToHand(att, 2);
-            g.ZoneManager.MoveToHand(spell, 2);
+            var att = BtFixture.Hand(g, "BH013_xingyedejueyi", 2);
+            var spell = BtFixture.Hand(g, "WM053_xueshujiaoliuhuiyi", 2);
 
             var bh004 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh004, 1);
 
             // 反例：对手打出事务牌入栈，BH004 不能以堆叠中的事务牌为目标
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
             g.TurnManager.PriorityPlayerId = 2;
             Assert.IsTrue(g.TurnManager.PlayCard(2, spell.UID), "P2 打出事务入栈");
             g.TurnManager.PriorityPlayerId = 1;
+            int mana = g.PlayerManager.GetAvailableMana(1);
             Assert.IsFalse(g.TurnManager.PlayCard(1, bh004.UID, targetCardUid: spell.UID),
                 "BH004 只接受堆叠中的附属牌，必须拒绝事务牌目标");
+            Assert.AreEqual(TurnManager.PlayDenyStage.Target, g.TurnManager.LastPlayDenyStage, g.TurnManager.LastPlayDenyReason);
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Hand, bh004.CurrentZone);
+            Assert.AreEqual(spell.UID, g.StackManager.Top?.SourceCardUid);
             JzWmFixture.Settle(g);
 
             // 正例：对手打出附属牌入栈，BH004 响应终止之并弹出预测 2
@@ -251,50 +235,72 @@ namespace Script.Tests
             g.TurnManager.PriorityPlayerId = 1;
             Assert.IsTrue(g.TurnManager.PlayCard(1, bh004.UID, targetCardUid: att.UID),
                 "BH004 响应堆叠中的附属牌应成功入栈");
+            Assert.AreEqual(mana - 2, g.PlayerManager.GetAvailableMana(1));
 
             JzWmFixture.Invoke(g, "ResolveStackTop");
             Assert.AreEqual(CardZone.Graveyard, att.CurrentZone, "目标附属牌应被终止并置入拥有者墓地");
             Assert.IsNull(att.AttachedTo, "被终止的附属牌不得结附到宿主");
-            Assert.AreEqual(1, gw.PendingCount, "终止后应挂起预测 2 窗口");
-            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.Prediction, gw.PendingRequestAt(0).RequestKind,
-                "挂起窗口应为 Prediction");
-            Assert.AreEqual(2, gw.PendingRequestAt(0).OptionUids.Count, "预测 2 应呈示牌库顶 2 张牌");
-            gw.CancelAt(0);
+            CompleteBh004Prediction(g, gw, first, second, bh004);
         }
 
+        [Scenario("SCN-BH004-LOST-TARGET-KEEPS-PREDICTION")]
         public void TestBH004_目标附属离开堆叠后仍独立执行预测2()
         {
             var g = NewGame();
             var tmpl = LoadBh("BH004_huanmieshizhi");
-            PutOnDeckTop(g, 1, CharacterProbe("bh004-lost-top-1"));
-            PutOnDeckTop(g, 1, CharacterProbe("bh004-lost-top-2"));
+            var second = PutOnDeckTop(g, 1, LoadBh("BH001_xunilangyouzhe"));
+            var first = PutOnDeckTop(g, 1, LoadBh("BH005_jihuaxunidaoshi"));
 
             var host = JzWmFixture.Field(g, CharacterProbe("bh004-lost-host"), 2, 0);
-            var att = g.CardManager.CreateCardInstance(AttachmentProbe("bh004-lost-att", 1, "状态"), 2);
-            g.ZoneManager.MoveToHand(att, 2);
+            var att = BtFixture.Hand(g, "BH013_xingyedejueyi", 2);
+            var counter = BtFixture.Hand(g, "XQ004_mochuxianshi", 2);
 
             var bh004 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh004, 1);
 
             var gw = TestGateway.InstallAny(g, new PendingGateway());
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
             g.TurnManager.PriorityPlayerId = 2;
             Assert.IsTrue(g.TurnManager.PlayCard(2, att.UID, targetCardUid: host.UID), "P2 打出附属入栈");
             g.TurnManager.PriorityPlayerId = 1;
             Assert.IsTrue(g.TurnManager.PlayCard(1, bh004.UID, targetCardUid: att.UID), "BH004 入栈锁定该附属");
 
-            // 模拟响应期间目标附属提前离栈并进墓地（版本变更）
-            g.StackManager.RemoveWhere(e => e.SourceCard == att);
-            g.ZoneManager.MoveToGraveyard(att, 2);
+            // 抹除现实先结算，让 BH004 原先锁定的附属确实离开堆叠。
+            g.TurnManager.PriorityPlayerId = 2;
+            Assert.IsTrue(g.TurnManager.PlayCard(2, counter.UID, targetCardUid: att.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Invoke(g, "ResolveStackTop");
+            Assert.AreEqual(CardZone.Graveyard, att.CurrentZone);
+            Assert.AreEqual(CardZone.Graveyard, counter.CurrentZone);
+            Assert.AreEqual(bh004.UID, g.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual(0, gw.PendingCount);
 
             JzWmFixture.Invoke(g, "ResolveStackTop");
-            Assert.AreEqual(1, gw.PendingCount, "目标附属已离栈，但独立预测 2 仍必须继续执行并挂起窗口");
-            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.Prediction, gw.PendingRequestAt(0).RequestKind);
-            Assert.AreEqual(2, gw.PendingRequestAt(0).OptionUids.Count, "仍应呈示牌库顶 2 张进行预测");
-            gw.CancelAt(0);
+            CompleteBh004Prediction(g, gw, first, second, bh004);
+        }
+
+        private static void CompleteBh004Prediction(GameInitializer g, PendingGateway gw,
+            CardInstance first, CardInstance second, CardInstance spell)
+        {
+            Assert.AreEqual(1, gw.PendingCount, "BH004 结算应挂起一次预测");
+            var request = gw.PendingRequestAt(0);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.Prediction, request.RequestKind);
+            Assert.AreEqual(1, request.PlayerId);
+            Assert.AreEqual(2, request.Amount);
+            Assert.IsTrue(request.OptionUids.SequenceEqual(new[] { first.UID, second.UID }), "仅展示原牌库顶两张，牌序应一致");
+            gw.AnswerManyAt(0, second.UID);  // 第二张留顶，第一张置底。
+            JzWmFixture.Settle(g);
+            var deck = g.TurnManager.GetDeckOf(1);
+            Assert.AreEqual(second, deck.First());
+            Assert.AreEqual(first, deck.Last());
+            Assert.AreEqual(1, gw.CountOf(Script.Net.ChoiceRequest.Kind.Prediction));
+            Assert.AreEqual(0, gw.PendingCount);
+            Assert.IsFalse(g.TurnManager.IsAtomicLocked);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
         }
 
         // ==================== 3. BH007 拳击手 ====================
 
+        [Scenario("SCN-BH007-PUBLIC-AND-SINGLE-WEIMING")]
         public void TestBH007_公开拦截暗藏派遣_威名可查且战斗获胜单触发()
         {
             var g = NewGame();
@@ -321,7 +327,8 @@ namespace Script.Tests
             Assert.AreEqual("BH007_2b_WeiMing", won[0].EffectDataRef.EffectId);
 
             int marksBefore = g.AreaManager.GetPowerMark(a0, 1);
-            g.EffectEngine.ResolveEffect(won[0].EffectDataRef, bh007, null, a0, 1);
+            g.TurnManager.EmitPoints.OnCombatWon(1, a0);
+            JzWmFixture.Settle(g);
             Assert.AreEqual(marksBefore + 1, g.AreaManager.GetPowerMark(a0, 1),
                 "威名结算应在本地区为本方放置 1 枚势力标志");
 
@@ -335,6 +342,7 @@ namespace Script.Tests
             Assert.AreEqual(0, tappedWon.Count, "横置状态不得触发威名");
         }
 
+        [Scenario("SCN-BH007-PAID-TEMPORARY-BLADES")]
         public void TestBH007_快速行动1获黑刀可多次发动且回合结束还原()
         {
             var g = NewGame();
@@ -346,9 +354,11 @@ namespace Script.Tests
             var bh007 = JzWmFixture.Field(g, tmpl, 1, 0);
             g.EffectEngine.RegisterPersistent(bh007);
             Assert.AreEqual(1, bh007.CurrentStrength, "拳击手基础战力为 1");
+            int mana = g.PlayerManager.GetAvailableMana(1);
 
             Assert.IsTrue(g.EffectEngine.ActivateAbility(bh007, quick, null), "第一次发动快速行动1应成功");
             JzWmFixture.Settle(g);
+            Assert.AreEqual(mana - 1, g.PlayerManager.GetAvailableMana(1));
             Assert.AreEqual(2, bh007.CurrentStrength, "第一次发动后战力应 +1（1 → 2）");
             Assert.IsTrue(bh007.HasIcon("黑刀"), "应获得［黑刀］图标");
             Assert.IsFalse(bh007.IsTapped, "快速行动1 不要求横置");
@@ -363,6 +373,7 @@ namespace Script.Tests
 
         // ==================== 4. BH013 星野的决意 ====================
 
+        [Scenario("SCN-BH013-REAL-ATTACH-GRANTS-WEIMING-BLADE-DEFENSE")]
         public void TestBH013_结附本方角色授黑刀两防与威名_敌方不可结附()
         {
             var g = NewGame();
@@ -372,10 +383,11 @@ namespace Script.Tests
             var bh013 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(bh013, 1);
 
-            Assert.IsTrue(g.CardManager.IsLegalPlayTarget(bh013, ally), "本方角色应为合法结附目标");
-            Assert.IsFalse(g.CardManager.IsLegalPlayTarget(bh013, enemy), "敌方角色不得作为结附目标");
-
-            g.ZoneManager.AttachAndRegister(bh013, ally);
+            Assert.IsFalse(g.TurnManager.PlayCard(1, bh013.UID, targetCardUid: enemy.UID), "敌方角色不得作为结附目标");
+            Assert.AreEqual(TurnManager.PlayDenyStage.Target, g.TurnManager.LastPlayDenyStage, g.TurnManager.LastPlayDenyReason);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, bh013.UID, targetCardUid: ally.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(ally, bh013.AttachedTo);
             Assert.AreEqual(2, ally.CurrentStrength, "宿主战力应 +1（1 → 2）");
             Assert.IsTrue(ally.HasIcon("黑刀"), "宿主应获得［黑刀］图标");
             Assert.AreEqual(3, ally.CurrentDefense, "宿主防御力应 +2（1 → 3）");
@@ -387,6 +399,7 @@ namespace Script.Tests
             Assert.IsFalse(ally.HasActiveKeyword("威名"), "星野的决意离场后威名应撤销");
         }
 
+        [Scenario("SCN-BH013-DISCARDED-TO-FRIENDLY-HOST")]
         public void TestBH013_手牌弃置触发从墓地结附显式指定本方角色()
         {
             var g = NewGame();
@@ -417,6 +430,7 @@ namespace Script.Tests
             Assert.AreEqual(1, allyA.CurrentDefense, "未选中的 allyA 不受影响");
         }
 
+        [Scenario("SCN-BH013-STALE-GRAVEYARD-ATTACHMENT-REJECTED")]
         public void TestBH013_入栈后离开墓地版本锁阻断结附()
         {
             var g = NewGame();
@@ -441,39 +455,62 @@ namespace Script.Tests
 
         // ==================== 5. BH045 走私船 ====================
 
+        [Scenario("SCN-BH045-SECRET-WITHDRAW-AREA-WIN")]
         public void TestBH045_隐秘撤回随标志切换并在赢区时回手或置底()
         {
-            var g = NewGame();
-            string a0 = JzWmFixture.Area(g, 0);
-            string a1 = JzWmFixture.Area(g, 1);
-            var tmpl = LoadBh("BH045_zousichuan");
-            Assert.IsFalse(tmpl.HasUnconditionalInherentKeyword("撤回"), "【隐秘】撤回带有前提，不应算无条件固有");
-
-            // 场景 A：有【隐秘】标志 ⇒ 赢取地区时撤回回手
-            var shipWithSecret = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(shipWithSecret, null, a0);
+            var g = NewGame(areas: 0);
+            var gateway = TestGateway.InstallAny(g, new PendingGateway());
+            // 选用没有赢取触发的实卡地区，以便直接验证撤回后的牌库底。
+            var firstArea = RegisterBh045Area(g, "DQ014_guchengwalaita", 1);
+            var secondArea = RegisterBh045Area(g, "DQ015_yabolahanhu", 2);
+            var winningShows = Bh045RevealCards(g, expectedWinner: 1);
+            var shipWithSecret = PlayBh045(g, firstArea.UID);
+            Assert.IsFalse(shipWithSecret.PlayerTemplate.HasUnconditionalInherentKeyword("撤回"));
+            Assert.AreEqual(0, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
             Assert.IsFalse(shipWithSecret.HasActiveKeyword("撤回"), "无【隐秘】标志时不应具有撤回");
 
-            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
-            Assert.IsTrue(shipWithSecret.HasActiveKeyword("撤回"), "放置【隐秘】标志后应具有撤回");
-
-            g.AreaManager.RequestAreaWin(a0, 1);
+            AnswerBh045Duel(gateway, shipWithSecret, winningShows, expectedWinner: 1);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.IsTrue(shipWithSecret.HasActiveKeyword("撤回"), "赢得隐秘对抗的奖励应启用撤回");
+            g.AreaManager.AddPowerMark(firstArea.UID, 1, firstArea.AreaTemplate.RequiredPower);
             g.AreaManager.TryStartAreaWin(g.StackManager);
             JzWmFixture.Settle(g);
-            Assert.AreEqual(CardZone.Hand, shipWithSecret.CurrentZone, "具【隐秘】撤回的走私船在地区被赢取时应回拥有者手牌");
+            Assert.AreEqual(CardZone.ScoreZone, firstArea.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, shipWithSecret.CurrentZone);
+            Assert.IsTrue(g.TurnManager.GetHandOf(1).Contains(shipWithSecret), "地区被赢取后走私船应回拥有者手牌");
 
-            // 场景 B：移除【隐秘】标志 ⇒ 赢取地区时回牌库底
-            CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
-            var shipNoSecret = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(shipNoSecret, null, a1);
-            Assert.IsFalse(shipNoSecret.HasActiveKeyword("撤回"), "移除【隐秘】标志后失去撤回");
-
-            g.AreaManager.RequestAreaWin(a1, 1);
+            var losingShows = Bh045RevealCards(g, expectedWinner: 2);
+            var shipNoSecret = PlayBh045(g, secondArea.UID);
+            AnswerBh045Duel(gateway, shipNoSecret, losingShows, expectedWinner: 2);
+            JzWmFixture.Settle(g);
+            Assert.IsTrue(shipNoSecret.HasActiveKeyword("撤回"), "第二个地区的走私船仍受本方现有标志影响");
+            int secretMarks = CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret);
+            Assert.IsTrue(secretMarks > 0);
+            Assert.AreEqual(secretMarks, CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret));
+            Assert.AreEqual(0, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.IsFalse(shipNoSecret.HasActiveKeyword("撤回"), "移除全部【隐秘】标志后，场上的同一实例失去撤回");
+            g.AreaManager.AddPowerMark(secondArea.UID, 1, secondArea.AreaTemplate.RequiredPower);
             g.AreaManager.TryStartAreaWin(g.StackManager);
             JzWmFixture.Settle(g);
-            Assert.AreEqual(CardZone.Deck, shipNoSecret.CurrentZone, "无【隐秘】标志时地区被赢取应回牌库而非手牌");
+            Assert.AreEqual(CardZone.ScoreZone, secondArea.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, shipNoSecret.CurrentZone);
+            Assert.AreEqual(shipNoSecret, g.TurnManager.GetDeckOf(1).Last(), "无撤回时走私船应放在拥有者牌库底");
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsFalse(g.TurnManager.IsAtomicLocked);
         }
 
+        private static CardInstance RegisterBh045Area(GameInitializer g, string uid, int slot)
+        {
+            var data = ResourceLoader.Load<AreaCardData>($"res://Cards/Data/AreaCards/{uid}.tres");
+            Assert.IsNotNull(data, uid);
+            AreaEffectFactory.EnsureEffects(data);
+            var area = g.CardManager.CreateCardInstance(data, 0);
+            g.PlayerActionService.RegisterArea(area.UID, slot, area);
+            return area;
+        }
+
+        [Scenario("SCN-BH045-REAL-ENTRY-DUEL-PLUS-TWO")]
         public void TestBH045_进场隐秘对抗展示加二胜出()
         {
             var g = NewGame();
@@ -492,60 +529,107 @@ namespace Script.Tests
             g.ZoneManager.MoveToHand(p2Card, 2);
 
             var ship = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(ship, null, a0);
+            g.ZoneManager.MoveToHand(ship, 1);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, ship.UID, targetUid: a0), g.TurnManager.LastPlayDenyReason);
             JzWmFixture.Settle(g);
 
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret),
                 "进场触发 +2 展示加成应令 P1（1+2=3 > 2）赢得隐秘对抗并获得 1 枚【隐秘】标志");
         }
 
+        [Scenario("SCN-BH045-DUEL-WIN-RECOVER-OWNER-GRAVEYARD")]
         public void TestBH045_赢得隐秘对抗回手本方墓地角色或附属_排除事务与敌方胜()
         {
-            var g = NewGame();
-            string a0 = JzWmFixture.Area(g, 0);
-            var tmpl = LoadBh("BH045_zousichuan");
-            var winEff = FindEffect(tmpl, "BH045_3_WinDuelRecoverFromGrave");
-
-            var ship = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.AttachAndRegister(ship, null, a0);
-
-            var gChar = g.CardManager.CreateCardInstance(CharacterProbe("bh045-g-char"), 1);
-            var gAtt = g.CardManager.CreateCardInstance(AttachmentProbe("bh045-g-att", 1, "状态"), 1);
-            var gSpell = g.CardManager.CreateCardInstance(SorceryProbe("bh045-g-spell"), 1);
-            var enemyChar = g.CardManager.CreateCardInstance(CharacterProbe("bh045-e-char"), 2);
-            g.ZoneManager.MoveToGraveyard(gChar, 1);
-            g.ZoneManager.MoveToGraveyard(gAtt, 1);
-            g.ZoneManager.MoveToGraveyard(gSpell, 1);
-            g.ZoneManager.MoveToGraveyard(enemyChar, 2);
-
-            // 反例：对手赢得隐秘对抗不触发
-            var enemyWon = CollectTriggers(g, GameEvent.OnSecretDuelWon, new TriggerContext
+            const string character = "BH001_xunilangyouzhe";
+            const string attachment = "BH013_xingyedejueyi";
+            foreach (string recoverUid in new[] { character, attachment, null })
             {
-                SourceCard = ship,
-                TriggeringPlayerId = 2,
-            }, ship);
-            Assert.AreEqual(0, enemyWon.Count, "敌方赢得隐秘对抗时不得触发走私船");
+                var g = NewGame();
+                var gateway = TestGateway.InstallAny(g, new PendingGateway());
+                var allyCharacter = BtFixture.Grave(g, LoadBh(character));
+                var allyAttachment = BtFixture.Grave(g, LoadBh(attachment));
+                var allySorcery = BtFixture.Grave(g, LoadBh("BH004_huanmieshizhi"));
+                var enemyCharacter = g.CardManager.CreateCardInstance(LoadBh(character), 2);
+                g.ZoneManager.MoveToGraveyard(enemyCharacter, 2);
 
-            // 正例：本方赢得隐秘对抗触发，且墓地候选恰包含本方角色与附属、排除事务与敌方墓地
-            var selfWon = CollectTriggers(g, GameEvent.OnSecretDuelWon, new TriggerContext
+                int winner = recoverUid == null ? 2 : 1;
+                var shows = Bh045RevealCards(g, winner);
+                var ship = PlayBh045(g, JzWmFixture.Area(g));
+                AnswerBh045Duel(gateway, ship, shows, winner);
+                CardInstance recovered = null;
+                if (winner == 1)
+                {
+                    var request = gateway.PendingRequestAt(0);
+                    Assert.IsNotNull(request, "本方赢得对抗应打开真实墓地取目标窗");
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, request.RequestKind);
+                    Assert.AreEqual(1, request.PlayerId);
+                    Assert.AreEqual(ship.UID, request.SourceUid);
+                    Assert.AreEqual(2, request.OptionUids.Count);
+                    Assert.IsTrue(request.OptionUids.ToHashSet().SetEquals(new[] { allyCharacter.UID, allyAttachment.UID }),
+                        "候选恰为本方墓地角色与附属，排除本方事务和敌方角色");
+                    Assert.IsTrue(g.StackManager.IsEmpty, "须在入栈前选定目标");
+                    recovered = recoverUid == character ? allyCharacter : allyAttachment;
+                    gateway.AnswerAt(0, recovered.UID);
+                    Assert.AreEqual(ship.UID, g.StackManager.Top?.SourceCardUid);
+                    Assert.AreEqual(recovered.UID, g.StackManager.Top?.TargetCardUid);
+                    Assert.AreEqual(CardZone.Graveyard, recovered.CurrentZone, "目标须等触发结算才回手");
+                }
+
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(winner == 1 ? 1 : 0, gateway.CountOf(ChoiceRequest.Kind.SelectZoneCard),
+                    "本方赢得对抗打开一次取目标窗，敌方获胜不开窗");
+                foreach (var card in new[] { allyCharacter, allyAttachment, allySorcery, enemyCharacter })
+                    Assert.AreEqual(card == recovered ? CardZone.Hand : CardZone.Graveyard, card.CurrentZone,
+                        $"P{winner} 获胜后 {card.PlayerTemplate.CardName} 的终态应符合所选目标");
+                if (recovered != null)
+                    Assert.IsTrue(g.TurnManager.GetHandOf(1).Contains(recovered), "所选牌应回到拥有者手牌");
+                Assert.AreEqual(0, gateway.PendingCount);
+                Assert.IsFalse(g.TurnManager.IsAtomicLocked);
+            }
+        }
+
+        private static (CardInstance First, CardInstance Second) Bh045RevealCards(GameInitializer g, int expectedWinner)
+        {
+            // P1 展示 1 费加 2。让 P2 分别展示 2 费和 4 费，产生本方胜与敌方胜。
+            return (BtFixture.Hand(g, "BH007_quanjishou"),
+                BtFixture.Hand(g, expectedWinner == 1 ? "BH013_xingyedejueyi" : "BH018_yihuaegui", 2));
+        }
+
+        private static CardInstance PlayBh045(GameInitializer g, string area)
+        {
+            var ship = BtFixture.Hand(g, "BH045_zousichuan");
+            g.TurnManager.PriorityPlayerId = 1;
+            Assert.IsTrue(g.TurnManager.PlayCard(1, ship.UID, targetUid: area), g.TurnManager.LastPlayDenyReason);
+            BtFixture.AssertStacked(g, ship);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.AttachedZone, ship.CurrentZone);
+            Assert.AreEqual(area, ship.ZoneDetailId);
+            return ship;
+        }
+
+        private static void AnswerBh045Duel(PendingGateway gateway, CardInstance ship,
+            (CardInstance First, CardInstance Second) shows, int expectedWinner)
+        {
+            foreach (var shown in new[] { shows.First, shows.Second })
             {
-                SourceCard = ship,
-                TriggeringPlayerId = 1,
-            }, ship);
-            Assert.AreEqual(1, selfWon.Count, "本方赢得隐秘对抗应收集走私船回收触发");
-
-            var candidates = TargetZonePool.Collect(winEff.Target, 1, g.ZoneManager);
-            Assert.IsTrue(candidates.Contains(gChar), "本方墓地角色牌应在候选内");
-            Assert.IsTrue(candidates.Contains(gAtt), "本方墓地附属牌应在候选内");
-            Assert.IsFalse(candidates.Contains(gSpell), "墓地事务牌必须被排除");
-            Assert.IsFalse(candidates.Contains(enemyChar), "敌方墓地牌必须被排除");
-
-            g.EffectEngine.ResolveEffect(winEff, ship, gAtt);
-            Assert.AreEqual(CardZone.Hand, gAtt.CurrentZone, "结算后所选本方墓地附属牌应回到拥有者手上");
+                var request = gateway.PendingRequestAt(0);
+                Assert.IsNotNull(request, "走私船进场应发起隐秘对抗并让双方分别选展示牌");
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, request.RequestKind);
+                Assert.AreEqual(shown.OwnerId, request.PlayerId);
+                Assert.IsTrue(request.OptionUids.Contains(shown.UID));
+                gateway.AnswerAt(0, shown.UID);
+            }
+            var reward = gateway.PendingRequestAt(0);
+            Assert.IsNotNull(reward, "对抗胜者应收到奖励窗");
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, reward.RequestKind);
+            Assert.AreEqual(expectedWinner, reward.PlayerId);
+            Assert.AreEqual(ship.UID, reward.SourceUid);
+            gateway.AnswerAt(0, SecretDuelRule.OwnSecretOption);
         }
 
         // ==================== 6. BH047 失眠症患者互助组 ====================
 
+        [Scenario("SCN-BH047-PUBLIC-AND-ASSET-DENIAL")]
         public void TestBH047_公开与非资产拦截暗藏派遣与建立资产()
         {
             var g = NewGame();
@@ -597,8 +681,39 @@ namespace Script.Tests
                 "来源离场后现身减费必须撤销");
         }
 
+        [Scenario("SCN-BH047-REAL-DREAMWALKER-PLAY-AND-REVEAL-DISCOUNT")]
+        public void TestBH047_本方梦境行者实际打出付款与付费现身各减一_来源离场恢复()
+        {
+            foreach (bool sourceRemains in new[] { true, false })
+            {
+                var g = NewGame();
+                string area = JzWmFixture.Area(g);
+                var source = BtFixture.Hand(g, "BH047_shimianzhenghuanzhehuzhuzu");
+                Assert.IsTrue(g.TurnManager.PlayCard(1, source.UID, targetUid: area), g.TurnManager.LastPlayDenyReason);
+                JzWmFixture.Settle(g);
+                if (!sourceRemains) g.CardManager.MoveCardToGraveyard(source);
+                int expected = sourceRemains ? 1 : 2;
+                var play = BtFixture.Hand(g, "BH049_mitulaozhe");
+                var reveal = BtFixture.Hand(g, "BH049_mitulaozhe");
+                g.TurnManager.PriorityPlayerId = 1;
+                int beforePlay = g.PlayerManager.GetAvailableMana(1);
+                Assert.IsTrue(g.TurnManager.PlayCard(1, play.UID, targetUid: area), g.TurnManager.LastPlayDenyReason);
+                Assert.AreEqual(beforePlay - expected, g.PlayerManager.GetAvailableMana(1));
+                JzWmFixture.Settle(g);
+                g.TurnManager.PriorityPlayerId = 1;
+                Assert.IsTrue(g.TurnManager.DeployCovert(1, reveal.UID, area));
+                int beforeReveal = g.PlayerManager.GetAvailableMana(1);
+                g.TurnManager.PriorityPlayerId = 1;
+                Assert.IsTrue(g.TurnManager.RevealCovert(1, reveal.UID));
+                Assert.AreEqual(beforeReveal - expected, g.PlayerManager.GetAvailableMana(1));
+                JzWmFixture.Settle(g);
+                Assert.IsFalse(reveal.IsCovert);
+            }
+        }
+
         // ==================== 7. BH052 头狼灰霜 ====================
 
+        [Scenario("SCN-BH052-SECRET-GRANTS-MANEUVER")]
         public void TestBH052_隐秘机动随秘社标志切换并经运行期模板收集()
         {
             var g = NewGame();
@@ -628,6 +743,17 @@ namespace Script.Tests
             Assert.AreEqual(1, withMarkTriggers.Count, "有【隐秘】标志时应由 RuntimeTriggerTemplates 合成 1 条机动触发");
             Assert.IsTrue(withMarkTriggers[0].IsAreaTarget, "合成的机动触发应标记为地区目标");
 
+            string destination = JzWmFixture.Area(g, 1);
+            var gate = TestGateway.InstallAny(g, new PendingGateway());
+            g.TurnManager.EnterPhase(TurnManager.TurnPhase.PreCombat);
+            var request = gate.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, request?.RequestKind);
+            Assert.IsFalse(request.OptionUids.Contains(a0));
+            Assert.IsTrue(request.OptionUids.Contains(destination));
+            gate.AnswerAt(0, destination);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(destination, wolf.ZoneDetailId);
+
             CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
             Assert.IsFalse(wolf.HasActiveKeyword("机动"), "移除【隐秘】标志后立刻失去机动");
             var afterRemove = CollectTriggers(g, GameEvent.ManeuverTrigger, new TriggerContext
@@ -638,6 +764,7 @@ namespace Script.Tests
             Assert.AreEqual(0, afterRemove.Count, "标志移除后不得再收集机动触发");
         }
 
+        [Scenario("SCN-BH052-EQUIPMENT-ATTACHMENT-DENIED")]
         public void TestBH052_不能被装备结附但允许非装备附属()
         {
             var g = NewGame();
@@ -648,13 +775,21 @@ namespace Script.Tests
 
             var equip = g.CardManager.CreateCardInstance(AttachmentProbe("bh052-equip", 1, "装备"), 1);
             var status = g.CardManager.CreateCardInstance(AttachmentProbe("bh052-status", 1, "状态"), 1);
+            g.ZoneManager.MoveToHand(equip, 1);
+            g.ZoneManager.MoveToHand(status, 1);
 
             Assert.IsTrue(EffectEngine.IsAttachmentBlocked(equip, wolf), "装备类附属必须被拦截");
             Assert.IsFalse(g.CardManager.IsLegalPlayTarget(equip, wolf), "装备类附属打出门禁应返回 false");
             Assert.IsFalse(EffectEngine.IsAttachmentBlocked(status, wolf), "非装备附属（状态）应被放行");
             Assert.IsTrue(g.CardManager.IsLegalPlayTarget(status, wolf), "非装备附属打出门禁应返回 true");
+            Assert.IsFalse(g.TurnManager.PlayCard(1, equip.UID, targetCardUid: wolf.UID));
+            Assert.AreEqual(CardZone.Hand, equip.CurrentZone);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, status.UID, targetCardUid: wolf.UID), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(wolf, status.AttachedTo);
         }
 
+        [Scenario("SCN-BH052-REVEAL-WOLVES-AND-LIVE-LOCAL-SCALE")]
         public void TestBH052_现身生成两只野狼并按本地区其他本方狼缩放黑眼与防御()
         {
             var g = NewGame();
@@ -663,10 +798,11 @@ namespace Script.Tests
 
             // 暗藏进场到地区 0，然后现身触发生成 2 只 TK013_yelang
             var alpha = g.CardManager.CreateCardInstance(tmpl, 1);
-            g.ZoneManager.MoveToArea(alpha, a0, 1);
-            alpha.SetCovert(true);
-
-            Assert.IsTrue(g.CardManager.RevealCard(alpha), "头狼灰霜现身应成功");
+            g.ZoneManager.MoveToHand(alpha, 1);
+            Assert.IsTrue(g.TurnManager.DeployCovert(1, alpha.UID, a0));
+            JzWmFixture.Settle(g);
+            g.TurnManager.PriorityPlayerId = 1;
+            Assert.IsTrue(g.TurnManager.RevealCovert(1, alpha.UID), "头狼灰霜现身应成功");
             JzWmFixture.Settle(g);
             Assert.AreEqual(2, CountTokensInArea(g, a0, "TK013_yelang", 1),
                 "现身触发应在本地区生成 2 只本方野狼指示物（TK013_yelang）");

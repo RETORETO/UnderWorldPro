@@ -74,8 +74,8 @@
 | XQ025-1 | XQ025 监控探头 | [前缀] 结附于目标地区 | 🟡 已接线 | XQ025_jiankongtantou.cs | XQ025_jiankongtantou.cs | XQCardBatchL |
 | XQ025-2 | XQ025 监控探头 | 持续：只要监控探头未横置，玩家向其所结附的地区进行秘密派遣所需的费用额外增加1。 | 🟡 已接线 | XQ025_jiankongtantou.cs | XQ025_jiankongtantou.cs | XQCardBatchL |
 | XQ026-1 | XQ026 通缉令 | [前缀] 结附于本方秘社 | 🟡 已接线 | XQ026_tongjiling.cs | XQ026_tongjiling.cs | XQCardBatchM |
-| XQ026-2 | XQ026 通缉令 | 进场触发：说出一个角色牌名称。 强制 | 🟡 已接线 | XQ026_tongjiling.cs | XQ026_tongjiling.cs | XQCardBatchM |
-| XQ026-3 | XQ026 通缉令 | 触发：每当该名称的角色进场时，牺牲通缉令，然后消灭该角色。 | 🟡 已接线 | XQ026_tongjiling.cs | XQ026_tongjiling.cs | XQCardBatchM |
+| XQ026-2 | XQ026 通缉令 | 进场触发：说出一个角色牌名称。 | 🟡 已接线 | XQ026_tongjiling.cs | XQ026_tongjiling.cs | XQCardBatchM |
+| XQ026-3 | XQ026 通缉令 | 强制触发：每当该名称的角色进场时，牺牲通缉令，然后消灭该角色。 | 🟡 已接线 | XQ026_tongjiling.cs | XQ026_tongjiling.cs | XQCardBatchM |
 | XQ027-1 | XQ027 定点清除行动 | 行动：消灭所有暗藏者。 | 🟡 已接线 | XQ027_dingdianqingchuxingdong.cs | XQ027_dingdianqingchuxingdong.cs | XQCardBatchBTests |
 | XQ027-2 | XQ027 定点清除行动 | [FAQ] FAQ： ◆定点清除行动会消灭敌我双方在所有地区的暗藏者。 | ➖ 非效果 | XQ027_dingdianqingchuxingdong.cs | — | — |
 | XQ028-1 | XQ028 冥想者 | 进场触发：从你的牌库中寻找一张修行牌，将你的牌库洗牌，然后展示该牌并将其置于你的牌库顶。 | 🟡 已接线 | XQ028_mingxiangzhe.cs | XQ028_mingxiangzhe.cs | XQCardBatchGTests |

@@ -59,7 +59,9 @@ namespace Script.Manager
             for (int pid = 1; pid <= 2; pid++)
             {
                 if (p[4] == "自己" && pid != self || p[4] == "对手" && pid == self) continue;
-                foreach (var card in ctx.ZoneManager.GetZoneCards(zone.Value, pid))
+                var cards = zone == CardZone.Graveyard ? ctx.ZoneManager.GetGraveyardCardsForEffect(self, pid)
+                    : ctx.ZoneManager.GetZoneCards(zone.Value, pid);
+                foreach (var card in cards)
                 {
                     if (card == null || card.IsHidden || card.IsDying) continue;
                     if (p.Length == 8 && ReferenceEquals(card, ctx.Source)) continue;

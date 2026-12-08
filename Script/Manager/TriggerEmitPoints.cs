@@ -119,8 +119,7 @@ namespace Script.Manager
 
         /// <summary>
         /// 【P3·"被潜伏/翻面时"】触发（OnLatent）：本卡**翻面为暗藏者**时广播（`CardInstance.SetCovert(true)`）。
-        /// 反方向（暗藏→正面）走既有 `UncoverTrigger`，两者互不重叠；由装配层订阅
-        /// `CardManager.OnCardStateChanged` 的 `CovertChanged` 后按 `IsCovert == true` 调用本方法。
+        /// 反方向（暗藏→正面）走既有 `UncoverTrigger`；本方法由 `ZoneManager.ResolveFaceDownFlip` 调用。
         /// 触发语义＝**自身**：只有被潜伏的那张卡自己的 `OnLatent` 效果会被收集（与进场/现身同款）。
         /// 覆盖 JC054 蒙古死亡蠕虫「潜伏强制触发：对本地区其他角色各 1 点伤害」。
         /// </summary>
@@ -177,6 +176,10 @@ namespace Script.Manager
         /// 传 `null` 或空名单时没有「隐秘」段候选。
         /// </summary>
         public void SecretDuelEnded(int winnerPlayerId, System.Collections.Generic.List<CardInstance> shownCards = null)
+            => SecretDuelEnded(winnerPlayerId, shownCards, null);
+
+        internal void SecretDuelEnded(int winnerPlayerId, System.Collections.Generic.List<CardInstance> shownCards,
+            SecretDuelReturn pending)
         {
             _bus.Emit(GameEvent.OnSecretDuelEnded, new TriggerContext
             {
@@ -185,6 +188,18 @@ namespace Script.Manager
                 TargetAreaId = "",
                 TriggeringPlayerId = winnerPlayerId > 0 ? winnerPlayerId : TriggerContext.NoPlayer,
                 SecretDuelShown = shownCards,
+                DuelShownReturn = pending,
+            });
+        }
+
+        internal void SecretDuelEndingBeforeShownReturn(int winnerPlayerId,
+            System.Collections.Generic.List<CardInstance> shownCards, SecretDuelReturn pending)
+        {
+            _bus.Emit(GameEvent.OnSecretDuelEndingBeforeShownReturn, new TriggerContext
+            {
+                TriggeringPlayerId = winnerPlayerId > 0 ? winnerPlayerId : TriggerContext.NoPlayer,
+                SecretDuelShown = shownCards,
+                DuelShownReturn = pending,
             });
         }
 
@@ -304,7 +319,7 @@ namespace Script.Manager
                 SourceCard = card,
                 ContextCard = card,
                 TriggeringPlayerId = ownerId,
-                SourceZoneAtTrigger = CardZone.Graveyard,
+                SourceZoneAtTrigger = card.CurrentZone,
                 // 【传闻·2026-11-09】"进入前所在区"：传闻只认"从手牌或牌库进墓地"，
                 // 而触发那一刻它必然已在墓地 ⇒ 必须由发点把来源区带进来（见 TriggerContext.PreviousZone）。
                 PreviousZone = fromZone,
@@ -328,7 +343,7 @@ namespace Script.Manager
                 SourceCard = cards[0],
                 ContextCard = cards[0],
                 TriggeringPlayerId = deckOwnerId,
-                SourceZoneAtTrigger = CardZone.Graveyard,
+                SourceZoneAtTrigger = cards[0].CurrentZone,
                 PreviousZone = CardZone.Deck,
                 ExtraInt = cards.Count,
                 BatchCards = new System.Collections.Generic.List<CardInstance>(cards),
@@ -357,8 +372,8 @@ namespace Script.Manager
                 SourceCard = card,
                 ContextCard = card,
                 TriggeringPlayerId = ownerId,
-                SourceZoneAtTrigger = CardZone.Graveyard,
-                PreviousZone = CardZone.Graveyard,
+                SourceZoneAtTrigger = card.CurrentZone,
+                PreviousZone = card.CurrentZone,
                 ExtraString = toZone.ToString(),
             });
         }
@@ -386,6 +401,28 @@ namespace Script.Manager
             });
         }
 
+        public void OnTaskAreaWon(CardInstance task, int winnerId, int total)
+        {
+            _bus.Emit(GameEvent.OnTaskAreaWon, new TriggerContext
+            {
+                SourceCard = task,
+                ContextCard = task,
+                TargetAreaId = task.UID,
+                TriggeringPlayerId = winnerId,
+                SourceZoneAtTrigger = CardZone.ScoreZone,
+                ExtraInt = total,
+            });
+        }
+
+        public void OnCoreAbilityInvoked(CardInstance core, int playerId)
+            => _bus.Emit(GameEvent.OnCoreAbilityInvoked, new TriggerContext
+            {
+                ContextCard = core,
+                SourceCard = core,
+                TriggeringPlayerId = playerId,
+                SourceZoneAtTrigger = core.CurrentZone,
+            });
+
         /// <summary>
         /// 抓牌触发（OnDraw）：**每"一批抓牌"只广播一次**（用户 2026-09 口径，替代原来的"逐张广播"）。
         /// ContextCard = 该批**第一张**抓到的牌（非空，供条件判定有个确定的对象）；TriggeringPlayerId = 抓牌玩家
@@ -395,6 +432,18 @@ namespace Script.Manager
         /// 批次边界＝**一次抽牌调用**（`TurnManager.DrawCardsForPlayer` / `DrawFromBottomForPlayer` 的一次调用，
         /// 例如"抓两张牌"＝一批 X=2，而不是两张各触发一次 X=1）。
         /// </summary>
+        /// <summary>由效果直接现身后提供打出事实，供声明了该通道的旁听效果消费。</summary>
+        public void OnPlayedByEffectReveal(CardInstance card)
+        {
+            _bus.Emit(GameEvent.OnCardPlayed, new TriggerContext
+            {
+                SourceCard = card,
+                ContextCard = card,
+                TriggeringPlayerId = card.ControllerId,
+                PlayedByEffectReveal = true,
+            });
+        }
+
         /// <summary>简单卡行为广播的唯一入口；只有确实发生的行为由业务方调用。</summary>
         public void CardAction(GameEvent evt, CardInstance card, int causePlayerId = TriggerContext.NoPlayer)
         {
@@ -508,7 +557,8 @@ namespace Script.Manager
         /// TriggeringPlayerId = 放置者（势力标志=获益方），TargetAreaId = 放置地区（卡上标志为空）。
         /// </summary>
         public void OnMarkerPlaced(string markerType, int amount, int playerId, string areaUid, CardInstance host = null,
-            bool firstThisTurn = false, string suppressEffectKey = null, string placementSourceTag = null)
+            bool firstThisTurn = false, string suppressEffectKey = null, string placementSourceTag = null,
+            int placementActorId = TriggerContext.NoPlayer)
         {
             _bus.Emit(GameEvent.OnMarkerPlaced, new TriggerContext
             {
@@ -516,6 +566,8 @@ namespace Script.Manager
                 ContextCard = host,
                 TargetAreaId = areaUid ?? "",
                 TriggeringPlayerId = playerId,
+                CausePlayerId = placementActorId,
+                SourceZoneAtTrigger = host?.CurrentZone,
                 ExtraString = markerType ?? "",
                 PlacementSourceTag = placementSourceTag ?? "",
                 IsFirstMarkerThisTurn = firstThisTurn,

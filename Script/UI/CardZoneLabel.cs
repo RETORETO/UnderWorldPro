@@ -59,6 +59,8 @@ namespace Script.UI
 
                 case CardZone.Graveyard:
                     return $"{F(inst.ControllerId)}的墓地";
+                case CardZone.HeadquartersZone:
+                    return $"{F(inst.ControllerId)}的集团总部";
 
                 case CardZone.ScoreZone:
                     return $"{F(inst.ControllerId)}的计分区";
@@ -68,6 +70,9 @@ namespace Script.UI
 
                 case CardZone.CouncilZone:
                     return $"{F(inst.ControllerId)}的秘社";
+
+                case CardZone.CoreZone:
+                    return $"{F(inst.ControllerId)}的核心区";
 
                 case CardZone.Stack:
                     return $"堆叠（{F(inst.ControllerId)}）";

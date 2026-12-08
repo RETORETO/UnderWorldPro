@@ -43,6 +43,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 EventCardRelation = "本方",
                 EventCardRequiresFieldCharacter = true,
                 EventCardFilter = "子类别:吸血鬼",
+                TargetIsEventCard = true,
                 Condition = new EffectCondition { Predicate = "Always" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
@@ -87,6 +88,7 @@ namespace Cards.Effects.PlayerCards.BQ
                     {
                         Verb = ActionVerb.Uncover,
                         Args = new Array<string> { "目标" },
+                        Optional = true,
                     },
                 },
                 Duration = "瞬时",

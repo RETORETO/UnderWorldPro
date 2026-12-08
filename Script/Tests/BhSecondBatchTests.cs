@@ -9,6 +9,7 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -300,6 +301,7 @@ namespace Script.Tests
 
         // ==================== 4. BH001 虚拟浪游者 ====================
 
+        [Scenario("SCN-BH001-WEBSITE-ENTRY-AND-SINGLE-WIT")]
         public void TestBH001_固有智谋单触发且进场在本地区生成网站指示物附属()
         {
             var g = NewGame();
@@ -327,10 +329,15 @@ namespace Script.Tests
                 new TriggerContext { TriggeringPlayerId = 1, TargetAreaId = a0 }, bh001);
             Assert.AreEqual(1, won.Count, "BH001 调查获胜仅应收集 1 条智谋触发（防双触）");
             Assert.AreEqual("BH001_1b_ZhiMou", won[0].EffectDataRef.EffectId);
+            int marks = g.AreaManager.GetPowerMark(a0, 1);
+            g.TurnManager.EmitPoints.OnInvestigationWon(1, a0);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(marks + 1, g.AreaManager.GetPowerMark(a0, 1));
         }
 
         // ==================== 5. BH002 天才玛格丽特 ====================
 
+        [Scenario("SCN-BH002-COUNTER-PRINTED-COST")]
         public void TestBH002_快速行动弃牌按印刷费用终止堆叠卡牌_正反边界()
         {
             var g = NewGame();
@@ -341,43 +348,54 @@ namespace Script.Tests
             Assert.AreEqual(3, quick.Cost, "费用应为 3");
 
             var bh002 = JzWmFixture.Field(g, tmpl, 1, 0);
-            g.EffectEngine.RegisterPersistent(bh002);
+            string area = JzWmFixture.Area(g, 0);
+            Assert.IsTrue(bh002.HasActiveKeyword("智谋"));
+            int marks = g.AreaManager.GetPowerMark(area, 1);
+            g.TurnManager.EmitPoints.OnInvestigationWon(1, area);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(marks + 1, g.AreaManager.GetPowerMark(area, 1));
+            int mana = g.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(g.EffectEngine.ActivateAbility(bh002, quick, null), "堆叠中没有卡牌时不可发动");
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
 
             // 反例 1：无手牌时不可发动（弃一张牌是发动代价）
             ClearHand(g, 1);
-            var spell2 = g.CardManager.CreateCardInstance(SorceryProbe("bh002-spell-2", cost: 2), 2);
-            g.ZoneManager.MoveToHand(spell2, 2);
+            var spell = BtFixture.Hand(g, "WM053_xueshujiaoliuhuiyi", 2);
+            g.PlayerManager.GrantTemporaryMana(2, 2);
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
             g.TurnManager.PriorityPlayerId = 2;
-            Assert.IsTrue(g.TurnManager.PlayCard(2, spell2.UID), "P2 打出 2 费事务入栈");
+            Assert.IsTrue(g.TurnManager.PlayCard(2, spell.UID), g.TurnManager.LastPlayDenyReason);
             g.TurnManager.PriorityPlayerId = 1;
-            Assert.IsFalse(g.EffectEngine.ActivateAbility(bh002, quick, spell2),
+            Assert.IsFalse(g.EffectEngine.ActivateAbility(bh002, quick, spell),
                 "手牌为空无法支付弃牌代价，必须拒绝发动");
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(spell.UID, g.StackManager.Top?.SourceCardUid);
             JzWmFixture.Settle(g);
 
-            // 正例：弃置 3 费手牌，终止堆叠中 2 费目标牌（2 <= 3）
-            var discard3 = g.CardManager.CreateCardInstance(CharacterProbe("bh002-cost3", cost: 3), 1);
-            g.ZoneManager.MoveToHand(discard3, 1);
-            var spell2b = g.CardManager.CreateCardInstance(SorceryProbe("bh002-spell-2b", cost: 2), 2);
-            g.ZoneManager.MoveToHand(spell2b, 2);
+            // 正例：两张星野的决意均印刷 2 费，恰等于时应终止。
+            var discard2 = BtFixture.Hand(g, "BH013_xingyedejueyi");
+            var attachment = BtFixture.Hand(g, "BH013_xingyedejueyi", 2);
+            var host = JzWmFixture.Field(g, CharacterProbe("bh002-host"), 2, 0);
             g.TurnManager.PriorityPlayerId = 2;
-            Assert.IsTrue(g.TurnManager.PlayCard(2, spell2b.UID), "P2 打出 2 费事务入栈");
+            Assert.IsTrue(g.TurnManager.PlayCard(2, attachment.UID, targetCardUid: host.UID), g.TurnManager.LastPlayDenyReason);
             g.TurnManager.PriorityPlayerId = 1;
-            Assert.IsTrue(g.EffectEngine.ActivateAbility(bh002, quick, spell2b, -1, null, null, null, null,
-                new List<string> { discard3.UID }), "支付 3 费并弃 3 费手牌发动应成功");
-            Assert.AreEqual(CardZone.Graveyard, discard3.CurrentZone, "弃牌代价应在入栈前立刻进入墓地");
+            TestGateway.Install(g, new AutoAnswerGateway { DeclineTriggerOrder = true });
+            Assert.IsTrue(g.EffectEngine.ActivateAbility(bh002, quick, attachment, -1, null, null, null, null,
+                new List<string> { discard2.UID }), "支付 3 费并弃 2 费手牌发动应成功");
+            Assert.AreEqual(mana - 3, g.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Graveyard, discard2.CurrentZone, "弃牌代价应在入栈前立刻进入墓地");
+            Assert.AreEqual(attachment.UID, g.StackManager.Top?.TargetCardUid);
 
             JzWmFixture.Invoke(g, "ResolveStackTop");
-            Assert.AreEqual(CardZone.Graveyard, spell2b.CurrentZone, "2 <= 3：目标牌应被终止并置入拥有者墓地");
+            Assert.AreEqual(CardZone.Graveyard, attachment.CurrentZone, "2 = 2：目标牌应被终止并置入拥有者墓地");
+            Assert.IsNull(attachment.AttachedTo);
             Assert.AreEqual(0, g.StackManager.Entries.Count, "被终止的卡牌条目应从堆叠摘除");
 
             // 反例 2：弃置 1 费手牌，目标为 4 费牌（4 > 1）→ 发动可入栈但结算不终止
-            var discard1 = g.CardManager.CreateCardInstance(CharacterProbe("bh002-cost1", cost: 1), 1);
-            g.ZoneManager.MoveToHand(discard1, 1);
-            var char4 = g.CardManager.CreateCardInstance(CharacterProbe("bh002-char4", cost: 4), 2);
-            g.ZoneManager.MoveToHand(char4, 2);
-            string a0 = JzWmFixture.Area(g, 0);
+            var discard1 = BtFixture.Hand(g, "BH007_quanjishou");
+            var char4 = BtFixture.Hand(g, "BH011_kuimilingnengzhe", 2);
             g.TurnManager.PriorityPlayerId = 2;
-            Assert.IsTrue(g.TurnManager.PlayCard(2, char4.UID, targetUid: a0), "P2 打出 4 费角色入栈");
+            Assert.IsTrue(g.TurnManager.PlayCard(2, char4.UID, targetUid: area), g.TurnManager.LastPlayDenyReason);
             g.TurnManager.PriorityPlayerId = 1;
             Assert.IsTrue(g.EffectEngine.ActivateAbility(bh002, quick, char4, -1, null, null, null, null,
                 new List<string> { discard1.UID }), "发动本身可指定任意堆叠中卡牌");
@@ -387,10 +405,12 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Stack, char4.CurrentZone, "4 > 1：目标卡牌不应被终止，仍留在堆叠");
             JzWmFixture.Settle(g);
             Assert.AreEqual(CardZone.AreaZone, char4.CurrentZone, "未被终止的 4 费角色应正常结算进场");
+            Assert.IsFalse(g.TurnManager.IsAtomicLocked);
         }
 
         // ==================== 6. BH006 水晶球 ====================
 
+        [Scenario("SCN-BH006-PLAY-ATTACH-DRAW-DISCARD-AND-WIT")]
         public void TestBH006_结附本方角色_进场抓1弃1_授予宿主智谋且解附收回()
         {
             var g = NewGame();
@@ -439,6 +459,34 @@ namespace Script.Tests
 
         // ==================== 7. BH008 追踪高手 + C-S6 换先手重算 ====================
 
+        [Scenario("SCN-BH008-MANEUVER-SEAT-ACTUAL-MOVE")]
+        public void TestBH008_实际机动由当前先手一方选择地区并移动()
+        {
+            foreach (int firstSeat in new[] { 1, 2 })
+            {
+                var game = NewGame();
+                string original = JzWmFixture.Area(game, 0);
+                string destination = JzWmFixture.Area(game, 1);
+                var template = LoadCard("BH", "BH008_zhuizonggaoshou");
+                var first = JzWmFixture.Field(game, template, firstSeat);
+                var second = JzWmFixture.Field(game, template, firstSeat == 1 ? 2 : 1);
+                if (firstSeat == 2) game.TurnManager.NextTurn();
+                Assert.AreEqual(firstSeat, game.TurnManager.FirstPlayerId);
+                var gate = TestGateway.InstallAny(game, new PendingGateway());
+                game.TurnManager.EnterPhase(TurnManager.TurnPhase.PreCombat);
+                var move = gate.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, move?.RequestKind);
+                Assert.AreEqual(firstSeat, move.PlayerId);
+                Assert.AreEqual(first.UID, move.SourceUid);
+                gate.AnswerAt(0, destination);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(destination, first.ZoneDetailId);
+                Assert.AreEqual(original, second.ZoneDetailId);
+                Assert.AreEqual(1, gate.CountOf(ChoiceRequest.Kind.SelectTarget));
+            }
+        }
+
+        [Scenario("SCN-BH008-FIRST-PLAYER-MANEUVER-AND-ENEMY-MOVES")]
         public void TestBH008_先手机动随NextTurn切换_敌方角色与暗藏者移动触发锁定与黑眼()
         {
             var g = NewGame();
@@ -514,6 +562,7 @@ namespace Script.Tests
 
         // ==================== 8. BH009 弦琴诗人 ====================
 
+        [Scenario("SCN-BH009-REAL-ASSET-DENIAL-AND-TOP-FOUR")]
         public void TestBH009_非资产与顶4检索余牌置墓_无威名寻1_有威名寻至多2_空匹配全置墓()
         {
             var g = NewGame();
@@ -602,6 +651,7 @@ namespace Script.Tests
             Assert.AreEqual(bBottom3, g.TurnManager.GetDeckOf(1)[0], "第 5 张角色牌不应被检索或洗乱");
         }
 
+        [Scenario("SCN-BH009-TOP-FOUR-EXPLICIT-CHOICE-TO-HAND")]
         public void TestBH009_联机网关多选非首个候选且余牌置墓()
         {
             var g = NewGame();
@@ -646,6 +696,7 @@ namespace Script.Tests
 
         // ==================== 9. MSBQ04 天闻山庄 ====================
 
+        [Scenario("SCN-MSBQ04-FIRST-PLAYER-MARK-GRANTS-DUEL-SHOWN-PLUS-ONE")]
         public void TestMSBQ04_先手隐秘对抗展示牌加一_非先手不加()
         {
             var g = NewGame();
@@ -657,13 +708,51 @@ namespace Script.Tests
             g.TurnManager.FirstPlayerId = 1;
             g.PlayerManager.SetFirstPlayer(1);
             Assert.AreEqual(1, ShownBonus(g, anyShown, 1), "P1 为先手时，隐秘对抗展示任意牌均应 +1");
+            var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendEffectMode = true });
+            var router = new Script.Net.Godot.GodotIntentRouter(g.PlayerActionService, g.CardManager);
+            RunRealDuel();
+            Assert.AreEqual(1, gateway.PendingRequestAt(0)?.PlayerId, "等印刷值展示时，先手加一真实改变胜负");
+            gateway.AnswerAt(0, SecretDuelRule.OwnSecretOption);
+            Assert.IsTrue(g.EffectEngine.HasWonSecretDuelThisTurn(1));
+            int ownSecret = CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret);
+            int opponentSecret = CouncilMarks.CountFor(g.ZoneManager, 2, CouncilMarks.Secret);
+            Assert.AreEqual(1, ownSecret, "获胜者已实际领取一枚隐秘标志");
 
             // 切换为 P2 先手后，P1 的天闻山庄不再提供 +1
             g.TurnManager.NextTurn();
             Assert.AreEqual(2, g.TurnManager.FirstPlayerId);
             Assert.AreEqual(0, ShownBonus(g, anyShown, 1), "P1 失去先手后，隐秘对抗展示牌加值必须归零");
+            var tiedCommand = RunRealDuel();
+            Assert.AreEqual(0, gateway.PendingCount, "同样展示在失去先手后是平手");
+            Assert.AreEqual(CardZone.Graveyard, tiedCommand.CurrentZone, "平手结算后命令正常入墓");
+            Assert.AreEqual(ownSecret, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.AreEqual(opponentSecret, CouncilMarks.CountFor(g.ZoneManager, 2, CouncilMarks.Secret));
+
+            CardInstance RunRealDuel()
+            {
+                g.TurnManager.CurrentPhase = g.TurnManager.FirstPlayerId == 1
+                    ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+                g.TurnManager.PriorityPlayerId = 1;
+                var shown = LoadCard("JC", "JC125_wuzhiluren");
+                var mine = g.CardManager.CreateCardInstance(shown, 1);
+                var theirs = g.CardManager.CreateCardInstance(shown, 2);
+                g.ZoneManager.MoveToHand(mine, 1);
+                g.ZoneManager.MoveToHand(theirs, 2);
+                var duel = g.CardManager.CreateCardInstance(LoadCard("BQ", "BQ060_liebian"), 1);
+                g.ZoneManager.MoveToHand(duel, 1);
+                Assert.IsTrue(router.PlayCard(1, duel.UID, null, null, out string reason), reason);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectEffectMode, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerModeAt(0, 1);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(1, gateway.PendingRequestAt(0)?.PlayerId);
+                gateway.AnswerAt(0, mine.UID);
+                Assert.AreEqual(2, gateway.PendingRequestAt(0)?.PlayerId);
+                gateway.AnswerAt(0, theirs.UID);
+                return duel;
+            }
         }
 
+        [Scenario("SCN-MSBQ04-PAID-PRIVATE-INSPECT-HAND-COVERT-OR-SECRET-PLAN")]
         public void TestMSBQ04_行动2横置三子项分别检视手牌暗藏者与秘密计划()
         {
             var g = NewGame();
@@ -715,6 +804,7 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, gw.PendingCount, "应弹出检视窗展示目标暗藏者");
             Assert.IsTrue(gw.PendingRequestAt(0).OptionUids.Contains(covert.UID));
+            Assert.AreEqual(1, gw.PendingRequestAt(0).PlayerId);
             gw.AnswerAt(0, covert.UID);
 
             // ③ 检视目标秘密计划（仅命中背面结附于秘社的秘密计划；拒绝普通正面附属与暗藏者）
@@ -739,6 +829,7 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             Assert.AreEqual(1, gw.PendingCount, "应弹出检视窗展示目标秘密计划");
             Assert.IsTrue(gw.PendingRequestAt(0).OptionUids.Contains(secretPlan.UID));
+            Assert.AreEqual(1, gw.PendingRequestAt(0).PlayerId);
             gw.AnswerAt(0, secretPlan.UID);
         }
     }

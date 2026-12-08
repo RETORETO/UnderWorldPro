@@ -11,7 +11,15 @@ namespace Script.Game.Entities
     public class StackEntry
     {
         internal StackEntry CausePlay { get; set; }
+        internal StackEntry ChosenStackEntry { get; set; }
         internal StackEntry CapturedSpellCopy { get; set; }
+        internal IReadOnlyList<EffectMode> OrderedActivationModes { get; set; }
+        internal CardInstance CoreAbilitySourceAtDeclaration { get; set; }
+        internal EffectData CoreAbilityAtDeclaration { get; set; }
+        internal bool NonResponsiveCoreEntry { get; set; }
+
+        /// <summary>宣告时私下选中的手牌。仅用于权威结算，不加入公开目标投影。</summary>
+        internal Script.Data.Effects.Contracts.LockedCardRef HandPlacementChoice { get; set; }
 
         /// <summary>操控该条目的玩家（用于响应权）</summary>
         public int OwnerId { get; set; }

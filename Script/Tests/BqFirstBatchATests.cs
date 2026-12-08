@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Cards.Effects.PlayerCards.BQ;
 using Godot.Collections;
 using Script.Data.Cards;
@@ -134,6 +135,7 @@ namespace Script.Tests
 
         // ==================== 1. BQ003 领航员 ====================
 
+        [Scenario("SCN-BQ003-OWN-SORCERY-PLAYS-SEAL-DECK-TOP")]
         public void TestBQ003_打出本方法术封印牌库顶_非法术与敌方法术不触发()
         {
             var game = NewGame();
@@ -211,8 +213,114 @@ namespace Script.Tests
             Assert.AreEqual(anchor2.UID, deckAfter[0].UID, "选中的精神锚点应在洗牌后置于牌库顶");
         }
 
+        [Scenario("SCN-BQ003-SEARCH-REVEAL-SHUFFLE-TOP")]
+        public void TestBQ003_检索挂起并按展示洗牌置顶顺序续算()
+            => AssertBq003SearchOrder(new PendingGateway());
+
+        [Scenario("SCN-BQ003-SEARCH-REVEAL-SHUFFLE-TOP-SYNC")]
+        public void TestBQ003_无网关检索仍按展示洗牌置顶顺序结算()
+            => AssertBq003SearchOrder(null);
+
+        [Scenario("SCN-BQ003-SEARCH-NO-MATCH-SHUFFLE")]
+        public void TestBQ003_没有精神锚点时仍洗牌且不展示()
+        {
+            foreach (var gateway in new[] { new PendingGateway(), null })
+            {
+                var game = NewGame();
+                game.SetInputGateway(gateway);
+                var first = game.CardManager.CreateCardInstance(Probe("bq003_no_match_first"), 1);
+                var variant = game.CardManager.CreateCardInstance(Probe("bq003_no_match_variant", "精神锚点变体"), 1);
+                SetOrderTestDeck(game, first, variant);
+
+                PlayNavigator(game);
+                Assert.AreEqual(0, gateway?.PendingCount ?? 0, "无匹配时没有选牌窗");
+                Assert.AreEqual(0, game.BuildSnapshot().RevealLog.Count, "无匹配时没有公开展示");
+                Assert.IsTrue(game.TurnManager.GetDeckOf(1).SequenceEqual(new[] { variant, first }), "无匹配仍须洗牌");
+            }
+        }
+
+        private static void PlayNavigator(GameInitializer game)
+        {
+            var area = game.AreaManager.GetOrderedAreaUids()[0];
+            var navigator = game.CardManager.CreateCardInstance(LoadBq("BQ003_linghangyuan"), 1);
+            game.ZoneManager.MoveToHand(navigator, 1);
+            var loyaltyColor = navigator.PlayerTemplate.ColorLoyaltyRequirements[0].Color;
+            AddAsset(game, 1, loyaltyColor, "bq003_order_asset_a");
+            AddAsset(game, 1, loyaltyColor, "bq003_order_asset_b");
+            Assert.IsTrue(game.TurnManager.PlayCard(1, navigator.UID, targetUid: area), "应能合法打出领航员");
+            ResolveStack(game);
+            Assert.AreEqual(CardZone.AreaZone, navigator.CurrentZone, "领航员实际进场才触发检索");
+        }
+
+        private static void SetOrderTestDeck(GameInitializer game, params CardInstance[] deck)
+        {
+            foreach (var card in deck) game.ZoneManager.MoveToDeckBottom(card, 1, false);
+            game.DeckManager.SetDeckPlayer1(deck.ToList());
+            game.DeckManager.Initialize(game.CardManager, new WmFeedbackD5Tests.FixedShuffleRng());
+        }
+
+        private static void AssertBq003SearchOrder(PendingGateway gateway)
+        {
+            var game = NewGame();
+            game.SetInputGateway(gateway);
+            var first = game.CardManager.CreateCardInstance(Probe("bq003_order_first"), 1);
+            var anchorA = game.CardManager.CreateCardInstance(LoadBq("BQ009_jingshenmaodian"), 1);
+            var lookalike = game.CardManager.CreateCardInstance(Probe("bq003_order_variant", "精神锚点变体"), 1);
+            var anchorB = game.CardManager.CreateCardInstance(LoadBq("BQ009_jingshenmaodian"), 1);
+            var deckBefore = new[] { first, anchorA, lookalike, anchorB };
+            SetOrderTestDeck(game, deckBefore);
+
+            var selected = gateway == null ? anchorA : anchorB;
+            var revealed = new List<CardInstance>();
+            List<CardInstance> deckAtReveal = null;
+            void OnReveal(CardInstance card, int _)
+            {
+                revealed.Add(card);
+                deckAtReveal = game.TurnManager.GetDeckOf(1).ToList();
+            }
+
+            var bus = UiNotificationBus.Instance;
+            bus.CardRevealed += OnReveal;
+            try
+            {
+                PlayNavigator(game);
+                if (gateway != null)
+                {
+                    Assert.AreEqual(1, gateway.PendingCount, "检索须等待控制者选牌");
+                    var request = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, request.RequestKind);
+                    Assert.AreEqual(1, request.PlayerId);
+                    Assert.IsTrue(request.OptionUids.SequenceEqual(new[] { anchorA.UID, anchorB.UID }),
+                        "仅完整卡名相符的精神锚点是候选");
+                    Assert.IsTrue(game.TurnManager.DecisionHoldDepth > 0, "挂起期保留决策锁");
+                    Assert.IsTrue(game.TurnManager.GetDeckOf(1).SequenceEqual(deckBefore), "选牌回包前牌库仍是原序");
+                    Assert.AreEqual(0, revealed.Count, "选牌前没有展示任何候选");
+                    Assert.AreEqual(0, game.BuildSnapshot().RevealLog.Count, "选择挂起期没有公开展示投影");
+                    gateway.AnswerLast();
+                    Assert.AreEqual(0, gateway.PendingCount);
+                }
+            }
+            finally { bus.CardRevealed -= OnReveal; }
+
+            Assert.IsTrue(revealed.SequenceEqual(new[] { selected }), "仅展示已选的精神锚点实例一次");
+            Assert.IsTrue(deckAtReveal.SequenceEqual(deckBefore), "展示时牌库仍是未洗牌、未置顶的原序");
+            var expected = deckBefore.Where(card => card != selected).Reverse().Prepend(selected);
+            Assert.IsTrue(game.TurnManager.GetDeckOf(1).SequenceEqual(expected), "其余牌洗成逆序，然后选中的实例置顶");
+            Assert.AreEqual(0, game.TurnManager.DecisionHoldDepth, "整段结算结束后释放决策锁");
+
+            var full = game.BuildSnapshot();
+            foreach (int seat in new[] { 1, 2 })
+            {
+                var snapshot = SnapshotFilter.ForPlayer(full, seat);
+                Assert.AreEqual(1, snapshot.RevealLog.Count, "双方只收到一条公开展示");
+                Assert.AreEqual(selected.UID, snapshot.RevealLog[0].Card.Uid, "投影公开展示的是所选实例");
+                Assert.AreEqual(CardZone.Deck, snapshot.RevealLog[0].Card.Zone, "公开展示记录来自牌库");
+            }
+        }
+
         // ==================== 2. BQ004 奇兽设计师 ====================
 
+        [Scenario("SCN-BQ004-FRIENDLY-DREAM-SEALS-STAR-THEN-DRAWS")]
         public void TestBQ004_本方梦境进场封印星领域手牌然后抓牌_敌方梦境不触发()
         {
             var game = NewGame();
@@ -261,6 +369,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, drawCard.CurrentZone, "封印完成后应执行然后抓一张牌");
         }
 
+        [Scenario("SCN-BQ004-NO-STAR-NO-DRAW")]
         public void TestBQ004_无星领域手牌跳过抓牌()
         {
             var game = NewGame();
@@ -295,6 +404,7 @@ namespace Script.Tests
 
         // ==================== 3. BQ006 梦境塑造师 ====================
 
+        [Scenario("SCN-BQ006-PAID-REVEAL-SEALED-COUNT-DREAM-SEARCH")]
         public void TestBQ006_隐秘灵体前提开关与现身按秘社封印数检索梦境角色()
         {
             var game = NewGame();
@@ -325,7 +435,10 @@ namespace Script.Tests
             game.DeckManager.SetDeckPlayer1(new List<CardInstance> { dreamCost4, humanCost1, dreamAttach1, dreamCost2 });
 
             // 现身触发：选地区 areas[1] → 检索出 dreamCost2 并放置进场到 areas[1]
-            Assert.IsTrue(game.CardManager.RevealCard(shaper), "梦境塑造师现身应成功");
+            AddAsset(game, 1, CardColor.Yellow, "bq006-yellow");
+            game.PlayerManager.GrantTemporaryMana(1, 3);
+            Assert.IsTrue(game.TurnManager.RevealCovert(1, shaper.UID), "梦境塑造师付费现身应成功");
+            ResolveStack(game);
             Assert.AreEqual(1, gw.PendingCount, "现身触发应先询问目标地区");
             Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gw.PendingRequestAt(0).RequestKind, "应弹出选择目标地区窗");
             gw.AnswerAt(0, areas[1]);
@@ -352,6 +465,7 @@ namespace Script.Tests
             Assert.IsFalse(shaper.HasActiveKeyword("灵体"), "移除【隐秘】标志后失去灵体");
         }
 
+        [Scenario("SCN-BQ006-ZERO-SEALS-PERMITS-ZERO-COST")]
         public void TestBQ006_秘社零封印时AllowZeroValue允许零费求值()
         {
             var game = NewGame();
@@ -369,6 +483,7 @@ namespace Script.Tests
 
         // ==================== 4. BQ014 心灵拓扑学 ====================
 
+        [Scenario("SCN-BQ014-NONASSET-LOYALTY-AND-DRAW-SEAL")]
         public void TestBQ014_非资产与隐秘减费不免忠诚及抓三封印手牌()
         {
             var game = NewGame();
@@ -424,6 +539,7 @@ namespace Script.Tests
 
         // ==================== 5. BQ021 获取装备 ====================
 
+        [Scenario("SCN-BQ021-PAID-SEARCH-SHOW-ATTACHMENT-TO-HAND")]
         public void TestBQ021_非资产与检索装备武器状态附属过滤边界()
         {
             var game = NewGame();
@@ -441,12 +557,14 @@ namespace Script.Tests
             // 构造 4 张牌库卡：装备附属（中）、真实状态附属 BQ040（中）、研究附属（子类别不符）、装备角色（类别不符）
             var equipAtt = game.CardManager.CreateCardInstance(
                 Probe("bq021_eq", category: CardCategory.Attachment, subs: new[] { "装备" }), 1);
+            var weaponAtt = game.CardManager.CreateCardInstance(
+                Probe("bq021_weapon", category: CardCategory.Attachment, subs: new[] { "武器" }), 1);
             var statusAtt = game.CardManager.CreateCardInstance(LoadBq("BQ040_xianxue"), 1);
             var researchAtt = game.CardManager.CreateCardInstance(
                 Probe("bq021_res", category: CardCategory.Attachment, subs: new[] { "研究" }), 1);
             var equipChar = game.CardManager.CreateCardInstance(
                 Probe("bq021_char", category: CardCategory.Character, subs: new[] { "装备" }), 1);
-            game.DeckManager.SetDeckPlayer1(new List<CardInstance> { researchAtt, equipChar, equipAtt, statusAtt });
+            game.DeckManager.SetDeckPlayer1(new List<CardInstance> { researchAtt, equipChar, equipAtt, weaponAtt, statusAtt });
 
             AddAsset(game, 1, CardColor.Green, "bq021_g1");
             Assert.IsTrue(game.TurnManager.PlayCard(1, card.UID), "支付 1 绿费打出获取装备应成功");
@@ -455,20 +573,22 @@ namespace Script.Tests
             Assert.AreEqual(1, gw.PendingCount, "应弹出牌库检索窗");
             var req = gw.PendingRequestAt(0);
             Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, req.RequestKind, "应为牌库检索窗");
-            Assert.AreEqual(2, req.OptionUids.Count, "仅命中装备附属与状态附属，排除研究附属与装备角色");
+            Assert.AreEqual(3, req.OptionUids.Count, "仅命中装备、武器与状态附属，排除研究附属与装备角色");
             Assert.IsTrue(req.OptionUids.Contains(equipAtt.UID), "装备附属应在候选中");
+            Assert.IsTrue(req.OptionUids.Contains(weaponAtt.UID), "武器附属应在候选中");
             Assert.IsTrue(req.OptionUids.Contains(statusAtt.UID), "状态附属 BQ040 应在候选中");
             Assert.IsFalse(req.OptionUids.Contains(researchAtt.UID), "研究附属不得命中");
             Assert.IsFalse(req.OptionUids.Contains(equipChar.UID), "角色牌不得命中『附属牌』筛选");
 
-            string chosenUid = req.OptionUids[req.OptionUids.Count - 1];
-            gw.AnswerLast();
-            var chosen = game.CardManager.GetInstance(chosenUid);
-            Assert.AreEqual(CardZone.Hand, chosen.CurrentZone, "选中的附属牌应置入手牌");
+            gw.AnswerAt(0, weaponAtt.UID);
+            Assert.AreEqual(CardZone.Hand, weaponAtt.CurrentZone, "选中的武器附属应置入手牌");
+            Assert.IsTrue(game.TurnManager.ToSnapshot().RevealLog.Any(r => r.PlayerId == 1 && r.Card.Uid == weaponAtt.UID),
+                "检索到的附属牌应进入双方可见的展示记录");
         }
 
         // ==================== 6. BQ040 鲜血 ====================
 
+        [Scenario("SCN-BQ040-FRIENDLY-OR-ENEMY-VAMPIRE-HOST-GRANTS")]
         public void TestBQ040_鲜血结附吸血鬼双通道加成_非吸血鬼拒接与动态转吸血鬼放行()
         {
             var game = NewGame();
@@ -484,17 +604,24 @@ namespace Script.Tests
             // 目标合法性：吸血鬼通过、普通人类拒绝、动态获得吸血鬼后通过
             Assert.IsTrue(TargetValidity.Check(blood, vampire, bloodTmpl.TargetRules[0]).valid, "吸血鬼角色应为合法宿主");
             Assert.IsFalse(TargetValidity.Check(blood, human, bloodTmpl.TargetRules[0]).valid, "非吸血鬼角色不得结附鲜血");
+            AddAsset(game, 1, bloodTmpl.ColorLoyaltyRequirements[0].Color, "bq040-asset");
+            game.ZoneManager.MoveToHand(blood, 1);
+            Assert.IsFalse(game.TurnManager.PlayCard(1, blood.UID, targetCardUid: human.UID), "真实打出入口拒绝非法宿主");
+            Assert.AreEqual(CardZone.Hand, blood.CurrentZone, "非法目标拒绝后鲜血留在手牌");
             human.Grant("SubCategory", "吸血鬼", 1);
             Assert.IsTrue(TargetValidity.Check(blood, human, bloodTmpl.TargetRules[0]).valid, "当前子类别转为吸血鬼后应合法");
 
             // 结附并校验防御 + 图标 + 战力双通道
-            game.ZoneManager.AttachAndRegister(blood, vampire);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, blood.UID, targetCardUid: vampire.UID), "真实打出鲜血结附于吸血鬼");
+            ResolveStack(game);
+            Assert.AreEqual(CardZone.AttachedZone, blood.CurrentZone);
+            Assert.AreEqual(vampire, blood.AttachedTo);
             Assert.AreEqual(3, vampire.CurrentDefense, "受鲜血结附的角色防御力应 +1（2 -> 3）");
             Assert.IsTrue(vampire.HasIcon("黑刀"), "受鲜血结附的角色应获得［黑刀］图标通道");
             Assert.AreEqual(1, vampire.GetAttribute("战斗"), "受鲜血结附的角色应获得 +1 战斗属性通道");
 
-            // 注销后撤销干净
-            game.EffectEngine.UnregisterPersistent(blood);
+            // 附属离场后撤销干净
+            game.ZoneManager.MoveToGraveyard(blood, 1);
             Assert.AreEqual(2, vampire.CurrentDefense, "离场注销后防御力应还原");
             Assert.IsFalse(vampire.HasIcon("黑刀"), "离场注销后应失去［黑刀］图标");
             Assert.AreEqual(0, vampire.GetAttribute("战斗"), "离场注销后战斗属性应还原");
@@ -502,6 +629,7 @@ namespace Script.Tests
 
         // ==================== 7. BQ042 矛盾体 ====================
 
+        [Scenario("SCN-BQ042-SECRET-SPIRIT-AND-TIME-PAID-ATTACHMENT-DESTROY")]
         public void TestBQ042_时间标志自卡移除与本地区或秘社附属消灭及每回合一次()
         {
             var game = NewGame();
@@ -571,6 +699,7 @@ namespace Script.Tests
 
         // ==================== 8. BQ054 沙地特种兵 ====================
 
+        [Scenario("SCN-BQ054-ENTER-TAP-COVERT-AND-DISCARD-TO-LOCK")]
         public void TestBQ054_进场横置本地区暗藏者与弃牌墓地触发放置锁定标志()
         {
             var game = NewGame();
@@ -621,6 +750,7 @@ namespace Script.Tests
 
         // ==================== 9. BQ061 钻研故纸堆 ====================
 
+        [Scenario("SCN-BQ061-RECOVER-OWN-PLAN-TASK-OR-ORDER")]
         public void TestBQ061_回收墓地计划任务或命令牌_排除普通牌与敌方墓地()
         {
             var game = NewGame();
@@ -673,6 +803,7 @@ namespace Script.Tests
 
         // ==================== 10. BQ068 易洛魁遗族祭司 ====================
 
+        [Scenario("SCN-BQ068-FRIENDLY-DEATH-INCLUDES-SELF-AND-PREDICTS")]
         public void TestBQ068_本方角色含自身死亡触发预测1_敌方死亡不触发()
         {
             var game = NewGame();
@@ -711,6 +842,7 @@ namespace Script.Tests
             Assert.AreEqual(2, gw.CountOf(ChoiceRequest.Kind.Prediction), "他人死亡与自身死亡共应触发 2 次预测");
         }
 
+        [Scenario("SCN-BQ068-PAID-GRAVEYARD-COST-BONUS-CONSUMED-BY-FIRST-DUEL")]
         public void TestBQ068_快速行动横置墓地角色置底与下一次隐秘对抗加一()
         {
             var game = NewGame();
@@ -746,14 +878,53 @@ namespace Script.Tests
             Assert.AreEqual(gyChar2.UID, p1Deck[p1Deck.Count - 1].UID, "该角色应位于本方牌库最底端");
 
             ResolveStack(game);
-            Assert.AreEqual(1, game.EffectEngine.ConsumeNextSecretDuelBonusForTest(1, null),
-                "本回合下一次隐秘对抗本方展示牌应获得 +1");
-            Assert.AreEqual(0, game.EffectEngine.ConsumeNextSecretDuelBonusForTest(1, null),
-                "一次性加成消费后应归零");
+            for (int round = 0; round < 2; round++)
+            {
+                var chosen = new List<CardInstance>();
+                for (int seat = 1; seat <= 2; seat++)
+                {
+                    foreach (var hand in game.TurnManager.GetHandOf(seat).ToArray())
+                        game.ZoneManager.MoveToDeckBottom(hand, seat);
+                    var template = Probe($"bq068-duel-{round}-{seat}");
+                    template.SecretValue = 1;
+                    var card = game.CardManager.CreateCardInstance(template, seat);
+                    game.ZoneManager.MoveToHand(card, seat);
+                    chosen.Add(card);
+                }
+                var gate = TestGateway.InstallAny(game, new PendingGateway());
+                game.PlayerManager.GrantTemporaryMana(1, 2);
+                game.TurnManager.PriorityPlayerId = 1;
+                var gambit = BtFixture.Hand(game, "BQ002_minruidemaotouying");
+                var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+                router.ActivateAbility(gambit.UID, "BQ002_2_MysticGambit2", null, 1);
+                ResolveStack(game);
+                Assert.AreEqual(CardZone.Graveyard, gambit.CurrentZone);
+                for (int seat = 1; seat <= 2; seat++)
+                {
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gate.PendingRequestAt(0)?.RequestKind);
+                    Assert.AreEqual(seat, gate.PendingRequestAt(0).PlayerId);
+                    gate.AnswerAt(0, chosen[seat - 1].UID);
+                }
+                if (round == 0)
+                {
+                    var reward = gate.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, reward?.RequestKind);
+                    Assert.AreEqual(1, reward.PlayerId);
+                    gate.AnswerAt(0, SecretDuelRule.OwnSecretOption);
+                }
+                else
+                {
+                    Assert.AreEqual(0, gate.PendingCount, "第二次对抗同隐秘值平手，已消费的加成不再改变胜负");
+                }
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            }
+            Assert.AreEqual(1, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Secret));
         }
 
         // ==================== 11. BQ077 近海食人鱼 ====================
 
+        [Scenario("SCN-BQ077-AUTHORITATIVE-EQUIPMENT-PLAY-REJECTS-FISH")]
+        [Scenario("SCN-BQ077-WATER-AREA-GRANTS-BLACK-BLADE")]
         public void TestBQ077_不能被装备结附与水域地区黑刀双通道开关()
         {
             var game = NewGame(0);
@@ -763,8 +934,21 @@ namespace Script.Tests
             var fish = PlaceOnArea(game, LoadBq("BQ077_jinhaishirenyu"), 1, plainArea);
             game.EffectEngine.RegisterPersistent(fish);
 
-            // 不能被装备结附
             Assert.IsTrue(fish.HasStaticFlag(StaticKind.CannotBeAttached), "近海食人鱼应具 CannotBeAttached 静止标记");
+            var rifle = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", "BQ110_M16buqiang"), 1);
+            game.ZoneManager.MoveToHand(rifle, 1);
+            foreach (var requirement in rifle.PlayerTemplate.ColorLoyaltyRequirements)
+                for (int i = 0; i < requirement.Amount; i++) JzWmFixture.Asset(game, 1, requirement.Color);
+            game.PlayerManager.GrantTemporaryMana(1, 10);
+            var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(router.PlayCard(1, rifle.UID, null, fish.UID, out _));
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Hand, rifle.CurrentZone);
+            var legalHost = PlaceOnArea(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 1, plainArea);
+            Assert.IsTrue(router.PlayCard(1, rifle.UID, null, legalHost.UID, out string reason), reason);
+            ResolveStack(game);
+            Assert.AreEqual(legalHost, rifle.AttachedTo);
 
             // 非水域地区：无黑刀
             Assert.IsFalse(fish.HasIcon("黑刀"), "非水域地区不应获得［黑刀］图标");
@@ -783,6 +967,7 @@ namespace Script.Tests
             Assert.AreEqual(0, fish.GetAttribute("战斗"), "离开水域后战斗属性应还原");
         }
 
+        [Scenario("SCN-BQ077-DECK-TO-GRAVEYARD-ONLY-WATER-AND-REENTRY-VERSION")]
         public void TestBQ077_牌库入墓进目标水域地区与离墓版本锁()
         {
             var game = NewGame(0);

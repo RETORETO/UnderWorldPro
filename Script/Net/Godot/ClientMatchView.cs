@@ -374,7 +374,7 @@ namespace Script.Net.Godot
             if (_disposed || snap == null) return;
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A0 begin", snap.Zones == null ? "zones=null" : "zones=" + Script.IO.WebSafeText.Int(snap.Zones.Count));
             int before = ClientZoneManager.GetZoneCards(Script.Enums.CardZone.Hand, LocalSeat).Count;
-            ClientZoneManager.ApplySnapshot(snap.Zones);
+            ClientZoneManager.ApplySnapshot(snap.Zones, snap.CoreAreaPlayers, snap.HeadquartersPlayers);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A1 zones");
             int after = ClientZoneManager.GetZoneCards(Script.Enums.CardZone.Hand, LocalSeat).Count;
             ClientWorldDeckManager.ApplySnapshotUids(snap.WorldDeckCards);
@@ -386,7 +386,7 @@ namespace Script.Net.Godot
             ClientTurnManager.ApplySnapshot(snap);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A5 turn");
             ClientPlayerManager.SetFirstPlayer(ClientTurnManager.FirstPlayerId);
-            ClientAreaManager.ApplySnapshot(snap.AreaCards, snap.AreaMarks);
+            ClientAreaManager.ApplySnapshot(snap.AreaCards, snap.AreaMarks, snap.TaskAreaWins);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A6 area");
 
             _costMods = snap.CostMods ?? new List<CostModSnap>();

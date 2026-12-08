@@ -31,6 +31,7 @@ namespace Script.Net
         /// </summary>
         private readonly Func<int, bool> _seatOnline;
         private readonly Action _publishStateBeforeChoice;
+        private readonly Func<ChoiceRequest, int, ChoiceRequest> _projectChoice;
         /// <summary>挂起中的请求：完成源 + 该请求应回答的座位（M4：防止对手代答/取消本方决策）。</summary>
         private sealed class Pending
         {
@@ -66,12 +67,14 @@ namespace Script.Net
         private int _seq;
 
         public NetworkInputGateway(INetTransport transport, Func<int, string> seatToSession = null,
-                                   Func<int, bool> seatOnline = null, Action publishStateBeforeChoice = null)
+                                   Func<int, bool> seatOnline = null, Action publishStateBeforeChoice = null,
+                                   Func<ChoiceRequest, int, ChoiceRequest> projectChoice = null)
         {
             _transport = transport;
             _seatToSession = seatToSession ?? (seat => "p" + seat);
             _seatOnline = seatOnline;
             _publishStateBeforeChoice = publishStateBeforeChoice;
+            _projectChoice = projectChoice;
             // 注意：不在此处订阅会话消息 —— 传输层为单委托（见 INetTransport 实现），
             // 若在此订阅会被后续同传输的其它订阅者覆盖。改由传输统一分发方（`ServerHost` 或 `NetworkMatchLauncher`）
             // 显式调用 TryHandleResult 转发 ChoiceResult，避免订阅被覆盖导致网关永远等不到回包。
@@ -303,8 +306,9 @@ namespace Script.Net
             {
                 pending.LastSessionId = sessionId;
                 pending.OfflineExtended = false;
+                var projected = _projectChoice?.Invoke(pending.Req, pending.Seat) ?? pending.Req;
                 _transport.SendToSession(sessionId,
-                    NetEnvelope.Wrap(NetEnvelope.Types.ChoiceRequest, ChoiceSerializer.Serialize(pending.Req)));
+                    NetEnvelope.Wrap(NetEnvelope.Types.ChoiceRequest, ChoiceSerializer.Serialize(projected)));
             }
             else
             {

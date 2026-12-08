@@ -48,7 +48,7 @@ namespace Script.Tests
         {
             var game = JzWmFixture.Game();
             string area = JzWmFixture.Area(game);
-            var enemy = JzWmFixture.Field(game, JzWmFixture.Probe("wm096-host"), 2, 0);
+            var enemy = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi"), 2, 0);
             var cage = Hand(game, 1, JzWmFixture.Load("WM", "WM096_hupoqiulong"));
             // 满足卡面忠诚需求（领域忠诚），否则"打不出"会是忠诚不足造成的假绿
             foreach (var req in cage.PlayerTemplate.ColorLoyaltyRequirements)
@@ -58,12 +58,23 @@ namespace Script.Tests
             game.PlayerManager.GrantTemporaryMana(1, 20);
             BtFixture.Action(game);   // 进自己的行动步骤，否则"打不出"会被阶段门禁挡住（假绿）
 
+            var council = CouncilMarks.GetCouncil(game.ZoneManager, 2);
+            Assert.IsNotNull(council);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsFalse(game.TurnManager.PlayCard(1, cage.UID, targetCardUid: council.UID),
+                "敌方秘社不是角色，必须在扣费前拒绝");
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Hand, cage.CurrentZone);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+
             // ① 真实打出到**敌方**角色（卡文没写本方 ⇒ 不限阵营）
-            Assert.IsTrue(game.TurnManager.PlayCard(1, cage.UID, targetCardUid: enemy.UID, freePlay: true),
+            Assert.IsTrue(game.TurnManager.PlayCard(1, cage.UID, targetCardUid: enemy.UID),
                 "敌方角色也必须是合法结附目标");
+            Assert.AreEqual(mana - 3, game.PlayerManager.GetAvailableMana(1), "印刷费用 3 在入栈时支付");
             JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.AttachedZone, cage.CurrentZone, "已结附在场");
-            Assert.IsTrue(enemy.AttachedCards.Contains(cage) || cage.AttachedTo == enemy, "宿主记到敌方角色上");
+            Assert.AreEqual(enemy, cage.AttachedTo);
+            Assert.IsTrue(enemy.AttachedCards.Contains(cage), "宿主记到敌方角色上");
 
             // ② 移动被拒，参战判定为否。
             Assert.IsTrue(game.EffectEngine.IsHostLocked(enemy), "锁宿主的唯一判据成立");
@@ -400,6 +411,62 @@ namespace Script.Tests
             Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Contains(role), "打出的那张已离手");
         }
 
+        [Scenario("SCN-WM041-PLAY-ACTIVE-PUBLIC")]
+        public void TestWM041_操控死尸让公开角色正面进场不算打出()
+        {
+            var (game, role, area) = PlayablePublicRole(1);
+            game.ZoneManager.MoveToGraveyard(role, 1);
+            var spell = BtFixture.Hand(game, "JC133_caokongsishi");
+            int exposed = CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed);
+            int hand = game.TurnManager.GetHandOf(1).Count;
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID,
+                multiChoices: new[] { TargetChoice.Area(area), TargetChoice.Card(role.UID) }));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.AreEqual(CardZone.AreaZone, role.CurrentZone);
+            Assert.AreEqual(area, role.ZoneDetailId);
+            Assert.IsFalse(role.IsCovert);
+            Assert.IsTrue(role.HasPublicKeyword);
+            Assert.AreEqual(exposed, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed));
+            Assert.AreEqual(hand - 1, game.TurnManager.GetHandOf(1).Count, "只消耗操控死尸，不因置入角色抓牌");
+        }
+
+        [Scenario("SCN-WM041-EFFECT-REVEAL-COUNTS-AS-PLAY")]
+        public void TestWM041_临时征召使本方公开角色现身也恰好触发一次()
+        {
+            foreach (var (templateUid, expected) in new[]
+            {
+                ("WM013_zhihuichejiubao", 1),
+                ("WM004_xiangweizhuanhuashi", 0),
+            })
+            {
+                var (game, role) = CovertRoleWithWatcher(templateUid, 1);
+                var spell = game.CardManager.CreateCardInstance(JzWmFixture.Load("XQ", "XQ009_linshizhengzhao"), 1);
+                game.ZoneManager.MoveToHand(spell, 1);
+                foreach (var req in spell.PlayerTemplate.ColorLoyaltyRequirements)
+                    for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, 1, req.Color);
+                foreach (var req in spell.PlayerTemplate.DomainLoyaltyRequirements)
+                    for (int i = 0; i < req.Amount; i++) JzWmFixture.Asset(game, 1, (CardColor)0, req.Domain);
+                var drawn = game.TurnManager.PeekDeckOf(1, 1).Single();
+                int exposed = CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed);
+                string area = role.ZoneDetailId;
+                Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, targetCardUid: role.UID), "打出实卡临时征召");
+                Assert.IsTrue(role.IsCovert, "临时征召还没结算时该角色仍暗藏");
+                Assert.AreEqual(exposed, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed));
+                JzWmFixture.Settle(game);
+
+                Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+                Assert.AreEqual(CardZone.AreaZone, role.CurrentZone);
+                Assert.AreEqual(area, role.ZoneDetailId, "效果现身的角色仍在原地区");
+                Assert.IsFalse(role.IsCovert, "效果实际使暗藏角色翻面");
+                Assert.AreEqual(expected > 0, role.HasPublicKeyword, "按翻面后的公开状态判定");
+                Assert.AreEqual(exposed + expected, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Exposed),
+                    "仅公开角色的效果现身触发一次");
+                Assert.AreEqual(expected > 0 ? CardZone.Hand : CardZone.Deck, drawn.CurrentZone,
+                    "仅当 WM041 收集时抓预定的库顶牌");
+            }
+        }
+
         /// <summary>本方场上有 WM041（旁听者），另造一张公开角色在手牌，可在本地区**正面打出**（对照组）。</summary>
         private static (GameInitializer Game, CardInstance Role, string AreaUid) PlayablePublicRole(int seat)
         {
@@ -449,11 +516,44 @@ namespace Script.Tests
         ///  ⑤ 重新暗藏 / 离区 ⇒ 立刻撤销。
         /// </summary>
         [Scenario("SCN-WM050-COVERT-DREAM-DOES-NOT-QUALIFY")]
+        [Scenario("SCN-WM050-DREAM-GRANTS-SEAT-PROJECTION")]
         public void TestWM050_暗藏梦境不满足本地区梦境前提_现身后立即生效()
         {
             var game = BtFixture.Game();
             var high = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM050_gaowenkaersen"));
             var dream = BtFixture.Hand(game, "WM066_yuanchumuzhebeilasikesi");
+            Script.IO.CardTemplateLookup.RegisterTemplate(high.PlayerTemplate);
+            using var firstSeatCards = new Script.Net.Godot.NetClientCardManager();
+            using var secondSeatCards = new Script.Net.Godot.NetClientCardManager();
+            var seats = new[]
+            {
+                (1, new SnapshotStreamState(), new SnapshotStreamAssembler(), firstSeatCards),
+                (2, new SnapshotStreamState(), new SnapshotStreamAssembler(), secondSeatCards),
+            };
+
+            void AssertSeatGrants(bool grantsActive, bool fullSnapshot = false)
+            {
+                var full = game.BuildSnapshot();
+                foreach (var (viewer, sender, receiver, clientCards) in seats)
+                {
+                    string wire = sender.BuildWire(SnapshotFilter.ForPlayer(full, viewer));
+                    Assert.AreEqual(fullSnapshot, SnapshotStreamAssembler.IsFullSnapshot(wire), $"座位{viewer}的快照类型");
+                    Assert.IsTrue(receiver.TryAccept(wire, out var snapshot), $"座位{viewer}应可载入快照：{receiver.LastError}");
+                    var projected = snapshot.Zones.Single(card => card.Uid == high.UID);
+                    Assert.AreEqual(CardZone.AreaZone, projected.Zone);
+                    Assert.AreEqual(high.ZoneDetailId, projected.ZoneDetailId);
+                    Assert.IsFalse(projected.IsHidden || projected.IsCovert, $"座位{viewer}可见正面高文");
+
+                    var clientCard = clientCards.RebuildFromRef(projected);
+                    Assert.IsNotNull(clientCard, $"座位{viewer}可重建正面高文");
+                    Assert.AreEqual(grantsActive, clientCard.HasActiveKeyword("声望"), $"座位{viewer}声望");
+                    Assert.AreEqual(grantsActive, clientCard.HasActiveKeyword("屏障"), $"座位{viewer}屏障");
+                    Assert.AreEqual(grantsActive, clientCard.HasMagicDomain(MagicDomain.Divine), $"座位{viewer}【圣】");
+                    Assert.AreEqual(grantsActive && viewer != high.ControllerId, TargetValidity.IsBarrierBlocking(clientCard, viewer),
+                        $"座位{viewer}按敌我判断屏障的目标限制");
+                }
+            }
+
             JzWmFixture.Settle(game);
             Assert.IsFalse(high.HasActiveKeyword("屏障"), "前置：三条前提都不成立");
             BtFixture.Action(game);
@@ -477,6 +577,7 @@ namespace Script.Tests
             JzWmFixture.Settle(game);
             Assert.IsTrue(foeDream.IsCovert && foeDream.ZoneDetailId == high.ZoneDetailId);
             Assert.IsFalse(high.HasActiveKeyword("屏障"), "对手的暗藏梦境进入本地区也不成立");
+            AssertSeatGrants(false, fullSnapshot: true);
 
             // ③ 现身后立即生效
             Assert.IsTrue(game.TurnManager.RevealCovert(1, dream.UID));
@@ -485,19 +586,34 @@ namespace Script.Tests
             Assert.IsTrue(high.HasActiveKeyword("屏障"), "同一地区的**正面**梦境 ⇒ 立即获得屏障");
             Assert.IsTrue(high.HasActiveKeyword("声望"), "同时获得声望");
             Assert.IsTrue(high.HasMagicDomain(MagicDomain.Divine), "以及【圣】");
+            AssertSeatGrants(true);
 
             // ④ 异地区的正面梦境不给（把高文自己挪到没有梦境牌的另一个地区）
             game.ZoneManager.MoveToArea(high, JzWmFixture.Area(game, 1), 1);
             JzWmFixture.Settle(game);
             Assert.IsFalse(high.HasActiveKeyword("屏障"), "异区正面梦境不成立");
+            Assert.IsFalse(high.HasActiveKeyword("声望"));
+            Assert.IsFalse(high.HasMagicDomain(MagicDomain.Divine));
+            AssertSeatGrants(false);
 
             // ⑤ 回本地区 ⇒ 恢复；重新暗藏 ⇒ 立即撤销
             game.ZoneManager.MoveToArea(high, dream.ZoneDetailId, 1);
             JzWmFixture.Settle(game);
             Assert.IsTrue(high.HasActiveKeyword("屏障"), "回到有正面梦境的地区 ⇒ 恢复");
-            dream.SetCovert(true);
-            game.EffectEngine.ReevaluatePrereqs(1);
+            Assert.IsTrue(high.HasActiveKeyword("声望"));
+            Assert.IsTrue(high.HasMagicDomain(MagicDomain.Divine));
+            AssertSeatGrants(true);
+            var pursuit = BtFixture.Hand(game, "JC063_jingchezhuibu");
+            BtFixture.Action(game);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, pursuit.UID, targetCardUid: dream.UID, modeIndex: 0),
+                "警车追捕选择「将目标角色潜伏」");
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, pursuit.CurrentZone);
+            Assert.IsTrue(dream.IsCovert);
             Assert.IsFalse(high.HasActiveKeyword("屏障"), "同一张牌重新暗藏 ⇒ 立即撤销");
+            Assert.IsFalse(high.HasActiveKeyword("声望"));
+            Assert.IsFalse(high.HasMagicDomain(MagicDomain.Divine));
+            AssertSeatGrants(false);
         }
 
         /// <summary>
@@ -525,20 +641,124 @@ namespace Script.Tests
 
             var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
             int mana = game.PlayerManager.GetAvailableMana(1);
-            Assert.IsFalse(router.PlayCard(1, spell.UID, "", "", out var error), "缺必选地区的意图必须拒绝");
-            Assert.IsFalse(string.IsNullOrEmpty(error), "必须回传具体原因");
-            Assert.AreEqual(CardZone.Hand, spell.CurrentZone, "被拒后仍在手牌");
-            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "被拒不得扣费");
-            Assert.IsTrue(game.StackManager.IsEmpty, "被拒不得入栈");
+            string removedArea = JzWmFixture.Area(game, 1);
+            game.AreaManager.UnregisterArea(removedArea);
+            foreach (string invalidArea in new[] { "", removedArea })
+            {
+                Assert.IsFalse(router.PlayCard(1, spell.UID, invalidArea, "", out var rejection),
+                    "空地区或已离场的地区必须拒绝");
+                Assert.IsFalse(string.IsNullOrEmpty(rejection), "必须回传具体原因");
+                Assert.AreEqual(CardZone.Hand, spell.CurrentZone, "被拒后仍在手牌");
+                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "被拒不得扣费");
+                Assert.IsTrue(game.StackManager.IsEmpty, "被拒不得入栈");
+            }
 
             // 合法地区：真实入口走完
             string area = JzWmFixture.Area(game);
-            Assert.IsTrue(router.PlayCard(1, spell.UID, area, "", out error), error);
+            Assert.IsTrue(router.PlayCard(1, spell.UID, area, "", out var error), error);
             JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "事务结算后送墓");
             Assert.AreEqual(CardZone.AreaZone, character.CurrentZone, "展示的**角色牌**以暗藏状态落地");
             Assert.AreEqual(area, character.ZoneDetailId, "落在玩家指定的目标地区");
             Assert.IsTrue(character.IsCovert, "以暗藏者状态进入（不是正面角色）");
+        }
+
+        [Scenario("SCN-WM052-ATOMIC-ANNOUNCEMENT-CANCEL")]
+        public void TestWM052_宣告选择持锁且取消不付费_确认后才入栈()
+        {
+            var game = BtFixture.Game();
+            var spell = BtFixture.Hand(game, "WM052_yinju");
+            var spared = BtFixture.Hand(game, "WM004_xiangweizhuanhuashi");
+            var chosen = BtFixture.Hand(game, "WM003_qianjimiaoli");
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendInspect = true });
+            var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+            string area = JzWmFixture.Area(game, 1);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+
+            Assert.IsTrue(router.PlayCard(1, spell.UID, area, null, out var error), error);
+            AssertPendingAnnouncement();
+            gateway.CancelAt(0);
+            Assert.AreEqual(CardZone.Hand, spell.CurrentZone);
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked, "取消宣告时释放全部锁");
+
+            Assert.IsTrue(router.PlayCard(1, spell.UID, area, null, out error), error);
+            AssertPendingAnnouncement();
+            gateway.AnswerAt(0, chosen.UID);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked, "提交已完成，进入响应窗口");
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(spell.UID, game.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual(area, game.StackManager.Top?.TargetAreaId);
+            Assert.AreEqual(mana - spell.PlayerTemplate.Cost, game.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(CardZone.Stack, spell.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, chosen.CurrentZone);
+            var opposingView = game.BuildSnapshotFor(2);
+            Assert.IsFalse(opposingView.RevealLog.Any(reveal => reveal.Card.Uid == chosen.UID), "进入响应窗时所选手牌尚未公开");
+            Assert.IsFalse(opposingView.Stack.Any(entry => entry.Targets.Any(target => target.CardUid == chosen.UID)), "所选手牌不是公开目标");
+
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            var display = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.InspectCards, display?.RequestKind);
+            Assert.AreEqual(2, display.PlayerId);
+            Assert.AreEqual(chosen.UID, display.OptionUids.Single());
+            Assert.AreEqual(CardZone.Stack, spell.CurrentZone, "展示确认期间保留结算条目");
+            Assert.AreEqual(CardZone.Hand, chosen.CurrentZone);
+            gateway.CancelAt(0);
+            Assert.AreEqual(mana - spell.PlayerTemplate.Cost, game.PlayerManager.GetAvailableMana(1),
+                "对手关闭结算展示属于已阅确认，不能取消已付费的宣告");
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.AreEqual(CardZone.AreaZone, chosen.CurrentZone);
+            Assert.AreEqual(area, chosen.ZoneDetailId);
+            Assert.IsTrue(chosen.IsCovert);
+            Assert.AreEqual(CardZone.Hand, spared.CurrentZone);
+            Assert.AreEqual(2, gateway.CountOf(ChoiceRequest.Kind.SelectHandCard), "每次宣告只选择一次手牌，结算不重选");
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+
+            void AssertPendingAnnouncement()
+            {
+                Assert.AreEqual(1, gateway.PendingCount, "宣告在入栈前等待实际选牌");
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, request.RequestKind);
+                Assert.IsFalse(request.ForceChoice, "宣告选择允许取消");
+                Assert.AreEqual(1, request.PlayerId);
+                Assert.IsTrue(request.OptionUids.Contains(chosen.UID) && request.OptionUids.Contains(spared.UID));
+                Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+                Assert.IsTrue(game.StackManager.IsEmpty);
+                Assert.AreEqual(CardZone.Hand, spell.CurrentZone);
+                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "完成宣告前未付费");
+            }
+        }
+
+        [Scenario("SCN-WM052-ANNOUNCED-CARD-IDENTITY")]
+        public void TestWM052_无网关也先锁定手牌_响应期间变版则不改选()
+        {
+            var game = BtFixture.Game();
+            game.SetInputGateway(null);
+            foreach (var card in game.TurnManager.GetHandOf(1)) game.ZoneManager.MoveToGraveyard(card, 1);
+            var spell = BtFixture.Hand(game, "WM052_yinju");
+            var selected = BtFixture.Hand(game, "WM003_qianjimiaoli");
+            var spared = BtFixture.Hand(game, "WM004_xiangweizhuanhuashi");
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            string area = JzWmFixture.Area(game);
+
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, area), "无网关权威入口仍可宣告合法选择");
+            Assert.AreEqual(spell.UID, game.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual(selected.UID, game.StackManager.Top?.HandPlacementChoice?.Uid,
+                "无网关的确定性候选在入栈之前固定");
+            int version = selected.VersionId;
+            game.ZoneManager.MoveToGraveyard(selected, 1);
+            game.ZoneManager.MoveToHand(selected, 1);
+            Assert.AreNotEqual(version, selected.VersionId);
+            JzWmFixture.Settle(game);
+
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, selected.CurrentZone, "响应结束后原手牌身份已失效");
+            Assert.AreEqual(CardZone.Hand, spared.CurrentZone, "结算时不能改选另一张手牌");
+            Assert.AreEqual(0, game.BuildSnapshot().RevealLog.Count, "没有展示变版后的卡");
         }
 
         /// <summary>

@@ -245,6 +245,8 @@ namespace Script.Net.Godot
                 return info.HasValue && info.Value.Effectless;
             }
 
+            bool IsTaskArea(string uid) => categoryOf?.Invoke(uid) == (int)CardCategory.QuestLand;
+
             // 【目标阵营：本方 / 敌方】投影只给"合法候选"，不给"对谁有利"。
             // 事务卡的候选池是**双方**的卡（`LegalityProjection.Build` 的 candidates 不按控制者过滤），
             // 而 `TargetUids[0]` 按争夺区枚举顺序排 —— 经常是敌方角色。旧实现直接取第一个，
@@ -289,6 +291,39 @@ namespace Script.Net.Godot
                 // ①~③ 出牌三路：**仅在自己的行动步骤、且堆叠为空时尝试**（见上方说明）。
                 if (isMyActionStep && stackEmpty)
                 {
+                    // 核心区能否重打由权威名单决定；卡可能需要另付休整费用。
+                    if (snap.View?.CorePlayUids is { Count: > 0 } coreUids)
+                    {
+                        foreach (string uid in coreUids)
+                        {
+                            if (string.IsNullOrEmpty(uid)) continue;
+                            foreach (var area in OrderAreasForLanding(snap, seat, uid, areas, powerOf))
+                            {
+                                string key = "play:" + uid + "@" + area;
+                                if (Excluded(key)) continue;
+                                return new PlannedAction
+                                {
+                                    Kind = PlayerIntent.Kind.PlayCard,
+                                    Args = new[] { uid, area },
+                                    Key = key,
+                                };
+                            }
+                        }
+                    }
+
+                    // 任务牌自行成为地区，无需选现有地区，保留到能够正常打出的行动步骤。
+                    foreach (var card in OrderByCost(hand, costOf))
+                    {
+                        string key = "play:" + card.Uid;
+                        if (!IsTaskArea(card.Uid) || Excluded(key) || !Affordable(card.Uid, costOf, availableMana)) continue;
+                        return new PlannedAction
+                        {
+                            Kind = PlayerIntent.Kind.PlayCard,
+                            Args = new[] { card.Uid },
+                            Key = key,
+                        };
+                    }
+
                     // ① 服务端已给出合法"卡目标"的手牌：直接打出，目标按**阵营**挑（见 `PickBySide`）。
                     foreach (var card in OrderByCost(hand, costOf))
                     {
@@ -374,6 +409,7 @@ namespace Script.Net.Godot
                 {
                     foreach (var card in OrderByCostDesc(hand, costOf))
                     {
+                        if (IsTaskArea(card.Uid)) continue;
                         if (!Effectless(card.Uid)) continue;
                         if (Excluded("asset:" + card.Uid)) continue;
                         return new PlannedAction
@@ -385,6 +421,7 @@ namespace Script.Net.Godot
                     }
                     foreach (var card in OrderByCostDesc(hand, costOf))
                     {
+                        if (IsTaskArea(card.Uid) && !Excluded("play:" + card.Uid)) continue;
                         if (Excluded("asset:" + card.Uid)) continue;
                         return new PlannedAction
                         {
@@ -526,6 +563,16 @@ namespace Script.Net.Godot
                         return r;
                     }
 
+                case ChoiceRequest.Kind.SelectZoneCard when req.SelectCount > 1:
+                    if (req.OptionUids?.Count >= req.SelectCount)
+                    {
+                        for (int index = 0; index < req.SelectCount; index++)
+                            r.SelectedUids.Add(req.OptionUids[index]);
+                        r.Confirmed = true;
+                    }
+                    else r.Cancelled = true;
+                    return r;
+
                 case ChoiceRequest.Kind.SelectHandCards:
                     {
                         // 【张数以下限为准】`NumberMin` 才是"必须选几张"；`SelectHandCards` 上 `Amount` 通常没填。
@@ -566,6 +613,19 @@ namespace Script.Net.Godot
                         r.Cancelled = false;
                     }
                     else r.Cancelled = true;
+                    return r;
+
+                case ChoiceRequest.Kind.SelectActivationCost when req.NumberMax > 0 && req.OptionMaxAmounts?.Count > 0:
+                    int remaining = req.NumberMax;
+                    for (int i = 0; remaining > 0 && i < req.OptionUids.Count && i < req.OptionMaxAmounts.Count; i++)
+                    {
+                        int paid = Math.Min(remaining, req.OptionMaxAmounts[i]);
+                        if (paid <= 0) continue;
+                        r.SelectedUids.Add(req.OptionUids[i]);
+                        r.SelectedAmounts.Add(paid);
+                        remaining -= paid;
+                    }
+                    r.Cancelled = remaining != 0;
                     return r;
 
                 default:

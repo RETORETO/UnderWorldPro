@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using Script.Enums;
+using Script.Manager;
 
 namespace Script.Net
 {
@@ -115,7 +117,11 @@ namespace Script.Net
             }
             var stackPlaceholders = new Dictionary<string, string>();
             // 🔴 顺序不可颠倒：Zones 先跑，把"原 UID → 占位 UID"填进表；Stack 条目再按表映射来源引用。
-            var zones = FilterZonesForViewer(full.Zones, viewerPlayerId, hiddenStackUids, stackPlaceholders);
+            var projection = view ?? full.View;
+            bool ownProjection = projection?.ViewerPlayerId == viewerPlayerId;
+            var zones = FilterZonesForViewer(full.Zones, viewerPlayerId, hiddenStackUids, stackPlaceholders,
+                ownProjection ? projection.InspectableCovertUids : null,
+                ownProjection ? projection.SealedPlayUids : null);
             var stack = FilterStackForViewer(full.Stack, viewerPlayerId, stackPlaceholders);
 
             var filtered = new GameSnapshot
@@ -129,9 +135,14 @@ namespace Script.Net
                 Stack = stack,
                 AreaMarks = full.AreaMarks,
                 AreaCards = full.AreaCards,
+                TaskAreaWins = full.TaskAreaWins,
+                CoreAreaPlayers = full.CoreAreaPlayers,
+                CoreRestMarks = full.CoreRestMarks,
+                HeadquartersPlayers = full.HeadquartersPlayers,
                 PendingInput = full.PendingInput,
                 Random = full.Random,
-                CostMods = full.CostMods,
+                CostMods = full.CostMods?.Where(mod => mod != null
+                    && (string.IsNullOrEmpty(mod.AffectedCardUid) || mod.PlayerId == viewerPlayerId)).ToList(),
                 Zones = zones,
                 // 【2026-11-03·DQ011】公开展示事件流是**公开信息**（双方都该看到），原样下发、不做隐藏替换。
                 // 漏带这一行会让客户端永远收不到"展示"，用户读作"赢取效果没有生效"。
@@ -139,7 +150,7 @@ namespace Script.Net
                 PublicZoneMoves = full.PublicZoneMoves ?? new List<PublicZoneMoveSnap>(),
                 CovertShuffles = full.CovertShuffles ?? new List<CovertShuffleSnap>(),
                 // 【P2·合法性投影】服务端算好的候选集合随本查看者的快照下发（客户端只读不算）
-                View = view ?? full.View,
+                View = projection,
             };
 
             // 地区牌堆对双方都隐藏（只看数量）
@@ -207,6 +218,7 @@ namespace Script.Net
                     ControllerId = s.ControllerId,
                     Kind = s.Kind,
                     IsCard = s.IsCard,
+                    NonResponsiveCoreEntry = s.NonResponsiveCoreEntry,
                     Resolving = s.Resolving,
                     WonAreaUid = s.WonAreaUid,
                     // 牌面身份全部抹掉
@@ -264,7 +276,9 @@ namespace Script.Net
         /// 改成 `(区域, 归属, 宿主)` 三元组内的序号：桶内前缀稳定，只有末尾增删那几条会变。
         /// </summary>
         public static List<ZoneCardRef> FilterZonesForViewer(List<ZoneCardRef> src, int viewerPlayerId,
-            ISet<string> extraHiddenStackUids = null, IDictionary<string, string> stackPlaceholders = null)
+            ISet<string> extraHiddenStackUids = null, IDictionary<string, string> stackPlaceholders = null,
+            IReadOnlyCollection<string> inspectableCovertUids = null,
+            IReadOnlyCollection<string> playableSealUids = null)
         {
             var result = new List<ZoneCardRef>();
             if (src == null) return result;
@@ -274,6 +288,18 @@ namespace Script.Net
             {
                 var r = src[i];
                 if (r == null) continue;
+                if (r.Zone == CardZone.SealedZone && playableSealUids?.Contains(r.Uid) == true)
+                {
+                    result.Add(r);
+                    continue;
+                }
+                if (viewerPlayerId > 0 && r.Zone == CardZone.AreaZone && r.IsCovert
+                    && r.OwnerId != viewerPlayerId && r.ControllerId != viewerPlayerId
+                    && r.InspectionViewerId != viewerPlayerId && inspectableCovertUids?.Contains(r.Uid) != true)
+                {
+                    result.Add(ConcealCovertFace(r));
+                    continue;
+                }
                 // 【2026-11-30·秘密计划堆叠脱敏】堆叠区里"秘密打出、尚未落位"的那张牌：
                 // 卡本体仍公开在 `CardZone.Stack`（对手看得到"这里有一张卡背"），但牌面身份属于隐藏信息。
                 bool extraHidden = extraHiddenStackUids != null
@@ -295,5 +321,65 @@ namespace Script.Net
             }
             return result;
         }
+
+        internal static ChoiceRequest ProjectChoiceTargets(ChoiceRequest request, int viewer, CardManager cards)
+        {
+            if (request.RequestKind is not (ChoiceRequest.Kind.SelectTarget or ChoiceRequest.Kind.SelectZoneCard
+                or ChoiceRequest.Kind.MultiTargetSlot or ChoiceRequest.Kind.ConfirmTargets or ChoiceRequest.Kind.FieldMultiPick
+                or ChoiceRequest.Kind.SelectActivationCost or ChoiceRequest.Kind.CombatStrength)) return request;
+
+            var concealed = request.OptionUids.Distinct().Select(cards.GetInstance)
+                .Where(card => card != null && card.IsCovert && card.CurrentZone == CardZone.AreaZone
+                    && !CovertInspectRule.CanViewerSeeCardFace(card, viewer, cards))
+                .ToDictionary(card => card.UID, card => card.PlayerTemplate?.CardName ?? card.EffectiveCardName);
+            if (concealed.Count == 0) return request;
+
+            var refs = request.OptionCardRefs.Select(card => concealed.ContainsKey(card.Uid)
+                ? ConcealCovertFace(card) : card).ToList();
+            var labels = new List<string>(request.OptionLabels);
+            var texts = new List<string>(request.OptionTexts);
+            if (request.RequestKind == ChoiceRequest.Kind.ConfirmTargets)
+            {
+                for (int i = 0; i < labels.Count; i++)
+                    foreach (string name in concealed.Values.Where(name => !string.IsNullOrEmpty(name)).Distinct())
+                        labels[i] = labels[i]?.Replace(name, "暗藏者");
+            }
+            else
+            {
+                for (int i = 0; i < request.OptionUids.Count; i++)
+                {
+                    if (!concealed.ContainsKey(request.OptionUids[i])) continue;
+                    if (i < labels.Count) labels[i] = "暗藏者";
+                    if (i < texts.Count) texts[i] = "";
+                }
+            }
+            return request.WithOptionProjection(refs, labels, texts);
+        }
+
+        internal static ZoneCardRef ConcealCovertFace(ZoneCardRef card) => new()
+        {
+            Uid = card.Uid,
+            StableId = card.StableId,
+            Zone = card.Zone,
+            ZoneOwnerId = card.ZoneOwnerId,
+            ZoneDetailId = card.ZoneDetailId,
+            OwnerId = card.OwnerId,
+            ControllerId = card.ControllerId,
+            VersionId = card.VersionId,
+            IsHidden = true,
+            IsCovert = true,
+            FaceFlipCount = card.FaceFlipCount,
+            IsTapped = card.IsTapped,
+            EnteredThisTurn = card.EnteredThisTurn,
+            AttachedToUid = card.AttachedToUid,
+            SealedByUid = card.SealedByUid,
+            IsAttached = card.IsAttached,
+            IsSealed = card.IsSealed,
+            IsSeal = card.IsSeal,
+            Counters = card.Counters,
+            Damage = card.Damage,
+            Trauma = card.Trauma,
+            CovertPowerSuppressed = card.CovertPowerSuppressed,
+        };
     }
 }

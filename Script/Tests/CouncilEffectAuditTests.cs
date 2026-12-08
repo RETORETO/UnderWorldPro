@@ -58,7 +58,6 @@ namespace Script.Tests
         /// </summary>
         private static readonly Dictionary<string, string> PendingCards = new()
         {
-            { "MSBQ02", "全未做（核心角色、失控标志、限制作牌、快速行动费减、任务牌取胜）" },
         };
 
         /// <summary>
@@ -130,6 +129,8 @@ namespace Script.Tests
             "MSWM04_4_FreePlayOrUncover",
             // 【CQ-F05】MSCQ01 水月「行动2：在水月上放置一个卜卦标志」——卡文无横置代价
             "MSCQ01_1_PlaceDivination",
+            // 修格斯的快速行动只支付名誉点。
+            "MSBQ02_4_NextCommandDiscount",
         };
 
         /// <summary>条件谓词白名单（与 `JCEffectSelfAuditTests.Predicates` 同源，`EffectEngine.EvaluateCondition` 为准）。</summary>
@@ -215,7 +216,8 @@ namespace Script.Tests
             {
                 string line = raw.Trim();
                 if (line.Length == 0) continue;
-                if (line.StartsWith("行动", StringComparison.Ordinal) || line.StartsWith("行動", StringComparison.Ordinal))
+                if (line.StartsWith("行动", StringComparison.Ordinal) || line.StartsWith("行動", StringComparison.Ordinal)
+                    || line.StartsWith("快速行动", StringComparison.Ordinal) || line.StartsWith("快速行動", StringComparison.Ordinal))
                     rows.Add(line);
             }
             return rows;
@@ -237,11 +239,21 @@ namespace Script.Tests
 
             // 【LC 秘社批2·2026-11-08】二选一费用「支付2【名誉点】**或**3」（MSLC03）：
             // 卡文里第一个数字是**名誉点**，真正的费用在"或"之后 ⇒ 取后一个，否则会误报"卡文费用 2"。
-            var alt = Regex.Match(head, @"支付\s*\d+\s*【名誉点】\s*或\s*(\d+)");
+            var alt = Regex.Match(head, @"支付\s*\d+\s*【名[誉譽][点點]】\s*或\s*(\d+)");
             if (alt.Success) return int.Parse(alt.Groups[1].Value);
 
-            var m = Regex.Match(head, @"\d+");
+            var m = Regex.Match(Regex.Replace(head, @"支付\s*\d+\s*【名[誉譽][点點]】", ""), @"\d+");
             return m.Success ? int.Parse(m.Value) : 0;
+        }
+
+        private static int RowRequiredRenown(string row)
+        {
+            int colon = row.IndexOf('：');
+            if (colon < 0) colon = row.IndexOf(':');
+            string head = colon > 0 ? row.Substring(0, colon) : row;
+            var renown = Regex.Match(head, @"支付\s*(\d+)\s*【名[誉譽][点點]】");
+            return renown.Success && !head.Substring(renown.Index + renown.Length).TrimStart().StartsWith("或", StringComparison.Ordinal)
+                ? int.Parse(renown.Groups[1].Value) : 0;
         }
 
         /// <summary>
@@ -414,7 +426,7 @@ namespace Script.Tests
                     {
                         if (!eff.ActivateWindow.Contains("行动", StringComparison.Ordinal))
                             violations.Add($"{where}：`ActivateWindow`＝『{eff.ActivateWindow}』不含『行动』"
-                                + "（秘社能力都是非快速行动，缺窗口会被门禁判成不可发动）");
+                                + "（缺窗口会被门禁判成不可发动）");
                         if (string.IsNullOrEmpty(eff.ActivateCondition) || !eff.ActivateCondition.Contains("横置", StringComparison.Ordinal))
                         {
                             // 【MSWM04④·2026-12-01】豁免：卡文"行动0：…"**没有横置代价**（费用 0、不横置，
@@ -502,6 +514,12 @@ namespace Script.Tests
                     if (eff.Cost != want)
                         violations.Add($"{c.Prefix} 选项{i + 1}：卡文费用 {want}，脚本 `Cost = {eff.Cost}`"
                             + $"（卡文行：{Shorten(pairs[i].Row)}）");
+                    int requiredRenown = RowRequiredRenown(pairs[i].Row);
+                    if (eff.RenownCost != requiredRenown)
+                        violations.Add($"{c.Prefix} 选项{i + 1}：卡文必付名誉点 {requiredRenown}，脚本 `RenownCost = {eff.RenownCost}`");
+                    bool printedFast = pairs[i].Row.StartsWith("快速", StringComparison.Ordinal);
+                    if (printedFast == Script.Manager.ActivateEligibility.NeedsActionWindow(eff.ActivateWindow))
+                        violations.Add($"{c.Prefix} 选项{i + 1}：卡文与脚本的行动窗口不一致（{eff.ActivateWindow}）");
                 }
             }
             AssertNoViolations(violations, "秘社行动行↔选项审计");

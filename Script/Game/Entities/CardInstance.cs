@@ -83,7 +83,8 @@ namespace Script.Game.Entities
         public bool IsTransformed => _transformTemplate != null;
 
         public PlayerCardData PlayerTemplate => Template as PlayerCardData;
-        public AreaCardData AreaTemplate => Template as AreaCardData;
+        public AreaCardData AreaTemplate => Template as AreaCardData
+            ?? (CurrentZone is CardZone.AreaZone or CardZone.ScoreZone ? PlayerTemplate?.GetTaskAreaView() : null);
         public CouncilCardData CouncilTemplate => Template as CouncilCardData;
 
         // 模板双面账本：`_baseTemplate` 是构造时给的印刷面（不可变），`_transformTemplate` 是转变后的一面。
@@ -118,7 +119,13 @@ namespace Script.Game.Entities
             ClearCountersOnVersionChange();
         }
 
-        private void AdvanceVersion()
+        internal void BumpVersionForTransformedEntry()
+        {
+            AdvanceVersion(preserveTransform: true);
+            ClearCountersOnVersionChange();
+        }
+
+        private void AdvanceVersion(bool preserveTransform = false)
         {
             // 【JZ065·2026-11-26 用户口径】"转变卡版本号变动需要变回原来的卡，包括翻面、离开地区
             // 等所有会导致版本号变动的效果。"
@@ -129,7 +136,7 @@ namespace Script.Game.Entities
             // 两个闸门：
             //  · `_applyingTransform`：`ApplyTransform` 自己那一次 bump 不能把刚换上的面回退掉；
             //  · `_revertingTransform`：回退过程会经 `RefreshAfterTemplateChange`，防止再进本分支。
-            if (IsTransformed && !_applyingTransform && !_revertingTransform)
+            if (IsTransformed && !preserveTransform && !_applyingTransform && !_revertingTransform)
                 RevertTransformOnVersionChange();
 
             VersionId++;
@@ -807,7 +814,7 @@ namespace Script.Game.Entities
         /// OnStateChanged 仍照常发出，但仅供 UI 刷新（Arena 箭头重绘）使用。
         /// <summary>
         /// 【CQ-F10·离场前快照】`SetCovert(true)` 在 `IsCovert=true` 与 `BumpVersion()`（会清标志）**之前**
-        /// 捕获的离场前事实，由 `ZoneManager.EmitCardLeftForFlip` 一次性读取并清零。
+        /// 捕获的离场前事实，由 `ZoneManager.ResolveFaceDownFlip` 经离场事件发点一次性读取并清零。
         /// 这样既不改 `CovertToFaceDownHook` 签名，也不回退通用"翻面变版清标志"规则。
         /// </summary>
         internal readonly struct FlipLeaveSnapshot
@@ -836,7 +843,7 @@ namespace Script.Game.Entities
         {
             if (IsCovert == covert) return;
             // 【CQ-F10】正→背属于离场（A13）：必须在修改 `IsCovert` 与 `BumpVersion()`（清空卡上标志）**之前**
-            // 抓取角色资格、控制者与卡上标志快照，供 `EmitCardLeftForFlip` → `OnCardLeft` 收集门禁使用。
+            // 抓取角色资格、控制者与卡上标志快照，供翻背时的 `OnCardLeft` 收集门禁使用。
             if (covert)
             {
                 bool wasChar = CurrentZone == CardZone.AreaZone
@@ -866,8 +873,7 @@ namespace Script.Game.Entities
             ZoneBeforeVersionChange = CurrentZone;
             BumpVersion();   // 规则③：翻面使目标版本号失效（结算时判丢失）
             OnStateChanged?.Invoke(this, CardChangeKind.CovertChanged);
-            // 【A13·2026-11-19】正面→背面 = "离场"（用户裁定）。放在状态广播之后：
-            // 触发只是被**收集**（原子锁内不即时结算），顺序不影响"此刻在哪个地区"的取值。
+            // 先通知持续规则重算，再由翻背钩子收集触发并处理连带离场。
             if (covert)
             {
                 try { CovertToFaceDownHook?.Invoke(this); }
@@ -1133,7 +1139,7 @@ namespace Script.Game.Entities
                 // ② 已离场（结算阶段）⇒ 读死亡广播前抓的快照，不受"进墓地重置控制者"影响。
                 if (_controllerAtDeathCaptured) return _controllerAtDeathSnapshot;
                 // ③ 无快照（旧存档 / 手工构造的实例）⇒ 兼容旧口径：墓地读死前记录，其余读当前控制者。
-                if (CurrentZone == CardZone.Graveyard && LastControllerBeforeDeath > 0) return LastControllerBeforeDeath;
+                if (CurrentZone.IsGraveyardLike() && LastControllerBeforeDeath > 0) return LastControllerBeforeDeath;
                 return ControllerId > 0 ? ControllerId : OwnerId;
             }
         }
@@ -1417,7 +1423,8 @@ namespace Script.Game.Entities
         /// </summary>
         public HashSet<string> CurrentSubCategories { get; } = new HashSet<string>();
 
-        public bool HasKeyword(string kw) => _grantedKeywords.Contains(kw);
+        internal Func<string, bool> HasRuleGrantedKeyword { get; set; }
+        public bool HasKeyword(string kw) => _grantedKeywords.Contains(kw) || HasRuleGrantedKeyword?.Invoke(kw) == true;
         /// <summary>是否具有某能力图标（**读侧过滤**：被 7e 改写的来源图标一律报告为不存在）。
         /// 账本视图见 `HasIconRaw`（持续授予自愈判定用）。
         /// 【A14】图标**标志**同样算"具有该图标"（一个［黑刀］标志＝一个战斗图标）。</summary>
@@ -2334,7 +2341,8 @@ namespace Script.Game.Entities
             }
             else _copyRetainedEffectId = null;
 
-            _copySourceTemplateUid = form.UID ?? "";
+            // 自选已存在的复制面时，副本编号仍是自己。保留用于重建副本的真实来源编号。
+            if (!ReferenceEquals(form, _copyTemplate)) _copySourceTemplateUid = form.UID ?? "";
             // `RefreshAfterTemplateChange` 末尾会自增版本号，而自增又会触发"转变面强制回退"
             // （见 `AdvanceVersion`）⇒ 这一次必须让它跳过，否则转变中的卡复制后会被弹回印刷面。
             _applyingTransform = true;

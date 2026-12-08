@@ -168,5 +168,9 @@ namespace Script.Data.Effects
         /// 映射到 `EffectTiming.OnAttached`；`SourceCard`/`ContextCard`＝该附属，`AttachHost`＝结附宿主（结附地区时为 null）。
         /// </summary>
         OnAttached,
+        OnTaskAreaWon,
+        OnSecretDuelEndingBeforeShownReturn,
+        OnCoreAbilityInvoked,
+        OnStrikeStacked,
     }
 }

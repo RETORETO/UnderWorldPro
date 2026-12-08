@@ -43,6 +43,16 @@ namespace Script.Tests
 
         public static IEnumerable<ChoiceSpec> Build()
         {
+            yield return S("BH022",
+                E("BH022_2_BarrierForOneCouncilSecret", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectActivationCost,
+                    "确认从本方秘社移除一个隐秘标志支付屏障能力的费用。"),
+                E("BH022_3_CoreSacrificeThenSecret", EffectTiming.CoreAbility, ChoiceRequest.Kind.SelectTarget,
+                    "调用核心时选择本方一个角色牺牲，真正落地后才在本方秘社放置隐秘标志。"));
+
+            yield return S("BH059",
+                E("BH059_3_WinRenownDrawAndOptionalCoreToHand", EffectTiming.AreaWinTrigger, ChoiceRequest.Kind.ForceChoice,
+                    "赢取触发发放名誉及抓牌后，如果自己的核心仍在核心区，选择是否移回手牌。", optional: true));
+
             // BH001 虚拟浪游者：固有智谋（本地区放势力标志）+ 进场固定在本地区生成网站指示物附属
             yield return NoWindow("BH001",
                 "智谋触发固定于本地区放置本方势力标志，进场触发固定于本地区生成网站指示物附属，均无选目标或结算决策窗。");
@@ -136,6 +146,16 @@ namespace Script.Tests
             // BH047 失眠症患者互助组：公开 + 非资产 + 梦境行者常驻减费 1
             yield return NoWindow("BH047", "公开、非资产与【梦境行者】常驻减费 1 均为持续规则，不产生决策窗。");
 
+            yield return NoWindow("BH048", "现身触发只登记略过此回合下一次非抓牌步骤的抓牌，结算不选目标。");
+
+            yield return S("BH049",
+                E("BH049_2_DeathRevealAndDistributeDeckTop", EffectTiming.OnCardDied, ChoiceRequest.Kind.SelectTarget,
+                    "死亡触发入堆叠之前指定一个目标角色。"),
+                E("BH049_2_DeathRevealAndDistributeDeckTop", EffectTiming.OnCardDied, ChoiceRequest.Kind.InspectCards,
+                    "展示牌库顶至多三张牌，双方确认后继续。"),
+                E("BH049_2_DeathRevealAndDistributeDeckTop", EffectTiming.OnCardDied, ChoiceRequest.Kind.SelectDeckCard,
+                    "有多张可分配牌时选择置入手牌和封印的对象，其余牌置入墓地。"));
+
             // BH052 头狼灰霜：【隐秘】机动（运行时关键词模板合成）+ 不能被装备结附 + 现身生狼 + 狼数缩放
             yield return NoWindow("BH052",
                 "【隐秘】机动由运行时关键词模板合成（非固定卡级窗），不能被装备结附、现身生成两只野狼与狼数缩放均自动结算。");
@@ -144,8 +164,16 @@ namespace Script.Tests
             yield return S("BH018",
                 E("BH018_2_Strike1", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectTarget,
                     "现身触发袭击1：入堆叠前指定本地区目标角色造成 1 点伤害。"),
-                E("BH018_5_QuickDiscardBloodLatent", EffectTiming.CharacterActivated, null,
+                E("BH018_5_QuickDiscardBloodLatent", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectZoneCard,
                     "快速行动发动代价：从手牌弃置 1 张卡名精确为「鲜血」的牌（CardCost：手牌弃置 1 张），随后潜伏自身。"));
+
+            yield return S("BH005",
+                E("BH005_4_AdvanceTwoTransformEnterDraw", EffectTiming.OnMarkerPlaced, ChoiceRequest.Kind.SelectTarget,
+                    "达成推进 2 的强制触发入栈前，选择转变后要进入的一个合法地区。"));
+
+            yield return S("BH015",
+                E("BH015_1_BecomeVampireThenDrink", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCards,
+                    "变成吸血鬼后，可从自己的墓地及秘社封印区选择至多一张鲜血。", optional: true));
 
             // BH020 计划：避世密约：结附本方秘社 + 秘密计划 + 可推进 + 快速牺牲达成推进3后选 0～3 个本方角色潜伏
             yield return S("BH020",
@@ -161,6 +189,102 @@ namespace Script.Tests
                     ChoiceRequest.Kind.FieldMultiPick,
                     "牺牲本计划结算（推进≥3）时，不取目标选择 0～3 个本方正面角色潜伏（允许选 0 个）。",
                     optional: true));
+
+            yield return S("BH023",
+                E("BH023_3_PayFourTimeChooseUpToTwo", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectEffectMode,
+                    "发动者依次选零到两项，不可重复，可选完成。"),
+                E("BH023_3_PayFourTimeChooseUpToTwo", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectActivationCost,
+                    "在本方卡牌间分配恰好四个时间标志作为发动代价。"),
+                E("BH023_3_PayFourTimeChooseUpToTwo", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectTarget,
+                    "选择牺牲资产的分支时，每位拥有可牺牲资产的玩家各选择一个。"));
+
+            yield return S("BH024",
+                E("BH024_2_DuelTimeMarkersAndDestroyArea", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectTarget,
+                    "宣告时指定一个角色或附属，并指定一个地区。"),
+                E("BH024_2_DuelTimeMarkersAndDestroyArea", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
+                    "双方各选择一张牌参加隐秘对抗，仅本方展示的红牌获得 +3。"),
+                E("BH024_2_DuelTimeMarkersAndDestroyArea", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.ForceChoice,
+                    "本次隐秘对抗的胜者选择奖励。"));
+
+            yield return S("BH051",
+                E("BH051_1_DuelSearchAndSeal", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectTarget,
+                    "宣告时指定一个角色、附属或本方秘社。"),
+                E("BH051_1_DuelSearchAndSeal", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
+                    "双方各选择一张牌参加隐秘对抗，仅本方展示的星空牌获得 +3。"),
+                E("BH051_1_DuelSearchAndSeal", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.ForceChoice,
+                    "本次隐秘对抗的胜者选择奖励。"),
+                E("BH051_1_DuelSearchAndSeal", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectDeckCard,
+                    "从本方牌库顶七张中的一张或两张封印在同一个入堆叠目标上。"));
+
+            yield return S("BH026",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Council,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时只能指定本方秘社结附。",
+                },
+                E("BH026_3_RevealTopOptionalEntryThenLatent", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.SelectTarget,
+                    "发动时指定目标地区。"),
+                E("BH026_3_RevealTopOptionalEntryThenLatent", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.SelectActivationCost,
+                    "在本方卡牌间分配恰好两个时间标志作为发动代价。"),
+                E("BH026_3_RevealTopOptionalEntryThenLatent", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.InspectCards,
+                    "双方确认已公开展示的库顶牌。"),
+                E("BH026_3_RevealTopOptionalEntryThenLatent", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.ForceChoice,
+                    "展示的是角色牌时，发动者可选择将该牌放置进场。", optional: true));
+
+            yield return S("BH025",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true, ClientTarget = TargetKind.Character, CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时锁定未登记为实际核心的目标角色。",
+                });
+
+            yield return S("BH028",
+                E("BH028_1_EnterTakeSecretUnlessTargetPays", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectPlayer,
+                    "进场触发入栈前选择任一目标玩家。"),
+                E("BH028_1_EnterTakeSecretUnlessTargetPays", EffectTiming.EnterTrigger, ChoiceRequest.Kind.ForceChoice,
+                    "有两点可用费用时，由入栈目标玩家决定是否支付阻止后续。"));
+
+            yield return S("BH029",
+                E("BH029_4_PayRenownInvokeCore", EffectTiming.CharacterActivated, null,
+                    "真扣两点名誉后调用选定核心角色的能力，决策随其具体卡面而定。"));
+
+            yield return S("BH031",
+                E("BH031_1_UnderwaterOperationModes", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectEffectMode,
+                    "宣告时选择核心保护、水域锁定或隐秘对抗。"),
+                E("BH031_1_UnderwaterOperationModes", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
+                    "隐秘对抗模式中双方各选一张展示牌。"),
+                E("BH031_1_UnderwaterOperationModes", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗的胜者选择奖励。"));
+
+            yield return S("BH036",
+                E("BH036_3_MysticGambitTapAttachment", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectZoneCard,
+                    "宣告博彩行动时选择要横置的本方未横置附属。"),
+                E("BH036_3_MysticGambitTapAttachment", EffectTiming.CharacterActivated, ChoiceRequest.Kind.SelectHandCard,
+                    "支付完横置与弃自身后，双方各选一张牌参与隐秘对抗。"),
+                E("BH036_3_MysticGambitTapAttachment", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
+                    "隐秘对抗的胜者选择奖励。"));
+
+            yield return S("BH044", new ChoiceExpectation
+            {
+                ClientTargetPick = true,
+                ClientTarget = TargetKind.Character,
+                CloseReason = ChoiceCloseReason.Answered,
+                Note = "只能从墓地打出，指定一个本方角色或一个本方副名为圣甲虫产业的附属。",
+            });
+
+            yield return S("BH056",
+                E("BH056_4_EndStepRemoveTimeOrAttachRevealedFacility", EffectTiming.OnTurnEnded, ChoiceRequest.Kind.InspectCards,
+                    "没有时间标志时，双方确认从库顶到首张设施附属或全库的公开展示。"),
+                E("BH056_4_EndStepRemoveTimeOrAttachRevealedFacility", EffectTiming.OnTurnEnded, ChoiceRequest.Kind.SelectTarget,
+                    "展示到设施且有多个合法宿主时，由本方选一个。"));
+
+            yield return S("BH057",
+                E("BH057_2_EachPlayerChoosesCharacterCategory", EffectTiming.EnterTrigger, ChoiceRequest.Kind.ForceChoice,
+                    "双方各选择一个角色类别。"),
+                E("BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters", EffectTiming.EnterTriggerOther, ChoiceRequest.Kind.NumberInput,
+                    "所选类别的角色进场后，其操控者的对手有费用时可以支付一费抓一张。", optional: true));
 
             // BH030 引咎辞职：快速行动指定目标敌方玩家，由其选 1 个操控的角色潜伏，你获得 1 名誉点
             yield return S("BH030",
@@ -266,6 +390,12 @@ namespace Script.Tests
                 E("BH043_3_QuickTapDiscardLatent", EffectTiming.CharacterActivated, null,
                     "快速行动发动代价：横置自身并从手牌弃置 1 张牌（CardCost：手牌弃置 1 张），随后潜伏自身。"));
 
+            yield return S("BH038",
+                E("BH038_2_ThreeCategoryReveals", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectEffectMode,
+                    "结算中每轮展示前重新选择角色、附属或事务牌。"),
+                E("BH038_2_ThreeCategoryReveals", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.InspectCards,
+                    "每轮确定类别后向双方公开展示当时牌库顶，确认前不移动该牌。"));
+
             // BH040 西哈努克唤灵者：现身从本方墓地选目标不死生物角色牌暗藏置入本地区；手牌行动牺牲 1 个角色并弃置本卡进行隐秘对抗
             yield return S("BH040",
                 E("BH040_1_UncoverReviveUndeadCovert", EffectTiming.UncoverTrigger, ChoiceRequest.Kind.SelectZoneCard,
@@ -276,6 +406,10 @@ namespace Script.Tests
                     "隐秘对抗双方分别秘密选择展示牌（MysticGambitBatchTests 实测 SelectHandCard）。"),
                 E("BH040_2_MysticGambitSacrificeCharacter", EffectTiming.CharacterActivated, ChoiceRequest.Kind.ForceChoice,
                     "隐秘对抗获胜方二选一选择对抗奖励（MysticGambitBatchTests 实测 ForceChoice）。"));
+
+            yield return S("BH041",
+                E("BH041_1_PrepareGraveyardUpkeep", EffectTiming.OnTurnStarted, ChoiceRequest.Kind.SelectZoneCard,
+                    "强制触发结算中，可选一张本方墓地牌置底，放弃或未能置底则牺牲自身。", optional: true));
 
             // BH046 思绪水母：灵体；现身自动将牌库顶牌封印在自身上；神秘学博弈2（手牌行动2弃置本卡进行隐秘对抗）
             yield return S("BH046",
@@ -309,6 +443,31 @@ namespace Script.Tests
                     CloseReason = ChoiceCloseReason.Answered,
                     Note = "打出时结附于本方秘社（TargetRules=Council+Friendly）；触发自动将牌库顶正面横置置入资产区，无结算决策窗。",
                 });
+
+            yield return S("BH058",
+                E("BH058_2_EnterMoveFriendlyCovert", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectTarget,
+                    "任务地区进场后可发动，入栈前指定一个本方暗藏者，结算后将其移至刚登记的地区。",
+                    optional: true));
+
+            yield return S("BH054",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true,
+                    ClientTarget = TargetKind.Character,
+                    CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出需指定一个本方角色结附。",
+                },
+                E("BH054_3_QuickHandFlickerWithSecret", EffectTiming.AttachmentActivated, ChoiceRequest.Kind.SelectTarget,
+                    "快速手牌行动在付费弃牌前锁定一个本方角色。"));
+
+            yield return S("BH014",
+                new ChoiceExpectation
+                {
+                    ClientTargetPick = true, ClientTarget = TargetKind.Character, CloseReason = ChoiceCloseReason.Answered,
+                    Note = "打出时选择本方角色结附。",
+                },
+                E("BH014_3_FriendlyDestructionProtectionSnapshot", EffectTiming.AttachmentActivated,
+                    ChoiceRequest.Kind.SelectActivationCost, "付费和入栈前选择一个本方正面猎手作为牺牲代价。"));
         }
     }
 }

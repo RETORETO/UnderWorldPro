@@ -124,6 +124,8 @@ public partial class PlayerManager : Node
     public void Reset()
     {
         _isGameOver = false;
+        _drawBatchDepth = 0;
+        _pendingDrawFailures.Clear();
         Player1 = new PlayerData { PlayerId = 1, Name = Script.UI.PlayerSide.Red };
         Player2 = new PlayerData { PlayerId = 2, Name = Script.UI.PlayerSide.Blue };
         // 【DQ012】"本局游戏中"⇒ 新一局必须回到基准阈值（8），否则上一局的降低会漏进下一局。
@@ -244,6 +246,7 @@ public partial class PlayerManager : Node
     // ============================================================
     private ZoneManager _zoneManager;
     public void SetZoneManager(ZoneManager zoneManager) => _zoneManager = zoneManager;
+    internal bool IsRegisteredCoreCharacter(CardInstance card) => _zoneManager?.GetCoreAreaOwner(card) > 0;
 
     internal int CountCouncilMarks(int playerId, string mark)
         => Script.Manager.CouncilMarks.CountFor(_zoneManager, playerId, mark);
@@ -297,6 +300,9 @@ public partial class PlayerManager : Node
     /// </summary>
     public Script.Manager.EffectEngine EffectEngineRef { get; set; }
 
+    public bool HasCoreLoyalty(int playerId)
+        => _zoneManager?.HasCoreArea(playerId) == true;
+
     /// <summary>
     /// 检查玩家是否满足某张卡的忠诚需求（颜色+领域均≥需求，允许冗余）。
     ///
@@ -308,6 +314,7 @@ public partial class PlayerManager : Node
     public bool CanPayLoyalty(int playerId, PlayerCardData card, string channel = "打出")
     {
         if (card == null) return true;
+        if (card.RequiresCoreLoyalty && !HasCoreLoyalty(playerId)) return false;
         var colors = GetColorLoyalty(playerId);
         var domains = GetDomainLoyalty(playerId);
         if (card.ValidateLoyalty(colors, domains)) return true;

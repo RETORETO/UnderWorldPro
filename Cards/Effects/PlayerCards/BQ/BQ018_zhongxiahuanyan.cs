@@ -37,6 +37,18 @@ namespace Cards.Effects.PlayerCards.BQ
             });
 
             // ② 威名
+            data.EffectDataList.Add(new EffectData
+            {
+                EffectId = "BQ018_2a_WeiMingKeyword",
+                CardText = "威名",
+                Timing = EffectTiming.Continuous,
+                Scope = ZoneScope.AreaZone,
+                ContinuousEffect = "威名",
+                ContinuousGrants = new Array<EffectGrant>
+                {
+                    new() { Kind = "Keyword", Value = "威名", Amount = 1 },
+                },
+            });
             var weiMing = KeywordEffects.WeiMing();
             weiMing.EffectId = "BQ018_2_WeiMing";
             weiMing.CardText = "威名";

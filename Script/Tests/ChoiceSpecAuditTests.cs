@@ -243,6 +243,8 @@ namespace Script.Tests
                     // 地区是"打出时选定的"从外面传进去的，效果自身不声明 Target.Kind=Area。
                     // 只看效果会把这 3 张判成错，而它们其实是正确实现。
                     bool cardRuleOk = HasPlayTargetRule(tmpl, e.ClientTarget);
+                    bool effectAreaOk = e.ClientTarget == Script.Enums.TargetKind.Area
+                        && data.Timing == EffectTiming.OnSorceryCast && data.NeedsAreaTarget;
 
                     // 第四种声明位置：**横置角色作代价**（`EffectData.TapCharacterCostFilter`）。
                     // 卡文「横置一个本方X角色」是**发动代价**，代价不由 `EffectData.Target` 表达；
@@ -254,7 +256,7 @@ namespace Script.Tests
                     bool tapCostOk = e.ClientTarget == Script.Enums.TargetKind.Character
                                      && !string.IsNullOrEmpty(data.TapCharacterCostFilter);
 
-                    if (!singleOk && !slotOk && !cardRuleOk && !tapCostOk)
+                    if (!singleOk && !slotOk && !cardRuleOk && !effectAreaOk && !tapCostOk)
                         errors.Add($"{spec.CardId}/{e.EffectId}：声明要玩家选「{e.ClientTarget}」，"
                                    + $"但该效果的目标声明不是这一类"
                                    + $"（Target.Kind={single?.Kind} / KindAlt={single?.KindAlt} / "

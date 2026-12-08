@@ -19,8 +19,8 @@
 
 ## 本包进度
 
-- 卡：**30** 张，效果条目：**66** 条
-- ➖ 非效果 3 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 63 ｜ ⛔ 阻塞 0
+- 卡：**30** 张，效果条目：**65** 条
+- ➖ 非效果 2 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 63 ｜ ⛔ 阻塞 0
 - 待拆分可疑切分：**0** 条（备注列带 `⚠待拆分`，人工修文字即可）
 
 | # | 卡号 卡名 | 效果（卡面原文） | 状态 | 实现位置 | 单测 | 备注 |
@@ -32,8 +32,8 @@
 | LC002-4 | LC002 程安国，“黄雀” | 触发：当一个印刷费用大于或等于5的敌方角色进入本地区时，若程安国，“黄雀”在暗藏者状态，你可以令其现身，且不需支付其费用，但仍需满足其忠诚需求。 | ✅ 已核查 | LC002_chenganguohuangque.cs | LCCardBatchB4Tests | 免付费现身但**仍查忠诚**；新增 `EventCardSameAreaAsSelf`（收集期本地区门禁）＋ `UncoverRequiresLoyalty`（收集/结算两处同源判据） |
 | LC003-1 | LC003 希妲·克伦泽，“渡鸦” | [前缀] 撤回 | ✅ 已核查 | LC003_xidakelunzeduya.cs | LC003_xidakelunzeduya.cs | LCCardBatchATests |
 | LC003-2 | LC003 希妲·克伦泽，“渡鸦” | 行动，横置：另一个副名为“猛禽”战术小组的目标角色获得机动直到回合结束。 | ✅ 已核查 | LC003_xidakelunzeduya.cs | LC003_xidakelunzeduya.cs | LCCardBatchATests |
-| LC004-1 | LC004 卡德兰大王 | [前缀] 领袖 混乱 进场强制 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | `KeywordEffects.Leader()` ＋ `KeywordEffects.Confusion()`（模板层授予，进场那一帧可读） |
-| LC004-2 | LC004 卡德兰大王 | 触发：每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | 进场强制；四个牺牲动作标 `ThenDependent`（『然后』只表顺序，无手牌可弃不阻断） |
+| LC004-1 | LC004 卡德兰大王 | [前缀] 领袖 混乱 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | `KeywordEffects.Leader()` ＋ `KeywordEffects.Confusion()`（模板层授予，进场那一帧可读） |
+| LC004-2 | LC004 卡德兰大王 | 进场强制触发：每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | 进场强制；四个牺牲动作标 `ThenDependent`（『然后』只表顺序，无手牌可弃不阻断） |
 | LC005-1 | LC005 教堂执事 | 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。 | ✅ 已核查 | LC005_jiaotangzhishi.cs | LC005_jiaotangzhishi.cs | LCCardBatchATests |
 | LC006-1 | LC006 瓦尔德修士 | 触发：当瓦尔德修士受到创伤时，抓两张牌。 | ✅ 已核查 | LC006_waerdexiushi.cs | LCCardBatchB5Tests | `EffectTiming.OnTrauma`（自身语义）；伤害唯一收口写完立刻广播 |
 | LC007-1 | LC007 先人魂魄 | [前缀] 灵体 | ✅ 已核查 | LC007_xianrenhunpo.cs | LCCardBatchBTests | `KeywordEffects.Spirit()` |
@@ -57,11 +57,10 @@
 | LC014-4 | LC014 米达伦 | 行动，先兆（从手中展示此牌），2：本回合中，防止目标【圣贤】角色将受到的所有伤害。该能力只能在准备步骤发动且每回合只能发动一次。 | ✅ 已核查 | LC014_midalun.cs | LCCardBatchB4Tests | `OmenReveal`（发动成功才展示）＋ 准备步骤白名单 ＋ 每回合一次 ＋ 圣贤筛选 |
 | LC015-1 | LC015 莲月合一 | [前缀] 结附于本方秘社 唯一 永恒 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | 结附＝卡级 `TargetRules{Council+Friendly}`（同 JC009/012/033）；唯一＝`.tres` 的 `IsUnique`（构筑收口 `DeckCopyLimit`）；永恒＝`StaticKind.Eternal`，**替代式**收口在 `ZoneManager.MoveToGraveyard`（进墓地唯一出口），只保护「已置入场中」 |
 | LC015-2 | LC015 莲月合一 | [前缀] 屏障 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `KeywordEffects.Barrier()` ＋ `Scope=AttachTarget`（结附于秘社，不在争夺区） |
-| LC015-3 | LC015 莲月合一 | 进场强制 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `EnterTrigger` ＋ `Forced=true`（两条封印效果共用这一前缀） |
-| LC015-4 | LC015 莲月合一 | 触发：将名为江莲和名为江月的本方角色封印在莲月合一上。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | 一张效果只有一个 `TargetSpec` ⇒ **拆两条**（`CardName` 各锁一个卡名，`AllAreas` 因本卡无地区）；找不到某一张只跳过它自己那一段 |
-| LC015-5 | LC015 莲月合一 | 持续：若江莲封印在其上，你所打出的法术牌和阴牌不需要支付费用，也不需符合忠诚需求。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `StaticKind.FreeCastSpellAndShadow` ＋ 静态纯函数 `SorceryFreeCastRule`，消费点 `TurnManager.PlayCard`（`freePlay` 通道 ＋ 仅本判定生效的 `skipLoyalty`）；**两项同时免**（与 LC002④「免付费但仍需忠诚」相反） |
-| LC015-6 | LC015 莲月合一 | 准备步骤触发：若江月封印在其上，将你墓地中的所有法术牌和阴牌置于你的手中。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `OnTurnStarted`（准备步骤）＋ 新谓词 `封印有` ＋ 新动词 `TakeAllMatchingFromGraveyard{子类别:法术,阴, 自己}`（先快照再逐张回手，0 张合法） |
-| LC015-7 | LC015 莲月合一 | [FAQ] FAQ： ◆莲月合一的唯一关键词代表此卡在构筑中只可放入一张。 ◆莲月合一的永恒关键词代表若此卡已置入场中，不会因任何能力置入墓地，（但此卡在堆叠中可被抹除现实指定） | ➖ 非效果 | LC015_lianyueheyi.cs | — | — |
+| LC015-3 | LC015 莲月合一 | 进场强制触发：将名为江莲和名为江月的本方角色封印在莲月合一上。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `EnterTrigger` ＋ `Forced=true`（两条封印效果共用这一前缀） |
+| LC015-4 | LC015 莲月合一 | 持续：若江莲封印在其上，你所打出的法术牌和阴牌不需要支付费用，也不需符合忠诚需求。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | 一张效果只有一个 `TargetSpec` ⇒ **拆两条**（`CardName` 各锁一个卡名，`AllAreas` 因本卡无地区）；找不到某一张只跳过它自己那一段 |
+| LC015-5 | LC015 莲月合一 | 准备步骤触发：若江月封印在其上，将你墓地中的所有法术牌和阴牌置于你的手中。 | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `StaticKind.FreeCastSpellAndShadow` ＋ 静态纯函数 `SorceryFreeCastRule`，消费点 `TurnManager.PlayCard`（`freePlay` 通道 ＋ 仅本判定生效的 `skipLoyalty`）；**两项同时免**（与 LC002④「免付费但仍需忠诚」相反） |
+| LC015-6 | LC015 莲月合一 | [FAQ] FAQ： ◆莲月合一的唯一关键词代表此卡在构筑中只可放入一张。 ◆莲月合一的永恒关键词代表若此卡已置入场中，不会因任何能力置入墓地，（但此卡在堆叠中可被抹除现实指定） | ✅ 已核查 | LC015_lianyueheyi.cs | LCCardBatchB7Tests | `OnTurnStarted`（准备步骤）＋ 新谓词 `封印有` ＋ 新动词 `TakeAllMatchingFromGraveyard{子类别:法术,阴, 自己}`（先快照再逐张回手，0 张合法） |
 | LC016-1 | LC016 江月 | 创伤2 | ✅ 已核查 | LC016_jiangyue.cs | LCCardBatchBTests | — |
 | LC016-2 | LC016 江月 | 准备步骤触发：从你的牌库中寻找一张法术或阴牌，将该牌置于你的墓地，然后洗牌。在目标地区上放置一个本方势力标志。 | ✅ 已核查 | LC016_jiangyue.cs | LCCardBatchBTests | `Search` 新增去向 `"墓地"`（`ApplySearchDestination` 的 `case "墓地"`） |
 | LC017-1 | LC017 江莲 | [前缀] 屏障 | ✅ 已核查 | LC017_jianglian.cs | LC017_jianglian.cs | LCCardBatchATests |

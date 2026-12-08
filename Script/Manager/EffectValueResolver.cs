@@ -116,7 +116,7 @@ namespace Script.Manager
             {
                 var p = e.Split(':');
                 var dead = p.Length == 4 && p[3] == "自身" ? ctx.Source : null;
-                if (dead == null || dead.CurrentZone != CardZone.Graveyard || dead.DeathCounterVersion != dead.VersionId)
+                if (dead == null || !dead.CurrentZone.IsGraveyardLike() || dead.DeathCounterVersion != dead.VersionId)
                 { reason = "死亡标志快照失效"; return ValueEvalResult.Fail; }
                 dead.CountersAtDeath.TryGetValue(p[2], out value); return ValueEvalResult.Ok;
             }
@@ -126,6 +126,21 @@ namespace Script.Manager
                 { reason = "本次发动没有牌作代价（或代价牌无模板）"; return ValueEvalResult.Fail; }
                 value = ctx.PaidCardPrintedCost.Value;
                 if (value < 0) value = 0;          // 不可直接打出（Cost<0）按 0 计，与隐秘对抗算分同口径
+                return ValueEvalResult.Ok;
+            }
+            if (e.StartsWith("本方核心角色:印刷费用", System.StringComparison.Ordinal))
+            {
+                var parts = e.Split(':');
+                var core = ctx.ZoneManager?.GetCoreCharacter(ctx.SourceControllerAtTrigger > 0
+                    ? ctx.SourceControllerAtTrigger : ctx.Source?.EffectiveControllerId ?? 0);
+                if (parts.Length is < 2 or > 3 || parts[1] != "印刷费用"
+                    || core?.BaseTemplate is not PlayerCardData printed || printed.Cost < 0
+                    || (parts.Length == 3 && printed.SubCardName != parts[2]))
+                {
+                    reason = "没有符合条件并具有印刷费用的本方核心角色";
+                    return ValueEvalResult.Fail;
+                }
+                value = printed.Cost;
                 return ValueEvalResult.Ok;
             }
             if (e == "事件数量")
@@ -319,6 +334,9 @@ namespace Script.Manager
             // —— 与 `地区内卡上标志` 的分工：后者限"某一个地区内"，本式是**全场**（跨地区、含秘社）。
             if (parts.Length >= 3 && parts[1] == "场上卡上标志")
                 return EvaluateMarkersOnBoard(parts[2], in ctx, out value, out reason);
+            if (parts.Length >= 4 && parts[1] == "本方附属角色")
+                return CountFriendlyCharactersWithMatchingAttachment(string.Join(":", parts, 2, parts.Length - 2),
+                    in ctx, out value, out reason);
             // 计数:卡上标志:时间标志:自身[:死亡快照]
             if (parts.Length >= 4 && parts[1] == "卡上标志")
             {
@@ -374,6 +392,8 @@ namespace Script.Manager
             // 子类别判定走 `HasSubCategory`（含形态改写/持续改写后的**有效**类别），不读模板印刷值。
             if (parts.Length >= 4 && parts[1] == "结附附属")
                 return CountAttachedSub(parts[2], parts[3], in ctx, out value, out reason);
+            if (parts.Length == 3 && parts[1] == "角色附属" && parts[2] == "本方")
+                return CountControlledCharacterAttachments(in ctx, out value, out reason);
             // 【毁灭地区·2026-11-09 用户口径】计数:已毁灭地区 —— **场上已毁灭的地区数量**
             // （JZ033「每有一个已毁灭的地区，费用减少2」/ JZ042「…减少4」的取数口）。
             // 唯一统计实现＝`AreaManager.GetDestroyedAreaUids`（内部按 `IsAreaDestroyed` 逐地区判标志）。
@@ -524,6 +544,28 @@ namespace Script.Manager
             return ValueEvalResult.Ok;
         }
 
+        private static ValueEvalResult CountControlledCharacterAttachments(in ValueContext ctx,
+            out int value, out string reason)
+        {
+            value = 0;
+            reason = null;
+            int controller = ctx.Source?.EffectiveControllerId ?? 0;
+            if (ctx.ZoneManager == null || controller is not (1 or 2))
+            {
+                reason = "角色附属计数缺少区域或来源控制者";
+                return ValueEvalResult.Fail;
+            }
+            foreach (var attachment in ctx.ZoneManager.GetZoneCards(CardZone.AttachedZone, controller))
+            {
+                if (attachment == null || attachment.IsDying || !attachment.IsAttached
+                    || (attachment.EffectiveCategoryFlag & CardCategory.Attachment) == 0) continue;
+                var host = attachment.AttachedTo;
+                if (host != null && !host.IsDying && CardManager.MapInstanceToTargetKind(host) == TargetKind.Character)
+                    value++;
+            }
+            return ValueEvalResult.Ok;
+        }
+
         /// <summary>【P3·K5】**地区内所有卡上某标志之和**（`计数:地区内卡上标志:标志名:地区`）：
         /// 统计 `ZoneDetailId == 该地区` 的全部卡上的该标志（涵盖地区内角色、结附该地区的附属、
         /// 结附于地区内角色的附属——后者的 `ZoneDetailId` 随宿主同步到地区）。
@@ -644,7 +686,7 @@ namespace Script.Manager
             }
 
             foreach (var p in players)
-                foreach (var c in zm.GetZoneCards(zone.Value, p))
+                foreach (var c in zone == CardZone.Graveyard ? zm.GetGraveyardCardsForEffect(self, p) : zm.GetZoneCards(zone.Value, p))
                 {
                     if (c == null || c.IsHidden) continue;
                     if (!MatchCategory(c, category)) continue;
@@ -728,6 +770,31 @@ namespace Script.Manager
                 }
                 foreach (var sc in c.SealedCards)
                     if (sc != null && !sc.IsDying && DeckSearchFilter.Matches(filter, sc)) value++;
+            }
+            return ValueEvalResult.Ok;
+        }
+
+        private static ValueEvalResult CountFriendlyCharactersWithMatchingAttachment(string filter, in ValueContext ctx,
+            out int value, out string reason)
+        {
+            value = 0;
+            reason = null;
+            int seat = ctx.SourceControllerAtTrigger > 0 ? ctx.SourceControllerAtTrigger : ctx.Source?.EffectiveControllerId ?? 0;
+            if (seat is not (1 or 2) || ctx.ZoneManager == null)
+            {
+                reason = "来源控制者或区域管理缺失";
+                return ValueEvalResult.Fail;
+            }
+            foreach (var host in ctx.ZoneManager.GetZoneCards(Script.Enums.CardZone.AreaZone, seat))
+            {
+                if (!CardManager.IsFaceUpAreaCharacter(host)) continue;
+                foreach (var attachment in host.AttachedCards)
+                {
+                    if (attachment?.CurrentZone != Script.Enums.CardZone.AttachedZone || attachment.IsPlanFaceDown
+                        || !ReferenceEquals(attachment.AttachedTo, host) || !DeckSearchFilter.Matches(filter, attachment)) continue;
+                    value++;
+                    break;
+                }
             }
             return ValueEvalResult.Ok;
         }

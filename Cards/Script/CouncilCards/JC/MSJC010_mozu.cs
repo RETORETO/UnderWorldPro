@@ -32,6 +32,7 @@ namespace Cards.Script.CouncilCards.JC
     {
         public MSJC010_mozu()
         {
+            UnlimitedCopyCardNames.Add(Cards.Effects.PlayerCards.BQ.BQ009_jingshenmaodian_Effects.Name);
             // —— 选项1：行动2，横置；从手中选一张【星】领域的牌封印在貘组上，然后抓一张牌 ——
             var opt1 = new CouncilActivationOption { OptionName = "横置·2费·封印一张【星】领域手牌并抓1" };
             opt1.EffectDataList.Add(new EffectData

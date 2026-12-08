@@ -71,6 +71,8 @@ public static class DeckListLoader
     {
         var deck = new DeckList();
         if (root.ContainsKey("deckName")) deck.DeckName = root["deckName"].AsString();
+        if (root.ContainsKey("coreCharacterPath") && root["coreCharacterPath"].VariantType == Variant.Type.String)
+            deck.CoreCharacterPath = root["coreCharacterPath"].AsString();
 
         if (root.ContainsKey("cards") && root["cards"].VariantType == Variant.Type.Array)
         {
@@ -113,6 +115,7 @@ public static class DeckListLoader
             ["cards"] = ToArray(deck.Cards),
             ["councils"] = ToArray(deck.Councils),
         };
+        if (!string.IsNullOrWhiteSpace(deck.CoreCharacterPath)) root["coreCharacterPath"] = deck.CoreCharacterPath;
         return Json.Stringify(root);
     }
 
@@ -126,16 +129,9 @@ public static class DeckListLoader
     /// <returns>true＝已写入；false＝失败（调用方必须提示玩家，不能装作存上了）。</returns>
     public static bool Save(DeckList deck, string path)
     {
-        var root = new Godot.Collections.Dictionary
-        {
-            ["deckName"] = deck.DeckName,
-            ["cards"] = ToArray(deck.Cards),
-            ["councils"] = ToArray(deck.Councils),
-        };
-
         EnsureDirOf(path);
 
-        string text = Json.Stringify(root);
+        string text = ToJsonText(deck);
         {
             using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
             if (file == null)

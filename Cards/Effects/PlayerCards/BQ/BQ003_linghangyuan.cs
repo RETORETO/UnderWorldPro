@@ -55,11 +55,11 @@ namespace Cards.Effects.PlayerCards.BQ
                     new EffectAction
                     {
                         Verb = ActionVerb.Search,
-                        Args = new Array<string> { "名称:精神锚点", "牌库顶", "展示" },
+                        Args = new Array<string> { "名称:精神锚点", "牌库顶", "展示后洗牌" },
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "按完整卡名「精神锚点」检索；「牌库顶」去向先洗牌再将展示后的该牌置于牌库顶。",
+                FaqNote = "按完整卡名「精神锚点」检索；展示所选牌后洗牌，再将所选牌置于牌库顶。未找到时仍洗牌。",
             });
         }
     }

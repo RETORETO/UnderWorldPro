@@ -17,8 +17,7 @@ namespace Script.Data.Effects
         public int ControllerId;
         public bool IsTapped;
         public bool IsCovert;
-
-
+        public IReadOnlyList<EffectData> GrantedDeathTriggers;
     }
 
     /// <summary>
@@ -40,11 +39,14 @@ namespace Script.Data.Effects
     public sealed class DeathBatchSnapshot
     {
         private readonly Dictionary<CardInstance, DeathBatchListenerFacts> _facts;
+        private readonly System.Func<CardInstance, IReadOnlyList<EffectData>> _grantedDeathTriggers;
         public IReadOnlyList<(int ControllerId, string Filter)> ExtraDeathTriggerProviders { get; }
 
         public DeathBatchSnapshot(IEnumerable<CardInstance> cards,
-            IEnumerable<(int ControllerId, string Filter)> extraDeathTriggerProviders = null)
+            IEnumerable<(int ControllerId, string Filter)> extraDeathTriggerProviders = null,
+            System.Func<CardInstance, IReadOnlyList<EffectData>> grantedDeathTriggers = null)
         {
+            _grantedDeathTriggers = grantedDeathTriggers;
             ExtraDeathTriggerProviders = extraDeathTriggerProviders == null
                 ? System.Array.Empty<(int, string)>()
                 : new List<(int, string)>(extraDeathTriggerProviders).AsReadOnly();
@@ -58,7 +60,7 @@ namespace Script.Data.Effects
         }
 
         /// <summary>抓一张卡的"离场前事实"（两个入口共用，避免两处字段清单分叉）。</summary>
-        private static DeathBatchListenerFacts Capture(CardInstance card) => new DeathBatchListenerFacts
+        private DeathBatchListenerFacts Capture(CardInstance card) => new DeathBatchListenerFacts
         {
             Card = card,
             Zone = card.CurrentZone,
@@ -66,6 +68,7 @@ namespace Script.Data.Effects
             ControllerId = card.EffectiveControllerId,
             IsTapped = card.IsTapped,
             IsCovert = card.IsCovert,
+            GrantedDeathTriggers = _grantedDeathTriggers?.Invoke(card),
         };
 
         /// <summary>批次开始那一刻的卡数（诊断用）。</summary>
@@ -93,7 +96,8 @@ namespace Script.Data.Effects
         }
 
         public static DeathBatchSnapshot Capture(IEnumerable<CardInstance> cards,
-            IEnumerable<(int ControllerId, string Filter)> extraDeathTriggerProviders = null)
-            => new DeathBatchSnapshot(cards, extraDeathTriggerProviders);
+            IEnumerable<(int ControllerId, string Filter)> extraDeathTriggerProviders = null,
+            System.Func<CardInstance, IReadOnlyList<EffectData>> grantedDeathTriggers = null)
+            => new DeathBatchSnapshot(cards, extraDeathTriggerProviders, grantedDeathTriggers);
     }
 }

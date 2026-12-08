@@ -91,8 +91,8 @@
 | JC033-3 | JC033 家族传承 | 行动1，牺牲家族传承：从你的牌库中寻找一张吸血鬼角色牌，将该牌展示后以暗藏者状态置于目标地区，然后洗牌。 | 🟡 已接线 | JC033_jiazuchuancheng.cs | JC033_jiazuchuancheng.cs | — |
 | JC034-1 | JC034 心兽之道 | [前缀] 结附于本方秘社 你只能操控至多一个道途。 | 🟡 已接线 | JC034_xinshouzhidao.cs | JC034_xinshouzhidao.cs | — |
 | JC034-2 | JC034 心兽之道 | 持续：当你赢得一次战斗对抗时，若有本方吸血鬼角色参与了这次战斗对抗，你可以令目标对手弃一张手牌。 | 🟡 已接线 | JC034_xinshouzhidao.cs | JC034_xinshouzhidao.cs | — |
-| JC035-1 | JC035 传媒魔咒 | [前缀] 结附于目标地区 准备阶段 | 🟡 已接线 | JC035_chuanmeimozhou.cs | JC035_chuanmeimozhou.cs | — |
-| JC035-2 | JC035 传媒魔咒 | 触发：若有对手的手牌数量少于或等于三张，你可以在本地区上放置一个本方势力标志。 | 🟡 已接线 | JC035_chuanmeimozhou.cs | JC035_chuanmeimozhou.cs | — |
+| JC035-1 | JC035 传媒魔咒 | [前缀] 结附于目标地区 | 🟡 已接线 | JC035_chuanmeimozhou.cs | JC035_chuanmeimozhou.cs | — |
+| JC035-2 | JC035 传媒魔咒 | 准备阶段触发：若有对手的手牌数量少于或等于三张，你可以在本地区上放置一个本方势力标志。 | 🟡 已接线 | JC035_chuanmeimozhou.cs | JC035_chuanmeimozhou.cs | — |
 | JC036-1 | JC036 初拥 | [前缀] 结附于目标印刷类别为人类的角色 | 🟡 已接线 | JC036_chuyong.cs | JC036_chuyong.cs | — |
 | JC036-2 | JC036 初拥 | 持续：你获得受此结附角色的控制权，将该角色的人类类别改为吸血鬼类别。 | 🟡 已接线 | JC036_chuyong.cs | JC036_chuyong.cs | — |
 | JC036-3 | JC036 初拥 | [FAQ] FAQ： ◆当对手初拥结附在一个你的角色后，将该角色交给对手操控，在初拥被消灭后，该角色的操控权交还给其拥有者。 ◆当被初拥结附的角色因其他卡牌能力而翻面为暗藏者后，初拥会被消灭，该暗藏者的操控权交还给其拥有者。 | ➖ 非效果 | JC036_chuyong.cs | JC036_chuyong.cs | — |
@@ -106,15 +106,16 @@
 | JC039-3 | JC039 王座会徽记 | 快速行动3，横置：令目标本方【王座会】角色潜伏。 | 🟡 已接线 | JC039_wangzuohuihuiji.cs | JC039_wangzuohuihuiji.cs | — |
 | JC040-1 | JC040 安普莎，冥府的侍女 | 触发：每当敌方玩家弃牌时，遏制X。X等于此次弃牌的数量。 | 🟡 已接线 | JC040_anpushamingfudeshinv.cs | JC040_anpushamingfudeshinv.cs | — |
 | JC041-1 | JC041 禁婆 | 快速暗藏者 | 🟡 已接线 | JC041_jinpo.cs | JC041_jinpo.cs | — |
-| JC041-2 | JC041 禁婆 | 行动2：令禁婆由暗藏者状态现身。你只能在其位于水域地区时发动此能力。 现身强制触发 ：每位玩家各弃一张手牌。 | 🟡 已接线 | JC041_jinpo.cs | — |  |
+| JC041-2 | JC041 禁婆 | 行动2：令禁婆由暗藏者状态现身。你只能在其位于水域地区时发动此能力。 | 🟡 已接线 | JC041_jinpo.cs | — |  |
+| JC041-3 | JC041 禁婆 | 现身强制触发 ：每位玩家各弃一张手牌。 | 🟡 已接线 | JC041_jinpo.cs | — |  |
 | JC042-1 | JC042 末日信徒 | 快速行动，牺牲末日信徒：本回合中你正面打出的下一张【鸣钟教派】牌或具有【血】图标的牌，其所需费用减少2。 | 🟡 已接线 | JC042_morixintu.cs | JC042_morixintu.cs | — |
 | JC043-1 | JC043 纵火狂 | 进场触发：消灭目标结附于秘社或本地区上的附属。 | 🟡 已接线 | JC043_zonghuokuang.cs | JC043_zonghuokuang.cs | — |
 | JC044-1 | JC044 灾难使者 | 时间标志1 | 🟡 已接线 | JC044_zainanshizhe.cs | JC044_zainanshizhe.cs | — |
 | JC044-2 | JC044 灾难使者 | 行动，自本方卡牌上移除一个时间标志：遏制1。（目标玩家选择并移除一个他所拥有的势力标志） | 🟡 已接线 | JC044_zainanshizhe.cs | JC044_zainanshizhe.cs | — |
 | JC045-1 | JC045 钟摆祭司 | 触发：每当一个角色死亡时，在钟摆祭司上放置一个时间标志。 | 🟡 已接线 | JC045_zhongbaijisi.cs | JC045_zhongbaijisi.cs | — |
 | JC045-2 | JC045 钟摆祭司 | 持续：在其上每有一个时间标志，钟摆祭司就获得一个［黑星］。 | 🟡 已接线 | JC045_zhongbaijisi.cs | JC045_zhongbaijisi.cs | — |
-| JC046-1 | JC046 无面屠戮者 | [前缀] 杀伤2 现身强制 | 🟡 已接线 | JC046_wumiantuluzhe.cs | JC046_wumiantuluzhe.cs | — |
-| JC046-2 | JC046 无面屠戮者 | 触发：每位玩家各牺牲一个角色。 | 🟡 已接线 | JC046_wumiantuluzhe.cs | JC046_wumiantuluzhe.cs | — |
+| JC046-1 | JC046 无面屠戮者 | [前缀] 杀伤2 | 🟡 已接线 | JC046_wumiantuluzhe.cs | JC046_wumiantuluzhe.cs | — |
+| JC046-2 | JC046 无面屠戮者 | 现身强制触发：每位玩家各牺牲一个角色。 | 🟡 已接线 | JC046_wumiantuluzhe.cs | JC046_wumiantuluzhe.cs | — |
 | JC047-1 | JC047 烈火重围 | 行动：对目标地区上的所有角色造成1点伤害。 | 🟡 已接线 | JC047_liehuozhongwei.cs | JC047_liehuozhongwei.cs | — |
 | JC048-1 | JC048 诅咒沙漏 | [前缀] 结附于目标地区 | 🟡 已接线 | JC048_zuzhoushalou.cs | JC048_zuzhoushalou.cs | — |
 | JC048-2 | JC048 诅咒沙漏 | 准备步骤强制触发：在诅咒沙漏上放置一个时间标志。然后该地区每有一个时间标志，就对位于该地区的所有角色造成1点伤害。然后若该地区上有三个或更多时间标志，则牺牲诅咒沙漏。 | 🟡 已接线 | JC048_zuzhoushalou.cs | JC048_zuzhoushalou.cs | — |
@@ -130,9 +131,9 @@
 | JC053-1 | JC053 鸣钟教派徽记 | [前缀] 结附于本方秘社 | 🟡 已接线 | JC053_mingzhongjiaopaihuiji.cs | JC053_mingzhongjiaopaihuiji.cs | — |
 | JC053-2 | JC053 鸣钟教派徽记 | 快速行动，横置：本回合中你下一张正面打出或翻面的【鸣钟教派】牌所需费用减少1。 | 🟡 已接线 | JC053_mingzhongjiaopaihuiji.cs | JC053_mingzhongjiaopaihuiji.cs | — |
 | JC053-3 | JC053 鸣钟教派徽记 | 快速行动1，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。 | 🟡 已接线 | JC053_mingzhongjiaopaihuiji.cs | JC053_mingzhongjiaopaihuiji.cs | — |
-| JC054-1 | JC054 蒙古死亡蠕虫 | 潜伏强制 | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
-| JC054-2 | JC054 蒙古死亡蠕虫 | 触发：蒙古死亡蠕虫对所有位于本地区的其他角色造成1点伤害。 结束步骤强制 | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
-| JC054-3 | JC054 蒙古死亡蠕虫 | 触发：潜伏。（将该角色翻面为暗藏者） | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
+| JC054-1 | JC054 蒙古死亡蠕虫 | 潜伏 | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
+| JC054-2 | JC054 蒙古死亡蠕虫 | 强制触发：蒙古死亡蠕虫对所有位于本地区的其他角色造成1点伤害。 | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
+| JC054-3 | JC054 蒙古死亡蠕虫 | 结束步骤强制触发：潜伏。（将该角色翻面为暗藏者） | 🟡 已接线 | JC054_menggusiwangruchong.cs | JC054_menggusiwangruchong.cs | — |
 | JC055-1 | JC055 安妮斯朵拉 | 准备步骤触发：在目标角色或附属上放置一个时间标志。 | 🟡 已接线 | JC055_annisiduola.cs | JC055_annisiduola.cs | — |
 | JC055-2 | JC055 安妮斯朵拉 | 行动：自本方卡牌上移除X个时间标志：本回合中，你所打出的下一张灾难牌的所需费用减少X。 | 🟡 已接线 | JC055_annisiduola.cs | JC055_annisiduola.cs | — |
 | JC056-1 | JC056 地区警员 | [前缀] 公开（该角色不能被秘密派遣为暗藏者） | 🟡 已接线 | JC056_diqujingyuan.cs | JC056_diqujingyuan.cs | — |
@@ -235,9 +236,8 @@
 | JC107-1 | JC107 崩塌的时空 | 行动：消灭目标附属或资产。 | 🟡 已接线 | JC107_bengtadeshikong.cs | JC107_bengtadeshikong.cs | — |
 | JC108-1 | JC108 乔治·帕佐，织梦人 | 快速行动1，横置：将你牌库顶的一张牌封印在目标角色上。 | 🟡 已接线 | JC108_qiaozhipazuozhimengren.cs | JC108_qiaozhipazuozhimengren.cs | — |
 | JC108-2 | JC108 乔治·帕佐，织梦人 | 持续：只要乔治·帕佐，织梦人在场，所有其上有牌封印的敌方角色于重置步骤中不能被重置。 | 🟡 已接线 | JC108_qiaozhipazuozhimengren.cs | JC108_qiaozhipazuozhimengren.cs | — |
-| JC109-1 | JC109 沉沦的巴德勒 | 结束步骤 | 🟡 已接线 | JC109_chenlundebadelei.cs | JC109_chenlundebadelei.cs | — |
-| JC109-2 | JC109 沉沦的巴德勒 | 触发：从你的牌库中寻找一张灵体角色牌，将该牌封印在沉沦的巴德勒上，然后洗牌。 | 🟡 已接线 | JC109_chenlundebadelei.cs | JC109_chenlundebadelei.cs | — |
-| JC109-3 | JC109 沉沦的巴德勒 | 持续：每有一张牌被封印在其上，沉沦的巴德勒就获得一个［黑刀］。 | 🟡 已接线 | JC109_chenlundebadelei.cs | JC109_chenlundebadelei.cs | — |
+| JC109-1 | JC109 沉沦的巴德勒 | 结束步骤触发：从你的牌库中寻找一张灵体角色牌，将该牌封印在沉沦的巴德勒上，然后洗牌。 | 🟡 已接线 | JC109_chenlundebadelei.cs | JC109_chenlundebadelei.cs | — |
+| JC109-2 | JC109 沉沦的巴德勒 | 持续：每有一张牌被封印在其上，沉沦的巴德勒就获得一个［黑刀］。 | 🟡 已接线 | JC109_chenlundebadelei.cs | JC109_chenlundebadelei.cs | — |
 | JC110-1 | JC110 闲人的绿地 | [前缀] 灵体 手牌 | 🟡 已接线 | JC110_xianrendelvdi.cs | JC110_xianrendelvdi.cs | — |
 | JC110-2 | JC110 闲人的绿地 | 行动4：将闲人的绿地封印在目标角色上。 | 🟡 已接线 | JC110_xianrendelvdi.cs | JC110_xianrendelvdi.cs | — |
 | JC110-3 | JC110 闲人的绿地 | 触发：当闲人的绿地被封印在一个角色上时，你可以横置或重置该角色。 | 🟡 已接线 | JC110_xianrendelvdi.cs | — |  |
@@ -246,8 +246,8 @@
 | JC111-3 | JC111 混沌蝴蝶 | 快速行动，横置：将目标玩家的牌库洗牌。 | 🟡 已接线 | JC111_hundunhudie.cs | JC111_hundunhudie.cs | — |
 | JC112-1 | JC112 黑猫 | [前缀] 公开 不能被装备结附 | 🟡 已接线 | JC112_heimao.cs | JC112_heimao.cs | — |
 | JC112-2 | JC112 黑猫 | 快速行动，牺牲黑猫：本回合中，你下一张正面打出，且具有魔法领域图标的牌，其所需费用减少1。 | 🟡 已接线 | JC112_heimao.cs | JC112_heimao.cs | — |
-| JC113-1 | JC113 无形捣蛋精 | [前缀] 灵体 进场强制 | 🟡 已接线 | JC113_wuxingdaodanjing.cs | JC113_wuxingdaodanjing.cs | — |
-| JC113-2 | JC113 无形捣蛋精 | 触发：每位玩家各牺牲一个附属。 | 🟡 已接线 | JC113_wuxingdaodanjing.cs | JC113_wuxingdaodanjing.cs | — |
+| JC113-1 | JC113 无形捣蛋精 | [前缀] 灵体 | 🟡 已接线 | JC113_wuxingdaodanjing.cs | JC113_wuxingdaodanjing.cs | — |
+| JC113-2 | JC113 无形捣蛋精 | 进场强制触发：每位玩家各牺牲一个附属。 | 🟡 已接线 | JC113_wuxingdaodanjing.cs | JC113_wuxingdaodanjing.cs | — |
 | JC114-1 | JC114 好奇的黑客 | 行动1，横置：目标玩家展示其手牌。你可以从中选择一张，并牺牲好奇的黑客，若你如此做，该玩家弃掉你所选择的牌。 | 🟡 已接线 | JC114_haoqideheike.cs | JC114_haoqideheike.cs | — |
 | JC115-1 | JC115 备用资金 | [前缀] 结附于本方秘社 | 🟡 已接线 | JC115_beiyongzijin.cs | JC115_beiyongzijin.cs | — |
 | JC115-2 | JC115 备用资金 | 快速行动，横置：你获得1。 | 🟡 已接线 | JC115_beiyongzijin.cs | JC115_beiyongzijin.cs | — |
@@ -271,8 +271,8 @@
 | JC122-2 | JC122 哈克·亚当斯 | 持续：只要哈克·亚当斯在场，所有具有锁定标记的角色或暗藏者不能翻面。 | 🟡 已接线 | JC122_hakeyadangsi.cs | JC122_hakeyadangsi.cs | — |
 | JC123-1 | JC123 饮魂者朱迪 | 快速行动2：在目标角色或暗藏者上放置一个锁定标记。 | 🟡 已接线 | JC123_yinhunzhezhudi.cs | JC123_yinhunzhezhudi.cs | — |
 | JC123-2 | JC123 饮魂者朱迪 | 持续：只要饮魂者朱迪在场，所有具有锁定标记的角色或暗藏者失去所有［黑星］和［白星］能力图标。 | 🟡 已接线 | JC123_yinhunzhezhudi.cs | JC123_yinhunzhezhudi.cs | — |
-| JC124-1 | JC124 尼古拉斯·勒梅 | 行动3：在目标角色上放置一个哲人石标志。 强制 | 🟡 已接线 | JC124_nigulasileimei.cs | JC124_nigulasileimei.cs | — |
-| JC124-2 | JC124 尼古拉斯·勒梅 | 触发：当具有哲人石标志的角色死亡时，将其从墓地移回场上，并由其拥有者操控。该能力在尼古拉斯·勒梅离场后仍然生效。 | 🟡 已接线 | JC124_nigulasileimei.cs | JC124_nigulasileimei.cs | — |
+| JC124-1 | JC124 尼古拉斯·勒梅 | 行动3：在目标角色上放置一个哲人石标志。 | 🟡 已接线 | JC124_nigulasileimei.cs | JC124_nigulasileimei.cs | — |
+| JC124-2 | JC124 尼古拉斯·勒梅 | 强制触发：当具有哲人石标志的角色死亡时，将其从墓地移回场上，并由其拥有者操控。该能力在尼古拉斯·勒梅离场后仍然生效。 | 🟡 已接线 | JC124_nigulasileimei.cs | JC124_nigulasileimei.cs | — |
 | JC125-1 | JC125 无知路人 | 持续：名称为无知路人的牌，构筑时在牌组中的数量没有限制。 | ⬜ 未开始 | — | — | — |
 | JC126-1 | JC126 产业扩张 | 行动：将你牌库顶的一张牌正面置入你的资产区，令其成为一个资产。 | 🟡 已接线 | JC126_chanyekuozhang.cs | JC126_chanyekuozhang.cs | — |
 | JC127-1 | JC127 终局 | 行动：选择目标地区，移除该地区上的所有势力标志。然后若该地区有三个或更多时间标志，则消灭该地区上的所有角色。 | 🟡 已接线 | JC127_zhongju.cs | JC127_zhongju.cs | — |

@@ -586,7 +586,9 @@ public partial class CombatManager : Node
             if (!inTopInst.Contains(c) && !toBottom.Contains(c)) toBottom.Add(c);
 
         ActionService.ReturnAfterInvestigation(winner, toTop, toBottom);
-        ActionService.DrawCards(winner, 1);
+        int drawGeneration = EffectEngineRef?.SettlementGeneration ?? -1;
+        await ActionService.DrawCardsAsync(winner, 1);
+        if (drawGeneration != (EffectEngineRef?.SettlementGeneration ?? -1)) return;
         // 【P3·调查对抗获胜】联机路径：分配完成后广播（与单机同一条顺序：窗口内事务先完成）。
         _triggerEmitPoints?.OnInvestigationWon(winner, areaUid);
     }

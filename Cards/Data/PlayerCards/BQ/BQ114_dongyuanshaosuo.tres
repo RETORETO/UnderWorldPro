@@ -9,10 +9,12 @@
 
 [resource]
 script = ExtResource("1")
+RequiredCouncilUid = "MSBQ02_xiugesi"
 Cost = 1
 ColorLoyaltyRequirements = Array[ExtResource("2")]([])
 DomainLoyaltyRequirements = Array[ExtResource("3")]([])
 CategoryFlag = 24
+TaskRequiredPower = 4
 SubCategories = Array[String](["极地"])
 Colors = Array[int]([0])
 MagicDomains = Array[int]([-1])

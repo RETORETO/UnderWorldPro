@@ -71,8 +71,8 @@
 | XG017-3 | XG017 专家研讨会 | 持续：所有其他本方声望角色获得+1防御力。 | ⬜ 未开始 | XG017_zhuanjiayantaohui.cs | — | — |
 | XG017-4 | XG017 专家研讨会 | 触发：每当一个本方声望角色进场时，目标本方计划推进1。 | ⬜ 未开始 | XG017_zhuanjiayantaohui.cs | — | — |
 | XG018-1 | XG018 欧米伽小姐 | [前缀] 【暴露】机动 | ✅ 已核查 | XG018_oumigaxiaojie.cs | `XgFirstBatchTests` | 【暴露】机动：只授关键字，触发由 `_triggerTemplates` 合成（别改 `Maneuver()` 那条触发条目） ｜2026-11-26 核查：`CouncilMark(暴露,1)`＋授予 `Keyword=机动`；标志消失即失去（机动窗由触发模板合成，不在卡侧另写） |
-| XG018-2 | XG018 欧米伽小姐 | 持续：你可以从本方资产区中打出声望角色牌，就如同其在你手中一样。 强制 | ✅ 已核查 | XG018_oumigaxiaojie.cs | `Sys02NonHandPlayTests` | "可从资产区打出声望角色"缺扩展可打出区域的静止许可 ⇒ 工单 `NP58` ｜2026-11-26 核查：**原记 ⛔（工单 NP58）已过期**：`PlayPermissionZone="资产区"` 早有通道——`HasPlaySourcePermission` 里 `CardZone.AssetZone => "资产区"` 就是这一档；B3-2（2026-11-26）已补声明并加真卡用例 `SCN-XG018-ASSET-PLAY`（含「资产区里非声望角色不获许可」负例与来源离场撤权）。许可只覆盖资产区的声望**角色**牌，费用/忠诚照常 |
-| XG018-3 | XG018 欧米伽小姐 | 触发：当你打出一张声望角色牌时，在双方秘社上各放置一个【暴露】标志。 | ✅ 已核查 | XG018_oumigaxiaojie.cs | `XgSecondBatchTests` | `OnCardPlayed` ＋ `EventCardFilter=类别:角色;关键字:声望` ＋ `Forced` ⇒ `PlaceCounter{暴露,1,双方秘社}` ｜2026-11-26 核查：卡文（`.tres`）确写「**强制触发**」⇒ `Forced=true` 合规（§8.3.3 只认卡面字面）；`PlaceCounter(暴露,1,双方秘社)`＝双方各一个，遇已有【隐秘】按 `CouncilMarks` 等量抵消 |
+| XG018-2 | XG018 欧米伽小姐 | 持续：你可以从本方资产区中打出声望角色牌，就如同其在你手中一样。 | ✅ 已核查 | XG018_oumigaxiaojie.cs | `Sys02NonHandPlayTests` | "可从资产区打出声望角色"缺扩展可打出区域的静止许可 ⇒ 工单 `NP58` ｜2026-11-26 核查：**原记 ⛔（工单 NP58）已过期**：`PlayPermissionZone="资产区"` 早有通道——`HasPlaySourcePermission` 里 `CardZone.AssetZone => "资产区"` 就是这一档；B3-2（2026-11-26）已补声明并加真卡用例 `SCN-XG018-ASSET-PLAY`（含「资产区里非声望角色不获许可」负例与来源离场撤权）。许可只覆盖资产区的声望**角色**牌，费用/忠诚照常 |
+| XG018-3 | XG018 欧米伽小姐 | 强制触发：当你打出一张声望角色牌时，在双方秘社上各放置一个【暴露】标志。 | ✅ 已核查 | XG018_oumigaxiaojie.cs | `XgSecondBatchTests` | `OnCardPlayed` ＋ `EventCardFilter=类别:角色;关键字:声望` ＋ `Forced` ⇒ `PlaceCounter{暴露,1,双方秘社}` ｜2026-11-26 核查：卡文（`.tres`）确写「**强制触发**」⇒ `Forced=true` 合规（§8.3.3 只认卡面字面）；`PlaceCounter(暴露,1,双方秘社)`＝双方各一个，遇已有【隐秘】按 `CouncilMarks` 等量抵消 |
 | XG019-1 | XG019 枪火谈判 | [前缀] 非资产 | ⬜ 未开始 | XG019_qianghuotanpan.cs | — | — |
 | XG019-2 | XG019 枪火谈判 | 行动：选择目标地区，然后选择一项。若敌方秘社上有【暴露】【暴露】，则改为两项全选： ·消灭该地区上的至多两个目标暗藏者。 ·在该地区生成两个警察指示物角色。 | ⬜ 未开始 | XG019_qianghuotanpan.cs | — |  |
 | XG020-1 | XG020 禁令 | ➖ 隐秘：若本方资产区中有政治家牌，+3 结附于本方秘社 非资产 进场触发：你选择一个数字。 持续：敌方玩家不能正面打出或付费翻面印刷费用为你选择之数字的牌。 | ➖ 非效果 | XG020_jinling.cs | — | — |
@@ -98,10 +98,10 @@
 | XG026-2 | XG026 看场打手 | 持续：若位于有本方势力标志的地区，看场打手获得［白星］。 | ⬜ 未开始 | XG026_kanchangdashou.cs | — | — |
 | XG026-3 | XG026 看场打手 | 快速行动1，牺牲看场打手，目标本方附属获得屏障直到回合结束。 | ⬜ 未开始 | XG026_kanchangdashou.cs | — | — |
 | XG027-1 | XG027 悍狼的怨灵 | [前缀] 灵体 | ⬜ 未开始 | XG027_hanlangdeyuanling.cs | — | — |
-| XG027-2 | XG027 悍狼的怨灵 | 持续：你所打出的诅咒牌其所需费用减少1。 墓地 | ⬜ 未开始 | XG027_hanlangdeyuanling.cs | — | — |
-| XG027-3 | XG027 悍狼的怨灵 | 触发：每当一个敌方角色死亡时，你可以支付1，然后将悍狼的怨灵以暗藏者状态从墓地放置进场，并置于该死亡角色之前所在的地区。 | ⬜ 未开始 | XG027_hanlangdeyuanling.cs | — | — |
-| XG028-1 | XG028 违禁品临时收容所 | [前缀] 结附于目标地区 准备阶段 | ⬜ 未开始 | XG028_weijinpinlinshishourongsuo.cs | — | — |
-| XG028-2 | XG028 违禁品临时收容所 | 触发：将你的牌库顶牌置于墓地。 | ⬜ 未开始 | XG028_weijinpinlinshishourongsuo.cs | — | — |
+| XG027-2 | XG027 悍狼的怨灵 | 持续：你所打出的诅咒牌其所需费用减少1。 | ⬜ 未开始 | XG027_hanlangdeyuanling.cs | — | — |
+| XG027-3 | XG027 悍狼的怨灵 | 墓地触发：每当一个敌方角色死亡时，你可以支付1，然后将悍狼的怨灵以暗藏者状态从墓地放置进场，并置于该死亡角色之前所在的地区。 | ⬜ 未开始 | XG027_hanlangdeyuanling.cs | — | — |
+| XG028-1 | XG028 违禁品临时收容所 | [前缀] 结附于目标地区 | ⬜ 未开始 | XG028_weijinpinlinshishourongsuo.cs | — | — |
+| XG028-2 | XG028 违禁品临时收容所 | 准备阶段触发：将你的牌库顶牌置于墓地。 | ⬜ 未开始 | XG028_weijinpinlinshishourongsuo.cs | — | — |
 | XG028-3 | XG028 违禁品临时收容所 | 行动2，横置：将你墓地中的目标角色牌置于你的手中。若本方秘社上有【隐秘】，重置违禁品临时收容所。 | ⬜ 未开始 | XG028_weijinpinlinshishourongsuo.cs | — | — |
 | XG029-1 | XG029 昔日阴影 | [前缀] 灵体 | ⬜ 未开始 | XG029_xiriyinying.cs | — | — |
 | XG029-2 | XG029 昔日阴影 | 行动2，横置：将封印在昔日阴影上的目标牌移动并封印在另一个目标角色上。若移动的是梦魇牌，则对该目标角色造成1点创伤。 | ⬜ 未开始 | XG029_xiriyinying.cs | — | — |
@@ -131,8 +131,8 @@
 | XG038-4 | XG038 缅因猫“高兴” | 持续：不能被事务牌指定为目标。 | 🟡 已接线 | XG038_mianyinmaogaoxing.cs | — |  |
 | XG039-1 | XG039 驻唱歌手 | [前缀] 【隐秘】声望 | ✅ 已核查 | XG039_zhuchanggeshou.cs | `XgFirstBatchTests` | 【隐秘】声望：只授 `Keyword=声望`，触发由 `_triggerTemplates` 合成 ｜2026-11-26 核查：`CouncilMark(隐秘,1)`＋授予 Keyword 声望（既参与声望计数，也合成声望触发） |
 | XG039-2 | XG039 驻唱歌手 | 持续：每个回合中你所打出或付费翻面的第一张印刷费用大于或等于6的牌，其所需费用减少2。 | ✅ 已核查 | XG039_zhuchanggeshou.cs | `XgThirdBatchTests` | `ContinuousCostMod{Amount=2, Filter=费用:>=6, CostScope=打出,现身, PerTurn=true}`；`费用:` 是 NP61 新增的印刷费用区间词项；两通道共享『第一张』计数（同一条 TimedMod 的 ConsumedTurn） ｜2026-11-26 核查：`ContinuousCostMod{Amount=2, Filter="费用:>=6", CostScope="打出,现身", PerTurn=true}`⇒ 打出与付费翻面**共用**每回合一次；只有印刷≥6 的牌消费这次机会 |
-| XG040-1 | XG040 海啸 | [前缀] 结附于目标地区 进场强制 | ⬜ 未开始 | XG040_haixiao.cs | — | — |
-| XG040-2 | XG040 海啸 | 触发：毁灭受此结附的地区。然后若你的隐秘等级高于敌方玩家，抓一张牌。 | ⬜ 未开始 | XG040_haixiao.cs | — | — |
+| XG040-1 | XG040 海啸 | [前缀] 结附于目标地区 | ⬜ 未开始 | XG040_haixiao.cs | — | — |
+| XG040-2 | XG040 海啸 | 进场强制触发：毁灭受此结附的地区。然后若你的隐秘等级高于敌方玩家，抓一张牌。 | ⬜ 未开始 | XG040_haixiao.cs | — | — |
 | XG040-3 | XG040 海啸 | 持续：受此结附的地区额外具有水域类别。 | ⬜ 未开始 | XG040_haixiao.cs | — | — |
 | XG041-1 | XG041 余时清零 | 额外费用：自本方角色或附属上移除X个时间标志。 | ⬜ 未开始 | XG041_yushiqingling.cs | — | — |
 | XG041-2 | XG041 余时清零 | 行动：进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+X。 | ⬜ 未开始 | XG041_yushiqingling.cs | — |  |
@@ -147,8 +147,8 @@
 | XG045-2 | XG045 头版头条 | 行动1，横置：目标角色获得或失去声望直到本回合结束。 | ⬜ 未开始 | XG045_toubantoutiao.cs | — | — |
 | XG045-3 | XG045 头版头条 | 行动，横置三个本方声望角色：在敌方秘社上放置一个【暴露】标志。 | ⬜ 未开始 | XG045_toubantoutiao.cs | — | — |
 | XG046-1 | XG046 星光俱乐部 | [前缀] 结附于目标地区 | 🟡 已接线 | XG046_xingguangjulebu.cs | `SCN-XG046-OWNED-POWER-AND-SEPARATE-ACTIVATORS` | 真卡打出到指定地区。 |
-| XG046-2 | XG046 星光俱乐部 | 行动，弃一张演出或艺术家牌：在星光俱乐部上放置一个本方势力标志。双方玩家都能发动该能力，且每回合各只能发动一次。 强制 | 🟡 已接线 | XG046_xingguangjulebu.cs | `SCN-XG046-NETWORK-BOTH-ACTIVATORS` | 双席按实际发动者门禁、支付和次数，双方看见标志及其抵消。 |
-| XG046-3 | XG046 星光俱乐部 | 触发：每当有玩家赢得隐秘对抗时，在星光俱乐部上放置一个该玩家的势力标志。 | 🟡 已接线 | XG046_xingguangjulebu.cs | `SCN-XG046-OWNED-POWER-AND-SEPARATE-ACTIVATORS` | 「强制触发」以 .tres 为准。该词在台账上一行末尾，生产脚本已正确声明强制。 |
+| XG046-2 | XG046 星光俱乐部 | 行动，弃一张演出或艺术家牌：在星光俱乐部上放置一个本方势力标志。双方玩家都能发动该能力，且每回合各只能发动一次。 | 🟡 已接线 | XG046_xingguangjulebu.cs | `SCN-XG046-NETWORK-BOTH-ACTIVATORS` | 双席按实际发动者门禁、支付和次数，双方看见标志及其抵消。 |
+| XG046-3 | XG046 星光俱乐部 | 强制触发：每当有玩家赢得隐秘对抗时，在星光俱乐部上放置一个该玩家的势力标志。 | 🟡 已接线 | XG046_xingguangjulebu.cs | `SCN-XG046-OWNED-POWER-AND-SEPARATE-ACTIVATORS` | 「强制触发」以 .tres 为准。该词在台账上一行末尾，生产脚本已正确声明强制。 |
 | XG046-4 | XG046 星光俱乐部 | [FAQ] FAQ： ◆若星光俱乐部上同时有双方玩家的势力标志，则立即移除相等的数量，直到该地区只有一方玩家的势力标志。 ◆计算一张地区牌上的势力标志是否达到该地区的势力值上限时，星光俱乐部上的势力标志一起计算。 | ➖ 非效果 | XG046_xingguangjulebu.cs | — | — |
 | XG047-1 | XG047 嗜睡症候群 | ➖ 隐秘：+3 | ➖ 非效果 | XG047_shishuizhenghouqun.cs | — | — |
 | XG047-2 | XG047 嗜睡症候群 | [前缀] 结附于目标地区 | ⬜ 未开始 | XG047_shishuizhenghouqun.cs | — | — |

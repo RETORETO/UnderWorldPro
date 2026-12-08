@@ -21,12 +21,13 @@ namespace Cards.Script.CouncilCards.CQ
     {
         public MSCQ02_nuoerweiyinxiuhui()
         {
-            // ① 触发：在游戏开始时，设置初始地区牌后，毁灭地区三（经 OpeningEffectList 入堆叠，每局幂等一次）
+            // ① 在双方调度之前，初始地区全部就位后毁灭地区三。
             OpeningEffectList.Add(new EffectData
             {
                 EffectId = "MSCQ02_1_OpeningDestroyArea3",
                 CardText = "触发：在游戏开始时，设置初始地区牌后，毁灭地区三。",
                 Timing = EffectTiming.Continuous,
+                ResolveBeforeMulligan = true,
                 Scope = ZoneScope.CouncilZone,
                 Forced = false,
                 Condition = new EffectCondition { Predicate = "Always" },
@@ -40,7 +41,7 @@ namespace Cards.Script.CouncilCards.CQ
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "通过秘社开局通道（`ApplyCouncilOpeningEffectsOnce`）在初始地区就位后入堆叠执行一次，只毁灭地区三。",
+                FaqNote = "初始地区全部就位后、双方调度前结算一次，只给地区三放置毁灭标志。",
             });
 
             // ② 持续：如有地区上有四个或更多时间标志，毁灭该地区

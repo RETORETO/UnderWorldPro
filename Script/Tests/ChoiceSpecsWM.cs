@@ -113,6 +113,16 @@ namespace Script.Tests
                     "只向获胜方提供所选牌的卡面。"),
                 E("WM044_4_LockCovertIfSentinel", EffectTiming.EnterTrigger, null,
                     "本方秘社为哨兵时取暗藏者为目标。"));
+            yield return S("WM052",
+                new ChoiceExpectation { ClientTargetPick = true, ClientTarget = TargetKind.Area,
+                    EffectId = "WM052_2_PlaceHandCharacterCovert", Timing = EffectTiming.OnSorceryCast,
+                    Note = "宣告打出时选择落点地区。" },
+                E("WM052_2_PlaceHandCharacterCovert", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.SelectHandCard,
+                    "宣告时私下选择要展示的角色牌；放弃选择即取消宣告。", true),
+                E("WM052_2_PlaceHandCharacterCovert", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.InspectCards,
+                    "结算时只向对手确认所选角色的展示。"),
+                E("WM052_2_PlaceHandCharacterCovert", EffectTiming.OnSorceryCast, ChoiceRequest.Kind.Prediction,
+                    "暗藏置入后，仅本方秘社为隐士时预测一张。"));
             yield return S("WM054",
                 new ChoiceExpectation { ClientTargetPick = true, ClientTarget = TargetKind.Council,
                     Optional = false, Note = "只能打出并结附于本方秘社，服务端复检。" },
