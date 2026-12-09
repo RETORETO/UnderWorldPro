@@ -1101,7 +1101,7 @@ namespace Script.UI
             _dismissed = true;
             result.RequestId = _request?.RequestId;
             _onResult?.Invoke(result);
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

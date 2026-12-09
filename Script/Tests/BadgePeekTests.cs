@@ -484,19 +484,18 @@ namespace Script.Tests
             Assert.IsFalse(string.IsNullOrEmpty(online), "必须能读到 OnlineActivationChoiceWindow.cs");
             int hideIdx = online.IndexOf("private void ChooseAndClose", System.StringComparison.Ordinal);
             Assert.IsTrue(hideIdx >= 0, "必须能定位 ChooseAndClose（联机选项窗的唯一选择出口）");
-            int hideCall = online.IndexOf("Hide();", hideIdx, System.StringComparison.Ordinal);
+            int hideCall = online.IndexOf("PopupTransition.Close(this, free: true);", hideIdx, System.StringComparison.Ordinal);
             int invoke = online.IndexOf("chosen?.Invoke();", hideIdx, System.StringComparison.Ordinal);
-            Assert.IsTrue(hideCall > 0 && invoke > 0, "ChooseAndClose 里必须同时有 Hide() 与 chosen?.Invoke()");
+            Assert.IsTrue(hideCall > 0 && invoke > 0, "ChooseAndClose 里必须同时有关闭窗口与 chosen?.Invoke()");
             Assert.IsTrue(hideCall < invoke,
                 "联机：必须先 Hide() 再跑 chosen 回调（QueueFree 是帧末延迟释放，挡不住 popup 秩序）");
 
             string ol = Read("Script/UI/ArenaOl.cs");
             int openWin = ol.IndexOf("private void OpenOnlineChoiceWindow", System.StringComparison.Ordinal);
             Assert.IsTrue(openWin >= 0, "必须能定位 OpenOnlineChoiceWindow");
-            int oldHide = ol.IndexOf("_onlineChoiceWindow.Hide();", openWin, System.StringComparison.Ordinal);
-            int oldFree = ol.IndexOf("_onlineChoiceWindow.QueueFree();", openWin, System.StringComparison.Ordinal);
-            Assert.IsTrue(oldHide > 0 && oldFree > 0 && oldHide < oldFree,
-                "联机：销毁旧选项窗必须先 Hide() 再 QueueFree()（否则新窗与旧窗共处一帧会被压掉）");
+            int oldClose = ol.IndexOf("PopupTransition.Close(_onlineChoiceWindow, free: true);", openWin, System.StringComparison.Ordinal);
+            int newPopup = ol.IndexOf("WindowCenter.PopupCentered(_onlineChoiceWindow);", openWin, System.StringComparison.Ordinal);
+            Assert.IsTrue(oldClose > 0 && newPopup > oldClose, "旧选项窗在新窗弹出之前释放");
         }
 
         /// <summary>

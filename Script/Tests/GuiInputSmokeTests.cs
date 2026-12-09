@@ -4032,12 +4032,15 @@ namespace Script.Tests
                 game.TurnManager.FirstPlayerId = 1;
                 game.TurnManager.PriorityPlayerId = 1;
                 game.TurnManager.CurrentPhase = global::TurnManager.TurnPhase.ActionFirst;
+                // 使用固定的非红色角色，避免随机手牌打出红牌时唤起修格斯的触发排序。
+                var characterTemplate = ResourceLoader.Load<Script.Data.Cards.PlayerCardData>(
+                    "res://Cards/Data/PlayerCards/JC/JC001_tonglingmaotouying.tres");
+                var handChar = game.CardManager.CreateCardInstance(characterTemplate, 1);
+                game.ZoneManager.MoveToHand(handChar, 1);
                 rig.Host.PushSnapshot();
                 PumpArena(rig.Arena, 400);
 
                 // ① 角色牌：拖到己方争夺区半区 ⇒ 上行 + 服务端接受 + 落地
-                var handChar = PickHandCharacter(rig);
-                Assert.IsTrue(handChar != null, "前置：手牌里应有角色卡");
                 string charUid = handChar.UID;
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(charUid) != null, 15000),
                     "手牌角色卡应有 UI");

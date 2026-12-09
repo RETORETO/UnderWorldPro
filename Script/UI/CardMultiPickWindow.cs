@@ -259,6 +259,7 @@ namespace Script.UI
 
         private void OnCloseRequested()
         {
+            if (GuiDisableInput) return;
             if (_done || _req == null || !_req.AllowCancel) return;
             Cancel();
         }
@@ -330,7 +331,7 @@ namespace Script.UI
 
             _done = true;
             // 先关窗、再回调：回调里常会立刻开下一个窗口，本窗仍是可见模态时会把新窗吞掉
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             _req?.OnConfirmed?.Invoke(picked);
         }
 
@@ -338,7 +339,7 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             _req?.OnCancelled?.Invoke();
         }
     }

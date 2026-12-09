@@ -88,7 +88,7 @@ namespace Script.UI
             if (pay && _payDisabled) return;   // 置灰项不可选（双重防呆）
             _dismissed = true;
             var cb = _onResult;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             cb?.Invoke(pay);
         }
     }

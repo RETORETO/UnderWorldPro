@@ -166,7 +166,7 @@ namespace Script.UI
             GD.Print("[OnlineTriggerOrderWindow] 待排序列表已空 → 静默关闭排序窗口（不回包）");
             _waitingForServer = false;
             _waitSeconds = 0;
-            Hide();
+            PopupTransition.Close(this);
         }
 
         // 与单机 TriggerOrderWindow 完全对称：用 Window 自身的 _Input（全局输入）驱动条目交互，
@@ -362,7 +362,7 @@ namespace Script.UI
                 return;
             }
             GD.Print("[OnlineTriggerOrderWindow] 放弃剩余效果");
-            Hide();
+            PopupTransition.Close(this);
             OnDone?.Invoke();
         }
 
@@ -404,8 +404,7 @@ namespace Script.UI
         public void CloseAndFree()
         {
             if (!GodotObject.IsInstanceValid(this)) return;
-            Hide();
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

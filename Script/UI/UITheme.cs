@@ -121,6 +121,7 @@ namespace Script.UI
             option.AddThemeConstantOverride("arrow_margin", 6);
             option.AddThemeConstantOverride("modulate_arrow", 1);
             var popup = option.GetPopup();
+            PopupTransition.Track(popup);
             var surface = DialogBox();
             surface.SetContentMarginAll(7f);
             popup.AddThemeStyleboxOverride("panel", surface);
@@ -139,8 +140,11 @@ namespace Script.UI
             check.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
         }
 
-        public static void ApplyPopup(PopupPanel popup) =>
+        public static void ApplyPopup(PopupPanel popup)
+        {
+            PopupTransition.Track(popup);
             popup.AddThemeStyleboxOverride("panel", DialogBox());
+        }
 
         /// <summary>标题标签：金色 + 指定字号（默认 30）。</summary>
         public static void ApplyTitle(Label label, int fontSize = 30)
@@ -163,6 +167,7 @@ namespace Script.UI
         public static void ApplyDialogShell(Window window, Control existingPanel = null)
         {
             if (window == null) return;
+            PopupTransition.Track(window);
             if (existingPanel != null)
             {
                 existingPanel.AddThemeStyleboxOverride("panel", DialogBox());

@@ -109,6 +109,10 @@ namespace Script.UI
         /// 但仍低于结果大标签 850/角标 890 与命令框 900，避免盖住这些常驻信息）。</summary>
         public const int PublicRevealToast = 835;
 
+        /// <summary>关闭后的弹窗留影与阶段提示，分别位于常规对局操作界面的上方。</summary>
+        public const int PopupFade = 980;
+        public const int PhaseBanner = 990;
+
         /// <summary>结果/状态大标签（如"游戏结果"提示）。</summary>
         public const int ResultLabel = 850;
 

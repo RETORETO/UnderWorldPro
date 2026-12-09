@@ -71,7 +71,7 @@ namespace Script.UI
             if (_dismissed) return;
             _dismissed = true;
             var cb = OnClosed;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             cb?.Invoke();
         }
     }

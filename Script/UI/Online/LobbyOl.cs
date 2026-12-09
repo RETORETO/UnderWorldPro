@@ -320,7 +320,7 @@ namespace Script.UI.Online
             if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow))
             {
                 _noticeWindow.OnClosed = null;
-                _noticeWindow.QueueFree();
+                PopupTransition.Close(_noticeWindow, free: true);
                 _noticeWindow = null;
             }
             base._ExitTree();
@@ -707,7 +707,7 @@ namespace Script.UI.Online
                 else if (_refreshBtn?.Disabled == false) _refreshBtn.GrabFocus();
             };
             _noticeWindow.Init(message);
-            _noticeWindow.PopupCentered();
+            WindowCenter.PopupCentered(_noticeWindow);
         }
 
         private void OnCreateRoomPressed()

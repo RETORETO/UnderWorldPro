@@ -44,6 +44,7 @@ namespace Script.UI
         public static void PopupCentered(Window window)
         {
             if (window == null || !GodotObject.IsInstanceValid(window)) return;
+            PopupTransition.Track(window);
             window.Popup();
             CenterInRoot(window);
         }

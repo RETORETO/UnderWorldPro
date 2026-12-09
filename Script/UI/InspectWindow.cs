@@ -117,7 +117,7 @@ namespace Script.UI
                 36 + 28 + 10 + (cardH + 16) + 10 + 36 + 16);
 
             // 点窗外关闭 ＝ 已查看（同样是"只有确认"语义：不存在"取消检视"）
-            CloseRequested += Confirm;
+            CloseRequested += () => { if (!GuiDisableInput) Confirm(); };
         }
 
         private void Confirm()
@@ -125,7 +125,7 @@ namespace Script.UI
             if (_done) return;   // 防重复回调（重复续算会丢掉动作链）
             _done = true;
             OnConfirmed?.Invoke();
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

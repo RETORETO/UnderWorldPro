@@ -78,6 +78,7 @@ namespace Script.UI
         /// <summary>标题栏关闭键：优先按「取消」交付回调；没有取消回调时退回该槽的「出口」（K15 激活路径）。</summary>
         private void OnCloseRequested()
         {
+            if (GuiDisableInput) return;
             // 【2026-10 修复·JC049 实测】**开窗同帧的关闭请求一律忽略**：本窗常在"拖拽松手"的事件里被
             // 打开（`DragEnd → 额外费用窗`），松手/焦点切换会在同一帧触发一次 `close_requested`，
             // 于是窗口刚出现就自我取消 ⇒ 玩家看到"点了额外费用却没打出"。
@@ -109,11 +110,11 @@ namespace Script.UI
             {
                 OnExtra = null;
                 GD.Print("[TargetSelectionWindow] 窗口被关闭 → 视为该槽出口");
-                Hide();
+                PopupTransition.Close(this);
                 extra();
                 return;
             }
-            Hide();
+            PopupTransition.Close(this);
         }
 
         /// <summary>
@@ -294,7 +295,7 @@ namespace Script.UI
         private void OnCancelPressed()
         {
             _multiPick = false;
-            Hide();
+            PopupTransition.Close(this);
             var cb = OnCancelled;
             OnCancelled = null;
             OnMultiConfirmed = null;
@@ -305,7 +306,7 @@ namespace Script.UI
         public void ConfirmMultiPick()
         {
             _multiPick = false;
-            Hide();
+            PopupTransition.Close(this);
             var cb = OnMultiConfirmed;
             OnMultiConfirmed = null;
             OnCancelled = null;
@@ -399,7 +400,7 @@ namespace Script.UI
         public void HideNotice()
         {
             if (!Visible) return;
-            Hide();
+            PopupTransition.Close(this);
         }
 
         /// <summary>
@@ -414,7 +415,7 @@ namespace Script.UI
                 ConfirmButton.Disabled = true;
                 ConfirmButton.Text = "目标已选择，自动入堆叠…";
             }
-            Hide();
+            PopupTransition.Close(this);
             OnTargetPicked?.Invoke(_pickedUid);
             _pickedUid = null;
         }
@@ -447,13 +448,13 @@ namespace Script.UI
             OnExtra = null;
             if (extra == null) return;
             _pickedUid = null;
-            Hide();
+            PopupTransition.Close(this);
             extra();
         }
 
         public void Close()
         {
-            Hide();
+            PopupTransition.Close(this);
         }
     }
 }

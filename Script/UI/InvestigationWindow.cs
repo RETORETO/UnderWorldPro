@@ -381,7 +381,7 @@ public partial class InvestigationWindow : Window
         OnResolved?.Invoke();
 
         // 关闭窗口
-        QueueFree();
+        PopupTransition.Close(this, free: true);
     }
 
     private List<CardInstance> CardsInContainerOrdered(Control container)

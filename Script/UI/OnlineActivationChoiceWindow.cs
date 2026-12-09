@@ -109,8 +109,7 @@ namespace Script.UI
         {
             if (_dismissed) return;
             _dismissed = true;
-            Hide();            // 关键：立即从 popup 秩序里退出（QueueFree 是延迟释放，不够）
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             chosen?.Invoke();  // 回调里再开下一级窗
         }
 
@@ -119,8 +118,7 @@ namespace Script.UI
         {
             if (_dismissed) return;
             _dismissed = true;
-            Hide();
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

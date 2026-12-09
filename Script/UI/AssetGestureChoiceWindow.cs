@@ -48,6 +48,7 @@ namespace Script.UI
             // 不可取消的窗（资产区）保持原纪律：× 不承担语义（调用方靠 IsInstanceValid 兜底）。
             CloseRequested += () =>
             {
+                if (GuiDisableInput) return;
                 if (_onCancel != null) CompleteCancel();
             };
 
@@ -153,7 +154,7 @@ namespace Script.UI
             _dismissed = true;
             var cancelCb = _onCancel;
             var closed = OnClosed;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             closed?.Invoke();
             cancelCb?.Invoke();
         }
@@ -168,8 +169,7 @@ namespace Script.UI
             var tapCb = _onTap;
             var closed = OnClosed;
             // 打出可能立刻进入场上选目标。先解除当前窗口的输入占用。
-            Hide();
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             closed?.Invoke();
             if (play) playCb?.Invoke(); else tapCb?.Invoke();
         }

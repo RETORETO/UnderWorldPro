@@ -348,6 +348,7 @@ namespace Script.UI
 
         private void OnCloseRequested()
         {
+            if (GuiDisableInput) return;
             if (_done) return;
             if (_req == null || !_req.AllowCancel) return;   // 强制选择期间忽略关闭请求
             Cancel();
@@ -518,7 +519,7 @@ namespace Script.UI
                     if (_cardUis.TryGetValue(uid, out var u) && u?.Instance != null) picked.Add(u.Instance);
                 if (picked.Count < NeedMin) return;
                 _done = true;
-                QueueFree();
+                PopupTransition.Close(this, free: true);
                 _req?.OnPickedMany?.Invoke(picked);
                 return;
             }
@@ -528,7 +529,7 @@ namespace Script.UI
             {
                 var areaUid = _selectedAreaUid;
                 _done = true;
-                QueueFree();   // 先关窗再回调（回调常会立刻打开下一个窗口）
+                PopupTransition.Close(this, free: true);
                 _req?.OnPickedArea?.Invoke(areaUid);
                 return;
             }
@@ -540,7 +541,7 @@ namespace Script.UI
             _done = true;
             // 先关窗、再回调：回调里常会立刻打开下一个窗口，本窗仍是可见模态时会把新窗吞掉
             // （同 `ActivationChoiceWindow.Dismiss` 的既有教训）。
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             _req?.OnPicked?.Invoke(one);
         }
 
@@ -548,7 +549,7 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
             _req?.OnCancelled?.Invoke();
         }
 
@@ -560,7 +561,7 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

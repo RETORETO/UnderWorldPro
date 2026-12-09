@@ -457,6 +457,7 @@ namespace Script.Tests
             {
                 var working = WorkingCards(builder);
                 working.Clear();
+                Invoke(builder, "ClearCouncil");
                 for (int i = 0; i < 3; i++) Invoke(builder, "AddCard", CardA);
                 var board = builder.GetNode("DeckPanel/DeckScroll/DeckBoard");
                 var group = board.GetNodeOrNull("G_JC001_tonglingmaotouying");

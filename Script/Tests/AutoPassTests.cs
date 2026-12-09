@@ -457,6 +457,87 @@ namespace Script.Tests
         ///  ① 还在结束步骤 ⇒ 保持启用；
         ///  ② 快照跳过恢复步骤（直接到下一回合准备）⇒ 必须取消。
         /// </summary>
+        public void TestUi_阶段横幅_锁住手动和自动让过并在最新阶段释放()
+        {
+            var arena = MakeArena(out var host);
+            using var client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+            var window = new Window { Visible = false };
+            arena.AddChild(window);
+            try
+            {
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1));
+                arena.AttachMatchClient(client, 1);
+                arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
+                arena.EnablePhaseBanner = true;
+
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, priority: 1));
+                Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
+                Assert.IsTrue(arena.GetViewport().GuiDisableInput);
+                Assert.IsTrue(window.GuiDisableInput);
+                Assert.IsFalse(arena.PassAsPriority());
+                arena.DoPass(1);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(0, arena.AutoPassSentCountForTest);
+
+                arena._Process(0.3);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionSecond, priority: 1));
+                Assert.AreEqual(TurnManager.GetPhaseDisplayName(TurnManager.TurnPhase.ActionSecond),
+                    arena.ActivePhaseBanner.CurrentTitle);
+                arena._Process(0.4);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionSecond, priority: 1));
+                Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
+                Assert.AreEqual(0, arena.AutoPassSentCountForTest);
+                arena._Process(0.25);
+
+                Assert.IsFalse(arena.ActivePhaseBanner.IsPlaying);
+                Assert.IsFalse(arena.GetViewport().GuiDisableInput);
+                Assert.IsFalse(window.GuiDisableInput);
+                Assert.AreEqual(1, arena.AutoPassSentCountForTest);
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
+
+        public void TestUi_弹窗关闭立即释放并只提交一次()
+        {
+            var arena = MakeArena(out var host);
+            try
+            {
+                var first = new OnlineActivationChoiceWindow { Visible = false };
+                var second = new OnlineNoticeWindow { Visible = false };
+                arena.AddChild(first);
+                arena.AddChild(second);
+                int replies = 0;
+                first.Init(new List<ActivationChoiceItem>
+                {
+                    new() { Label = "继续", OnChosen = () =>
+                    {
+                        Assert.IsFalse(first.Visible);
+                        Assert.IsTrue(first.IsQueuedForDeletion());
+                        WindowCenter.PopupCentered(second);
+                        replies++;
+                    } },
+                });
+                PopupTransition.Track(first, animateInHeadlessTest: true);
+                WindowCenter.PopupCentered(first);
+                var surface = first.GetNode<Panel>(UITheme.DialogBackgroundName);
+                Assert.AreEqual(0f, surface.Modulate.A);
+                var option = (Button)System.Linq.Enumerable.First(first.FindChildren("*", "Button", true, false),
+                    node => node is Button button && button.Text == "继续");
+                option.EmitSignal(Button.SignalName.Pressed);
+                option.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(second.Visible);
+                Assert.AreEqual(1, replies);
+                Assert.AreEqual(1f, surface.Modulate.A);
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
+
         public void TestUi_自动让过_免让过步骤被跳过也会取消()
         {
             var arena = MakeArena(out var host);

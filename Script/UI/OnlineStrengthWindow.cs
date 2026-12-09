@@ -387,7 +387,7 @@ namespace Script.UI
             _trauma.Clear();
 
             OnConfirmed?.Invoke(dmgResult, trResult);
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
     }
 }

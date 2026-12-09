@@ -1328,6 +1328,7 @@ namespace Script.UI.Pm
         private static void StyleOption(OptionButton opt)
         {
             if (opt == null) return;
+            PopupTransition.Track(opt.GetPopup());
             opt.FocusMode = FocusModeEnum.None;   // 同上：不吃焦点，空格不重开下拉
             opt.AddThemeColorOverride("font_color", UITheme.Gold);
             opt.AddThemeColorOverride("font_hover_color", UITheme.GoldBright);

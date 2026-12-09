@@ -24,6 +24,7 @@ public partial class DeckBuilder : Control
     // 现在合并为一条「输入框 + 右侧 ▾ 下拉」：选卡组文件即打开并回填卡组名，保存时按卡组名覆盖同名文件。
     private Button _deckLoadButton;
     private PanelContainer _deckLoadPanel;
+    private bool _deckLoadOpen;
     private VBoxContainer _deckLoadList;
     /// <summary>卡组清单上方的筛选条（来源 + 颜色）。</summary>
     private HBoxContainer _deckLoadFilterBar;
@@ -579,7 +580,7 @@ public partial class DeckBuilder : Control
             return;
         }
 
-        if (_deckLoadPanel == null || !_deckLoadPanel.Visible) return;
+        if (_deckLoadPanel == null || !_deckLoadOpen) return;
         // 【2026-11-29】清单里的"来源 / 颜色"下拉弹的是独立 Window：点弹窗里的项**不算**点面板外面，
         // 否则会出现"选项还没选完、整个清单先收了"。
         if (IsDeckFilterPopupVisible()) return;
@@ -1129,9 +1130,10 @@ public partial class DeckBuilder : Control
     private void ToggleDeckLoadPanel()
     {
         if (_deckLoadPanel == null) return;
-        if (_deckLoadPanel.Visible) { HideDeckLoadPanel(); return; }
+        if (_deckLoadOpen) { HideDeckLoadPanel(); return; }
         RefreshDeckLoadList();          // 每次展开都重扫一遍，保存/外部新增文件后立刻可见
-        _deckLoadPanel.Visible = true;
+        _deckLoadOpen = true;
+        PopupTransition.ShowPanel(_deckLoadPanel);
         _deckLoadPanel.MoveToFront();
         // 展开的瞬间就把"整卡悬浮预览 + 组悬浮态"收掉：预览是独立浮层，层级比面板高，
         // 留在屏幕上会正好盖住面板顶部（玩家看到的是"卡片预览挡住了卡组列表"）。
@@ -1145,7 +1147,11 @@ public partial class DeckBuilder : Control
 
     private void HideDeckLoadPanel()
     {
-        if (_deckLoadPanel != null) _deckLoadPanel.Visible = false;
+        if (_deckLoadOpen)
+        {
+            _deckLoadOpen = false;
+            PopupTransition.ClosePanel(_deckLoadPanel);
+        }
         CloseDeckFilterPopups();
     }
 
@@ -1191,9 +1197,9 @@ public partial class DeckBuilder : Control
     private void CloseDeckFilterPopups()
     {
         if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source))
-            _deckLoadFilters.Source.GetPopup().Hide();
+            PopupTransition.Close(_deckLoadFilters.Source.GetPopup());
         if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color))
-            _deckLoadFilters.Color.GetPopup().Hide();
+            PopupTransition.Close(_deckLoadFilters.Color.GetPopup());
     }
 
     /// <summary>删除按钮：目标是**当前载入的卡组**；内置/云端卡组给明确说明而不是静默失败。</summary>
@@ -1271,7 +1277,7 @@ public partial class DeckBuilder : Control
     {
         CloseDeckModal();
 
-        var root = new Control { Name = "DeckModal", MouseFilter = Control.MouseFilterEnum.Stop, ZIndex = 200 };
+        var root = new Control { Name = "DeckModal", Visible = false, MouseFilter = Control.MouseFilterEnum.Stop, ZIndex = 200 };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         root.MoveToFront();
@@ -1336,6 +1342,7 @@ public partial class DeckBuilder : Control
             UITheme.ApplySecondaryButton(cancel, shellFeedback: true);
             cancel.Pressed += () =>
             {
+                if (_deckModal != root) return;
                 CloseDeckModal();
                 onCancel?.Invoke();
             };
@@ -1346,6 +1353,7 @@ public partial class DeckBuilder : Control
         UITheme.ApplyPrimaryButton(ok, shellFeedback: true);
         ok.Pressed += () =>
         {
+            if (_deckModal != root) return;
             CloseDeckModal();
             onOk?.Invoke();
         };
@@ -1354,22 +1362,25 @@ public partial class DeckBuilder : Control
         // 点面板外面：有关闭按钮（带取消语义）就按取消走，否则直接关
         root.GuiInput += ev =>
         {
+            if (_deckModal != root) return;
             if (ev is not InputEventMouseButton mb || !mb.Pressed) return;
             if (!GodotObject.IsInstanceValid(panel)) return;
             if (panel.GetGlobalRect().HasPoint(mb.GlobalPosition)) return;
             CloseDeckModal();
             onCancel?.Invoke();
         };
+        PopupTransition.ShowPanel(root);
     }
 
     private void CloseDeckModal()
     {
-        if (_deckModal != null && GodotObject.IsInstanceValid(_deckModal))
-        {
-            RemoveChild(_deckModal);   // 先摘出树：立刻停止参与绘制/命中
-            _deckModal.QueueFree();
-        }
+        var panel = _deckModal;
         _deckModal = null;
+        if (GodotObject.IsInstanceValid(panel))
+        {
+            panel.Name = "ClosingDeckModal";
+            PopupTransition.ClosePanel(panel, free: true);
+        }
     }
 
 
@@ -2919,7 +2930,7 @@ public partial class DeckBuilder : Control
         // （面板 `MoveToFront`），两者在屏幕坐标上重叠 ⇒ 鼠标明明在面板里的卡组名上，
         // 下面的卡片照样弹整卡预览，看起来像"预览穿透了面板"。
         // 判据与"点面板外自动收起"同源（都用面板的 GlobalRect），保证两个行为的边界完全一致。
-        if (_deckLoadPanel != null && _deckLoadPanel.Visible
+        if (_deckLoadPanel != null && _deckLoadOpen
             && _deckLoadPanel.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
         {
             if (_hoverGroupNode != null)
@@ -4642,7 +4653,7 @@ public partial class DeckBuilder : Control
         ok.Pressed += OnLoyaltyConfirm;
         var cancel = new Button { Text = "取消" };
         UITheme.ApplySecondaryButton(cancel, shellFeedback: true);
-        cancel.Pressed += () => _loyaltyPopup.Hide();
+        cancel.Pressed += () => PopupTransition.Close(_loyaltyPopup);
         row.AddChild(ok);
         row.AddChild(cancel);
         vb.AddChild(row);
@@ -4663,7 +4674,7 @@ public partial class DeckBuilder : Control
         int value = isColor ? idx : idx - 9;
         _filter.Loyalties.Add(new LoyaltyCond { IsColor = isColor, Value = value, Amount = amount });
         RefreshLoyaltyDisplay();
-        _loyaltyPopup.Hide();
+        PopupTransition.Close(_loyaltyPopup);
         ApplyFilterFromUi();      // 【2026-11-02】忠诚是离散操作，加完立即生效
     }
 

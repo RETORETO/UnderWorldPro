@@ -63,7 +63,7 @@ namespace Script.UI
             if (ConfirmButton != null) ConfirmButton.Pressed += Submit;
             if (CancelButton != null) CancelButton.Pressed += CancelAndClose;
             // 点窗口右上角 X 也算"按原顺序"：否则服务端会一直等到 60s 超时（玩家以为已经关了）。
-            CloseRequested += CancelAndClose;
+            CloseRequested += () => { if (!GuiDisableInput) CancelAndClose(); };
         }
 
         /// <summary>注入待排序的卡（**只含本玩家自己的卡**：服务端按座位下发，对手的卡一张都不会到）。</summary>
@@ -234,9 +234,9 @@ namespace Script.UI
             var cb = OnConfirmed;
             OnConfirmed = null;
             OnCancelled = null;
-            Hide();
+            PopupTransition.Close(this);
             cb?.Invoke(ordered);
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
 
         private void CancelAndClose()
@@ -247,9 +247,9 @@ namespace Script.UI
             var cb = OnCancelled;
             OnConfirmed = null;
             OnCancelled = null;
-            Hide();
+            PopupTransition.Close(this);
             cb?.Invoke();
-            QueueFree();
+            PopupTransition.Close(this, free: true);
         }
 
         // ---------------- 视觉 ----------------

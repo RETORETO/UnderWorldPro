@@ -1,5 +1,6 @@
 using Godot;
 using Script.Manager;
+using Script.UI;
 using System;
 
 /// <summary>
@@ -53,13 +54,13 @@ public partial class TieBreakWindow : Window
     {
         GD.Print("[TieBreakWindow] 玩家确认破平");
         _onResolved?.Invoke(true);
-        QueueFree();
+        PopupTransition.Close(this, free: true);
     }
 
     private void OnCancelPressed()
     {
         GD.Print("[TieBreakWindow] 玩家取消破平");
         _onResolved?.Invoke(false);
-        QueueFree();
+        PopupTransition.Close(this, free: true);
     }
 }

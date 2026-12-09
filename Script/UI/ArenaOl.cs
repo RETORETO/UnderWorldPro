@@ -663,6 +663,49 @@ namespace Script.UI
         private readonly System.Collections.Generic.Dictionary<Control, System.Collections.Generic.List<Control>>
             _areaRoleGroups = new System.Collections.Generic.Dictionary<Control, System.Collections.Generic.List<Control>>();
 
+        private PhaseBanner _phaseBanner;
+        private readonly Dictionary<Window, bool> _phaseInputWindows = new();
+        internal bool EnablePhaseBanner { get; set; } = DisplayServer.GetName() != "headless";
+        internal PhaseBanner ActivePhaseBanner => _phaseBanner;
+        private bool PhaseInputLocked => _phaseBanner?.IsPlaying == true;
+
+        private void ObservePhase(GameSnapshot snap)
+        {
+            if (!EnablePhaseBanner) return;
+            if (_phaseBanner == null)
+            {
+                _phaseBanner = new PhaseBanner();
+                AddChild(_phaseBanner);
+                _phaseBanner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            }
+
+            if (!_phaseBanner.Observe(snap) || _phaseInputWindows.Count != 0) return;
+            if (GodotObject.IsInstanceValid(_historyDragSource) && _historyDragSource.IsDragging)
+                _historyDragSource.CancelDrag();
+            ClearHandDragTargetHighlights();
+            UpdateHandTargetArrow();
+            if (_activateDragSource != null) CancelOnlineActivateDrag();
+            LockPhaseWindow(GetViewport());
+            foreach (var node in FindChildren("*", "Window", true, false)) LockPhaseWindow(node);
+            GetTree().NodeAdded += LockPhaseWindow;
+        }
+
+        private void LockPhaseWindow(Node node)
+        {
+            if (node is Window window && _phaseInputWindows.TryAdd(window, window.GuiDisableInput))
+                window.GuiDisableInput = true;
+        }
+
+        private void ReleasePhaseInput()
+        {
+            if (_phaseInputWindows.Count == 0) return;
+            GetTree().NodeAdded -= LockPhaseWindow;
+            foreach (var (window, wasDisabled) in _phaseInputWindows)
+                if (GodotObject.IsInstanceValid(window))
+                    window.GuiDisableInput = wasDisabled;
+            _phaseInputWindows.Clear();
+        }
+
         public override void _Ready()
         {
             _cardUIScene = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
@@ -1394,6 +1437,7 @@ namespace Script.UI
         /// </summary>
         public override void _ExitTree()
         {
+            ReleasePhaseInput();
             CardPreviewBus.Detach(_hoverPreview);   // 【鼠标悬浮预览】反注册（避免悬挂引用）
             DetachBadgePeek();
             DetachLauncher();
@@ -2127,7 +2171,7 @@ namespace Script.UI
                 onTap: () => TapAssetForTemporaryManaByUid(uid),
                 cancelLabel: "取消");
             _assetGestureWindow = win;
-            win.PopupCentered();
+            WindowCenter.PopupCentered(win);
         }
 
         private void ActivateFromAssetByUid(string uid)
@@ -2164,7 +2208,7 @@ namespace Script.UI
                 onTap: () => TapAssetForTemporaryManaByUid(uid),
                 hint: "这张牌同时满足「可直接打出」与「可横置产费」，请选择本次双击的意图：");
             _assetGestureWindow = win;
-            win.PopupCentered();
+            WindowCenter.PopupCentered(win);
             GD.Print($"[ArenaOl] 资产区双击：{name}（{uid}）弹二选一窗（可打出={canPlay}）");
         }
 
@@ -2428,7 +2472,7 @@ namespace Script.UI
                 hint: "这张计划同时满足「推进」与「发动能力」，请选择本次双击的意图：",
                 cancelLabel: "取消（什么也不做）");
             _planGestureWindow = win;
-            win.PopupCentered();
+            WindowCenter.PopupCentered(win);
             GD.Print($"[ArenaOl] 计划双击：{name}（{uid}）弹二选一窗（推进＋可发动能力都合法）");
         }
 
@@ -2470,6 +2514,7 @@ namespace Script.UI
         private void OnSnapshotReceived(GameSnapshot snap)
         {
             if (snap == null) return;
+            ObservePhase(snap);
             _historyDrawer?.ObserveBaseline(snap, _viewSeat);
             if (!_hasPublicToastBaseline)
             {
@@ -2562,7 +2607,7 @@ namespace Script.UI
                 // 否则它会一直挡在战场中央（AllowCancel=false 没有取消出口）。
                 if (_mulliganWindow != null && GodotObject.IsInstanceValid(_mulliganWindow))
                 {
-                    _mulliganWindow.QueueFree();
+                    PopupTransition.Close(_mulliganWindow, free: true);
                     _mulliganWindow = null;
                     GD.Print("[ArenaOl] 调度阶段已结束，关闭本地调度窗");
                 }
@@ -2623,7 +2668,7 @@ namespace Script.UI
             // 低延迟下同一帧可能连发两份快照 ⇒ 先释放旧窗，避免两个窗叠着
             if (_mulliganWindow != null && GodotObject.IsInstanceValid(_mulliganWindow))
             {
-                _mulliganWindow.QueueFree();
+                PopupTransition.Close(_mulliganWindow, free: true);
                 _mulliganWindow = null;
             }
 
@@ -2636,7 +2681,7 @@ namespace Script.UI
             catch (System.Exception ex)
             {
                 GD.PrintErr($"[ArenaOl] 调度窗构建失败，退回通用决策面板：{ex.Message}");
-                win.QueueFree();
+                PopupTransition.Close(win, free: true);
                 OpenMulliganFallbackPrompt(localSeat, hand);
                 return;
             }
@@ -3229,7 +3274,7 @@ namespace Script.UI
             // 到达的**下一个**请求（多目标逐槽 / 确认面板）会看到"实例仍有效"而复用它 ⇒ 新窗口被随后的释放一起销毁，
             // 表现为"第一个框弹了、后面的框不弹"。这里显式释放旧面板再建新的。
             if (_choicePromptPanel != null && GodotObject.IsInstanceValid(_choicePromptPanel))
-                _choicePromptPanel.QueueFree();
+                PopupTransition.Close(_choicePromptPanel, free: true);
             _choicePromptPanel = new ChoicePromptPanel();
             AddChild(_choicePromptPanel);
             _choicePromptPanel.Init(request, ResolveChoiceLabel, result =>
@@ -3845,7 +3890,7 @@ namespace Script.UI
             if (cards.Count == 0)
             {
                 GD.PrintErr("[ArenaOl] 调查对抗窗口：未拿到待分配卡（请求缺 OptionCardRefs 且快照无投影），退回通用决策面板");
-                win.QueueFree();
+                PopupTransition.Close(win, free: true);
                 return false;
             }
 
@@ -3900,7 +3945,7 @@ namespace Script.UI
             if (cards.Count == 0)
             {
                 GD.PrintErr("[ArenaOl] 预测窗口：未拿到待分配牌（请求缺 OptionCardRefs），退回通用决策面板");
-                win.QueueFree();
+                PopupTransition.Close(win, free: true);
                 return false;
             }
 
@@ -4180,7 +4225,7 @@ namespace Script.UI
             // 低延迟同一帧连发两个请求时，旧窗还没被释放 ⇒ 先关掉，避免两个窗叠着（同通用面板的"每次新实例"教训）
             if (_onlinePickWindow != null && GodotObject.IsInstanceValid(_onlinePickWindow))
             {
-                _onlinePickWindow.QueueFree();
+                PopupTransition.Close(_onlinePickWindow, free: true);
                 _onlinePickWindow = null;
             }
 
@@ -4299,7 +4344,7 @@ namespace Script.UI
             // 低延迟同一帧连发两个决策时，旧窗还没被释放 ⇒ 先关掉，避免两个窗叠着
             if (_onlinePickWindow != null && GodotObject.IsInstanceValid(_onlinePickWindow))
             {
-                _onlinePickWindow.QueueFree();
+                PopupTransition.Close(_onlinePickWindow, free: true);
                 _onlinePickWindow = null;
             }
 
@@ -4392,7 +4437,7 @@ namespace Script.UI
         private bool OpenOnlinePayOrTapWindow(Script.Net.ChoiceRequest req)
         {
             if (_onlinePayOrTapWindow != null && GodotObject.IsInstanceValid(_onlinePayOrTapWindow))
-                _onlinePayOrTapWindow.QueueFree();
+                PopupTransition.Close(_onlinePayOrTapWindow, free: true);
 
             var win = new OnlinePayOrTapWindow();
             AddChild(win);
@@ -4706,7 +4751,7 @@ namespace Script.UI
             // 同一帧连发时旧窗先释放，避免两窗叠着（与 `TryOpenOnlineCardPickWindow` 同纪律）
             if (_onlinePickWindow != null && GodotObject.IsInstanceValid(_onlinePickWindow))
             {
-                _onlinePickWindow.QueueFree();
+                PopupTransition.Close(_onlinePickWindow, free: true);
                 _onlinePickWindow = null;
             }
 
@@ -5222,7 +5267,7 @@ namespace Script.UI
             {
                 _allocWindow.OnMultiConfirmed = null;
                 _allocWindow.OnCancelled = null;
-                _allocWindow.Hide();
+                PopupTransition.Close(_allocWindow);
             }
             _allocWindow = null;
             if (_areaSlots != null)
@@ -6076,7 +6121,7 @@ namespace Script.UI
                 if (ReferenceEquals(_noticeWindow, notice)) _noticeWindow = null;
             };
             notice.Init(text);
-            notice.PopupCentered();
+            WindowCenter.PopupCentered(notice);
         }
 
         /// <summary>
@@ -8156,6 +8201,11 @@ namespace Script.UI
         /// <summary>反引号 ` 切换 PM 命令输入框可见性（与单机 Arena 的按键一致，Key 96）。</summary>
         public override void _Input(InputEvent @event)
         {
+            if (PhaseInputLocked)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (GodotObject.IsInstanceValid(_historyDragSource) && _historyDragSource.IsDragging
                 && _historyDragSource.UsesHandTargetArrow)
             {
@@ -9465,14 +9515,13 @@ namespace Script.UI
                 // 【2026-10-19】旧窗必须**先 Hide() 再 QueueFree()**：QueueFree 是帧末延迟释放，
                 // 只靠它会与新窗共存一个 popup 帧，新窗在 Godot 的 popup 秩序里被压掉（JC085 实测：
                 // "点了墓地行动没有任何反应"）。与 `OnlineActivationChoiceWindow.ChooseAndClose` 同口径。
-                _onlineChoiceWindow.Hide();
-                _onlineChoiceWindow.QueueFree();
+                PopupTransition.Close(_onlineChoiceWindow, free: true);
             }
             _onlineChoiceWindow = new OnlineActivationChoiceWindow();
             AddChild(_onlineChoiceWindow);
             _onlineChoiceWindow.OnCancelled = onCancelled ?? (() => { _activationSelectionBusy = false; });
             _onlineChoiceWindow.Init(items);
-            _onlineChoiceWindow.PopupCentered();
+            WindowCenter.PopupCentered(_onlineChoiceWindow);
             // 焦点异步抢回：旧窗刚 Hide 掉，同帧抢焦点可能被引擎的焦点恢复逻辑盖回去
             Callable.From(() => { if (GodotObject.IsInstanceValid(_onlineChoiceWindow)) _onlineChoiceWindow.GrabFocus(); }).CallDeferred();
             _activationSelectionBusy = true;   // 决策期间本地模态（并延后快照应用，避免重建打断窗口）
@@ -10261,7 +10310,7 @@ namespace Script.UI
             HighlightOnlineCouncilTargets(false);   // 秘社高亮同款清理
             if (_onlineTargetWindow != null && GodotObject.IsInstanceValid(_onlineTargetWindow))
             {
-                _onlineTargetWindow.Visible = false;
+                PopupTransition.Close(_onlineTargetWindow);
                 _onlineTargetWindow.OnExtra = null;   // 【2026-09·K15】清掉"本槽出口"回调，避免窗口复用时误触发
             }
             ClearOnlineAreaHighlights();
@@ -10343,7 +10392,7 @@ namespace Script.UI
                 request.OptionLabels.Add("是"); request.OptionLabels.Add("否（不封印，继续打出）");
                 prompt.Init(request, ResolveChoiceLabel, result =>
                 {
-                    prompt.Hide();
+                    PopupTransition.Close(prompt);
                     _choicePromptPanel = null;
                     _activationSelectionBusy = false;
                     if (_matchClient != match || card.VersionId != version || card.CurrentZone != CardZone.Hand) return;
@@ -10700,6 +10749,11 @@ namespace Script.UI
         /// </summary>
         private void TickFrame(double delta)
         {
+            if (PhaseInputLocked)
+            {
+                _phaseBanner.Advance(delta);
+                if (!PhaseInputLocked) ReleasePhaseInput();
+            }
             // 🔴 **计时续订必须排在第一位**（2026-11-10 用户报障：Web 版整块冻住时"倒计时停止不刷新"）。
             // 这条只做一件事：每 2s 上行一次 `ClockSync` 续订服务端 6s TTL 的倒计时推送，
             // **不读快照、不碰 UI 节点、不依赖任何本地状态**，因此不存在"要等最新投影"的先后要求。
@@ -11902,7 +11956,7 @@ namespace Script.UI
 
             var displayed = _snapshotQueue.Applied;
             PumpSnapshotQueue(delta);
-            if (_snapshotQueue.HasPending || !ReferenceEquals(displayed, _snapshotQueue.Applied)) return;
+            if (PhaseInputLocked || _snapshotQueue.HasPending || !ReferenceEquals(displayed, _snapshotQueue.Applied)) return;
             if (_choicesAwaitingPresentation.TryDequeue(out var request)) OpenClientChoiceRequest(request);
         }
 
@@ -13729,6 +13783,7 @@ namespace Script.UI
         /// <summary>以指定座位身份上行一条意图：身份与**会话**同时切换，`finally` 复位。</summary>
         private bool SendIntentWithSeat(int seat, PlayerIntent.Kind kind, params string[] args)
         {
+            if (PhaseInputLocked) return false;
             var client = SeatClient(seat);
             if (client == null) return false;
             int prev = _actingSeat;
@@ -13943,12 +13998,13 @@ namespace Script.UI
             ackNotice.Init(ack.Reason == Script.Net.ChoiceAck.Stale
                 ? "这次操作没有及时到达服务器（可能已超时），请重新操作。"
                 : "这次操作未被服务器接受，请重新操作。");
-            ackNotice.PopupCentered();
+            WindowCenter.PopupCentered(ackNotice);
         }
 
         /// <summary>本地模态（效果选择/选目标/提示窗）期间禁止上行让过——空格与按钮共用同一判定。</summary>
         private bool PassBlockedByLocalModal(string what)
         {
+            if (PhaseInputLocked) return true;
             HealStaleLocalModalFlag();
             if (!_activationSelectionBusy && !_noticeWindowOpen && _choicesAwaitingPresentation.Count == 0) return false;
             GD.Print($"[ArenaOl] ⏸ {what}被本地模态吞掉（busy={_activationSelectionBusy} notice={_noticeWindowOpen}）→ 已提示并自愈检查");
@@ -14321,6 +14377,7 @@ namespace Script.UI
         private void TickAutoPass()
         {
             if (_matchClient == null) { CancelAllAutoPass(); return; }
+            if (PhaseInputLocked) return;
 
             // 本机没有任何座位开着 ⇒ 直接返回（绝大多数帧走这里，零开销）
             bool any = false;
@@ -14693,7 +14750,7 @@ namespace Script.UI
             // 现场没有玩家点「关闭」，所以探针必须自己关，否则整局再也发不出任何动作。
             if (_noticeWindowOpen)
             {
-                if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow)) _noticeWindow.QueueFree();
+                if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow)) PopupTransition.Close(_noticeWindow, free: true);
                 _noticeWindow = null;
                 _noticeWindowOpen = false;
                 GD.Print("[COVERT-PROBE] 已自动关闭提示窗（无人值守，它会吞掉后续拖拽）");
