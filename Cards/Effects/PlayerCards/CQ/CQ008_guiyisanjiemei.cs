@@ -25,10 +25,8 @@ namespace Cards.Effects.PlayerCards.CQ
     ///     · 「**你可以**…寻找」⇒ `Args[5]="可以"`（A53：只有卡文写"可以寻找"时才放开"不找"）；
     ///     · 落点「**位于目标地区**」⇒ 声明 `Target.Kind=Area`，检索去向 `进场` 会**优先取 targetAreaId**
     ///       （`ResolveSearchArea`："本次结算显式给定的目标地区优先"）；
-    ///     · 「同名角色该能力每回合只能触发一次」⇒ **两条一起**（NP71 用户裁定 2026-11-19）：
-    ///       `MaxUsesPerTurn=1` 按**实例**计次（"全部可触发，按实例各算各的"）＋
-    ///       `SameNameOncePerTurn=true` 按**卡名**去重（"同名角色发动一样的效果只会生效一次"）。
-    ///       ⚠ 只写 `MaxUsesPerTurn` 时三张同名会各触发一次（与卡文不符，此前登记为 NP71）；
+    ///     · 三个实例均可进入触发排序。第一个成功入堆叠的能力用掉本回合的同名共享次数。
+    ///       目标地区在入堆叠前选定，找牌在结算时进行。
     ///     · 「独有吸血鬼角色牌」＝`独有;类别:角色;子类别:吸血鬼`（`;`＝AND；`独有` 判 `UniqueField` 非空，
     ///       A57 用户口径"UniqueField 不为空就是独有卡"）。
     /// </summary>
@@ -68,8 +66,9 @@ namespace Cards.Effects.PlayerCards.CQ
                 EffectId = "CQ008_2_PrepareStepSearchUniqueVampire",
                 Timing = EffectTiming.OnTurnStarted,       // 准备步骤（先例 CQ034 / JC055 / CQ027）
                 Forced = false,                            // 「你可以」⇒ 可选
-                MaxUsesPerTurn = 1,                        // 按实例计次：三张同名**都能触发**（NP71 裁定）
-                SameNameOncePerTurn = true,                // 按卡名去重：同名同效果每回合只**生效**一次
+                MaxUsesPerTurn = 1,
+                SameNameOncePerTurn = true,
+                CountTriggerUseOnPush = true,
                 Condition = new EffectCondition
                 {
                     Predicate = "操控同名角色",
@@ -92,7 +91,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 CardText = "准备步骤触发：若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，" +
                            "将该牌放置进场并位于目标地区，然后洗牌。同名角色该能力每回合只能触发一次。",
                 FaqNote = "「操控三个」只数**正面**角色：暗藏者（例如①刚放进来的那张）**不算**，" +
-                          "本卡自身在场上时算一个。「该能力每回合只能触发一次」＝按**能力**计次，三张同名在场也只触发一次。" +
+                          "本卡自身在场上时算一个。同名能力成功入堆叠时用掉本回合的共享次数，结算时才决定是否找牌。" +
                           "找出来的牌**正面进场**（与①的暗藏进场不同），会触发它自己的进场触发。",
             });
         }

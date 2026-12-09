@@ -80,7 +80,7 @@ namespace Script.UI
         private CardHoverPreview _memberPreview;
 
         /// <summary>成员命中槽 ↔ 镜像卡（几何轮询用；`ShowNear` 每次重建）。</summary>
-        private readonly List<(Control Slot, CardUI Ui)> _slots = new();
+        private readonly List<(Control Slot, CardUI Ui, CardInstance Area)> _slots = new();
         private Control _hoverSlot;
         private ulong _previewGraceUntilMs;
 
@@ -158,6 +158,7 @@ namespace Script.UI
             _panel = new PanelContainer();
             _panel.AddThemeStyleboxOverride("panel", BuildStyle());
             AddChild(_panel);
+            _panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
             _column = new VBoxContainer();
             _column.AddThemeConstantOverride("separation", 4);
@@ -170,7 +171,7 @@ namespace Script.UI
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
             _title.AddThemeFontSizeOverride("font_size", 12);
-            _title.AddThemeColorOverride("font_color", new Color(1f, 0.95f, 0.75f));
+            _title.AddThemeColorOverride("font_color", UITheme.Gold);
             _column.AddChild(_title);
 
             // 卡面横排区：**只开横向滚动**（竖向禁用）。滚动条位于卡片外侧底部，
@@ -183,6 +184,7 @@ namespace Script.UI
                 SizeFlagsVertical = SizeFlags.ShrinkBegin,
             };
             _column.AddChild(_scroll);
+            UITheme.ApplyScrollBar(_scroll.GetHScrollBar());
 
             _row = new HBoxContainer();
             _row.AddThemeConstantOverride("separation", (int)Gap);
@@ -195,6 +197,7 @@ namespace Script.UI
             // ZIndex=1（相对）⇒ 画在面板之上，且不会跑出 830 那条浮层带。
             _memberPreview = new CardHoverPreview
             {
+                ProtectedPopover = GetProtectedPopover,
                 Name = "BadgeMemberPreview",
                 // 【2026-10-22·用户口径】浮层尺寸与其它区域**完全一致**（260×364 / 地区卡横版 364×260）。
                 // 此前是 0.72x（187×262），用户反馈"偏小"。面板内的小卡只有 0.55x，但浮层本就是"看大图"，
@@ -247,7 +250,7 @@ namespace Script.UI
                 var slot = _slots[i].Slot;
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
                 if (!slot.GetGlobalRect().Grow(2f).HasPoint(globalPos)) continue;
-                return _slots[i].Ui?.Instance?.UID;
+                return _slots[i].Ui?.Instance?.UID ?? _slots[i].Area?.UID;
             }
             return null;
         }
@@ -450,11 +453,19 @@ namespace Script.UI
             for (int i = 0; i < _slots.Count; i++)
             {
                 if (!ReferenceEquals(_slots[i].Slot, slot)) continue;
-                var inst = _slots[i].Ui?.Instance;
-                if (inst == null) { _memberPreview.HidePreview(); return; }   // 隐藏占位：没有卡面
+                var inst = _slots[i].Ui?.Instance ?? _slots[i].Area;
+                if (inst == null || inst.IsHidden) { _memberPreview.HidePreview(); return; }
                 _memberPreview.ShowFor(inst, slot.GetGlobalRect(), this, PreviewSide.Right);
                 return;
             }
+        }
+
+        private Rect2 GetProtectedPopover()
+        {
+            Rect2 bounds = GetGlobalRect().Merge(_panel.GetGlobalRect());
+            for (Node parent = GetParent(); parent is CardBadgePeek peek; parent = parent.GetParent())
+                bounds = bounds.Merge(peek.GetGlobalRect()).Merge(peek._panel.GetGlobalRect());
+            return bounds;
         }
 
         /// <summary>
@@ -491,8 +502,10 @@ namespace Script.UI
             }
 
             var scene = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
+            PackedScene areaScene = null;
             float cardW = CardLayoutHelper.CARD_WIDTH * CardScale;
             float cardH = CardLayoutHelper.CARD_HEIGHT * CardScale;
+            float contentWidth = 0f;
 
             // 【2026-10-19】不再按视口截断：**全部成员都造出来**，超出部分由横向滚动条查看。
             for (int i = 0; i < members.Count; i++)
@@ -503,9 +516,11 @@ namespace Script.UI
                 // 【2026-10-19】横置卡必须照实画成横的：旋转 90° 后视觉框换成 (卡高, 卡宽)。
                 // 玩家正是靠"这张是横着的"判断本回合还能不能横置自己（JC020 引匕的代价就是横置自身），
                 // 一律画成正立会直接把判断带偏。
+                bool area = inst.AreaTemplate != null && !inst.IsHidden;
                 bool tapped = inst.IsTapped;
                 float slotW = tapped ? cardH : cardW;
                 float slotH = tapped ? cardW : cardH;
+                var slotSize = area ? new Vector2(cardH, cardW) : new Vector2(slotW, slotH);
 
                 // 命中槽：**点击/双击由槽自己收回调**，里面的 CardUI 只负责画。
                 // 不能让 CardUI 自己收（旧实现就是）：它的 `_Ready` 把 MouseFilter 强制成 Stop、
@@ -515,10 +530,26 @@ namespace Script.UI
                 // "鼠标离开"自动收起 ⇒ 用户看到的就是"点一下窗口就关了"。
                 var slot = new Control
                 {
-                    CustomMinimumSize = new Vector2(slotW, slotH),
+                    CustomMinimumSize = slotSize,
                     MouseFilter = MouseFilterEnum.Stop,
                 };
                 _row.AddChild(slot);
+                contentWidth += slotSize.X + Gap;
+
+                if (area)
+                {
+                    areaScene ??= ResourceLoader.Load<PackedScene>("res://Scenes/UI/AreaCardUI.tscn");
+                    if (areaScene == null) continue;
+                    var areaUi = areaScene.Instantiate<AreaCardUI>();
+                    slot.AddChild(areaUi);
+                    areaUi.Setup(inst.AreaTemplate, inst.UID);
+                    areaUi.SetFace(true);
+                    areaUi.SetRestVisualScale(CardScale);
+                    areaUi.MouseFilter = MouseFilterEnum.Ignore;
+                    _slots.Add((slot, null, inst));
+                    slot.GuiInput += ev => HandleMemberInput(ev, inst.UID, null);
+                    continue;
+                }
 
                 if (scene == null) continue;
                 var ui = scene.Instantiate<CardUI>();
@@ -552,17 +583,17 @@ namespace Script.UI
                 // 【2026-10-21】登记"命中槽 ↔ 镜像卡"，供 `TickMemberHover` 做几何轮询。
                 // 注意：**不改**上面的 `slot.GuiInput` 与 `ui.MouseFilter = Ignore`
                 // （`BadgePeekTests` 逐字断言这两行，且改回 Stop 会重演"点一下就关窗"的历史事故）。
-                _slots.Add((slot, ui));
+                _slots.Add((slot, ui, null));
 
                 string uid = inst.UID;
                 var capturedUi = ui;
                 slot.GuiInput += ev => HandleMemberInput(ev, uid, capturedUi);
             }
 
-            // ---- 尺寸：**按"11.5 张可视宽"算**，不能用 `_column.GetCombinedMinimumSize()` ----
-            // 滚动模式下合并最小尺寸＝全部内容宽度（几十张会拉出屏幕），必须显式给可视宽度。
+            // 短列表贴合内容，长列表按可视张数和视口限宽。
             var viewport = GetViewportRect().Size;
             float visibleW = Mathf.Min(viewport.X - 24f, VisibleCards * (cardW + Gap) - Gap);
+            visibleW = Mathf.Min(visibleW, Mathf.Max(contentWidth - Gap, _title.GetCombinedMinimumSize().X));
             float rowH = cardH + ScrollBarH;            // 卡面 + 底部横向滚动条
             _scroll.CustomMinimumSize = new Vector2(visibleW, rowH);
             _scroll.ScrollHorizontal = 0;
@@ -650,10 +681,10 @@ namespace Script.UI
         {
             var sb = new StyleBoxFlat
             {
-                BgColor = new Color(0.08f, 0.08f, 0.10f, 0.94f),
-                BorderColor = new Color(0.85f, 0.75f, 0.45f, 0.9f),
+                BgColor = new Color(UITheme.Panel, 0.97f),
+                BorderColor = UITheme.Border,
             };
-            sb.SetBorderWidthAll(1);
+            sb.SetBorderWidthAll(UITheme.PanelStroke);
             sb.SetCornerRadiusAll(6);
             sb.SetContentMarginAll(Pad);
             return sb;

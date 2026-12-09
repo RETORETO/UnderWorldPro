@@ -66,14 +66,19 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
                     "双方应入房并停在「选择卡组」阶段");
 
-                string deck = DeckSelection.ResolveDefault();
-                Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
+                string deck = DeckCatalog.DefaultDeckPath;
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, deck, out var e1), $"座位1 提交卡组应成功：{e1}");
                 PumpUntil(() => rig.Launcher.DeckStateOfSeat(1)?.DeckValid == true, 15000);
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, deck, out var e2), $"座位2 提交卡组应成功：{e2}");
                 Assert.IsTrue(PumpUntil(() => rig.Launcher.BothDecksReady, 15000), "两侧卡组都通过校验");
                 Assert.IsTrue(rig.Launcher.BeginMatch(deck, deck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
+
+                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
+                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
+                rig.Host = (MatchHost)room.Match;
+                ArenaAnimationTestSetup.FinishMulligan(rig.Launcher, rig.Host, PumpUntil);
 
                 var tree = Engine.GetMainLoop() as SceneTree;
                 Assert.IsTrue(tree != null, "应有 SceneTree（headless 也在）");
@@ -86,19 +91,6 @@ namespace Script.Tests
                 hostNode.AddChild(rig.Arena);
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
-
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
-                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
-                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
-                rig.Host = (MatchHost)room.Match;
-
-                // 【2026-12-05】与 `OpponentAttachAnimTests.StartRig` 同一处修复：换牌阶段挂着的
-                // 「调度手牌多选」窗会让 `TickSnapshotAndChoices` 抑制快照消费 ⇒ 结附帧不入账，
-                // `LastAttachHides` 恒 0（用例的前置断言就会红）。先把换牌交掉、泵到窗口清空。
-                rig.Host.Game?.PlayerActionService?.MulliganReport(1, null);
-                rig.Host.Game?.PlayerActionService?.MulliganReport(2, null);
-                PumpUntilArena(rig.Arena,
-                    () => rig.Arena.AwaitingChoicePresentationCountForTest == 0, 8000);
 
                 return rig;
             }
@@ -140,8 +132,8 @@ namespace Script.Tests
                 Assert.IsTrue(areas != null && areas.Count >= 2, "前置条件：应至少有两个地区");
                 string area1 = areas[0], area2 = areas[1];
 
-                var host = FirstHandCard(rig, 1);
-                Assert.IsNotNull(host, "前置条件：座位1 应有手牌");
+                var host = ArenaAnimationTestSetup.PrepareHandCard(rig.Host);
+                var att = ArenaAnimationTestSetup.PrepareHandCard(rig.Host, host);
                 rig.Host.Game.ZoneManager.MoveToArea(host, area1, 1);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 rig.Host.PushSnapshot();
@@ -150,8 +142,6 @@ namespace Script.Tests
                 var hostUi = rig.Arena.CardUIForTest(host.UID);
                 Assert.IsNotNull(hostUi, "前置条件：争夺区的宿主应有 UI 节点");
 
-                var att = FirstHandCardExcept(rig, 1, host.UID);
-                Assert.IsNotNull(att, "前置条件：座位1 应还有第二张手牌可作附属");
                 var attUiBefore = rig.Arena.CardUIForTest(att.UID);
                 Assert.IsNotNull(attUiBefore, "前置条件：手牌里的附属应有 UI 节点");
 
@@ -253,18 +243,6 @@ namespace Script.Tests
                 + $"服务端区={att.CurrentZone} 宿主={(att.AttachedTo == null ? "<null>" : att.AttachedTo.UID)} "
                 + $"结附={att.IsAttached} 封印={att.IsSeal}");
             return found && hasPose ? toHand : -1f;
-        }
-
-        private static CardInstance FirstHandCard(Rig rig, int seat) => FirstHandCardExcept(rig, seat, null);
-
-        private static CardInstance FirstHandCardExcept(Rig rig, int seat, string exceptUid)
-        {
-            var hand = rig.Host.Game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
-            if (hand == null) return null;
-            foreach (var c in hand)
-                if (c != null && !string.IsNullOrEmpty(c.UID)
-                    && !string.Equals(c.UID, exceptUid, StringComparison.Ordinal)) return c;
-            return null;
         }
 
         // ==================== 泵 ====================

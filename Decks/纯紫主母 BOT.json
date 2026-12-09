@@ -1,0 +1,26 @@
+{
+  "deckName": "纯紫主母 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH046_sixushuimu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM071_beilandanna.tres", "copies": 1},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.tres", "copies": 1},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM067_jianmingtubianti.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ064_youlingjing.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ063_shixiangshou.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ062_huanjingzhijian.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ041_qidizhimeng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ042_huanhua.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ045_poluerchu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ044_suifengrumeng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/LC/LC017_jianglian.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH051_yuanchulieyanzengli.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM069_rudongdezaihuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM068_youmingsheng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC102_yaohuo.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/WM/MSWM04_mengyanzhumu.tres", "copies": 1}
+  ]
+}

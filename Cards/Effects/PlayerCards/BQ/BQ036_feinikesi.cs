@@ -19,7 +19,7 @@ namespace Cards.Effects.PlayerCards.BQ
     ///      - 代价＝`CardCostSpec{ FromZone = "结附于本方角色的附属", Count = 1, Mandatory = true, CostAction = Sacrifice{"目标"} }`：
     ///        仅可选本方操控且结附于本方正面角色（含菲尼克斯自身）上的附属，排除地区附属、秘社附属、
     ///        结附于敌方角色的附属及敌方附属；入堆叠前支付牺牲；
-    ///      - 动作＝`NextSecretDuelBonus{"2"}` ＋ `SecretDuel`（先挂一次性 +2 加成再发起隐秘对抗）。
+    ///      - 动作＝`SecretDuel`，本次己方展示牌 +2。
     /// </summary>
     public static class BQ036_feinikesi_Effects
     {
@@ -85,12 +85,11 @@ namespace Cards.Effects.PlayerCards.BQ
                 },
                 Actions = new Array<EffectAction>
                 {
-                    new EffectAction { Verb = ActionVerb.NextSecretDuelBonus, Args = new Array<string> { "2" } },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
+                    new EffectAction { Verb = ActionVerb.SecretDuel, Args = new Array<string> { "加成|自己||+2" } },
                 },
                 Duration = "瞬时",
                 FaqNote = "行动窗口支付 1 费并牺牲一个由你操控且结附于本方正面角色上的附属（地区/秘社/敌方角色附属不可选）；"
-                        + "结算时先挂本次隐秘对抗 +2 再进行隐秘对抗。",
+                        + "本次隐秘对抗中本方展示牌 +2。",
             });
         }
     }

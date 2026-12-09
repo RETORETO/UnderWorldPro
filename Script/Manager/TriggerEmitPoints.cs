@@ -311,7 +311,8 @@ namespace Script.Manager
         /// 所以触发效果里读"自身所在地区"一定为空——需要地区的卡请用 `OnCardDied`。
         /// </summary>
         public void EnterGraveyard(CardInstance card, int ownerId, Script.Enums.CardZone fromZone,
-            GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool byEffect = false)
+            GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool byEffect = false,
+            int originPlayerId = TriggerContext.NoPlayer, bool wasFamous = false)
         {
             if (card == null) return;
             _bus.Emit(GameEvent.OnEnterGraveyard, new TriggerContext
@@ -326,6 +327,8 @@ namespace Script.Manager
                 // 【S04·2026-12-03】致因：传闻还要筛"是不是**效果造成**"（规则弃牌/PM 搬运不算）。
                 GraveyardCause = cause,
                 GraveyardByEffect = byEffect,
+                GraveyardOriginPlayerId = originPlayerId,
+                WasFamousBeforeGraveyardEntry = wasFamous,
                 EnteredGraveyardByHostFlicker = fromZone == CardZone.AttachedZone
                     && EE?.IsAttachmentEnteringGraveyardFromFlicker(card) == true,
             });

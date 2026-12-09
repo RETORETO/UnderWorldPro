@@ -66,7 +66,7 @@ namespace Script.Tests
             var t = new PlayerCardData
             {
                 UID = uid, CardName = "探针_" + uid, Cost = 1, CategoryFlag = cat,
-                Defense = cat == CardCategory.Character ? 3 : 0,
+                Defense = cat == CardCategory.Character ? 3 : -1,
                 Colors = new Array<CardColor> { color },
                 SubCategories = new Array<string>(),
                 MagicDomains = new Array<MagicDomain>(),
@@ -88,11 +88,9 @@ namespace Script.Tests
         private static CardInstance AttachTo(GameInitializer game, CardInstance att, CardInstance host,
             string area, int owner)
         {
-            att.IsAttached = true;
-            att.AttachedTo = host;
-            host.AttachedCards.Add(att);
-            game.ZoneManager.MoveToAttachedZone(att, area, owner);
-            game.EffectEngine.RegisterPersistent(att);
+            game.ZoneManager.AttachAndRegister(att, host, area, entryControllerId: owner);
+            Assert.AreEqual(CardZone.AttachedZone, att.CurrentZone);
+            Assert.AreEqual(host, att.AttachedTo);
             return att;
         }
 
@@ -319,6 +317,79 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, host.CurrentZone, "角色已在手牌（Bounce 不会再把它搬一次）");
             Assert.AreEqual(CardZone.Graveyard, att.CurrentZone, "★槽①丢失不影响槽②：附属照样被消灭");
             Assert.AreEqual(handBefore + 1, HandCount(game, 1), "★抓牌照做（不因前一个取对象动作跳过而阻断）");
+        }
+
+        [Scenario("SCN-CQ004-4-TIER5-ATTACHMENT-REQUIRED-WHEN-AVAILABLE")]
+        public void TestNp25_CQ004_档5有合法附属时必须选且附属丢失不阻断抓牌回手()
+        {
+            var game = NewGame();
+            var plan = PlayPlan(game);
+            string area = JzWmFixture.Area(game);
+            var character = OnField(game, Probe("cq004_bounce", CardCategory.Character), 2, area);
+            JzWmFixture.Asset(game, 2, CardColor.Black);
+            JzWmFixture.Asset(game, 2, CardColor.Black);
+            var attachment = BtFixture.Hand(game, "XG028_weijinpinlinshishourongsuo", 2);
+            game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
+            game.TurnManager.PriorityPlayerId = 2;
+            Assert.IsTrue(game.TurnManager.PlayCard(2, attachment.UID, targetUid: area, freePlay: true),
+                "违禁品临时收容所可打出并结附于地区");
+            SettleAll(game);
+            Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone);
+
+            BtFixture.Action(game);
+            Advance(game, plan, 5);
+            var tier5 = Find(plan.PlayerTemplate, "CQ004_4_Tier5BounceAndDestroy");
+            Assert.IsFalse(game.EffectEngine.ActivateAbility(plan, tier5, character, -1, null, null, null, null, null,
+                new List<string> { character.UID, "" }), "权威入口拒绝客户端省略必选目标");
+            Assert.AreEqual(CardZone.AttachedZone, plan.CurrentZone);
+
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, plan.UID, tier5.EffectId, null, -1);
+            gateway.AnswerAt(0, character.UID);
+            var request = gateway.PendingRequestAt(0);
+            Assert.IsNotNull(request);
+            Assert.IsTrue(request.OptionUids.Contains(attachment.UID));
+            Assert.IsFalse(request.OptionUids.Contains(plan.UID));
+            Assert.IsTrue(request.ForceChoice);
+            Assert.IsFalse(request.SlotOptional);
+            gateway.AnswerAt(0, "");
+            Assert.IsTrue(activation.IsCompleted && !activation.Result);
+            Assert.AreEqual(CardZone.AttachedZone, plan.CurrentZone);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+
+            activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, plan.UID, tier5.EffectId, null, -1);
+            gateway.AnswerAt(0, character.UID);
+            gateway.AnswerAt(0, attachment.UID);
+            Assert.IsTrue(activation.IsCompleted && activation.Result);
+            Assert.AreEqual(CardZone.Graveyard, plan.CurrentZone);
+
+            int handBefore = HandCount(game, 1);
+            game.ZoneManager.MoveToHand(attachment, 2);
+            SettleAll(game);
+            Assert.AreEqual(handBefore + 1, HandCount(game, 1));
+            Assert.AreEqual(CardZone.Hand, character.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, attachment.CurrentZone);
+        }
+
+        [Scenario("SCN-CQ004-4-TIER5-NO-ATTACHMENT-CANDIDATE")]
+        public void TestNp25_CQ004_档5没有合法附属时仍抓牌回手()
+        {
+            var game = NewGame();
+            var plan = PlayPlan(game);
+            var character = OnField(game, Probe("cq004_bounce_only", CardCategory.Character), 2, JzWmFixture.Area(game));
+            Advance(game, plan, 5);
+            int handBefore = HandCount(game, 1);
+
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, plan.UID,
+                "CQ004_4_Tier5BounceAndDestroy", null, -1);
+            gateway.AnswerAt(0, character.UID);
+            Assert.IsTrue(activation.IsCompleted && activation.Result);
+            Assert.AreEqual(1, gateway.Requests.Count);
+            Assert.AreEqual(CardZone.Graveyard, plan.CurrentZone);
+            SettleAll(game);
+            Assert.AreEqual(handBefore + 1, HandCount(game, 1));
+            Assert.AreEqual(CardZone.Hand, character.CurrentZone);
         }
 
         // ==================== 4 · 档3 单目标路径 ====================

@@ -105,7 +105,7 @@ namespace Script.Tests
             Assert.AreEqual("1", e.Actions[0].Args[0], "固定抓 1 张（Draw 不是 DrawTo 补到上限）");
             Assert.AreEqual(ActionVerb.Discard, e.Actions[1].Verb, "第二段是弃牌");
             Assert.AreEqual("自己", e.Actions[1].Args[1], "由自己选弃哪张");
-            Assert.IsFalse(e.Actions[1].ThenDependent, "抓牌失败不阻断弃牌段（卡文没有「若你如此做」）");
+            Assert.IsTrue(e.Actions[1].ThenDependent, "实际抓到一张牌后才执行弃牌段");
         }
 
         // ==================== WM011 亚太区投资部主管 ====================

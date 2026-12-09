@@ -124,6 +124,9 @@ namespace Script.UI
         ///（`ZAsRelative=false`）取 890：高于卡本体带（300~399）与 `StatsLabel`(860)，低于命令框(900)。</summary>
         public const int ZoneCountLabel = 890;
 
+        /// <summary>Public match history above the board HUD and below PM controls.</summary>
+        public const int MatchHistory = 895;
+
         // ==================== 最上层交互（900–999）====================
         /// <summary>PM 命令输入框：**战场内最高层**（必须压住秘社卡与卡面悬浮预览）。</summary>
         public const int CommandInput = 900;

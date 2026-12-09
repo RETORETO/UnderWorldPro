@@ -23,17 +23,29 @@ namespace Script.Data.Cards
                 .Where(IsCoreCharacter).ToList();
         }
 
-        public static string Validate(IEnumerable<CouncilCardData> councils, IEnumerable<PlayerCardData> mainDeck,
-            string corePath, PlayerCardData coreCharacter)
+        public static string Validate(CouncilCardData council, int coreCount)
         {
-            if (councils.Any(UsesCoreArea))
-                return IsCoreCharacter(coreCharacter) ? null : "修格斯秘社须另选一张副名为「修格斯」的角色牌作为核心角色";
+            if (!UsesCoreArea(council))
+                return coreCount > 0 ? "只有修格斯秘社可携带核心角色，其他秘社的主牌组不能包含副名为「修格斯」的角色牌" : null;
+            if (coreCount == 1) return null;
+            return $"修格斯秘社须从卡池加入恰好一张副名为「修格斯」的角色牌作为核心角色（当前 {coreCount} 张）";
+        }
 
-            if (!string.IsNullOrWhiteSpace(corePath))
-                return "只有修格斯秘社可以选择核心角色";
-            if (mainDeck.Any(card => card?.SubCardName == CoreSubCardName))
-                return "其他秘社的主牌组不能包含副名为「修格斯」的卡牌";
-            return null;
+        /// <summary>将列表里唯一的核心牌移到独立核心区字段，兼容旧卡组和卡池编辑入口。</summary>
+        internal static void MoveListedCoreToSlot(Script.IO.DeckList deck, CouncilCardData council)
+        {
+            if (!UsesCoreArea(council) || !string.IsNullOrWhiteSpace(deck.CoreCharacterPath)) return;
+            Script.IO.DeckList.DeckEntry candidate = null;
+            foreach (var entry in deck.Cards)
+            {
+                if (entry == null || Script.IO.DeckListLoader.IsIgnoredPlayerCardPath(entry.TemplatePath)
+                    || !IsCoreCharacter(Script.IO.CardTemplateLookup.LoadPlayerByPath(entry.TemplatePath))) continue;
+                if (candidate != null || entry.Copies != 1) return;
+                candidate = entry;
+            }
+            if (candidate == null) return;
+            deck.CoreCharacterPath = candidate.TemplatePath;
+            deck.Cards.Remove(candidate);
         }
     }
 }

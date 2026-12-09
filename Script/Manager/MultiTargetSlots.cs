@@ -722,7 +722,9 @@ namespace Script.Manager
                 var slot = data.TargetSlots[i];
                 var choice = ChoiceAt(chosen, i);
                 bool empty = choice.IsEmpty;
-                if (empty && slot != null && !slot.Optional)
+                if (empty && slot != null && !slot.Optional
+                    && (slot.Spec?.MayOmitTargetWhenEmpty != true
+                        || !CollectSlot(data, i, sourceController, chosen, zm, cm, pm, source, areaManager).IsEmpty))
                     return $"『{SlotLabel(data, i)}』是必选目标，必须先选择";
                 if (!empty && !IsLegal(data, i, choice, sourceController, chosen, zm, cm, pm, source, areaManager, out var reason))
                     return reason;
@@ -840,10 +842,11 @@ namespace Script.Manager
         public static string ValidateCountsOnly(EffectData data, IList<TargetChoice> chosen)
         {
             if (!IsMultiTarget(data)) return null;
+            if (data.ContinueWithoutLostTarget) return null;
             for (int i = 0; i < data.TargetSlots.Count; i++)
             {
                 var slot = data.TargetSlots[i];
-                if (slot == null || slot.Optional) continue;
+                if (slot == null || slot.Optional || slot.Spec?.MayOmitTargetWhenEmpty == true) continue;
                 if (ChoiceAt(chosen, i).IsEmpty)
                     return $"『{SlotLabel(data, i)}』是必选目标，必须先选择";
             }

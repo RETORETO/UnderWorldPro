@@ -359,6 +359,37 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-BQ071-SELF-TARGET-LOST-AFTER-SACRIFICE")]
+        public void TestBQ071_可选自身但支付牺牲后旧版本目标丢失()
+        {
+            foreach (bool returnsBeforeResolution in new[] { false, true })
+            {
+                var game = NewGame();
+                string area = JzWmFixture.Area(game);
+                var scholar = BtFixture.Hand(game, "BQ071_laomaidekaoguxuejia");
+                Assert.IsTrue(game.TurnManager.PlayCard(1, scholar.UID, targetUid: area));
+                JzWmFixture.Settle(game);
+                BtFixture.Action(game);
+
+                var effect = BtFixture.Effect(scholar, "BQ071_2_SacrificeToReturnOneTargetWhenItDies");
+                Assert.IsTrue(game.TurnManager.GetTargetUidsForSpec(effect.Target, scholar).Contains(scholar.UID));
+                int chosenVersion = scholar.VersionId;
+                Assert.IsTrue(game.PlayerActionService.ActivateAbility(scholar, effect, scholar));
+                Assert.AreEqual(CardZone.Graveyard, scholar.CurrentZone, "入栈前实际支付牺牲代价");
+                Assert.IsTrue(chosenVersion != scholar.VersionId);
+                var entry = game.StackManager.Entries.Single(item => item.EffectDataEffect?.EffectId == effect.EffectId);
+                Assert.AreEqual(chosenVersion, entry.TargetVersionId, "锁定支付前的所选目标版本");
+
+                if (returnsBeforeResolution) game.ZoneManager.MoveToArea(scholar, area, 1);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(returnsBeforeResolution ? CardZone.AreaZone : CardZone.Graveyard, scholar.CurrentZone);
+                if (!returnsBeforeResolution) continue;
+                Assert.IsTrue(game.CardManager.DestroyInstance(scholar, 2));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(CardZone.Graveyard, scholar.CurrentZone, "新版本后来死亡时也不回场");
+            }
+        }
+
         [Scenario("SCN-BQ038-COUNCIL-ATTACHMENT-DRINKS-ON-TWO-SEPARATE-STRIKE-ENTRIES")]
         public void TestBQ038_本方秘社结附后卡面袭击和真实光环授予袭击分别先饮血()
         {
@@ -550,24 +581,35 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-BQ081-SHOWN-REAL-DUEL-MILLS-ORIGINAL-TOP")]
+        [Scenario("SCN-BQ081-OPTIONAL-DUEL-AFTEREFFECT")]
         public void TestBQ081_仅本次展示者使本方磨一张且展示牌已归库底()
         {
             const string uid = "BQ081_diaolingshifuguai";
-            var game = NewGame();
-            var shown = BtFixture.Hand(game, uid);
-            var oldTop = game.CardManager.CreateCardInstance(JzWmFixture.Probe("bq081-milled"), 1);
-            game.ZoneManager.MoveToDeckTop(oldTop, 1, true);
-            var takenForDuel = game.CardManager.CreateCardInstance(JzWmFixture.Probe("bq081-duel-draw"), 1);
-            game.ZoneManager.MoveToDeckTop(takenForDuel, 1, true);
-            var idle = JzWmFixture.Field(game, shown.PlayerTemplate);
-            var gate = TestGateway.InstallAny(game, new PendingGateway());
-            PlayRealDuel(game, gate, shown, DuelCard(game, 2, SecretDuelRule.Score(shown)));
-            JzWmFixture.Settle(game);
-            Assert.AreEqual(CardZone.Graveyard, oldTop.CurrentZone);
-            Assert.AreEqual(CardZone.Hand, takenForDuel.CurrentZone);
-            Assert.AreEqual(shown, game.TurnManager.GetDeckOf(1).Last());
-            Assert.AreEqual(CardZone.AreaZone, idle.CurrentZone);
-            Assert.AreEqual(1, game.ZoneManager.GetGraveyardCards(1).Count(c => c == oldTop || c == shown || c == takenForDuel));
+            foreach (bool decline in new[] { false, true })
+            {
+                var game = NewGame();
+                var shown = BtFixture.Hand(game, uid);
+                var oldTop = game.CardManager.CreateCardInstance(JzWmFixture.Probe("bq081-milled"), 1);
+                game.ZoneManager.MoveToDeckTop(oldTop, 1, true);
+                var takenForDuel = game.CardManager.CreateCardInstance(JzWmFixture.Probe("bq081-duel-draw"), 1);
+                game.ZoneManager.MoveToDeckTop(takenForDuel, 1, true);
+                var idle = JzWmFixture.Field(game, shown.PlayerTemplate);
+                var gate = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+                PlayRealDuel(game, gate, shown, DuelCard(game, 2, SecretDuelRule.Score(shown)));
+                var order = gate.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
+                Assert.AreEqual(1, order.OptionForced.Count);
+                Assert.IsFalse(order.OptionForced[0]);
+                if (decline) gate.CancelAt(0);
+                else gate.AnswerOrderAt(0, 0);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(decline ? CardZone.Deck : CardZone.Graveyard, oldTop.CurrentZone);
+                Assert.AreEqual(CardZone.Hand, takenForDuel.CurrentZone);
+                Assert.AreEqual(shown, game.TurnManager.GetDeckOf(1).Last());
+                Assert.AreEqual(CardZone.AreaZone, idle.CurrentZone);
+                Assert.AreEqual(decline ? 0 : 1,
+                    game.ZoneManager.GetGraveyardCards(1).Count(c => c == oldTop || c == shown || c == takenForDuel));
+            }
         }
 
         [Scenario("SCN-BQ081-ENTRY-GRAVEYARD-BEFORE-TARGET-AND-MAY-OMIT-ONLY-EMPTY")]

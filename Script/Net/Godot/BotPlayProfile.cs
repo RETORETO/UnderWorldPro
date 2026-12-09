@@ -88,6 +88,7 @@ namespace Script.Net.Godot
                 // 目标只可能是地区（角色落点 / "选择目标地区"的事务卡）：Bot 自己把地区填进 Args[1]。
                 // 混有卡类目标时不给（让 ① 先按卡目标准，② 再按地区兜底）。
                 AreaOnly = allowsArea && !hasCardKind,
+                AllowsArea = allowsArea,
                 // 打哪一边：增益 → 本方、去除 → 敌方（见 `InferTargetSide`）。
                 Side = InferTargetSide(tmpl, isSorcery),
             };
@@ -129,6 +130,15 @@ namespace Script.Net.Godot
             }
 
             // 只有害人动作 ⇒ 打敌方；只有帮人动作 ⇒ 打本方；都有 / 都没有 ⇒ 不下结论（纪律 ②）。
+            if (harmful && !helpful) return BotBrain.TargetSide.Enemy;
+            if (helpful && !harmful) return BotBrain.TargetSide.Own;
+            return BotBrain.TargetSide.Any;
+        }
+
+        internal static BotBrain.TargetSide TargetSideForActions(global::Godot.Collections.Array<EffectAction> actions)
+        {
+            bool harmful = false, helpful = false;
+            CollectVerbPolarity(actions, ref harmful, ref helpful);
             if (harmful && !helpful) return BotBrain.TargetSide.Enemy;
             if (helpful && !harmful) return BotBrain.TargetSide.Own;
             return BotBrain.TargetSide.Any;

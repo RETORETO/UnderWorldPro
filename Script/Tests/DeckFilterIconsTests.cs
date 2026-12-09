@@ -206,13 +206,20 @@ namespace Script.Tests
                     System.StringComparison.Ordinal),
                 "卡组构成图标须贴在费用右侧：StatsLabel 不能 ExpandFill");
 
-            // 所有下拉图标必须全部经 SizedIcon 缩放，否则 128 原图撑爆行高。
-            // 【2026-12-01】领域/颜色/组织/卡组颜色筛选已恢复图标，加忠诚弹窗 2 处，共 6 处。
+            // 编辑器的五处下拉与共用卡组颜色下拉都必须缩放图标。
             int allItems = CountSubstr(src, "AddIconItem(");
             int scaledItems = CountSubstr(src, "AddIconItem(DeckFilterIcons.SizedIcon(");
-            Assert.AreEqual(6, allItems, $"下拉图标项应有 6 处（领域/颜色/组织/卡组颜色/忠诚×2），当前 {allItems} 处");
+            Assert.AreEqual(5, allItems, "编辑器内有领域、颜色、组织和两类忠诚的图标项");
             Assert.AreEqual(allItems, scaledItems,
                 $"全部 {allItems} 处下拉图标必须经 SizedIcon 缩放（当前 {scaledItems} 处）");
+            var picker = new SavedDeckFilters(() => { });
+            try
+            {
+                for (int i = 1; i < picker.Color.ItemCount; i++)
+                    Assert.AreEqual(DeckFilterIcons.DisplayPixels, picker.Color.GetItemIcon(i)?.GetWidth(),
+                        $"共用卡组颜色下拉第 {i} 项应显示统一尺寸的颜色图标");
+            }
+            finally { picker.Bar.Free(); }
             // 忠诚弹窗下拉必须有图标，且领域项不得残留"（领域）"括号文字
             Assert.IsTrue(src.Contains("_loyaltyTargetOption.AddIconItem", System.StringComparison.Ordinal),
                 "忠诚弹窗下拉必须显示图标");

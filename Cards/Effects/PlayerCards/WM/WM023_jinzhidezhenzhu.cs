@@ -20,10 +20,8 @@ namespace Cards.Effects.PlayerCards.WM
     ///    ＋ `Cost = 1`（费用）＋ `ActivateCondition="横置本角色"`（代价，已横置则不可发动）。
     ///  · 第 4 问（目标）：「选择目标地区」＝`NeedsAreaTarget`，落点写 `Args[2]="目标地区"`。
     ///  · 第 7 问（从手牌放置）：「从你的手中放置进场」＝`PlaceHandCardToArea`
-    ///    （候选＝该控制者手牌中命中的牌，先展示再正面进场，照常广播进场触发）。
-    ///  · 筛选口径：「法师或吸血鬼独有角色牌」＝`类别:角色;子类别:法师,吸血鬼`
-    ///    （`子类别:` 段是**逗号＝或**，与 `;` 段的"且"不同）；「独有」在此按"该子类专属"读，
-    ///    不叠加 `独有`（那是 `UniqueField` 非空的另一层含义），避免把非独有法师牌误排除。
+    ///    （从操控者手中选牌，直接正面置入所选地区，照常广播进场触发）。
+    ///  · 筛选口径：「法师或吸血鬼独有角色牌」＝`类别:角色;独有;子类别:法师,吸血鬼`。
     /// </summary>
     public static class WM023_jinzhidezhenzhu_Effects
     {
@@ -80,11 +78,11 @@ namespace Cards.Effects.PlayerCards.WM
                     new EffectAction
                     {
                         Verb = ActionVerb.PlaceHandCardToArea,
-                        Args = new Array<string> { "类别:角色;独有;子类别:法师,吸血鬼", "正面", "目标地区", "展示" },
+                        Args = new Array<string> { "类别:角色;独有;子类别:法师,吸血鬼", "正面", "目标地区" },
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "支付1并横置本角色：从手中展示一张独有的法师或吸血鬼角色牌，正面放进所选地区"
+                FaqNote = "支付1并横置本角色：从手中选择一张独有的法师或吸血鬼角色牌，直接正面放进所选地区"
                         + "（不支付其费用、不检查忠诚）。手牌无合法候选时该能力不可发动。",
             });
         }

@@ -135,9 +135,8 @@ namespace Script.Tests
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(source.UID)?.Instance?.CurrentZone == CardZone.Hand, 15000));
                     var ui = rig.Arena.CardUIForTest(source.UID);
                     var point = rig.Arena.AreaSlotForTest(area).GetGlobalRect().GetCenter();
-                    ui.GlobalPosition += point - ui.GetVisualGlobalRect().GetCenter();
                     typeof(ArenaOl).GetMethod("OnLocalHandCardDragEnded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                        .Invoke(rig.Arena, new object[] { ui, true });
+                        .Invoke(rig.Arena, new object[] { ui, point });
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => g.StackManager.Entries.Any(e => e.SourceCardUid == source.UID), 5000),
                         "落到非黄昏地区也应无地区目标正常入栈；不能只拒绝非法意图");
                     var entry = g.StackManager.Entries.First(e => e.SourceCardUid == source.UID);
@@ -1195,8 +1194,7 @@ namespace Script.Tests
                 void DropAt(Vector2 point)
                 {
                     var ui = rig.Arena.CardUIForTest(spell.UID);
-                    ui.GlobalPosition += point - ui.GetVisualGlobalRect().GetCenter();
-                    dragEnd.Invoke(rig.Arena, new object[] { ui, true });
+                    dragEnd.Invoke(rig.Arena, new object[] { ui, point });
                     Assert.AreEqual(CardZone.Hand, spell.CurrentZone);
                     Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
                 }
@@ -1266,10 +1264,9 @@ namespace Script.Tests
                 rig.Arena.ResetPickPresentationForTest();
                 var cardUi = rig.Arena.CardUIForTest(spell.UID);
                 var targetPoint = rig.Arena.CardUIForTest(target.UID).GetVisualGlobalRect().GetCenter();
-                cardUi.GlobalPosition += targetPoint - cardUi.GetVisualGlobalRect().GetCenter();
                 typeof(ArenaOl).GetMethod("OnLocalHandCardDragEnded",
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(rig.Arena, new object[] { cardUi, true });
+                    .Invoke(rig.Arena, new object[] { cardUi, targetPoint });
 
                 // 【2026-12-05】判据由"上行次数不变"改为"上行意图里的目标字段"。
                 // 旧判据是代理量，只在单槽分支成立：`OnLocalHandCardDragEnded` 的

@@ -18,6 +18,7 @@ namespace Cards.Effects.PlayerCards.BH
                 Timing = EffectTiming.OnTurnStarted,
                 Scope = ZoneScope.AreaZone,
                 Forced = true,
+                RequireSourceVersionUnchanged = true,
                 Condition = new EffectCondition { Predicate = "CouncilMarkAtLeast", Param = "失控标志,1" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>

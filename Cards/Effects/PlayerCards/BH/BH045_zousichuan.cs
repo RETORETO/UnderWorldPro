@@ -18,8 +18,7 @@ namespace Cards.Effects.PlayerCards.BH
     ///  · ①「【隐秘】撤回」＝ `KeywordEffects.Withdraw()` 叠加 `PrereqSpec{CouncilMark, CouncilMarks.Secret, 1}`
     ///    （`Withdraw()` 默认 `Scope = Specified` → 对附属推导为 `AttachTarget`，匹配 `AttachedZone`；
     ///    有 `PrereqSpec` 时 `HasUnconditionalInherentKeyword("撤回") == false`，由 `ReevaluatePrereqs` 实时开关）；
-    ///  · ② 进场触发：`EnterTrigger` ＋ `Scope = AttachTarget` ＋ `NextSecretDuelBonus{"2"}` ＋ `SecretDuel`
-    ///    （顺序不可颠倒：先挂一次性展示值 +2，再进行隐秘对抗，对照 CQ037 / CQ034）；
+    ///  · ② 进场触发：`EnterTrigger` ＋ `Scope = AttachTarget` ＋ `SecretDuel`，本次己方展示牌 +2；
     ///  · ③ 赢得隐秘对抗触发：`OnSecretDuelWon` ＋ `Scope = AttachTarget` ＋ `Condition = WinnerIsSelf`（平手不广播），
     ///    目标为本方墓地中的角色或附属牌（`TargetKind.Graveyard` ＋ `StructuredFilter = true` ＋ `Filter = "类别:角色,附属"`
     ///    ＋ `Restrictions = [Friendly]`），动作＝`ActionVerb.Bounce`（`EffectEngine` 显式放行声明了
@@ -64,12 +63,11 @@ namespace Cards.Effects.PlayerCards.BH
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    new EffectAction { Verb = ActionVerb.NextSecretDuelBonus, Args = new Array<string> { "2" } },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
+                    new EffectAction { Verb = ActionVerb.SecretDuel, Args = new Array<string> { "加成|自己||+2" } },
                 },
                 Duration = "瞬时",
                 CardText = "进场触发：进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+2。",
-                FaqNote = "先挂一次性展示加成 +2，再发起隐秘对抗；仅影响本次对抗中本方展示牌的比较值。",
+                FaqNote = "本次隐秘对抗中本方展示牌 +2。",
             });
 
             // ③ 触发：当你赢得一次隐秘对抗时，将你墓地中的目标角色或附属牌置于你的手上

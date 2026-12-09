@@ -25,11 +25,15 @@ namespace Script.Manager
     {
         /// <summary>为 viewerPlayerId 生成合法性投影；viewerPlayerId &lt;= 0 或依赖缺失时返回 null（客户端将退回本地判定）。</summary>
         public static GameViewSnap Build(CardManager cm, PlayerManager pm, TurnManager tm, ZoneManager zm,
-            int viewerPlayerId)
+            int viewerPlayerId, PlayerActionService playerActions = null)
         {
             if (cm == null || pm == null || tm == null || zm == null || viewerPlayerId <= 0) return null;
 
-            var view = new GameViewSnap { ViewerPlayerId = viewerPlayerId };
+            var view = new GameViewSnap
+            {
+                ViewerPlayerId = viewerPlayerId,
+                PlayLockedByStack = tm.IsStackLockedByNonResponsivePlay(),
+            };
 
             // 候选池：争夺区 + 附属区 + 秘社 + **资产区** + **墓地**。
             // 与单机 `Arena.BeginSorceryTargetSelection` / 联机事务卡选目标窗口的候选范围一致，
@@ -109,7 +113,11 @@ namespace Script.Manager
             {
                 if (hand?.PlayerTemplate == null) continue;
                 if (tm.HasQuickPlayPermission(hand)) view.QuickPlayUids.Add(hand.UID);
-                var entry = new PlayTargetSnap { SourceUid = hand.UID };
+                var entry = new PlayTargetSnap
+                {
+                    SourceUid = hand.UID,
+                    ChoicePending = playerActions?.IsPlayFlowPending(hand.UID) == true,
+                };
                 foreach (var t in candidates)
                 {
                     if (t == null || t == hand) continue;

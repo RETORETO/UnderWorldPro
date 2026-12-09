@@ -22,7 +22,11 @@ namespace Script.UI.Online
         private VBoxContainer _roomListBox;
 
         private ClientSession _session;
-        private readonly List<Button> _joinButtons = new List<Button>();
+        private sealed record RoomRow(PanelContainer Panel, Label Name, Label Host, Label Seats, Label Status, Button Join);
+        private readonly Dictionary<string, RoomRow> _roomRows = new(System.StringComparer.Ordinal);
+        private Label _emptyRooms;
+        private string _roomRequestId, _joiningRoomId, _listRequestId;
+        private bool _connecting, _leaving;
 
         public override void _Ready()
         {
@@ -101,12 +105,9 @@ namespace Script.UI.Online
         /// </summary>
         private void ApplyTheme()
         {
-            if (GetNodeOrNull<ColorRect>("Background") is ColorRect bg) bg.Color = UITheme.Background;
+            BackdropHelper.ApplyPageBackdrop(this, "res://Assets/Backdrops/scene_03.jpg", 0.20f);
             if (GetNodeOrNull<Panel>("Panel") is Panel panel) UITheme.ApplyPanel(panel);
-
-            // 【2026-10-20 背景】场景图压在深色底之上、面板之下（等比铺满裁切，压暗 0.72）。
-            var cover = BackdropHelper.AttachCover(this, "res://Assets/Backdrops/scene_03.jpg", 0.72f);
-            if (cover != null) MoveChild(cover, 1);
+            UITheme.ApplyInset(GetNodeOrNull<ScrollContainer>("Panel/Scroll"));
 
             if (GetNodeOrNull<Label>("Panel/TitleLabel") is Label title) UITheme.ApplyTitle(title, 34);
             foreach (string path in new[]
@@ -221,6 +222,9 @@ namespace Script.UI.Online
 
         private void OnConnectPressed()
         {
+            if (_connecting || _leaving) return;
+            _connecting = true;
+            UpdateRoomActions();
             // 【联机排查埋点 k0~k5】逐句夹住：最后打印出来的那一条，就是崩点所在。
             GD.Print("[LobbyOl] k0 OnConnectPressed 进入");
             if (_session != null)   // 已连接：断开后重连（允许改地址）
@@ -268,6 +272,7 @@ namespace Script.UI.Online
             // 现在两端都走 WebSocket，正常不会走到这里；保留作兜底，避免状态栏永远停在"正在连接…"。
             if (_session.UnsupportedOnWeb)
             {
+                OnDisconnected();
                 GD.PrintErr("[LobbyOl] 当前平台的传输不可用，已中止本次连接");
                 SetStatus("当前平台无法建立该网络连接（浏览器不支持监听端口）。"
                         + "需联机请连接一台已启动的服务端（桌面版「建立主机」或 NetServer）。");
@@ -358,7 +363,7 @@ namespace Script.UI.Online
                 if (rowNode == null) continue;
                 foreach (var sub in rowNode.GetChildren())
                 {
-                    if (sub is not Button btn || btn.Text != "加入" || btn.Disabled) continue;
+                    if (sub is not Button btn || btn.Disabled) continue;
                     btn.EmitSignal(BaseButton.SignalName.Pressed);
                     return true;
                 }
@@ -386,7 +391,10 @@ namespace Script.UI.Online
         private void OnDisconnected()
         {
             _helloAcked = false;
-            SetRoomActionsEnabled(false);
+            _connecting = false;
+            _pendingJoinRoomId = _joiningRoomId = _roomRequestId = _listRequestId = null;
+            _smokeJoined = false;
+            UpdateRoomActions();
             // 【建立主机·增量 D】房主与**本进程内嵌服务端**断开时，顺手把服务端关掉：
             // 否则会留下"绑着端口却无人使用"的僵尸服务端，且首页的「建立主机」看起来仍在运行（实际谁也没连上）。
             if (LocalHostServer.IsRunning)
@@ -424,6 +432,7 @@ namespace Script.UI.Online
         /// </summary>
         private void RequestRoomList()
         {
+            if (_connecting || _leaving || _listRequestId != null) return;
             if (_session == null || !_session.IsConnected)
             {
                 SetStatus("正在连接服务端…");
@@ -435,13 +444,15 @@ namespace Script.UI.Online
                 SetStatus("正在登录大厅，稍后自动获取房间列表…");
                 return;
             }
-            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.ListRooms });
+            _listRequestId = _session.Send(new LobbyRequest { Kind = LobbyRequestKind.ListRooms });
+            UpdateRoomActions();
         }
 
         // ==================== 服务端应答 ====================
 
         private void OnLobbyResponse(LobbyResponse res)
         {
+            if (res == null || _leaving) return;
             // 【账号】卡组同步是多轮请求（每批一条应答），由 `CloudDeckSync` 自己推进；
             // 这里必须先让它消费掉，否则会被当普通应答塞进状态栏、甚至误判成"进入房间"。
             if (CloudDeckSync.HandleResponse(res)) return;
@@ -450,6 +461,7 @@ namespace Script.UI.Online
             if (res.Ok && !string.IsNullOrEmpty(res.SessionId) && !_helloAcked)
             {
                 _helloAcked = true;
+                _connecting = false;
                 SetRoomActionsEnabled(true);
                 RefreshNameHint();       // 【账号】Hello 应答自带账号视图（游客 or 已登录）⇒ 更新昵称框提示
                 // 【账号】口径「游客不能使用云端卡组」的**最后一道闸**：
@@ -472,53 +484,102 @@ namespace Script.UI.Online
                 return;
             }
 
-            if (!res.Ok)
+            if (_roomRequestId != null && res.RequestId == _roomRequestId)
             {
-                SetStatus($"请求失败（{res.ErrorCode}）：{res.ErrorText}");
-                // 【掉线重连 · 2026-11-05】加入 / 重连被拒 → 弹窗说清原因（需求 5 要求"弹出相应提示"）：
-                //   · 房间已满 / 两名在线玩家 → 房间进不去；
-                //   · 对局已开始且昵称对不上 → 只有原玩家能重连。
-                // 其它请求（建房、改卡组…）仍只走状态栏，避免打断操作。
-                if (!string.IsNullOrEmpty(_joinRequestId) && res.RequestId == _joinRequestId)
-                    ShowNotice(res.ErrorText);
+                bool joining = _joiningRoomId != null;
+                _roomRequestId = _joiningRoomId = null;
+                UpdateRoomActions();
+                if (res.Ok && res.RoomState != null) OnRoomState(res.RoomState);
+                else if (!res.Ok)
+                {
+                    SetStatus($"{(joining ? "加入" : "创建")}房间失败：{res.ErrorText}");
+                    if (joining) ShowNotice(res.ErrorText);
+                }
                 return;
             }
-            if (res.RoomList != null) { RebuildRoomList(res.RoomList); return; }
-            // 建房/加入成功：进入房间页
-            if (res.RoomState != null)
+
+            if (_listRequestId != null && res.RequestId == _listRequestId)
             {
-                SetStatus($"已进入房间 {res.RoomState.RoomId}");
-                GameManager.Instance?.GoToStateDeferred(GameManager.GameState.RoomOnline);
+                _listRequestId = null;
+                UpdateRoomActions();
+                if (res.Ok && res.RoomList != null) RebuildRoomList(res.RoomList);
+                else if (_roomRequestId == null) SetStatus($"刷新失败：{res.ErrorText}");
+                return;
             }
+            if (res.Ok || _roomRequestId != null) return;
+            if (_connecting)
+            {
+                _connecting = false;
+                _pendingJoinRoomId = _joiningRoomId = null;
+                DetachSession();
+                OnlineClientContext.Disconnect();
+                UpdateRoomActions();
+            }
+            SetStatus($"请求失败（{res.ErrorCode}）：{res.ErrorText}");
         }
 
         private void OnRoomState(RoomState state)
         {
             // 房间状态到达即代表已在房内（无论是建房还是加入）
-            if (state != null) GameManager.Instance?.GoToStateDeferred(GameManager.GameState.RoomOnline);
+            if (state == null || _leaving) return;
+            _leaving = true;
+            UpdateRoomActions();
+            SetStatus($"已进入房间 {state.RoomId}");
+            GameManager.Instance?.GoToStateDeferred(GameManager.GameState.RoomOnline);
         }
 
         private void RebuildRoomList(RoomListSnapshot list)
         {
             if (_roomListBox == null) return;
-            foreach (var child in _roomListBox.GetChildren())
-            {
-                _roomListBox.RemoveChild(child);
-                child.QueueFree();
-            }
-            _joinButtons.Clear();
-
-            if (list.Rooms.Count == 0)
-            {
-                var empty = new Label { Text = "（暂无可加入的房间，可点「创建房间」）" };
-                UITheme.ApplyBody(empty);
-                _roomListBox.AddChild(empty);
-                SetStatus($"房间列表已刷新：0 / {list.MaxRooms} 间");
-                return;
-            }
-
+            var retained = new HashSet<string>(System.StringComparer.Ordinal);
             foreach (var room in list.Rooms)
             {
+                if (string.IsNullOrEmpty(room?.RoomId) || !retained.Add(room.RoomId)) continue;
+                if (!_roomRows.TryGetValue(room.RoomId, out var row))
+                {
+                    row = CreateRoomRow(room.RoomId);
+                    _roomRows.Add(room.RoomId, row);
+                    _roomListBox.AddChild(row.Panel);
+                }
+                row.Name.Text = room.RoomName;
+                row.Name.TooltipText = room.RoomName;
+                row.Host.Text = $"房主 {room.HostDisplayName}";
+                row.Host.TooltipText = row.Host.Text;
+                row.Seats.Text = $"{room.PlayerCount} / {room.MaxPlayers}";
+                row.Status.Text = room.Phase switch
+                {
+                    RoomPhase.Waiting => "等待中",
+                    RoomPhase.Ready => "已准备",
+                    RoomPhase.Starting => "开局中",
+                    RoomPhase.InMatch => "对局中",
+                    RoomPhase.Finished => "已结束",
+                    RoomPhase.Closed => "已关闭",
+                    _ => room.Phase.ToString(),
+                };
+                row.Status.AddThemeColorOverride("font_color", room.Phase == RoomPhase.Ready ? UITheme.Success : UITheme.Text);
+            }
+            foreach (string id in new List<string>(_roomRows.Keys))
+            {
+                if (retained.Contains(id)) continue;
+                var panel = _roomRows[id].Panel;
+                _roomListBox.RemoveChild(panel);
+                panel.QueueFree();
+                _roomRows.Remove(id);
+            }
+            if (_emptyRooms == null)
+            {
+                _emptyRooms = new Label { Text = "暂无房间，可点击「创建房间」" };
+                UITheme.ApplyBody(_emptyRooms);
+                _roomListBox.AddChild(_emptyRooms);
+            }
+            _emptyRooms.Visible = _roomRows.Count == 0;
+            if (_roomRequestId == null && _pendingJoinRoomId == null)
+                SetStatus($"房间列表已刷新：{_roomRows.Count} / {list.MaxRooms} 间");
+            UpdateRoomActions();
+        }
+
+        private RoomRow CreateRoomRow(string roomId)
+        {
                 // 【2026-10-20 UI 美化】每间房做成一张「深底 + 灰蓝描边」的卡片行，与卡组编辑界面的行风格一致。
                 var card = new PanelContainer();
                 UITheme.ApplyPanel(card);
@@ -531,7 +592,6 @@ namespace Script.UI.Online
                 row.AddChild(identity);
                 var roomName = new Label
                 {
-                    Text = room.RoomName,
                     ClipText = true,
                     TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 };
@@ -539,32 +599,20 @@ namespace Script.UI.Online
                 identity.AddChild(roomName);
                 var host = new Label
                 {
-                    Text = $"房主 {room.HostDisplayName}",
                     ClipText = true,
                     TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 };
                 UITheme.ApplyBody(host);
                 identity.AddChild(host);
 
-                var seats = new Label { Text = $"{room.PlayerCount} / {room.MaxPlayers}" };
+                var seats = new Label { CustomMinimumSize = new Vector2(64, 0), HorizontalAlignment = HorizontalAlignment.Center };
                 UITheme.ApplyBody(seats);
                 row.AddChild(seats);
                 var status = new Label
                 {
                     CustomMinimumSize = new Vector2(88, 0),
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    Text = room.Phase switch
-                    {
-                        RoomPhase.Waiting => "等待中",
-                        RoomPhase.Ready => "已准备",
-                        RoomPhase.Starting => "开局中",
-                        RoomPhase.InMatch => "对局中",
-                        RoomPhase.Finished => "已结束",
-                        RoomPhase.Closed => "已关闭",
-                        _ => room.Phase.ToString(),
-                    },
                 };
-                status.AddThemeColorOverride("font_color", room.Phase == RoomPhase.Ready ? UITheme.Success : UITheme.Text);
                 row.AddChild(status);
 
                 // 【掉线重连 · 2026-11-05】「加入」按钮**常亮**（需求 2）：满员 / 对局中都允许点，
@@ -572,19 +620,14 @@ namespace Script.UI.Online
                 // 置灰会让"掉线回来的玩家"根本点不到自己的重连入口。
                 var join = new Button
                 {
-                    Text = "加入",
-                    CustomMinimumSize = new Vector2(80, 40),
+                    Text = "加入房间",
+                    CustomMinimumSize = new Vector2(112, 40),
                     SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 };
                 UITheme.ApplySecondaryButton(join, shellFeedback: true);
-                string captured = room.RoomId;
-                join.Pressed += () => RequestJoin(captured);
+                join.Pressed += () => RequestJoin(roomId);
                 row.AddChild(join);
-                _joinButtons.Add(join);
-
-                _roomListBox.AddChild(card);
-            }
-            SetStatus($"房间列表已刷新：{list.Rooms.Count} / {list.MaxRooms} 间");
+                return new RoomRow(card, roomName, host, seats, status, join);
         }
 
         // ==================== 按钮 ====================
@@ -593,9 +636,6 @@ namespace Script.UI.Online
 
         /// <summary>暂存的"待加入房间号"：未连接时点「加入」，先自动连接/登录，成功后再补发这条请求。</summary>
         private string _pendingJoinRoomId;
-
-        /// <summary>本次「加入」请求的 RequestId —— 只有这一条的失败才弹窗（其它请求失败仍走状态栏）。</summary>
-        private string _joinRequestId;
 
         private OnlineNoticeWindow _noticeWindow;
 
@@ -609,7 +649,8 @@ namespace Script.UI.Online
         /// </summary>
         private void RequestJoin(string roomId)
         {
-            if (string.IsNullOrEmpty(roomId)) return;
+            if (string.IsNullOrEmpty(roomId) || _leaving || _roomRequestId != null || _pendingJoinRoomId != null) return;
+            _joiningRoomId = roomId;
 
             // 【实时昵称】先把输入框里的名字同步上去（同一连接保序 ⇒ 服务端先改名再判准入）。
             // 需求①：改完昵称直接点「加入」就该按新名字判，不需要先点一次「连接服务器」。
@@ -618,6 +659,7 @@ namespace Script.UI.Online
             if (_session == null || !_session.IsConnected)
             {
                 _pendingJoinRoomId = roomId;
+                UpdateRoomActions();
                 SetStatus("正在连接服务端，连接成功后自动加入该房间…");
                 OnConnectPressed();
                 return;
@@ -625,10 +667,12 @@ namespace Script.UI.Online
             if (!_helloAcked)
             {
                 _pendingJoinRoomId = roomId;
+                UpdateRoomActions();
                 SetStatus("正在登录大厅，登录后自动加入该房间…");
                 return;
             }
-            _joinRequestId = _session.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = roomId });
+            _roomRequestId = _session.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = roomId });
+            UpdateRoomActions();
             SetStatus("正在加入房间…");
         }
 
@@ -655,26 +699,36 @@ namespace Script.UI.Online
             }
             _noticeWindow = new OnlineNoticeWindow();
             AddChild(_noticeWindow);
-            _noticeWindow.OnClosed = () => { _noticeWindow = null; };
+            var origin = GetViewport().GuiGetFocusOwner();
+            _noticeWindow.OnClosed = () =>
+            {
+                _noticeWindow = null;
+                if (GodotObject.IsInstanceValid(origin) && origin.IsVisibleInTree()) origin.GrabFocus();
+                else if (_refreshBtn?.Disabled == false) _refreshBtn.GrabFocus();
+            };
             _noticeWindow.Init(message);
             _noticeWindow.PopupCentered();
         }
 
         private void OnCreateRoomPressed()
         {
-            if (_session == null) { SetStatus("未连接：请先点「连接」"); return; }
+            if (_session?.IsConnected != true || !_helloAcked || _leaving
+                || _roomRequestId != null || _pendingJoinRoomId != null) return;
             // 【实时昵称】建房用的房主名同样取输入框当前值（房间列表里的"房主"立刻是改名后的）
             FlushNameNow();
-            _session.Send(new LobbyRequest
+            _roomRequestId = _session.Send(new LobbyRequest
             {
                 Kind = LobbyRequestKind.CreateRoom,
                 RoomSettings = new RoomSettings { InitialAreaCount = 3 },
             });
+            UpdateRoomActions();
             SetStatus("正在创建房间…");
         }
 
         private void OnBackPressed()
         {
+            if (_leaving) return;
+            _leaving = true;
             DetachSession();
             OnlineClientContext.Disconnect();
             GameManager.Instance?.GoToStateDeferred(GameManager.GameState.MainMenu);
@@ -682,8 +736,28 @@ namespace Script.UI.Online
 
         private void SetRoomActionsEnabled(bool enabled)
         {
-            if (_refreshBtn != null) _refreshBtn.Disabled = !enabled;
-            if (_createBtn != null) _createBtn.Disabled = !enabled;
+            _helloAcked = enabled;
+            UpdateRoomActions();
+        }
+
+        private void UpdateRoomActions()
+        {
+            bool busy = _roomRequestId != null || _pendingJoinRoomId != null;
+            if (_refreshBtn != null)
+            {
+                _refreshBtn.Disabled = _leaving || _connecting || _listRequestId != null;
+                _refreshBtn.Text = _connecting ? "连接中…" : _listRequestId != null ? "刷新中…" : "刷新房间列表";
+            }
+            if (_createBtn != null)
+            {
+                _createBtn.Disabled = _leaving || !_helloAcked || busy;
+                _createBtn.Text = _roomRequestId != null && _joiningRoomId == null ? "创建中…" : "创建房间";
+            }
+            foreach (var (id, row) in _roomRows)
+            {
+                row.Join.Disabled = _leaving || busy;
+                row.Join.Text = busy && id == _joiningRoomId ? "加入中…" : "加入房间";
+            }
         }
 
         private void SetStatus(string text)

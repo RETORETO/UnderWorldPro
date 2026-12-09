@@ -64,6 +64,17 @@ dotnet build UWPro.csproj -c Debug
 
 末行出现 `>>> 全部逻辑正确性测试通过` 即全绿（当前 160+ 套件，约 1~2 分钟）。
 
+### BOT 自跑筛查
+
+```text
+<Godot console 版> --headless --path . res://Scenes/TestsRunner.tscn -- --only=BotBugScreenTests --seeds=71,173
+<Godot console 版> --headless --path . res://Scenes/TestsRunner.tscn -- --only=BotBugScreenTests --seed=71 --bot-pair=white-anglican,green-black-renown --bot-full
+```
+
+默认让内置 BOT 按目录顺序循环配对，每个种子覆盖 11 场，每场最多做 70 次有效操作。指定 `--bot-pair` 可按报告中的座位重新跑同一场，追加 `--bot-full` 会继续跑到终局或达到动作上限。卡组 ID 见 `Script/IO/BotDeckCatalog.cs`。
+
+单场 JSON 写入 `logs/bot-matches/`，包含种子、双方卡组指纹、动作轨迹、拒绝原因统计、卡牌与地区出牌统计。卡局、引擎异常、无效待决座位、预算内未推进、终局视图不一致会判失败。失败报告附复跑参数及双方最近快照，并尽可能保存权威快照。正常的规则拒绝落入诊断计数。
+
 改了 `Cards/` 下的卡表后**必须**重生成索引，否则卡组构建器读不到新卡：
 
 ```bash

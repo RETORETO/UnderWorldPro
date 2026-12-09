@@ -1,0 +1,25 @@
+{
+  "deckName": "圣公会 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH036_saiyilazhebizhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ073_anning.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ028_mingxiangzhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ029_atakelaanhunshi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/LC/LC011_huangyezhanglao.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/LC/LC006_waerdexiushi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC081_yaluoer.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC080_kailagediyajiaoshou.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC078_guangnengdun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ032_mianbikuxiu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ031_molandazhujiao.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ033_cibei.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/LC/LC008_pochu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ047_leiniao.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC076_wudaosengren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ108_shanhuo.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/LC/MSLC04_shenggonghui.tres", "copies": 1}
+  ]
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 519,
+    "suites": 524,
     "contracts": 14,
     "consumers": 206,
     "deadFilters": 0
@@ -26,8 +26,12 @@
     "BhFourthBatchTests",
     "BhSecondBatchTests",
     "BhThirdBatchTests",
+    "BotArchetypePolicyTests",
     "BotBrainTests",
+    "BotBugScreenTests",
+    "BotDeckCatalogTests",
     "BotPlayProfileTests",
+    "BotRosterMatchTests",
     "BqArmoryTests",
     "BqAssetActionGuiTests",
     "BqBatAttachmentTests",
@@ -85,6 +89,7 @@
     "ClientServerParityTests",
     "CombatParticipationTests",
     "ContinuousRegistryTests",
+    "CoreAreaLayoutGuiTests",
     "CouncilActivateEligibilityTests",
     "CouncilAssignTests",
     "CouncilBatch3Tests",
@@ -694,7 +699,8 @@
         "SCN-WM-S04-FAMOUS-EFFECT-CAUSE-POSITIVE",
         "SCN-WM-S04-FAMOUS-EXPLICIT-ENTRY-CAUSE",
         "SCN-WM-S04-FAMOUS-NON-EFFECT-CAUSE-NEGATIVE",
-        "SCN-WM-S04-FAMOUS-DISCARD-COST-IS-NOT-AN-EFFECT",
+        "SCN-WM-S04-FAMOUS-DISCARD-COST",
+        "SCN-WM095-WM004-XQ041-DISCARD-COST-FAMOUS",
         "SCN-WM033-FAMOUS-AFTER-JZ050-SEARCH-REPLY",
         "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER",
         "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL"
@@ -730,7 +736,7 @@
           "stage": "Selection",
           "symbol": "FamousKeywordRule",
           "wired": false,
-          "note": "\u4F20\u95FB\u53EA\u8BFB\u53D6\u5B9E\u9645\u5165\u5893\u4E8B\u4EF6\u7684\u660E\u786E\u6548\u679C\u81F4\u56E0\uFF0C\u6838\u5BF9\u8FC1\u79FB\u524D\u6765\u6E90\u533A"
+          "note": "\u4F20\u95FB\u8BFB\u53D6\u5B9E\u9645\u5165\u5893\u4E8B\u4EF6\u7684\u8FC1\u79FB\u524D\u6765\u6E90\u533A\uFF0C\u63A5\u53D7\u6548\u679C\u9020\u6210\u548C\u724C\u6548\u5F03\u724C\u4EE3\u4EF7\uFF0C\u6392\u9664\u89C4\u5219\u5F03\u724C"
         },
         {
           "stage": "Selection",
@@ -867,6 +873,7 @@
         "ActivationRequesterChainTests",
         "LcFeedbackRegressionTests",
         "LcFeedbackUiTests",
+        "BotBrainTests",
         "LCCardBatchATests",
         "LCTraumaAllocationTests",
         "PMCommandTests",

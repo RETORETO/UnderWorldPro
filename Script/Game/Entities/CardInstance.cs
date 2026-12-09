@@ -211,19 +211,6 @@ namespace Script.Game.Entities
         public CardZone CurrentZone { get; set; } = CardZone.Deck;
         public string ZoneDetailId { get; set; } // 如地区ID、附属目标UID等
 
-        /// <summary>
-        /// 【R04·2026-11-30】本卡**最近一次进入堆叠区时所在的那个区**（`ZoneManager.MoveToStack` 在
-        /// `RemoveFromAllZones` **之前**捕获；null＝本进程内还没进过堆叠）。
-        ///
-        /// 存在理由：事务卡结算收尾时 `CurrentZone` 已经是 `Stack`，从手牌打出、从资产区打出、从墓地打出
-        /// 在这一刻完全同形 —— 而 WM055-2 只认「**从手中打出**的法术牌」。没有这份"入栈来源"事实，
-        /// `TrySealResolvedSorcery` 只能靠"此刻是 Stack/Hand"糊过去，把资产区/墓地打出的同款法术也封印掉。
-        ///
-        /// 只服务**结算收尾**的两个口（`ResolveEntry` 的 EventToGraveyard 分支、`FlushPendingSorceryCleanup`），
-        /// 不进快照、不进 `ZoneCardHash`（纯服务端过程事实，客户端不需要也未授权看到）。
-        /// </summary>
-        public CardZone? LastStackEntryFromZone { get; set; }
-
         // ---------- 动态能力值（当前实际值） ----------
         public int CurrentInvestigation { get; set; }
         public int CurrentStrength { get; set; }

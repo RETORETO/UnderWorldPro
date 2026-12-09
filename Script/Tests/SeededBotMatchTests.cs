@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
 using Script.Game;
+using Script.IO;
 using Script.Net;
 using Script.Net.Godot;
 using Script.Net.Lobby;
@@ -21,6 +22,7 @@ namespace Script.Tests
         private const string GasStationUid = "BH058_huangjiaojiayouzhan";
         private const int DefaultSeed = 71;
         private const int ActionLimit = 2000;
+        private const int ScreeningActionLimit = 70;
         private const int StallMs = 5000;
         private const int HardLimitMs = 240000;
         private static readonly JsonSerializerOptions ReportJson = new() { WriteIndented = true };
@@ -80,10 +82,17 @@ namespace Script.Tests
             public int Rejections { get; set; }
             public int AcknowledgedNoOps { get; set; }
             public string LastRejection { get; set; }
+            public Dictionary<string, int> RejectionsByReason { get; } = new(StringComparer.Ordinal);
+            public Dictionary<string, int> ActionsByKind { get; } = new(StringComparer.Ordinal);
+            public string ReproduceArgs { get; init; }
+            public string FailureAuthoritySnapshotPath { get; set; }
+            internal GameSnapshot AuthoritySnapshot { get; set; }
             public PublicResult Result { get; set; }
             public string TerminalEvidence { get; set; }
             public List<string> ShoggothPlayEvidence { get; } = new();
             public int ShoggothTaskWins { get; set; }
+            public BotMatchPlayStatistics.CardCount[] CardPlays { get; set; }
+            public BotMatchPlayStatistics.AreaCount[] CharacterPlaysByArea { get; set; }
             public string[] LastSeatStates { get; } = new string[2];
             internal GameSnapshot[] Snapshots { get; } = new GameSnapshot[2];
             public string[] FailureSnapshotPaths { get; } = new string[2];
@@ -94,6 +103,11 @@ namespace Script.Tests
                 Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
                 if (Outcome is not ("terminal" or "checkpoint"))
                 {
+                    if (AuthoritySnapshot != null)
+                    {
+                        FailureAuthoritySnapshotPath = Path.ChangeExtension(ReportPath, "authority.json");
+                        File.WriteAllText(FailureAuthoritySnapshotPath, SnapshotSerializer.Serialize(AuthoritySnapshot));
+                    }
                     for (int i = 0; i < Snapshots.Length; i++)
                     {
                         if (Snapshots[i] == null) continue;
@@ -157,7 +171,7 @@ namespace Script.Tests
 
         internal static void VerifySeed71AreaWin()
         {
-            // 这是具体失效局的复现；即使宿主正在扫别的种子，也必须恢复这一局的原始输入。
+            // 固定复现种子。BOT 策略变化后，仍以真实归位决策和解锁推进作为通过条件。
             var previous = SeededRandomSource.SeedOverride;
             try
             {
@@ -168,23 +182,43 @@ namespace Script.Tests
             finally { SeededRandomSource.SeedOverride = previous; }
         }
 
+        internal static void VerifyRosterPair(BotDeckCatalog.Profile first, BotDeckCatalog.Profile second)
+        {
+            var run = Play($"roster-{first.Id}-{second.Id}", first.DeckPath, second.DeckPath, 120,
+                rosterCheckpoint: true);
+            Assert.AreEqual("checkpoint", run.Outcome, $"{first.Name} / {second.Name}：{run.Detail}；复现 {run.ReportPath}");
+        }
+
+        internal static string ScreenPair(BotDeckCatalog.Profile first, BotDeckCatalog.Profile second, bool full)
+        {
+            var run = Play($"screen-{first.Id}-{second.Id}", first.DeckPath, second.DeckPath,
+                full ? ActionLimit : ScreeningActionLimit, screenPair: $"{first.Id},{second.Id}", screenToEnd: full);
+            if (run.Outcome == "terminal" || (!full && run.Outcome == "checkpoint")) return null;
+            return $"{first.Name} / {second.Name}，{run.Outcome}，{run.Detail}\n{run.ReportPath}\n{run.ReproduceArgs}";
+        }
+
         private static Run Play(string name, string deck1, string deck2, int limit, bool areaWinCheckpoint = false,
-            bool verifyShoggoth = false)
+            bool verifyShoggoth = false, bool rosterCheckpoint = false, string screenPair = null, bool screenToEnd = false)
         {
             int seed = SeededRandomSource.SeedOverride ?? DefaultSeed;
             var run = new Run
             {
                 Suite = verifyShoggoth ? nameof(SeededBotShoggothMatchTests)
+                    : rosterCheckpoint ? nameof(BotRosterMatchTests)
+                    : screenPair != null ? nameof(BotBugScreenTests)
                     : areaWinCheckpoint ? nameof(SeededBotAreaWinRegressionTests) : nameof(SeededBotMatchTests),
                 Case = name, Decks = new[] { deck1, deck2 }, Seed = seed, Limit = limit,
+                ReproduceArgs = screenPair == null ? null :
+                    $"--only=BotBugScreenTests --seed={seed} --bot-pair={screenPair}{(screenToEnd ? " --bot-full" : "")}",
                 ReportPath = ProjectSettings.GlobalizePath($"res://logs/bot-matches/{name}-{seed}-{Guid.NewGuid():N}.json"),
             };
             var bus = new LoopbackTransport();
             var cfg = new ServerConfig();
             var factory = new ServerMatchFactory(null, bus) { MatchSeed = seed };
             MatchHost match = null;
+            BotMatchPlayStatistics playStatistics = null;
             int priorityChanges = 0;
-            bool originalWinObserved = false;
+            int areaReturnTurn = -1;
             var coreDeclarations = new HashSet<string>();
             var taskDeclarations = new HashSet<string>();
             var resolvedCorePlays = new HashSet<string>();
@@ -192,6 +226,7 @@ namespace Script.Tests
             var lobby = new LobbyServer(cfg, new GameDeckValidator(), room =>
             {
                 match = (MatchHost)factory.Create(room);
+                playStatistics = new BotMatchPlayStatistics(match, room);
                 match.Game.TurnManager.OnPriorityChanged += _ => priorityChanges++;
                 if (verifyShoggoth)
                 {
@@ -206,14 +241,6 @@ namespace Script.Tests
                     match.Game.AreaManager.OnTaskAreaWonResolved += (_, winner) =>
                     {
                         if (winner == 1) run.ShoggothTaskWins++;
-                    };
-                }
-                if (areaWinCheckpoint)
-                {
-                    match.Game.AreaManager.OnAreaWonResolved += (uid, winner, score) =>
-                    {
-                        if (match.Game.TurnManager.TurnCount == 9 && uid == "inst_122" && winner == 1 && score == 3)
-                            originalWinObserved = true;
                     };
                 }
                 return match;
@@ -256,11 +283,24 @@ namespace Script.Tests
                     });
                     sessions[i] = new ClientSession(endpoint, $"SeedBot{seat}");
                     bots[i] = new SmartBotClient(sessions[i], isHost: seat == 1, deckPath: run.Decks[i]);
+                    if (verifyShoggoth && seat == 1) bots[i].Archetype = "shoggoth-locking";
                 }
 
                 while (run.Outcome == null)
                 {
                     foreach (var bot in bots) bot.Poll(0.05);
+                    if (screenPair != null && match != null && FindInvariantViolation(match) is { } violation)
+                    {
+                        run.Outcome = "invariant-failed";
+                        run.Detail = violation;
+                        break;
+                    }
+                    if (rosterCheckpoint && bots.All(bot => bot.LastSnapshot?.TurnCount >= 2))
+                    {
+                        run.Outcome = "checkpoint";
+                        run.Detail = "两个 BOT 都已自动推进到第二回合";
+                        break;
+                    }
                     if (verifyShoggoth && match?.Game is { } game)
                     {
                         foreach (string uid in coreDeclarations)
@@ -272,12 +312,12 @@ namespace Script.Tests
                                 && resolvedTaskPlays.Add(uid))
                                 run.ShoggothPlayEvidence.Add($"task {uid} registered during turn {game.TurnManager.TurnCount}");
                     }
-                    if (originalWinObserved && match.Game.TurnManager.TurnCount >= 10
+                    if (areaReturnTurn >= 0 && match.Game.TurnManager.TurnCount > areaReturnTurn
                         && !match.Game.TurnManager.IsAtomicLocked && match.Gateway.PendingCount() == 0
-                        && sessions.All(s => s.MatchView.LastSnapshot?.TurnCount >= 10))
+                        && sessions.All(s => s.MatchView.LastSnapshot?.TurnCount > areaReturnTurn))
                     {
                         run.Outcome = "checkpoint";
-                        run.Detail = "P1 resolved area inst_122 for 3 points on turn 9; both seats reached turn 10; atomic lock and pending choices cleared";
+                        run.Detail = $"Accepted a multi-card area return order on turn {areaReturnTurn}; both seats advanced and the settlement lock cleared";
                         break;
                     }
                     if (bots.Any(b => b.GaveUp))
@@ -290,7 +330,8 @@ namespace Script.Tests
                         && sessions.All(s => s.MatchView.LastSnapshot?.Players?.Count == 2
                             && s.MatchView.LastSnapshot.Players.All(p => p.IsGameOver)))
                     {
-                        CheckTerminal(run, match, sessions, lobby.GetRoom(match.MatchId).Summary);
+                        CheckTerminal(run, match, sessions, lobby.GetRoom(match.MatchId).Summary,
+                            verifyFixtureVictory: screenPair == null);
                         if (verifyShoggoth && run.Outcome == "terminal"
                             && (resolvedCorePlays.Count == 0 || resolvedTaskPlays.Count == 0))
                         {
@@ -301,8 +342,16 @@ namespace Script.Tests
                     }
                     if (run.Actions.Count >= limit)
                     {
+                        if (screenPair != null && !screenToEnd && bots.All(bot => bot.LastSnapshot?.TurnCount >= 2))
+                        {
+                            run.Outcome = "checkpoint";
+                            run.Detail = $"双方已同步进入第二回合或以后，达到 {limit} 次有效操作的开局筛查预算";
+                            break;
+                        }
                         run.Outcome = "action-limit";
-                        run.Detail = $"Reached {limit} accepted actions before terminal agreement";
+                        run.Detail = screenPair != null && !screenToEnd
+                            ? $"达到 {limit} 次有效操作，双方尚未同步进入第二回合"
+                            : $"Reached {limit} accepted actions before terminal agreement";
                         break;
                     }
                     if (uplinks.TryDequeue(out var next))
@@ -314,6 +363,8 @@ namespace Script.Tests
                         var previousTop = match?.Game.StackManager.Top;
                         string previousRequests = Pending(match);
                         PlayerIntent.Kind? intentKind = null;
+                        string actionKind = null;
+                        bool areaReturnAnswered = false;
                         activeId = rejection = null;
                         accepted = false;
                         NetEnvelope.TryUnwrap(next.Message, out var kind, out var payload);
@@ -322,6 +373,7 @@ namespace Script.Tests
                             var intent = IntentSerializer.DeserializeIntent(payload);
                             activeId = intent.IntentId;
                             intentKind = intent.IntentKind;
+                            actionKind = intent.IntentKind.ToString();
                             action = $"{intent.IntentKind} {JsonSerializer.Serialize(intent.Args)}";
                         }
                         else if (kind == NetEnvelope.Types.ChoiceResult)
@@ -329,10 +381,15 @@ namespace Script.Tests
                             var answer = ChoiceSerializer.DeserializeResult(payload);
                             activeId = answer.RequestId;
                             var req = match.Gateway.PeekPendingRequest(next.Seat);
+                            actionKind = "Choice/" + req?.RequestKind;
+                            areaReturnAnswered = req?.RequestKind == ChoiceRequest.Kind.DeckBottomOrder &&
+                                req.OptionUids.Count > 1 && !answer.Cancelled && answer.SelectedUids.Count == req.OptionUids.Count;
                             answer.RequestId = null;  // 临时相关 ID 仅用于核对回执；保留有序选项和完整答案。
                             action = $"choice {req?.RequestKind} options={JsonSerializer.Serialize(req?.OptionUids)} {ChoiceSerializer.SerializeResult(answer)}";
                         }
                         bus.ClientReply($"p{next.Seat}", next.Message);
+                        if (areaWinCheckpoint && areaReturnTurn < 0 && accepted && areaReturnAnswered)
+                            areaReturnTurn = tm.TurnCount;
                         // Pass / MulliganReport 的路由是 void，成功回执也可能只是吞掉无效输入。
                         // 让过须观察权威行动权通知、结算栈/窗口变化或终局；调度每个座位只计首次有效上报。
                         bool effective = accepted;
@@ -344,6 +401,7 @@ namespace Script.Tests
                         if (effective)
                         {
                             run.Actions.Add($"P{next.Seat} {action} -> {tm.TurnCount}/{tm.CurrentPhase}/{tm.PriorityPlayerId}");
+                            if (actionKind != null) Increment(run.ActionsByKind, actionKind);
                             if (run.FirstPlayer == 0 && tm.TurnCount > 0) run.FirstPlayer = tm.FirstPlayerId;
                         }
                         else if (accepted) run.AcknowledgedNoOps++;
@@ -351,6 +409,7 @@ namespace Script.Tests
                         {
                             run.Rejections++;
                             run.LastRejection = $"P{next.Seat} {action}: {rejection}";
+                            Increment(run.RejectionsByReason, $"{actionKind}: {rejection}");
                         }
                         activeId = null;
                     }
@@ -372,6 +431,14 @@ namespace Script.Tests
             }
             finally
             {
+                if (screenPair != null && match != null && run.Outcome is not ("terminal" or "checkpoint"))
+                {
+                    try { run.AuthoritySnapshot = match.Game.BuildSnapshot(); }
+                    catch (Exception error) { run.Detail += $"；权威快照保存失败：{error.Message}"; }
+                }
+                run.CardPlays = playStatistics?.Snapshot();
+                run.CharacterPlaysByArea = playStatistics?.AreaSnapshot();
+                playStatistics?.Dispose();
                 run.ElapsedMs = clock.ElapsedMilliseconds;
                 for (int i = 0; i < sessions.Length; i++)
                 {
@@ -393,7 +460,23 @@ namespace Script.Tests
         private static string Pending(MatchHost match)
             => $"{match?.Gateway?.PeekPendingRequest(1)?.RequestId}|{match?.Gateway?.PeekPendingRequest(2)?.RequestId}";
 
-        private static void CheckTerminal(Run run, MatchHost match, ClientSession[] sessions, MatchSummary summary)
+        private static void Increment(Dictionary<string, int> counts, string key)
+            => counts[key] = counts.GetValueOrDefault(key) + 1;
+
+        private static string FindInvariantViolation(MatchHost match)
+        {
+            int priority = match.Game.TurnManager.PriorityPlayerId;
+            if (priority is < 0 or > 2) return $"行动权座位无效：{priority}";
+            var gateway = match.Gateway;
+            if (gateway == null) return null;
+            int unreachable = gateway.PendingCount() - gateway.PendingCount(1) - gateway.PendingCount(2);
+            if (unreachable == 0) return null;
+            var request = gateway.PeekPendingRequest(0);
+            return $"存在 {unreachable} 条目标座位无效的待决请求；首条待决：{request?.RequestId} {request?.RequestKind}，座位 {request?.PlayerId}，来源 {request?.SourceUid}，效果 {request?.SourceEffectId}";
+        }
+
+        private static void CheckTerminal(Run run, MatchHost match, ClientSession[] sessions, MatchSummary summary,
+            bool verifyFixtureVictory)
         {
             var gm = match.Game;
             var winner = match.WinnerSeat;
@@ -415,13 +498,14 @@ namespace Script.Tests
             {
                 run.TerminalEvidence = $"Shoggoth won {run.ShoggothTaskWins} task areas below score threshold";
             }
-            else
+            else if (verifyFixtureVictory)
             {
                 // 本试点两副秘社没有特殊胜利；抓牌失败的具体批次未随终局摘要公开，不能仅凭空库宣称见证了抓牌失败。
                 bool empty1 = pm.IsDeckEmpty(1), empty2 = pm.IsDeckEmpty(2);
                 valid &= winner switch { 1 => empty2, 2 => empty1, _ => empty1 && empty2 && run.Result.Score1 == run.Result.Score2 };
                 run.TerminalEvidence = $"Authority ended below score threshold; empty libraries P1={empty1}, P2={empty2}; draw failure batch unobserved";
             }
+            else run.TerminalEvidence = $"Authority reported winner {winner}: {summary?.Reason}";
             foreach (var session in sessions)
             {
                 var result = session.CurrentRoom.MatchSummary;
@@ -441,6 +525,49 @@ namespace Script.Tests
     {
         public void TestSeed71ContinuesAfterAreaReturnOrder()
             => SeededBotMatchTests.VerifySeed71AreaWin();
+    }
+
+    public class BotRosterMatchTests : TestRunner
+    {
+        public void TestAllBoundDecksTakeTurnsWithoutHumanInput()
+        {
+            var profiles = BotDeckCatalog.Profiles;
+            for (int i = 0; i < profiles.Count; i += 2)
+                SeededBotMatchTests.VerifyRosterPair(profiles[i], profiles[(i + 1) % profiles.Count]);
+        }
+    }
+
+    public class BotBugScreenTests : TestRunner
+    {
+        private string[] _pair;
+        private bool _full;
+
+        internal void Configure(string[] pair, bool full)
+        {
+            _pair = pair;
+            _full = full;
+        }
+
+        public void TestBotMatchesForStallsAndAuthorityErrors()
+        {
+            var profiles = BotDeckCatalog.Profiles;
+            if (_pair != null)
+            {
+                var first = profiles.Single(profile => profile.Id == _pair[0]);
+                var second = profiles.Single(profile => profile.Id == _pair[1]);
+                var failure = SeededBotMatchTests.ScreenPair(first, second, _full);
+                Assert.IsTrue(failure == null, failure);
+                return;
+            }
+
+            var failures = new List<string>();
+            for (int i = 0; i < profiles.Count; i++)
+            {
+                var failure = SeededBotMatchTests.ScreenPair(profiles[i], profiles[(i + 1) % profiles.Count], full: false);
+                if (failure != null) failures.Add(failure);
+            }
+            Assert.AreEqual(0, failures.Count, string.Join("\n\n", failures));
+        }
     }
 
     public class SeededBotShoggothMatchTests : TestRunner

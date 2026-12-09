@@ -22,7 +22,6 @@ namespace Cards.Effects.PlayerCards.BQ
                 EffectId = "BQ024_2_DrawWithoutExposure",
                 Timing = EffectTiming.EnterTrigger,
                 Scope = ZoneScope.AttachTarget,
-                Forced = true,
                 Condition = new EffectCondition { Predicate = "CouncilMarkEquals", Param = CouncilMarks.Exposed + ",0" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction> { new() { Verb = ActionVerb.Draw, Args = new Array<string> { "1" } } },

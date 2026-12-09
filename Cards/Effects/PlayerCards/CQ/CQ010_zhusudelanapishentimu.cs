@@ -18,9 +18,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///     （与 CQ027「【暴露】非资产」同一写法；CQ034「非资产 【隐秘】传闻」的"非资产"无前缀 ⇒ 无条件）。
     ///  ② 进场触发 → `Draw{1,自己}` ＋ `Discard{1, 目标玩家, 自选}`，整段按秘社上的【隐秘】数**重复**。
     ///     · 卡文只写"进场触发"、无「强制触发」起头 ⇒ `Forced=false`（规则书 8.3.3）；
-    ///     · 「目标玩家」＝入堆叠时选定的那一位（`_currentTargetPlayerId`）。
-    ///       本作恒两人 ⇒ 唯一其他座位即敌方，声明 `TargetRestriction.Enemy` 收窄候选，
-    ///       避免把"目标玩家"误选成自己（那会变成"自己抓一张、自己弃一张"）；
+    ///     · 「目标玩家」＝入堆叠时选定的那一位（`_currentTargetPlayerId`），可选自己或对手。
     ///     · 「每有一个【隐秘】就重复一次该过程」＝**整段**（抓＋弃各再一遍），不是只重复弃牌。
     ///       落地为 `RepeatExpr="计数:秘社标志:隐秘:自己"`（`EffectData.RepeatExpr`，本批新增）——
     ///       取值走 `EffectValueResolver`，与 WM025「X＝本方秘社上【隐秘】的数量」**同一份实现**；
@@ -63,7 +61,6 @@ namespace Cards.Effects.PlayerCards.CQ
                 {
                     Kind = TargetKind.Player,
                     NeedsSelection = true,
-                    Restrictions = new Array<TargetRestriction> { TargetRestriction.Enemy },
                 },
                 Actions = new Array<EffectAction>
                 {
@@ -76,7 +73,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 RepeatExpr = "计数:秘社标志:隐秘:自己",
                 Duration = "瞬时",
                 CardText = "进场触发：你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个【隐秘】，就重复一次该过程。",
-                FaqNote = "重复的是**整段过程**（先抓、再弃），不是只重复弃牌。目标玩家在**打出/进场那一刻**选定，" +
+                FaqNote = "每次重复均先抓再弃。目标玩家在入堆叠时选定，可选自己或对手，" +
                           "重复时不重新选人。「你」＝本卡控制者。抓牌会广播 OnDraw（" +
                           "抓牌触发类效果照常响应），弃牌照常触发弃牌时机。",
             });

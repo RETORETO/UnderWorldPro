@@ -6,6 +6,7 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -134,6 +135,50 @@ namespace Script.Tests
 
         private static int CouncilsMark(GameInitializer game, int pid, string mark)
             => CouncilMarks.CountFor(game.ZoneManager, pid, mark);
+
+        [Scenario("SCN-CQ034-DUEL-BONUS-EXPIRES-WHEN-DUEL-SKIPPED")]
+        public void TestCQ034_隐秘对抗未计分时加成随该次对抗流失()
+        {
+            foreach (string failure in new[] { "无手牌", "取消或超时", "无效展示牌" })
+            {
+                var game = NewGame();
+                PutCouncils(game);
+                ClearHandsAndDecks(game);
+                var sourceTemplate = JzWmFixture.Load("CQ", "CQ034_lingnenghaitunjisen");
+                var source = game.CardManager.CreateCardInstance(sourceTemplate, 1);
+                var duel = BtFixture.Effect(source, "CQ034_3_SecretDuelWithBonus2");
+                var shown1 = PutInHand(game, "T_CQ034_shown_1", 1, cost: 1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                if (failure != "无手牌")
+                {
+                    PutOnDeckTop(game, "T_CQ034_own_extra", 1, cost: 1);
+                    PutInHand(game, "T_CQ034_cancel_2", 2, cost: 2);
+                }
+
+                var interruptedDuel = game.EffectEngine.ResolveEffectAsync(duel, source, null);
+                if (failure != "无手牌")
+                {
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, gateway.PendingRequestAt(0)?.RequestKind);
+                    if (failure == "取消或超时") gateway.CancelAt(0);
+                    else gateway.AnswerAt(0, "T_CQ034_not_in_hand");
+                }
+                Assert.IsTrue(interruptedDuel.IsCompleted, failure);
+                interruptedDuel.GetAwaiter().GetResult();
+                Assert.AreEqual(0, CouncilsMark(game, 1, CouncilMarks.Secret), failure);
+                Assert.AreEqual(0, CouncilsMark(game, 2, CouncilMarks.Secret), failure);
+
+                if (failure == "无手牌") PutInHand(game, "T_CQ034_retry_2", 2, cost: 2);
+                var laterDuel = game.EffectEngine.ResolveEffectAsync(DuelEffect(), source, null);
+                if (gateway.PendingRequestAt(0)?.RequestKind == ChoiceRequest.Kind.SelectHandCard)
+                    gateway.AnswerAt(0, shown1.UID);
+                Assert.AreEqual(2, gateway.PendingRequestAt(0)?.PlayerId, "后一场应由 2 点对 1 点的 P2 获胜");
+                gateway.AnswerAt(0, SecretDuelRule.OwnSecretOption);
+                Assert.IsTrue(laterDuel.IsCompleted, failure);
+                laterDuel.GetAwaiter().GetResult();
+                Assert.AreEqual(0, CouncilsMark(game, 1, CouncilMarks.Secret), failure);
+                Assert.AreEqual(1, CouncilsMark(game, 2, CouncilMarks.Secret), failure);
+            }
+        }
 
         // ==================== ① 秘社隐秘/暴露标志 ====================
 

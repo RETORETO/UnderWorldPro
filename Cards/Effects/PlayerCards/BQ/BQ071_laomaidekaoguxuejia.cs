@@ -16,7 +16,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 Scope = ZoneScope.AreaZone,
                 ActivateWindow = "快速",
                 ActivateCondition = "牺牲本角色",
-                Target = new TargetSpec { Kind = TargetKind.Character, NeedsSelection = true },
+                Target = new TargetSpec { Kind = TargetKind.Character, NeedsSelection = true, CanTargetSelf = true },
                 Actions = new Array<EffectAction>
                 {
                     new()
@@ -41,6 +41,7 @@ namespace Cards.Effects.PlayerCards.BQ
                     },
                 },
                 CardText = "快速行动，牺牲老迈的考古学家：选择目标角色，本回合当该角色死亡时，将其移回场上，置于其之前所在的地区并横置。",
+                FaqNote = "可以选择考古学家自身。支付牺牲代价后，所选目标因版本变化而丢失。",
             });
         });
     }

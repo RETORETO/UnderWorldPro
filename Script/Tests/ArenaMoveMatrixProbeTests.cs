@@ -65,7 +65,7 @@ namespace Script.Tests
             }
         }
 
-        private static Rig StartRig()
+        private static Rig StartRig(bool finishMulligan = false)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
@@ -77,14 +77,19 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
                     "双方应入房并停在「选择卡组」阶段");
 
-                string deck = DeckSelection.ResolveDefault();
-                Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
+                string deck = DeckCatalog.DefaultDeckPath;
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, deck, out var e1), $"座位1 提交卡组应成功：{e1}");
                 PumpUntil(() => rig.Launcher.DeckStateOfSeat(1)?.DeckValid == true, 15000);
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, deck, out var e2), $"座位2 提交卡组应成功：{e2}");
                 Assert.IsTrue(PumpUntil(() => rig.Launcher.BothDecksReady, 15000), "两侧卡组都通过校验");
                 Assert.IsTrue(rig.Launcher.BeginMatch(deck, deck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
+
+                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
+                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
+                rig.Host = (MatchHost)room.Match;
+                if (finishMulligan) ArenaAnimationTestSetup.FinishMulligan(rig.Launcher, rig.Host, PumpUntil);
 
                 var tree = Engine.GetMainLoop() as SceneTree;
                 Assert.IsTrue(tree != null, "应有 SceneTree（headless 也在）");
@@ -98,10 +103,6 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
-                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
-                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
-                rig.Host = (MatchHost)room.Match;
                 return rig;
             }
             catch
@@ -184,14 +185,13 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig();
+                rig = StartRig(finishMulligan: true);
 
                 var areas = rig.Host.Game.AreaManager?.GetOrderedAreaUids();
                 Assert.IsTrue(areas != null && areas.Count > 0, "前置条件：应至少有一个地区");
                 string areaUid = areas[0];
 
-                var card = FirstHandCard(rig);
-                Assert.IsNotNull(card, "前置条件：座位1 应有手牌可当载荷");
+                var card = ArenaAnimationTestSetup.PrepareHandCard(rig.Host);
 
                 var failures = new List<string>();
                 var skipped = new List<string>();

@@ -28,9 +28,7 @@ namespace Cards.Effects.PlayerCards.WM
     ///    ② 「进场触发」＝ `EnterTrigger`。
     ///  · 第 4 问（目标）：两条都没有"目标"字样 ⇒ `Kind = None`。
     ///  · 第 5 问（费用）：无发动费用（`Cost` 缺省 0）。
-    ///  · 隐秘段可放弃，进场触发仍为强制。
-    ///  · 第 7 问（原子性）：② 的「抓一张牌，**然后**弃一张牌」是同一次结算里的两段，
-    ///    弃牌不依赖抓牌是否成功（没有"若你如此做"），故**不用** `ThenDependent`。
+    ///  · 两条触发均可放弃。进场触发结算时，实际抓到一张牌后必须弃一张牌。
     ///  · 第 8 问（取值时点）：① 的资产区条件写在 `Condition.Predicate`（结算时按当时资产区重判）。
     /// </summary>
     public static class WM001_cuxinxuesheng_Effects
@@ -94,10 +92,11 @@ namespace Cards.Effects.PlayerCards.WM
                         // 结算内弃牌（**不是**发动代价）：走 `TurnManager.DiscardCards` 唯一出口，会广播 `OnDiscard`
                         Verb = ActionVerb.Discard,
                         Args = new Array<string> { "1", "自己" },
+                        ThenDependent = true,
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "抓牌是固定 1 张（`Draw` 不是 `DrawTo` 补到上限）；若抓牌后手牌仍为空则弃牌段无事发生。",
+                FaqNote = "实际抓到一张牌后，必须从手牌中弃一张。",
             });
         }
     }

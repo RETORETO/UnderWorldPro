@@ -515,10 +515,10 @@ namespace Script.Tests
             Assert.IsFalse(maiden.HasActiveKeyword("迟缓"), "★本方有隐秘 ⇒ 失去迟缓");
             Assert.IsFalse(maiden.IsTapped, "失去迟缓 ⇒ 不横置入场");
 
-            // ③ 传闻（【隐秘】限定）：从手牌入墓 ⇒ 封印到目标角色
+            // ③ 传闻（【隐秘】限定）：效果弃牌 ⇒ 封印到目标角色
             var victim = JzWmFixture.Field(game2, JzWmFixture.Probe("xg022_victim"), 2);
             var discarded = ToHand(game2, "XG", "XG022_matutapadukeni", 1);
-            game2.TurnManager.DiscardCards(1, new List<CardInstance> { discarded });
+            game2.TurnManager.DiscardCards(1, new List<CardInstance> { discarded }, byEffect: true);
             Pump(game2);
             var sealPick = gateway2.PendingRequestAt(0);
             Assert.IsNotNull(sealPick, "★有隐秘时，本卡从手牌入墓必须触发【隐秘】传闻");
@@ -528,12 +528,18 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.SealedZone, discarded.CurrentZone, "★传闻把本卡封印在目标角色上");
             Assert.AreEqual(victim, discarded.SealedBy, "封印宿主＝所选角色");
 
-            // ④ 无隐秘反例：同样从手牌入墓，不触发传闻
+            var ruleDiscarded = ToHand(game2, "XG", "XG022_matutapadukeni", 1);
+            game2.TurnManager.DiscardCards(1, new List<CardInstance> { ruleDiscarded });
+            Pump(game2);
+            Assert.IsNull(gateway2.PendingRequestAt(0), "有隐秘也不能因规则弃牌而发动传闻");
+            Assert.AreEqual(CardZone.Graveyard, ruleDiscarded.CurrentZone);
+
+            // ④ 无隐秘反例：效果弃牌也不触发传闻
             {
                 var game = BtFixture.Game();
                 var gw = TestGateway.InstallAny(game, new PendingGateway());
                 var plainMaiden = ToHand(game, "XG", "XG022_matutapadukeni", 1);
-                game.TurnManager.DiscardCards(1, new List<CardInstance> { plainMaiden });
+                game.TurnManager.DiscardCards(1, new List<CardInstance> { plainMaiden }, byEffect: true);
                 Pump(game);
                 Assert.IsNull(gw.PendingRequestAt(0), "★无隐秘 ⇒ 【隐秘】传闻不成立，不得弹封印窗");
                 Assert.AreEqual(CardZone.Graveyard, plainMaiden.CurrentZone, "本卡照常进墓地");

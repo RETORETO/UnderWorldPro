@@ -191,12 +191,19 @@ namespace Script.Tests
         /// 走真实卡 + 真实放标志 + 真实双席选择窗；同回合第二次放标志不再触发（每回合首次）。
         /// </summary>
         [Scenario("SCN-WM031-REAL-TRAUMA-SETTLEMENT")]
+        [Scenario("SCN-WM031-EXCLUDES-COVERT-CHARACTERS")]
         public void TestWM031_真实标志触发后双方各选角色各受一点创伤且同回合只一次()
         {
             var game = JzWmFixture.Game();
             var demon = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM031_lingnveemo"));
             var mine = JzWmFixture.Field(game, JzWmFixture.Probe("wm031-mine"), 1);
             var theirs = JzWmFixture.Field(game, JzWmFixture.Probe("wm031-theirs"), 2);
+            var covert = JzWmFixture.Field(game, JzWmFixture.Probe("wm031-covert"), 2);
+            covert.SetCovert(true);
+            var transformedTemplate = JzWmFixture.Probe("wm031-transformed");
+            transformedTemplate.CategoryFlag = CardCategory.Attachment;
+            var transformed = JzWmFixture.Field(game, transformedTemplate, 2);
+            transformed.ApplyFormOverride(CardCategory.Character, null, false, false, null);
             var input = TestGateway.InstallAny(game, new PendingGateway());
 
             game.CardManager.AddCounter(demon, "时间标志", 1);
@@ -214,11 +221,14 @@ namespace Script.Tests
             Assert.IsNotNull(second, "第二位玩家也要各选一个");
             Assert.AreEqual(2, second.PlayerId);
             Assert.IsTrue(second.OptionUids.Contains(theirs.UID));
+            Assert.IsFalse(second.OptionUids.Contains(covert.UID), "暗藏者不是场上的正面角色");
+            Assert.IsTrue(second.OptionUids.Contains(transformed.UID), "当前成为角色的正面牌有角色资格");
             input.AnswerAt(0, theirs.UID);
             JzWmFixture.Settle(game);
 
             Assert.AreEqual(1, mine.Trauma, "本方所选角色受 1 点创伤");
             Assert.AreEqual(1, theirs.Trauma, "敌方所选角色也受 1 点创伤");
+            Assert.AreEqual(0, covert.Trauma);
             Assert.AreEqual(2, input.CountOf(ChoiceRequest.Kind.SelectTarget), "恰好两席各一次");
 
             // 同回合第二次放标志：不再触发（`FirstMarkerThisTurnOnly` + `MaxUsesPerTurn=1`）

@@ -3,6 +3,196 @@
   "note": "人工裁定唯一事实源。此处只保存用户／项目已明确作出的结论，不保存推测、待查或实现现状。未在此登记的事项不得被任何代码或测试当作已批准规则；`status=NeedsRuling` 的记录只表示问题编号存在，不能用于覆盖实现。scope.kind=Global 表示明确作用于共享语义（Tap／费用通道等），必须逐条写出 affectedCards 与 forbiddenChanges，禁止向其他卡自动扩张。`contractIds`／`expectationIds` 为关联引用（由 `python 工具/规则契约.py check` 交叉校验存在性），不是规则正文；裁定原文以 sourceDocument＋sourceAnchor 为准。",
   "rulings": [
     {
+      "rulingId": "R76",
+      "decision": "本次仅影响由这个动作引发的隐秘对抗加值，这个动作引发的隐秘对抗没有进行加值直接流失",
+      "decisionNormalized": "写明本次隐秘对抗的修正只作用于同一动作发起的对抗。若该次未进行或未得出有效展示，修正失效。明确写下一次的延后修正按原措辞处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "本次隐秘对抗修正的生命周期",
+        "affectedCards": [
+          "CQ009",
+          "CQ025",
+          "CQ032",
+          "CQ034",
+          "CQ037",
+          "BQ036",
+          "BQ082",
+          "BH045"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，SH-01 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R77",
+      "decision": "所有要求“角色”的效果仅能选择正面角色处理，暗藏者不是角色",
+      "decisionNormalized": "按场上角色身份选取对象时，仅选正面角色。暗藏者的印刷类别不赋予其场上角色身份。显式包含暗藏者的分支及离场区域内的角色牌筛选按原文。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "场上角色选择按当前身份",
+        "affectedCards": [
+          "WM031",
+          "CQ033"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，SH-03 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R78",
+      "decision": "WM055的触发在排序选择窗口可放弃即为放弃，入堆叠后不可放弃 WM098拆成两个效果 “持续：所有敌方的传闻能力不能发动。 强制触发：每当敌方玩家从手中弃掉传闻卡牌或有传闻卡牌从敌方卡组进入墓地，封印在枯井上。” BQ024 的普通进场及 BQ081 的隐秘对抗后续触发都不是强制效果",
+      "decisionNormalized": "WM055 沿 R36 在法术正常入墓后收集可选触发。操控者可在触发排序中放弃。触发成功入栈后按锁定对象结算，无第二次放弃。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "法术结算封印的排序选择与入栈",
+        "affectedCards": [
+          "WM055"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，触发窗口与同步结算 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R79",
+      "decision": "WM055的触发在排序选择窗口可放弃即为放弃，入堆叠后不可放弃 WM098拆成两个效果 “持续：所有敌方的传闻能力不能发动。 强制触发：每当敌方玩家从手中弃掉传闻卡牌或有传闻卡牌从敌方卡组进入墓地，封印在枯井上。” BQ024 的普通进场及 BQ081 的隐秘对抗后续触发都不是强制效果",
+      "decisionNormalized": "WM098 保留地区结附前缀。持续禁止所有敌方传闻能力发动。敌方从手中弃掉具传闻的牌，或具传闻的牌从敌方牌库进入墓地时，正常入墓后收集封印该牌的强制触发。删除原离场洗回牌库条款，宿主离场后封印按通则处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "敌方传闻持续禁止与实际入墓后封印",
+        "affectedCards": [
+          "WM098"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，触发窗口与同步结算 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R80",
+      "decision": "WM055的触发在排序选择窗口可放弃即为放弃，入堆叠后不可放弃 WM098拆成两个效果 “持续：所有敌方的传闻能力不能发动。 强制触发：每当敌方玩家从手中弃掉传闻卡牌或有传闻卡牌从敌方卡组进入墓地，封印在枯井上。” BQ024 的普通进场及 BQ081 的隐秘对抗后续触发都不是强制效果",
+      "decisionNormalized": "BQ024 普通进场抽牌及 BQ081 隐秘对抗后续置顶牌入墓均为可选触发。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "普通进场和隐秘对抗后续可放弃",
+        "affectedCards": [
+          "BQ024",
+          "BQ081"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，触发窗口与同步结算 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R81",
+      "decision": "全部可以选择己方和自身，BQ071的效果需要更详细的描述问题",
+      "decisionNormalized": "CQ010 的目标玩家可选择自己或对手。BQ008、BQ056 的目标可选择符合其余门槛的来源本身。BQ071 的自选例外见 R86。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "目标玩家与场上来源本人合法性",
+        "affectedCards": [
+          "CQ010",
+          "BQ008",
+          "BQ056"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，「目标」能否指向己方或自身 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R82",
+      "decision": "版本号更新后BH027不放置创伤，后续不进行，BH043版本号更新后不潜伏",
+      "decisionNormalized": "BH027 的原来源版本失效后，整条准备触发停止，不执行自伤、移除失控或抓牌。BH043 的旧潜伏效果不能应用到更新后的来源版本。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "准备触发与自潜伏的来源版本",
+        "affectedCards": [
+          "BH027",
+          "BH043"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，离场返回的来源身份 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R83",
+      "decision": "不允许在核心区的核心角色身上放置护盾标志，核心角色进入/离开核心区也需要更新版本号，在核心区内放置护盾标志后离开核心区护盾也会清除，没有实际意义",
+      "decisionNormalized": "核心区内的核心牌不接受护盾标志。核心牌进入或离开核心区时更新版本，原护盾不随新版本保留。BQ060 与 BQ112 的放盾须有在场的正面核心。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "核心牌区位版本与护盾门槛",
+        "affectedCards": [
+          "TK011",
+          "BQ060",
+          "BQ112"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，核心区的护盾 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R84",
+      "decision": "没有写角色就是包括附属也成立，但现在几乎没有附属存在以上子类别，不处理",
+      "decisionNormalized": "只写子类别的条件也可以命中相同子类别的附属。SH-02 暂缓实现调整，保留 CQ007 和 WM060 的核对证据。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "复合子类别与角色门槛的制作范围",
+        "affectedCards": [
+          "CQ007",
+          "WM060"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "跨卡共同裁定，SH-02 行「用户裁定」",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R85",
+      "decision": "BH028 也锁版本（建议）",
+      "decisionNormalized": "BH028 的自潜伏动作锁定原来源版本。来源闪烁或其它变版后，旧行动不能潜伏新版本。",
+      "scope": { "kind": "Card", "cardUid": "BH028", "branch": "快速自潜伏的来源版本", "affectedCards": ["BH028"] },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "同轮补充裁定，BH028",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R86",
+      "decision": "071也可以做为可选择自身，但是因为选择后效果结算时和选择时的版本号不一致按效果丢失处理，这样较为规范",
+      "decisionNormalized": "BQ071 宣告时可以选择仍合法的考古学家自身。支付牺牲后，原选中版本失效，结算按目标丢失处理，不授予死亡回场能力。该牌重新进场也不恢复旧目标。",
+      "scope": { "kind": "Card", "cardUid": "BQ071", "branch": "牺牲来源可自选，结算按选定版本复检", "affectedCards": ["BQ071"] },
+      "sourceDocument": "文档/进度与核查/规则契约/四包卡文双向核对汇总-2026-12-09.md",
+      "sourceAnchor": "同轮补充裁定，BQ071",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
       "rulingId": "R75",
       "decision": "取发动效果，效果加入堆叠时的快照核心效果,第一次没能发动成功第二次继续尝试",
       "decisionNormalized": "BQ063 的两次核心调用都使用该牌效果加入堆叠时的核心能力快照。第一次未能发动时仍尝试第二次。命令自身的遏制照常结算。",
@@ -1676,6 +1866,215 @@
       "status": "Confirmed",
       "statusReason": "用户直接回填制作清单",
       "confirmedAt": "2026-12-08",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R87",
+      "decision": "效果只要入堆叠了就占用次数，而找牌是在结算时找的。",
+      "decisionNormalized": "CQ008 的同名共享次数在首次成功入栈时消费。排序放弃或未成功入栈不消耗次数。检索在结算时执行，选择取消仍按 DQ010 同句式洗牌。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "CQ008 同名次数在入栈时占用",
+        "affectedCards": [
+          "CQ008"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／CQ008 同名次数在入栈时占用",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R88",
+      "decision": "逐枚各加1枚",
+      "decisionNormalized": "一次合规放置事件实际放置 N 枚时，断钢剑额外放置 N 枚同类标志。保持既有来源过滤和防递归。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "断钢剑对实际放置的标志逐枚追加",
+        "affectedCards": [
+          "CQ023"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／断钢剑对实际放置的标志逐枚追加",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R89",
+      "decision": "BQ095的效果改区域是进场触发，之后即使失去了BQ095，墓地改为总部的效果依然存在。并且补充1点，如果双方都打出总部并且成功结算进场触发，等效于双方都不可以对对手墓地进行操作",
+      "decisionNormalized": "进场触发真正结算后，发动席位的墓地改为集团总部并持续到对局结束，BQ095 离场不撤销。两席各成功开设时双方都只能操作自己的总部，不能操作对方的总部。被夺控来源的本方引用按当前操控席处理。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "集团总部持续和双席隔离",
+        "affectedCards": [
+          "BQ095"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／集团总部持续和双席隔离",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R90",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "粗心学生进场触发的抓弃分支按同一从属段处理。被禁止抓牌或实际抓牌失败时，后段不询问弃牌。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "WM001 实际抓牌后才弃牌",
+        "affectedCards": [
+          "WM001"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／WM001 实际抓牌后才弃牌",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R91",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "选定合法手牌和地区后，按既有结算路径令该牌正面进场。公开信息随进场产生，进场前不额外打开展示确认窗。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "WM023 直接正面置入",
+        "affectedCards": [
+          "WM023"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／WM023 直接正面置入",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R92",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "博物学档五存在合法附属时必须选择。无合法候选时跳过消灭附属段，已锁定目标结算时丢失也跳过该段。独立段继续按 NP25。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "CQ004 档五有候选时必须选附属",
+        "affectedCards": [
+          "CQ004"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／CQ004 档五有候选时必须选附属",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R93",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "CQ007 明确写角色，只监听正面在场的本方吸血鬼或法师角色。WM060 两处只写罪犯，符合本区、本方和事件限定的罪犯附属也可计入。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "SH-02 角色与子类别分开判定",
+        "affectedCards": [
+          "CQ007",
+          "WM060"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／SH-02 角色与子类别分开判定",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": [
+        "R84"
+      ]
+    },
+    {
+      "rulingId": "R94",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "CQ014 继续在结算中选择分配地区，合计生成一至三个横置的指示物角色。沿用 NP79 不接受零分配的流程。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "CQ014 结算时合计至少生成一个",
+        "affectedCards": [
+          "CQ014"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／CQ014 结算时合计至少生成一个",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R95",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "已经符合地区门槛的地区中，正面核心排除在非核心角色之外。潜伏核心按暗藏者参与消灭，自身归位仍按核心区通则。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ051 潜伏核心按暗藏者处理",
+        "affectedCards": [
+          "BQ051"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／BQ051 潜伏核心按暗藏者处理",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R96",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "本方未横置且结附生效的背面秘密计划属于合法附属代价。只横置该计划，不发动计划能力或展示其牌面。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BH036 背面计划可作横置代价",
+        "affectedCards": [
+          "BH036"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／BH036 背面计划可作横置代价",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R97",
+      "decision": "没有填写的部分全部按你的预期处理即可",
+      "decisionNormalized": "宽限期间仍按 R37 挂起和补发同一请求。正式耗尽后按通用网关取消，仅中止该席尚未答复的部分，保留此前已执行项目，其余席位可继续。系统不代选。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "WM084 断线宽限正式耗尽",
+        "affectedCards": [
+          "WM084"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/四包双向核对进度与十问暂缓缺口复判-2026-12-09.md",
+      "sourceAnchor": "回填后的执行口径／WM084 断线宽限正式耗尽",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R98",
+      "decision": "只要是效果引起的弃牌，不论是代价还是效果都允许传闻触发。只有规则引起的弃牌，例如回合结束弃牌不能触发传闻",
+      "decisionNormalized": "由牌效要求的弃牌包含发动代价和结算弃牌。实际从适用区位入墓时统一允许传闻参与触发收集。规则弃牌（包括恢复步骤的手牌上限弃牌）及普通搬运不满足传闻的入墓致因。",
+      "scope": {
+        "kind": "Global",
+        "branch": "传闻入墓致因包括牌效的弃牌代价",
+        "affectedCards": [
+          "WM004", "WM006", "WM012", "WM016", "WM017", "WM033", "WM042", "WM050", "WM066", "WM073",
+          "WM075", "WM082", "WM089", "WM095", "WM098", "XQ041", "XG022", "XG048", "BH038", "BQ015",
+          "BQ047", "BQ087", "BQ099", "CQ020", "CQ029", "CQ032", "CQ034", "CQ037"
+        ]
+      },
+      "sourceDocument": "制作指南/原语白话手册.md",
+      "sourceAnchor": "传闻／R98 入墓致因",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-09",
       "supersedes": []
     }
   ]

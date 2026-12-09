@@ -10,8 +10,7 @@ namespace Script.UI
     /// 等比放大到刚好铺满目标矩形，溢出的部分裁掉——画面比例永远不变形。
     /// 本类**禁止**使用默认的 `STRETCH_SCALE(0)`，任何调用点都不要自己 new TextureRect 再设 texture。
     ///
-    /// 另外统一提供「压暗蒙版（scrim）」：背景图再好看也不能压过前景文字与卡牌，
-    /// 故所有背景默认叠一层半透明黑，具体透明度由调用方按区域层级给定。
+    /// 有插画的区域可按需降低对比度。没有插画时使用页面底色或区域自身的面板样式。
     /// </summary>
     public static class BackdropHelper
     {
@@ -69,8 +68,13 @@ namespace Script.UI
 
             // 幂等：同宿主重复调用时先清掉上一张，避免叠多层背景把画面越压越黑。
             var old = host.GetNodeOrNull<TextureRect>(BgNodeName);
-            if (old != null && GodotObject.IsInstanceValid(old)) old.QueueFree();
+            if (old != null && GodotObject.IsInstanceValid(old))
+            {
+                host.RemoveChild(old);
+                old.QueueFree();
+            }
 
+            if (string.IsNullOrEmpty(resPath) || !ResourceLoader.Exists(resPath)) return null;
             var tex = ResourceLoader.Load<Texture2D>(resPath);
             if (tex == null)
             {
@@ -108,6 +112,40 @@ namespace Script.UI
             host.MoveChild(baseRect, 0);
             // 必须压在刚加的纯色底**之上**（index 1），否则不透明底色会把整张图盖掉。
             return AttachCover(host, resPath, scrimAlpha, TextureRect.StretchModeEnum.KeepAspectCovered, siblingIndex: 1);
+        }
+
+        /// <summary>工作页使用浅一些的蓝灰渐变。插画可选，在布局边缘保留画面细节。</summary>
+        public static void ApplyPageBackdrop(Control host, string resPath = null, float scrimAlpha = 0f)
+        {
+            var baseFill = host.GetNodeOrNull<ColorRect>("Background");
+            if (baseFill != null)
+            {
+                baseFill.Color = UITheme.Background;
+                baseFill.MouseFilter = Control.MouseFilterEnum.Ignore;
+            }
+            var gradient = new Gradient
+            {
+                Colors = new[] { new Color("#4b5b68"), new Color("#344352"), UITheme.Background },
+                Offsets = new[] { 0f, 0.55f, 1f },
+            };
+            var background = new TextureRect
+            {
+                Name = "PageBackdrop",
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Texture = new GradientTexture2D
+                {
+                    Gradient = gradient,
+                    Width = 128,
+                    Height = 128,
+                    FillTo = new Vector2(0.7f, 1f),
+                },
+            };
+            background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            host.AddChild(background);
+            host.MoveChild(background, baseFill == null ? 0 : baseFill.GetIndex() + 1);
+            if (!string.IsNullOrEmpty(resPath))
+                AttachCover(host, resPath, scrimAlpha, siblingIndex: background.GetIndex() + 1);
         }
 
         /// <summary>纯色兜底底图层的固定节点名（`AttachCoverOver` 给底色块用的名字，便于排查层序问题）。</summary>
@@ -153,7 +191,8 @@ namespace Script.UI
         {
             if (rect == null || !GodotObject.IsInstanceValid(rect)) return false;
 
-            var tex = resPath == null ? null : ResourceLoader.Load<Texture2D>(resPath);
+            var tex = string.IsNullOrEmpty(resPath) || !ResourceLoader.Exists(resPath)
+                ? null : ResourceLoader.Load<Texture2D>(resPath);
             if (tex == null) return false;   // 不清空原 texture，避免闪白；由调用方决定纯色兜底
 
             bool whole = region.Size.X <= 0f || region.Size.Y <= 0f;   // 空窗口 = 用整张图
@@ -173,14 +212,14 @@ namespace Script.UI
             rect.MouseFilter = Control.MouseFilterEnum.Ignore;
             rect.Visible = true;
 
-            if (scrimAlpha > 0f)
+            var old = rect.GetNodeOrNull<ColorRect>(ScrimNodeName);
+            if (old != null && GodotObject.IsInstanceValid(old))
             {
-                var old = rect.GetNodeOrNull<ColorRect>(ScrimNodeName);
-                if (old != null && GodotObject.IsInstanceValid(old))
-                    old.Color = new Color(0f, 0f, 0f, scrimAlpha);
-                else
-                    AddScrim(rect, scrimAlpha);
+                old.Visible = scrimAlpha > 0f;
+                old.Color = new Color(0f, 0f, 0f, scrimAlpha);
             }
+            else if (scrimAlpha > 0f)
+                AddScrim(rect, scrimAlpha);
             return true;
         }
 
@@ -215,7 +254,7 @@ namespace Script.UI
         /// `Panel` 类区域（`DeckZone`/`GraveyardZone`/`ScoreZone`）不用本方法——
         /// 它们的底就是自己的 stylebox，再叠一层会把 stylebox 的边框盖掉，改走 `UITheme.ApplyZonePanel`。
         /// </summary>
-        public static Panel EnsureZoneMask(Control host, float alpha = 0.42f)
+        public static Panel EnsureZoneMask(Control host, Color color, Color border)
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return null;
 
@@ -223,31 +262,17 @@ namespace Script.UI
             if (mask != null && GodotObject.IsInstanceValid(mask))
             {
                 mask.Visible = true;
-                ApplyZoneMaskStyle(mask, alpha);
+                UITheme.ApplyZonePanel(mask, color, border, 8);
                 return mask;
             }
 
             mask = new Panel { Name = ZoneMaskNodeName, MouseFilter = Control.MouseFilterEnum.Ignore };
             mask.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            ApplyZoneMaskStyle(mask, alpha);
+            UITheme.ApplyZonePanel(mask, color, border, 8);
             host.AddChild(mask);
             host.MoveChild(mask, 0);   // 区域最底层：卡片、标签一律压在它上面
             return mask;
         }
 
-        /// <summary>遮罩外观：黑半透明 + 极淡描边（描边只为"分区"，不能抢卡面）。</summary>
-        public static void ApplyZoneMaskStyle(Panel mask, float alpha = 0.42f)
-        {
-            if (mask == null || !GodotObject.IsInstanceValid(mask)) return;
-            var sb = new StyleBoxFlat
-            {
-                BgColor = new Color(0f, 0f, 0f, alpha),
-                BorderColor = new Color(1f, 1f, 1f, 0.07f),
-            };
-            sb.SetBorderWidthAll(1);
-            sb.SetCornerRadiusAll(8);
-            sb.SetContentMarginAll(0f);
-            mask.AddThemeStyleboxOverride("panel", sb);
-        }
     }
 }

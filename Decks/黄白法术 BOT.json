@@ -1,0 +1,27 @@
+{
+  "deckName": "黄白法术 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC005_liejieshu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ073_anning.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC006_nizhuanyijiezhimen.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG001_yinyaotanqiuzhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ010_duxinshu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH003_magelitedenengliangguanzhu.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG003_aliadeniedemozhou.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ009_jingshenmaodian.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ005_shanshuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM008_niuqumingyun.tres", "copies": 1},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ004_mochuxianshi.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ002_lunhuimiyi.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ028_mingxiangzhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC078_guangnengdun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH036_saiyilazhebizhe.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ049_zangli.tres", "copies": 2}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres", "copies": 1}
+  ]
+}

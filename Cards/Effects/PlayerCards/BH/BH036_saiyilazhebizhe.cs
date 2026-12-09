@@ -36,7 +36,7 @@ namespace Cards.Effects.PlayerCards.BH
                 faqNote: "横置一个本方附属并弃置本卡作为代价，然后进行一次隐秘对抗。");
             gambit.CardCost = new CardCostSpec
             {
-                FromZone = "本方正面附属",
+                FromZone = "本方附属",
                 Count = 1,
                 Mandatory = true,
                 UntappedOnly = true,

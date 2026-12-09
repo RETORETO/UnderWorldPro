@@ -266,11 +266,8 @@ namespace Script.Net
         /// </summary>
         public bool PayAllowed;
         /// <summary>
-        /// 【2026-09 用户口径 JC063】`SelectEffectMode`：与 `OptionLabels` 同序的**置灰表**
-        /// （true ＝ 该模式**当前没有合法目标**，客户端应置灰且点击无效）。
-        /// 用户口径："JC063 两个效果如果场上完全没有合法目标，置灰（注意两个效果要求的合法目标不一致）"
-        /// —— 由服务端按**与真正取目标同一份枚举**（`TurnManager.GetModeAvailability`）算好后下发；
-        /// 未下发（旧服务端）＝全 false → 客户端不置灰（不静默丢选择）。
+        /// SelectEffectMode：与 OptionLabels 同序的可用性表。true 表示可选，false 表示置灰。
+        /// 旧字段名保留以兼容现有协议。未下发对应项时视为可选。
         /// </summary>
         public List<bool> OptionDisabled = new List<bool>();
 
@@ -278,6 +275,8 @@ namespace Script.Net
         /// SelectTriggerOrder：与 <see cref="OptionUids"/> 同序的"是否强制"标记（真=不可放弃/不可拖入放弃区）。
         /// </summary>
         public List<bool> OptionForced = new List<bool>();
+        /// <summary>触发排序候选各自的效果 ID，与 OptionUids 同序。</summary>
+        public List<string> OptionEffectIds = new List<string>();
         /// <summary>
         /// SelectTriggerOrder：本次排序窗口的**上下文 id**（同一 owner、同一次触发阶段的排序窗口保持不变）。
         /// 客户端据此**复用同一窗口**：逐次入堆叠会产生多轮请求-响应，窗口不应反复关闭重开（对齐单机窗口保持打开）。
@@ -293,6 +292,8 @@ namespace Script.Net
         /// 服务端仍会按同一下限/上限**权威复检**回包，客户端只做展示。
         /// </summary>
         public List<int> OptionMaxAmounts = new List<int>();
+        /// <summary>展示手牌作为额外费用时，每个候选对应的减费点数。其他选择留空。</summary>
+        public List<int> OptionCostDiscounts = new List<int>();
 
         // ---- 【NP79】`Kind.AreaAllocation` 专用（"至多 / 至少"语义 + 窗面文案由服务端给） ----
 

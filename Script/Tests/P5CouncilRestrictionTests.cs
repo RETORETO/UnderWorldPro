@@ -19,6 +19,25 @@ namespace Script.Tests
         private const string Msjc001Path = "res://Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres";
         private const string YellowColorName = "黄色";
 
+        public void Test任选一色允许纯中立并逐颜色统计多色牌与并列最少()
+        {
+            using var restriction = new CouncilRestriction { LimitToOneNonNeutralColor = true };
+            using var brown = Probe(CardColor.Brown);
+            using var blue = Probe(CardColor.Blue);
+            using var red = Probe(CardColor.Red);
+            using var mixed = Probe(CardColor.Red);
+            mixed.Colors.Add(CardColor.Brown);
+            mixed.Colors.Add(CardColor.Blue);
+            mixed.Colors.Add(CardColor.Blue);
+            Assert.IsTrue(restriction.IsSatisfiedBy(Deck(brown)));
+            Assert.IsTrue(restriction.IsSatisfiedBy(Deck(brown, red, red)));
+            Assert.IsFalse(restriction.IsSatisfiedBy(Deck(mixed)));
+            Assert.IsTrue(CouncilRestriction.LeastRepresentedNonNeutralColors(Deck(brown, mixed))
+                .SetEquals(new[] { CardColor.Red, CardColor.Blue }));
+            Assert.IsTrue(CouncilRestriction.LeastRepresentedNonNeutralColors(Deck(brown, red, mixed))
+                .SetEquals(new[] { CardColor.Blue }));
+        }
+
         [Scenario("SCN-MSLC01-DECK-RESTRICTION")]
         public void TestMSLC01_只允许黄和中立()
             => AssertLcWhitelist("MSLC01_lianxihui", CardColor.Yellow);

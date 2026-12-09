@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Script.Data.Effects;
 using Script.Enums;
 using Script.Net;
 using Script.Net.Godot;
@@ -95,6 +97,19 @@ namespace Script.Tests
             Assert.IsTrue(r.Confirmed, "仍需确认（确认＝一张都不选）");
         }
 
+        public void TestChoiceRevealsOnlyCardsThatReduceCost()
+        {
+            var request = Req(ChoiceRequest.Kind.SelectHandCards);
+            request.SourceUid = "source";
+            request.OptionUids.AddRange(new[] { "ineligible", "discount" });
+            request.OptionCostDiscounts.AddRange(new[] { 0, 1 });
+
+            var result = BotBrain.DecideChoice(request, Snap(), 1, uid => uid == "source" ? 1 : 0);
+
+            Assert.AreEqual("discount", result.SelectedUids.Single(), "只展示实际能减费的牌");
+            Assert.IsTrue(result.Confirmed, "减费后提交打出或现身");
+        }
+
         public void TestChoicePayOrTapPaysWhenAllowed()
         {
             var req = Req(ChoiceRequest.Kind.PayOrTap); req.PayAllowed = true;
@@ -165,6 +180,80 @@ namespace Script.Tests
             Assert.IsTrue(r.Cancelled, "永不投降");
         }
 
+        public void TestChoiceSkipsDisabledMode()
+        {
+            var request = Req(ChoiceRequest.Kind.SelectEffectMode);
+            request.OptionLabels.AddRange(new[] { "无合法目标", "可结算" });
+            request.OptionDisabled.AddRange(new[] { false, true });
+
+            var result = BotBrain.DecideChoice(request, Snap(), 1);
+
+            Assert.AreEqual(1, result.SelectedIndices.Single(), "无候选的模式不能选");
+        }
+
+        public void TestChoicePredictsAffordableCardToTop()
+        {
+            var request = Req(ChoiceRequest.Kind.Prediction);
+            request.OptionUids.AddRange(new[] { "late", "early" });
+
+            var result = BotBrain.DecideChoice(request, Snap(), 1, uid => uid == "late" ? 10 : 2);
+
+            Assert.AreEqual("early", result.SelectedUids.Single(), "把当前能展开的牌留在顶上");
+            Assert.AreEqual("late", result.BottomUids.Single(), "暂时打不起的牌置底");
+        }
+
+        public void TestChoiceRetainsMandatoryDrawOverOptionalDraw()
+        {
+            var snapshot = Snap();
+            for (int index = 0; index < 3; index++)
+                snapshot.Zones.Add(new ZoneCardRef { Uid = $"hidden_{index}", Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            var request = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            request.OptionUids.AddRange(new[] { "same-source", "same-source" });
+            request.OptionEffectIds.AddRange(new[] { "optional", "forced" });
+            request.OptionForced.AddRange(new[] { false, true });
+            request.ForceChoice = true;
+            var draw = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Draw } } };
+
+            var result = BotBrain.DecideChoice(request, snapshot, 1, effectOf: (_, _) => draw);
+
+            Assert.AreEqual(1, result.SelectedIndices.Single(), "预留保底和强制抓牌，只入栈强制触发");
+        }
+
+        public void TestChoiceBansCostOfSeenOpponentCard()
+        {
+            var snapshot = Snap();
+            FieldCardOf(snapshot, "seen", 2);
+            snapshot.Zones.Single(card => card.Uid == "seen").TemplateUid = "opponent-card";
+            var request = Req(ChoiceRequest.Kind.NumberInput);
+            request.SourceEffectId = "XG020_2_ChoosePrintedCost";
+            request.NumberMax = 10;
+
+            var result = BotBrain.DecideChoice(request, snapshot, 1, uid => uid == "seen" ? 2 : null);
+
+            Assert.AreEqual(2, result.SelectedAmounts.Single(), "禁令封锁已观察到、敌方近期可用的费用档");
+        }
+
+        public void TestChoiceUsesTraumaWithoutCountingItAsGuardDamage()
+        {
+            var snapshot = Snap();
+            FieldCardOf(snapshot, "guard", 2, defense: 3);
+            FieldCardOf(snapshot, "spirit", 2, defense: 2);
+            var spirit = snapshot.Zones.Single(card => card.Uid == "spirit");
+            spirit.GrantedKeywords.Add("灵体");
+            spirit.MagicDomains.Add(MagicDomain.Star);
+            var request = Req(ChoiceRequest.Kind.CombatStrength);
+            request.OptionUids.AddRange(new[] { "spirit", "guard" });
+            request.GuardAmounts.AddRange(new[] { 0, 2 });
+            request.Amount = 4;
+            request.TraumaCapacity = 2;
+
+            var result = BotBrain.DecideChoice(request, snapshot, 1, uid => uid == "spirit" ? 5 : 1);
+
+            Assert.AreEqual(2, result.SelectedTraumaAmounts[result.SelectedUids.IndexOf("spirit")], "使用创伤杀死受灵体保护的目标");
+            Assert.AreEqual(2, result.SelectedAmounts[result.SelectedUids.IndexOf("guard")], "护卫必须收到两点普通伤害");
+            Assert.AreEqual(request.Amount, result.SelectedAmounts.Sum() + result.SelectedTraumaAmounts.Sum(), "总分配守恒");
+        }
+
         // ==================== DecideAction ====================
 
         public void TestActionMulliganReports()
@@ -180,6 +269,51 @@ namespace Script.Tests
             var s = Snap(priority: 2);
             HandCard(s, "h1");
             Assert.IsNull(BotBrain.DecideAction(s, 1), "不是我的优先权不得动作");
+        }
+
+        public void TestProjectedQuickPlayCanCounterEnemyStack()
+        {
+            var snap = Snap(phase: TurnManager.TurnPhase.ActionSecond);
+            HandCard(snap, "counter");
+            snap.Stack.Add(new StackEntrySnap { SourceUid = "enemy-spell", ControllerId = 2 });
+            snap.View.QuickPlayUids.Add("counter");
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "counter", TargetUids = { "enemy-spell" } });
+
+            var action = BotBrain.DecideAction(snap, 1, _ => 2,
+                playTargetOf: _ => new BotBrain.PlayTargetInfo { RequiresTarget = true, Side = BotBrain.TargetSide.Enemy });
+
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, action.Value.Kind);
+            Assert.AreEqual("enemy-spell", action.Value.Args[2]);
+
+            snap.View.PlayLockedByStack = true;
+            action = BotBrain.DecideAction(snap, 1, _ => 2);
+            Assert.AreEqual(PlayerIntent.Kind.Pass, action.Value.Kind, "不能响应的堆叠应阻止快速打出");
+        }
+
+        public void TestRejectedPlayTargetRetriesSameCardAgainstAnotherTarget()
+        {
+            var snap = Snap();
+            HandCard(snap, "spell");
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "spell", TargetUids = { "rejected", "other" } });
+
+            var action = BotBrain.DecideAction(snap, 1, _ => 2, new HashSet<string> { "play:spell@rejected" });
+
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, action.Value.Kind);
+            Assert.AreEqual("other", action.Value.Args[2]);
+        }
+
+        public void TestProjectedGraveyardPlayUsesArea()
+        {
+            var snap = Snap();
+            AddArea(snap, "area");
+            snap.Zones.Add(new ZoneCardRef { Uid = "reanimate", Zone = CardZone.Graveyard, ZoneOwnerId = 1 });
+            snap.View.GraveyardPlayUids.Add("reanimate");
+
+            var action = BotBrain.DecideAction(snap, 1, _ => 2, categoryOf: _ => (int)CardCategory.Character);
+
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, action.Value.Kind);
+            Assert.AreEqual("reanimate", action.Value.Args[0]);
+            Assert.AreEqual("area", action.Value.Args[1]);
         }
 
         public void TestActionPlaysCardWithProjectedTarget()
@@ -597,6 +731,7 @@ namespace Script.Tests
             AddArea(s, "area2");
             s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P1 = 0, P2 = 0 });   // 空地区
             s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area2", P1 = 0, P2 = 4 });   // 敌方厚（4 个势力标志）
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "won-area", P2 = 20 });        // 已离场，不是有效落点
             HandCard(s, "quell");
             s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "quell" });
 

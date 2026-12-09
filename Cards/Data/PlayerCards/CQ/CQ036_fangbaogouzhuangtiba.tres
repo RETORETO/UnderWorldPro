@@ -33,4 +33,5 @@ Effects = Array[String](["【帷幕守望】秘社限定 唯一 触发：当你�
 UID = "CQ036_fangbaogouzhuangtiba"
 SubCardName = "强袭级"
 CardName = "防暴构装体，八"
+RequiredCouncilOrganization = "帷幕守望"
 UniqueField = "八"

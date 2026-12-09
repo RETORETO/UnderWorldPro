@@ -705,11 +705,11 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 【传闻·2026-11-09】**卡面固有**触发类关键词的收集通道（与"运行期授予"那条互补）。
+        /// 统一收集卡面固有或获得的传闻。
         ///
         /// 只处理模板 `CollectOnInherentKeyword = true` 的关键词（目前只有「传闻」）：
         /// 卡面写了该关键词 ⇒ 这条触发成立，**不需要**卡脚本再写一条同名 `EffectData`。
-        /// 与运行期通道互不重叠：那条 `tmpl.HasInherentKeyword(...) ⇒ continue`，这条只认固有。
+        /// 运行期授予通道会跳过传闻，避免重复合成。
         ///
         /// 逐层门禁（缺一层都是静默跑错）：
         ///  ① 自身语义——只有"这张卡自己"是事件主体才收（否则场上任意一张传闻卡都会被别人的进墓地触发）；
@@ -734,13 +734,14 @@ namespace Script.Manager
                 // 所有卡面固有的触发类关键词统一走 `InherentKeywordRule`（尊重 `PrereqSpec`）。
                 // 旧写法先用模板级 `HasInherentKeyword` 判"有没有这个词"，再单独给传闻补一道前提 ——
                 // 其余【隐秘】/【暴露】前缀的关键词一旦进入本通道，就会在标志不足时被当成恒有（静默多触发）。
+                bool isFamous = string.Equals(kv.Key, FamousKeywordRule.Keyword, System.StringComparison.Ordinal);
+                if (isFamous && EE?.IsFamousAbilityBlocked(card.EffectiveControllerId) == true) continue;
                 if (!InherentKeywordRule.HasActiveInherentKeyword(card, kv.Key, EE))
                 {
                     // 【WM095·2026-11-30】"所有**你拥有**的梦境、梦魇和幽灵牌获得【传闻】"是**跨卡授予**：
                     // 模板里没有这个词、卡自己的运行期账本也不会多出一条 ⇒ 上面那条门禁必然拦下。
                     // 授予同样让这张牌"此刻真的具有传闻"⇒ 走同一条收集通道（判定统一走 `HasEffectiveFamous`）。
-                    bool granted = string.Equals(kv.Key, FamousKeywordRule.Keyword, System.StringComparison.Ordinal)
-                                   && FamousKeywordRule.HasEffectiveFamous(card);
+                    bool granted = isFamous && FamousKeywordRule.HasEffectiveFamous(card);
                     if (!granted)
                     {
                         GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过【{kv.Key}】：卡面未固有该词，或其持续前提此刻不成立");
@@ -760,13 +761,10 @@ namespace Script.Manager
                            + $"（实际来源区＝{(ctx.PreviousZone?.ToString() ?? "未知")}）");
                     continue;
                 }
-                // 【S04·2026-12-03】传闻还要筛**致因**：「当此牌被从手牌或牌库置入墓地时」只覆盖
-                // "效果把它弄进去"这一档；恢复步骤手牌上限（规则弃牌）与 PM 普通搬运同样会从
-                // 手牌/牌库进墓地，不该触发传闻。
-                if (string.Equals(kv.Key, FamousKeywordRule.Keyword, System.StringComparison.Ordinal)
-                    && !FamousKeywordRule.MatchesGraveyardEntryCause(ctx))
+                // 传闻收效果送墓及卡牌弃牌代价。恢复步骤手牌上限与 PM 普通搬运都排除。
+                if (isFamous && !FamousKeywordRule.MatchesGraveyardEntryCause(ctx))
                 {
-                    GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过【传闻】：入墓致因不是效果"
+                    GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过【传闻】：入墓致因不属于牌效或弃牌代价"
                            + $"（路径={ctx?.GraveyardCause}，效果造成={ctx?.GraveyardByEffect}）");
                     continue;
                 }
@@ -804,6 +802,21 @@ namespace Script.Manager
         /// </summary>
         private static bool MatchesEnterGraveyardFromZones(Script.Data.Effects.EffectData template, TriggerContext ctx)
             => FamousKeywordRule.MatchesEnterGraveyardFromZones(template, ctx);
+
+        private static bool MatchesGraveyardTrigger(GraveyardTriggerMatch match, TriggerContext ctx, int listener)
+            => match switch
+            {
+                GraveyardTriggerMatch.Any => true,
+                GraveyardTriggerMatch.OwnResolvedHandSorcery =>
+                    ctx.GraveyardOriginPlayerId == listener && ctx.PreviousZone == CardZone.Stack
+                    && ctx.GraveyardCause == GraveyardEntryCause.ResolvedHandSorcery,
+                GraveyardTriggerMatch.EnemyFamousDiscardOrDeckEntry =>
+                    ctx.GraveyardOriginPlayerId is 1 or 2 && ctx.GraveyardOriginPlayerId != listener
+                    && ctx.WasFamousBeforeGraveyardEntry && (ctx.PreviousZone == CardZone.Deck
+                        || (ctx.PreviousZone == CardZone.Hand
+                            && ctx.GraveyardCause is GraveyardEntryCause.Discard or GraveyardEntryCause.DiscardCost)),
+                _ => false,
+            };
 
         /// <summary>
         /// 【2026-11-17】该条件谓词读的是**事件当事人**（对抗胜者／引发玩家），而不是"来源卡控制者"吗？
@@ -994,6 +1007,11 @@ namespace Script.Manager
                     // 判据＝`TriggerContext.ExtraString`（OnMove 里存**来源地区 UID**；进场型移动为空）。
                     if (evt == GameEvent.OnSealed && data.SealedCardMustBeSpirit && !ctx.WasSpiritBeforeSeal) continue;
                     if (data.EnterGraveyardByHostFlickerOnly && !ctx.EnteredGraveyardByHostFlicker) continue;
+                    if (evt == GameEvent.OnEnterGraveyard && !MatchesGraveyardTrigger(data.GraveyardMatch, ctx, listenerControllerId)) continue;
+                    if (FamousKeywordRule.IsFamousAbility(data) && (!ReferenceEquals(card, ctx.SourceCard)
+                        || !MatchesEnterGraveyardFromZones(data, ctx)
+                        || !FamousKeywordRule.MatchesGraveyardEntryCause(ctx)
+                        || EE?.IsFamousAbilityBlocked(listenerControllerId) == true)) continue;
                     // 【WM006④·2026-11-17】「**非抓牌步骤**抓牌」（`OnDraw` 专用）：判据是广播那一刻的
                     // 阶段快照 `ctx.IsDrawStepDraw`，不是收集期的 `CurrentPhase`（抓牌步骤内的效果抓牌、
                     // 响应窗口续算回读都会得到错误阶段）。
@@ -1492,6 +1510,7 @@ namespace Script.Manager
                     var template = kv.Value;
                     if (template == null || template.Timing != timing) continue;
                     if (!card.HasKeyword(kv.Key)) continue;                    // 未被授予（运行期关键字集合）
+                    if (FamousKeywordRule.IsFamousAbility(template)) continue;
                     // ⚠ 用 `HasUnconditionalInherentKeyword` 而**不是** `HasInherentKeyword`：
                     // 后者只看 `ContinuousGrants`、**完全不看 `PrereqSpec`**，于是"自己持续授予自己"的
                     // 带前提词条被误判成"卡面印刷词条、已由上方扫描收集"——而上方的 `EffectDataList` 扫描
@@ -1538,11 +1557,7 @@ namespace Script.Manager
                     GD.Print($"[Trigger] 【K13 关键词触发】{tmpl.CardName}：运行期授予的【{kv.Key}】按 `{timing}` 收集");
                 }
 
-                // 【传闻·2026-11-09】**卡面固有**的触发类关键词（目前只有「传闻」）同样要收：
-                // 上面那个通道只认**运行期授予**（并显式跳过 `HasInherentKeyword`，避免与卡面 EffectData 重复），
-                // 而传闻的定义是"卡面写了这个词就有这条触发"，不该让 14 张卡各写一遍同样的 EffectData
-                // （写漏一张就静默失效，而且改动时要同步 14 处）。
-                // 判据：模板带 `CollectOnInherentKeyword` + 卡面固有该关键词 + 生效区 + 来源区门禁。
+                // 传闻统一合成触发，卡面词条与授予使用相同的来源区及入墓致因门禁。
                 CollectInherentKeywordTriggers(timing, ctx, card, zoneAtTrigger, isEventSubject, collected);
             }
 

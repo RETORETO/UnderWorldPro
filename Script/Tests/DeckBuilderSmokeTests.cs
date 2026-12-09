@@ -483,6 +483,120 @@ namespace Script.Tests
             finally { Free(builder, host); }
         }
 
+        public void Test天闻山庄只标最少的非棕色并与房间校验一致()
+        {
+            const string council = "res://Cards/Data/CouncilCards/BQ/MSBQ04_tianwenshanzhuang.tres";
+            const string neutral = "res://Cards/Data/PlayerCards/JC/JC125_wuzhiluren.tres";
+            const string red = "res://Cards/Data/PlayerCards/CQ/CQ012_shenyuanjuyinggailuonie.tres";
+            var builder = Make(out Node host);
+            try
+            {
+                var working = WorkingCards(builder);
+                working.Clear();
+                working[neutral] = 48;
+                working[CardA] = 2;
+                Invoke(builder, "SetCouncil", council);
+                Invoke(builder, "AddCard", red);
+
+                var board = builder.GetNode("DeckPanel/DeckScroll/DeckBoard");
+                Assert.IsNotNull(board.GetNodeOrNull("G_CQ012_shenyuanjuyinggailuonie/__IllegalWash"));
+                Assert.IsNull(board.GetNodeOrNull("G_JC001_tonglingmaotouying/__IllegalWash"));
+                Assert.IsNull(board.GetNodeOrNull("G_JC125_wuzhiluren/__IllegalWash"));
+                Assert.IsTrue(((Label)Field(builder, "_restrictionSummary")).Text.Contains("卡组不合法"));
+                foreach (var child in builder.GetNode("PoolPanel/PoolPager").GetChildren())
+                    Assert.IsFalse(child is Button button && button.Text == "紧凑");
+
+                var deck = new Script.IO.DeckList();
+                deck.Councils.Add(new Script.IO.DeckList.DeckEntry { TemplatePath = council, Copies = 1 });
+                foreach (var pair in working)
+                    deck.Cards.Add(new Script.IO.DeckList.DeckEntry { TemplatePath = pair.Key, Copies = pair.Value });
+                var validator = new Script.Net.Godot.GameDeckValidator();
+                Assert.IsFalse(validator.Validate(Script.IO.DeckListLoader.ToJsonText(deck), null,
+                    out _, out _, out _, out var error));
+                Assert.IsTrue(error?.Contains("天闻山庄") == true);
+
+                deck.Cards.RemoveAll(entry => entry.TemplatePath == red);
+                Assert.IsTrue(validator.Validate(Script.IO.DeckListLoader.ToJsonText(deck), null,
+                    out _, out _, out _, out error), error);
+                Invoke(builder, "RemoveCard", red);
+                Assert.IsFalse(((Label)Field(builder, "_restrictionSummary")).Text.Contains("卡组不合法"));
+            }
+            finally { Free(builder, host); }
+        }
+
+        public void Test修格斯从搜索加入且所有排序优先并依秘社与数量加红罩()
+        {
+            const string council = "res://Cards/Data/CouncilCards/BQ/MSBQ02_xiugesi.tres";
+            const string core = "res://Cards/Data/PlayerCards/BQ/BQ043_fanrongzheyisenhade.tres";
+            const string second = "res://Cards/Data/PlayerCards/BQ/BQ044_yimiezheebeiniya.tres";
+            const string firstGroup = "G_BQ043_fanrongzheyisenhade";
+            const string secondGroup = "G_BQ044_yimiezheebeiniya";
+            var builder = Make(out Node host);
+            try
+            {
+                var working = WorkingCards(builder);
+                working.Clear();
+                Invoke(builder, "SetCouncil", council);
+                Invoke(builder, "AddCard", CardA);
+                var search = builder.GetNode<LineEdit>("PoolPanel/SearchBox");
+                search.Text = "BQ043";
+                search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+                ((Timer)Field(builder, "_searchTimer")).EmitSignal(Timer.SignalName.Timeout);
+                var row = FirstPoolRow(builder, out string path);
+                Assert.AreEqual(core, path);
+                row.EmitSignal(Control.SignalName.GuiInput, Click(MouseButton.Left));
+                Assert.AreEqual(1, working[core]);
+                var board = builder.GetNode("DeckPanel/DeckScroll/DeckBoard");
+                Assert.IsNull(((Node)Field(builder, "_restrictionBox")).GetNodeOrNull("CoreCharacterSelect"));
+                for (int mode = 0; mode < 3; mode++)
+                {
+                    Assert.AreEqual(firstGroup, board.GetChild(0).Name.ToString());
+                    Invoke(builder, "OnSortModeButtonPressed");
+                }
+                Assert.IsNull(board.GetNodeOrNull(firstGroup + "/__IllegalWash"));
+                Invoke(builder, "AddCard", second);
+                Assert.IsNotNull(board.GetNodeOrNull(firstGroup + "/__IllegalWash"));
+                Assert.IsNotNull(board.GetNodeOrNull(secondGroup + "/__IllegalWash"));
+                Invoke(builder, "RemoveCard", second);
+                Assert.IsNull(board.GetNodeOrNull(firstGroup + "/__IllegalWash"));
+                Invoke(builder, "SetCouncil", "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres");
+                Assert.IsNotNull(board.GetNodeOrNull(firstGroup + "/__IllegalWash"));
+            }
+            finally { Free(builder, host); }
+        }
+
+        public void Test秘社限定遮罩与白名单外张数超过额度才标红()
+        {
+            const string armor = "res://Cards/Data/PlayerCards/CQ/CQ036_fangbaogouzhuangtiba.tres";
+            var builder = Make(out Node host);
+            try
+            {
+                var working = WorkingCards(builder);
+                working.Clear();
+                var board = builder.GetNode("DeckPanel/DeckScroll/DeckBoard");
+                Invoke(builder, "SetCouncil", "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres");
+                Invoke(builder, "AddCard", armor);
+                Assert.IsNotNull(board.GetNodeOrNull("G_CQ036_fangbaogouzhuangtiba/__IllegalWash"));
+                Assert.IsTrue(string.Join("\n", (List<string>)Invoke(builder, "CollectDeckViolations")).Contains("仅限【帷幕守望】"));
+                Invoke(builder, "SetCouncil", "res://Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres");
+                Assert.IsNull(board.GetNodeOrNull("G_CQ036_fangbaogouzhuangtiba/__IllegalWash"));
+
+                var yellow = new[] { "JC001_tonglingmaotouying", "JC003_weimuhuwei", "JC004_lichangfashi", "JC005_liejieshu" };
+                foreach (string councilId in new[] { "MSJC013_jishizhe", "MSJC015_yinshi" })
+                {
+                    working.Clear();
+                    foreach (string id in yellow) working[$"res://Cards/Data/PlayerCards/JC/{id}.tres"] = 3;
+                    Invoke(builder, "SetCouncil", $"res://Cards/Data/CouncilCards/JC/{councilId}.tres");
+                    foreach (string id in yellow) Assert.IsNull(board.GetNodeOrNull($"G_{id}/__IllegalWash"));
+
+                    Invoke(builder, "AddCard", "res://Cards/Data/PlayerCards/JC/JC008_lingnengjifa.tres");
+                    foreach (string id in yellow) Assert.IsNotNull(board.GetNodeOrNull($"G_{id}/__IllegalWash"));
+                    Assert.IsNotNull(board.GetNodeOrNull("G_JC008_lingnengjifa/__IllegalWash"));
+                }
+            }
+            finally { Free(builder, host); }
+        }
+
         // ==================== 辅助 ====================
 
         /// <summary>

@@ -58,6 +58,7 @@ namespace Script.Net
         /// 刻意不引用 `Script.Net.Lobby.ActionClock` 的常量 —— 网关属于对局通道，不该反向认识大厅层。
         /// </summary>
         public const int OfflineGraceMs = 3 * 60 * 1000;
+        internal int OfflineGraceSeconds { get; set; } = OfflineGraceMs / 1000;
 
         // 挂起的请求：key = 请求唯一 id，value = 完成源。收到回包按 CorrelationId 匹配。
         // 真实网络下 OnClientMessage 可能在传输回调线程触发，故用 lock 保护字典（P3 并发安全）。
@@ -330,7 +331,7 @@ namespace Script.Net
             int seconds;
             if (!online)
             {
-                seconds = OfflineGraceMs / 1000;
+                seconds = OfflineGraceSeconds;
             }
             else
             {
@@ -359,7 +360,7 @@ namespace Script.Net
                 {
                     pending.OfflineExtended = true;
                     GDLogErr($"[NetworkInputGateway] 座位 {pending.Seat} 仍掉线，请求 {id}（{pending.Req.RequestKind}）"
-                        + $"再宽限 {OfflineGraceMs / 1000} 秒等重连");
+                        + $"再宽限 {OfflineGraceSeconds} 秒等重连");
                     StartTimeout(pending, online: false);
                     return;
                 }

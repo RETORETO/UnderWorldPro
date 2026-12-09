@@ -198,10 +198,13 @@ namespace Script.Tests
         /// 而原实现的 `if (c.IsAttached) continue;` 正是为"回手/入手"语义防的，对"封印"必须放开。
         /// </summary>
         [Scenario("SCN-CQ033-ATTACHED")]
+        [Scenario("SCN-CQ033-EXCLUDES-COVERT-CHARACTERS")]
         public void TestCQ033含附属_只操控附属时仍能被封印且结附已解除()
         {
             var g = NewGame();
             var house = Field(g, LoadCq(HouseUid), 1);
+            var covert = Field(g, Probe("p1_covert"), 1);
+            covert.SetCovert(true);
             var enemyHost = Field(g, Probe("p2_host"), 2);
             var att = g.CardManager.CreateCardInstance(Probe("p1_att", CardCategory.Attachment), 1);
             AttachTo(g, att, enemyHost, 1);
@@ -216,6 +219,8 @@ namespace Script.Tests
             Settle(g);
 
             Assert.IsTrue(SealedOn(att, house), "★P1 的附属被封（漏掉 `含附属` 时 P1 一个候选都没有）");
+            Assert.AreEqual(CardZone.AreaZone, covert.CurrentZone, "暗藏者不占用正面角色的候选资格");
+            Assert.IsTrue(covert.IsCovert);
             Assert.IsFalse(att.IsAttached, "封印后结附关系已解除");
             Assert.IsFalse(enemyHost.AttachedCards?.Contains(att) ?? false, "宿主的结附列表里不再有它");
         }

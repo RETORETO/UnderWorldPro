@@ -15,7 +15,7 @@ namespace Cards.Effects.PlayerCards.CQ
     /// 本轮落地 ①②③（③ 见 `NP49`）：
     ///  ① 「传闻」**无条件** ⇒ 只声明持续授予关键词（与 WM012 同写法）。**不写** `KeywordEffects.Famous()`：
     ///     触发模板由 `TriggerRegistry.CollectInherentKeywordTriggers` 按关键词合成，卡侧再塞一份会重复触发。
-    ///  ② `EnterTrigger` ＋ `NextSecretDuelBonus{2, "子类别:梦魇"}` 然后 `SecretDuel`（`NP45` 之后可按牌筛选）。
+    ///  ② `EnterTrigger` ＋ `SecretDuel`，本次展示的梦魇牌 +2。
     ///  ③ 【NP49·2026-11-17 落地】`OnSecretDuelWon` ＋ `WinnerIsSelf`，目标＝敌方角色；动作两条：
     ///     `Seal{墓地, 目标}` → `GainControl{目标, 直到回合结束}`。
     ///     · 「从**墓地**选一张」＝ `Seal` 的 `Args[0]="墓地"`（本轮补上联机的候选选择窗，此前只有
@@ -63,10 +63,9 @@ namespace Cards.Effects.PlayerCards.CQ
                 {
                     new EffectAction
                     {
-                        Verb = ActionVerb.NextSecretDuelBonus,
-                        Args = new Array<string> { "2", "子类别:梦魇" },
+                        Verb = ActionVerb.SecretDuel,
+                        Args = new Array<string> { "加成|自己|子类别:梦魇|+2" },
                     },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
                 },
                 Duration = "瞬时",
                 FaqNote = "只有本次展示的那张牌是梦魇时才 +2。",

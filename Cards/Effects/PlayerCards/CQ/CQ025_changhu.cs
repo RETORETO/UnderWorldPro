@@ -16,8 +16,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///  ① 【隐秘】灵体 → 持续授予 `Keyword=灵体` ＋ `PrereqSpec=CouncilMark(隐秘)`
     ///     （`KeywordEffects` 无 `Spirit()` 工厂，手写口径与 TK005/TK030 同源）。
     ///
-    ///  ② 进场触发：`NextSecretDuelBonus{2, "子类别:诅咒"}` **然后** `SecretDuel` ——
-    ///     NP45 之后一次性加成可以带筛选：只有本次**展示的那张牌**是诅咒时才 +2，否则不计入（且照旧消费掉）。
+    ///  ② 进场触发：`SecretDuel`。只有本次**展示的那张牌**是诅咒时才 +2。
     ///
     ///  ③ 死亡触发：`OnCardDied` ＋ 谓词 `DiedEnemyCharacterInSourceArea`（NP44 新谓词：角色 ∧ 敌方 ∧ 本地区，
     ///     读死亡瞬间的**地区快照** `AreaAtDeathOrNow`）＋
@@ -67,16 +66,14 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    // NP45：Args[1]＝筛选，只有本次展示牌命中"诅咒"才 +2（顺序不可颠倒，同 CQ037③）
                     new EffectAction
                     {
-                        Verb = ActionVerb.NextSecretDuelBonus,
-                        Args = new Array<string> { "2", "子类别:诅咒" },
+                        Verb = ActionVerb.SecretDuel,
+                        Args = new Array<string> { "加成|自己|子类别:诅咒|+2" },
                     },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
                 },
                 Duration = "瞬时",
-                FaqNote = "加成只加**本次展示的那张**诅咒牌；展示的是别的牌就不加（一次性窗口照旧消费）。",
+                FaqNote = "加成只加**本次展示的那张**诅咒牌。",
             });
 
             // ③ 死亡触发：本地区敌方角色死亡 → 从牌库或墓地找伥鬼并封印在本卡上

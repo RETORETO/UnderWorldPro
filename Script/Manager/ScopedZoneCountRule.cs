@@ -6,7 +6,8 @@ namespace Script.Manager
     /// <summary>
     /// 新七/八段区域计数；五/六段仍由旧 CountZone 原样处理。
     /// 计数:区域:区:类别:阵营:子类别列表:全部/本地区/目标地区[:排除自身]
-    /// 子类别列表为 OR，每张卡只计一次；角色不含暗藏者；缺地区或参数拼错返回 Fail，不能冒充零。
+    /// 「地区在场」包含位于地区中的正面争夺区卡和附属。子类别列表为 OR，每张卡只计一次。
+    /// 角色不含暗藏者；缺地区或参数拼错返回 Fail。
     /// 消费者：JZ069、WM060（本地区）；WM006（其他本方多类别）。
     /// </summary>
     public static class ScopedZoneCountRule
@@ -24,9 +25,10 @@ namespace Script.Manager
                 : ctx.Source?.ControllerId ?? -1;
             if (ctx.ZoneManager == null || self is not (1 or 2))
                 return Fail("缺少区域管理器或有效来源玩家", out reason);
+            bool countAreaPermanents = p[2] == "地区在场";
             CardZone? zone = p[2] switch
             {
-                "争夺区" => CardZone.AreaZone, "资产" or "资产区" => CardZone.AssetZone,
+                "争夺区" or "地区在场" => CardZone.AreaZone, "资产" or "资产区" => CardZone.AssetZone,
                 "手牌" => CardZone.Hand, "墓地" => CardZone.Graveyard,
                 "附属区" => CardZone.AttachedZone, "封印区" => CardZone.SealedZone,
                 "秘社" => CardZone.CouncilZone, _ => null,
@@ -61,9 +63,12 @@ namespace Script.Manager
                 if (p[4] == "自己" && pid != self || p[4] == "对手" && pid == self) continue;
                 var cards = zone == CardZone.Graveyard ? ctx.ZoneManager.GetGraveyardCardsForEffect(self, pid)
                     : ctx.ZoneManager.GetZoneCards(zone.Value, pid);
+                if (countAreaPermanents)
+                    cards.AddRange(ctx.ZoneManager.GetZoneCards(CardZone.AttachedZone, pid, area));
                 foreach (var card in cards)
                 {
                     if (card == null || card.IsHidden || card.IsDying) continue;
+                    if (countAreaPermanents && (string.IsNullOrEmpty(card.ZoneDetailId) || card.IsCovert || card.IsPlanFaceDown)) continue;
                     if (p.Length == 8 && ReferenceEquals(card, ctx.Source)) continue;
                     if (area != null && card.ZoneDetailId != area) continue;
                     if (p[3] == "暗藏者" ? !card.IsCovert

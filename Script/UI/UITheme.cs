@@ -15,13 +15,13 @@ namespace Script.UI
     {
         // ==================== 配色 token（唯一真源） ====================
         /// <summary>全屏深色底（与联机大厅 Background 同色）。</summary>
-        public static readonly Color Background = new Color(0.09f, 0.10f, 0.12f, 1f);
+        public static readonly Color Background = new Color("#202a35");
 
         /// <summary>面板背景（深灰蓝，微透明）。</summary>
-        public static readonly Color Panel = new Color(0.12f, 0.13f, 0.16f, 0.95f);
+        public static readonly Color Panel = new Color("#263340");
 
         /// <summary>面板边框（灰蓝）。</summary>
-        public static readonly Color Border = new Color(0.34f, 0.35f, 0.42f, 0.9f);
+        public static readonly Color Border = new Color("#536578");
 
         /// <summary>金色主文字 / 标题。</summary>
         public static readonly Color Gold = new Color(1f, 0.92f, 0.72f, 1f);
@@ -30,7 +30,7 @@ namespace Script.UI
         public static readonly Color GoldBright = new Color(1f, 0.96f, 0.78f, 1f);
 
         /// <summary>次级灰蓝文字。</summary>
-        public static readonly Color Text = new Color(0.75f, 0.75f, 0.80f, 1f);
+        public static readonly Color Text = new Color("#d0dbe6");
 
         /// <summary>成功 / 就绪 / 已选。</summary>
         public static readonly Color Success = new Color(0.55f, 0.95f, 0.55f, 1f);
@@ -39,43 +39,53 @@ namespace Script.UI
         public static readonly Color Danger = new Color(1f, 0.5f, 0.5f, 1f);
 
         /// <summary>禁用态。</summary>
-        public static readonly Color Disabled = new Color(0.5f, 0.5f, 0.55f, 1f);
+        public static readonly Color Disabled = new Color("#a3afbd");
 
         /// <summary>按钮 hover 底（略亮）。</summary>
-        private static readonly Color HoverBg = new Color(0.18f, 0.19f, 0.24f, 1f);
+        private static readonly Color HoverBg = new Color("#465b71");
 
         /// <summary>按钮 pressed 底（略暗）。</summary>
-        private static readonly Color PressedBg = new Color(0.15f, 0.16f, 0.20f, 1f);
+        private static readonly Color PressedBg = new Color("#253546");
+        private static readonly Color ButtonSurface = new Color("#35485b");
+        private static readonly Color ButtonEdge = new Color("#899fb7");
+        private static readonly Color InputSurface = new Color("#435870");
+        private static readonly Color InputEdge = new Color("#a8c8e4");
+        private static readonly Color ReadOnlySurface = new Color("#202b36");
 
         /// <summary>公共弹窗的暖金细描边；只用于外壳与主操作，不铺满普通选项。</summary>
-        private static readonly Color DialogBorder = new Color(0.62f, 0.55f, 0.39f, 0.92f);
+        private static readonly Color DialogBorder = new Color("#bc9d69");
 
         /// <summary>主按钮：比面板略暖，和次按钮形成明确主次。</summary>
-        private static readonly Color PrimaryBg = new Color(0.23f, 0.20f, 0.13f, 1f);
-        private static readonly Color PrimaryHoverBg = new Color(0.30f, 0.26f, 0.16f, 1f);
-        private static readonly Color PrimaryPressedBg = new Color(0.17f, 0.15f, 0.10f, 1f);
+        private static readonly Color PrimaryBg = new Color("#584630");
+        private static readonly Color PrimaryHoverBg = new Color("#6b5538");
+        private static readonly Color PrimaryPressedBg = new Color("#473626");
 
         /// <summary>危险按钮：保留暗底，只用红色描边与文字表达语义。</summary>
-        private static readonly Color DangerBg = new Color(0.20f, 0.11f, 0.12f, 1f);
-        private static readonly Color DangerHoverBg = new Color(0.28f, 0.14f, 0.15f, 1f);
-        private static readonly Color DangerPressedBg = new Color(0.15f, 0.08f, 0.09f, 1f);
+        private static readonly Color DangerBg = new Color("#4b3039");
+        private static readonly Color DangerHoverBg = new Color("#623944");
+        private static readonly Color DangerPressedBg = new Color("#3e2830");
 
-        private static readonly Color DisabledBg = new Color(0.12f, 0.13f, 0.16f, 0.6f);
-        private static readonly Color DisabledBorder = new Color(0.25f, 0.26f, 0.32f, 0.6f);
+        private static readonly Color DisabledBg = new Color("#2a3542");
+        private static readonly Color DisabledBorder = new Color("#657487");
+        public const int PanelStroke = 2;
+        private const int ControlStroke = 3;
 
         /// <summary>公共弹窗内容留白；卡面选择窗的测高也使用同一常量。</summary>
         public const float DialogPadding = 14f;
         public const string DialogBackgroundName = "DialogBackground";
 
         private const string ButtonStyleMeta = "uwpro_button_style";
-        private enum ButtonRole { Primary, Secondary, Danger, Featured }
+        private enum ButtonRole { Primary, Secondary, Danger, Featured, Selector }
 
         // ==================== 便捷方法 ====================
 
         /// <summary>给 Panel 上深色面板 + 灰蓝边框 + 圆角。</summary>
-        public static void ApplyPanel(Panel panel)
+        public static void ApplyPanel(Panel panel, float opacity = 1f)
         {
-            if (panel != null) panel.AddThemeStyleboxOverride("panel", PanelBox(ContentMargin: 12f));
+            if (panel == null) return;
+            var surface = PanelBox(ContentMargin: 12f);
+            surface.BgColor = new Color(Panel, opacity);
+            panel.AddThemeStyleboxOverride("panel", surface);
         }
 
         /// <summary>给 PanelContainer 上同款面板样式（紧凑内边距）。</summary>
@@ -83,6 +93,54 @@ namespace Script.UI
         {
             if (panel != null) panel.AddThemeStyleboxOverride("panel", PanelBox(ContentMargin: 8f));
         }
+
+        public static void ApplyInset(ScrollContainer scroll, bool outlined = true, float opacity = 1f)
+        {
+            if (scroll == null) return;
+            var surface = PanelBox(ContentMargin: 0f);
+            surface.BgColor = new Color(ReadOnlySurface, opacity);
+            if (!outlined) surface.SetBorderWidthAll(0);
+            scroll.AddThemeStyleboxOverride("panel", surface);
+            ApplyScrollBar(scroll.GetVScrollBar());
+            ApplyScrollBar(scroll.GetHScrollBar());
+        }
+
+        public static void ApplyScrollBar(ScrollBar bar)
+        {
+            if (bar == null) return;
+            bar.AddThemeStyleboxOverride("scroll", ButtonBox(ReadOnlySurface, Border, PanelStroke, 6, 6));
+            bar.AddThemeStyleboxOverride("grabber", ButtonBox(ButtonSurface, ButtonEdge, PanelStroke, 6, 6));
+            bar.AddThemeStyleboxOverride("grabber_highlight", ButtonBox(HoverBg, InputEdge, PanelStroke, 6, 6));
+            bar.AddThemeStyleboxOverride("grabber_pressed", ButtonBox(PrimaryBg, DialogBorder, PanelStroke, 6, 6));
+        }
+
+        public static void ApplySelect(Button button)
+        {
+            ApplyButton(button, ButtonRole.Selector, shellFeedback: true, compact: button is OptionButton);
+            if (button is not OptionButton option) return;
+            option.AddThemeConstantOverride("arrow_margin", 6);
+            option.AddThemeConstantOverride("modulate_arrow", 1);
+            var popup = option.GetPopup();
+            var surface = DialogBox();
+            surface.SetContentMarginAll(7f);
+            popup.AddThemeStyleboxOverride("panel", surface);
+            var item = ButtonBox(HoverBg, ButtonEdge, PanelStroke, 6, 3);
+            popup.AddThemeStyleboxOverride("hover", item);
+            popup.AddThemeColorOverride("font_color", Text);
+            popup.AddThemeColorOverride("font_hover_color", Colors.White);
+        }
+
+        public static void ApplyCompactButton(Button button) =>
+            ApplyButton(button, ButtonRole.Secondary, compact: true);
+
+        public static void ApplyCheckBox(CheckBox check)
+        {
+            ApplyButton(check, ButtonRole.Secondary, compact: true);
+            check.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        }
+
+        public static void ApplyPopup(PopupPanel popup) =>
+            popup.AddThemeStyleboxOverride("panel", DialogBox());
 
         /// <summary>标题标签：金色 + 指定字号（默认 30）。</summary>
         public static void ApplyTitle(Label label, int fontSize = 30)
@@ -147,6 +205,9 @@ namespace Script.UI
         /// <summary>危险按钮：暗红底 + 红色描边（投降 / 删除 等）；本批仅提供公共样式。</summary>
         public static void ApplyDangerButton(Button button) => ApplyButton(button, ButtonRole.Danger);
 
+        public static void ApplyDangerButton(Button button, bool shellFeedback) =>
+            ApplyButton(button, ButtonRole.Danger, shellFeedback);
+
         /// <summary>
         /// 给决策窗内尚未显式指定角色的按钮补次按钮皮肤；CheckBox 保持自身图标与状态样式。
         /// 已调用 ApplyPrimaryButton / ApplyDangerButton 的按钮不会被兜底遍历覆盖。
@@ -169,13 +230,13 @@ namespace Script.UI
                 if (node is Label label) ApplyBody(label);
         }
 
-        private static void ApplyButton(Button button, ButtonRole role, bool shellFeedback = false)
+        private static void ApplyButton(Button button, ButtonRole role, bool shellFeedback = false, bool compact = false)
         {
             if (button == null) return;
             button.SetMeta(ButtonStyleMeta, (int)role);
 
-            Color normalBg = Panel, hoverBg = HoverBg, pressedBg = PressedBg;
-            Color normalBorder = Border, hoverBorder = Gold, pressedBorder = Gold;
+            Color normalBg = ButtonSurface, hoverBg = HoverBg, pressedBg = PressedBg;
+            Color normalBorder = ButtonEdge, hoverBorder = InputEdge, pressedBorder = Gold;
             Color normalText = Text, hoverText = Gold, pressedText = Gold;
             if (role == ButtonRole.Primary)
             {
@@ -194,41 +255,56 @@ namespace Script.UI
                 normalBg = new Color(0.83f, 0.69f, 0.48f);
                 hoverBg = new Color(0.93f, 0.80f, 0.59f);
                 pressedBg = new Color(0.68f, 0.54f, 0.35f);
-                normalBorder = normalBg; hoverBorder = GoldBright; pressedBorder = pressedBg;
+                normalBorder = DialogBorder; hoverBorder = GoldBright; pressedBorder = DialogBorder;
                 normalText = hoverText = pressedText = new Color(0.10f, 0.08f, 0.07f);
             }
+            else if (role == ButtonRole.Selector)
+            {
+                normalBg = new Color("#3a4055");
+                hoverBg = new Color("#484f68");
+                pressedBg = new Color("#33384c");
+                normalBorder = new Color("#9eaac9");
+            }
 
-            button.CustomMinimumSize = new Vector2(
-                button.CustomMinimumSize.X, Mathf.Max(36f, button.CustomMinimumSize.Y));
+            if (button.ToggleMode)
+            {
+                pressedBg = PrimaryBg;
+                pressedText = GoldBright;
+            }
+
+            if (!compact)
+                button.CustomMinimumSize = new Vector2(
+                    button.CustomMinimumSize.X, Mathf.Max(36f, button.CustomMinimumSize.Y));
             button.AddThemeColorOverride("font_color", normalText);
             button.AddThemeColorOverride("font_hover_color", hoverText);
             button.AddThemeColorOverride("font_pressed_color", pressedText);
-            button.AddThemeColorOverride("font_hover_pressed_color", shellFeedback ? pressedText : hoverText);
+            button.AddThemeColorOverride("font_hover_pressed_color", pressedText);
             button.AddThemeColorOverride("font_focus_color", hoverText);
-            button.AddThemeColorOverride("font_disabled_color", shellFeedback ? Text.Darkened(0.16f) : Disabled);
-            var normal = ButtonBox(normalBg, normalBorder);
-            var hover = ButtonBox(hoverBg, hoverBorder);
-            var pressed = ButtonBox(pressedBg, pressedBorder);
-            var hoverPressed = ButtonBox(shellFeedback ? pressedBg : hoverBg, pressedBorder);
-            var disabled = ButtonBox(DisabledBg, DisabledBorder);
-            if (shellFeedback && button.Alignment == HorizontalAlignment.Left)
+            button.AddThemeColorOverride("font_disabled_color", Disabled);
+            int stroke = shellFeedback || compact ? ControlStroke : PanelStroke;
+            float horizontal = compact ? 4f : shellFeedback && button.Alignment == HorizontalAlignment.Left ? 20f : 8f;
+            float vertical = compact ? 2f : 8f;
+            var normal = ButtonBox(normalBg, normalBorder, stroke, horizontal, vertical);
+            var hover = ButtonBox(hoverBg, hoverBorder, stroke, horizontal, vertical);
+            var pressed = ButtonBox(pressedBg, pressedBorder, stroke, horizontal, vertical);
+            var hoverPressed = ButtonBox(pressedBg, pressedBorder, stroke, horizontal, vertical);
+            var disabled = ButtonBox(DisabledBg, DisabledBorder, stroke, horizontal, vertical);
+            if (button is CheckBox)
             {
+                // Godot uses CheckBox's own side-by-side icon and text placement.
                 foreach (var style in new[] { normal, hover, pressed, hoverPressed, disabled })
-                {
-                    style.ContentMarginLeft = 20f;
-                    style.ContentMarginRight = 20f;
-                }
+                    style.SetContentMarginAll(4f);
             }
             button.AddThemeStyleboxOverride("normal", normal);
             button.AddThemeStyleboxOverride("hover", hover);
             button.AddThemeStyleboxOverride("pressed", pressed);
             button.AddThemeStyleboxOverride("hover_pressed", hoverPressed);
             button.AddThemeStyleboxOverride("disabled", disabled);
-            var focus = ButtonBox(Colors.Transparent, role == ButtonRole.Danger ? Danger : GoldBright, 2);
+            var focus = ButtonBox(Colors.Transparent, role == ButtonRole.Danger ? Danger : GoldBright, stroke);
             if (shellFeedback)
             {
                 button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-                focus.SetExpandMarginAll(3f);
+                focus.SetExpandMarginAll(2f);
                 AnimateShellHover(button, normal, hover, normalBg, hoverBg);
             }
             button.AddThemeStyleboxOverride("focus", focus);
@@ -261,14 +337,18 @@ namespace Script.UI
             };
         }
 
-        /// <summary>输入框：深底 + 灰蓝边框 + 金色文字。</summary>
-        public static void ApplyLineEdit(LineEdit edit)
+        /// <summary>可编辑字段用蓝灰底、浅蓝边框；只读字段退回面板色。</summary>
+        public static void ApplyLineEdit(LineEdit edit, bool compact = false)
         {
             if (edit == null) return;
-            edit.AddThemeColorOverride("font_color", Gold);
+            edit.AddThemeColorOverride("font_color", Colors.White);
             edit.AddThemeColorOverride("font_placeholder_color", Text);
-            edit.AddThemeStyleboxOverride("normal", ButtonBox(Panel, Border));
-            edit.AddThemeStyleboxOverride("focus", ButtonBox(HoverBg, Gold));
+            edit.AddThemeColorOverride("font_uneditable_color", Disabled);
+            edit.AddThemeColorOverride("caret_color", GoldBright);
+            float margin = compact ? 4f : 8f;
+            edit.AddThemeStyleboxOverride("normal", ButtonBox(InputSurface, InputEdge, ControlStroke, margin, 4));
+            edit.AddThemeStyleboxOverride("focus", ButtonBox(Colors.Transparent, GoldBright, ControlStroke, margin, 4));
+            edit.AddThemeStyleboxOverride("read_only", ButtonBox(ReadOnlySurface, Border, PanelStroke, margin, 4));
         }
 
         /// <summary>
@@ -283,7 +363,7 @@ namespace Script.UI
                 BgColor = bg ?? new Color(0.06f, 0.07f, 0.09f, 0.62f),
                 BorderColor = border ?? new Color(0.30f, 0.32f, 0.40f, 0.55f),
             };
-            sb.SetBorderWidthAll(1);
+            sb.SetBorderWidthAll(PanelStroke);
             sb.SetCornerRadiusAll(cornerRadius);
             sb.SetContentMarginAll(0f);
             panel.AddThemeStyleboxOverride("panel", sb);
@@ -306,7 +386,7 @@ namespace Script.UI
         private static StyleBoxFlat PanelBox(float ContentMargin)
         {
             var sb = new StyleBoxFlat { BgColor = Panel, BorderColor = Border };
-            sb.SetBorderWidthAll(1);
+            sb.SetBorderWidthAll(PanelStroke);
             sb.SetCornerRadiusAll(8);
             sb.SetContentMarginAll(ContentMargin);
             return sb;
@@ -316,24 +396,26 @@ namespace Script.UI
         {
             var sb = new StyleBoxFlat
             {
-                BgColor = new Color(0.10f, 0.11f, 0.14f, 0.98f),
+                BgColor = new Color("#2d3a4a"),
                 BorderColor = DialogBorder,
                 ShadowColor = new Color(0f, 0f, 0f, 0.38f),
                 ShadowSize = 8,
                 ShadowOffset = new Vector2(0f, 3f),
             };
-            sb.SetBorderWidthAll(1);
+            sb.SetBorderWidthAll(PanelStroke);
             sb.SetCornerRadiusAll(10);
             sb.SetContentMarginAll(DialogPadding);
             return sb;
         }
 
-        private static StyleBoxFlat ButtonBox(Color bg, Color border, int borderWidth = 1)
+        private static StyleBoxFlat ButtonBox(Color bg, Color border, int borderWidth,
+            float horizontal = 8f, float vertical = 8f)
         {
             var sb = new StyleBoxFlat { BgColor = bg, BorderColor = border };
             sb.SetBorderWidthAll(borderWidth);
             sb.SetCornerRadiusAll(6);
-            sb.SetContentMarginAll(8);
+            sb.ContentMarginLeft = sb.ContentMarginRight = horizontal;
+            sb.ContentMarginTop = sb.ContentMarginBottom = vertical;
             return sb;
         }
     }

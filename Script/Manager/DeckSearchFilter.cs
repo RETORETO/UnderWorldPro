@@ -46,9 +46,11 @@ namespace Script.Manager
         /// 调用方（`TriggerRegistry.MatchesEventCardGate`）从 `DeathBatchSnapshot` 取批次开始时的事实。
         /// 缺省 null ⇒ 逐字沿用旧的实时读取，其它所有筛选/目标判定零变化。
         /// </param>
+        /// <param name="useAreaCharacterIdentity">争夺区挑选中，「类别:角色」按当前正面角色身份判定。</param>
         public static bool Matches(string filter, CardInstance card, CardInstance sameNameRef = null,
             Func<string, bool> keywordMatches = null,
-            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories = null)
+            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories = null,
+            bool useAreaCharacterIdentity = false)
         {
             if (card == null) return false;
             if (string.IsNullOrWhiteSpace(filter)) return true;   // 空串=全匹配
@@ -63,7 +65,7 @@ namespace Script.Manager
                     var branch = rawBranch.Trim();
                     if (branch.Length == 0) continue;
                     anyClause = true;
-                    if (MatchAndClause(branch, card, sameNameRef, keywordMatches, frozenSubCategories, logMiss: false))
+                    if (MatchAndClause(branch, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity, logMiss: false))
                         return true;
                 }
                 if (anyClause)
@@ -71,19 +73,19 @@ namespace Script.Manager
                 return false;
             }
 
-            return MatchAndClause(filter, card, sameNameRef, keywordMatches, frozenSubCategories, logMiss: true);
+            return MatchAndClause(filter, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity, logMiss: true);
         }
 
         private static bool MatchAndClause(string clause, CardInstance card, CardInstance sameNameRef,
             Func<string, bool> keywordMatches,
             System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories,
-            bool logMiss)
+            bool useAreaCharacterIdentity, bool logMiss)
         {
             foreach (var rawSeg in clause.Split(';'))
             {
                 var seg = rawSeg.Trim();
                 if (seg.Length == 0) continue;
-                if (!MatchSegment(seg, card, sameNameRef, keywordMatches, frozenSubCategories))
+                if (!MatchSegment(seg, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity))
                 {
                     if (logMiss)
                         Godot.GD.Print($"[DeckSearchFilter] 未命中：卡={card.PlayerTemplate?.CardName} 段='{seg}'");
@@ -95,7 +97,7 @@ namespace Script.Manager
 
         private static bool MatchSegment(string seg, CardInstance card, CardInstance sameNameRef,
             Func<string, bool> keywordMatches,
-            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories = null)
+            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories, bool useAreaCharacterIdentity)
         {
             // 【DQ003 京都·2026-11】段前缀 `!` ＝ 对**该段**取反（卡文「所有**非**人类角色」）。
             // 只对**能解析**的段取反：字段名拼错时仍按 fail-closed 返回 false——
@@ -109,9 +111,9 @@ namespace Script.Manager
                     return false;
                 }
                 // 【NP77】取反段内的 `同名` 同样要拿参照卡，否则 `!同名` 恒等于"全匹配"。
-                return !MatchSegmentCore(inner, card, sameNameRef, keywordMatches, frozenSubCategories);
+                return !MatchSegmentCore(inner, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity);
             }
-            return MatchSegmentCore(seg, card, sameNameRef, keywordMatches, frozenSubCategories);
+            return MatchSegmentCore(seg, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity);
         }
 
         /// <summary>
@@ -149,7 +151,7 @@ namespace Script.Manager
 
         private static bool MatchSegmentCore(string seg, CardInstance card, CardInstance sameNameRef,
             Func<string, bool> keywordMatches,
-            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories = null)
+            System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories, bool useAreaCharacterIdentity)
         {
             var tmpl = card.PlayerTemplate;
 
@@ -225,6 +227,11 @@ namespace Script.Manager
                     {
                         var flag = ParseCategory(v.Trim());
                         if (flag == CardCategory.None) { Godot.GD.Print($"[DeckSearchFilter] ⚠ 未知类别 '{v}'"); continue; }
+                        if (useAreaCharacterIdentity && flag == CardCategory.Character)
+                        {
+                            if (CardManager.IsFaceUpAreaCharacter(card)) return true;
+                            continue;
+                        }
                         // 【2026-09 修复·秘社批次实测暴露】与"子类别"同款的**模板回落**：
                         // 尚未进过争夺区的实例（牌库/手牌/墓地中的牌）没有实例级类别覆盖 ⇒ 只读模板 `CategoryFlag`，
                         // 否则 `类别:角色` 类筛选会**永远匹配不上**，表现为 MSJC015①"从手中暗藏派遣一张**角色牌**"

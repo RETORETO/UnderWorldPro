@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using Godot;
@@ -75,9 +76,10 @@ namespace Script.Tests
     /// </summary>
     public class Wm084ReconnectTests : TestRunner
     {
-        /// <summary>两个用例各用独立端口（同一进程里可能残留上一例的监听）。</summary>
+        /// <summary>每个用例使用独立端口。</summary>
         private const ushort PortSecondSeatDrop = 18998;
         private const ushort PortFirstSeatDrop = 19061;
+        private const ushort PortOfflineExpiry = 19062;
 
         // ==================== 装配 ====================
 
@@ -140,6 +142,8 @@ namespace Script.Tests
             var sw = System.Diagnostics.Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
+                // 同步测试期间 Godot 不跑帧，需同样在主线程处理定时器唤醒的 await 续算。
+                (SynchronizationContext.Current as GodotSynchronizationContext)?.ExecutePendingContinuations();
                 rig.Host?.Poll();
                 rig.Lobby?.Tick(0.05);
                 rig.Seat1?.Poll();
@@ -609,6 +613,125 @@ namespace Script.Tests
             {
                 rig?.Dispose();
             }
+        }
+
+        [Scenario("SCN-WM084-EACH-PLAYER-DISCONNECT-TIMEOUT", "WINDOW_CHAIN")]
+        public void TestWM084_取目标时真实断线_宽限到期只取消该项并继续结算()
+        {
+            using var rig = StartRig(PortOfflineExpiry);
+            PrepareMatch(rig);
+            var match = rig.Match;
+            var game = match.Game;
+            var turn = game.TurnManager;
+            ReportMulligan(rig, match);
+            var (spell, mine, theirs) = SetupWm084(match);
+            int firstSeat = turn.FirstPlayerId;
+            int secondSeat = 3 - firstSeat;
+            var firstCharacter = firstSeat == 1 ? mine : theirs;
+            var secondCharacter = secondSeat == 1 ? mine : theirs;
+
+            // 第一席先完成牺牲并抓牌，再在后一个选项的目标请求上断线。
+            var attachment = game.CardManager.CreateCardInstance(
+                JzWmFixture.Load("JC", "JC020_yinbidefeidao"), firstSeat);
+            game.ZoneManager.AttachAndRegister(attachment, firstCharacter);
+            int graveMoves = 0;
+            game.ZoneManager.OnCardMoved += (card, zone, _, _) =>
+            {
+                if (card.UID == spell.UID && zone == CardZone.Graveyard) graveMoves++;
+            };
+
+            const int onlineTimeoutSeconds = 1;
+            const int offlineGraceSeconds = 2;
+            var gateway = match.Gateway;
+            gateway.TimeoutProvider = request => request.PlayerId == firstSeat
+                && request.RequestKind == ChoiceRequest.Kind.SelectTarget
+                && request.OptionUids.Contains(firstCharacter.UID) ? onlineTimeoutSeconds : 15;
+            gateway.OfflineGraceSeconds = offlineGraceSeconds;
+
+            PlayWm084FromClient(rig, match, spell.UID);
+            PassBoth(rig, match);
+            Assert.AreEqual(firstSeat, WaitFirstAskedSeat(rig, 8000), "先手应先收到 WM084 的询问");
+            var firstDriver = rig.DriverOf(firstSeat);
+            var sacrificeAsk = WaitItemAsk(rig, firstSeat, 8000);
+            Assert.IsTrue(sacrificeAsk.Prompt.Contains("牺牲一个附属"), "第一项应询问牺牲附属");
+            firstDriver.Session.SendChoiceResult(AnswerYes(sacrificeAsk));
+            Assert.IsTrue(Pump(rig, 8000, () => firstDriver.Received.Count >= 2), "接受后应收到牺牲目标");
+            var sacrificeTarget = firstDriver.Received[1];
+            Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, sacrificeTarget.RequestKind);
+            Assert.IsTrue(sacrificeTarget.OptionUids.Contains(attachment.UID), "第一项应能选到本方附属");
+            int handBeforeDraw = game.ZoneManager.GetZoneCards(CardZone.Hand, firstSeat).Count;
+            firstDriver.Session.SendChoiceResult(Pick(sacrificeTarget, attachment.UID));
+            Assert.IsTrue(Pump(rig, 8000, () => firstDriver.Received.Count >= 3),
+                "牺牲附属后应继续询问下一项");
+            var tapAsk = firstDriver.Received[2];
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, tapAsk.RequestKind);
+            Assert.IsTrue(tapAsk.Prompt.Contains("横置"), "第二项应询问横置角色并置于资产区");
+            Assert.AreEqual(CardZone.Graveyard, attachment.CurrentZone);
+            Assert.AreEqual(handBeforeDraw + 1, game.ZoneManager.GetZoneCards(CardZone.Hand, firstSeat).Count);
+
+            var timer = Stopwatch.StartNew();
+            firstDriver.Session.SendChoiceResult(AnswerYes(tapAsk));
+            Assert.IsTrue(Pump(rig, 8000, () => firstDriver.Received.Count >= 4), "第二项应下发角色目标请求");
+            var target = firstDriver.Received[3];
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, target.RequestKind);
+            Assert.IsTrue(target.OptionUids.Contains(firstCharacter.UID), "过期回放使用原来的合法候选");
+            Assert.AreEqual(target.RequestId, gateway.PeekPendingRequest(firstSeat)?.RequestId);
+            var heldSettlement = game.EffectEngine.CurrentSettlement;
+            Assert.IsNotNull(heldSettlement);
+
+            string droppedSessionId = firstDriver.Session.MySessionId;
+            firstDriver.Session.Disconnect();
+            Assert.IsTrue(Pump(rig, 8000, () => !rig.Transport.IsSessionConnected(droppedSessionId)
+                && match.SessionOfSeat(firstSeat) == null), "WebSocket 断开应经大厅解除原座位的会话绑定");
+
+            // 跨过在线超时，再检查原请求、结算条目和原子锁是否都还在。
+            Assert.IsFalse(Pump(rig, onlineTimeoutSeconds * 1000 + 250,
+                () => gateway.PendingCount(firstSeat) == 0), "进入掉线宽限时仍须等待原请求");
+            Assert.AreEqual(target.RequestId, gateway.PeekPendingRequest(firstSeat)?.RequestId);
+            Assert.AreEqual(0, rig.DriverOf(secondSeat).Received.Count, "宽限期间不能推进到下一座位");
+            Assert.AreEqual(heldSettlement, game.EffectEngine.CurrentSettlement);
+            Assert.AreEqual(spell.UID, game.StackManager.Resolving?.SourceCardUid);
+            Assert.IsTrue(turn.IsAtomicLocked);
+            Assert.AreEqual(CardZone.AreaZone, firstCharacter.CurrentZone);
+            Assert.IsFalse(firstCharacter.IsTapped);
+
+            WaitItemAsk(rig, secondSeat, 8000);
+            Assert.IsTrue(timer.ElapsedMilliseconds >= (onlineTimeoutSeconds + offlineGraceSeconds) * 1000 - 100,
+                "在线超时后应等待完整的掉线宽限才推进到下一座位");
+            Assert.AreEqual(0, gateway.PendingCount(firstSeat), "宽限到期应清掉过期目标请求");
+            Assert.AreEqual(CardZone.AreaZone, firstCharacter.CurrentZone, "超时不得自动把角色移进资产区");
+            Assert.IsFalse(firstCharacter.IsTapped, "超时不得自动横置角色");
+            Assert.AreEqual(CardZone.Graveyard, attachment.CurrentZone, "已完成的牺牲仍有效");
+            Assert.AreEqual(handBeforeDraw + 1, game.ZoneManager.GetZoneCards(CardZone.Hand, firstSeat).Count,
+                "已完成的抓牌仍有效");
+            Assert.IsFalse(game.PlayerManager.IsGameOver, "决策取消后对局仍在进行");
+
+            var back = ClientSession.Connect("127.0.0.1", PortOfflineExpiry, Rig.NickOf(firstSeat));
+            rig.Extra.Add(back);
+            var backDriver = new SeatDriver(back);
+            ChoiceAck replayAck = null;
+            back.MatchView.OnClientChoiceAck += ack => replayAck = ack;
+            Assert.IsTrue(Pump(rig, 8000, () => back.MySessionId != null));
+            back.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = rig.RoomId });
+            Assert.IsTrue(Pump(rig, 8000, () => back.MySeat == firstSeat));
+            back.SendChoiceResult(Pick(target, firstCharacter.UID));
+            Assert.IsTrue(Pump(rig, 8000, () => replayAck != null), "真实客户端应收到过期回包的回执");
+            Assert.AreEqual(target.RequestId, replayAck.RequestId);
+            Assert.AreEqual(ChoiceAck.Stale, replayAck.Reason);
+            Assert.IsFalse(replayAck.Ok);
+            Assert.AreEqual(0, backDriver.Received.Count, "重连时已过期的请求不可补发");
+            Assert.AreEqual(1, gateway.PendingCount(secondSeat), "过期回包不得消耗下一座位的请求");
+
+            CompleteItemFor(rig, secondSeat, secondCharacter, 8000);
+            Assert.IsTrue(Pump(rig, 8000, () => !game.EffectEngine.HasPendingSettlement && !turn.IsAtomicLocked
+                && game.StackManager.Resolving == null), "在线座位答完后应结算收尾并释放原子锁");
+            Assert.AreEqual(0, gateway.PendingCount());
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.AreEqual(1, heldSettlement.TailRuns, "同一个结算会话只收尾一次");
+            Assert.AreEqual(1, graveMoves, "WM084 只迁入墓地一次");
+            Assert.AreEqual(CardZone.AreaZone, firstCharacter.CurrentZone);
+            Assert.IsFalse(firstCharacter.IsTapped);
+            Assert.AreEqual(CardZone.Graveyard, attachment.CurrentZone);
         }
 
         /// <summary>逐项比较两个字符串序列（本仓库没有 `CollectionAssert`，自己写一条带上下文的断言）。</summary>

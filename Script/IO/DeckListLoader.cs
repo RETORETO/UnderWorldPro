@@ -72,23 +72,28 @@ public static class DeckListLoader
         var deck = new DeckList();
         if (root.ContainsKey("deckName")) deck.DeckName = root["deckName"].AsString();
         if (root.ContainsKey("coreCharacterPath") && root["coreCharacterPath"].VariantType == Variant.Type.String)
-            deck.CoreCharacterPath = root["coreCharacterPath"].AsString();
+        {
+            string corePath = root["coreCharacterPath"].AsString();
+            if (!IsIgnoredPlayerCardPath(corePath)) deck.CoreCharacterPath = corePath;
+        }
 
         if (root.ContainsKey("cards") && root["cards"].VariantType == Variant.Type.Array)
         {
             foreach (var item in root["cards"].As<Godot.Collections.Array>())
             {
                 var e = ParseEntry(item);
-                if (e != null) deck.Cards.Add(e);
+                if (e != null && !IsIgnoredPlayerCardPath(e.TemplatePath)) deck.Cards.Add(e);
             }
         }
 
         if (root.ContainsKey("councils") && root["councils"].VariantType == Variant.Type.Array)
         {
-            foreach (var item in root["councils"].As<Godot.Collections.Array>())
+            var councils = root["councils"].As<Godot.Collections.Array>();
+            var first = councils.Count > 0 ? ParseEntry(councils[0]) : null;
+            if (first != null)
             {
-                var e = ParseEntry(item);
-                if (e != null) deck.Councils.Add(e);
+                first.Copies = 1;
+                deck.Councils.Add(first);
             }
         }
 
@@ -192,6 +197,15 @@ public static class DeckListLoader
     }
 
     // ---- 内部辅助 ----
+
+    internal static bool IsIgnoredPlayerCardPath(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        string stem = System.IO.Path.GetFileNameWithoutExtension(path);
+        return path.Contains("/PlayerCards/TK/", System.StringComparison.Ordinal)
+            || stem.StartsWith("TK", System.StringComparison.Ordinal)
+            || stem.StartsWith("ZH", System.StringComparison.Ordinal);
+    }
 
     private static DeckList.DeckEntry ParseEntry(Variant item)
     {

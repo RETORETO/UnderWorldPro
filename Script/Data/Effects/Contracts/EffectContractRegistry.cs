@@ -103,7 +103,8 @@ namespace Script.Data.Effects.Contracts
                     "SCN-KWFAM-BARRIER", "SCN-KWFAM-CONFUSION", "SCN-KWFAM-GUARD", "SCN-KWFAM-SLOW",
                     "SCN-KWFAM-FAMOUS", "SCN-WM085-REAL-DUEL-PRINTED-BONUS", "SCN-JZ062-FORCED-MOVE-REFUSED",
                     "SCN-WM-S04-FAMOUS-EFFECT-CAUSE-POSITIVE", "SCN-WM-S04-FAMOUS-EXPLICIT-ENTRY-CAUSE",
-                    "SCN-WM-S04-FAMOUS-NON-EFFECT-CAUSE-NEGATIVE", "SCN-WM-S04-FAMOUS-DISCARD-COST-IS-NOT-AN-EFFECT",
+                    "SCN-WM-S04-FAMOUS-NON-EFFECT-CAUSE-NEGATIVE", "SCN-WM-S04-FAMOUS-DISCARD-COST",
+                    "SCN-WM095-WM004-XQ041-DISCARD-COST-FAMOUS",
                     "SCN-WM033-FAMOUS-AFTER-JZ050-SEARCH-REPLY",
                     "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER", "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL" },
                 RelatedSuiteFilters = { "XqAdmissionCoverageTests", "DeckCopyLimitTests", "P3PathUniquenessTests",
@@ -111,7 +112,7 @@ namespace Script.Data.Effects.Contracts
                 Consumers =
                 {
                     new(ContractStage.Selection, "CardInstance.HasActiveKeyword", true, "当前查询先消费压制层，再查询运行期及无条件固有声明"),
-                    new(ContractStage.Selection, "FamousKeywordRule", false, "传闻只读取实际入墓事件的明确效果致因，核对迁移前来源区"),
+                    new(ContractStage.Selection, "FamousKeywordRule", false, "传闻读取实际入墓事件的迁移前来源区，接受效果造成和牌效弃牌代价，排除规则弃牌"),
                     new(ContractStage.Selection, "PlayerCardData.HasUnconditionalInherentKeyword", true, "模板回退只读无条件自身词条；光环受益者由实际授予确定"),
                     new(ContractStage.Activation, "SlowKeywordRule.ApplyOnEntry", true, "进场读取此刻有效迟缓，包括实际光环授予与关键词压制"),
                     new(ContractStage.Selection, "CardInstance.HasPublicKeyword", true, "暗藏派遣、投影及打出事件共用当前公开判据"),

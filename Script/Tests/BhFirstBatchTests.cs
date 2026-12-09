@@ -517,9 +517,9 @@ namespace Script.Tests
             string a0 = JzWmFixture.Area(g, 0);
             var tmpl = LoadBh("BH045_zousichuan");
             var duelEff = FindEffect(tmpl, "BH045_2_EnterSecretDuelBonus2");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, duelEff.Actions[0].Verb, "须先挂一次性展示加成");
-            Assert.AreEqual("2", duelEff.Actions[0].Args[0], "加成数值应为 +2");
-            Assert.AreEqual(ActionVerb.SecretDuel, duelEff.Actions[1].Verb, "随后发起隐秘对抗");
+            Assert.AreEqual(1, duelEff.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, duelEff.Actions[0].Verb);
+            Assert.AreEqual("加成|自己||+2", duelEff.Actions[0].Args[0], "本次展示加成 +2");
 
             ClearHandsAndDecks(g);
             // P1 展示 1 费（+2 => 3），P2 展示 2 费（=> 2）：无加成 P1 必败，有 +2 则 P1 胜出

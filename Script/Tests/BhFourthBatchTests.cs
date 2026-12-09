@@ -645,6 +645,35 @@ namespace Script.Tests
             Assert.IsTrue(tiago.IsTapped, "潜伏翻面应保留横置状态");
         }
 
+        [Scenario("SCN-BH043-STALE-SOURCE-CANNOT-GO-COVERT")]
+        public void TestBH043_快速能力结算时只潜伏发动时的版本()
+        {
+            var g = NewGame(areas: 2);
+            var template = LoadCard("BH", "BH043_diyage");
+            var ability = FindEffect(template, "BH043_3_QuickTapDiscardLatent");
+            var tiago = JzWmFixture.Field(g, template);
+            ClearHand(g, 1);
+            var discard = g.CardManager.CreateCardInstance(CharacterProbe("bh043-discard"), 1);
+            g.ZoneManager.MoveToHand(discard, 1);
+
+            Assert.IsTrue(g.EffectEngine.ActivateAbility(tiago, ability, null));
+            Assert.IsTrue(tiago.IsTapped);
+            Assert.AreEqual(CardZone.Graveyard, discard.CurrentZone);
+            var entry = g.StackManager.Top;
+            Assert.AreEqual(ability.EffectId, entry?.EffectDataEffect?.EffectId);
+            Assert.AreEqual(tiago.VersionId, entry.SourceVersionId);
+
+            string area = tiago.ZoneDetailId;
+            g.ZoneManager.MoveToHand(tiago, 1);
+            Assert.IsTrue(g.CardManager.MoveCardToArea(tiago, area));
+            Assert.IsTrue(tiago.VersionId > entry.SourceVersionId);
+            JzWmFixture.Settle(g);
+
+            Assert.AreEqual(CardZone.AreaZone, tiago.CurrentZone);
+            Assert.IsFalse(tiago.IsCovert);
+            Assert.AreEqual(CardZone.Graveyard, discard.CurrentZone);
+        }
+
         // ==================== 7. BH055 名利场 ====================
 
         [Scenario("SCN-BH055-REAL-ATTACH-RENOWN-AND-WEIMING-ASSETS")]

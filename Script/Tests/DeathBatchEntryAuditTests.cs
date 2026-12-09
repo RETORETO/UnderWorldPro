@@ -65,6 +65,8 @@ namespace Script.Tests
             // 【WM084·2026-12-01】`Sacrifice` 新增 `Args[0]=="目标"` 分支（"牺牲一个附属"）：
             // 在**本次激活结算的原子段**内对刚选定的目标走 `ResolveDeath`（与"牺牲来源"同类归属）。
             ["EffectEngine.cs::ExecuteVerb"] = 10,
+            // BQ047 在结算原子段内逐席询问。每席选定的资产在同一批内进墓地，不广播角色死亡。
+            ["EffectEngine.BoardSelections.cs::EachPlayerSacrificeAssetBatchAsync"] = 1,
             // 既有 DestroyWithMinCounters 整段保留在该动作的结算原子段。抓牌选择只在消灭循环结束后开始。
             ["EffectEngine.DrawReplacement.cs::ResolveDestroyWithMinCountersAsync"] = 1,
             // 食尸鬼维护整段持结算原子锁。选择结束且未实际置底才由此牺牲。
@@ -76,6 +78,8 @@ namespace Script.Tests
             ["EffectEngine.JzWmGroups.cs::DestroyLowestCostCharacterAsync"] = 1,
             ["EffectEngine.JzWmGroups.cs::ResolveRandomLowestCost"] = 1,
             ["EffectEngine.JzWmGroups.cs::ResolveSacrificeAndReturnGroup"] = 1,
+            // BQ034 在结算原子段内复检并牺牲一张附属，确实死亡才终止原卡牌。
+            ["EffectEngine.TerminationCost.cs::SacrificeTargetHostAttachmentToTerminateAsync"] = 1,
             // 【SYS-01·2026-11-25】三条规则的规则性牺牲收敛成**一个**调度器出口
             // （`LeaderRule` / `PathRule` 原先各自的 `Sacrifice` 已并入这里；`UniqueRule` 走 `ResolveRuleSacrifice`）
             ["RuleSacrificeScheduler.cs::Sacrifice"] = 1,
@@ -199,6 +203,7 @@ namespace Script.Tests
                      {
                          "Script/Manager/CardManager.cs", "Script/Manager/CombatManager.cs",
                          "Script/Manager/EffectEngine.cs", "Script/Manager/EffectEngine.JzWmGroups.cs",
+                         "Script/Manager/EffectEngine.BoardSelections.cs",
                      })
             {
                 string src = ReadProjectText(file);

@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using Godot;
+using Script.Data.Cards;
+using Script.Enums;
+using Script.Game.Entities;
+using Script.IO;
+using Script.Net.Lobby;
+
+namespace Script.Net.Godot
+{
+    internal sealed class BotMatchPlayStatistics : IDisposable
+    {
+        internal const string ReportDirectory = "user://bot-match-stats";
+
+        public sealed record CardCount(string TemplateUid, string CardName, int Seat1, int Seat2)
+        {
+            public int Total => Seat1 + Seat2;
+        }
+
+        public sealed record AreaCount(int Position, string AreaCardNumber, string AreaTemplateUid, string AreaCardName,
+            CardCount[] Characters)
+        {
+            public int Seat1 => Characters.Sum(card => card.Seat1);
+            public int Seat2 => Characters.Sum(card => card.Seat2);
+            public int Total => Seat1 + Seat2;
+        }
+
+        public sealed record PositionCount(int Position, int Seat1, int Seat2)
+        {
+            public int Total => Seat1 + Seat2;
+        }
+
+        private sealed record AreaPlays(string Name, Dictionary<string, CardCount> Characters);
+
+        private readonly MatchHost _match;
+        private readonly Dictionary<string, CardCount> _cards = new(StringComparer.Ordinal);
+        private readonly Dictionary<(int Position, string TemplateUid), AreaPlays> _areas = new();
+        private readonly string[] _deckNames;
+        private readonly int[] _seatTotals = new int[2];
+        private readonly string _reportPath = $"{ReportDirectory}/{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json";
+
+        internal BotMatchPlayStatistics(MatchHost match, RoomSession room)
+        {
+            _match = match;
+            var decks = new[] { room.Seat(1)?.Deck, room.Seat(2)?.Deck };
+            _deckNames = decks.Select(deck => deck?.DeckName).ToArray();
+            foreach (var deck in decks)
+            {
+                if (deck == null) continue;
+                foreach (var entry in deck.Cards)
+                    Register(CardTemplateLookup.LoadPlayerByPath(entry.TemplatePath));
+                if (!string.IsNullOrEmpty(deck.CoreCharacterPath))
+                    Register(CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath));
+            }
+            CaptureAreas();
+            _match.Game.AreaManager.OnAreaReplaced += OnAreaReplaced;
+            _match.Game.TurnManager.OnCardPlayed += OnCardPlayed;
+        }
+
+        private void Register(PlayerCardData card)
+        {
+            if (card != null && !string.IsNullOrEmpty(card.UID))
+                _cards.TryAdd(card.UID, new CardCount(card.UID, card.CardName, 0, 0));
+        }
+
+        private void OnCardPlayed(int seat, string uid, string targetUid)
+        {
+            if (seat is not (1 or 2)) return;
+            var instance = _match.Game.CardManager.GetInstance(uid);
+            var template = instance?.BaseTemplate as PlayerCardData ?? instance?.PlayerTemplate;
+            Register(template);
+            if (template == null || !_cards.TryGetValue(template.UID, out var count)) return;
+            _seatTotals[seat - 1]++;
+            _cards[template.UID] = Increment(count, seat);
+
+            CaptureAreas();
+            if ((instance.EffectiveCategoryFlag & CardCategory.Character) == 0) return;
+            var entry = _match.Game.StackManager?.Top;
+            string areaUid = targetUid;
+            if (entry?.SourceCardUid == uid)
+            {
+                if (entry.Kind is not (ResolveKind.PlayToArea or ResolveKind.AmbushReveal)) return;
+                areaUid = entry.TargetAreaId;
+            }
+            else if (string.IsNullOrEmpty(areaUid) && instance.CurrentZone == CardZone.AreaZone)
+                areaUid = instance.ZoneDetailId;
+
+            var area = _match.Game.AreaManager.GetAreaInstance(areaUid);
+            var plays = RegisterArea(area);
+            if (plays == null) return;
+            if (!plays.Characters.TryGetValue(template.UID, out var characterCount))
+                characterCount = new CardCount(template.UID, template.CardName, 0, 0);
+            plays.Characters[template.UID] = Increment(characterCount, seat);
+        }
+
+        private static CardCount Increment(CardCount count, int seat) => seat == 1
+            ? count with { Seat1 = count.Seat1 + 1 } : count with { Seat2 = count.Seat2 + 1 };
+
+        private void OnAreaReplaced(string oldUid, CardInstance area) => RegisterArea(area);
+
+        private void CaptureAreas()
+        {
+            foreach (var area in _match.Game.AreaManager.GetOrderedAreaInstances()) RegisterArea(area);
+        }
+
+        private AreaPlays RegisterArea(CardInstance area)
+        {
+            var template = area?.BaseTemplate ?? area?.Template;
+            if (string.IsNullOrEmpty(template?.UID)) return null;
+            int slot = _match.Game.AreaManager.GetSlotIndex(area.UID);
+            if (slot <= 0) return null;
+            var key = (slot, template.UID);
+            if (!_areas.TryGetValue(key, out var plays))
+                _areas.Add(key, plays = new AreaPlays(template.CardName, new(StringComparer.Ordinal)));
+            return plays;
+        }
+
+        internal CardCount[] Snapshot() => _cards.Values.OrderByDescending(card => card.Total)
+            .ThenBy(card => card.TemplateUid, StringComparer.Ordinal).ToArray();
+
+        internal AreaCount[] AreaSnapshot()
+        {
+            CaptureAreas();
+            return _areas.OrderBy(pair => pair.Key.Position).ThenBy(pair => pair.Key.TemplateUid, StringComparer.Ordinal)
+                .Select(pair => new AreaCount(pair.Key.Position, pair.Key.TemplateUid.Split('_')[0],
+                    pair.Key.TemplateUid, pair.Value.Name, pair.Value.Characters.Values
+                        .OrderByDescending(card => card.Total).ThenBy(card => card.TemplateUid, StringComparer.Ordinal).ToArray()))
+                .ToArray();
+        }
+
+        internal int CharacterPlayTotal => _areas.Values.Sum(area => area.Characters.Values.Sum(card => card.Total));
+
+        internal int TotalForSeat(int seat) => seat is 1 or 2 ? _seatTotals[seat - 1] : 0;
+
+        internal string Save(int? winnerSeat)
+        {
+            var dirError = DirAccess.MakeDirRecursiveAbsolute(ReportDirectory);
+            if (dirError != Error.Ok && dirError != Error.AlreadyExists)
+                throw new System.IO.IOException($"无法创建 BOT 统计目录（{dirError}）");
+            using var file = FileAccess.Open(_reportPath, FileAccess.ModeFlags.Write);
+            if (file == null) throw new System.IO.IOException($"无法写入 BOT 统计（{FileAccess.GetOpenError()}）");
+            var cards = Snapshot();
+            var areas = AreaSnapshot();
+            file.StoreString(JsonSerializer.Serialize(new
+            {
+                Status = winnerSeat.HasValue ? "finished" : "interrupted",
+                WinnerSeat = winnerSeat,
+                Seat1Deck = _deckNames[0],
+                Seat2Deck = _deckNames[1],
+                Seat1Total = TotalForSeat(1),
+                Seat2Total = TotalForSeat(2),
+                Cards = cards,
+                CharacterPlaysByArea = areas,
+                CharacterPlaysByPosition = areas.GroupBy(area => area.Position)
+                    .Select(group => new PositionCount(group.Key, group.Sum(area => area.Seat1), group.Sum(area => area.Seat2)))
+                    .ToArray(),
+            }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            file.Flush();
+            return ProjectSettings.GlobalizePath(_reportPath);
+        }
+
+        public void Dispose()
+        {
+            _match.Game.TurnManager.OnCardPlayed -= OnCardPlayed;
+            _match.Game.AreaManager.OnAreaReplaced -= OnAreaReplaced;
+        }
+    }
+}

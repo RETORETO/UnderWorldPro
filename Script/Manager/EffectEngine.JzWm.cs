@@ -87,10 +87,10 @@ namespace Script.Manager
             if (nextTemplate == null || string.IsNullOrWhiteSpace(nextTemplate.UID) || playerId is not (1 or 2)
                 || CM == null || ZoneManagerRef == null) return false;
             var previous = ZoneManagerRef.GetZoneCards(CardZone.CouncilZone, playerId);
-            if (previous.Count != 1) return false;
+            if (previous.Count == 0) return false;
             var next = CM.CreateCardInstance(nextTemplate, playerId);
             ZoneManagerRef.MoveToExiled(previous[0]);
-            ZoneManagerRef.MoveToCouncil(next, playerId);
+            ZoneManagerRef.MoveToCouncil(next, playerId, asFirst: true);
             if (nextTemplate.DestroyMarksToWin > 0) TurnManagerRef?.PlayerManagerRef?.CheckGameOver();
             return true;
         }

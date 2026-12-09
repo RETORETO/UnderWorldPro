@@ -6,6 +6,7 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -354,14 +355,13 @@ namespace Script.Tests
             var source = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM023_jinzhidezhenzhu"));
             source.SetTapped(false);
             var ordinary = JzWmFixture.Probe("wm023_ordinary_mage", "法师");
-            var unique = JzWmFixture.Probe("wm023_unique_vampire", "吸血鬼");
-            unique.UniqueField = "wm023_unique_vampire";
+            var unique = JzWmFixture.Load("CQ", "CQ007_feibi");
             var invalid = game.CardManager.CreateCardInstance(ordinary, 1);
             var valid = game.CardManager.CreateCardInstance(unique, 1);
             var opponent = game.CardManager.CreateCardInstance(unique, 2);
             foreach (var card in new[] { invalid, valid, opponent }) game.ZoneManager.MoveToHand(card, card.OwnerId);
             string area = JzWmFixture.Area(game, 1);
-            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendInspect = true });
             var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID, "WM023_3_ActionPlayFromHand", null, -1);
             var areaRequest = gateway.PendingRequestAt(0);
             Assert.IsNotNull(areaRequest);
@@ -379,6 +379,10 @@ namespace Script.Tests
             gateway.AnswerAt(0, valid.UID);
             Assert.AreEqual(CardZone.AreaZone, valid.CurrentZone);
             Assert.AreEqual(area, valid.ZoneDetailId);
+            Assert.IsFalse(valid.IsCovert);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.InspectCards));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, CouncilMark(game, 1, CouncilMarks.Secret), "正面进场后照常结算菲碧的进场触发");
             Assert.AreEqual(CardZone.Hand, invalid.CurrentZone);
         }
 

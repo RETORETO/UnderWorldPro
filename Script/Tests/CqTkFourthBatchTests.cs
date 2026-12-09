@@ -62,7 +62,7 @@ namespace Script.Tests
         // ==================== ① CQ009 现身对抗 +3（展示牌限三类） ====================
 
         /// <summary>
-        /// 顺序（先挂加成、再对抗）＋ 筛选串逐字（逗号＝任一中选）＋ 时机＝现身触发。
+        /// 现身触发的对抗动作携带展示筛选，逗号表示命中任一子类别。
         /// 反向验证：把 `Args` 里的筛选删掉（只留 `"3"`）⇒ 第二条会红（退化成"不分牌一律+3"）。
         /// </summary>
         public void TestCq009_现身对抗加成结构()
@@ -73,12 +73,9 @@ namespace Script.Tests
             var e = Find(tmpl, "CQ009_1_SecretDuelWithBonus3ForThreeSubs");
             Assert.IsNotNull(e, "应有现身触发");
             Assert.AreEqual(EffectTiming.UncoverTrigger, e.Timing, "时机＝现身触发");
-            Assert.AreEqual(2, e.Actions.Count, "两条动作：挂加成 → 打对抗");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, e.Actions[0].Verb, "先挂加成");
-            Assert.AreEqual(ActionVerb.SecretDuel, e.Actions[1].Verb, "再打对抗");
-            Assert.AreEqual("3", e.Actions[0].Args[0], "加成 +3");
-            Assert.AreEqual("子类别:吸血鬼,法师,魔宠", e.Actions[0].Args[1],
-                "只加展示的三类牌之一（逗号＝任一中选）");
+            Assert.AreEqual(1, e.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, e.Actions[0].Verb);
+            Assert.AreEqual("加成|自己|子类别:吸血鬼,法师,魔宠|+3", e.Actions[0].Args[0], "本次只加展示的三类牌之一");
         }
 
         // ==================== ② CQ032 传闻 ＋ 梦魇 +2 ====================
@@ -99,10 +96,9 @@ namespace Script.Tests
             var duel = Find(tmpl, "CQ032_2_SecretDuelWithBonus2ForNightmare");
             Assert.IsNotNull(duel, "应有进场触发");
             Assert.AreEqual(EffectTiming.EnterTrigger, duel.Timing, "时机＝进场触发");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, duel.Actions[0].Verb, "先挂加成");
-            Assert.AreEqual("2", duel.Actions[0].Args[0], "加成 +2");
-            Assert.AreEqual("子类别:梦魇", duel.Actions[0].Args[1], "只加展示的梦魇牌");
-            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[1].Verb, "再打对抗");
+            Assert.AreEqual(1, duel.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[0].Verb);
+            Assert.AreEqual("加成|自己|子类别:梦魇|+2", duel.Actions[0].Args[0], "本次只加展示的梦魇牌");
 
             var seal = Find(tmpl, "CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare");
             Assert.IsNotNull(seal, "③（墓地取牌封印＋夺控）NP49 已落地，应有实效果而非空壳");

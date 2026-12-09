@@ -42,7 +42,7 @@ namespace Script.Manager
         /// （场外卡没有账本，只能现算 `PrereqSpec`）→ 外部授予。
         ///
         /// 消费点必须**都**走这里，不要再各写一套（否则"触发器认、封印不认"这类分叉会静默发生）：
-        ///  · `EffectEngine.TryRedirectGraveyardEntry`（WM098 的「传闻牌」筛选）；
+        ///  · `ZoneManager.MoveToGraveyard`（记录入墓前是传闻牌的事实）；
         ///  · `TriggerRegistry.CollectInherentKeywordTriggers`（被授予的传闻要能真的触发）。
         /// </summary>
         public static bool HasEffectiveFamous(CardInstance card)
@@ -52,6 +52,21 @@ namespace Script.Manager
             if (card.HasActiveKeyword(Keyword)) return true;         // 在场卡：运行期账本已含前提结果
             if (HasInherentFamous(card, ee)) return true;            // 卡面固有（尊重 PrereqSpec）
             return ee?.HasGrantedLegend(card) == true;               // 外部授予（WM095）
+        }
+
+        internal static bool IsFamousAbility(EffectData effect)
+            => effect?.Timing == EffectTiming.OnEnterGraveyard && effect.CollectOnInherentKeyword;
+
+        internal static bool WasFamousAtGraveyardOrigin(CardInstance card)
+        {
+            if (HasEffectiveFamous(card)) return true;
+            if (card == null || card.IsCovert || card.IsPlanFaceDown || card.IsKeywordSuppressed(Keyword)) return false;
+            var engine = EffectEngine.Instance;
+            if (engine?.IsTextBlank(card) == true) return false;
+            // 兼容直接声明传闻触发模板的卡牌（XG022），并检查其前提。
+            foreach (var effect in card.EffectiveEffects)
+                if (IsFamousAbility(effect) && (engine == null || engine.EvaluatePrereq(card, effect))) return true;
+            return false;
         }
 
         /// <summary>
@@ -92,20 +107,11 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 【S04·2026-12-03】传闻的**入墓致因门禁**：只认「效果造成」。
-        ///
-        /// 卡文原词条是「当此牌被从手牌或牌库**置入**墓地时」，用户 2026-12-03 的对局裁定把它收紧为
-        /// "效果把它弄进去"这一档：
-        ///  · 效果弃牌 / 效果直接手牌送墓 / 选库送墓 / 顶磨 / 其它牌库送墓 ⇒ **可以**触发；
-        ///  · 恢复步骤手牌上限（规则弃牌）、PM 普通搬运 ⇒ **不**触发（它们不是"效果置入"）。
-        ///
-        /// 判据来自入墓那一刻的事实（`ZoneManager.MoveToGraveyard` 的 `byEffect`），不是收集时现算——
-        /// 收集发生在入墓之后，那时既没有结算上下文也读不到当初是谁弄进去的。
-        /// `ctx == null`（无事件上下文）按不收处理（fail-closed，不静默多触发）。
-        ///
+        /// 传闻接受效果送墓和卡牌要求的弃牌代价，排除恢复步骤手牌上限及普通搬运。
+        /// 两者均读取入墓事件记录的事实，规则弃牌沿同一弃牌出口也不会混入。
         /// </summary>
         public static bool MatchesGraveyardEntryCause(TriggerContext ctx)
-            => ctx?.GraveyardByEffect == true;
+            => ctx is { GraveyardByEffect: true } or { GraveyardCause: GraveyardEntryCause.DiscardCost };
 
         /// <summary>区名 → `CardZone`；不认识的名字落到 `Exiled`（不会与任何真实来源区相等）。</summary>
         public static CardZone ParseZoneName(string name) => name switch

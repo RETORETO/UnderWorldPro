@@ -52,6 +52,7 @@ namespace Script.UI
                 CustomMinimumSize = new Vector2(width, 28),
                 TooltipText = tooltip,
             };
+            UITheme.ApplySelect(option);
             option.AddThemeFontSizeOverride("font_size", 16);
             Bar.AddChild(option);
             return option;

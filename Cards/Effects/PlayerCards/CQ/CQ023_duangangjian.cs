@@ -22,6 +22,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///     · 类别取自**事件**（`CopyCounter` 的 `"$本次标志"`），不是"宿主身上现存的那一种"——
     ///       宿主同时有「时间标志 + 锁定标志」时，后者会被判多类别而整条静默失效（这正是立项原因）；
     ///     · `EventCardIsAttachHost` 把"在**受此结附的角色**上"这个限定落实；
+    ///     · 同批放置的每枚标志各追加一枚，数量取自本次事件。
     ///     · FAQ「不会被其自身的强制触发能力触发」由 `CopyCounter` 放置时下发的
     ///       `SuppressEffectKey = "卡UID#EffectId"` 精确挡住**这一条**，不是屏蔽整条事件（别的卡照常反应）。
     /// </summary>
@@ -97,19 +98,20 @@ namespace Cards.Effects.PlayerCards.CQ
                 EventCardIsAttachHost = true,         // "在**受此结附的角色**上"——事件宾语必须是本卡的宿主
                 Condition = new EffectCondition { Predicate = "Always" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                ValueExpr = "事件数量",
                 Actions = new Array<EffectAction>
                 {
-                    // [对象=结附宿主, 标志名=$本次标志, 数量=1]
+                    // [对象=结附宿主, 标志名=$本次标志, 数量=本批实际放置数量]
                     // `$本次标志` 取的是**本次事件**那一个（不是宿主现存的那一种）；取不到就 fail-closed。
                     new EffectAction
                     {
                         Verb = ActionVerb.CopyCounter,
-                        Args = new Array<string> { "结附宿主", "$本次标志", "1" },
+                        Args = new Array<string> { "结附宿主", "$本次标志", "$X" },
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "FAQ：本条不会被**它自己**复制出的那个标志再次触发（引擎按「卡UID#EffectId」精确屏蔽这一条）；" +
-                          "其它卡监听「标志被放置」照常触发——标志是真的被放下的。",
+                FaqNote = "同批放置几枚标志，就额外放置几枚同类别标志。" +
+                          "FAQ：本能力额外放置的标志不会再次触发本能力，其他监听标志放置的能力照常触发。",
             });
         }
     }

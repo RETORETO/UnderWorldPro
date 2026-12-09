@@ -37,6 +37,7 @@ namespace Script.UI.Online
         private LineEdit _hostInput, _portInput, _accountInput, _passwordInput;
         private Button _loginBtn, _guestBtn, _cancelBtn;
         private Label _hintLabel, _titleLabel;
+        private Control _returnFocus;
         /// <summary>地址/端口/账号/密码四行的容器：已登录时整块收起（见 <see cref="ApplyIdentityUi"/>）。</summary>
         private VBoxContainer _credBox;
 
@@ -110,7 +111,7 @@ namespace Script.UI.Online
 
         private void Build()
         {
-            var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.62f) };
+            var dim = new ColorRect { Color = new Color(0.08f, 0.11f, 0.16f, 0.44f) };
             dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             dim.MouseFilter = MouseFilterEnum.Stop;   // 挡住底下的首页按钮
             AddChild(dim);
@@ -250,7 +251,8 @@ namespace Script.UI.Online
         /// </param>
         public void Open(string hint = null)
         {
-            if (_dialog == null) return;
+            if (_dialog == null || Visible) return;
+            _returnFocus = GetViewport().GuiGetFocusOwner();
             Script.IO.OnlineClientPrefs.EnsureLoaded();
             AttachExistingSession();
 
@@ -274,6 +276,7 @@ namespace Script.UI.Online
             Visible = true;
             // 已登录时输入行是收起的，聚焦一个隐藏控件只会报错
             if (!IsLoggedIn && _accountInput != null) _accountInput.GrabFocus();
+            else _loginBtn?.GrabFocus();
         }
 
         public void Close()
@@ -281,6 +284,9 @@ namespace Script.UI.Online
             Visible = false;
             _pending = Pending.None;
             _waitSeconds = 0;
+            if (GodotObject.IsInstanceValid(_returnFocus) && _returnFocus.IsVisibleInTree())
+                _returnFocus.GrabFocus();
+            _returnFocus = null;
         }
 
         public override void _UnhandledKeyInput(InputEvent @event)

@@ -14,10 +14,8 @@ namespace Script.UI
     /// 用户实测 DQ011 拉斯维加斯「每位玩家各展示其牌库顶牌…」时看到的是"牌库顶没动、也没有任何提示"
     /// ⇒ 判定为"赢取效果没有生效"（实际资产区/洗回牌库都执行了，只是不可见）。
     ///
-    /// 数据来源：`GameSnapshot.RevealLog`（服务端 `TurnManager.RecordPublicReveal` 记录，
-    /// 随快照下行；公开信息，`SnapshotFilter` 不做隐藏替换）。本类只按 `Seq` 水位**增量**呈现：
-    ///  · 不重复弹（同一 `Seq` 只呈现一次）；
-    ///  · 断线重连/换座位时按已记录水位补齐（不会把整段历史一次性糊上来 —— 只呈现最新的几条）。
+    /// ArenaOl 按公开历史序号选择短提示。亮牌通过关联号从 RevealLog 取卡图，
+    /// 得分、目标失效和终止使用文字。重连和换座只更新时间线基线。
     ///
     /// 交互约束：`MouseFilter = Ignore`（绝不吃点击），自动淡出，不阻塞任何操作。
     /// 展示只是**告知**，规则结果仍以服务端快照为准（本类不写任何 Model）。
@@ -25,10 +23,10 @@ namespace Script.UI
     public partial class PublicRevealToast : Control
     {
         /// <summary>每条的存活秒数（含淡出）。展示是瞬时信息，停留太久会挡住战场。</summary>
-        private const float LifetimeSeconds = 4.0f;
-        private const float FadeSeconds = 0.6f;
+        private const float LifetimeSeconds = 2.8f;
+        private const float FadeSeconds = 0.35f;
         /// <summary>同屏最多几条（更多时最旧的先被顶掉）。</summary>
-        private const int MaxRows = 4;
+        private const int MaxRows = 2;
 
         private const float RowWidth = 300f;
         private const float ArtWidth = 78f;
@@ -68,9 +66,34 @@ namespace Script.UI
             _box.AnchorBottom = 0f;
             _box.OffsetLeft = -RowWidth - 18f;
             _box.OffsetRight = -18f;
-            _box.OffsetTop = 76f;      // 让开顶部状态条
-            _box.OffsetBottom = 76f + 8f;
+            _box.OffsetTop = 128f;
+            _box.OffsetBottom = 136f;
             AddChild(_box);
+        }
+
+        public void SetHistoryOpen(bool open)
+        {
+            float right = open ? Mathf.Min(352, Size.X * 0.42f) + 76f : 18f;
+            _box.OffsetLeft = -RowWidth - right;
+            _box.OffsetRight = -right;
+        }
+
+        public void Clear()
+        {
+            foreach (var row in _rows) RemoveRow(row);
+            _rows.Clear();
+        }
+
+        private void RemoveRow(Row row)
+        {
+            _box.RemoveChild(row.Root);
+            row.Root.QueueFree();
+        }
+
+        public void PushText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            AddRow(MakeLabel(text, UITheme.Text, 18, false));
         }
 
         public override void _Process(double delta)
@@ -89,7 +112,7 @@ namespace Script.UI
                 float left = LifetimeSeconds - row.Age;
                 if (left <= 0f)
                 {
-                    row.Root.QueueFree();
+                    RemoveRow(row);
                     _rows.RemoveAt(i);
                     continue;
                 }
@@ -120,22 +143,8 @@ namespace Script.UI
                 GD.Print($"[PublicRevealToast] 卡面重建失败（只显示文字）：{ex.GetType().Name}");
             }
 
-            string cardName = inst?.PlayerTemplate?.CardName ?? inst?.CouncilTemplate?.CardName ?? ev.Card?.Uid ?? "？";
+            string cardName = inst?.Template?.CardName ?? "未知卡牌";
             string who = ev.PlayerId > 0 ? $"玩家{ev.PlayerId}" : "有人";
-
-            var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-            var style = new StyleBoxFlat
-            {
-                BgColor = new Color(UITheme.Panel.R, UITheme.Panel.G, UITheme.Panel.B, 0.94f),
-                BorderColor = UITheme.Gold,
-                CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6,
-                CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-                ContentMarginLeft = 8, ContentMarginRight = 8,
-                ContentMarginTop = 6, ContentMarginBottom = 6,
-            };
-            style.SetBorderWidthAll(1);
-            style.SetCornerRadiusAll(6);
-            panel.AddThemeStyleboxOverride("panel", style);
 
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             row.AddThemeConstantOverride("separation", 8);
@@ -162,8 +171,25 @@ namespace Script.UI
             if (!string.IsNullOrEmpty(ev.Note))
                 texts.AddChild(MakeLabel(ev.Note, UITheme.Text, 11, false));
             row.AddChild(texts);
+            AddRow(row);
 
-            panel.AddChild(row);
+            GD.Print($"[PublicRevealToast] 展示 #{ev.Seq}：{who}「{cardName}」{(string.IsNullOrEmpty(ev.Note) ? "" : "（" + ev.Note + "）")}");
+        }
+
+        private void AddRow(Control content)
+        {
+            var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var style = new StyleBoxFlat
+            {
+                BgColor = new Color(UITheme.Panel.R, UITheme.Panel.G, UITheme.Panel.B, 0.94f),
+                BorderColor = UITheme.Gold,
+                ContentMarginLeft = 8, ContentMarginRight = 8,
+                ContentMarginTop = 6, ContentMarginBottom = 6,
+            };
+            style.SetBorderWidthAll(1);
+            style.SetCornerRadiusAll(6);
+            panel.AddThemeStyleboxOverride("panel", style);
+            panel.AddChild(content);
             _box.AddChild(panel);
 
             _rows.Add(new Row { Root = panel, Age = 0f });
@@ -172,10 +198,8 @@ namespace Script.UI
             {
                 var oldest = _rows[0];
                 _rows.RemoveAt(0);
-                if (oldest.Root != null && GodotObject.IsInstanceValid(oldest.Root)) oldest.Root.QueueFree();
+                RemoveRow(oldest);
             }
-
-            GD.Print($"[PublicRevealToast] 展示 #{ev.Seq}：{who}「{cardName}」{(string.IsNullOrEmpty(ev.Note) ? "" : "（" + ev.Note + "）")}");
         }
 
         private static Label MakeLabel(string text, Color color, int size, bool bold)

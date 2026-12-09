@@ -406,7 +406,7 @@ public partial class StackManager : Node
     /// **口径唯一真源在 `EffectDisplayText.CardText`**（触发排序窗共用同一函数，两窗不得各写一套）：
     /// `Modes[ModeIndex].CardText` → `EffectData.CardText` → 来源卡整段卡文（去 FAQ）→ 空（客户端回退 `EffectText`）。
     /// </summary>
-    private static string BuildEffectCardText(StackEntry e)
+    internal static string BuildEffectCardText(StackEntry e)
     {
         if (e.OrderedActivationModes != null)
         {

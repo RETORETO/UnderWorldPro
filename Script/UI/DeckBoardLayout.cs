@@ -58,6 +58,7 @@ namespace Script.UI
             /// 0 = 未知/未标注 ⇒ 归入最后一组（事务组）。
             /// </summary>
             public int CategoryFlag = 0;
+            public bool IsCoreCharacter;
             /// <summary>份数（≥1）。</summary>
             public int Count = 1;
         }
@@ -152,7 +153,8 @@ namespace Script.UI
             if (a == null) return 1;      // null 排后（理论上不会出现）
             if (b == null) return -1;
 
-            int c;
+            int c = b.IsCoreCharacter.CompareTo(a.IsCoreCharacter);
+            if (c != 0) return c;
             if (mode == DeckSortMode.CategoryFirst)
             {
                 c = CategoryRank(a).CompareTo(CategoryRank(b));   // 角色 → 附属 → 其它

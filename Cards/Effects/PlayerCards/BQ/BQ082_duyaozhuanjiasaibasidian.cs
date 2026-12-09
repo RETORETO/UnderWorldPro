@@ -30,8 +30,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 },
                 Actions = new Array<EffectAction>
                 {
-                    new() { Verb = ActionVerb.NextSecretDuelBonus, Args = new Array<string> { "2" } },
-                    new() { Verb = ActionVerb.SecretDuel },
+                    new() { Verb = ActionVerb.SecretDuel, Args = new Array<string> { "加成|自己||+2" } },
                     new()
                     {
                         Verb = ActionVerb.MoveToZone,

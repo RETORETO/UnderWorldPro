@@ -39,7 +39,10 @@ namespace Cards.Effects.PlayerCards.BH
                 ActivateWindow = "快速",
                 RenownCost = 2,
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
-                Actions = new Array<EffectAction> { new() { Verb = ActionVerb.Latent } },
+                Actions = new Array<EffectAction>
+                {
+                    new() { Verb = ActionVerb.Latent, RequireSourceVersionUnchanged = true },
+                },
                 CardText = "快速行动，支付2【名誉点】：潜伏。",
             });
         }

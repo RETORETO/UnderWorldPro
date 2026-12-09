@@ -38,7 +38,7 @@ public partial class GameManager : Node
         // 门禁/触发类失败（TestP3_隐匿_*、TestP2Discard_*、TestCouncilActivation_* 等）。
         // 卡组默认值的解析放在**界面层**（DeckBuilder / Room），见 Script.IO.DeckSelection。
 
-        // 启动时仅同步枚举，不主动切场景（场景树根已是 MainMenu）
+        // 启动时仅同步枚举，首页由启动加载场景或指定的入口场景打开。
         CurrentState = GameState.MainMenu;
         GD.Print($"游戏状态初始化: {CurrentState}");
     }

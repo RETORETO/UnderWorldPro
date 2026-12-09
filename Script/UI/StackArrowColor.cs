@@ -43,12 +43,13 @@ namespace Script.UI
         /// 注意不能直接用 `PlayerSide.ColorOf(0)`：它对非 1/2 返回的是暖金，仍属"某一方的识别色"。
         /// </para>
         /// </summary>
-        public static Color ColorOf(StackEntry entry)
-        {
-            int seat = SeatOf(entry);
-            if (seat == 1 || seat == 2) return PlayerSide.ColorOf(seat);
-            return CardBadgeStyle.Neutral;
-        }
+        public static Color ColorOf(StackEntry entry) => ColorOfSeat(SeatOf(entry));
+
+        internal static Color ColorOfSeat(int seat) =>
+            seat == 1 || seat == 2 ? PlayerSide.ColorOf(seat) : CardBadgeStyle.Neutral;
+
+        internal static int SeatOf(StackEntry entry, StackTargetRef target) =>
+            target?.Seat is 1 or 2 ? target.Seat : SeatOf(entry);
 
         /// <summary>
         /// 【2026-11-05·DQ029】**单条箭头**的配色：`StackTargetRef.Seat`（这一条目标由谁做出选择）
@@ -59,11 +60,6 @@ namespace Script.UI
         /// 一根条目里有**两位**选择者——各人的手牌/目标都归各自选，用条目级颜色会把蓝方那次也画成红色。
         /// `Seat` 是服务端在**入堆叠时**随每条目标一起记录的（＝当时做选择的玩家），客户端不另行推断。
         /// </summary>
-        public static Color ColorOf(StackEntry entry, Script.Game.Entities.StackTargetRef target)
-        {
-            int seat = target != null ? target.Seat : 0;
-            if (seat == 1 || seat == 2) return PlayerSide.ColorOf(seat);
-            return ColorOf(entry);
-        }
+        public static Color ColorOf(StackEntry entry, StackTargetRef target) => ColorOfSeat(SeatOf(entry, target));
     }
 }

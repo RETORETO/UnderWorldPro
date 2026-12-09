@@ -5856,13 +5856,13 @@
     },
     {
       "cardUid": "WM098",
-      "nodePath": "Effects/WM098_2_SealEnemyLegendInsteadOfGraveyard",
-      "note": "敌方传闻牌进墓地改为封印在本卡上"
+      "nodePath": "Effects/WM098_2_BlockEnemyFamousAbilities",
+      "note": "R79 敌方传闻持续禁用"
     },
     {
       "cardUid": "WM098",
-      "nodePath": "Effects/WM098_3_SealsToOwnerDeckOnLeave",
-      "note": "离场时封印在本卡上的敌方牌洗回拥有者牌库"
+      "nodePath": "Effects/WM098_3_SealEnemyFamousFromGraveyard",
+      "note": "R79 敌方手弃或牌库传闻入墓后收集强制封印"
     },
     {
       "cardUid": "MSWM03",

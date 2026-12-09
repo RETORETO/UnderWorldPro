@@ -943,6 +943,7 @@ namespace Script.Tests
             var req = gw.PendingRequestAt(0);
             Assert.IsNotNull(req, "夜巡结算应弹出相邻地区选择窗");
             Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, req.RequestKind);
+            Assert.AreEqual(1, req.PlayerId, "由打出夜巡的玩家选择相邻地区");
             Assert.IsTrue(req.ForceChoice, "夜巡移动为强制动作（无「可以」）");
             Assert.AreEqual(2, req.OptionUids.Count);
             Assert.IsTrue(req.OptionUids.Contains(a0) && req.OptionUids.Contains(a2));

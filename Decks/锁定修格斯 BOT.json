@@ -1,0 +1,27 @@
+{
+  "deckName": "锁定修格斯 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH029_yitizhiyuanzu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH031_shuixiazuoye.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH027_juejuedeshiguan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ058_kongzhixiaozu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ066_jietouxianren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ064_tiquyangben.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ061_zuanyanguzhidui.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ050_pohuaiyu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ048_weigeyapo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ049_tunshimanyan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ052_yibonaqidefengkuangcidian.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC043_zonghuokuang.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH059_peideluodecangshenchu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ112_bingfenggulingqin.tres", "copies": 1},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ114_dongyuanshaosuo.tres", "copies": 1},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ109_jichuceshi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM043_jingzhundaji.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ018_renqiuyu.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/BQ/MSBQ02_xiugesi.tres", "copies": 1}
+  ],
+  "coreCharacterPath": "res://Cards/Data/PlayerCards/BQ/BQ045_zhuizongzhehekate.tres"
+}

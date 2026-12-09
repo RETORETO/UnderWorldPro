@@ -122,6 +122,7 @@ namespace Script.Tests
                 new GuiInputSmokeTests.WmPlanGestureGuiTests(),   // WM 对局反馈 S01：计划双击「推进 / 快速行动」二选一
                 new GuiInputSmokeTests.CqPaidRevealGuiTests(),
                 new GuiInputSmokeTests.BqAssetActionGuiTests(),
+                new GuiInputSmokeTests.CoreAreaLayoutGuiTests(),
                 new Np40MarkerCopyTests(),             // NP40：本次标志名透传 ＋ 复制标志防自指（CQ023④）
                 new Np47Np49Tests(),                   // NP47 本回合曾赢隐秘对抗（CQ009②）＋ NP49 墓地牌封印夺控（CQ032③）
                 new Np48Np51Tests(),                   // NP48 牺牲 N 个作发动代价 ＋ NP51 我方墓地→牌库底（CQ027）
@@ -477,8 +478,12 @@ namespace Script.Tests
                 new JCRealCardTableTests(),            // 【批5⑤·表驱动】17 张 OnSorceryCast 真实卡：摆上场、正式打出、Verify 验收
                 new GuiInputSmokeTests(),              // 【GUI 注入】真实鼠标事件驱动（Viewport.PushInput）逼近真机手测的交互回归样板
                 new AutoPassTests(),                   // 【2026-11-04】自动让过（直到某阶段/游戏结束）与智能让过（无可操作内容才过）：规则层 + 按钮栏 UI 切换互斥
+                new BotArchetypePolicyTests(),         // 上游 Bot 卡组的调度、暗藏、失控资源和目标价值。
                 new BotBrainTests(),                   // 【对战自动机·路线B】Bot 决策大脑：决策回包形状 + 行动窗口优先级（纯逻辑，不占端口）
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
+                new BotDeckCatalogTests(),
+                new BotRosterMatchTests(),
+                new BotBugScreenTests(),
                 new SmartBotMatchTests(),              // 【对战自动机·路线B】两 Bot 经内嵌服务端跑真实对局（推进到第 2 回合＋确有意图）
                 new SeededBotMatchTests(),             // 双会话正式终局、同种子复跑、动作上限复现
                 new SeededBotShoggothMatchTests(),
@@ -566,6 +571,7 @@ namespace Script.Tests
             }
 
             var runners = BuildRunners();
+            foreach (var screen in runners.OfType<BotBugScreenTests>()) screen.Configure(options.BotPair, options.BotFull);
 
             // ================= 测试宿主（可自动化改造）=================
             var report = new TestReport
@@ -581,6 +587,12 @@ namespace Script.Tests
             foreach (var r in runners)
             {
                 if (options.Matches(r.GetType().Name, CaseNamesOf(r))) selected.Add(r);
+            }
+            if (options.BotPair != null && !selected.Any(r => r is BotBugScreenTests))
+            {
+                GD.PrintErr("[test] --bot-pair 需要选中 BotBugScreenTests");
+                GetTree().Quit(ExitCodes.Config);
+                return;
             }
 
             // 【分层】与 --only 是交集：先按层划范围，再在范围内按 --only 筛。

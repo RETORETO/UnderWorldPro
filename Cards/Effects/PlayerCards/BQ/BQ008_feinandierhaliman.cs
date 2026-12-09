@@ -53,6 +53,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 Target = new TargetSpec
                 {
                     Kind = TargetKind.Character,
+                    CanTargetSelf = true,
                     NeedsSelection = true,
                     AllAreas = true,
                     Restrictions = new Array<TargetRestriction> { TargetRestriction.Tapped },

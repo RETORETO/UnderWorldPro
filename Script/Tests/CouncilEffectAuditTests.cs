@@ -60,17 +60,6 @@ namespace Script.Tests
         {
         };
 
-        /// <summary>
-        /// 【2026-11-12 秘社数据批】**构筑限制句式现有模型表达不了**的卡：`UID前缀` → 理由。
-        ///
-        /// 只允许登记"模型缺语义"，不能用来掩盖"写错了"。这两张的 `.tres` 因此 `Restrictions` 为空，
-        /// 构筑界面不会提示也不会拦截（已知缺口，见 `文档/设计/秘社/秘社构筑限制模型扩展设计稿.md`）。
-        /// </summary>
-        private static readonly Dictionary<string, string> RestrictionExemptions = new()
-        {
-            { "MSBQ04", "『只能包含任意一个颜色派系和中立派系的牌』＝任选一色 + 中立，模型只有固定白名单，无「任选一色」语义" },
-        };
-
         /// <summary>豁免表：`UID前缀|判据|词` → 理由。</summary>
         private static readonly Dictionary<string, string> Exemptions = new()
         {
@@ -657,10 +646,6 @@ namespace Script.Tests
             var violations = new List<string>();
             foreach (var c in LoadAll())
             {
-                // 模型缺语义的构筑句式（MSBQ04 任选一色）：
-                // 已登记豁免，其 `.tres` 的 `Restrictions` 为空（构筑界面不提示也不拦截，属已知缺口）。
-                if (RestrictionExemptions.ContainsKey(c.Prefix)) continue;
-
                 string text = c.Text;
                 var rs = c.Data.Restrictions ?? new Godot.Collections.Array<CouncilRestriction>();
                 bool hasText = text.Contains("构筑时", StringComparison.Ordinal);
@@ -693,7 +678,12 @@ namespace Script.Tests
                         allowColors.Add(cm.Groups[1].Value);
                 var cap = Regex.Match(text, @"非【([^】]+)】且非【([^】]+)】派系的牌不能超过(\d+)张");
 
-                if (need.Success)
+                if (text.Contains("任意一个颜色派系和中立派系", StringComparison.Ordinal))
+                {
+                    if (!r.LimitToOneNonNeutralColor)
+                        violations.Add($"{c.Prefix}：任选一色限制缺少整副牌的颜色数校验");
+                }
+                else if (need.Success)
                 {
                     int n = int.Parse(need.Groups[1].Value);
                     var color = ColorOf(need.Groups[2].Value);

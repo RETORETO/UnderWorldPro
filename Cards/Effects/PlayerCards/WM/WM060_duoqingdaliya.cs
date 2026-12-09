@@ -24,11 +24,11 @@ namespace Cards.Effects.PlayerCards.WM
     ///  · ①「【暴露】公开」＝**条件授予**（`PrereqSpec{CouncilMark,暴露,1}` ＋ `ContinuousGrants{公开}`）；
     ///    不能写成无条件 —— 没标志时也生效是最隐蔽的一类错（WM040 同款）。
     ///  · ②「X＝本地区的其他本方罪犯数量」＝`ValueExpr` 八段计数
-    ///    `计数:区域:争夺区:角色:自己:罪犯:本地区:排除自身`
-    ///    （`排除自身`＝「**其他**」；`本地区`＝对比来源卡所在地区；角色计数不含暗藏者），
+    ///    `计数:区域:地区在场:任意:自己:罪犯:本地区:排除自身`
+    ///    （计入本地区的正面罪犯，包含附属；`排除自身`＝「其他」），
     ///    动作参数写 `"$X"`（`SubstituteValueArgs` 在每条动作执行前替换；X=0 时该触发不收集）。
     ///  · ③「每当一个**其他本方罪犯**进场」＝`EnterTriggerOther` ＋ `EventCardRelation="本方"`
-    ///    ＋ `EventCardFilter="类别:角色;子类别:罪犯"` ＋ `EventCardExcludeSelf`，
+    ///    ＋ `EventCardFilter="子类别:罪犯;朝向:正面"` ＋ `EventCardExcludeSelf`，
     ///    再依次抓一张 → **自己选**弃一张 → 遏制对手 2（后两步 `ThenDependent`）。
     ///    （早期台账把这一条记成"数据里被截断"，实际卡文早已补全，见 `SCN-WM060-OTHER-CRIMINAL-ENTER`。）
     /// </summary>
@@ -61,7 +61,7 @@ namespace Cards.Effects.PlayerCards.WM
                 Timing = EffectTiming.UncoverTrigger,
                 Scope = ZoneScope.AreaZone,
                 Forced = false,   // 普通触发默认可放弃（规则书 8.3.3／十问 §6.4；卡文无「强制」）
-                ValueExpr = "计数:区域:争夺区:角色:自己:罪犯:本地区:排除自身",
+                ValueExpr = "计数:区域:地区在场:任意:自己:罪犯:本地区:排除自身",
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
@@ -73,7 +73,7 @@ namespace Cards.Effects.PlayerCards.WM
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "只数**本地区**的**其他本方罪犯角色**（不含本卡自己，按 `排除自身`；角色计数不含暗藏者）。"
+                FaqNote = "统计本地区的其他本方正面罪犯，包含结附于该地区或该地区角色的本方罪犯附属。"
                         + "本地区没有其他本方罪犯时 X=0，本次触发不收集、不放标志。",
             });
 
@@ -85,7 +85,7 @@ namespace Cards.Effects.PlayerCards.WM
                 Timing = EffectTiming.EnterTriggerOther,
                 Scope = ZoneScope.AreaZone,
                 EventCardRelation = "本方",
-                EventCardFilter = "类别:角色;子类别:罪犯",
+                EventCardFilter = "子类别:罪犯;朝向:正面",
                 EventCardExcludeSelf = true,
                 Forced = false,   // 普通触发默认可放弃（规则书 8.3.3／十问 §6.4；卡文无「强制」）
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },

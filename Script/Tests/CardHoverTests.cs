@@ -76,6 +76,26 @@ namespace Script.Tests
         // ② 浮层定位（纯几何）
         // ============================================================
 
+        public void TestHover_成员预览避开列表与父窗()
+        {
+            var viewport = new Vector2(1280, 720);
+            var frame = new Vector2(260, 364);
+            var anchor = new Rect2(1000, 218, 100, 140);
+            var parent = new Rect2(620, 390, 620, 160);
+            var child = new Rect2(640, 210, 620, 155);
+            var placement = CardHoverPreview.PlaceOutsidePopover(anchor, frame, viewport, parent.Merge(child));
+            Assert.AreEqual(frame, placement.Size, "左侧放得下时使用原尺寸");
+            Assert.IsFalse(parent.Intersects(placement) || child.Intersects(placement));
+            Assert.IsTrue(new Rect2(Vector2.Zero, viewport).Encloses(placement));
+
+            var wide = new Rect2(10, 225, 1260, 265);
+            var reduced = CardHoverPreview.PlaceOutsidePopover(anchor, frame, viewport, wide);
+            Assert.IsTrue(reduced.HasArea() && reduced.Size.Y < frame.Y);
+            Assert.IsFalse(wide.Intersects(reduced));
+            Assert.IsFalse(CardHoverPreview.PlaceOutsidePopover(anchor, frame, viewport,
+                new Rect2(Vector2.Zero, viewport)).HasArea());
+        }
+
         public void TestHover_浮层定位按矩形优先右侧翻左并钳制()
         {
             var vp = new Vector2(1920f, 1080f);

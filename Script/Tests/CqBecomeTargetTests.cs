@@ -158,6 +158,32 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-CQ007-BECOME-TARGET-VAMPIRE-ATTACHMENT")]
+        public void TestCQ007_敌方崩塌的时空指定家族传承时不抓牌()
+        {
+            var game = BtFixture.Game();
+            var listener = JzWmFixture.Field(game, JzWmFixture.Load("CQ", "CQ007_feibi"));
+            JzWmFixture.Settle(game);
+            var heritage = BtFixture.Hand(game, "JC033_jiazuchuancheng");
+            var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            GiveActionTo(game, 1);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, heritage.UID, targetCardUid: council.UID, freePlay: true),
+                "家族传承可打出并指定本方秘社");
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(council, heritage.AttachedTo);
+            Assert.IsTrue(heritage.HasSubCategory("吸血鬼"));
+
+            int handBefore = HandOf(game, 1);
+            var collapse = BtFixture.Hand(game, "JC107_bengtadeshikong", 2);
+            GiveActionTo(game, 2);
+            Assert.IsTrue(game.TurnManager.PlayCard(2, collapse.UID, targetCardUid: heritage.UID, freePlay: true),
+                "崩塌的时空可打出并指定敌方家族传承");
+            Assert.IsTrue(game.StackManager.Entries.All(entry => entry.SourceCardUid != listener.UID));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, heritage.CurrentZone);
+            Assert.AreEqual(handBefore, HandOf(game, 1));
+        }
+
         /// <summary>
         /// CQ022-2：`EventCardIsAttachHost` 必须精确到**本卡的宿主**。
         /// 借阅形态（结附角色）在宿主被指定时抓，指定别的角色不抓。
@@ -234,6 +260,7 @@ namespace Script.Tests
             var e1 = System.Linq.Enumerable.FirstOrDefault(cq007.EffectDataList, e => e.EffectId == "CQ007_2_DrawWhenAllyBecomesEnemySorceryTarget");
             Assert.IsNotNull(e1, "CQ007-2 必须存在");
             Assert.AreEqual(EffectTiming.OnBecomeTarget, e1.Timing, "时机＝成为目标");
+            Assert.IsTrue(e1.EventSubjectRequiresFaceUpCharacter);
             Assert.AreEqual("本方", e1.EventSubjectRelation, "主体关系＝本方");
             Assert.AreEqual("子类别:吸血鬼,法师", e1.EventSubjectFilter, "主体筛选＝吸血鬼或法师");
             Assert.AreEqual("敌方", e1.EventCardRelation, "事件卡关系＝敌方");

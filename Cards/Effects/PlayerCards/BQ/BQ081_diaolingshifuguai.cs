@@ -12,7 +12,6 @@ namespace Cards.Effects.PlayerCards.BQ
             {
                 EffectId = "BQ081_2_MillAfterShownInSecretDuel",
                 Timing = EffectTiming.OnSecretDuelEnded,
-                Forced = true,
                 Target = new TargetSpec { NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {

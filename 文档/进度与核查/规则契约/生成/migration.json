@@ -37,7 +37,7 @@
   "excludedKinds": [
     {
       "kind": "action",
-      "count": 1166
+      "count": 1160
     },
     {
       "kind": "card",
@@ -47,10 +47,10 @@
   "note": "\u0060action\u0060\uFF0F\u0060card\u0060 \u4E0D\u662F\u8986\u76D6\u5355\u5143\uFF1A\u627F\u8BFA\u53EF\u6307\u5411\u67D0\u4E2A\u52A8\u4F5C\u8DEF\u5F84\uFF0C\u8986\u76D6\u5224\u5B9A\u6309\u8282\u70B9\u7956\u5148\u5173\u7CFB\u7B97\uFF1B\u6392\u9664\u8FD9\u4EF6\u4E8B\u5FC5\u987B\u53EF\u89C1\uFF0C\u5426\u5219\u8282\u70B9\u603B\u6570\u4F1A\u88AB\u8BEF\u8BFB\u3002",
   "counts": {
     "cards": 705,
-    "nodes": 1962,
+    "nodes": 1964,
     "integrated": 1624,
     "missingBinding": 0,
-    "pending": 338,
+    "pending": 340,
     "byPackage": [
       {
         "package": "BH",
@@ -71,7 +71,7 @@
         "cards": 39,
         "integrated": 157,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       {
         "package": "JC",
@@ -99,7 +99,7 @@
         "cards": 4,
         "integrated": 22,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       {
         "package": "MSCQ",
@@ -9621,9 +9621,17 @@
       "counts": {
         "integrated": 3,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       "nodes": [
+        {
+          "path": "Cards/RequiredCouncilOrganization",
+          "kind": "cardRule",
+          "abilityKey": "RequiredCouncilOrganization",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
@@ -17751,9 +17759,17 @@
       "counts": {
         "integrated": 5,
         "missingBinding": 0,
-        "pending": 0
+        "pending": 1
       },
       "nodes": [
+        {
+          "path": "Cards/DeckRestriction",
+          "kind": "cardRule",
+          "abilityKey": "DeckRestriction",
+          "state": "Pending",
+          "coveredBy": [],
+          "unboundScenarios": []
+        },
         {
           "path": "Options/0",
           "kind": "mode",
@@ -24084,22 +24100,22 @@
       },
       "nodes": [
         {
-          "path": "Effects/WM098_2_SealEnemyLegendInsteadOfGraveyard",
+          "path": "Effects/WM098_2_BlockEnemyFamousAbilities",
           "kind": "ability",
-          "abilityKey": "WM098_2_SealEnemyLegendInsteadOfGraveyard",
+          "abilityKey": "WM098_2_BlockEnemyFamousAbilities",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-WM098-2-SealEnemyLegendInsteadOfGraveyard"
+            "EXP-WM098-BLOCK-ENEMY-FAMOUS-ABILITIES"
           ],
           "unboundScenarios": []
         },
         {
-          "path": "Effects/WM098_3_SealsToOwnerDeckOnLeave",
+          "path": "Effects/WM098_3_SealEnemyFamousFromGraveyard",
           "kind": "ability",
-          "abilityKey": "WM098_3_SealsToOwnerDeckOnLeave",
+          "abilityKey": "WM098_3_SealEnemyFamousFromGraveyard",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-WM098-3-SealsToOwnerDeckOnLeave"
+            "EXP-WM098-SEAL-ENEMY-FAMOUS-FROM-GRAVEYARD"
           ],
           "unboundScenarios": []
         }

@@ -1,11 +1,15 @@
 [gd_resource type="Resource" script_class="MSBQ04_tianwenshanzhuang" format=3]
 
 [ext_resource type="Script" path="res://Script/Data/Cards/CouncilRestriction.cs" id="1_restrict"]
-[ext_resource type="Script" path="res://Script/Data/Cards/CouncilExceptionRule.cs" id="2_exc"]
 [ext_resource type="Script" path="res://Cards/Script/CouncilCards/BQ/MSBQ04_tianwenshanzhuang.cs" id="1_card"]
+
+[sub_resource type="Resource" id="Resource_one_color"]
+script = ExtResource("1_restrict")
+LimitToOneNonNeutralColor = true
 
 [resource]
 script = ExtResource("1_card")
+Restrictions = Array[ExtResource("1_restrict")]([SubResource("Resource_one_color")])
 CardText = "持续：构筑时你的牌组中只能包含任意一个颜色派系和中立派系的牌。
 持续：若你具有【先手标志】，则在进行隐秘对抗时你所展示的牌获得+1。
 行动，2，横置：检视目标玩家的手牌，或检视目标暗藏者，或检视目标秘密计划。

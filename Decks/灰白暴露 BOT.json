@@ -1,0 +1,25 @@
+{
+  "deckName": "灰白暴露 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ022_zhouyiyuanbeilunxiensi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG020_jinling.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM077_zhinangtuan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH032_jihuachuangshiji.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM041_aerfaxiansheng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM040_xinlishenchaweiyuan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM042_xinwenguankong.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM050_gaowenkaersen.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ047_leiniao.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ073_anning.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC078_guangnengdun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC060_shenmixueguwen.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC061_weijichulitepaixiaozu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC066_fengmopingselinna.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ023_jinshendebanshiyuan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ059_yierjizhandoujiqun.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC005_guojiajigou.tres", "copies": 1}
+  ]
+}

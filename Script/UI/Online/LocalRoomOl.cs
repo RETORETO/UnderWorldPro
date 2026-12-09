@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Godot;
 using Script.IO;
@@ -42,12 +41,13 @@ namespace Script.UI.Online
         private CheckBox _botCheck;      // 座位2
         private CheckBox _botCheck1;     // 座位1（双 Bot 观战）
 
-        /// <summary>下拉框「下标 → 卡组全路径」映射（两个下拉框共用同一份目录）。</summary>
+        /// <summary>玩家卡组下拉框「下标 → 卡组全路径」映射。</summary>
         private readonly List<string> _deckPaths = new List<string>();
         private readonly SavedDeckFilters[] _deckFilters = new SavedDeckFilters[3];
 
-        /// <summary>两个座位当前选中的卡组路径（下标 1/2；0 号不用）。</summary>
-        private readonly string[] _chosenPath = new string[3];
+        // 分别记住每席的玩家卡组和 BOT，切换操作者时恢复对应选择。
+        private readonly int[] _selectedDeck = new int[3];
+        private readonly int[] _selectedBot = new int[3];
 
         /// <summary>程序化改动下拉框选中项时抑制 `ItemSelected`（回填默认值/回滚都会触发它）。</summary>
         private bool _suppressSignal;
@@ -89,6 +89,16 @@ namespace Script.UI.Online
 
             if (_beginButton != null) _beginButton.Pressed += OnBeginPressed;
             if (_backButton != null) _backButton.Pressed += OnBackPressed;
+            if (GetNodeOrNull<Button>("Panel/BotStatsButton") is { } statsButton)
+            {
+                string folder = ProjectSettings.GlobalizePath(BotMatchPlayStatistics.ReportDirectory);
+                statsButton.Visible = !OS.HasFeature("web") && DirAccess.DirExistsAbsolute(folder);
+                UITheme.ApplySecondaryButton(statsButton, shellFeedback: true);
+                statsButton.Pressed += () =>
+                {
+                    if (OS.ShellOpen(folder) != Error.Ok) SetStatus($"BOT 出牌统计保存于 {folder}");
+                };
+            }
 
             ApplyTheme();
             BuildDeckDropdowns();
@@ -113,16 +123,13 @@ namespace Script.UI.Online
         /// <summary>与联机大厅/房间页同一套视觉语言（`UITheme` 是唯一配色真源）。</summary>
         private void ApplyTheme()
         {
-            if (GetNodeOrNull<ColorRect>("Background") is ColorRect bg) bg.Color = UITheme.Background;
+            BackdropHelper.ApplyPageBackdrop(this, "res://Assets/Backdrops/scene_08.jpg", 0.24f);
             if (GetNodeOrNull<Panel>("Panel") is Panel panel) UITheme.ApplyPanel(panel);
             // 两个座位各自一块内嵌面板（与联机房间页的"我的卡组"区同款深底+灰蓝边框）
             foreach (string path in new[] { "Panel/Seat1Panel", "Panel/Seat2Panel" })
             {
                 if (GetNodeOrNull<Panel>(path) is Panel seatPanel) UITheme.ApplyPanel(seatPanel);
             }
-
-            var cover = BackdropHelper.AttachCover(this, "res://Assets/Backdrops/scene_08.jpg", 0.72f);
-            if (cover != null) MoveChild(cover, 1);
 
             if (_roomLabel != null) UITheme.ApplyTitle(_roomLabel, 26);
             // 【2026-11-07 修复】原路径写成 `Seat1Column`（场景里根本没有这个节点，实际叫 `Seat1Panel`）
@@ -140,16 +147,14 @@ namespace Script.UI.Online
             if (_hintLabel != null) UITheme.ApplyBody(_hintLabel);
             if (_statusLabel != null) UITheme.ApplyBody(_statusLabel);
 
-            UITheme.ApplySecondaryButton(_seat1Option, shellFeedback: true);
-            UITheme.ApplySecondaryButton(_seat2Option, shellFeedback: true);
+            UITheme.ApplySelect(_seat1Option);
+            UITheme.ApplySelect(_seat2Option);
             UITheme.ApplyPrimaryButton(_beginButton, shellFeedback: true);
             UITheme.ApplySecondaryButton(_backButton, shellFeedback: true);
         }
 
         /// <summary>
-        /// 两个下拉框都按 `res://Decks/` 全量列出（与联机房间同一取数口径 `DeckCatalog`）。
-        /// 默认值：两侧都取上次选择的卡组（找不到时用内置默认或目录第一份），
-        /// 允许两份相同（同卡组对战是完全合法的玩法）。
+        /// 玩家席使用卡组目录与上次选择，BOT 席使用内置 BOT 名单。
         /// </summary>
         private void BuildDeckDropdowns()
         {
@@ -159,27 +164,58 @@ namespace Script.UI.Online
             _deckPaths.Clear();
             _deckPaths.AddRange(paths);
 
-            _chosenPath[1] = paths[index];
-            _chosenPath[2] = paths[index];
-            BuildDeckPicker(1, _seat1Option, index);
-            BuildDeckPicker(2, _seat2Option, index);
+            _selectedDeck[1] = index;
+            _selectedDeck[2] = index;
+            BuildDeckPicker(1, _seat1Option);
+            BuildDeckPicker(2, _seat2Option);
             GD.Print($"[LocalRoomOl] 卡组下拉框已就绪：{paths.Count} 个，两侧默认「{DeckCatalog.DisplayName(paths[index])}」");
         }
 
-        private void BuildDeckPicker(int seat, OptionButton option, int selected)
+        private void BuildDeckPicker(int seat, OptionButton option)
         {
             if (option == null) return;
-            _deckFilters[seat] = new SavedDeckFilters(() => RestoreSelection(seat, option));
+            _deckFilters[seat] = new SavedDeckFilters(() => FillDropdown(seat, option));
             _deckFilters[seat].AttachAbove(option);
-            option.ItemSelected += index => OnDeckSelected(seat, option.GetItemId((int)index));
-            FillDropdown(seat, option, selected);
+            option.ItemSelected += index => OnSelectionChanged(seat, option.GetItemId((int)index));
+            FillDropdown(seat, option);
         }
 
-        private void FillDropdown(int seat, OptionButton option, int selected)
+        private void FillDropdown(int seat, OptionButton option)
         {
+            if (option == null) return;
+            bool isBot = IsBotSeat(seat);
             _suppressSignal = true;
-            _deckFilters[seat].FillPicker(option, _deckPaths, selected);
+            _deckFilters[seat].Bar.Visible = !isBot;
+            option.TooltipText = isBot ? "选择 BOT" : "选择卡组";
+            if (isBot)
+            {
+                option.Clear();
+                for (int i = 0; i < BotDeckCatalog.Profiles.Count; i++)
+                    option.AddItem(BotDeckCatalog.Profiles[i].Name, i);
+                option.Select(_selectedBot[seat]);
+            }
+            else
+            {
+                _deckFilters[seat].FillPicker(option, _deckPaths, _selectedDeck[seat]);
+            }
             _suppressSignal = false;
+        }
+
+        private static bool IsBotSeat(int seat) => LocalMatchLauncher.Instance?.IsBotSeat(seat) == true;
+
+        private string SelectedDeckPath(int seat) => IsBotSeat(seat)
+            ? BotDeckCatalog.Profiles[_selectedBot[seat]].DeckPath
+            : _deckPaths[_selectedDeck[seat]];
+
+        private bool SelectedDecksReady(LocalMatchLauncher launcher)
+        {
+            if (!launcher.BothDecksReady || _pendingSubmit[1] || _pendingSubmit[2]) return false;
+            for (int seat = 1; seat <= 2; seat++)
+            {
+                if (IsBotSeat(seat) && launcher.DeckStateOfSeat(seat)?.DeckName != BotDeckCatalog.Profiles[_selectedBot[seat]].Name)
+                    return false;
+            }
+            return true;
         }
 
         // ==================== 人机对战开关 ====================
@@ -213,14 +249,8 @@ namespace Script.UI.Online
             var check = new CheckBox
             {
                 Name = $"Seat{seat}BotCheck",
-                // 【2026-11-07·用户口径】去掉座位1 文案里的"也"：两侧开关现在是对等关系
-                //（"座位2 由电脑操作（人机对战）" / "座位1 由电脑操作（双 Bot 观战）"）。
-                Text = seat == 1
-                    ? "座位1 由电脑操作（双 Bot 观战）"
-                    : "座位2 由电脑操作（人机对战）",
-                TooltipText = seat == 1
-                    ? "勾选后座位1 交给 Bot：两个座位都不需要人操作，直接看两个 Bot 对打（调试验证用）。"
-                    : "勾选后座位2 交给 Bot（自动出牌、自动回决策）；你只操作座位1（F1 视角）。",
+                Text = "由电脑操作（BOT）",
+                TooltipText = "勾选后按 BOT 名称选择，对局自动使用其绑定卡组。",
                 ButtonPressed = initial,
             };
             check.Position = new Vector2(16, 174);
@@ -242,7 +272,6 @@ namespace Script.UI.Online
                 else LocalMatchLauncher.AutoBotSeat2 = false;
                 GD.Print($"[LocalRoomOl][冒烟] 自动勾上「座位{seat} 由电脑操作」");
                 check.ButtonPressed = true;
-                SelectDeckByKeyword(seat == 1 ? _seat1Option : _seat2Option, seat, "圣公会BOT");
             }
             else if (check.ButtonPressed)
             {
@@ -251,7 +280,7 @@ namespace Script.UI.Online
             }
         }
 
-        /// <summary>更换座位操作者，保留已选卡组。</summary>
+        /// <summary>更换座位操作者并切换选择项，重新提交当前操作者的卡组。</summary>
         private void OnSeatBotToggled(int seat, bool on)
         {
             var launcher = LocalMatchLauncher.Instance;
@@ -269,54 +298,40 @@ namespace Script.UI.Online
                 SetStatus(seat == 1
                     ? "座位1 将由电脑操作：你操作座位2（F2 视角）。"
                     : "座位2 将由电脑操作：你只操作座位1（F1），Bot 自己出牌与回决策。");
-            else
+            else if (launcher?.IsBotSeat(seat == 1 ? 2 : 1) != true)
                 SetStatus("两个座位都由你操作（双人热座，F1/F2 切视角）。");
-            RefreshState();
+            ApplySelection(seat);
         }
 
-        /// <summary>冒烟模式固定电脑卡组，以便复现实测。</summary>
-        private void SelectDeckByKeyword(OptionButton option, int seat, string keyword)
-        {
-            if (option == null || string.IsNullOrEmpty(keyword)) return;
-            for (int i = 0; i < _deckPaths.Count; i++)
-            {
-                if (_deckPaths[i] == null) continue;
-                if (_deckPaths[i].IndexOf(keyword, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                _chosenPath[seat] = _deckPaths[i];
-                FillDropdown(seat, option, i);
-                _pendingSubmit[seat] = true;
-                FlushPendingSubmits();
-                GD.Print($"[LocalRoomOl] {SeatName(seat)} 卡组切到「{DeckCatalog.DisplayName(_deckPaths[i])}」");
-                return;
-            }
-        }
-
-        private void OnDeckSelected(int seat, long index)
+        private void OnSelectionChanged(int seat, int index)
         {
             if (_suppressSignal) return;
-            if (index < 0 || index >= _deckPaths.Count) return;
-            var option = seat == 2 ? _seat2Option : _seat1Option;
             if (_begun)
             {
-                // 已点「开始对战」：卡组锁定，把 UI 选回已提交的那份（服务端也会拒绝更换）
-                RestoreSelection(seat, option);
+                FillDropdown(seat, seat == 2 ? _seat2Option : _seat1Option);
                 SetStatus("已开始开局流程：卡组已锁定。");
                 return;
             }
-            _chosenPath[seat] = _deckPaths[(int)index];
-            DeckSelection.Remember(_chosenPath[seat]);
-            FillDropdown(seat, option, (int)index);
-            _pendingSubmit[seat] = true;                     // 真正的发送交给 RefreshState（阶段可能还没到）
-            FlushPendingSubmits();
-            RefreshState();
+            if (IsBotSeat(seat))
+            {
+                if (index < 0 || index >= BotDeckCatalog.Profiles.Count) return;
+                _selectedBot[seat] = index;
+            }
+            else
+            {
+                if (index < 0 || index >= _deckPaths.Count) return;
+                _selectedDeck[seat] = index;
+                DeckSelection.Remember(_deckPaths[index]);
+            }
+            ApplySelection(seat);
         }
 
-        private void RestoreSelection(int seat, OptionButton option)
+        private void ApplySelection(int seat)
         {
-            if (option == null || string.IsNullOrEmpty(_chosenPath[seat])) return;
-            int index = WebSafeText.IndexOfIgnoreCaseAscii(_deckPaths, _chosenPath[seat]);
-            if (index < 0) return;
-            FillDropdown(seat, option, index);
+            FillDropdown(seat, seat == 2 ? _seat2Option : _seat1Option);
+            _pendingSubmit[seat] = true;
+            FlushPendingSubmits();
+            RefreshState();
         }
 
         /// <summary>
@@ -339,13 +354,14 @@ namespace Script.UI.Online
         {
             var launcher = LocalMatchLauncher.Instance;
             if (launcher == null) return false;
-            if (!launcher.SubmitDeckForSeat(seat, _chosenPath[seat], out var error))
+            string path = SelectedDeckPath(seat);
+            if (!launcher.SubmitDeckForSeat(seat, path, out var error))
             {
                 // 阶段未到属正常（入房前），不打扰玩家；其他原因才提示
                 if (error != null && error.Length > 0) GD.Print($"[LocalRoomOl] {SeatName(seat)} 暂不能提交卡组：{error}");
                 return false;
             }
-            SetStatus($"{SeatName(seat)} 已提交卡组「{DeckCatalog.DisplayName(_chosenPath[seat])}」，等待服务端校验…");
+            SetStatus($"{SeatName(seat)} 已提交卡组「{DeckCatalog.DisplayName(path)}」，等待服务端校验…");
             return true;
         }
 
@@ -367,7 +383,7 @@ namespace Script.UI.Online
             // 早点点空一次就再也不点了，冒烟会永远停在房间页）
             var launcher = LocalMatchLauncher.Instance;
             if (!_begun && LocalMatchLauncher.AutoBeginWithDefaultDecks
-                && launcher != null && launcher.IsWaitingDecksStage && launcher.BothDecksReady)
+                && launcher != null && launcher.IsWaitingDecksStage && SelectedDecksReady(launcher))
             {
                 _autoBeginTimer += delta;
                 if (_autoBeginTimer >= 0.3)
@@ -416,7 +432,7 @@ namespace Script.UI.Online
             {
                 SetStatus($"正在准备房间（{launcher.StageName}）…");
             }
-            bool canBegin = waiting && !_begun && launcher.BothDecksReady;
+            bool canBegin = waiting && !_begun && SelectedDecksReady(launcher);
             if (canBegin && !_readyNotified)
             {
                 _readyNotified = true;
@@ -433,6 +449,8 @@ namespace Script.UI.Online
             }
             if (_seat1Option != null) _seat1Option.Disabled = _begun || !waiting;
             if (_seat2Option != null) _seat2Option.Disabled = _begun || !waiting;
+            if (_botCheck1 != null) _botCheck1.Disabled = _begun;
+            if (_botCheck != null) _botCheck.Disabled = _begun;
             _deckFilters[1]?.SetLocked(_begun || !waiting);
             _deckFilters[2]?.SetLocked(_begun || !waiting);
 
@@ -481,7 +499,7 @@ namespace Script.UI.Online
             var launcher = LocalMatchLauncher.Instance;
             if (launcher == null) { SetStatus("单机对局未启动，请返回主菜单重新进入。"); return; }
 
-            if (!launcher.BothDecksReady)
+            if (!SelectedDecksReady(launcher))
             {
                 SetStatus("两侧卡组都必须通过校验才能开始。");
                 RefreshState();
@@ -489,7 +507,7 @@ namespace Script.UI.Online
             }
 
             _begun = true;                                   // 先锁 UI，避免连点两次发两轮 SelectDeck
-            if (!launcher.BeginMatch(_chosenPath[1], _chosenPath[2], out var error))
+            if (!launcher.BeginMatch(SelectedDeckPath(1), SelectedDeckPath(2), out var error))
             {
                 _begun = false;
                 SetStatus($"无法开始：{error}");

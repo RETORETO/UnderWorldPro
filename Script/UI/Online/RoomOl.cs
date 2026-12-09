@@ -56,6 +56,8 @@ namespace Script.UI.Online
 
         private ClientSession _session;
         private RoomState _room;
+        private string _actionRequestId;
+        private LobbyRequestKind _pendingAction;
 
         public override void _Ready()
         {
@@ -81,7 +83,7 @@ namespace Script.UI.Online
             _leaveButton = GetNodeOrNull<Button>("Panel/LeaveButton");
 
             if (_readyButton != null) _readyButton.Pressed += ToggleReady;
-            if (_startButton != null) _startButton.Pressed += () => _session?.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+            if (_startButton != null) _startButton.Pressed += StartMatch;
             if (_addBotButton != null) _addBotButton.Pressed += OnAddBotPressed;
             if (_leaveButton != null) _leaveButton.Pressed += LeaveRoom;
 
@@ -123,17 +125,13 @@ namespace Script.UI.Online
         /// </summary>
         private void ApplyTheme()
         {
-            if (GetNodeOrNull<ColorRect>("Background") is ColorRect bg) bg.Color = UITheme.Background;
+            BackdropHelper.ApplyPageBackdrop(this, "res://Assets/Backdrops/scene_08.jpg", 0.24f);
             if (GetNodeOrNull<Panel>("Panel") is Panel panel) UITheme.ApplyPanel(panel);
             // 两个座位各自一块内嵌面板（与单机房间页同款深底 + 灰蓝边框）
             foreach (string path in new[] { "Panel/Seat1Panel", "Panel/Seat2Panel" })
             {
                 if (GetNodeOrNull<Panel>(path) is Panel seatPanel) UITheme.ApplyPanel(seatPanel);
             }
-
-            // 【2026-10-20 背景】场景图压在深色底之上、面板之下（等比铺满裁切，压暗 0.72）。
-            var cover = BackdropHelper.AttachCover(this, "res://Assets/Backdrops/scene_08.jpg", 0.72f);
-            if (cover != null) MoveChild(cover, 1);
 
             if (_roomLabel != null) UITheme.ApplyTitle(_roomLabel, 26);
             if (_hintLabel != null) UITheme.ApplyBody(_hintLabel);
@@ -143,14 +141,14 @@ namespace Script.UI.Online
             {
                 if (_seatTitle[seat] != null) UITheme.ApplyBody(_seatTitle[seat]);
                 if (_seatStatus[seat] != null) UITheme.ApplyBody(_seatStatus[seat]);
-                UITheme.ApplySecondaryButton(_seatOption[seat], shellFeedback: true);   // OptionButton 继承 Button，复用按钮样式
+                UITheme.ApplySelect(_seatOption[seat]);
                 UITheme.ApplySecondaryButton(_seatKick[seat], shellFeedback: true);
             }
 
             UITheme.ApplyPrimaryButton(_readyButton, shellFeedback: true);
             UITheme.ApplyPrimaryButton(_startButton, shellFeedback: true);
             UITheme.ApplySecondaryButton(_addBotButton, shellFeedback: true);
-            UITheme.ApplySecondaryButton(_leaveButton, shellFeedback: true);
+            UITheme.ApplyDangerButton(_leaveButton, shellFeedback: true);
         }
 
         // ==================== 卡组下拉框 ====================
@@ -327,7 +325,7 @@ namespace Script.UI.Online
             if (_room.HostSeat == _room.ViewerSeat && _room.Phase == RoomPhase.Ready)
             {
                 GD.Print("[RoomOl][冒烟] 自动开始对局");
-                _session.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+                StartMatch();
             }
         }
         private double _smokeTimer;
@@ -360,29 +358,25 @@ namespace Script.UI.Online
             SyncSelectionsFromServer(state);
 
             if (_roomLabel != null)
-                _roomLabel.Text = $"房间 {state.RoomId}（{state.RoomName}）  阶段：{state.Phase}  我是座位 {me}{(isHost ? "（房主）" : "")}";
+            {
+                _roomLabel.Text = $"{state.RoomName}  ·  房间 {state.RoomId}  ·  座位 {me}{(isHost ? "（房主）" : "")}";
+                _roomLabel.TooltipText = _roomLabel.Text;
+                _roomLabel.ClipText = true;
+                _roomLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            }
 
             for (int seat = 1; seat <= 2; seat++) RefreshSeat(state, seat);
 
             RefreshHostHint();
 
             var mine = state.SeatState(me);
-            if (_readyButton != null)
-            {
-                _readyButton.Text = mine?.Ready == true ? "取消准备" : "准备";
-                _readyButton.Disabled = state.Phase == RoomPhase.Starting;
-            }
+            RefreshActionButtons();
             // 卡组锁定：已准备 → 下拉框不可打开、不能重新提交；取消准备/新一局回到未准备 → 自动解锁
             ApplyMyDeckLock(state, mine?.Ready == true);
 
             bool lobbyPhase = state.Phase == RoomPhase.Waiting || state.Phase == RoomPhase.Ready;
             bool hasFreeSeat = state.SeatState(1)?.PlayerName == null || state.SeatState(2)?.PlayerName == null;
 
-            if (_startButton != null)
-            {
-                _startButton.Visible = isHost;
-                _startButton.Disabled = state.Phase != RoomPhase.Ready;
-            }
             // 【加入 BOT】只有房主、房里还有空位、还没开始、且当前没有 BOT 时能点
             if (_addBotButton != null)
             {
@@ -588,8 +582,21 @@ namespace Script.UI.Online
 
         private void OnLobbyResponse(LobbyResponse res)
         {
-            if (!res.Ok) { SetStatus($"请求失败（{res.ErrorCode}）：{res.ErrorText}"); return; }
-            SetStatus("请求已受理");
+            if (res == null) return;
+            if (_actionRequestId != null && res.RequestId == _actionRequestId)
+            {
+                _actionRequestId = null;
+                if (res.Ok && res.RoomState != null) OnRoomState(res.RoomState);
+                else RefreshActionButtons();
+                if (res.Ok && _pendingAction == LobbyRequestKind.StartMatch)
+                    SetStatus("正在装配对局…");
+                else if (res.Ok)
+                    SetStatus(_room?.SeatState(_room.ViewerSeat)?.Ready == true ? "已准备" : "已取消准备");
+                else SetStatus($"请求失败（{res.ErrorCode}）：{res.ErrorText}");
+                return;
+            }
+            if (_actionRequestId != null) return;
+            SetStatus(res.Ok ? "请求已受理" : $"请求失败（{res.ErrorCode}）：{res.ErrorText}");
         }
 
         // ==================== 按钮 ====================
@@ -616,9 +623,44 @@ namespace Script.UI.Online
 
         private void ToggleReady()
         {
-            if (_session == null || _room == null) return;
+            if (_room == null || _readyButton?.Disabled == true) return;
             bool now = _room.SeatState(_room.ViewerSeat)?.Ready == true;
-            _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = !now });
+            SendRoomAction(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = !now });
+        }
+
+        private void StartMatch()
+        {
+            if (_room == null || _room.HostSeat != _room.ViewerSeat || _room.Phase != RoomPhase.Ready) return;
+            SendRoomAction(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+        }
+
+        private void SendRoomAction(LobbyRequest request)
+        {
+            if (_session?.IsConnected != true || _actionRequestId != null) return;
+            _pendingAction = request.Kind;
+            _actionRequestId = _session.Send(request);
+            RefreshActionButtons();
+        }
+
+        private void RefreshActionButtons()
+        {
+            if (_room == null) return;
+            bool busy = _actionRequestId != null;
+            bool starting = _room.Phase == RoomPhase.Starting;
+            bool ready = _room.SeatState(_room.ViewerSeat)?.Ready == true;
+            if (_readyButton != null)
+            {
+                _readyButton.Disabled = busy || starting;
+                _readyButton.Text = busy && _pendingAction == LobbyRequestKind.SetReady
+                    ? "提交中…" : ready ? "取消准备" : "准备";
+            }
+            if (_startButton != null)
+            {
+                _startButton.Visible = _room.HostSeat == _room.ViewerSeat;
+                _startButton.Disabled = busy || _room.Phase != RoomPhase.Ready;
+                _startButton.Text = starting || (busy && _pendingAction == LobbyRequestKind.StartMatch)
+                    ? "开局中…" : "开始对局";
+            }
         }
 
         /// <summary>

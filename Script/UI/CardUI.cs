@@ -29,7 +29,7 @@ namespace Script.UI
 
         // ---------- 信号 ----------
         [Signal] public delegate void CardDragStartedEventHandler(CardUI cardUI);
-        [Signal] public delegate void CardDragEndedEventHandler(CardUI cardUI, bool dropped);
+        [Signal] public delegate void CardDragEndedEventHandler(CardUI cardUI, Vector2 releasePoint);
         [Signal] public delegate void CardClickedEventHandler(CardUI cardUI);
         [Signal] public delegate void CovertRevealRequestedEventHandler(CardUI cardUI);
         [Signal] public delegate void TappedChangedEventHandler(CardUI cardUI, bool tapped);
@@ -752,6 +752,7 @@ namespace Script.UI
             }
             if (_isDragging)
             {
+                if (UsesHandTargetArrow) return;
                 // 拖拽中：直接跟随鼠标（不平滑，保证跟手）
                 CardMoveAnim.Cancel(this);
                 CancelFlip();
@@ -856,7 +857,7 @@ namespace Script.UI
         /// </summary>
         public bool PinnedTargetPosition { get; set; }
 
-        // 鼠标移动跟随已在 _Process 中处理（_isDragging 时直接跟随鼠标），此处不再处理移动。
+        // 手牌的瞄准位置由战场接收，其他可拖卡的跟手由 _Process 处理。
         // 保留空实现以便后续需要时扩展；拖拽状态完全由 GuiInput 的按下/释放驱动。
 
         /// <summary>
@@ -943,7 +944,7 @@ namespace Script.UI
                     }
                     else if (_isDragging)
                     {
-                        EndDrag();
+                        EndDrag(mouse.GlobalPosition);
                         AcceptEvent();
                     }
                 }
@@ -961,26 +962,34 @@ namespace Script.UI
             if (!CanDrag || _isDragging) return;
             _isDragging = true;
             CardMoveAnim.Cancel(this);   // 【2026-10-21】拖拽优先：先结束未完成的换区位移
-            _initialGlobalPosition = GlobalPosition;
-            _dragOffset = GetGlobalMousePosition() - GlobalPosition;
-            GetParent()?.MoveChild(this, -1);
-            ZIndex = Layers.CardDragging;   // 拖拽态层号（压住所有卡，仍低于附属/封印与浮层）
+            if (UsesHandTargetArrow)
+            {
+                CardPreviewBus.EndHover(this);
+            }
+            else
+            {
+                _initialGlobalPosition = GlobalPosition;
+                _dragOffset = GetGlobalMousePosition() - GlobalPosition;
+                GetParent()?.MoveChild(this, -1);
+                ZIndex = Layers.CardDragging;
+            }
             EmitSignal(SignalName.CardDragStarted, this);
             GD.Print($"[CardUI] 拖拽开始 {_instance?.PlayerTemplate?.CardName}");
         }
 
         /// <summary>结束拖拽（鼠标释放时调用）。</summary>
-        public void EndDrag()
+        public void EndDrag(Vector2 releasePoint)
         {
             if (!_isDragging) return;
             _isDragging = false;
-            ZIndex = 0;
-            EmitSignal(SignalName.CardDragEnded, this, false);
+            if (!UsesHandTargetArrow) ZIndex = 0;
+            EmitSignal(SignalName.CardDragEnded, this, releasePoint);
             GD.Print($"[CardUI] 拖拽结束 {_instance?.PlayerTemplate?.CardName}");
         }
 
         /// <summary>当前是否正在拖拽（供 Arena 查询）。</summary>
         public bool IsDragging => _isDragging;
+        internal bool UsesHandTargetArrow => _instance?.CurrentZone == CardZone.Hand;
 
         // ============================================================
         // 核心方法
@@ -1288,8 +1297,11 @@ namespace Script.UI
             if (_isDragging)
             {
                 _isDragging = false;
-                ZIndex = 0;
-                TargetPosition = _initialGlobalPosition;   // 归位到拖拽开始时的全局位置
+                if (!UsesHandTargetArrow)
+                {
+                    ZIndex = 0;
+                    TargetPosition = _initialGlobalPosition;
+                }
                 GD.Print($"[CardUI] 拖拽取消");
             }
         }

@@ -73,9 +73,12 @@ namespace Script.UI
         public static Vector2 VisualSizeOf(Control card)
         {
             Vector2 s = SizeOf(card);
-            float k = card is CardUI c ? c.RestVisualScale : 1f;
+            float k = RestScaleOf(card);
             return k >= 0.999f ? s : s * k;
         }
+
+        private static float RestScaleOf(Control card)
+            => card is CardUI player ? player.RestVisualScale : card is AreaCardUI area ? area.RestVisualScale : 1f;
 
         /// <summary>
         /// 【P4·2026-10-18】层叠平铺：资产区 / 分数区专用。每张只露 <paramref name="edge"/> 像素宽，
@@ -100,8 +103,12 @@ namespace Script.UI
 
             int n = valid.Count;
             // 【2026-11-20】按**视觉**尺寸排：资产卡缩放后只有 100 宽，露边仍是 36px 的"看得见的边"。
-            Vector2 cardSize = VisualSizeOf(valid[0]);
-            float cardW = IsTapped(valid[0]) ? cardSize.Y : cardSize.X;
+            float CardWidth(Control card)
+            {
+                Vector2 size = VisualSizeOf(card);
+                return IsTapped(card) ? size.Y : size.X;
+            }
+            float cardW = CardWidth(valid[0]);
 
             if (n == 1)
             {
@@ -110,11 +117,14 @@ namespace Script.UI
                 return;
             }
 
-            float usable = containerWidth - cardW;
+            float widest = cardW;
+            foreach (var card in valid) widest = Mathf.Max(widest, CardWidth(card));
+            float usable = containerWidth - widest;
             float step = usable > 0f ? Mathf.Min(edge, usable / (n - 1f)) : 0f;
             if (step < 0f) step = 0f;
 
-            float total = cardW + step * (n - 1);
+            float total = 0f;
+            for (int i = 0; i < n; i++) total = Mathf.Max(total, step * i + CardWidth(valid[i]));
             float startX = Mathf.Max(0f, (containerWidth - total) / 2f);
 
             for (int i = 0; i < n; i++)
@@ -349,6 +359,7 @@ namespace Script.UI
             // 【2026-11-20】不能一刀切写 `Scale = One`：`CardUI` 的 `Scale` 由 `ApplyVisualScale()` 独占，
             // 资产区的静止缩放（0.714）就住在那里；直写 One 会把小卡瞬间撑回全尺寸（下一帧才自愈）。
             if (card is CardUI rc) rc.ResetVisualScale();
+            else if (card is AreaCardUI area) area.ResetVisualScale();
             else card.Scale = Vector2.One;
             // 【P3a】折叠成角标的卡重新摆到场上时必须恢复可见（联机同一套规则）
             card.Visible = true;
@@ -423,9 +434,9 @@ namespace Script.UI
         /// 【旋转卡「静止位 → 全局 origin」的**唯一公式**】2026-11-10。
         ///
         /// Godot 里 `Control.GlobalPosition` 是 transform **origin**，不是视觉中心：
-        ///     视觉中心 = Position + PivotOffset（旋转绕 pivot 进行，该点不动）
-        ///     origin    = Position + pivot − R·pivot
-        /// ⇒ 已知视觉中心反推 origin：`originLocal = centerLocal − R·pivot`。
+        ///     视觉中心 = Position + PivotOffset（旋转和缩放均围绕 pivot）
+        ///     origin   = Position + pivot − R·(静止缩放 × pivot)
+        /// ⇒ 已知视觉中心反推 origin：`originLocal = centerLocal − R·(静止缩放 × pivot)`。
         ///
         /// 为什么必须收敛成一处：这个 `pivot − R·pivot` 项在本工程里被手算过至少三次
         /// （`PlaceCardInContainer` 的平滑目标、`BeginTappedRotation` 的中心回算、`SyncSmoothTargets`
@@ -433,14 +444,14 @@ namespace Script.UI
         /// 而且**竖置卡永远不偏**（0° 时该项为 0）⇒ 很容易被误判成"横置逻辑的问题"。
         /// 以后凡是按"排版静止位"重算屏幕坐标，一律调本方法，禁止再写 `父变换 * Position`。
         /// </summary>
-        /// <param name="card">卡控件（只用到它的 `PivotOffset`）。</param>
+        /// <param name="card">卡控件（读取枢轴及静止缩放，不读取当前动画缩放）。</param>
         /// <param name="owner">排版时的父容器。</param>
         /// <param name="centerLocal">排版静止位的**视觉中心**（容器局部）。</param>
         /// <param name="rotationDeg">排版**目标角**（不是动画中间角）。</param>
         public static Vector2 RestGlobalOrigin(Control card, Control owner, Vector2 centerLocal, float rotationDeg)
         {
             if (card == null || owner == null) return centerLocal;
-            Vector2 pivot = card.PivotOffset;
+            Vector2 pivot = card.PivotOffset * RestScaleOf(card);
             Vector2 originLocal = centerLocal - pivot.Rotated(Mathf.DegToRad(rotationDeg));
             return owner.GetGlobalTransform() * originLocal;
         }

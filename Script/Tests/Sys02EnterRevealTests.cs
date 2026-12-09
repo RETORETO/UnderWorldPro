@@ -320,14 +320,14 @@ namespace Script.Tests
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret),
                 "★P1 展示分更高 ⇒ 胜者秘社放 1 个【隐秘】");
             Assert.AreEqual(0, g.EffectEngine.ConsumeNextSecretDuelBonusForTest(1, null),
-                "一次性展示加成必须已被这次对抗消费掉（留着就是改了规则）");
+                "本次展示加成不会留到下一次对抗");
         }
 
         // ==================== ⑥ CQ032 / CQ037：真实进场 → 隐秘对抗（同族对照） ====================
 
         /// <summary>
         /// CQ032「传闻　进场触发：进行一次隐秘对抗。本次隐秘对抗中你所展示的梦魇牌获得+2」。
-        /// 与 CQ025/CQ037 走同一条 `NextSecretDuelBonus → SecretDuel` 序列，差别只在筛选子类别与数值；
+        /// 与 CQ025/CQ037 一样将加值写在本次 `SecretDuel` 动作参数里；
         /// 三条用例各自独立证明「进场真的被收集」，避免把同族卡片的证据互相顶替。
         /// </summary>
         [Scenario("SCN-CQ032-ENTER-REAL-DUEL")]
@@ -416,7 +416,7 @@ namespace Script.Tests
             Assert.AreEqual(1, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret),
                 uid + "：★9:1 获胜 ⇒ 本方秘社必须真的拿到 1 个【隐秘】");
             Assert.AreEqual(0, g.EffectEngine.ConsumeNextSecretDuelBonusForTest(1, null),
-                uid + "：一次性展示加成已被本次对抗消费（留着就是把规则改成了「下次还算」）");
+                uid + "：本次展示加成不会留到下一次对抗");
         }
 
         private static void GiveAssets(GameInitializer g, int pid, int n, CardColor color)

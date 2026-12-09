@@ -1299,6 +1299,48 @@ namespace Script.Tests
             Assert.IsTrue(source.IsCovert);
         }
 
+        [Scenario("SCN-BH028-FLICKER-INVALIDATES-QUICK-LATENT")]
+        public void TestBH028_闪烁响应后旧快速行动不潜伏新版本()
+        {
+            var g = NewGame();
+            var source = BtFixture.Hand(g, "BH028_shujuqiequzhe");
+            var rescue = BtFixture.Hand(g, "BH054_adaierdejiushu");
+            var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendTriggerOrder = true });
+            string area = JzWmFixture.Area(g);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, source.UID, targetUid: area), g.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.CancelAt(0);
+
+            var council = CouncilOf(g, 1);
+            CouncilMarks.Add(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret, 1);
+            g.CardManager.AddCounter(council, EffectEngine.RenownMarker, 2);
+            var latent = BtFixture.Effect(source, "BH028_2_QuickRenownLatent");
+            Assert.IsTrue(g.PlayerActionService.ActivateAbility(source, latent, null));
+            Assert.AreEqual(0, g.EffectEngine.GetRenown(1));
+            var entry = g.StackManager.Top;
+            Assert.AreEqual(latent.EffectId, entry?.EffectDataEffect?.EffectId);
+            Assert.AreEqual(source.VersionId, entry.SourceVersionId);
+
+            if (g.TurnManager.PriorityPlayerId == 2) g.TurnManager.Pass(2);
+            Assert.AreEqual(1, g.TurnManager.PriorityPlayerId);
+            var flicker = BtFixture.Effect(rescue, "BH054_3_QuickHandFlickerWithSecret");
+            Assert.IsTrue(g.PlayerActionService.ActivateAbility(rescue, flicker, source));
+            Assert.AreEqual(flicker.EffectId, g.StackManager.Top?.EffectDataEffect?.EffectId);
+            Assert.AreEqual(CardZone.Graveyard, rescue.CurrentZone);
+            JzWmFixture.Invoke(g, "ResolveStackTop");
+            Assert.IsTrue(source.VersionId > entry.SourceVersionId);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.CancelAt(0);
+            JzWmFixture.Settle(g);
+
+            Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
+            Assert.AreEqual(area, source.ZoneDetailId);
+            Assert.IsFalse(source.IsCovert);
+            Assert.AreEqual(0, g.EffectEngine.GetRenown(1));
+            Assert.AreEqual(0, gateway.PendingCount);
+        }
+
         [Scenario("SCN-BH014-LOCKS-FRIENDLY-DESTRUCTION-PROTECTION-SNAPSHOT")]
         public void TestBH014_猎手代价与保护快照_新进场夺控换版创伤牺牲均按实际判定()
         {
@@ -1642,6 +1684,87 @@ namespace Script.Tests
             JzWmFixture.Settle(game);
             AnswerDuel(gateway, shown, rival, 1);
             Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+        }
+
+        [Scenario("SCN-BH036-HAND-GAMBIT-TAPS-FACE-DOWN-SECRET-PLAN")]
+        public void TestBH036_横置本方背面秘密计划支付博弈代价且不展示()
+        {
+            var game = NewGame();
+            var plan = PlaySecretPlan(1);
+            var tappedPlan = PlaySecretPlan(1);
+            tappedPlan.SetTapped(true);
+            var rivalPlan = PlaySecretPlan(2);
+            game.CardManager.AddCounter(plan, GameMarkers.Advance, 3);
+            var source = BtFixture.Hand(game, "BH036_saiyilazhebizhe");
+            var shown = BtFixture.Hand(game, "BH029_yitizhiyuanzu");
+            var rival = BtFixture.Hand(game, "BH031_shuixiazuoye", 2);
+            var effect = FindEffect(source.PlayerTemplate, "BH036_3_MysticGambitTapAttachment");
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var router = new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager);
+            int version = plan.VersionId;
+
+            foreach (var illegal in new[] { tappedPlan, rivalPlan })
+            {
+                var cost = RequestCost();
+                Assert.IsFalse(cost.OptionUids.Contains(illegal.UID));
+                gateway.AnswerAt(0, illegal.UID);
+                Assert.AreEqual(CardZone.Hand, source.CurrentZone);
+                Assert.IsFalse(plan.IsTapped);
+                Assert.IsFalse(rivalPlan.IsTapped);
+                Assert.IsTrue(game.StackManager.IsEmpty);
+            }
+
+            var ownCost = RequestCost();
+            Assert.AreEqual(1, ownCost.PlayerId);
+            Assert.AreEqual(1, ownCost.OptionUids.Count);
+            Assert.AreEqual(plan.UID, ownCost.OptionUids[0]);
+            Assert.AreEqual(plan.PlayerTemplate.UID, ownCost.OptionCardRefs[0].TemplateUid);
+            Assert.AreEqual(plan.PlayerTemplate.CardName, ownCost.OptionLabels[0]);
+            gateway.AnswerAt(0, plan.UID);
+
+            Assert.AreEqual(CardZone.Graveyard, source.CurrentZone);
+            Assert.AreEqual(1, game.StackManager.Entries.Count);
+            Assert.AreEqual(source.UID, game.StackManager.Entries[0].SourceCardUid);
+            var owner = System.Linq.Enumerable.Single(game.BuildSnapshotFor(1).Zones, card => card.StableId == plan.StableId);
+            Assert.IsTrue(owner.IsPlanFaceDown && owner.IsTapped);
+            Assert.AreEqual(plan.PlayerTemplate.UID, owner.TemplateUid);
+            string wire = SnapshotSerializer.Serialize(game.BuildSnapshotFor(2));
+            var hidden = System.Linq.Enumerable.Single(SnapshotSerializer.Deserialize(wire).Zones, card => card.StableId == plan.StableId);
+            Assert.IsTrue(hidden.IsHidden && hidden.IsPlanFaceDown);
+            Assert.IsTrue(string.IsNullOrEmpty(hidden.TemplateUid));
+            Assert.IsFalse(wire.Contains("\"" + plan.UID + "\""));
+            JzWmFixture.Settle(game);
+            AnswerDuel(gateway, shown, rival, 1);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsTrue(plan.IsTapped && SecretPlanRule.IsFaceDown(plan));
+            Assert.AreEqual(version, plan.VersionId);
+            Assert.AreEqual(3, plan.Counters.GetValueOrDefault(GameMarkers.Advance));
+            Assert.AreEqual(CouncilOf(game, 1), plan.AttachedTo);
+
+            CardInstance PlaySecretPlan(int seat)
+            {
+                var card = BtFixture.Hand(game, "BH020_jihuabishimiyue", seat);
+                var council = CouncilOf(game, seat);
+                game.TurnManager.CurrentPhase = seat == 1 ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+                game.TurnManager.PriorityPlayerId = seat;
+                Assert.IsTrue(game.TurnManager.PlayCard(seat, card.UID, targetCardUid: council.UID, playFaceDown: true),
+                    game.TurnManager.LastPlayDenyReason);
+                JzWmFixture.Settle(game);
+                Assert.IsTrue(SecretPlanRule.IsFaceDown(card));
+                Assert.AreEqual(council, card.AttachedTo);
+                return card;
+            }
+
+            ChoiceRequest RequestCost()
+            {
+                BtFixture.Action(game);
+                router.ActivateAbility(source.UID, effect.EffectId, null, 1);
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, request?.RequestKind);
+                return ChoiceSerializer.DeserializeRequest(ChoiceSerializer.Serialize(
+                    SnapshotFilter.ProjectChoiceTargets(request, 1, game.CardManager)));
+            }
         }
 
         [Scenario("SCN-BH056-END-STEP-COUNTDOWN-AND-REVEALED-FACILITY")]
@@ -2350,6 +2473,40 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-BH027-STALE-SOURCE-CANCELS-WHOLE-TRIGGER")]
+        public void TestBH027_来源变版后整条准备触发不结算()
+        {
+            foreach (bool returnToSameArea in new[] { false, true })
+            {
+                var g = NewGame();
+                var source = JzWmFixture.Field(g, LoadCard("BH", "BH027_juejuedeshiguan"));
+                var council = CouncilOf(g, 1);
+                g.CardManager.AddCounter(council, "失控标志", 1);
+                var top = PutOnDeckTop(g, 1, LoadCard("BH", "BH001_xunilangyouzhe"));
+                var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendTriggerOrder = true });
+
+                g.TurnManager.EnterPhase(TurnManager.TurnPhase.StartPrepare);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerOrderAt(0, 0);
+                var entry = g.StackManager.Top;
+                Assert.AreEqual("BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw", entry?.EffectDataEffect?.EffectId);
+                Assert.AreEqual(source.VersionId, entry.SourceVersionId);
+
+                string area = source.ZoneDetailId;
+                g.ZoneManager.MoveToHand(source, 1);
+                if (returnToSameArea) Assert.IsTrue(g.CardManager.MoveCardToArea(source, area));
+                Assert.IsTrue(source.VersionId > entry.SourceVersionId);
+                JzWmFixture.Settle(g);
+
+                Assert.AreEqual(returnToSameArea ? CardZone.AreaZone : CardZone.Hand, source.CurrentZone);
+                Assert.AreEqual(0, source.Trauma);
+                Assert.AreEqual(1, CouncilMarks.CountOn(council, "失控标志"));
+                Assert.AreEqual(CardZone.Deck, top.CurrentZone);
+                Assert.AreEqual(0, gateway.PendingCount);
+                Assert.IsFalse(g.TurnManager.IsAtomicLocked);
+            }
+        }
+
         // ==================== 5. BH030 引咎辞职 ====================
 
         [Scenario("SCN-BH030-PLAY-ENEMY-CHOOSES-LATENT")]
@@ -2505,8 +2662,8 @@ namespace Script.Tests
             Assert.AreEqual(0, gw.PendingCount);
         }
 
-        [Scenario("SCN-WM001-DISCARD-REMAINS-WHEN-BH048-SKIPS-DRAW")]
-        public void TestWM001_BH048实际略过进场抓牌_仍须从现有手牌弃一张()
+        [Scenario("SCN-WM001-NO-DISCARD-WHEN-BH048-SKIPS-DRAW")]
+        public void TestWM001_BH048实际略过进场抓牌_保留现有手牌()
         {
             var game = NewGame();
             string area = JzWmFixture.Area(game);
@@ -2526,14 +2683,12 @@ namespace Script.Tests
             Assert.IsTrue(game.TurnManager.PlayCard(1, student.UID, targetUid: area), game.TurnManager.LastPlayDenyReason);
             JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.Deck, top.CurrentZone);
-            var discard = gate.PendingRequestAt(0);
-            Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, discard?.RequestKind);
-            Assert.IsTrue(discard.OptionUids.Contains(existing.UID));
-            Assert.IsFalse(discard.OptionUids.Contains(top.UID));
-            gate.AnswerAt(0, existing.UID);
-            Assert.AreEqual(CardZone.Graveyard, existing.CurrentZone);
+            Assert.AreEqual(0, gate.CountOf(ChoiceRequest.Kind.SelectHandCard));
+            Assert.AreEqual(CardZone.Hand, existing.CurrentZone);
             Assert.AreEqual(top, game.TurnManager.GetDeckOf(1)[0]);
             Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            Assert.AreEqual(1, game.TurnManager.DrawCardsForPlayer(1, 1), "本次已消耗略过，下一次正常抓牌");
+            Assert.AreEqual(CardZone.Hand, top.CurrentZone);
         }
 
         [Scenario("SCN-BH048-BQ076-DRAW-REPLACEMENT-ORDER")]

@@ -264,11 +264,9 @@ namespace Script.Tests
             var duel = FindEffect(tmpl, "CQ037_3_SecretDuelWithBonus4");
             Assert.IsNotNull(duel, "进场触发必须声明");
             Assert.AreEqual(EffectTiming.EnterTrigger, duel.Timing, "时机＝进场触发");
-            Assert.AreEqual(2, duel.Actions.Count, "两个动作：挂加成 → 打对抗");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, duel.Actions[0].Verb, "先挂「下一次对抗」的加成");
-            Assert.AreEqual("4", duel.Actions[0].Args[0], "加成 +4");
-            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[1].Verb, "再打隐秘对抗");
-            Assert.IsFalse(duel.Actions[0].ThenDependent, "挂加成是独立动作（前段无关）");
+            Assert.AreEqual(1, duel.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[0].Verb);
+            Assert.AreEqual("加成|自己||+4", duel.Actions[0].Args[0], "本次展示加成 +4");
 
             var won = FindEffect(tmpl, "CQ037_4_GolemTokenOnDuelWon");
             Assert.IsNotNull(won, "胜利触发必须声明");

@@ -32,7 +32,7 @@ namespace Script.Tests
     /// 【headless 的硬边界（实测，别再试）】`DisplayServer` 是 dummy ⇒ `GetGlobalMousePosition()`
     /// **恒为 (0,0)**（`PushInput` 四种坐标组合 + `WarpMouse` + `ParseInputEvent` 全部无效）。
     /// 因此：
-    ///  · 依赖"鼠标位置"的（悬停开面板 `TickPilePeek`、拖拽跟手）**无法注入** ⇒ 用半注入/手动摆位绕过，
+    ///  · 依赖实时鼠标位置的悬浮区和核心区跟手需要半注入。手牌瞄准从输入事件读取坐标，
     ///    注释里逐条写明"绕过了什么、其余走哪些真实链路"；
     ///  · 依赖"GUI 命中分发"的（`_GuiInput` 的点击/双击）**完全可用** ⇒ 一律走 `GuiInputDriver` 真事件。
     ///
@@ -71,7 +71,7 @@ namespace Script.Tests
             }
         }
 
-        private static Rig StartRig(ushort port, string firstSeatDeck = null)
+        private static Rig StartRig(ushort port, string firstSeatDeck = null, string secondSeatDeck = null)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
@@ -83,7 +83,7 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
                     $"双方应入房并停在「选择卡组」阶段（当前：{DescribeStage(rig.Launcher)}）");
 
-                string deck = Script.IO.DeckSelection.ResolveDefault();
+                string deck = secondSeatDeck ?? Script.IO.DeckSelection.ResolveDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
                 firstSeatDeck ??= deck;
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, firstSeatDeck, out var e1), $"座位1 提交卡组应成功：{e1}");
@@ -177,6 +177,70 @@ namespace Script.Tests
             finally
             {
                 System.IO.File.Delete(path);
+            }
+        }
+
+        public sealed class CoreAreaLayoutGuiTests : TestRunner
+        {
+            public void TestNetTK011_CoreDisplaySizePassAndHover()
+            {
+                string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"tk011-layout-{Guid.NewGuid():N}.json");
+                System.IO.File.WriteAllText(path, Script.IO.DeckListLoader.ToJsonText(BqCoreAreaTests.ShoggothDeck()));
+                try
+                {
+                    using var rig = StartRig(BasePort + 86, path, Script.IO.DeckCatalog.DefaultDeckPath);
+                    AdvanceToFirstTurn(rig);
+                    Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                    var game = rig.Host.Game;
+                    var core = game.ZoneManager.GetCoreCharacter(1);
+                    Assert.IsNotNull(core);
+                    Assert.AreEqual(Script.Enums.CardZone.CoreZone, core.CurrentZone);
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => !game.TurnManager.IsAtomicLocked
+                        && rig.Host.Gateway.PendingCount() == 0, 15000));
+                    BtFixture.Action(game);
+                    JzWmFixture.Asset(game, 1, core.PlayerTemplate.ColorLoyaltyRequirements[0].Color);
+                    game.PlayerManager.GrantTemporaryMana(1, 6);
+                    rig.Host.PushSnapshot();
+                    Assert.IsTrue(PumpUntilArena(rig.Arena,
+                        () => rig.Arena.CardUIForTest(core.UID)?.CanDrag == true, 15000));
+
+                    var ui = rig.Arena.CardUIForTest(core.UID);
+                    var slot = (Control)ui.GetParent();
+                    var strip = (Control)slot.GetParent();
+                    var region = strip.GetChildren().OfType<TextureRect>().Single();
+                    var council = strip.GetParent().GetChildren().OfType<CouncilCardUI>().Single();
+                    PumpCardToTarget(ui);
+                    var councilSize = CardLayoutHelper.VisualGlobalRect(council).Size;
+                    var before = ui.GetVisualGlobalRect();
+                    Assert.IsTrue(CardLayoutHelper.VisualGlobalRect(region).Size.IsEqualApprox(councilSize),
+                        "核心区卡图与秘社尺寸相同");
+                    Assert.IsTrue(before.Size.IsEqualApprox(councilSize), "修格斯在核心区与秘社尺寸相同");
+                    Assert.IsTrue(before.GetCenter().IsEqualApprox(CardLayoutHelper.VisualGlobalRect(slot).GetCenter()),
+                        "修格斯静止在自己的槽位中心");
+
+                    var client = (IMatchClientView)rig.Launcher.Seat1;
+                    rig.Launcher.Seat1.SendMatchIntent(PlayerIntent.Kind.Pass);
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => client.LastSnapshot?.PriorityPlayerId == 2
+                        && rig.Arena.CardUIForTest(core.UID)?.CanDrag == false, 15000),
+                        "让过后在不移动核心卡的情况下撤销拖拽许可");
+                    var after = rig.Arena.CardUIForTest(core.UID);
+                    Assert.IsTrue(ReferenceEquals(ui, after), "优先权变化应保留同一个卡控件");
+                    PumpCardToTarget(after);
+                    var afterRect = after.GetVisualGlobalRect();
+                    Assert.IsTrue(before.Position.IsEqualApprox(afterRect.Position)
+                        && before.Size.IsEqualApprox(afterRect.Size), "让过前后的修格斯位置、尺寸均相同");
+
+                    MoveMouseTo(rig.Arena, new Vector2(2, 2));
+                    PumpArena(rig.Arena, 60);
+                    MoveMouseTo(rig.Arena, after.GetVisualGlobalRect().GetCenter());
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => HoverOverlayOf(rig.Arena)?.IsShowing == true, 3000),
+                        "没有行动权时也应能悬浮预览修格斯");
+                    Assert.AreEqual(core.UID, HoverOverlayOf(rig.Arena).CurrentInstanceForTest?.UID);
+                }
+                finally
+                {
+                    System.IO.File.Delete(path);
+                }
             }
         }
 
@@ -1613,7 +1677,8 @@ namespace Script.Tests
                 // ⚠ 必须是 `CategoryFlag == 角色`：BQ113 之类 `CategoryFlag=24`（附属/其他）虽然也带
                 // 「异界」子类别，但 `类别:角色;子类别:异界` 是两个段都要过 ⇒ 候选恒 0，
                 // 服务端会走"未找到仍洗牌"分支**不下发检索窗**（本次首跑就红在这里，不是窗没实现）。
-                var outsider = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", "BQ047_mieshimo"), 1);
+                // 候选要能在进场后留在目标地区，避免额外的强制触发占用结算锁。
+                var outsider = game.CardManager.CreateCardInstance(JzWmFixture.Load("CQ", "CQ026_mutianshiliruier"), 1);
                 Assert.IsFalse(string.IsNullOrEmpty(outsider?.UID), "异界角色模板应可加载");
                 Assert.IsTrue((outsider.PlayerTemplate.CategoryFlag & Script.Enums.CardCategory.Character) != 0,
                     "布景前提：检索候选必须是角色（否则检索必然 0 候选、不会开窗）");
@@ -3148,11 +3213,9 @@ namespace Script.Tests
         /// 「拖拽链路被触达且必有裁决」，而不是"一定打出成功"：真实打出还受费用/忠诚门槛
         /// （开局资产区为空 ⇒ 忠诚 0），那属于规则层，`PlayCard` 系列用例已覆盖。
         ///
-        /// 【headless 限制】`CardUI` 拖拽跟手用 `GetGlobalMousePosition()`（恒 0,0，见用例⑤注释），
-        /// 故"跟手"这一跳无法注入；本用例在按下后**手动把卡放到落点**再松手，
-        /// 让 `OnLocalHandCardDragEnded` 读到真实落点。起拖/松手/落点判定/上行意图全走真实链路。
+        /// 使用视口鼠标事件模拟按下、拖动和松手，并检查原卡位置及子节点顺序。
         /// </summary>
-        public void TestDragToPlay_手牌拖到己方争夺区()
+        public void TestDragToPlay_手牌角色拖到地区卡面()
         {
             Rig rig = null;
             try
@@ -3205,13 +3268,34 @@ namespace Script.Tests
                 var slot = rig.Arena.AreaSlotForTest(areaUid);
                 Assert.IsTrue(slot != null, "地区应有槽位节点");
                 var from = ui.GetVisualGlobalRect().GetCenter();
-                // 落点必须落在「己方争夺区半区」——`FindOwnAreaUidAt` 只认 `AreaHalf(slot, _viewSeat)`，
-                // 整个地区槽中心可能落在地区本体或对方半区，那样会静默"不发意图"。
-                var to = rig.Arena.OwnAreaHalfCenterForTest(areaUid);
-                Assert.IsFalse(to == Vector2.Zero, "己方争夺区半区应有有效矩形");
+                var originalPosition = ui.GlobalPosition;
+                int originalIndex = ui.GetIndex();
+                var areaCard = slot.GetAreaCardUI();
+                Assert.IsNotNull(areaCard, "地区应有真实卡面");
+                var to = areaCard.GetVisualGlobalRect().GetCenter();
+                Assert.IsFalse(slot.Player1Area.GetGlobalRect().HasPoint(to)
+                    || slot.Player2Area.GetGlobalRect().HasPoint(to), "测试应命中卡面中央");
 
                 // 起拖（真实按下事件 ⇒ CardUI._GuiInput → BeginDrag）
                 var vp = ui.GetViewport();
+                var hand = (Control)ui.GetParent();
+                var handPoint = hand.GetGlobalRect().GetCenter();
+                int sentBefore = rig.Arena.PlayCardSentCountForTest;
+                vp.PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from }, true);
+                vp.PushInput(new InputEventMouseButton
+                {
+                    Position = from, GlobalPosition = from, ButtonIndex = MouseButton.Left, Pressed = true,
+                }, true);
+                Assert.IsTrue(ui.IsDragging);
+                vp.PushInput(new InputEventMouseButton
+                {
+                    Position = handPoint, GlobalPosition = handPoint, ButtonIndex = MouseButton.Left, Pressed = false,
+                }, true);
+                Assert.IsFalse(ui.IsDragging);
+                Assert.AreEqual(sentBefore, rig.Arena.PlayCardSentCountForTest);
+                Assert.AreEqual(originalIndex, ui.GetIndex(), "拖回手牌区不会重新排序");
+                Assert.AreEqual(originalPosition, ui.GlobalPosition);
+
                 vp.PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from }, true);
                 vp.PushInput(new InputEventMouseButton
                 {
@@ -3219,14 +3303,22 @@ namespace Script.Tests
                 }, true);
                 Assert.IsTrue(ui.IsDragging, "按下手牌角色卡后应进入拖拽态");
 
-                // "跟手"这一跳在 headless 无法注入（鼠标位置恒 0）⇒ 手动把卡放到落点
-                ui.GlobalPosition = to;
-                // 松手（GUI 鼠标捕获会把 Up 送回按下时的控件 ⇒ CardUI._GuiInput 的 EndDrag 分支）
+                vp.PushInput(new InputEventMouseMotion
+                {
+                    Position = to, GlobalPosition = to, ButtonMask = MouseButtonMask.Left,
+                }, true);
+                ui._Process(1d / 60d);
+                var arrow = rig.Arena.GetNode<StackArrow>("ArrowLayer/HandTargetArrow");
+                Assert.IsTrue(arrow.Visible, "指向地区卡时应显示箭头");
+                Assert.AreEqual(originalPosition, ui.GlobalPosition, "指向目标时手牌保持原位");
+                Assert.AreEqual(originalIndex, ui.GetIndex(), "指向目标时手牌保持原顺序");
+
                 vp.PushInput(new InputEventMouseButton
                 {
                     Position = to, GlobalPosition = to, ButtonIndex = MouseButton.Left, Pressed = false,
                 }, true);
                 Assert.IsFalse(ui.IsDragging, "松手后应结束拖拽态");
+                Assert.IsFalse(arrow.Visible, "松手后应收起拖拽箭头");
 
                 // 必有裁决：打出进争夺区，或服务端明确拒绝（提示窗）
                 bool played = PumpUntilArena(rig.Arena,
@@ -3243,7 +3335,7 @@ namespace Script.Tests
                 // 这条锁的是"拖拽 → 落点判定 → 上行"整条 GUI 输入链（本套件的职责）；
                 // 服务端规则裁决（费用/忠诚/步骤）属规则层，由 PlayCard 系列用例覆盖。
                 Assert.IsTrue(rig.Arena.PlayCardSentCountForTest > 0,
-                    "拖到己方争夺区松手后必须上行 PlayCard（否则就是『拖了没反应』的输入层断链）");
+                    "拖到地区卡面松手后必须上行 PlayCard");
                 Assert.AreEqual(uid, rig.Arena.LastPlayCardUidForTest,
                     "上行 PlayCard 的首参应是被拖的那张卡");
                 Assert.AreEqual(areaUid, rig.Arena.LastPlayCardAreaUidForTest,
@@ -4779,13 +4871,12 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 按 UID 取手牌、真实按下 → 摆到己方争夺区半区 → 松手；返回**是否真的进入了拖拽态**。
+        /// 按 UID 取手牌、按下并拖到指定坐标松手。返回是否进入拖拽态。
         ///
         /// 与 `DragCardToOwnArea` 的区别：那个是"必须拖得动"的布景前提，拖不动就红；
         /// 这个用于**锁占用期**——本地模态会先把拖拽吞掉，`IsDragging` 压根起不来，
         /// 而"起不来"正是被测行为本身，不能用 `Assert.IsTrue` 把它变成红。
-        /// 出口处一律 `CancelDrag` 归位：松手被模态吞掉时卡不会自己回手牌，
-        /// 停错位置会让下一次拖拽从卡外按下（按下事件按位置路由，CardUI 收不到）。
+        /// 出口处清理仍处于拖拽中的手牌。
         /// </summary>
         private static bool TryDragHandCardOnce(Rig rig, string uid, string areaUid, bool pumpAfter = true,
             Vector2? dropAt = null, string expectedFieldHit = null)
@@ -4802,6 +4893,8 @@ namespace Script.Tests
             Assert.IsFalse(to == Vector2.Zero, "拖拽落点应有效");
 
             var from = ui.GetVisualGlobalRect().GetCenter();
+            var originalPosition = ui.GlobalPosition;
+            int originalIndex = ui.GetIndex();
             var vp = ui.GetViewport();
             vp.PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from }, true);
             vp.PushInput(new InputEventMouseButton
@@ -4811,13 +4904,25 @@ namespace Script.Tests
             bool started = ui.IsDragging;
             if (started)
             {
-                ui.GlobalPosition = to;   // Headless 不更新全局鼠标位置，由用例摆出拖动后的卡面。
+                vp.PushInput(new InputEventMouseMotion
+                {
+                    Position = to, GlobalPosition = to, ButtonMask = MouseButtonMask.Left,
+                }, true);
+                if (ui.UsesHandTargetArrow)
+                {
+                    ui._Process(1d / 60d);
+                    Assert.AreEqual(originalPosition, ui.GlobalPosition, "瞄准期间手牌留在原位");
+                    Assert.AreEqual(originalIndex, ui.GetIndex(), "瞄准期间手牌叠放顺序保持不变");
+                }
+                else
+                {
+                    // 核心区卡仍跟随实时鼠标，headless 用视觉位置模拟这一帧。
+                    ui.GlobalPosition = to;
+                }
                 if (expectedFieldHit != null)
                 {
-                    ui.GlobalPosition += to - ui.GetVisualGlobalRect().GetCenter();
-                    var actual = ui.GetVisualGlobalRect().GetCenter();
-                    Assert.AreEqual(expectedFieldHit, rig.Arena.FieldCardHitProbeForTest(actual),
-                        "松手前按生产命中判定核对真实卡面中心");
+                    Assert.AreEqual(expectedFieldHit, rig.Arena.FieldCardHitProbeForTest(to),
+                        "松手前按生产命中判定核对箭头指向的位置");
                 }
                 vp.PushInput(new InputEventMouseButton
                 {

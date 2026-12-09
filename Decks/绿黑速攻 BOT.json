@@ -1,0 +1,25 @@
+{
+  "deckName": "绿黑速攻 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC014_gongluqishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH011_kuimilingnengzhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH009_xianqinshiren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH007_quanjishou.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM019_huoliyazhi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/LC/LC002_chenganguohuangque.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH041_tubianshishigui.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ091_feiqishourongsuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC086_qieshiren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC084_jietouhunhun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC017_chuzhoushi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH010_moqidadang.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ054_atamasifengxianyishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ020_yexun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ024_kamen.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH012_yebanyuangong.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC002_liemoren.tres", "copies": 1}
+  ]
+}

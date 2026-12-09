@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Script.Tests
 {
@@ -28,6 +29,8 @@ namespace Script.Tests
         public string ReportPath;
         public bool ListOnly;
         public int Repeat = 1;
+        public string[] BotPair;
+        public bool BotFull;
 
         /// <summary>
         /// 【种子扫描】要跑的种子列表；空＝不干预（各用例用自己硬编码的 DebugSeed）。
@@ -138,6 +141,20 @@ namespace Script.Tests
                         o.Seeds = seeds;
                         break;
 
+                    case "bot-pair":
+                        var pair = val?.Split(',', StringSplitOptions.TrimEntries);
+                        if (pair?.Length != 2 || pair.Any(id => !Script.IO.BotDeckCatalog.Profiles.Any(profile => profile.Id == id)))
+                        {
+                            o.Error = "--bot-pair 需要两个内置 BOT ID，如 white-anglican,green-black-renown";
+                            return o;
+                        }
+                        o.BotPair = pair;
+                        break;
+
+                    case "bot-full":
+                        o.BotFull = true;
+                        break;
+
                     case "shard":
                         if (!TryParseShard(val, out int shardIdx, out int shardCount, out string shardErr))
                         {
@@ -158,10 +175,11 @@ namespace Script.Tests
                         break;
 
                     default:
-                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier=）";
+                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier= / --bot-pair= / --bot-full）";
                         return o;
                 }
             }
+            if (o.BotFull && o.BotPair == null) o.Error = "--bot-full 需要指定 --bot-pair";
             return o;
         }
 

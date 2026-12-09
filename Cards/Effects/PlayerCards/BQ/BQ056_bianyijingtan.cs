@@ -25,7 +25,14 @@ namespace Cards.Effects.PlayerCards.BQ
                 EventCardMustBeOwnCore = true,
                 EventCardRequiresFieldCharacter = true,
                 EventCardRelation = "本方",
-                Target = new TargetSpec { Kind = TargetKind.Character, IncludeCovert = true, AllAreas = true, NeedsSelection = true },
+                Target = new TargetSpec
+                {
+                    Kind = TargetKind.Character,
+                    IncludeCovert = true,
+                    AllAreas = true,
+                    CanTargetSelf = true,
+                    NeedsSelection = true,
+                },
                 Actions = new Array<EffectAction>
                 {
                     new() { Verb = ActionVerb.PlaceCounter, Args = new Array<string> { "锁定标志", "1", "目标" } },

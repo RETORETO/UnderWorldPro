@@ -9,7 +9,7 @@ namespace Script.UI
     ///  1. **整块玩家区只有一张背景图**：`Player1Area` / `Player2Area`（1920×290 / 1920×250）各铺一张
     ///     场景图打底，手牌、牌库、墓地、秘社、资产、分数**不再各铺各的图**——上一版每块图取景与亮度
     ///     都不同，拼起来像补丁，且 `手牌.jpg`（1350×100 的极扁噪点）放大到 290 高后几乎只剩一片糊。
-    ///  2. **各区域用「黑色半透明块」区分**：`Control` 类区域挂 `BackdropHelper.EnsureZoneMask`
+    ///  2. **各区域用半透明蓝灰底区分**：`Control` 类区域挂 `BackdropHelper.EnsureZoneMask`
     ///     （挂在区域 **index 0**，于是层序天然是 背景图 → 区域色块 → 卡片 UI / 其它游戏 UI），
     ///     `Panel` 类区域直接改自己的 stylebox（叠子节点会把 stylebox 的边框盖掉）。
     ///  3. **堆叠区改用 `牌手信息.jpg`**：300×900 的皮革面板（带缝线与压印 LOGO），目标是 200×540 的竖条，
@@ -43,26 +43,25 @@ namespace Script.UI
         public static readonly Rect2 BottomWindow = new Rect2(412f, 0f, WindowSize.X, WindowSize.Y);
 
         /// <summary>对手半区压暗值（更暗 = 后退）。</summary>
-        public const float TopScrim = 0.52f;
+        public const float TopScrim = 0.27f;
 
         /// <summary>本方半区压暗值（更亮 = 前景）。</summary>
-        public const float BottomScrim = 0.30f;
+        public const float BottomScrim = 0.15f;
 
         /// <summary>
         /// 整块玩家区的底图：`桌面.jpg`（1300×370 城市街景）。
         /// 铺到 1920×290（比例 6.62）时按宽度放大到 1920、高度变 546，上下各裁掉约 128px——
-        /// 取的是画面中段（建筑立面 + 椰树），压暗 0.60 后只当"有质感的地毯"，不抢卡面。
+        /// 取画面中段的建筑立面与树影。
         /// </summary>
         public const string PlayerZoneImage = "res://Assets/Backdrops/tabletop.jpg";
 
         /// <summary>玩家区底图的压暗值（区域遮罩之外再压一层，保证卡面可读）。</summary>
-        public const float PlayerZoneScrim = 0.38f;
+        public const float PlayerZoneScrim = 0.12f;
 
-        /// <summary>区域遮罩色：纯黑半透明（用户口径「不同区域用黑色半透明颜色区分」）。</summary>
-        public static readonly Color ZoneMaskBg = new Color(0f, 0f, 0f, 0.32f);
+        /// <summary>保留插画的暗调分区。</summary>
+        public static readonly Color ZoneMaskBg = new Color(UITheme.Panel, 0.48f);
 
-        /// <summary>区域遮罩描边：只为"能看出分区"，白 7% 足够，绝不抢卡面。</summary>
-        public static readonly Color ZoneMaskBorder = new Color(1f, 1f, 1f, 0.07f);
+        public static readonly Color ZoneMaskBorder = new Color(UITheme.Border.Lerp(UITheme.Text, 0.45f), 0.62f);
 
         /// <summary>取第 <paramref name="index"/> 个地区槽的场景图路径。</summary>
         public static string AreaImage(int index)
@@ -85,12 +84,10 @@ namespace Script.UI
             foreach (string side in new[] { "Player1Area", "Player2Area" })
             {
                 if (arena.GetNodeOrNull<Panel>(side) is Panel playerZone)
-                    UITheme.ApplyZonePanel(playerZone, new Color(0.04f, 0.05f, 0.07f, 0.55f),
-                                           new Color(1f, 1f, 1f, 0.10f), 10);
+                    UITheme.ApplyZonePanel(playerZone, UITheme.Background, ZoneMaskBorder, 10);
             }
 
-            // ② 区域内面板：统一「黑色半透明 + 淡描边」。这些是 `Panel`，底就是自己的 stylebox，
-            //    不能再叠子节点（会把 stylebox 的 1px 边框盖掉）。
+            // ② 区域内面板直接使用自己的 stylebox，操作区使用实色。
             foreach (string path in new[]
             {
                 "ActionPanel", "StackPanel", "CenterArea/WorldDeckZone",
@@ -100,10 +97,10 @@ namespace Script.UI
             })
             {
                 if (arena.GetNodeOrNull<Panel>(path) is Panel panel)
-                    UITheme.ApplyZonePanel(panel, ZoneMaskBg, ZoneMaskBorder, 8);
+                    UITheme.ApplyZonePanel(panel, path == "ActionPanel" ? UITheme.Panel : ZoneMaskBg, ZoneMaskBorder, 8);
             }
 
-            // ③ 玩家区整块底图 + 各 `Control` 类区域的黑色半透明遮罩。
+            // ③ 玩家区整块底图与半透明区域色。
             foreach (string side in new[] { "Player1Area", "Player2Area" })
             {
                 ApplyPlayerZoneBackdrop(arena, side);
@@ -111,7 +108,7 @@ namespace Script.UI
                 foreach (string zone in new[] { "HandContainer", "AssetContainer", "CouncilContainer" })
                 {
                     if (arena.GetNodeOrNull<Control>($"{side}/{zone}") is Control host)
-                        BackdropHelper.EnsureZoneMask(host, ZoneMaskBg.A);   // 与 Panel 类区域同一档黑度
+                        BackdropHelper.EnsureZoneMask(host, ZoneMaskBg, ZoneMaskBorder);
                 }
             }
 
@@ -125,8 +122,7 @@ namespace Script.UI
         /// <summary>
         /// 给整块玩家区铺一张底图（`__Backdrop`，挂在区域 **index 0**，所以在所有子区域之下）。
         ///
-        /// 内缩 1px：玩家区自身是 `Panel`，带 1px 描边；底图满矩形会把描边盖掉，
-        /// 内缩 1px 后描边仍露在最外沿，区域边界不会"糊掉"。
+        /// 按面板描边宽度内缩，保留外边界。
         /// </summary>
         private static void ApplyPlayerZoneBackdrop(Node arena, string side)
         {
@@ -150,17 +146,15 @@ namespace Script.UI
             BackdropHelper.ApplyCoverWindow(bg, PlayerZoneImage, new Rect2(), PlayerZoneScrim);
 
             bg.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            bg.OffsetLeft = 1f;
-            bg.OffsetTop = 1f;
-            bg.OffsetRight = -1f;
-            bg.OffsetBottom = -1f;
+            bg.OffsetLeft = bg.OffsetTop = UITheme.PanelStroke;
+            bg.OffsetRight = bg.OffsetBottom = -UITheme.PanelStroke;
         }
 
         /// <summary>
         /// 堆叠区（`StackPanel`，「后进先出」结算栈）：`牌手信息.jpg` 皮革面板做底。
         ///
         /// 素材 300×900、目标 200×540：比例 0.333 vs 0.370，等比铺满只裁上下各约 3%，
-        /// 缝线与底部「隐秘世界」压印 LOGO 基本完整保留。皮革本身够暗，压暗 0.25 即可。
+        /// 保留皮革缝线和底部压印。
         /// </summary>
         private static void ApplyStackPanel(Node arena)
         {
@@ -180,12 +174,10 @@ namespace Script.UI
                 host.AddChild(bg);
                 host.MoveChild(bg, 0);   // 在 StackHeader / StackContainer 之下
             }
-            BackdropHelper.ApplyCoverWindow(bg, BackdropHelper.LeatherPanel, new Rect2(), 0.25f);
+            BackdropHelper.ApplyCoverWindow(bg, BackdropHelper.LeatherPanel, new Rect2());
             bg.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            bg.OffsetLeft = 1f;
-            bg.OffsetTop = 1f;
-            bg.OffsetRight = -1f;
-            bg.OffsetBottom = -1f;
+            bg.OffsetLeft = bg.OffsetTop = UITheme.PanelStroke;
+            bg.OffsetRight = bg.OffsetBottom = -UITheme.PanelStroke;
         }
 
         /// <summary>牌库 / 世界牌库：卡背图当"一叠牌"的底，等比铺满裁切。</summary>
@@ -214,6 +206,8 @@ namespace Script.UI
                 host.MoveChild(bg, 0);
             }
             BackdropHelper.ApplyCoverWindow(bg, path, new Rect2(), scrim);
+            bg.OffsetLeft = bg.OffsetTop = UITheme.PanelStroke;
+            bg.OffsetRight = bg.OffsetBottom = -UITheme.PanelStroke;
         }
     }
 }

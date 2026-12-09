@@ -1,0 +1,24 @@
+{
+  "deckName": "纯蓝龙之欢宴 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ030_caidingguan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ031_wuyuqianjun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ026_xixuebianfuqun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ034_wuyumisheng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ039_donghezhitong.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ040_xianxue.tres", "copies": 5},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ007_feibi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC030_juxingbianfu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC034_xinshouzhidao.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH018_yihuaegui.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH016_duoluoshenfu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG010_lingdixunchashi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC036_chuyong.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ036_feinikesi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ035_youmingqishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC028_xianxuenupu.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/BQ/MSBQ01_longzhihuanyan.tres", "copies": 1}
+  ]
+}

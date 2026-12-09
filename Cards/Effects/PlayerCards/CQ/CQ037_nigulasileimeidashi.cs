@@ -12,9 +12,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///        触发：当你赢得一次隐秘对抗时，在目标地区上生成一个炼金巨像角色指示物。**
     ///
     /// 本轮实现第③④条（首轮），第①②条待读取侧修复（本轮 NP42 后已补齐）：
-    ///  ③ 进场触发：先给"下一次隐秘对抗"挂 +4 加成，**然后**进行一次隐秘对抗。
-    ///     · 顺序不可颠倒（`NextSecretDuelBonus` 是"下一次对抗"的一次性修正，先挂后打）；
-    ///     · 加成只作用于**你所展示的牌**（`NextSecretDuelBonus` 按玩家登记，先例 CQ009/CQ025 同款）。
+    ///  ③ 进场触发：进行一次隐秘对抗，本次己方展示牌 +4。
     ///  ④ 赢得隐秘对抗（`OnSecretDuelWon` ＋ `WinnerIsSelf`）→ 目标地区生成炼金巨像角色指示物
     ///     （模板 `TK004_lianjinjuxiang`）。
     ///
@@ -97,14 +95,10 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    // ① 先挂"下一次隐秘对抗"的展示值 +4（一次性修正，`ExpireTurn` 清）
-                    new EffectAction { Verb = ActionVerb.NextSecretDuelBonus, Args = new Array<string> { "4" } },
-                    // ② 再进行隐秘对抗（内部含"置入手牌→秘密展示→比价→奖励→回牌库底"全套）
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
+                    new EffectAction { Verb = ActionVerb.SecretDuel, Args = new Array<string> { "加成|自己||+4" } },
                 },
                 Duration = "瞬时",
-                FaqNote = "加成与对抗是**同一条效果内的两个动作**，先挂加成再打对抗；" +
-                          "加成本身只影响本次对抗中本方展示牌的比较值，对抗结束后自然过期。",
+                FaqNote = "加成只作用于本次对抗中本方展示的牌，本次对抗跳过时加成流失。",
             });
 
             // ④ 赢得隐秘对抗 → 目标地区生成炼金巨像指示物

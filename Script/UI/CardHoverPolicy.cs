@@ -105,6 +105,8 @@ namespace Script.UI
                 // 故不放大。整块区域的悬浮展开面板（CardBadgePeek）不受影响。
                 case CardZone.Graveyard:
                 case CardZone.HeadquartersZone:
+                // 核心区卡按秘社尺寸静止展示，悬浮只打开整卡预览。
+                case CardZone.CoreZone:
                     return HoverStyle.PreviewOnly;
 
                 // 【堆叠】条目是被 `StackEntryUI` 每帧硬锁位置、且 `ProcessMode=Disabled` 的卡，

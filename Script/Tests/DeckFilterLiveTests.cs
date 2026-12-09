@@ -307,7 +307,8 @@ namespace Script.Tests
             bool previousUseSelected = gm?.UseSelectedDeck ?? false;
             var sessionField = typeof(Script.IO.DeckSelection).GetField("_sessionChosen", BindingFlags.Static | BindingFlags.NonPublic);
             bool previousSession = Script.IO.DeckSelection.SessionChosen;
-            var host = (Engine.GetMainLoop() as SceneTree).Root;
+            var host = gm != null && GodotObject.IsInstanceValid(gm)
+                ? (Node)gm : (Engine.GetMainLoop() as SceneTree).Root;
             Node local = null;
             Node online = null;
             DeckBuilder editor = null;
@@ -422,8 +423,8 @@ namespace Script.Tests
                     Assert.IsTrue(ReferenceEquals(edit, edits[expect[i].AttrIdx]),
                         $"第 {i + 1} 格（{expect[i].Label}）绑错了属性槽：应绑 Attr 下标 {expect[i].AttrIdx}");
                 }
-                // PoolPanel 横向锚点 0.574 → 0.988，内宽 = 0.414 × 视口宽 − 左右各 6px
-                float availW = 0.414f * b.GetViewport().GetVisibleRect().Size.X - 12f;
+                // PoolPanel 横向锚点 0.574 → 0.988，预留筛选区内外边距及滚动条。
+                float availW = 0.414f * b.GetViewport().GetVisibleRect().Size.X - 52f;
                 // 【2026-11-20】宽度不再是"猜一个常量刚好够"：先按可用宽度动态夹一遍输入框，
                 // 再量总宽。这样窗口/画布变窄（用户报「防御那格换行」）也不会静默折行。
                 var fit = b.GetType().GetMethod("FitAttrRowWidth", F);
@@ -460,13 +461,7 @@ namespace Script.Tests
                 b.QueueFree();
             }
         }
-        /// <summary>
-        /// 【2026-11-29 用户口径】高级筛选的**版面契约**（位置就是需求本身，必须逐格钉住）：
-        ///   ① 第 1 行＝「卡名」框（原「卡号」框已删除）＋**仅独有卡紧跟卡名输入框右侧**＋副卡名；
-        ///   ② 第 2 行＝类别 / 领域 / 颜色 / 组织 / **卡包**（原「仅独有卡」的位置）；
-        ///   ③ 卡包下拉的 10 个选项与 `CardCode` 的「不限 + 9 个卡包」逐字对应。
-        /// 反向验证：把卡包挪回别处、或把「仅独有卡」放回第 2 行 ⇒ 立刻红。
-        /// </summary>
+        /// <summary>卡名与类别两行共享列宽。卡包选项沿用 CardCode。</summary>
         public void TestFilterPanelLayoutContract()
         {
             var b = Make(out var host);
@@ -475,28 +470,17 @@ namespace Script.Tests
                 var box = (VBoxContainer)Fld(b, "_filterBox");
                 Assert.IsTrue(box.GetChildCount() >= 2, "高级筛选至少应有卡名行与类别行");
 
-                var row1 = (HBoxContainer)box.GetChild(0);
-                var row2 = (HBoxContainer)box.GetChild(1);
-
-                // ① 第 1 行：卡名 → 输入框 → 仅独有卡 → 副卡名 → 输入框
-                Assert.AreEqual("卡名", ((Label)row1.GetChild(0)).Text, "第 1 行首格应为「卡名」");
-                Assert.IsTrue(ReferenceEquals(row1.GetChild(1), Fld(b, "_fNameBox")),
-                    "第 1 行第 2 格应是卡名输入框");
-                Assert.IsTrue(ReferenceEquals(row1.GetChild(2), Fld(b, "_fUniqueCheck")),
-                    "「仅独有卡」必须紧跟卡名输入框右侧（用户口径）");
-                Assert.AreEqual("副卡名", ((Label)row1.GetChild(3)).Text, "副卡名应顺延在仅独有卡之后");
-
-                // ② 第 2 行：组织之后必须是卡包
-                bool sawOrg = false, sawPackAfterOrg = false, sawUniqueInRow2 = false;
-                foreach (var c in row2.GetChildren())
-                {
-                    if (c is Label l && l.Text == "组织") sawOrg = true;
-                    else if (ReferenceEquals(c, Fld(b, "_fPackOption"))) sawPackAfterOrg = sawOrg;
-                    else if (ReferenceEquals(c, Fld(b, "_fUniqueCheck"))) sawUniqueInRow2 = true;
-                }
-                Assert.IsTrue(sawOrg, "第 2 行应有「组织」标签");
-                Assert.IsTrue(sawPackAfterOrg, "「卡包」下拉必须在组织右侧（原仅独有卡的位置）");
-                Assert.IsFalse(sawUniqueInRow2, "「仅独有卡」不应再出现在第 2 行");
+                var row1 = box.GetChild<HBoxContainer>(0);
+                var row2 = box.GetChild<HBoxContainer>(1);
+                var name = row1.GetChild<HBoxContainer>(0);
+                var category = row2.GetChild<HBoxContainer>(0);
+                Assert.IsTrue(ReferenceEquals(name.GetChild(1), Fld(b, "_fNameBox")));
+                Assert.IsTrue(ReferenceEquals(name.GetChild(2), Fld(b, "_fUniqueCheck")));
+                Assert.IsTrue(ReferenceEquals(row1.GetChild<HBoxContainer>(1).GetChild(1), Fld(b, "_fSubNameBox")));
+                Assert.IsTrue(ReferenceEquals(category.GetChild(1), Fld(b, "_fCategoryOption")));
+                Assert.IsTrue(ReferenceEquals(row2.GetChild<HBoxContainer>(1).GetChild(1), Fld(b, "_fSubCatBox")));
+                Assert.AreEqual(name.CustomMinimumSize.X, category.CustomMinimumSize.X, "左右分栏应跨行对齐");
+                Assert.AreEqual(row1.GetThemeConstant("separation"), row2.GetThemeConstant("separation"));
 
                 // ③ 卡包选项
                 var pack = (OptionButton)Fld(b, "_fPackOption");
@@ -584,23 +568,20 @@ namespace Script.Tests
                 selectAll.EmitSignal(BaseButton.SignalName.Pressed);
                 Assert.AreEqual(all, Hits(b), "「全选」应恢复到全量结果");
 
-                // 费用行只在**展开**时出现（用户口径："打开高级筛选后…原来的位置改为费用…"），
-                // 且「折叠按钮 + 费用行」不得超出卡池面板宽度（否则费用行会被裁一半、只露出前几个档位）。
-                var toggleBar = (HBoxContainer)Fld(b, "_filterToggleBar");
+                // 费用和展开按钮共享顶部一行。
                 var toggle = (Button)Fld(b, "_filterToggleButton");
+                var toolbar = (HBoxContainer)Fld(b, "_filterToggleBar");
                 toggle.ButtonPressed = true;
                 Assert.IsTrue(bar.Visible, "展开高级筛选后费用行应可见");
+                Assert.IsTrue(ReferenceEquals(bar.GetParent(), toolbar), "费用档位应回到顶部开关旁");
                 var pool = (Control)Fld(b, "_poolPanel");
                 if (pool != null && pool.Size.X > 1f)
                 {
-                    float sep = toggleBar.GetThemeConstant("separation");
-                    float avail = (pool.Size.X - 12f) - toggle.GetCombinedMinimumSize().X - sep;
+                    float avail = pool.Size.X - 20f - toggle.GetCombinedMinimumSize().X
+                        - toolbar.GetThemeConstant("separation");
                     Call(b, "FitCostBar", avail);
-                    float need = bar.GetCombinedMinimumSize().X
-                                 + toggle.GetCombinedMinimumSize().X
-                                 + sep;
-                    Assert.IsTrue(need <= pool.Size.X,
-                        $"折叠按钮 + 裁档后的费用行超出了卡池面板宽度（需 {need}px，可用 {pool.Size.X}px）");
+                    Assert.IsTrue(bar.GetCombinedMinimumSize().X <= avail,
+                        "费用档位应完整排布在筛选区内");
 
                     // 【2026-12-01】窄面板：从最高费用端裁档，可见档位必须是连续前缀，
                     // 且生效档位数跟着可见数走（被裁档位退出筛选，不产生幽灵条件）。
@@ -892,54 +873,38 @@ namespace Script.Tests
             }
         }
 
-        /// <summary>
-        /// 【2026-11-29·用户口径】高级筛选第 2 行（类别/领域/颜色/组织/卡包）要**两侧对齐**：
-        /// 最左贴左、最右贴右，多出来的宽度**平均分到相邻两组之间**。
-        /// 「标签 + 它右边那个下拉」＝**一组**，组内不许有弹性空白（否则标签会被推离自己的下拉）。
-        ///
-        /// 结构契约（Godot 里 HBox 没有 space-between ⇒ 用 4 个 ExpandFill 的空 Control 当弹簧）：
-        ///  · 该行子节点序列必然是 `标签, 下拉, 弹簧, 标签, 下拉, 弹簧, …`；
-        ///  · 弹簧的最小宽必须是 0（否则面板一变窄就多出横向滚动条，把上一轮"不用左右拖"的成果吃掉）。
-        /// 反面验证：把弹簧挪到"标签和下拉之间" ⇒ ① 立刻红；给弹簧写死 min 宽 ⇒ ② 红。
-        /// </summary>
-        public void TestFilterRow2JustifiedBothSides()
+        public void TestFilterDropdownsShareThirdRow()
         {
             var b = Make(out var host);
             try
             {
                 Call(b, "EnsureIndexForStructured");
                 var box = (VBoxContainer)Fld(b, "_filterBox");
-                Assert.IsTrue(box.GetChildCount() >= 2, "筛选面板至少应有第 1/2 行");
-                var row2 = (HBoxContainer)box.GetChild(1);
-
-                // ① 结构：标签 → 下拉 → 弹簧，循环 5 组（卡包组后面没有弹簧）
-                string[] labels = { "类别", "领域", "颜色", "组织", "卡包" };
-                string[] optionFields = { "_fCategoryOption", "_fDomainOption", "_fColorOption", "_fOrgOption", "_fPackOption" };
-                int gapCount = 0;
+                var row = box.GetChild<HBoxContainer>(2);
+                string[] labels = { "领域", "颜色", "组织", "卡包" };
+                string[] optionFields = { "_fDomainOption", "_fColorOption", "_fOrgOption", "_fPackOption" };
+                float inputHeight = ((LineEdit)Fld(b, "_fSubCatBox")).CustomMinimumSize.Y;
+                int spacing = row.GetThemeConstant("separation");
+                Assert.AreEqual(labels.Length, row.GetChildCount());
                 for (int g = 0; g < labels.Length; g++)
                 {
-                    var label = row2.GetChild(g * 3) as Label;
-                    var option = row2.GetChild(g * 3 + 1) as OptionButton;
-                    Assert.IsNotNull(label, $"第 {g} 组左边应是标签（实际 {row2.GetChild(g * 3)?.GetType().Name}）");
-                    Assert.AreEqual(labels[g], label.Text, $"第 {g} 组标签文字不对");
-                    Assert.IsNotNull(option, $"第 {g} 组右边应是下拉框");
+                    var group = row.GetChild<HBoxContainer>(g);
+                    var option = group.GetChild<OptionButton>(1);
+                    Assert.AreEqual(labels[g], group.GetChild<Label>(0).Text);
                     Assert.IsTrue(ReferenceEquals(option, Fld(b, optionFields[g])),
                         $"第 {g} 组的下拉框应是 {optionFields[g]}");
-
-                    if (g < labels.Length - 1)
-                    {
-                        var gap = row2.GetChild(g * 3 + 2) as Control;
-                        Assert.IsNotNull(gap, $"第 {g} 组与第 {g + 1} 组之间应有弹性空白");
-                        Assert.IsTrue((gap.SizeFlagsHorizontal & Control.SizeFlags.Expand) != 0,
-                            $"第 {g} 段空隙必须 ExpandFill（否则宽度全堆在最右侧，不是均分）");
-                        // ② 最小宽 0：不新增行最小宽度
-                        Assert.AreEqual(0f, gap.CustomMinimumSize.X,
-                            $"第 {g} 段空隙不得有最小宽度（会让面板重新出现横向滚动条）");
-                        gapCount++;
-                    }
+                    Assert.AreEqual(Control.SizeFlags.ExpandFill, group.SizeFlagsHorizontal);
+                    Assert.AreEqual(spacing, group.GetThemeConstant("separation"));
+                    Assert.AreEqual(0f, group.GetChild<Label>(0).CustomMinimumSize.X, "标签保留自然宽度");
+                    Assert.AreEqual(inputHeight, option.CustomMinimumSize.Y, "下拉与输入框高度应一致");
                 }
-                Assert.AreEqual(4, gapCount, "5 组之间应有 4 段弹性空白");
-                Assert.AreEqual(5 * 3 - 1, row2.GetChildCount(), "第 2 行应正好是 标签/下拉/弹簧 交替到最后一组");
+                for (int i = 0; i < 2; i++)
+                {
+                    var upperRow = box.GetChild<HBoxContainer>(i);
+                    Assert.AreEqual(spacing, upperRow.GetThemeConstant("separation"));
+                    foreach (var child in upperRow.GetChildren())
+                        Assert.AreEqual(spacing, ((HBoxContainer)child).GetThemeConstant("separation"));
+                }
             }
             finally
             {

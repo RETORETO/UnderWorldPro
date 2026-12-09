@@ -24,6 +24,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["结附于目标地区 强制触发：每当敌方玩家从手中弃掉一张传闻卡牌，或有传闻卡牌从敌方牌库置入墓地时，其传闻能力不能发动，改为将该牌封印在枯井上。 离场强制触发：将封印在枯井上的所有敌方卡牌洗入其拥有者的牌库。"])
+Effects = Array[String](["结附于目标地区 持续：所有敌方的传闻能力不能发动。 强制触发：每当敌方玩家从手中弃掉传闻卡牌或有传闻卡牌从敌方卡组进入墓地，封印在枯井上。"])
 UID = "WM098_kujing"
 CardName = "枯井"

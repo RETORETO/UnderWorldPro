@@ -2,15 +2,49 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using Godot;
+using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.IO;
+using Script.Net;
 using Script.Net.Godot;
 using Script.Net.Lobby;
 using Script.UI;
 
 namespace Script.Tests
 {
+    internal static class ArenaAnimationTestSetup
+    {
+        internal static void FinishMulligan(LocalMatchLauncher launcher, MatchHost host, Func<Func<bool>, int, bool> pump)
+        {
+            launcher.Seat1.SendMatchIntent(PlayerIntent.Kind.MulliganReport);
+            launcher.Seat2.SendMatchIntent(PlayerIntent.Kind.MulliganReport);
+            Assert.IsTrue(pump(() => host.Game.TurnManager.TurnCount > 0
+                && !host.Game.TurnManager.IsAtomicLocked && host.Gateway.PendingCount() == 0
+                && launcher.Seat1.MatchView?.ClientTurnManager?.TurnCount > 0
+                && launcher.Seat2.MatchView?.ClientTurnManager?.TurnCount > 0, 15000),
+                "前置条件：双方不调度，服务端和两个客户端都应进入第一回合并处理完开局决策");
+        }
+
+        internal static CardInstance PrepareHandCard(MatchHost host, CardInstance except = null)
+        {
+            var zones = host.Game.ZoneManager;
+            // 用没有自动触发的角色，避免造区动作开启无关的触发排序窗口，挡住待验证的快照。
+            bool CanUse(CardInstance card) =>
+                card != null && card != except && (card.EffectiveCategoryFlag & CardCategory.Character) != 0
+                && card.EffectiveEffects.TrueForAll(effect => effect == null
+                    || effect.Timing is EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated);
+
+            var card = zones.GetZoneCards(CardZone.Hand, 1).Find(CanUse);
+            if (card != null) return card;
+
+            card = zones.GetZoneCards(CardZone.Deck, 1).Find(CanUse);
+            Assert.IsNotNull(card, "前置条件：卡组应有可作动画载荷的无自动触发角色");
+            zones.MoveToHand(card, 1);
+            return card;
+        }
+    }
+
     /// <summary>
     /// 【2026-11-06·B3】cat-2（结附/封印**于卡**）进/出宿主的端到端取证 + 守门员。
     ///
@@ -74,14 +108,19 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
                     "双方应入房并停在「选择卡组」阶段");
 
-                string deck = DeckSelection.ResolveDefault();
-                Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
+                string deck = DeckCatalog.DefaultDeckPath;
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, deck, out var e1), $"座位1 提交卡组应成功：{e1}");
                 PumpUntil(() => rig.Launcher.DeckStateOfSeat(1)?.DeckValid == true, 15000);
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, deck, out var e2), $"座位2 提交卡组应成功：{e2}");
                 Assert.IsTrue(PumpUntil(() => rig.Launcher.BothDecksReady, 15000), "两侧卡组都通过校验");
                 Assert.IsTrue(rig.Launcher.BeginMatch(deck, deck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
+
+                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
+                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
+                rig.Host = (MatchHost)room.Match;
+                ArenaAnimationTestSetup.FinishMulligan(rig.Launcher, rig.Host, PumpUntil);
 
                 var tree = Engine.GetMainLoop() as SceneTree;
                 Assert.IsTrue(tree != null, "应有 SceneTree（headless 也在）");
@@ -94,25 +133,6 @@ namespace Script.Tests
                 hostNode.AddChild(rig.Arena);
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
-
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
-                Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
-                Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
-                rig.Host = (MatchHost)room.Match;
-
-                // 【2026-12-05·结附动画全量红项】用例假设"已经在正式对局中"，但 `BeginMatch` 之后
-                // 还停在**换牌阶段（Mulligan）**：Arena 会挂一个「调度手牌多选」窗，
-                // `TickSnapshotAndChoices` 在 `_choicesAwaitingPresentation` 非空且仍有演示在飞时
-                // **抑制快照消费** ⇒ 后续 `AttachAndRegister` 推的那份快照永远不入账，
-                // `LastAttachHides / LastHostReveals` 恒为 0（表现为"规划器没认这条换桶"）。
-                //
-                // 为什么是偶发：取决于那一刻换牌窗是否还挂着（快/慢机器、全量前面积压的 GC 都会影响）。
-                // 2026-12-05 全量 3 红、单套件跑绿、同命令两次一次红一次绿，就是这个形状。
-                // 修法是在装配阶段把换牌交掉并泵到"没有待呈现的选择窗"，**不动断言、不放宽判据**。
-                rig.Host.Game?.PlayerActionService?.MulliganReport(1, null);
-                rig.Host.Game?.PlayerActionService?.MulliganReport(2, null);
-                PumpUntilArena(rig.Arena,
-                    () => rig.Arena.AwaitingChoicePresentationCountForTest == 0, 8000);
 
                 return rig;
             }
@@ -144,8 +164,8 @@ namespace Script.Tests
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "前置条件：应至少有一个地区");
 
                 // 宿主：一张打到争夺区的角色
-                var host = FirstHandCard(rig, 1);
-                Assert.IsNotNull(host, "前置条件：座位1 应有手牌");
+                var host = ArenaAnimationTestSetup.PrepareHandCard(rig.Host);
+                var att = ArenaAnimationTestSetup.PrepareHandCard(rig.Host, host);
                 rig.Host.Game.ZoneManager.MoveToArea(host, areaUid, 1);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 rig.Host.PushSnapshot();
@@ -155,8 +175,6 @@ namespace Script.Tests
                 Assert.IsNotNull(hostUi, "前置条件：争夺区的宿主应有 UI 节点");
 
                 // 附属：另一张手牌
-                var att = FirstHandCardExcept(rig, 1, host.UID);
-                Assert.IsNotNull(att, "前置条件：座位1 应还有第二张手牌可作附属");
                 var attUiBefore = rig.Arena.CardUIForTest(att.UID);
                 Assert.IsNotNull(attUiBefore, "前置条件：手牌里的附属应有 UI 节点");
 
@@ -232,15 +250,13 @@ namespace Script.Tests
                 string areaUid = FirstAreaUid(rig);
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "前置条件：应至少有一个地区");
 
-                var host = FirstHandCard(rig, 1);
-                Assert.IsNotNull(host, "前置条件：座位1 应有手牌");
+                var host = ArenaAnimationTestSetup.PrepareHandCard(rig.Host);
+                var att = ArenaAnimationTestSetup.PrepareHandCard(rig.Host, host);
                 rig.Host.Game.ZoneManager.MoveToArea(host, areaUid, 1);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 rig.Host.PushSnapshot();
                 PumpArena(rig.Arena, 1200);
 
-                var att = FirstHandCardExcept(rig, 1, host.UID);
-                Assert.IsNotNull(att, "前置条件：座位1 应还有第二张手牌可作附属");
                 rig.Host.Game.ZoneManager.AttachAndRegister(att, host);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 rig.Host.PushSnapshot();
@@ -284,18 +300,6 @@ namespace Script.Tests
                 return uids[0];
             }
             catch { return null; }
-        }
-
-        private static CardInstance FirstHandCard(Rig rig, int seat) => FirstHandCardExcept(rig, seat, null);
-
-        private static CardInstance FirstHandCardExcept(Rig rig, int seat, string exceptUid)
-        {
-            var hand = rig.Host.Game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
-            if (hand == null) return null;
-            foreach (var c in hand)
-                if (c != null && !string.IsNullOrEmpty(c.UID)
-                    && !string.Equals(c.UID, exceptUid, StringComparison.Ordinal)) return c;
-            return null;
         }
 
         // ==================== 泵（单测同步执行，引擎不会自己跑帧） ====================

@@ -15,8 +15,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///  ① 非资产 → `KeywordEffects.NonAsset()`；
     ///  ② 【隐秘】传闻 → 持续授予 `Keyword` ＋ `PrereqSpec=CouncilMark(隐秘)`（NP42 落地后才可能正确成立，
     ///     写法与 `WM006` 逐字同源；传闻的触发形态由关键词合成通道提供，卡侧不另写触发）；
-    ///  ③ 现身触发 → `NextSecretDuelBonus 2` **然后** `SecretDuel`：加成本身按"你展示的那张牌"生效，
-    ///     而每个玩家在一次隐秘对抗中只展示**一张**牌，故"所展示的牌获得+2"落到总值上就是 +2；
+    ///  ③ 现身触发 → `SecretDuel`，本次己方展示牌 +2；
     ///  ④ 准备步骤触发（`OnTurnStarted`，先例 JC055）→ 条件 `CouncilMarkAtLeast(隐秘,1)`，
     ///     目标＝**目标敌方玩家**（`TargetKind.Player` ＋ `Restrictions=Enemy`），
     ///     动作＝`Inspect{"目标玩家手牌"}` ＋ `Inspect{"目标玩家牌库顶"}`（先例 JC057 / JC111，都是私密检视、不改状态）。
@@ -69,12 +68,10 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    // 先挂"下一次隐秘对抗"的展示值 +2，再打对抗（顺序不可颠倒，同 CQ037③）
-                    new EffectAction { Verb = ActionVerb.NextSecretDuelBonus, Args = new Array<string> { "2" } },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
+                    new EffectAction { Verb = ActionVerb.SecretDuel, Args = new Array<string> { "加成|自己||+2" } },
                 },
                 Duration = "瞬时",
-                FaqNote = "加成只作用于**本方展示的那张牌**（一次对抗每位玩家只展示一张），对抗结束后自然过期。",
+                FaqNote = "加成只作用于本次对抗中本方展示的牌，本次对抗跳过时加成流失。",
             });
 
             // ④ 准备步骤触发：本方秘社有【隐秘】⇒ 检视目标敌方玩家的手牌与牌库顶牌

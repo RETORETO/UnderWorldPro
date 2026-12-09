@@ -2,12 +2,14 @@
 using Godot;
 using Godot.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Script.Enums;
+using ColorCounts = System.Collections.Generic.Dictionary<Script.Enums.CardColor, int>;
 
 namespace Script.Data.Cards
 {
     /// <summary>
-    /// 【秘社构筑限制】一条构筑限制的声明式表达，支持两种模式：
+    /// 【秘社构筑限制】一条构筑限制的声明式表达，支持数量、白名单与任选单色。
     ///
     /// **① 数量要求模式（旧，`UseWhitelist = false`，保持原样不动）**
     ///   「需包含 ≥N 张满足筛选条件的牌」——`FilterByXxx`（AND）＋ `Comparison` ＋ `RequiredCount`。
@@ -26,6 +28,7 @@ namespace Script.Data.Cards
     /// **`GetActualCount` 在两种模式下的含义**（用户 2026-09 口径）：
     ///   · 数量要求模式 → 满足筛选条件的**张数**；
     ///   · 白名单模式   → **违规张数**（供 UI 直接显示"当前 7 张 / 上限 12 张"）。
+    ///   · 任选单色     → 整副牌出现的非中立颜色数。
     /// </summary>
     [GlobalClass]
     public partial class CouncilRestriction : Resource
@@ -73,6 +76,10 @@ namespace Script.Data.Cards
         /// <summary>例外清单，**OR** 语义：命中任一条即视为合法（"以及其他派系的…"）。</summary>
         [Export] public Array<CouncilExceptionRule> ExceptionRules { get; set; } = new Array<CouncilExceptionRule>();
 
+        /// <summary>整副牌最多使用一种非中立颜色。多色牌的每种非中立颜色分别计入。</summary>
+        [System.ComponentModel.DefaultValue(false)]
+        [Export] public bool LimitToOneNonNeutralColor { get; set; }
+
         public enum ComparisonType
         {
             GreaterOrEqual,
@@ -84,6 +91,7 @@ namespace Script.Data.Cards
 
         public bool IsSatisfiedBy(System.Collections.Generic.IEnumerable<PlayerCardData> deck)
         {
+            if (LimitToOneNonNeutralColor) return GetActualCount(deck) <= 1;
             // 白名单模式：判据是"**违规张数 ≤ ExceptionMaxCount**"（与 `Comparison`/`RequiredCount` 无关）。
             // 旧的"数量要求"比较关系只在 `UseWhitelist == false` 下生效（向后兼容）。
             if (UseWhitelist) return CountViolations(deck) <= ExceptionMaxCount;
@@ -104,6 +112,7 @@ namespace Script.Data.Cards
         /// </summary>
         public int GetActualCount(System.Collections.Generic.IEnumerable<PlayerCardData> deck)
         {
+            if (LimitToOneNonNeutralColor) return CountNonNeutralColors(deck).Count;
             if (UseWhitelist) return CountViolations(deck);
 
             int count = 0;
@@ -114,6 +123,28 @@ namespace Script.Data.Cards
                 if (MatchesFilter(card)) count++;
             }
             return count;
+        }
+
+        internal static HashSet<CardColor> LeastRepresentedNonNeutralColors(IEnumerable<PlayerCardData> deck)
+        {
+            var counts = CountNonNeutralColors(deck);
+            if (counts.Count <= 1) return new HashSet<CardColor>();
+            int lowest = counts.Values.Min();
+            return counts.Where(pair => pair.Value == lowest).Select(pair => pair.Key).ToHashSet();
+        }
+
+        private static ColorCounts CountNonNeutralColors(IEnumerable<PlayerCardData> deck)
+        {
+            var counts = new ColorCounts();
+            if (deck == null) return counts;
+            foreach (var card in deck)
+            {
+                if (card?.Colors == null) continue;
+                foreach (var color in card.Colors.Distinct())
+                    if (color is > CardColor.Brown and <= CardColor.Red)
+                        counts[color] = counts.GetValueOrDefault(color) + 1;
+            }
+            return counts;
         }
 
         /// <summary>旧（数量要求）模式的筛选判定：各 `FilterByXxx` 之间为 AND。公开给 `CouncilExceptionRule` 复用。</summary>
@@ -270,6 +301,9 @@ namespace Script.Data.Cards
         /// </summary>
         public string Describe(int actualCount = -1)
         {
+            if (LimitToOneNonNeutralColor)
+                return "只能包含任意一个颜色派系和中立牌"
+                    + (actualCount < 0 ? "" : $"（当前有 {actualCount} 种非中立颜色）");
             return UseWhitelist ? DescribeWhitelist(actualCount) : DescribeRequiredCount(actualCount);
         }
 

@@ -72,8 +72,12 @@ public partial class DeckManager : Node
         if (playerId == 0 || playerId == 1) _player1Deck.Clear();
         if (playerId == 0 || playerId == 2) _player2Deck.Clear();
 
+        if (deck.Councils.Count > 0)
+            Script.Data.Cards.CoreDeckRule.MoveListedCoreToSlot(deck,
+                CardTemplateLookup.LoadCouncilByPath(deck.Councils[0]?.TemplatePath));
         foreach (var entry in deck.Cards)
         {
+            if (entry == null || DeckListLoader.IsIgnoredPlayerCardPath(entry.TemplatePath)) continue;
             // 【W-1】模板加载一律走 `CardTemplateLookup`：同一路径在进程内只 Load 一次
             // （browser-wasm 二次 Load 同一资源 ⇒ Aborted，Web 端表现是进对局卡死）。
             // 【W-1】模板加载一律走 `CardTemplateLookup`：同一路径在进程内只 Load 一次
@@ -84,6 +88,7 @@ public partial class DeckManager : Node
                 GD.PrintErr($"❌ 加载卡牌失败: {entry.TemplatePath}");
                 continue;
             }
+            if (Script.Data.Cards.CoreDeckRule.IsCoreCharacter(cardData)) continue;
 
             for (int i = 0; i < entry.Copies; i++)
             {

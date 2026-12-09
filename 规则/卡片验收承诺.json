@@ -1364,10 +1364,12 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "行动实际支付一费并牺牲选中的、附在本方角色上的本方附属，其他宿主或敌方所属不合法。随后发起一次真实对抗，加二能实际改变胜负。"
+        "行动实际支付一费并牺牲选中的、附在本方角色上的本方附属，其他宿主或敌方所属不合法。随后发起一次真实对抗，加二能实际改变胜负。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ036_feinikesi.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ036_feinikesi.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-BQ036-SACRIFICE-FRIENDLY-HOST-ATTACHMENT-WIN-DUEL"
@@ -1540,13 +1542,16 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "快速行动真实牺牲本卡并锁定目标版本。该版本本回合首次死亡时横置回到实际死亡地区且保持死亡前控制者。离场重进后的新版本和已复活后的再次死亡均失效。"
+        "快速行动真实牺牲本卡并锁定目标版本。该版本本回合首次死亡时横置回到实际死亡地区且保持死亡前控制者。离场重进后的新版本和已复活后的再次死亡均失效。",
+        "宣告可以选择考古学家自身；付牺牲代价后原选定版本失效，结算不为该目标授予死亡回场能力。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ071_laomaidekaoguxuejia.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ071_laomaidekaoguxuejia.tres",
+        "R86"
       ],
       "requiredScenarios": [
-        "SCN-BQ071-SACRIFICE-LOCKS-ONE-DEATH-AT-ORIGINAL-AREA-AND-VERSION"
+        "SCN-BQ071-SACRIFICE-LOCKS-ONE-DEATH-AT-ORIGINAL-AREA-AND-VERSION",
+        "SCN-BQ071-SELF-TARGET-LOST-AFTER-SACRIFICE"
       ],
       "decisionStatus": "Confirmed",
       "effectId": "BQ071_2_SacrificeToReturnOneTargetWhenItDies"
@@ -1560,13 +1565,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "实际展示该牌的本次隐秘对抗结束时，把此时本方库顶一张置墓。平局同样发生，未展示的场上同名卡不触发。"
+        "实际展示该牌的本次隐秘对抗结束时，把此时本方库顶一张置墓。平局同样发生，未展示的场上同名卡不触发。",
+        "对抗后入墓效果在触发排序时可放弃。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ081_diaolingshifuguai.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ081_diaolingshifuguai.tres",
+        "R80"
       ],
       "requiredScenarios": [
-        "SCN-BQ081-SHOWN-REAL-DUEL-MILLS-ORIGINAL-TOP"
+        "SCN-BQ081-SHOWN-REAL-DUEL-MILLS-ORIGINAL-TOP",
+        "SCN-BQ081-OPTIONAL-DUEL-AFTEREFFECT"
       ],
       "decisionStatus": "Confirmed",
       "effectId": "BQ081_2_MillAfterShownInSecretDuel"
@@ -1619,10 +1627,12 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "正常进场发起实际隐秘对抗，本方本次展示值加二。仅本次本方获胜时，把明确选中的本方墓地角色横置放入本地区。"
+        "正常进场发起实际隐秘对抗，本方本次展示值加二。仅本次本方获胜时，把明确选中的本方墓地角色横置放入本地区。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-BQ082-EXPOSED-PUBLIC-REAL-DUEL-WIN-REVIVES-TAPPED-ONCE"
@@ -2577,13 +2587,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "实际登记的本方核心进场时取任意地区的合法角色或暗藏者，成功放锁定后遏制1。同副名牌或核心在场内移动均不触发。"
+        "实际登记的本方核心进场时取任意地区的合法角色或暗藏者，成功放锁定后遏制1。同副名牌或核心在场内移动均不触发。",
+        "便衣警探自身为合法角色时可被选择。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ056_bianyijingtan.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ056_bianyijingtan.tres",
+        "R81"
       ],
       "requiredScenarios": [
-        "SCN-BQ056-TRUE-CORE-ENTRY-LOCKS-AND-CURBS"
+        "SCN-BQ056-TRUE-CORE-ENTRY-LOCKS-AND-CURBS",
+        "SCN-BQ056-SELF-IS-LEGAL-LOCK-TARGET"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -5135,13 +5148,16 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "快速发动真实横置自身并弃一张手牌，结算潜伏且保留横置。已横置或空手牌时不能发动。"
+        "快速发动真实横置自身并弃一张手牌，结算潜伏且保留横置。已横置或空手牌时不能发动。",
+        "来源版本换版后，旧行动结算不会潜伏新版本。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BH/BH043_diyage.tres"
+        "res://Cards/Data/PlayerCards/BH/BH043_diyage.tres",
+        "R82"
       ],
       "requiredScenarios": [
-        "SCN-BH043-PAID-TAP-DISCARD-LATENT"
+        "SCN-BH043-PAID-TAP-DISCARD-LATENT",
+        "SCN-BH043-STALE-SOURCE-CANNOT-GO-COVERT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -5173,10 +5189,12 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "真实打出附属并进入目标地区后发起一次隐秘对抗，本方展示获得加二并实际改变胜者。"
+        "真实打出附属并进入目标地区后发起一次隐秘对抗，本方展示获得加二并实际改变胜者。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BH/BH045_zousichuan.tres"
+        "res://Cards/Data/PlayerCards/BH/BH045_zousichuan.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-BH045-REAL-ENTRY-DUEL-PLUS-TWO"
@@ -5517,13 +5535,16 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "本方法师实际进场时锁定合法的横置角色，随后封印在本方秘社。"
+        "本方法师实际进场时锁定合法的横置角色，随后封印在本方秘社。",
+        "费南迪尔自身为合法横置角色时可被选择。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ008_feinandierhaliman.tres",
+        "R81"
       ],
       "requiredScenarios": [
-        "SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED"
+        "SCN-BQ008-EXPOSURE-SPIRIT-MAGE-ENTRY-SEALS-TAPPED",
+        "SCN-BQ008-SELF-IS-LEGAL-TAPPED-SEAL-TARGET"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -5716,13 +5737,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "真实结附进场后，本方秘社没有暴露才抓牌。"
+        "真实结附进场后，本方秘社没有暴露才抓牌。",
+        "进场触发可在排序窗口放弃，只有接受并正常结算时抓牌。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ024_jizhuiqiangzhizhuangjia.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ024_jizhuiqiangzhizhuangjia.tres",
+        "R80"
       ],
       "requiredScenarios": [
-        "SCN-BQ024-ATTACHMENT-EXPOSURE-AND-LIVE-ICON-COUNT"
+        "SCN-BQ024-ATTACHMENT-EXPOSURE-AND-LIVE-ICON-COUNT",
+        "SCN-BQ024-OPTIONAL-ENTER-DRAW"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -6008,13 +6032,16 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "达到四势力赢取后获得两名誉，可将本方核心从核心区放置到地区一，并在本方核心上放护盾。"
+        "达到四势力赢取后获得两名誉，可将本方核心从核心区放置到地区一，并在本方核心上放护盾。",
+        "拒绝放置且核心仍在核心区时不会放盾；实际入场的正面核心仍可获得护盾。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ112_bingfenggulingqin.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ112_bingfenggulingqin.tres",
+        "R83"
       ],
       "requiredScenarios": [
-        "SCN-BQ112-WIN-AT-FOUR-RENOWN-CORE-PLACE-AND-SHIELD"
+        "SCN-BQ112-WIN-AT-FOUR-RENOWN-CORE-PLACE-AND-SHIELD",
+        "SCN-BQ112-DECLINED-CORE-PLACEMENT-CANNOT-SHIELD"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -6323,13 +6350,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "在本方核心和本方触手所在地区成批消灭非核心角色及暗藏者，然后将本方秘社的失控标志补至三枚。"
+        "在本方核心和本方触手所在地区成批消灭非核心角色及暗藏者，然后将本方秘社的失控标志补至三枚。",
+        "满足地区前提时，潜伏的登记核心按暗藏者列入消灭。正面核心仍受排除，核心离场按核心区通则处置。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ051_dabaozou.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ051_dabaozou.tres",
+        "R95"
       ],
       "requiredScenarios": [
-        "SCN-BQ051-CORE-TENTACLE-AREAS-MASS-DESTROY-AND-RUNAWAY-TO-THREE"
+        "SCN-BQ051-CORE-TENTACLE-AREAS-MASS-DESTROY-AND-RUNAWAY-TO-THREE",
+        "SCN-BQ051-LATENT-CORE-DESTROYED-ONLY-IN-QUALIFYING-AREA"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -6609,10 +6639,12 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "快速声明可选给本方实际核心放实体盾、发起真实隐秘对抗，或在所选合法地区生成触手。"
+        "快速声明可选给本方实际核心放实体盾、发起真实隐秘对抗，或在所选合法地区生成触手。",
+        "护盾项只接受正面在场的本方核心，核心区内的核心不接受护盾。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ060_liebian.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ060_liebian.tres",
+        "R83"
       ],
       "requiredScenarios": [
         "SCN-BQ060-THREE-MODES-CORE-SHIELD-DUEL-AND-TENTACLE"
@@ -6833,15 +6865,19 @@
         "EVENT.HISTORICAL_FACT"
       ],
       "semanticClaims": [
-        "实际结附进场建立本方总部，迁移原墓地牌。本方关于自身墓地的互动照常，敌方主动影响旧墓地的效果被拦截。"
+        "实际结附进场建立本方总部，迁移原墓地牌。本方关于自身墓地的互动照常，敌方主动影响旧墓地的效果被拦截。",
+        "总部按席位独立开设，成功后持续到对局结束。来源离场后仍适用。两席均开设时，各自可访问自己的总部，双方都不能操作对方的总部。被夺控来源的本方引用读当前操控席。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ095_shengjiachongyaoyejituanzongbu.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ095_shengjiachongyaoyejituanzongbu.tres",
+        "R89"
       ],
       "requiredScenarios": [
         "SCN-BQ095-R48-R52-GRAVEYARD-REPLACED-AND-FRIENDLY-ACCESS",
         "SCN-BQ095-R48-ENEMY-MILL-FAILS-AND-RULE-DEPARTURE-REDIRECTS",
-        "SCN-BQ095-R52-BQ079-LISTENS-TO-OWN-HEADQUARTERS"
+        "SCN-BQ095-R52-BQ079-LISTENS-TO-OWN-HEADQUARTERS",
+        "SCN-BQ095-BOTH-HEADQUARTERS-PERSIST-AND-BLOCK-ENEMY-ACCESS",
+        "SCN-BQ095-STOLEN-BQ068-USES-CONTROLLER-HEADQUARTERS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -7106,13 +7142,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "从手牌按声明缴横置本方未横置附属和弃置本卡两项费用，随后发起实际隐秘对抗。"
+        "从手牌按声明缴横置本方未横置附属和弃置本卡两项费用，随后发起实际隐秘对抗。",
+        "本方未横置的背面秘密计划可以支付横置代价；只改变横置状态，不发动其能力或向对手展示身份。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BH/BH036_saiyilazhebizhe.tres"
+        "res://Cards/Data/PlayerCards/BH/BH036_saiyilazhebizhe.tres",
+        "R96"
       ],
       "requiredScenarios": [
-        "SCN-BH036-HAND-GAMBIT-TAPS-FRIENDLY-ATTACHMENT"
+        "SCN-BH036-HAND-GAMBIT-TAPS-FRIENDLY-ATTACHMENT",
+        "SCN-BH036-HAND-GAMBIT-TAPS-FACE-DOWN-SECRET-PLAN"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -7757,12 +7796,22 @@
       "cardUid": "BH028",
       "effectId": "BH028_2_QuickRenownLatent",
       "nodePath": "Effects/BH028_2_QuickRenownLatent",
-      "contractIds": ["ACTION.COMPLETION", "SETTLEMENT.LIFECYCLE"],
-      "semanticClaims": [
-        "快速行动确认时支付两点名誉，结算成功时原角色潜伏。名誉不足不能发动。"
+      "contractIds": [
+        "ACTION.COMPLETION",
+        "SETTLEMENT.LIFECYCLE"
       ],
-      "sourceRefs": ["res://Cards/Data/PlayerCards/BH/BH028_shujuqiequzhe.tres"],
-      "requiredScenarios": ["SCN-BH028-QUICK-LATENT-PAYS-TWO-RENOWN"],
+      "semanticClaims": [
+        "快速行动确认时支付两点名誉，结算成功时原角色潜伏。名誉不足不能发动。",
+        "来源版本换版后，旧行动结算不会潜伏新版本。"
+      ],
+      "sourceRefs": [
+        "res://Cards/Data/PlayerCards/BH/BH028_shujuqiequzhe.tres",
+        "R85"
+      ],
+      "requiredScenarios": [
+        "SCN-BH028-QUICK-LATENT-PAYS-TWO-RENOWN",
+        "SCN-BH028-FLICKER-INVALIDATES-QUICK-LATENT"
+      ],
       "decisionStatus": "Confirmed"
     },
     {
@@ -9313,13 +9362,24 @@
       "cardUid": "BH027",
       "effectId": "BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw",
       "nodePath": "Effects/BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw",
-      "contractIds": ["ACTION.COMPLETION", "CHOICE.PROTOCOL", "SETTLEMENT.LIFECYCLE"],
+      "contractIds": [
+        "ACTION.COMPLETION",
+        "CHOICE.PROTOCOL",
+        "SETTLEMENT.LIFECYCLE"
+      ],
       "semanticClaims": [
         "决绝的士官在场且本方秘社有失控标志时，准备步骤的触发必须处理。只有敌方秘社有标志时不成立。",
-        "先对本卡造成一点创伤并移除本方秘社的一枚失控标志，之后才询问是否抓一张牌。两个选择均应恢复流程。"
+        "先对本卡造成一点创伤并移除本方秘社的一枚失控标志，之后才询问是否抓一张牌。两个选择均应恢复流程。",
+        "触发收集后来源换版时，创伤、移除失控与可选抓牌均跳过。"
       ],
-      "sourceRefs": ["res://Cards/Data/PlayerCards/BH/BH027_juejuedeshiguan.tres"],
-      "requiredScenarios": ["SCN-BH027-PREPARE-OUT-OF-CONTROL-MARK"],
+      "sourceRefs": [
+        "res://Cards/Data/PlayerCards/BH/BH027_juejuedeshiguan.tres",
+        "R82"
+      ],
+      "requiredScenarios": [
+        "SCN-BH027-PREPARE-OUT-OF-CONTROL-MARK",
+        "SCN-BH027-STALE-SOURCE-CANCELS-WHOLE-TRIGGER"
+      ],
       "decisionStatus": "Confirmed"
     },
     {
@@ -11637,18 +11697,21 @@
         "候选是「其所操控的角色**或**附属」的**并集**：附属不在争夺区桶（走 AttachedZone），必须单独成桶才收得到",
         "**不能选择血肉之屋自身**：来源卡要从自己的候选里剔除（否则 SealCard 遇 sealing==host 静默 false，该玩家白选一次）",
         "封印＝状态而非死亡：不进墓地、不触发死亡时机；宿主离场时按既有规则回各自手牌",
-        "某方没有合法候选时该方跳过（不付出任何东西），不是让该方改选别人的牌"
+        "某方没有合法候选时该方跳过（不付出任何东西），不是让该方改选别人的牌",
+        "角色候选只含正面在场角色。附属候选仍从明确的附属分支收集。"
       ],
       "sourceRefs": [
         "卡文：准备步骤强制触发：每位玩家各选择一个其所操控的角色或附属并将其封印在血肉之屋上。（不能选择血肉之屋自身）",
         "原语 NP73：`EachPlayerPick` 第 6 种处置「封印」＋ `Args[5]=\"含附属;排除自身\"`",
-        "写法先例：WM031「每位玩家各选择一个其所操控的角色」＝`EachPlayerPick{\"争夺区\",\"类别:角色\",\"必须\",\"创伤:1\"}`"
+        "写法先例：WM031「每位玩家各选择一个其所操控的角色」＝`EachPlayerPick{\"争夺区\",\"类别:角色\",\"必须\",\"创伤:1\"}`",
+        "R77"
       ],
       "requiredScenarios": [
         "SCN-CQ033-STRUCT",
         "SCN-CQ033-EACH-SEAL",
         "SCN-CQ033-EXCLUDE-SELF",
-        "SCN-CQ033-ATTACHED"
+        "SCN-CQ033-ATTACHED",
+        "SCN-CQ033-EXCLUDES-COVERT-CHARACTERS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -11866,16 +11929,20 @@
       "semanticClaims": [
         "条件是「操控**三个**名为诡异三姐妹的**角色**」：暗藏者不算角色，对手的同名牌不算",
         "满足条件时**可以**检索（可选），找的是「独有 ＋ 角色 ＋ 吸血鬼」，以正面进场置于**目标地区**",
-        "每回合次数上限分两层：`MaxUsesPerTurn` 按**实例**（三张同名都能触发）＋ `SameNameOncePerTurn` 按**卡名**（同名同效果只生效一次）"
+        "同一席同名能力首次成功入栈即耗本回合共享次数，之后被终止也不返还。排序放弃、未成功入栈不耗。检索在结算时执行，取消不取牌但仍洗牌。"
       ],
       "sourceRefs": [
         "卡文：准备步骤触发：若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并位于目标地区，然后洗牌。同名角色该能力每回合只能触发一次。",
         "裁定 NP71（2026-11-19）：全部可触发、按实例各算各的，加一个和威名类似的锁，同名角色发动一样的效果只会生效一次",
-        "工单 NP70（条件谓词与检索数据位）"
+        "工单 NP70（条件谓词与检索数据位）",
+        "R87"
       ],
       "requiredScenarios": [
         "SCN-CQ008-2-THREE-FACEUP-NAMES",
-        "SCN-CQ008-2-SAME-NAME-LOCK-DECLARED"
+        "SCN-CQ008-2-SAME-NAME-LOCK-DECLARED",
+        "SCN-CQ008-2-PREPARE-SEARCH-AFTER-STACK",
+        "SCN-CQ008-2-SHARED-USE-SURVIVES-CANCEL-OR-TERMINATION",
+        "SCN-CQ008-2-SHARED-USE-RESETS-FOR-REMATCH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -17087,16 +17154,19 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "进场触发：抓一张牌，然后弃一张牌。"
+        "进场触发：抓一张牌，然后弃一张牌。",
+        "实际抓到牌才进入本人弃牌窗口；抓牌被阻止时没有后续弃牌。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM001_cuxinxuesheng.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R90"
       ],
       "requiredScenarios": [
         "SCN-WM001-WIRING-1F13F8CE5F",
         "SCN-WM001-ENTER-DISCARD-PENDING",
-        "SCN-WM001-ENTER-DISCARD-STACK-UI"
+        "SCN-WM001-ENTER-DISCARD-STACK-UI",
+        "SCN-WM001-ENTER-DRAW-BLOCKED-NO-DISCARD"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -17272,11 +17342,13 @@
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM004_xiangweizhuanhuashi.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R98"
       ],
       "requiredScenarios": [
         "SCN-WM004-WIRING-078907FBD4",
-        "SCN-WM004-BOUNDARY-078907FBD4"
+        "SCN-WM004-BOUNDARY-078907FBD4",
+        "SCN-WM095-WM004-XQ041-DISCARD-COST-FAMOUS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -17715,11 +17787,12 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "本卡具有传闻，按该关键词契约执行。"
+        "本卡具有传闻。实际从手牌或牌库入墓且满足致因时触发，牌效要求的弃牌代价和结算弃牌均允许，规则弃牌不触发。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM012_haoyuegezhe.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R98"
       ],
       "requiredScenarios": [
         "SCN-WM012-WIRING-65A9D5B1BD",
@@ -17727,7 +17800,7 @@
         "SCN-WM-S04-FAMOUS-EFFECT-CAUSE-POSITIVE",
         "SCN-WM-S04-FAMOUS-NON-EFFECT-CAUSE-NEGATIVE",
         "SCN-WM-S04-FAMOUS-EXPLICIT-ENTRY-CAUSE",
-        "SCN-WM-S04-FAMOUS-DISCARD-COST-IS-NOT-AN-EFFECT",
+        "SCN-WM-S04-FAMOUS-DISCARD-COST",
         "SCN-WM-S04-XG043-ASYNC-DISCARD-FACT"
       ],
       "decisionStatus": "Confirmed"
@@ -18102,11 +18175,13 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "行动支付1并横置后，将手中的法师或吸血鬼独有角色放入所选地区；种类、独有及地区均需合法。"
+        "行动支付1并横置后，将手中的法师或吸血鬼独有角色放入所选地区；种类、独有及地区均需合法。",
+        "将所选手牌直接正面放入所选地区，公开随进场生效，期间没有独立展示确认。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM023_jinzhidezhenzhu.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R91"
       ],
       "requiredScenarios": [
         "SCN-WM023-WIRING-A230B970AE",
@@ -18345,16 +18420,19 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "首次放标志时双方分别选择自己操控的一个角色，由凌虐恶魔对这些角色各造成1创伤；第二次放标志不重复收集。"
+        "首次放标志时双方分别选择自己操控的一个角色，由凌虐恶魔对这些角色各造成1创伤；第二次放标志不重复收集。",
+        "逐席候选仅读取正面在场角色身份，暗藏者不进入候选。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM031_lingnveemo.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R77"
       ],
       "requiredScenarios": [
         "SCN-WM031-WIRING-5626A299FD",
         "SCN-WM031-REAL-FIRST-MARKER",
-        "SCN-WM031-REAL-TRAUMA-SETTLEMENT"
+        "SCN-WM031-REAL-TRAUMA-SETTLEMENT",
+        "SCN-WM031-EXCLUDES-COVERT-CHARACTERS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -19779,11 +19857,13 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "现身触发：在本地区上放置X个本方势力标志。X等于本地区的其他本方罪犯数量之和。"
+        "现身触发：在本地区上放置X个本方势力标志。X等于本地区的其他本方罪犯数量之和。",
+        "本地区其他本方罪犯按符合子类别的实体计数，包括结附于本地区的合法正面本方罪犯附属。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM060_duoqingdaliya.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R93"
       ],
       "requiredScenarios": [
         "SCN-WM060-WIRING-4763EF1446",
@@ -19803,16 +19883,19 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "其他本方罪犯进场时触发抓一弃一并遏制2；本卡自身进场不是其他角色，不能代替此事件。"
+        "其他本方罪犯进场时触发抓一弃一并遏制2；本卡自身进场不是其他本方罪犯，不能代替此事件。",
+        "其他本方罪犯附属实际进场也可触发，适用卡文的敌我、自身和进场条件。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM060_duoqingdaliya.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R93"
       ],
       "requiredScenarios": [
         "SCN-WM060-WIRING-B140C0392F",
         "SCN-WM060-OTHER-CRIMINAL-ENTER",
-        "SCN-WM060-SELF-ENTER-EXCLUDED"
+        "SCN-WM060-SELF-ENTER-EXCLUDED",
+        "SCN-WM060-OTHER-CRIMINAL-ATTACHMENT-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21620,16 +21703,19 @@
         "「抓一张」必须**只发生一次**：本档同时操作角色与附属两个大类，逐槽执行会抓两次（`SequentialSlots` 的存在理由）",
         "角色与附属**各就各位**：角色回手、附属消灭，不得串味（逐槽执行会把角色也消灭、把附属也回手）",
         "两个取对象动作互不影响：角色丢失时附属照样消灭、反之亦然；抓牌永远照做",
-        "附属槽可留空：场上没有附属时仍可发动（只做抓牌＋回手）"
+        "宣告时有合法附属必须选择。无合法附属时可留空并执行独立段；已选附属结算时丢失也只跳过该段。"
       ],
       "sourceRefs": [
         "卡文：若达成推进5，抓一张牌，将目标角色移回其拥有者手上，消灭目标附属。",
         "用户 2026-11-20：两个取对象效果如果丢失对象不影响剩余效果结算",
-        "`EffectData.SequentialSlots` ＋ `EffectAction.TargetSlot`（NP25 新增）"
+        "`EffectData.SequentialSlots` ＋ `EffectAction.TargetSlot`（NP25 新增）",
+        "R92"
       ],
       "requiredScenarios": [
         "SCN-CQ004-4-TIER5",
-        "SCN-CQ004-4-TIER5-LOST"
+        "SCN-CQ004-4-TIER5-LOST",
+        "SCN-CQ004-4-TIER5-ATTACHMENT-REQUIRED-WHEN-AVAILABLE",
+        "SCN-CQ004-4-TIER5-NO-ATTACHMENT-CANDIDATE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -22435,12 +22521,14 @@
         "**至少**生成 1 个：卡文没有「可以」，所以取消/超时不能变成「什么都不生成」，按确定性兜底取最小合法量",
         "「至多三个目标地区」不需要单独参数位：每地区至少 1 个、合计 ≤3 ⇒ 地区数 ≤3 自动成立",
         "生成的指示物**横置进场**（`Args` 标志 `横置进场`；生成后 `SetTapped(true)`，不额外广播「被横置」）",
-        "候选外的地区、超过上限的数量一律被服务端权威复检拦下（钳制或忽略），客户端只做展示层约束"
+        "候选外的地区、超过上限的数量一律被服务端权威复检拦下（钳制或忽略），客户端只做展示层约束",
+        "分配落点在结算时确定，总量为一至三枚。"
       ],
       "sourceRefs": [
         "卡文：行动：在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。",
         "原语 NP79：`GenerateToken` 的「分配地区」落点 ＋ `AreaAllocationRule`（候选/确定性兜底/回包复检）＋ `ChoiceRequest.Kind.AreaAllocation`（与 `CurbMarks` 同一份分配状态机，只差至多/恰好与文案）",
-        "用户 2026-11-21 裁定 Q1：合计 ≤3、玩家自行分配（形态照 `CurbRule`）"
+        "用户 2026-11-21 裁定 Q1：合计 ≤3、玩家自行分配（形态照 `CurbRule`）",
+        "R94"
       ],
       "requiredScenarios": [
         "SCN-CQ014-ALLOC-STRUCT",
@@ -25315,14 +25403,17 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "semanticClaims": [
-        "自己抓一张，目标玩家自选弃一张。本方每枚隐秘标志使整段再执行一遍。"
+        "自己抓一张，目标玩家自选弃一张。本方每枚隐秘标志使整段再执行一遍。",
+        "目标玩家可以是本效果操控者或对手。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ010_zhusudelanapishentimu.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ010_zhusudelanapishentimu.tres",
+        "R81"
       ],
       "requiredScenarios": [
         "SCN-CQ010-DRAW-DISCARD-REPEAT",
-        "SCN-CQ010-DRAW-DISCARD-NO-SECRET"
+        "SCN-CQ010-DRAW-DISCARD-NO-SECRET",
+        "SCN-CQ010-SELF-OR-RIVAL-PLAYER-TARGET"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -26482,11 +26573,13 @@
       ],
       "semanticClaims": [
         "该能力挂在**现身**通道（UncoverTrigger）：只有暗藏者付费翻面才收集，普通从手牌进场不收集。",
-        "先挂一次性展示加成（+3，限本次展示的吸血鬼／法师／魔宠），再发起隐秘对抗；顺序颠倒则加成永远赶不上本次对抗。",
-        "对抗按既有四步结算：双方各取牌库顶一张进手（不算抓牌）、展示比较、胜者秘社二选一、展示牌回牌库底；本次加成无论是否命中都被消费。"
+        "对抗按既有四步结算：双方各取牌库顶一张进手（不算抓牌）、展示比较、胜者秘社二选一、展示牌回牌库底；未命中时不给本次展示加值。",
+        "展示的吸血鬼、法师或魔宠牌增加三点。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ009_yiliannafulangsuowa.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ009_yiliannafulangsuowa.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-CQ009-UNCOVER-REAL-DUEL"
@@ -26571,11 +26664,13 @@
       ],
       "semanticClaims": [
         "卡进场时该能力必须真的被收集并结算，发起一次隐秘对抗（步骤①取牌库顶进手可由牌库顺序翻转观察）。",
-        "先挂一次性展示加成（+2，限本次展示的诅咒牌）再发起对抗；不命中筛选则不计入但照旧消费。",
-        "胜负真正落到秘社：胜者本方秘社 +1【隐秘】，平手不放任何标志。"
+        "胜负真正落到秘社：胜者本方秘社 +1【隐秘】，平手不放任何标志。",
+        "展示的诅咒牌增加两点。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ025_changhu.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ025_changhu.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-CQ025-ENTER-REAL-DUEL"
@@ -26592,10 +26687,12 @@
       ],
       "semanticClaims": [
         "卡进场时该能力必须真的被收集并结算，发起一次隐秘对抗；胜负真正落到秘社。",
-        "先挂一次性展示加成（+2，限本次展示的梦魇牌）再发起对抗；不命中筛选则不计入但照旧消费。"
+        "展示的梦魇牌增加两点。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-CQ032-ENTER-REAL-DUEL"
@@ -26612,13 +26709,17 @@
       ],
       "semanticClaims": [
         "该能力挂在**现身**通道（UncoverTrigger）：只有暗藏者付费翻面才收集。",
-        "先挂一次性展示加成（+2，本次展示的全部牌）再发起对抗；对抗按既有四步结算，胜者本方秘社 +1【隐秘】。"
+        "本方的展示增加两点。",
+        "对抗按既有四步结算，胜者可以选择给本方秘社放置隐秘。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ034_lingnenghaitunjisen.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ034_lingnenghaitunjisen.tres",
+        "R76"
       ],
       "requiredScenarios": [
-        "SCN-CQ034-UNCOVER-REAL-DUEL"
+        "SCN-CQ034-UNCOVER-REAL-DUEL",
+        "SCN-CQ034-DUEL-BONUS-EXPIRES-WHEN-DUEL-SKIPPED"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -26633,10 +26734,12 @@
       ],
       "semanticClaims": [
         "卡进场时该能力必须真的被收集并结算：它是【隐秘】领袖，进场会同时触发领袖唯一性裁决，规则裁决不得吞掉进场触发。",
-        "先挂一次性展示加成（+4，本次展示的全部牌）再发起对抗；不命中筛选则不计入但照旧消费。"
+        "本方的展示增加四点。",
+        "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ037_nigulasileimeidashi.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ037_nigulasileimeidashi.tres",
+        "R76"
       ],
       "requiredScenarios": [
         "SCN-CQ037-ENTER-REAL-DUEL"
@@ -29396,13 +29499,16 @@
       "semanticClaims": [
         "「受此结附的角色」＝事件宾语必须是本卡宿主（`EventCardIsAttachHost=true`）：别的角色放标志不触发。",
         "额外标志的**类别**取本次事件那一个（`$本次标志`）；取不到就 fail-closed，不猜成宿主现存的某种标志。",
-        "FAQ：本条不会被**它自己**复制出的标志再次触发（引擎按「卡UID#EffectId」精确屏蔽这一条）；其它卡监听「标志被放置」照常触发——标志是真的被放下的。"
+        "FAQ：本条不会被**它自己**复制出的标志再次触发（引擎按「卡UID#EffectId」精确屏蔽这一条）；其它卡监听「标志被放置」照常触发——标志是真的被放下的。",
+        "一条事件实际在宿主上放置 N 枚合规标志，追加 N 枚同类标志，仍以该条能力的标记防止自身递归。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/CQ/CQ023_duangangjian.tres"
+        "res://Cards/Data/PlayerCards/CQ/CQ023_duangangjian.tres",
+        "R88"
       ],
       "requiredScenarios": [
-        "SCN-CQ023-COPY-MARKER"
+        "SCN-CQ023-COPY-MARKER",
+        "SCN-CQ023-COPY-EACH-MARKER-IN-BATCH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30362,16 +30468,19 @@
         "当一个本方吸血鬼或法师角色成为敌方事务牌的目标时，抓一张牌。",
         "四个条件分两侧判：\"本方\"与\"吸血鬼或法师\"判**被指定的角色**（事件主体），\"敌方\"与\"事务牌\"判**指定它的那张牌**（事件卡）。",
         "旁观型：任何本方吸血鬼/法师成为目标都触发，不限于菲碧自己成为目标。",
-        "一次打出指定多个目标时，每个目标各触发一次；同一张牌对同一目标只算一次。"
+        "一次打出指定多个目标时，每个目标各触发一次；同一张牌对同一目标只算一次。",
+        "事件主体须为正面在场的本方吸血鬼或法师角色，同子类别附属不能替代角色。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/CQ/CQ007_feibi.tres",
         "制作指南/触发效果.md",
-        "Script/Manager/TriggerRegistry.cs（OnBecomeTarget 收集与两侧门禁）"
+        "Script/Manager/TriggerRegistry.cs（OnBecomeTarget 收集与两侧门禁）",
+        "R93"
       ],
       "requiredScenarios": [
         "SCN-CQ007-BECOME-TARGET-ENEMY-SORCERY",
-        "SCN-CQ007-BECOME-TARGET-NEGATIVE"
+        "SCN-CQ007-BECOME-TARGET-NEGATIVE",
+        "SCN-CQ007-BECOME-TARGET-VAMPIRE-ATTACHMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30462,11 +30571,13 @@
       ],
       "semanticClaims": [
         "从手中打出的本方法术牌正常结算完毕后置于墓地并正常产生入墓事件，再将该牌从墓地封印在本卡上。",
-        "被反制或因目标丢失而**未结算**的牌照常进墓地；没有本卡时法术照常进墓地。"
+        "被反制或因目标丢失而**未结算**的牌照常进墓地；没有本卡时法术照常进墓地。",
+        "满足条件时收集普通触发，可在触发排序中放弃。触发入栈后无再次放弃，原法术的墓地版本失效时不封印新版本。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres",
-        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查"
+        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查",
+        "R78"
       ],
       "requiredScenarios": [
         "SCN-WM055-SORCERY-SEALED-ON-RESOLVE",
@@ -30476,7 +30587,10 @@
         "SCN-WM055-ONLY-FROM-HAND",
         "SCN-WM055-STORAGE-ENTERED-AFTER-STACK",
         "SCN-WM055-STORAGE-LEFT-DURING-RESPONSE",
-        "SCN-WM055-STORAGE-REENTERED-DURING-RESPONSE"
+        "SCN-WM055-STORAGE-REENTERED-DURING-RESPONSE",
+        "SCN-WM055-OPTIONAL-TRIGGER-ORDER",
+        "SCN-WM055-UNMOVED-GRAVE-CARD-AND-STORAGE",
+        "SCN-WM055-ASYNC-SORCERY-CLEANUP-TRIGGER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30602,51 +30716,54 @@
       "decisionStatus": "Confirmed"
     },
     {
-      "expectationId": "EXP-WM098-2-SealEnemyLegendInsteadOfGraveyard",
+      "expectationId": "EXP-WM098-BLOCK-ENEMY-FAMOUS-ABILITIES",
       "cardUid": "WM098",
-      "effectId": "WM098_2_SealEnemyLegendInsteadOfGraveyard",
-      "nodePath": "Effects/WM098_2_SealEnemyLegendInsteadOfGraveyard",
+      "effectId": "WM098_2_BlockEnemyFamousAbilities",
+      "nodePath": "Effects/WM098_2_BlockEnemyFamousAbilities",
       "contractIds": [
-        "SETTLEMENT.LIFECYCLE",
         "CONTINUOUS.LIFECYCLE",
-        "EVENT.HISTORICAL_FACT",
+        "CARD.INHERENT_RULES",
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "敌方『传闻』牌从手牌或牌库进墓地时，改为封印在本卡上：不进墓地，故其传闻能力不会发动。",
-        "非传闻牌、本方牌照常进墓地；本卡被压制或离场时不替代。"
+        "枯井有效结附时，敌方传闻能力不能发动；本方传闻按原规则收集。",
+        "持续禁用不改变传闻关键词或正常入墓事实；枯井离场后恢复敌方传闻发动。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM098_kujing.tres",
-        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查"
+        "R79"
       ],
       "requiredScenarios": [
-        "SCN-WM098-LEGEND-TO-WELL-NOT-GRAVEYARD",
-        "SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD",
+        "SCN-WM098-BLOCK-ENEMY-FAMOUS-ABILITIES",
         "SCN-WM098-ATTACH-AREA-REAL-PLAY"
       ],
       "decisionStatus": "Confirmed"
     },
     {
-      "expectationId": "EXP-WM098-3-SealsToOwnerDeckOnLeave",
+      "expectationId": "EXP-WM098-SEAL-ENEMY-FAMOUS-FROM-GRAVEYARD",
       "cardUid": "WM098",
-      "effectId": "WM098_3_SealsToOwnerDeckOnLeave",
-      "nodePath": "Effects/WM098_3_SealsToOwnerDeckOnLeave",
+      "effectId": "WM098_3_SealEnemyFamousFromGraveyard",
+      "nodePath": "Effects/WM098_3_SealEnemyFamousFromGraveyard",
       "contractIds": [
+        "EVENT.HISTORICAL_FACT",
+        "IDENTITY.SELECTED_OBJECT",
         "SETTLEMENT.LIFECYCLE",
-        "CONTINUOUS.LIFECYCLE",
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "本卡离场时，封印在其上的**敌方**牌改为洗入各自拥有者的牌库（多个拥有者各洗一次）；本方牌仍按缺省回手。",
-        "离场连带走向（不是触发），不会留下『先回手再进牌库』的事实。"
+        "敌方从手中实际弃掉传闻牌，或传闻牌从敌方牌库实际入墓时，正常入墓后收集强制封印。",
+        "拍下事件对象的入墓版本，结算时对象仍是该墓地版本才封印。本方、非传闻和从手中直接送墓均不触发。",
+        "枯井离场时封印牌按通用规则回各自拥有者手牌。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM098_kujing.tres",
-        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查"
+        "R79"
       ],
       "requiredScenarios": [
-        "SCN-WM098-SEALS-TO-OWNER-DECK-ON-LEAVE"
+        "SCN-WM098-ENEMY-FAMOUS-MILL-FORCED-SEAL",
+        "SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD",
+        "SCN-WM098-HAND-ONLY-WHEN-DISCARDED",
+        "SCN-WM098-SEALS-RETURN-TO-OWNER-HAND-ON-LEAVE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30686,11 +30803,13 @@
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM095_wuyediantai.tres",
-        "文档/进度与核查/效果台账/玩家卡-WM.md；2026-11-30 WM 十问复核修复批"
+        "文档/进度与核查/效果台账/玩家卡-WM.md；2026-11-30 WM 十问复核修复批",
+        "R98"
       ],
       "requiredScenarios": [
         "SCN-WM095-GRANT-FAMOUS-TO-OWNED",
-        "SCN-WM095-GRANTED-FAMOUS-SEALED-BY-WELL"
+        "SCN-WM095-GRANTED-FAMOUS-SEALED-BY-WELL",
+        "SCN-WM095-WM004-XQ041-DISCARD-COST-FAMOUS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30946,11 +31065,13 @@
         "每位玩家各自逐项答复「是否执行」，只处置本方对象；放弃是玩家自己的选择，系统不得代选。",
         "一项都没做成时要求该玩家明确选一项；该玩家此刻无可行项时一项都不问。",
         "第三项先移除两个本方势力标志再取本方墓地角色回手；支付不完整则不移回。",
-        "等待选择期间结算未完成，堆叠条目仍在。"
+        "等待选择期间结算未完成，堆叠条目仍在。",
+        "正式掉线宽限耗尽后，取消该席未答部分，保留已执行项目及其余席位的后续结算，系统不代选。正常重连按 R37 补发同一请求。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM084_mingyunwuchang.tres",
-        "制作指南/卡文落地十问.md；制作指南/新增工作接入门禁.md"
+        "制作指南/卡文落地十问.md；制作指南/新增工作接入门禁.md",
+        "R97"
       ],
       "requiredScenarios": [
         "SCN-WM084-EACH-PLAYER-PICKS-OWN-SACRIFICE",
@@ -30958,7 +31079,10 @@
         "SCN-WM084-REAL-STACK-ITEM-CHOICE",
         "SCN-WM084-ITEM3-TAKES-GRAVEYARD-TARGET",
         "SCN-WM084-ITEM3-INCOMPLETE-PAYMENT-NO-RETURN",
-        "SCN-WM084-NO-GATEWAY-NO-ACTION"
+        "SCN-WM084-NO-GATEWAY-NO-ACTION",
+        "SCN-WM084-EACH-PLAYER-RECONNECT-SEAT1",
+        "SCN-WM084-EACH-PLAYER-RECONNECT-SEAT2",
+        "SCN-WM084-EACH-PLAYER-DISCONNECT-TIMEOUT"
       ],
       "decisionStatus": "Confirmed"
     },

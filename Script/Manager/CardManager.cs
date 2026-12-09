@@ -394,6 +394,7 @@ public partial class CardManager : Node
         // 不是"本卡上有没有封印"（`IsSealed`＝**宿主**标记）。旧实现拦 `IsSealed` ⇒ 任何带封印的宿主
         // 都写不进卡上标志（JZ045 警用直升机在 JZ062 幻境之茧旁放锁定标志被静默吞掉，日志"+1（当前 0）"）。
         if (instance.IsSeal) return;
+        if (amount > 0 && instance.CurrentZone == CardZone.CoreZone && type == GameMarkers.Shield) return;
         if (amount > 0 && instance.CurrentZone == CardZone.CouncilZone)
         {
             amount = System.Math.Min(amount, CouncilMarks.RemainingCounterCapacity(instance, type));
@@ -714,16 +715,17 @@ public partial class CardManager : Node
     }
 
     public void MoveCardToGraveyard(CardInstance instance, GraveyardEntryCause cause = GraveyardEntryCause.Unknown,
-        bool? byEffect = null)
-        => MoveCardToGraveyard(instance, ruleSacrifice: false, cause, byEffect);
+        bool? byEffect = null, int originPlayerId = TriggerContext.NoPlayer)
+        => MoveCardToGraveyard(instance, ruleSacrifice: false, cause, byEffect, originPlayerId);
 
     private void MoveCardToGraveyard(CardInstance instance, bool ruleSacrifice,
-        GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null)
+        GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null,
+        int originPlayerId = TriggerContext.NoPlayer)
     {
         if (instance == null) return;
         if (!ruleSacrifice && EternalCardRule.IsProtectedFromGraveyard(instance)) return;
         EE?.UnregisterContinuous(instance); // P1：离场还原持续效果
-        _zoneManager?.MoveToGraveyard(instance, instance.OwnerId, ruleSacrifice, cause, byEffect);
+        _zoneManager?.MoveToGraveyard(instance, instance.OwnerId, ruleSacrifice, cause, byEffect, originPlayerId);
     }
 
     // ============================================================

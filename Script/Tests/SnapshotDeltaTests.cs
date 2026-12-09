@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Godot;
+using Script.Data.Cards;
 using Script.Enums;
+using Script.Game.Entities;
 using Script.Net;
 using Script.Net.Godot;
 
@@ -149,6 +151,125 @@ namespace Script.Tests
             Assert.AreEqual(Bundle(v2), Bundle(got2), "增量还原结果应与全量逐字相同（含新增/变化/删除）");
         }
 
+        public void Test公开历史顺序及暗置牌事件固定脱敏()
+        {
+            var turn = new TurnManager();
+            var stack = new StackManager();
+            var zone = new ZoneManager();
+            using var template = new PlayerCardData { CardName = "只在展示后公开", UID = "history_private_template" };
+            try
+            {
+                turn.SetStackManager(stack);
+                turn.SetZoneManager(zone);
+                var card = new CardInstance(template, "history_private_instance");
+                var play = new StackEntry
+                {
+                    IsCard = true, PlayFaceDown = true, ControllerId = 1, OwnerId = 1,
+                    Kind = ResolveKind.EventToGraveyard, SourceCard = card, TargetPlayerId = 2,
+                };
+                Assert.IsTrue(stack.Push(play));
+                var beforeReveal = turn.ToSnapshot();
+                Assert.AreEqual(PublicHistoryKind.Play, beforeReveal.PublicHistory[0].Kind);
+                Assert.IsTrue(beforeReveal.PublicHistory[0].PublicName == null);
+                Assert.IsTrue(beforeReveal.PublicHistory[0].TargetText == null);
+
+                turn.RecordPublicReveal(card, 1);
+                turn.RecordPublicTermination(play);
+                var full = turn.ToSnapshot();
+                var one = SnapshotFilter.ForPlayer(full, 1);
+                var two = SnapshotFilter.ForPlayer(full, 2);
+                var window = one.PublicHistory;
+                Assert.AreEqual(3, window.Count);
+                Assert.AreEqual(PublicHistoryKind.Reveal, window[1].Kind);
+                Assert.AreEqual("只在展示后公开", window[1].PublicName);
+                Assert.AreEqual(one.RevealLog[0].Seq, window[1].RevealSeq);
+                Assert.AreEqual(PublicHistoryKind.Terminated, window[2].Kind);
+                Assert.AreEqual(window[0].Seq, window[2].ActionSeq);
+                Assert.IsTrue(window[0].PublicName == null && window[2].PublicName == null);
+
+                var stream = new SnapshotStreamState();
+                var assembler = new SnapshotStreamAssembler();
+                Assert.IsTrue(assembler.TryAccept(stream.BuildWire(SnapshotFilter.ForPlayer(beforeReveal, 2)), out _));
+                Assert.IsTrue(assembler.TryAccept(stream.BuildWire(two), out var received));
+                Assert.AreEqual(window[1].PublicName, received.PublicHistory[1].PublicName);
+                Assert.AreEqual(window[2].Seq, received.PublicHistory[2].Seq);
+                Assert.IsTrue(received.PublicHistory[0].PublicName == null && received.PublicHistory[2].PublicName == null);
+                Assert.AreEqual(one.PublicHistoryMatchId, received.PublicHistoryMatchId);
+            }
+            finally
+            {
+                turn.Free();
+                stack.Free();
+                zone.Free();
+            }
+        }
+
+        public void Test公开发动与结算在客户端保留效果目标和结果()
+        {
+            var turn = new TurnManager();
+            var stack = new StackManager();
+            using var template = new PlayerCardData { CardName = "见证者", UID = "history_public_template" };
+            try
+            {
+                turn.SetStackManager(stack);
+                var card = new CardInstance(template, "history_public_instance") { CurrentZone = CardZone.AreaZone };
+                var ability = new StackEntry
+                {
+                    FromActivation = true, ControllerId = 1, OwnerId = 1, Kind = ResolveKind.Trigger,
+                    SourceCard = card, TargetPlayerId = 2,
+                    EffectDataEffect = new Script.Data.Effects.EffectData { CardText = "目标玩家抓一张牌。" },
+                    OnResolve = () => turn.RecordPublicIncompleteEffect(),
+                };
+                Assert.IsTrue(stack.Push(ability));
+                var stream = new SnapshotStreamState();
+                var assembler = new SnapshotStreamAssembler();
+                Assert.IsTrue(assembler.TryAccept(stream.BuildWire(SnapshotFilter.ForPlayer(turn.ToSnapshot(), 2)), out _));
+                typeof(TurnManager).GetMethod("ResolveStackTop", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.Invoke(turn, null);
+                Assert.IsTrue(assembler.TryAccept(stream.BuildWire(SnapshotFilter.ForPlayer(turn.ToSnapshot(), 2)), out var received));
+                var declaration = received.PublicHistory[0];
+                var result = received.PublicHistory[1];
+                Assert.AreEqual(PublicHistoryKind.Activate, declaration.Kind);
+                Assert.AreEqual("见证者", declaration.PublicName);
+                Assert.AreEqual("目标玩家抓一张牌。", declaration.EffectText);
+                Assert.AreEqual("2 号玩家", declaration.TargetText);
+                Assert.AreEqual(PublicHistoryKind.Resolved, result.Kind);
+                Assert.AreEqual(declaration.Seq, result.ActionSeq);
+                Assert.AreEqual(declaration.EffectText, result.EffectText);
+                Assert.AreEqual(declaration.TargetText, result.TargetText);
+                Assert.AreEqual(PublicHistoryOutcome.Incomplete, result.Outcome);
+            }
+            finally
+            {
+                turn.Free();
+                stack.Free();
+            }
+        }
+
+        public void Test公开历史窗口上限与换局隔离()
+        {
+            var turn = new TurnManager();
+            try
+            {
+                string firstMatch = turn.ToSnapshot().PublicHistoryMatchId;
+                for (int i = 0; i < PublicHistoryEvent.Capacity + 7; i++)
+                    turn.RecordPublicGameOver(1);
+                var log = turn.ToSnapshot().PublicHistory;
+                Assert.AreEqual(PublicHistoryEvent.Capacity, log.Count);
+                Assert.AreEqual(8L, log[0].Seq);
+                Assert.AreEqual(107L, log[^1].Seq);
+
+                turn.Reset();
+                turn.RecordPublicGameOver(2);
+                var next = turn.ToSnapshot();
+                Assert.IsFalse(firstMatch == next.PublicHistoryMatchId);
+                Assert.AreEqual(1, next.PublicHistory.Count);
+                Assert.AreEqual(1L, next.PublicHistory[0].Seq);
+                Assert.AreEqual(2, next.PublicHistory[0].Seat);
+            }
+            finally { turn.Free(); }
+        }
+
         // ==================== 3) 连续增量链（含关键帧插入） ====================
 
         public void Test连续增量链每一步都与全量一致()
@@ -258,7 +379,7 @@ namespace Script.Tests
             {
                 "Players", "Zones", "Stack", "WorldDeckCards", "AreaMarks", "AreaCards",
                 "PendingInput", "Random", "CostMods", "InvestigationCards", "DeckTopPeekPlayers",
-                "DeckTopReveal", "RevealLog", "View",
+                "DeckTopReveal", "RevealLog", "PublicHistoryMatchId", "PublicHistory", "View",
                 // 核心区持有者和休整标志最多两席，随快照头完整发送。
                 "CoreAreaPlayers", "CoreRestMarks", "HeadquartersPlayers",
                 "TaskAreaWins", // 最多两席的公开赢取计数，随快照头完整发送。

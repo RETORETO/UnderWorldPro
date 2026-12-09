@@ -10,6 +10,8 @@ namespace Script.Game.Entities
     /// </summary>
     public class StackEntry
     {
+        internal Script.Net.PublicHistoryEvent PublicHistoryStart { get; set; }
+        internal Script.Net.PublicHistoryOutcome HistoryOutcome { get; set; }
         internal StackEntry CausePlay { get; set; }
         internal StackEntry ChosenStackEntry { get; set; }
         internal StackEntry CapturedSpellCopy { get; set; }
@@ -17,6 +19,7 @@ namespace Script.Game.Entities
         internal CardInstance CoreAbilitySourceAtDeclaration { get; set; }
         internal EffectData CoreAbilityAtDeclaration { get; set; }
         internal bool NonResponsiveCoreEntry { get; set; }
+        internal int HandSorceryStackVersion { get; set; } = -1;
 
         /// <summary>宣告时私下选中的手牌。仅用于权威结算，不加入公开目标投影。</summary>
         internal Script.Data.Effects.Contracts.LockedCardRef HandPlacementChoice { get; set; }

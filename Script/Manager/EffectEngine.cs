@@ -423,10 +423,11 @@ namespace Script.Manager
             StackEntry coreAbilityDeclaration = null)
         {
             if (data == null) return;
-            // 【NP71·2026-11-19 用户裁定】同名共享：同一「玩家＋卡名＋EffectId」每回合只**生效**一次。
-            // 触发/次数照常（收集与 MaxUsesPerTurn 都在更早的环节），这里只是"第二张起不执行动作"。
-            if (data.SameNameOncePerTurn && source != null && !TryClaimSameNameOnce(data, source))
+            // 【NP71】默认在结算时登记同名共享次数。声明入栈计次的触发已由 TurnManager 登记。
+            if (data.SameNameOncePerTurn && !data.CountTriggerUseOnPush && source != null
+                && !TryClaimSameNameOnce(data, source, source.ControllerId))
             {
+                TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                 GD.Print($"[EffectEngine] ⊘ 同名共享：玩家{source.ControllerId} 的「{source.PlayerTemplate?.CardName}」" +
                          $"效果 {data.EffectId} 本回合已生效过一次 → 本次结算跳过（NP71）");
                 return;
@@ -463,6 +464,7 @@ namespace Script.Manager
                 if (BeginPlayerValuePrompt(data, source, target, targetAreaId, winnerId, targetVersionId,
                         eventAmount, choices, modeIndex, targetPlayerId, optionalTargetSkipped))
                     return;   // 已挂起（等玩家输入）
+                TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                 GD.Print($"[EffectEngine] ⏹ 玩家选择型取值无 UI 可用：{data.EffectId} → 不发动");
                 return;
             }
@@ -481,6 +483,7 @@ namespace Script.Manager
                 if (BeginCardNamePrompt(data, source, target, targetAreaId, winnerId, targetVersionId,
                         eventAmount, choices, modeIndex, targetPlayerId, optionalTargetSkipped))
                     return;
+                TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                 GD.Print($"[EffectEngine] ⏹ 卡名输入无 UI 可用：{data.EffectId} → 不发动");
                 return;
             }
@@ -499,6 +502,7 @@ namespace Script.Manager
                     if (BeginCounterPrompt(data, ccSubj, ccKinds, source, target, targetAreaId, winnerId,
                             targetVersionId, eventAmount, choices, modeIndex, targetPlayerId, optionalTargetSkipped))
                         return;   // 已挂起（等玩家选指示物）
+                    TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                     GD.Print($"[EffectEngine] ⏹ 指示物选择无 UI 可用：{data.EffectId} → 不发动（fail-closed，不替玩家猜类别）");
                     return;
                 }
@@ -531,6 +535,7 @@ namespace Script.Manager
             }
             else if (valueState == DynamicValueState.Blocked)
             {
+                TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                 GD.Print($"[EffectEngine] ⏹ 动态值 X 不可用：{data.EffectId} → 不发动（{dynReason}）");
                 return;
             }
@@ -548,6 +553,7 @@ namespace Script.Manager
                 target = null; // 旧身份不再交给目标动作；独立动作继续一次
             else if (tv == TargetValidation.Lost)
             {
+                TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                 if (data.Timing == EffectTiming.OnSorceryCast && source != null)
                 {
                     GD.Print($"[EffectEngine] ⚑ [D16] 事务卡 {source.PlayerTemplate?.CardName} 目标丢失 → 不结算，卡进墓地");
@@ -604,6 +610,8 @@ namespace Script.Manager
                 }
                 if (!met)
                 {
+                    if (data.Condition.ElseBranch == null || data.Condition.ElseBranch.Count == 0)
+                        TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                     GD.Print($"[EffectEngine] 条件不满足「{failed}」，走 ElseBranch");
                     ExecuteActions(data.Condition.ElseBranch, source, target, data.Duration, targetAreaId);
                     return;
@@ -636,6 +644,7 @@ namespace Script.Manager
                 string badSeq = MultiTargetSlots.ValidateCountsOnly(data, choices);
                 if (badSeq != null)
                 {
+                    TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                     GD.Print($"[EffectEngine] ⛔ 顺序槽选择不合法：{badSeq} → 本条效果不结算");
                     return;
                 }
@@ -667,6 +676,7 @@ namespace Script.Manager
                 if (bad != null)
                 {
                     GD.Print($"[EffectEngine] ⛔ 多目标选择不合法：{bad} → 本条效果不结算");
+                    TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                     return;
                 }
                 string area = MultiTargetSlots.ChosenAreaUid(data, choices);
@@ -895,6 +905,8 @@ namespace Script.Manager
                 ObjectName = card?.PlayerTemplate?.CardName ?? "",
             };
             GD.Print($"[EffectEngine] ✓ 动作结果 {_lastOutcome}");
+            if (resolved is ActionOutcomeKind.PartiallyCompleted or ActionOutcomeKind.NotPerformed or ActionOutcomeKind.Blocked)
+                TurnManagerRef?.RecordPublicIncompleteEffect();
             // 阻断位与结果类别绑定：由 `ActionOutcomeRules` 的显式映射决定，**不**在这里看数量。
             // 置位是幂等的（多处 Mark/Record 重复置位无害），故不做"谁已经置过"的特判。
             if (ActionOutcomeRules.BlocksDependent(resolved)) _priorSegmentFailed = true;
@@ -4152,7 +4164,7 @@ namespace Script.Manager
             if (action.Verb == ActionVerb.Move && HasGateway
                 && ArgAt(action, 1, "") == "选择相邻地区")
             {
-                await MoveToChosenAdjacentAreaAsync(action, source, target, resolvedController);
+                await MoveToChosenAdjacentAreaAsync(action, source, target, EffectController(source));
                 return;
             }
 
@@ -4734,6 +4746,7 @@ namespace Script.Manager
                 return false;
             if (stack.RemoveWhere(entry => ReferenceEquals(entry, play)).Count == 0)
                 return false;
+            TurnManagerRef.RecordPublicTermination(play);
             FinalizeTerminatedPlay(card, 1, verb);
             return true;
         }
@@ -4759,7 +4772,10 @@ namespace Script.Manager
             if (entry.EffectDataEffect?.PreventStackTermination == true || HasFriendlyStackTerminationProtection(entry))
                 return false;
             var stack = TurnManagerRef?.StackManagerRef;
-            return stack != null && stack.RemoveWhere(candidate => ReferenceEquals(candidate, entry)).Count > 0;
+            if (stack == null || stack.RemoveWhere(candidate => ReferenceEquals(candidate, entry)).Count == 0)
+                return false;
+            TurnManagerRef.RecordPublicTermination(entry);
+            return true;
         }
 
         private bool HasFriendlyStackTerminationProtection(StackEntry entry)
@@ -9126,6 +9142,13 @@ namespace Script.Manager
                         GD.Print($"[EffectEngine] ⚠ Seal 跳过：`{subjectSide}` 为空（非触发路径或触发无上下文卡）");
                         break;
                     }
+                    if (HasArg(action, "须在墓地") && (_currentContextCardVersionId < 0
+                        || !ctx.CurrentZone.IsGraveyardLike()
+                        || ZoneManagerRef?.CanAffectGraveyard(EffectController(source), ctx.OwnerId) == false))
+                    {
+                        MarkActionIneffective("Seal", "触发卡已不在可影响的墓地");
+                        break;
+                    }
                     SealAndReport(ctx, host, faceDown);
                     break;
                 }
@@ -9373,6 +9396,7 @@ namespace Script.Manager
         /// </summary>
         private void MarkActionIneffective(string verb, string reason, ActionOutcomeKind kind)
         {
+            if (kind != ActionOutcomeKind.Cancelled) TurnManagerRef?.RecordPublicIncompleteEffect();
             GD.Print($"[EffectEngine] ⏹ {verb} 未生效（{reason}）[{kind}] → 阻断『然后』从属段（后续独立动作照常执行）");
             _priorSegmentFailed = true;
             // 结果类别也要落到记账上：只置布尔位的话，"上一条动作结果"读不到这次失败。
@@ -13121,29 +13145,39 @@ namespace Script.Manager
         private int NowTurn => TurnManagerRef?.TurnCount ?? CurrentTurn;
 
         /// <summary>
-        /// 【NP71·2026-11-19】「同名共享」已生效记录：`控制者|卡名|EffectId` → 回合号。
-        /// 只增不删会随对局无限长（每回合几条），故在回合切换时按"值不是本回合"顺手清理。
+        /// 「同名共享」使用记录：`控制者|卡名|EffectId` → 回合号。
+        /// 超过清理阈值时移除往回合的记录。
         /// </summary>
-        private readonly Dictionary<string, int> _sameNameAppliedTurnByKey = new();
+        private readonly Dictionary<string, int> _sameNameUsedTurnByKey = new();
+
+        private static string SameNameUseKey(EffectData data, CardInstance source, int controllerId)
+        {
+            string cardName = source?.PlayerTemplate?.CardName;
+            return string.IsNullOrEmpty(cardName) ? null : $"{controllerId}|{cardName}|{data.EffectId}";
+        }
+
+        internal bool HasSameNameUseThisTurn(EffectData data, CardInstance source, int controllerId)
+        {
+            string key = SameNameUseKey(data, source, controllerId);
+            return key != null && _sameNameUsedTurnByKey.TryGetValue(key, out int usedTurn) && usedTurn == NowTurn;
+        }
 
         /// <summary>
-        /// 认领"本回合该卡名的该效果还没生效过"。返回 false ＝ 本回合已生效过（调用方跳过结算）。
-        /// 键刻意含 **EffectId**：同一张卡的不同能力互不影响（卡文限制的是"**该能力**"）。
+        /// 登记本回合该卡名的该能力的一次使用。返回 false 表示该次共享机会已用。
         /// </summary>
-        private bool TryClaimSameNameOnce(EffectData data, CardInstance source)
+        internal bool TryClaimSameNameOnce(EffectData data, CardInstance source, int controllerId)
         {
-            string cardName = source.PlayerTemplate?.CardName;
-            if (string.IsNullOrEmpty(cardName)) return true;   // 无名来源（探针/令牌）不参与去重
+            string key = SameNameUseKey(data, source, controllerId);
+            if (key == null) return true;
             int turn = NowTurn;
-            string key = $"{source.ControllerId}|{cardName}|{data.EffectId}";
-            if (_sameNameAppliedTurnByKey.TryGetValue(key, out int usedTurn) && usedTurn == turn) return false;
-            if (_sameNameAppliedTurnByKey.Count > 512)
+            if (_sameNameUsedTurnByKey.TryGetValue(key, out int usedTurn) && usedTurn == turn) return false;
+            if (_sameNameUsedTurnByKey.Count > 512)
             {
                 var stale = new System.Collections.Generic.List<string>();
-                foreach (var kv in _sameNameAppliedTurnByKey) if (kv.Value != turn) stale.Add(kv.Key);
-                foreach (var k in stale) _sameNameAppliedTurnByKey.Remove(k);
+                foreach (var kv in _sameNameUsedTurnByKey) if (kv.Value != turn) stale.Add(kv.Key);
+                foreach (var k in stale) _sameNameUsedTurnByKey.Remove(k);
             }
-            _sameNameAppliedTurnByKey[key] = turn;
+            _sameNameUsedTurnByKey[key] = turn;
             return true;
         }
 
@@ -13438,6 +13472,7 @@ namespace Script.Manager
             // `_deferredSorcery` 与检视批次原先活过换局，旧回包会把上一局的卡续进新局）。
             AbortSettlement("换局");
             _areaAbilityUses.Clear();   // 【地区行动能力·2026-11】每回合次数分桶（换局即归零）
+            _sameNameUsedTurnByKey.Clear();
             CurrentTurn = 1;
             GD.Print("[EffectEngine] ResetAll: 21 个静态注册表已清空, CurrentTurn=1");
         }
@@ -15680,6 +15715,11 @@ namespace Script.Manager
                 .Any(rule => rule.Card.ControllerId == discarderId);
         }
 
+        public bool IsFamousAbilityBlocked(int controllerId)
+            => controllerId is 1 or 2
+                && ActiveScopedRules(StaticKind.BlockEnemyFamousAbilities, CardZone.AttachedZone)
+                    .Any(rule => rule.Card.IsExertingEffects && rule.Card.EffectiveControllerId == 3 - controllerId);
+
         public bool AreaSkipsCombat(string areaUid, string combatName)
         {
             if (string.IsNullOrEmpty(areaUid) || string.IsNullOrEmpty(combatName)) return false;
@@ -16581,7 +16621,8 @@ namespace Script.Manager
                     if (candOpts?.ExcludeSelf == true && source != null
                         && string.Equals(c.UID, source.UID, System.StringComparison.Ordinal))
                         continue;
-                    if (!string.IsNullOrWhiteSpace(bucketFilter) && !Script.Manager.DeckSearchFilter.Matches(bucketFilter, c))
+                    if (!Script.Manager.DeckSearchFilter.Matches(bucketFilter, c,
+                            useAreaCharacterIdentity: bucketZone == CardZone.AreaZone))
                         continue;
                     if (!seen.Add(c.UID)) continue;   // 两桶理论不相交（移动是唯一出口），去重只为失败路径兜底
                     result.Add(c);
@@ -17662,6 +17703,7 @@ namespace Script.Manager
                     }
                     break;
                 }
+                case "本方附属":
                 case "本方正面附属":
                 {
                     foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, payer)
@@ -17725,16 +17767,18 @@ namespace Script.Manager
         /// <summary>候选是否位于 `CardCostSpec.FromZone` 声明的区域（含"封印区：宿主自身"的收窄）。</summary>
         private static bool IsInCardCostZone(string fromZone, CardInstance source, CardInstance candidate)
         {
-            switch ((fromZone ?? "").Trim())
+            string zone = (fromZone ?? "").Trim();
+            switch (zone)
             {
                 case "墓地": return candidate.CurrentZone.IsGraveyardLike();
                 case "手牌": return candidate.CurrentZone == CardZone.Hand;
                 case "场上争夺区": return candidate.CurrentZone == CardZone.AreaZone;
                 case "场上附属": return candidate.CurrentZone == CardZone.AttachedZone && candidate.AttachedTo == null;
+                case "本方附属":
                 case "本方正面附属":
                     return source.EffectiveControllerId > 0 && candidate.CurrentZone == CardZone.AttachedZone
                         && candidate.EffectiveControllerId == source.EffectiveControllerId
-                        && !candidate.IsCovert && !candidate.IsPlanFaceDown;
+                        && !candidate.IsCovert && (zone == "本方附属" || !SecretPlanRule.IsFaceDown(candidate));
                 case "结附于本方角色的附属":
                 {
                     int seat = source?.EffectiveControllerId ?? -1;
@@ -17839,7 +17883,8 @@ namespace Script.Manager
             {
                 // 【XQ010·2026-11-09】致因＝**自己**（这是"你付费弃牌"，不是"对手令你弃"）⇒
                 // 谓词 `DiscardCausedByEnemy` 会判不满足（卡文「对手的卡牌或能力令你弃掉」不成立）。
-                int discarded = TurnManagerRef?.DiscardCards(payerId, picked, causePlayerId: payerId) ?? 0;
+                int discarded = TurnManagerRef?.DiscardCards(payerId, picked,
+                    causePlayerId: payerId, isCardCost: true) ?? 0;
                 if (discarded < need)
                 {
                     GD.PrintErr($"[EffectEngine] ⛔ 弃牌代价未付清（{discarded}/{need}）→ 拒绝发动 {data.EffectId}");
@@ -19678,147 +19723,6 @@ namespace Script.Manager
                             return true;
                         }
                     }
-                }
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// 【WM098-2·2026-11-30】"每当敌方玩家从手中弃掉一张传闻卡牌，或有传闻卡牌从敌方牌库置入墓地时，
-        /// 其传闻能力不能发动，**改为将该牌封印在枯井上**"——**替代式**重定向（不是触发式）。
-        ///
-        /// 调用点＝`ZoneManager.MoveToGraveyard` 的最前段（与「永恒」同一位置）：返回 true 表示"这次进墓地
-        /// 已被替换"，调用方**直接返回**，于是：
-        ///  · 卡**从未**进入墓地 ⇒ `OnEnterGraveyard` 不广播 ⇒ 该牌「传闻」触发永远收集不到
-        ///    （卡文"其传闻能力不能发动"由此成立，无需再单独压制关键词）；
-        ///  · 也不需要事后"从墓地搬出来"，不会留下"先入墓地"的事实。
-        ///
-        /// 门禁（缺一不可）：来源生效中（`Continuous`＋生效区＋前提）、牌属于**敌方**、
-        /// 此刻在**手牌或牌库**（卡文只认这两处来源）、命中 `SealGraveyardEntryFilter`。
-        /// 手牌侧还要求 **`cause == Discard`**（R06·2026-11-30）：卡文是「敌方玩家**从手中弃掉**」，
-        /// 而"手牌被效果直接送进墓地"同形不同事 —— 没有致因事实时会把它一起封印（卡文未许可）。
-        /// </summary>
-        public bool TryRedirectGraveyardEntry(CardInstance card,
-            GraveyardEntryCause cause = GraveyardEntryCause.Unknown)
-        {
-            if (card == null || CM == null || TurnManagerRef == null) return false;
-            if (card.CurrentZone != CardZone.Hand && card.CurrentZone != CardZone.Deck) return false;
-            if (card.CurrentZone == CardZone.Deck && ZoneManagerRef?.HasHeadquarters(card.OwnerId) == true) return false;
-            // 【R06】手牌只认**真的被弃掉**；牌库不区分（卡文"从敌方牌库置入墓地"含磨牌与效果置入）。
-            if (card.CurrentZone == CardZone.Hand && cause != GraveyardEntryCause.Discard)
-            {
-                if (ZoneManager.VerboseMoves)
-                    GD.Print($"[EffectEngine] 🕳 {card.PlayerTemplate?.CardName} 从手牌进墓地但致因＝{cause}"
-                           + "（非弃牌）→ 不走 WM098 替代");
-                return false;
-            }
-            foreach (var src in CM.GetAllInstances())
-            {
-                if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
-                if (!src.IsExertingEffects || IsTextBlank(src)) continue;
-                foreach (var e in src.EffectiveEffects)
-                {
-                    if (e == null || !e.SealGraveyardEntryInstead) continue;
-                    if (e.Timing != EffectTiming.Continuous) continue;
-                    if (!IsEffectActiveInZone(e, src)) continue;
-                    if (!EvaluatePrereq(src, e)) continue;
-                    if (card.OwnerId == src.EffectiveControllerId) continue;      // 「敌方」
-                    if (!string.IsNullOrWhiteSpace(e.SealGraveyardEntryFilter)
-                        && !DeckSearchFilter.Matches(e.SealGraveyardEntryFilter, card, null,
-                            kw => string.Equals(kw, FamousKeywordRule.Keyword, System.StringComparison.Ordinal)
-                                  && FamousKeywordRule.HasEffectiveFamous(card))) continue;
-                    var fromZone = card.CurrentZone;                              // 封印会改区，日志用快照
-                    if (!TurnManagerRef.SealCard(card, src, false)) continue;
-                    GD.Print($"[EffectEngine] 🕳 {src.PlayerTemplate?.CardName}："
-                           + $"{card.PlayerTemplate?.CardName}（{(fromZone == CardZone.Deck ? "牌库" : "手牌")}）"
-                           + "改为被封印，而非置于墓地（传闻能力不会发动）");
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// 【WM098-3·2026-11-30】"离场强制触发：将封印在枯井上的所有**敌方**卡牌洗入其拥有者的牌库"。
-        ///
-        /// 判定入口（`ZoneManager.DetachSealedCards` 调）：宿主是否声明了 `SealedCardsToDeckOnLeave`，
-        /// 且该声明**此刻生效**（`Continuous` ＋ 生效区，被压制/翻面即不再生效，与其它持续效果同源）。
-        /// 「敌方」的判定不在本方法里——需要逐张封印卡比对拥有者，交给调用方按 `seal.OwnerId` 做，
-        /// 因为同一宿主上可能同时封着本方牌与敌方牌，而卡文只搬**敌方**那批。
-        ///
-        /// 缺省行为（未声明/未生效）＝封印卡回各自拥有者**手牌**（`DetachSealedCards` 的既有规则）。
-        /// </summary>
-        public static bool SealsGoToOwnerDeckOnLeave(CardInstance host)
-        {
-            if (host == null) return false;
-            foreach (var e in EffectsOf(host))
-            {
-                if (e == null || !e.SealedCardsToDeckOnLeave) continue;
-                if (!IsEffectActiveInZone(e, host)) continue;
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// 【R36·2026-12-01】WM055-2「当你从手中打出一张法术牌时，**在其结算后**将该牌封印在瓦伦丁的
-        /// 储存卡上，而非置于墓地」——**常规触发**，不是替代式效应。
-        ///
-        /// 用户裁定（2026-12-01）：「触发效果推送的时候在原子锁内，实际结算的时候在原子锁释放后
-        /// 这张卡在墓地。所以这张卡描述是有一些问题的，并不是替代式效应。按常规触发效果处理。」
-        ///
-        /// 于是本方法从"改道封印，牌从不进墓地"改成"**把已在墓地的那张牌搬到储存卡上**"：
-        ///  · 调用点仍是结算收尾两处（`TurnManager.ResolveEntry` 的事务卡分支、`FlushPendingSorceryCleanup`），
-        ///    但两者都**先 `MoveCardToGraveyard`**（墓地进场触发照常收集/派发），再调本方法；
-        ///  · 返回 true 只表示"搬运成功"，调用方（已送过墓）不再做别的事。
-        ///
-        /// 门禁（缺一不可）：牌此刻**在墓地**（真的走完了主体事件）；入栈来源是**手牌**；
-        /// 是事务卡且子类别含「法术」；来源生效中（`Continuous`＋生效区＋前提）；来源控制者 == 该法术操控者
-        /// （卡文「**你**打出的」）。
-        /// </summary>
-        public bool TrySealResolvedSorcery(CardInstance card)
-        {
-            if (card == null || CM == null || TurnManagerRef == null) return false;
-            // 【R36】主体事件已经发生 ⇒ 此刻应以"在墓地"为准。旧判据是 Stack/Hand（那时还没送墓）。
-            if (!card.CurrentZone.IsGraveyardLike())
-            {
-                GD.Print($"[EffectEngine] 📖 {card.PlayerTemplate?.CardName} 当前在 {card.CurrentZone}"
-                       + "（不在墓地）→ 不走 WM055 搬运");
-                return false;
-            }
-            // 【R04·2026-11-30】卡文是「当你**从手中打出**一张法术牌时，在其**结算后**将该牌封印在…」。
-            // 此刻牌已在墓地，"手牌打出 / 资产区打出 / 墓地打出"到这一步完全同形（都躺在同一个墓地里），
-            // 所以来源必须读入栈时锁定的事实（`CardInstance.LastStackEntryFromZone`，
-            // 由 `ZoneManager.MoveToStack` 在清区之前捕获）。旧实现只看"此刻在 Stack/Hand"⇒
-            // 资产区、墓地里合法打出的同款法术也会被封印（本金卡牌被"吃掉"，且卡文并未许可）。
-            // 【R36】先送墓后搬运 ⇒ 无法再用"当前区"回落；缺失该事实即判"来源未知"、不搬运。
-            var playedFrom = card.LastStackEntryFromZone;
-            if (playedFrom != CardZone.Hand)
-            {
-                GD.Print($"[EffectEngine] 📖 {card.PlayerTemplate?.CardName} 不是从手中打出"
-                       + $"（入栈来源 {playedFrom?.ToString() ?? "未知"}）→ 不走 WM055 搬运，留在墓地");
-                return false;
-            }
-            var tmpl = card.PlayerTemplate;
-            if (tmpl == null || (tmpl.CategoryFlag & CardCategory.Sorcery) == 0) return false;
-            if (!card.HasSubCategory("法术")) return false;
-            int caster = card.EffectiveControllerId;
-            foreach (var src in CM.GetAllInstances())
-            {
-                if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
-                if (!src.IsExertingEffects || IsTextBlank(src)) continue;
-                if (src.EffectiveControllerId != caster) continue;      // 卡文「**你**从手中打出」
-                foreach (var e in src.EffectiveEffects)
-                {
-                    if (e == null || !e.SealPlayedSorceryOnResolve) continue;
-                    if (e.Timing != EffectTiming.Continuous) continue;
-                    if (!IsEffectActiveInZone(e, src)) continue;
-                    if (!EvaluatePrereq(src, e)) continue;
-                    if (!TurnManagerRef.SealCard(card, src, false)) continue;
-                    GD.Print($"[EffectEngine] 📖 {src.PlayerTemplate?.CardName}："
-                           + $"{card.PlayerTemplate?.CardName} 结算完毕已进墓地"
-                           + "→ 触发效果把它从墓地封入储存卡（WM055-2，常规触发不是替代式）");
-                    return true;
                 }
             }
             return false;
@@ -23191,6 +23095,7 @@ namespace Script.Manager
                     if (!spell.ContinueWithoutLostTarget
                         && ValidateTargetAtResolve(spell, sorcery, TargetForSpell(spell), targetAreaUid, targetVersionId, modeIndex) == TargetValidation.Lost)
                     {
+                        TurnManagerRef?.RecordPublicIncompleteEffect(skipped: true);
                         GD.Print($"[EffectEngine] ⚑ [D16] 事务卡 {tmpl.CardName} 目标丢失 → 整张不结算，卡进墓地");
                         if (!sorcery.IsCopiedSpellSource) CM?.MoveCardToGraveyard(sorcery);
                         return;
@@ -23790,6 +23695,17 @@ namespace Script.Manager
 
             // 2.5) 目标合法性校验（若需选目标）——**必须在付费/横置/牺牲之前**：
             //   否则"目标不合法"的发动会先扣费、先把自身横置/牺牲掉，再被拒绝（代价白付）。
+            if (data.TargetSlots?.Any(slot => slot?.Spec?.MayOmitTargetWhenEmpty == true) == true)
+            {
+                var choices = MultiTargetSlots.Reconstruct(data, targetAreaId, slotCardUids, null);
+                var invalidSlots = MultiTargetSlots.Validate(data, choices, source.ControllerId, ZoneManagerRef, CM,
+                    TurnManagerRef?.PlayerManagerRef, source, TurnManagerRef?.AreaManagerRef);
+                if (invalidSlots != null)
+                {
+                    GD.Print($"[EffectEngine] 激活 {data.EffectId} 的目标选择无效：{invalidSlots}");
+                    return false;
+                }
+            }
             // 【K24】玩家目标：由 `targetPlayerId` 表达（不再要求 `target` 非空），并按同一判定复检合法性。
             if (PlayerTargetPool.IsPlayerSpec(data.Target))
             {
@@ -23832,6 +23748,10 @@ namespace Script.Manager
                     return false;
                 }
             }
+
+            // 同步发动也要在支付代价前锁定目标版本。代价可能令已选目标离场。
+            if (targetVersionAtSelection < 0 && !activationArea && target != null)
+                targetVersionAtSelection = target.VersionId;
 
             // 【2026-09·原子操作期间的玩家选择】"**宣布使用效果**"是原子操作（见《触发效果相关需求》第 172 行）：
             // 从**开始改变游戏状态**（付费 / 横置 / 牺牲 / 从区域取牌作代价 / 入堆叠）起持原子锁，
@@ -24000,14 +23920,14 @@ namespace Script.Manager
 
             // 3.9)【神秘学博弈·手牌弃置自身代价】激活条件：「弃置本卡」：
             //   在入堆叠前经唯一弃牌出口 `TurnManager.DiscardCards` 将来源卡自身从手牌弃入墓地并广播 `OnDiscard`
-            //   （`causePlayerId: payerId, byEffect: false`＝自己支付代价弃牌，非对手效果弃牌）。
+            //   （致因玩家是自己，明确记录弃牌代价）。
             //   由于仍在 `BeginAtomicSection` 内，弃牌与牺牲产生的触发将在本条目入栈后统一合并刷出到堆叠上方。
             if (!string.IsNullOrEmpty(data.ActivateCondition) &&
                 data.ActivateCondition.Contains("弃置本卡"))
             {
                 int discarded = TurnManagerRef?.DiscardCards(payerId,
                     new System.Collections.Generic.List<CardInstance> { source },
-                    batchSize: 1, causePlayerId: payerId, byEffect: false) ?? 0;
+                    batchSize: 1, causePlayerId: payerId, isCardCost: true) ?? 0;
                 if (discarded < 1)
                 {
                     GD.PrintErr($"[EffectEngine] ⛔ 弃置本卡代价未付清：{tmpl.CardName}（当前区 {source.CurrentZone}）→ 拒绝激活 {data.EffectId}");
@@ -24059,7 +23979,8 @@ namespace Script.Manager
             {
                 // 无堆叠管理器时回退直接结算（降级路径，不推荐）。
                 // 【2026-11-16】同样要带上已选定的模式，否则降级路径会执行空动作序列（静默无效果）。
-                ResolveEffect(CompileOrderedActivationModeActions(data, orderedModes), source, target, targetAreaId ?? "", -1, -1,
+                ResolveEffect(CompileOrderedActivationModeActions(data, orderedModes), source, target, targetAreaId ?? "", -1,
+                    targetVersionAtSelection,
                     data.VariableManaCost ? variableMana.Value : -1, null, modeIndex, targetPlayerId,
                     optionalTargetSkipped: optionalTargetNotChosen, attachHostLock: attachHostLock,
                     sourceControllerAtTrigger: payerId, paidSacrifice: paidSacrifice, cardPayment: cardPayment);

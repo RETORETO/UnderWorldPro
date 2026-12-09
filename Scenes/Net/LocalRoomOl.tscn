@@ -137,3 +137,12 @@ offset_right = 916.0
 offset_bottom = 438.0
 text = "正在建立本地对局…"
 autowrap_mode = 2
+
+[node name="BotStatsButton" type="Button" parent="Panel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 438.0
+offset_right = 228.0
+offset_bottom = 472.0
+text = "打开 BOT 出牌统计"

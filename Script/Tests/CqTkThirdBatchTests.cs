@@ -166,8 +166,7 @@ namespace Script.Tests
         // ==================== ③ CQ034 四条 ====================
 
         /// <summary>
-        /// CQ034 结构：非资产／【隐秘】传闻／现身触发（先挂 +2 再打对抗）／准备步骤检视两条。
-        /// 顺序断言是刻意的：`NextSecretDuelBonus` 必须在 `SecretDuel` **之前**（反了就是"对抗打完了才加上成"）。
+        /// CQ034 结构：非资产／【隐秘】传闻／现身触发（本次对抗展示牌 +2）／准备步骤检视两条。
         /// </summary>
         public void TestCq034_结构与动作顺序()
         {
@@ -181,9 +180,9 @@ namespace Script.Tests
             var duel = Find(tmpl, "CQ034_3_SecretDuelWithBonus2");
             Assert.IsNotNull(duel, "③ 现身触发");
             Assert.AreEqual(EffectTiming.UncoverTrigger, duel.Timing, "③ 时机＝现身触发");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, duel.Actions[0].Verb, "③ 先挂加成");
-            Assert.AreEqual("2", duel.Actions[0].Args[0], "③ 加成 +2");
-            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[1].Verb, "③ 再打对抗（顺序不可颠倒）");
+            Assert.AreEqual(1, duel.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, duel.Actions[0].Verb);
+            Assert.AreEqual("加成|自己||+2", duel.Actions[0].Args[0], "本次展示加成 +2");
 
             var inspect = Find(tmpl, "CQ034_4_PrepareInspectEnemyHandAndTop");
             Assert.IsNotNull(inspect, "④ 准备步骤触发");
@@ -223,18 +222,16 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// CQ025② 的**顺序**：先挂一次性加成、再发起对抗（反了＝对抗结算完才加上，白加）。
+        /// CQ025 的进场对抗只给本次展示的诅咒牌加值。
         /// </summary>
         public void TestCq025_进场对抗顺序()
         {
             var e = Find(Load(CqDir, "CQ025_changhu"), "CQ025_2_SecretDuelWithBonus2ForCurse");
             Assert.IsNotNull(e, "应有②进场触发");
             Assert.AreEqual(EffectTiming.EnterTrigger, e.Timing, "进场触发");
-            Assert.AreEqual(2, e.Actions.Count, "两条动作：挂加成 + 发起对抗");
-            Assert.AreEqual(ActionVerb.NextSecretDuelBonus, e.Actions[0].Verb, "先挂加成");
-            Assert.AreEqual(ActionVerb.SecretDuel, e.Actions[1].Verb, "再发起对抗");
-            Assert.AreEqual("2", e.Actions[0].Args[0], "数值 +2");
-            Assert.AreEqual("子类别:诅咒", e.Actions[0].Args[1], "只加展示的**诅咒**牌（NP45 筛选位）");
+            Assert.AreEqual(1, e.Actions.Count);
+            Assert.AreEqual(ActionVerb.SecretDuel, e.Actions[0].Verb);
+            Assert.AreEqual("加成|自己|子类别:诅咒|+2", e.Actions[0].Args[0], "本次只加展示的诅咒牌");
         }
 
         /// <summary>

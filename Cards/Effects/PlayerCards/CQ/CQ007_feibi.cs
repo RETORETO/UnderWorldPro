@@ -22,7 +22,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///
     /// ② 已落地（2026-11-28·NP65）：新时机 `EffectTiming.OnBecomeTarget`（触点＝`TurnManager.PlayCard`
     ///    入栈后逐卡目标各广播一次）。四个条件全在**收集层**：
-    ///    · 事件**主体**（被指定的角色）＝本方 ＋ 吸血鬼或法师 ⇒ `EventSubjectRelation/Filter`（本轮新增）；
+    ///    · 事件**主体**（被指定的卡）＝本方正面在场角色，且为吸血鬼或法师；
     ///    · 事件**卡**（指定它的那张牌）＝敌方 ＋ 事务牌 ⇒ `EventCardRelation="敌方"` ＋ `EventCardFilter="类别:事务"`。
     ///    为什么不用 `OnCardPlayed`：那个是"有牌被打出"，与目标无关，覆盖不到"指定某个角色为目标"，
     ///    而且多目标打出会对同一角色重复计（本时机逐卡目标各一次，天然不重复）。
@@ -66,7 +66,8 @@ namespace Cards.Effects.PlayerCards.CQ
                 CardText = "触发：当一个本方吸血鬼或法师角色成为敌方事务牌的目标时，抓一张牌。",
                 Timing = EffectTiming.OnBecomeTarget,
                 Scope = ZoneScope.AreaZone,          // 菲碧本人在争夺区旁听
-                // 事件主体（成为目标的角色）：本方 ＋ 吸血鬼或法师
+                // 事件主体：本方正面在场角色，且为吸血鬼或法师
+                EventSubjectRequiresFaceUpCharacter = true,
                 EventSubjectRelation = "本方",
                 EventSubjectFilter = "子类别:吸血鬼,法师",
                 // 事件卡（指定它的那张牌）：敌方 ＋ 事务牌
@@ -79,9 +80,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 },
                 Forced = false,                      // 卡文「触发：」无「强制」⇒ 可选
                 Duration = "瞬时",
-                FaqNote = "四个条件各管一边：\"本方\"与\"吸血鬼或法师\"判**被指定的角色**（事件主体），"
-                        + "\"敌方\"与\"事务牌\"判**指定它的那张牌**（事件卡）。"
-                        + "别把主体的条件写进事件卡筛选（会变成\"敌方吸血鬼事务牌\"，永远不成立）。",
+                FaqNote = "敌方打出的事务牌指定本方正面在场的吸血鬼或法师角色时，可抓一张牌。",
             });
         }
     }

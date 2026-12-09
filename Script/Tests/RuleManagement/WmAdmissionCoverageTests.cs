@@ -695,9 +695,17 @@ namespace Script.Tests
                 JzWmFixture.Field(game, JzWmFixture.Probe("wm060_distant", "罪犯"), 1, 1);
                 JzWmFixture.Field(game, JzWmFixture.Probe("wm060_innocent"));
                 JzWmFixture.Field(game, JzWmFixture.Probe("wm060_covert", "罪犯")).SetCovert(true);
-                var card = Hand(game, "WM060");
                 string original = JzWmFixture.Area(game);
                 string other = JzWmFixture.Area(game, 1);
+                foreach (var (seat, area) in new[] { (1, original), (1, other), (2, original) })
+                {
+                    var attachment = PlayCriminalAttachment(game, seat, area);
+                    JzWmFixture.Settle(game);
+                    Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone);
+                    Assert.AreEqual(area, attachment.ZoneDetailId);
+                }
+                BtFixture.Action(game);
+                var card = Hand(game, "WM060");
                 Assert.IsTrue(game.PlayerActionService.DeployCovert(1, card.UID, original));
                 JzWmFixture.Settle(game);
                 game.CardManager.RevealCard(card);
@@ -705,7 +713,7 @@ namespace Script.Tests
                 Assert.AreEqual(0, game.AreaManager.GetPowerMark(original, 1));
                 if (moveBeforeResolution) Assert.IsTrue(game.CardManager.MoveCardToArea(card, other));
                 JzWmFixture.Settle(game);
-                Assert.AreEqual(2, game.AreaManager.GetPowerMark(original, 1), "筛选与落点都采用触发地区");
+                Assert.AreEqual(3, game.AreaManager.GetPowerMark(original, 1), "触发地区有两名本方罪犯角色和一张本方罪犯附属");
                 Assert.AreEqual(0, game.AreaManager.GetPowerMark(other, 1));
             }
         }
@@ -1023,6 +1031,31 @@ namespace Script.Tests
             gw.AnswerAt(0, req.OptionUids[0]); Tick(g);
             Assert.AreEqual(before, g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
             Assert.IsFalse(g.EffectEngine.HasPendingInput);
+        }
+
+        [Scenario("SCN-WM001-ENTER-DRAW-BLOCKED-NO-DISCARD")]
+        public void TestWM001_愿景阻止实际抓牌时保留原有手牌()
+        {
+            var game = BtFixture.Game();
+            var vision = BtFixture.Hand(game, "BQ015_yuanjing");
+            Assert.IsTrue(game.TurnManager.PlayCard(1, vision.UID, freePlay: true));
+            JzWmFixture.Settle(game);
+            Assert.IsTrue(game.EffectEngine.IsPlayerDrawBlocked(1));
+            var top = CouncilMarks.GetCouncil(game.ZoneManager, 1).SealedCards[0];
+            game.TurnManager.ReturnCardToDeck(top, 1, toTop: true);
+
+            var student = Hand(game, "WM001");
+            var retained = Hand(game, "WM004");
+            int handBefore = game.TurnManager.GetHandOf(1).Count;
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            BtFixture.Action(game);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, student.UID, JzWmFixture.Area(game), freePlay: true));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AreaZone, student.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, top.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, retained.CurrentZone);
+            Assert.AreEqual(handBefore - 1, game.TurnManager.GetHandOf(1).Count);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectHandCard));
         }
 
         [Scenario("SCN-WM003-CONDITIONAL-PUBLIC-DEPLOY")]
@@ -1582,6 +1615,45 @@ namespace Script.Tests
             Tick(g);
             Assert.AreEqual(before, g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
             Assert.AreEqual(0, g.AreaManager.GetPowerMark(area, 2), "弃牌完成后遏制2");
+        }
+
+        private static CardInstance PlayCriminalAttachment(GameInitializer game, int seat, string area)
+        {
+            var attachment = BtFixture.Hand(game, "XG028_weijinpinlinshishourongsuo", seat);
+            game.TurnManager.CurrentPhase = seat == 1 ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+            game.TurnManager.PriorityPlayerId = seat;
+            Assert.IsTrue(game.TurnManager.PlayCard(seat, attachment.UID, targetUid: area, freePlay: true));
+            return attachment;
+        }
+
+        [Scenario("SCN-WM060-OTHER-CRIMINAL-ATTACHMENT-ENTER")]
+        public void TestWM060_只有本方罪犯附属进场触发抓弃遏制()
+        {
+            var game = BtFixture.Game();
+            JzWmFixture.Field(game, Load("WM060"));
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            string area = JzWmFixture.Area(game);
+            game.AreaManager.AddPowerMark(area, 2, 2);
+
+            var enemy = PlayCriminalAttachment(game, 2, area);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AttachedZone, enemy.CurrentZone);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectHandCard));
+            Assert.AreEqual(2, game.AreaManager.GetPowerMark(area, 2));
+
+            string other = JzWmFixture.Area(game, 1);
+            var friendly = PlayCriminalAttachment(game, 1, other);
+            int handBefore = game.TurnManager.GetHandOf(1).Count;
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AttachedZone, friendly.CurrentZone);
+            Assert.AreEqual(other, friendly.ZoneDetailId);
+            Assert.AreEqual(handBefore + 1, game.TurnManager.GetHandOf(1).Count);
+            var discard = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, discard?.RequestKind);
+            gateway.AnswerAt(0, discard.OptionUids[0]);
+            Tick(game);
+            Assert.AreEqual(handBefore, game.TurnManager.GetHandOf(1).Count);
+            Assert.AreEqual(0, game.AreaManager.GetPowerMark(area, 2));
         }
 
         [Scenario("SCN-WM060-SELF-ENTER-EXCLUDED")]

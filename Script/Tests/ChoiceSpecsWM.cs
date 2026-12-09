@@ -128,6 +128,8 @@ namespace Script.Tests
                     Optional = false, Note = "只能打出并结附于本方秘社，服务端复检。" },
                 E("WM054_3_GraveCharacterToBottom", EffectTiming.AttachmentActivated, null,
                     "发动取一张任意玩家墓地中的角色牌为目标。"));
+            yield return S("WM055", E("WM055_2_SealResolvedSorcery", EffectTiming.OnEnterGraveyard,
+                ChoiceRequest.Kind.SelectTriggerOrder, "法术结算入墓后可在排序窗口放弃。入栈后结算封印。", true));
             yield return NoWindow("WM065", "现身后的调查胜负与奖励按图标较少一方自动结算。");
             yield return S("WM058", E("WM058_1_EnemyPlayTax", EffectTiming.OnBecomeTarget,
                 ChoiceRequest.Kind.ForceChoice, "敌方打出者有费时可支付，拒付或无费则终止原打出条目。", true));
@@ -249,8 +251,11 @@ namespace Script.Tests
                 new ChoiceExpectation { EffectId = "WM094_1_LockCovertX",
                     Timing = EffectTiming.AttachmentActivated, ClientTargetPick = true, ClientTarget = TargetKind.Covert,
                     Optional = false, Note = "卡文「目标暗藏者」⇒ 只允许暗藏者；现身税是替换式费用，不产生选择窗。" });
-            yield return S("WM098", new ChoiceExpectation { ClientTargetPick = true, ClientTarget = TargetKind.Area,
-                Optional = false, Note = "打出前选结附地区。传闻改封印（替代式，不进排序窗）与离场洗回均为强制，无额外选择。" });
+            yield return S("WM098",
+                new ChoiceExpectation { ClientTargetPick = true, ClientTarget = TargetKind.Area,
+                    Optional = false, Note = "打出前选结附地区。" },
+                E("WM098_3_SealEnemyFamousFromGraveyard", EffectTiming.OnEnterGraveyard,
+                    ChoiceRequest.Kind.SelectTriggerOrder, "符合条件的弃牌或牌库入墓产生必须入栈的封印触发。"));
         }
     }
 }

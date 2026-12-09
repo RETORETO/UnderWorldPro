@@ -439,34 +439,16 @@ public partial class ZoneManager : Node
     private void DetachSealedCards(CardInstance host)
     {
         if (host?.SealedCards == null || host.SealedCards.Count == 0) return;
-        // 【WM098-3·2026-11-30】"离场强制触发：将封印在枯井上的所有**敌方**卡牌洗入其拥有者的牌库"。
-        // 做成**离场连带走向**而不是触发：触发要等批次收尾，此刻封印卡已被下面按缺省退回手牌、
-        // `host.SealedCards` 也清空了 ⇒ 既找不到牌，又会留下"先回手"的事实（理由详见
-        // `EffectData.SealedCardsToDeckOnLeave` 注释）。只搬**敌方**那批，本方牌仍按缺省回手。
-        bool toOwnerDeck = Script.Manager.EffectEngine.SealsGoToOwnerDeckOnLeave(host);
-        bool shuffleP1 = false, shuffleP2 = false;
         foreach (var seal in host.SealedCards)
         {
             seal.SealedBy = null;                 // 断开双向引用（宿主列表稍后 Clear）
             seal.IsSeal = false;                  // 清除封印卡标记
-            if (toOwnerDeck && seal.OwnerId != host.EffectiveControllerId)
-            {
-                // 「洗入其拥有者的牌库」：按**拥有者**回库（不是控制者）⇒ 逐张各归其主，再按玩家各洗一次。
-                // 注意 `MoveToDeck` 会把 OwnerId 一并改成目标牌库玩家，这里传的就是 owner ⇒ 自洽。
-                int owner = seal.OwnerId;
-                MoveToDeckBottom(seal, owner, false);
-                if (owner == 1) shuffleP1 = true; else if (owner == 2) shuffleP2 = true;
-                continue;
-            }
             // 【JC119】记录"因宿主离场而刚由封印回手"（死亡触发的"展示并免费打出其中一张"据此识别）
             seal.ReturnedFromSealHostUid = host.UID;
             MoveToHand(seal, seal.OwnerId);        // 封印卡回 OWNER 手牌（不区分 AreaWon/Normal）
         }
         host.SealedCards.Clear();
         host.IsSealed = false;
-        // 洗牌放在全部回库之后：逐张洗会让"先回去的那张"被后来的重排打乱顺序，语义上只需要一次打乱。
-        if (shuffleP1) _deckManager?.ShufflePlayer1();
-        if (shuffleP2) _deckManager?.ShufflePlayer2();
         EE?.ReevaluatePrereqs(host.ControllerId);
         EE?.ReevaluateAuras(host.ControllerId);
     }
@@ -624,10 +606,6 @@ public partial class ZoneManager : Node
     public void MoveToStack(CardInstance card, int playerId, bool resetToBaseState = false)
     {
         if (card == null) return;
-        // 【R04·2026-11-30】入栈来源区必须在 `RemoveFromAllZones` **之前**捕获：
-        // 事务卡结算收尾时 CurrentZone 已是 Stack，无从分辨"手牌打出 / 资产区打出 / 墓地打出"，
-        // 而 WM055-2 只认「从手中打出」。见 `CardInstance.LastStackEntryFromZone`。
-        card.LastStackEntryFromZone = card.CurrentZone;
         RemoveFromAllZones(card, CardZone.Stack);
         // 顺序与 MoveToGraveyard（见下）逐句对齐：TransferOwnership → ResetToBaseState → 赋 CurrentZone
         if (resetToBaseState)
@@ -770,8 +748,8 @@ public partial class ZoneManager : Node
             && effect.Timing is EffectTiming.Continuous or EffectTiming.Static);
 
     /// <summary>进入墓地：转移归属 + 重置临时状态</summary>
-    /// <param name="cause">【R06】致因事实（`Unknown` 缺省）。只有弃牌动作会传 `Discard`，
-    /// WM098-2 的"从手中弃掉才改封印"据此区分"弃掉"与"被效果直接送去墓地"。</param>
+    /// <param name="cause">【R06】致因事实（`Unknown` 缺省）。只有弃牌动作会传 `Discard` 或 `DiscardCost`，
+    /// 触发监听据此区分真实弃牌和直接送墓。</param>
     public void MoveToGraveyard(CardInstance card, int playerId, GraveyardEntryCause cause = GraveyardEntryCause.Unknown,
         bool? byEffect = null)
         => MoveToGraveyard(card, playerId, ruleSacrifice: false, cause, byEffect);
@@ -808,13 +786,14 @@ public partial class ZoneManager : Node
             .FindAll(card => card.CurrentZone != CardZone.HeadquartersZone || card.EffectiveControllerId == actor);
 
     internal void MoveToGraveyard(CardInstance card, int playerId, bool ruleSacrifice,
-        GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null)
+        GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null,
+        int originPlayerId = TriggerContext.NoPlayer)
     {
         if (card == null) return;
         var destination = HasHeadquarters(playerId) ? CardZone.HeadquartersZone : CardZone.Graveyard;
         // 【S04·2026-12-03】**入墓致因是二维事实**：`cause` 说明"走的哪条路"（弃牌/磨牌/搬运），
         // `byEffect` 说明"是不是效果造成的"。两者正交：效果弃牌＝(Discard, true)，手牌上限＝(Discard, false)，
-        // 效果直接送墓＝(Effect, true)，PM 搬运＝(Move, false)。
+        // 支付弃牌代价＝(DiscardCost, false)，效果直接送墓＝(Effect, true)，PM 搬运＝(Move, false)。
         //
         // 异步效果回包和规则动作可能经过同一个调用栈，必须由实际执行入口提供致因。
         bool isEffectEntry = byEffect ?? (cause == GraveyardEntryCause.Effect);
@@ -835,19 +814,11 @@ public partial class ZoneManager : Node
             return;
         }
 
-        // 【WM098-2·2026-11-30】"每当敌方玩家从手中弃掉一张传闻卡牌，或有传闻卡牌从敌方牌库置入墓地时，
-        // 其传闻能力不能发动，**改为将该牌封印在枯井上**"——**替代式**，与「永恒」同一位置。
-        // 替代发生在"进墓地"这件事本身 ⇒ `OnEnterGraveyard` 不广播 ⇒ 该牌「传闻」永远收集不到，
-        // 卡文"其传闻能力不能发动"无需再单独压制关键词；也不会留下"先入墓地"的事实。
-        if (Script.Manager.EffectEngine.Instance?.TryRedirectGraveyardEntry(card, cause) == true)
-        {
-            if (VerboseMoves) GD.Print($"[ZoneManager] 进墓地已被替代（WM098-2）⇒ 不再走墓地流程");
-            return;
-        }
-
         // 【传闻·2026-11-09】进入前所在区（供 `TriggerContext.PreviousZone`）：
         // 必须在 `RemoveFromAllZones`/改 `CurrentZone` **之前**抓，否则读到的是墓地自己。
         CardZone fromZone = card.CurrentZone;
+        int fromPlayerId = originPlayerId is 1 or 2 ? originPlayerId : card.OwnerId;
+        bool wasFamous = fromZone is CardZone.Hand or CardZone.Deck && FamousKeywordRule.WasFamousAtGraveyardOrigin(card);
 
         // 【A13·2026-11-19 用户裁定】「任意形式从争夺区前往非争夺区都算离场」⇒ **死亡也广播 `OnCardLeft`**。
         // 用户原话把"死亡"包含在"任意形式"里；此前 `OnCardLeft` 与 `OnCardDied` 互斥，
@@ -887,7 +858,7 @@ public partial class ZoneManager : Node
         // 上面「永恒」那条提前 return ⇒ 没真进墓地的卡不会误触发。
         // 【传闻·2026-11-09】`fromZone`＝**进入前所在区**（此刻 `card.CurrentZone` 已改成墓地，
         // 必须用开头抓好的快照）：传闻只认"从手牌或牌库进来"，靠它区分。
-        _triggerEmitPoints?.EnterGraveyard(card, card.OwnerId, fromZone, cause, isEffectEntry);
+        _triggerEmitPoints?.EnterGraveyard(card, card.OwnerId, fromZone, cause, isEffectEntry, fromPlayerId, wasFamous);
         // 【CQ-F02·NP09】牌库入墓批次事实：单卡从牌库入墓立刻发一批，批次期内按牌库拥有者合批并在最外层结束时广播。
         if (fromZone == CardZone.Deck)
             RecordDeckToGraveyardBatch(card.OwnerId, card);
@@ -1422,7 +1393,7 @@ public partial class ZoneManager : Node
         TurnManagerRef?.OfferCoreReturnAfterDeparture(card);
     }
 
-    public void MoveToCouncil(CardInstance card, int playerId)
+    public void MoveToCouncil(CardInstance card, int playerId, bool asFirst = false)
     {
         if (card == null) return;
         if (VanishTokenIfLeavingPlay(card, CardZone.CouncilZone)) return;   // 【Token 生命周期】离场即消失
@@ -1431,7 +1402,9 @@ public partial class ZoneManager : Node
         card.ResetToBaseState();
         card.CurrentZone = CardZone.CouncilZone;
         card.ZoneDetailId = null;
-        Ensure(_council, playerId).Add(card);
+        var councils = Ensure(_council, playerId);
+        if (asFirst) councils.Insert(0, card);
+        else councils.Add(card);
         FireMoved(card, CardZone.CouncilZone, playerId, null);
     }
 
@@ -2162,23 +2135,13 @@ public partial class ZoneManager : Node
 }
 
 /// <summary>
-/// 【R06·2026-11-30】一张牌**为什么**被送进墓地（致因事实，不是"去哪"）。
-///
-/// 存在理由：WM098 枯井的卡文把两个来源分得很开——
-/// 「每当敌方玩家**从手中弃掉**一张传闻卡牌，**或**有传闻卡牌**从敌方牌库置入墓地**时…改为封印」。
-/// 手牌进墓地的路径有很多种（弃牌、支付弃牌代价、效果直接送去墓地、堆叠丢弃…），
-/// 而 `MoveToGraveyard` 那一层只看得到"现在在手牌、要去墓地"，**分不出是不是"弃掉"**。
-/// 没有这份致因，枯井会把"被效果直接置入手牌墓地"的牌也一起封印掉（卡文没有许可）。
-///
-/// 约定：**只有真正经由弃牌动作**（`TurnManager.DiscardCards`——随机弃/自选弃/支付弃牌代价
-/// 三者的唯一出口）离开手牌的，才标 <see cref="Discard"/>；其余一律 <see cref="Unknown"/>（fail-closed）。
-/// 牌库侧不区分（卡文是"从敌方牌库**置入墓地**"，磨牌与效果置入同罪）。
+/// 入墓的动作来源。是否由效果造成由独立的 byEffect 事实表示。
 /// </summary>
 public enum GraveyardEntryCause
 {
-    /// <summary>缺省：不知道该牌为何进墓地（老调用点/规则动作）。手牌来源按此**不**触发 WM098 替代。</summary>
+    /// <summary>缺省：未指定这次入墓的致因。</summary>
     Unknown = 0,
-    /// <summary>玩家弃牌（`TurnManager.DiscardCards`：随机弃、自选弃、弃牌代价）。</summary>
+    /// <summary>玩家弃牌（`TurnManager.DiscardCards`：随机弃、自选弃、规则弃牌）。</summary>
     Discard = 1,
     /// <summary>牌库磨牌（从牌库顶置入墓地；牌库侧本来就不分致因，单列只为日志可读）。</summary>
     Mill = 2,
@@ -2186,7 +2149,7 @@ public enum GraveyardEntryCause
     /// 【S04·2026-12-03】**效果造成**：结算中的效果把牌放进墓地（效果弃牌 / 效果直接送墓 / 选库送墓 / 顶磨）。
     ///
     /// 与 <see cref="Discard"/> 的区别：后者只说明"经过弃牌出口"，不区分是**效果要求**还是**规则要求**
-    /// （恢复步骤手牌上限也走同一出口）。传闻类效果只认"效果造成"这一档。
+    /// （恢复步骤手牌上限也走同一出口）。支付弃牌代价则用 <see cref="DiscardCost"/>。
     /// 直接送墓的效果入口显式提供此致因，效果弃牌、磨牌则保留各自的路径并另设效果事实。
     /// </summary>
     Effect = 3,
@@ -2194,4 +2157,8 @@ public enum GraveyardEntryCause
     Rule = 4,
     /// <summary>【S04】**普通搬运**：PM 调试命令/后台搬运（不是效果、不是规则动作）。</summary>
     Move = 5,
+    /// <summary>从手中打出的法术牌正常结算后，由堆叠区置入墓地。</summary>
+    ResolvedHandSorcery = 6,
+    /// <summary>为卡牌打出或能力发动而支付的弃牌代价。</summary>
+    DiscardCost = 7,
 }

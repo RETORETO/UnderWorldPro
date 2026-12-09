@@ -333,7 +333,7 @@ namespace Script.Net.Godot
                 if (string.IsNullOrEmpty(sid) || !_serverTransport.IsSessionConnected(sid)) continue;
                 var view = Script.Net.SnapshotFilter.ForPlayer(snap, pid,
                     Script.Manager.LegalityProjection.Build(_serverGame?.CardManager, _serverGame?.PlayerManager,
-                        _serverGame?.TurnManager, _serverGame?.ZoneManager, pid));
+                        _serverGame?.TurnManager, _serverGame?.ZoneManager, pid, _serverGame?.PlayerActionService));
                 // 【B-2】兜底路径也走同一套"全量/增量"判定（`MatchHost` 是主路径，此处只是未装配时的旧调用顺序）
                 // 换会话（重连/换人）⇒ 基准作废，这一包必须全量，否则会把增量发给没有基准的新客户端。
                 if (!_lastSessionBySeat.TryGetValue(pid, out var lastSid) || lastSid != sid)

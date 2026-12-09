@@ -873,6 +873,8 @@ namespace Script.Data.Effects
         CannotMoveWhileAttached,
         /// <summary>本方秘社封印的每张精神锚点在效果计数时算两张。</summary>
         DoubleCouncilSpiritAnchors,
+        /// <summary>所有敌方的传闻能力不能发动。</summary>
+        BlockEnemyFamousAbilities,
         // CannotBeTarget,  // 未来：不能成为目标
         // CannotBeTapped,  // 未来：不能被横置
     }
@@ -2422,7 +2424,7 @@ namespace Script.Data.Effects
         /// 触发 = `TurnManager.ResolveEntry` 的 Trigger 分支（结算前检查并登记）。
         /// </summary>
         [Export] public int MaxUsesPerTurn { get; set; } = 0;
-        /// <summary>触发的每回合次数在成功入栈时用掉，结算不重复检查或登记。</summary>
+        /// <summary>触发的实例次数及已声明的同名共享次数在成功入栈时用掉，结算不重复登记。</summary>
         [Export] public bool CountTriggerUseOnPush { get; set; }
 
         /// <summary>两个发动座位各有独立的实例回合次数。</summary>
@@ -2448,18 +2450,9 @@ namespace Script.Data.Effects
         [Export] public int MaxUsesPerGame { get; set; } = 0;
 
         /// <summary>
-        /// 【NP71·2026-11-19 用户裁定】**同名共享**：同一个「玩家＋卡名＋本效果」每回合只**生效**一次。
-        ///
-        /// 用户原话："全部可触发，按实例各算各的，加一个和威名类似的锁，同名角色发动一样的效果只会生效一次。"
-        ///
-        /// 与 `MaxUsesPerTurn` 的分工（**两条都要**，缺一不可）：
-        ///  · `MaxUsesPerTurn` 按**实例**计次 ⇒ 三张同名角色**都能各自触发**（"全部可触发，按实例各算各的"）；
-        ///  · `SameNameOncePerTurn` 按**卡名**去重 ⇒ 第一张真的产生效果，后两张的结算被跳过（"只会生效一次"）。
-        ///
-        /// 与【威名】的去重（`PlacementDedupTags`）同思路但**窗口不同**：威名是"一次广播内"，这里是"一整个回合"。
-        /// 实现：`EffectEngine.ResolveEffectCore` 入口按 `控制者|卡名|EffectId` 记回合号（`NowTurn`），
-        /// 命中同回合即跳过——因此**触发照常收集、次数照常消费**，只是动作不执行。
-        /// ⚠ 只对**同名**成立；不同卡名的同名效果各自生效。
+        /// 同一个「玩家＋卡名＋能力」共享每回合一次。默认进入结算时计次。
+        /// 触发同时声明 `CountTriggerUseOnPush` 时在成功入栈后计次。
+        /// `MaxUsesPerTurn` 仍按卡片实例计次。
         /// </summary>
         [Export] public bool SameNameOncePerTurn { get; set; } = false;
 
@@ -2657,59 +2650,8 @@ namespace Script.Data.Effects
         /// <summary>持续能力：按最后一层生效顺序倍乘来源卡的七类图标。0 或 1 不产生修正。</summary>
         [Export] public int FinalIconMultiplier { get; set; }
 
-        /// <summary>
-        /// 【WM098-2·2026-11-30】"每当敌方玩家从手中弃掉一张传闻卡牌，或有传闻卡牌从敌方牌库置入墓地时，
-        /// 其传闻能力不能发动，**改为将该牌封印在枯井上**"。true＝本效果生效期间，敌方牌从**手牌/牌库**
-        /// 进墓地时**不真的进墓地**，改为封印在本来源卡上。
-        ///
-        /// 语义＝**替代式**（与「永恒」同族）：替换掉"进墓地"这件事本身，因此该牌的「传闻」触发
-        /// **永远不会收集**（`OnEnterGraveyard` 根本没广播）——卡文"其传闻能力不能发动"由此天然成立，
-        /// 不需要再单独压制关键词。
-        /// 消费点＝`ZoneManager.MoveToGraveyard` 的最前段（`EffectEngine.TryRedirectGraveyardEntry`）。
-        /// 筛选由 `SealGraveyardEntryFilter`（`DeckSearchFilter` 语法，如 `关键字:传闻`）给出。
-        /// </summary>
-        [Export] public bool SealGraveyardEntryInstead { get; set; }
-
-        /// <summary>【WM098-2】配合 `SealGraveyardEntryInstead` 的筛选串（空＝任意牌）。</summary>
-        [Export] public string SealGraveyardEntryFilter { get; set; } = "";
-
-        /// <summary>
-        /// 【WM098-3·2026-11-30】"离场强制触发：将封印在枯井上的所有**敌方**卡牌洗入其拥有者的牌库"。
-        /// true＝本卡离场时，封印在它上面的**敌方**牌改为回各自拥有者牌库并洗牌（缺省行为是回拥有者手牌，
-        /// 见 `ZoneManager.DetachSealedCards`）。本方牌仍按缺省规则回手。
-        ///
-        /// 为什么**不**做成触发（尽管卡面写「离场强制触发」）：离场事件（`OnCardLeft`）在
-        /// `RemoveFromAllZones` **之前**广播，触发要等到批次收尾才结算；那时 `DetachSealedCards`
-        /// 早已把封印卡按缺省退回手牌、`host.SealedCards` 也清空了 ⇒ 既找不到牌，又会留下
-        /// "先回手再进牌库"的事实（与卡文"洗入牌库"矛盾）。故落在**离场连带走向**这一层
-        /// （与附属/封印的处置同一处），在"脱离宿主"的同一瞬间决定去向。卡面的「强制」由
-        /// "没有第二个去向可选"本身兑现，不需要 `Forced`。
-        /// 消费点＝`ZoneManager.DetachSealedCards`，判定入口 `EffectEngine.SealsGoToOwnerDeckOnLeave`。
-        /// </summary>
-        [Export] public bool SealedCardsToDeckOnLeave { get; set; }
-
-        /// <summary>
-        /// 【WM055-2·2026-11-30 / R36·2026-12-01】"当你从手中打出一张法术牌时，**在其结算后**将该牌封印在
-        /// 瓦伦丁的储存卡上，而非置于墓地"。true＝本方从手中打出的法术牌**结算完毕并进入墓地之后**，
-        /// 由触发效果把它从墓地搬到本来源卡上封印。
-        ///
-        /// 【R36 裁定】这**不是替代式效应**。用户原话：「触发效果推送的时候在原子锁内，实际结算的时候
-        /// 在原子锁释放后这张卡在墓地。所以这张卡描述是有一些问题的，并不是替代式效应。按常规触发效果处理。」
-        /// ⇒ 主体事件照常发生：法术牌**真的进墓地**（墓地进场触发照常收集/派发），然后才被搬走。
-        /// 旧实现（2026-11-30）在结算收尾直接把"送墓"改道成"封印"，牌从不进墓地——与本裁定冲突，已改。
-        ///
-        /// 落地的两个时点（都是"结算收尾"本身，不是 `MoveToGraveyard` 的通用替代）：
-        ///  · `TurnManager.ResolveEntry` 的事务卡分支（正常结算完毕 → 先送墓、再搬运）；
-        ///  · `TurnManager.FlushPendingSorceryCleanup`（效果链挂起后最终收尾 → 同样先送墓、再搬运）。
-        /// 刻意**不**覆盖「目标丢失不结算」「被反制」这类路径：卡文写「在其**结算后**」，
-        /// 没结算就没有这条触发（那两种情况照常进墓地且不被搬走）。
-        /// 消费点＝`EffectEngine.TrySealResolvedSorcery`（判据已改为"此刻在墓地"）。
-        ///
-        /// 模态：卡文只写「触发：」，**没有**「强制」⇒ 按 2026-11-30 的模态口径 `Forced=false`。
-        /// 「而非置于墓地」是**结算后的去向描述**（因为在结算收尾那一刻牌确实会先落到墓地），
-        /// 不再当作"没有先入墓地空间"的理由。
-        /// </summary>
-        [Export] public bool SealPlayedSorceryOnResolve { get; set; }
+        /// <summary>对实际入墓事件的额外匹配条件。</summary>
+        [Export] public GraveyardTriggerMatch GraveyardMatch { get; set; }
 
         /// <summary>This card's pending play cannot be terminated. This does not restrict responses.</summary>
         [Export, System.ComponentModel.DefaultValue(false)]

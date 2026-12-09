@@ -137,7 +137,7 @@ namespace Cards.Effects.PlayerCards.CQ
             });
 
             // ④ 档5：推进 ≥5 ⇒ 牺牲计划，抓一张牌，再把目标角色移回手、消灭目标附属
-            //    两槽：槽0＝目标角色（必选）、槽1＝目标附属（可选 —— 场上没有附属时不至于让整个能力不可发动）
+            //    角色槽必选。附属槽有合法候选时必选，候选为空时可空置。
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "CQ004_4_Tier5BounceAndDestroy",
@@ -146,6 +146,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 Forced = false,
                 ActivateCondition = SacrificeThisPlanCost,
                 Condition = Tier("5"),
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 SequentialSlots = true,          // 动作序列只跑一遍：抓牌不随槽数重复
                 // 【用户 2026-11-20】两个取对象动作丢失对象**不影响剩余效果结算** ⇒ 目标丢失时
                 // 不整条作废（D16 默认会 `return`），而是把丢失的对象按 null 交给动作、独立动作继续。
@@ -162,8 +163,13 @@ namespace Cards.Effects.PlayerCards.CQ
                     },
                     new TargetSlot
                     {
-                        Spec = new TargetSpec { Kind = TargetKind.Attachment, NeedsSelection = true },
-                        Optional = true,
+                        Spec = new TargetSpec
+                        {
+                            Kind = TargetKind.Attachment,
+                            NeedsSelection = true,
+                            MayOmitTargetWhenEmpty = true,
+                        },
+                        Optional = false,
                         Label = "目标附属",
                         Hint = "消灭该附属",
                     },
@@ -186,7 +192,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 Duration = "瞬时",
                 CardText = "行动：牺牲计划：诸界博物学：若达成推进5，抓一张牌，将目标角色移回其拥有者手上，消灭目标附属。",
                 FaqNote = "两个取对象动作**各自独立**（用户 2026-11-20）：角色丢失不影响消灭附属，反之亦然；抓牌永远照做。"
-                        + "附属槽可留空（场上没有附属时仍可发动，只做抓牌＋回手）。",
+                        + "有合法附属时必须指定。没有合法附属时仍可发动，只做抓牌和回手。",
             });
         }
     }

@@ -10,8 +10,7 @@ namespace Script.Tests
     /// <summary>
     /// 【WM 对局反馈·D3】S04 传闻的**入墓致因**。
     ///
-    /// 用户 2026-12-03 的对局裁定把「传闻」的触发面收紧为：
-    /// **效果造成 ＋ 从手牌或牌库 ＋ 实际进了墓地**，三条同时成立才触发。
+    /// 传闻要求从手牌或牌库实际进墓地，致因为牌效或卡牌要求的弃牌代价。
     ///
     /// 为什么要单独一条：旧实现只筛"进入前所在区"（`PreviousZone` ∈ 手牌/牌库），于是
     ///  · 恢复步骤的**手牌上限弃牌**（规则要求，不是效果）也会触发传闻；
@@ -144,8 +143,8 @@ namespace Script.Tests
             }
         }
 
-        [Scenario("SCN-WM-S04-FAMOUS-DISCARD-COST-IS-NOT-AN-EFFECT")]
-        public void TestS04_WM004弃牌支付代价不触发传闻()
+        [Scenario("SCN-WM-S04-FAMOUS-DISCARD-COST")]
+        public void TestS04_WM004弃牌支付代价触发传闻()
         {
             var game = NewGame();
             var famous = Setup(game);
@@ -154,9 +153,54 @@ namespace Script.Tests
             var action = game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
                 "WM004_3_QuickDiscardReturnSelf", null, -1);
             Assert.IsTrue(action.IsCompletedSuccessfully && action.Result, "实际发动以弃牌支付代价");
+            Assert.AreEqual(CardZone.Graveyard, famous.CurrentZone, "费用牌实际入墓才收集传闻");
+            Assert.AreEqual(famous.UID, game.StackManager.Top?.SourceCardUid, "弃牌触发在发动条目上方");
             Settle(game);
-            Assert.AreEqual(CardZone.Graveyard, famous.CurrentZone);
+            Assert.AreEqual(CardZone.SealedZone, famous.CurrentZone);
             Assert.AreEqual(CardZone.Hand, source.CurrentZone);
+        }
+
+        [Scenario("SCN-WM095-WM004-XQ041-DISCARD-COST-FAMOUS")]
+        public void TestWM095_启迪之梦获传闻后可为相位转化师支付代价并封印()
+        {
+            foreach (bool payCost in new[] { true, false })
+            {
+                var game = NewGame();
+                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                var radio = BtFixture.Hand(game, "WM095_wuyediantai");
+                var dream = BtFixture.Hand(game, "XQ041_qidizhimeng");
+                Assert.IsFalse(FamousKeywordRule.HasEffectiveFamous(dream), "电台未结附时启迪之梦没有传闻");
+                game.PlayerManager.GrantTemporaryMana(1, 12);
+                Assert.IsTrue(game.TurnManager.PlayCard(1, radio.UID, targetCardUid: council.UID),
+                    "真实打出午夜电台并指定本方秘社");
+                Settle(game);
+                Assert.AreEqual(CardZone.AttachedZone, radio.CurrentZone);
+                Assert.AreEqual(council, radio.AttachedTo);
+                Assert.IsTrue(FamousKeywordRule.HasEffectiveFamous(dream), "电台实际授予手中的启迪之梦传闻");
+
+                JzWmFixture.Field(game, JzWmFixture.Probe("wm095_seal_target"), 2, 0);
+                BtFixture.Action(game);
+                if (payCost)
+                {
+                    var source = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi"));
+                    TestGateway.Install(game, new AutoAnswerGateway { PreferUid = dream.UID });
+                    var action = game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
+                        "WM004_3_QuickDiscardReturnSelf", null, -1);
+                    Assert.IsTrue(action.IsCompletedSuccessfully && action.Result, "正常发动并支付启迪之梦");
+                    Assert.AreEqual(CardZone.Graveyard, dream.CurrentZone, "入栈前已弃掉费用牌");
+                    Assert.AreEqual(dream.UID, game.StackManager.Top?.SourceCardUid, "传闻在回手能力上方入栈");
+                    Assert.AreEqual("Keyword_传闻", game.StackManager.Top?.EffectDataEffect?.EffectId);
+                    Settle(game);
+                    Assert.AreEqual(CardZone.Hand, source.CurrentZone, "相位转化师的能力仍正常结算");
+                    Assert.AreEqual(CardZone.SealedZone, dream.CurrentZone, "支付卡牌弃牌代价也会触发授予的传闻");
+                }
+                else
+                {
+                    SendByRealEffect(game, dream);
+                    Settle(game);
+                    Assert.AreEqual(CardZone.SealedZone, dream.CurrentZone, "改由实际效果弃牌时，授予的传闻照常封印");
+                }
+            }
         }
 
         [Scenario("SCN-WM-S04-FAMOUS-EXPLICIT-ENTRY-CAUSE")]
@@ -179,7 +223,7 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 反例：**不是效果造成**的入墓一律不触发。
+        /// 反例：规则或普通搬运造成的入墓不触发。
         /// ① 规则弃牌（恢复步骤手牌上限，`DiscardCards` 不带致因玩家 ⇒ byEffect=false）；
         /// ② 普通搬运（`GraveyardEntryCause.Move`）；
         /// ③ 场上离场（`PreviousZone = AreaZone`，旧门禁已挡，此处防回归）。

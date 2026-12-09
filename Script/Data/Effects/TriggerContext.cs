@@ -4,6 +4,13 @@ using Script.Game.Entities;
 
 namespace Script.Data.Effects
 {
+    public enum GraveyardTriggerMatch
+    {
+        Any,
+        OwnResolvedHandSorcery,
+        EnemyFamousDiscardOrDeckEntry,
+    }
+
     /// <summary>发动支付时固定的牌面、地区与横置角色身份，随该次发动入栈。</summary>
     public sealed record ActivationCardPayment(string AreaUid, int? PrintedCost,
         System.Collections.Generic.IReadOnlyList<string> SubCategories,
@@ -147,7 +154,7 @@ namespace Script.Data.Effects
         /// 【S04·2026-12-03】入墓事件的**致因**（`OnEnterGraveyard` 专用，其余事件保持 `Unknown`）。
         ///
         /// 为什么必须由事件携带而不是收集时现算：收集发生在入墓**之后**，那时既没有"结算中的效果"上下文，
-        /// 也读不到"它当初是被谁弄进去的"。传闻类效果要区分"效果造成"与"规则弃牌 / 普通搬运"，
+        /// 也读不到"它当初是被谁弄进去的"。传闻类效果要区分"效果结算或支付代价"与"规则弃牌 / 普通搬运"，
         /// 唯一可靠的时点就是入墓那一刻（`ZoneManager.MoveToGraveyard` 的 `cause` 形参）。
         /// </summary>
         public global::GraveyardEntryCause GraveyardCause { get; set; }
@@ -157,9 +164,15 @@ namespace Script.Data.Effects
         /// 【S04·2026-12-03】入墓是否由**效果造成**（`OnEnterGraveyard` 专用）。
         ///
         /// 与 <see cref="GraveyardCause"/> 正交：`Discard` 既可能是效果弃牌（true）也可能是规则弃牌（false），
-        /// 所以"走哪条路"和"谁造成的"必须分开记。传闻类效果只消费 `true`。
+        /// 支付弃牌代价使用 `DiscardCost`，此字段仍为 false。
         /// </summary>
         public bool GraveyardByEffect { get; set; }
+
+        /// <summary>打出或弃牌的玩家，或来源牌库的拥有者。入墓后卡的控制者可能已重置。</summary>
+        public int GraveyardOriginPlayerId { get; set; } = NoPlayer;
+
+        /// <summary>手牌或牌库中的事件卡在这次移动前具有传闻。</summary>
+        public bool WasFamousBeforeGraveyardEntry { get; set; }
 
         /// <summary>是否存在明确的引发玩家。</summary>
         public bool HasTriggeringPlayer => TriggeringPlayerId != NoPlayer;

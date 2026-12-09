@@ -85,7 +85,7 @@ namespace Script.Tests
         // ==================== ① 形态 ====================
 
         /// <summary>CQ023④ 的触发形态：`OnMarkerPlaced` ＋ `EventCardIsAttachHost` ＋ 强制 ＋
-        /// `CopyCounter{结附宿主, $本次标志, 1}`。四处任一写错都会变成"永不触发"或"复制错种类"。</summary>
+        /// `CopyCounter{结附宿主, $本次标志, $X}`，数量取自放置事件。</summary>
         [Scenario("SCN-CQ023-COPY-MARKER")]
         public void TestNp40_CQ023触发形态()
         {
@@ -105,7 +105,8 @@ namespace Script.Tests
             Assert.AreEqual(3, a.Args.Count, "三个参数位");
             Assert.AreEqual("结附宿主", a.Args[0], "★对象＝结附的角色（写『目标』会在 target 为空时落到附属自己身上）");
             Assert.AreEqual("$本次标志", a.Args[1], "★类别取自**事件**，不是宿主现存的那一种");
-            Assert.AreEqual("1", a.Args[2], "额外放置 1 个");
+            Assert.AreEqual("事件数量", e.ValueExpr, "本次数量是事件记录的实际放置数量");
+            Assert.AreEqual("$X", a.Args[2], "同批每枚各额外放置一枚");
         }
 
         // ==================== ② 行为：按事件里的类别复制 ====================
@@ -128,7 +129,8 @@ namespace Script.Tests
 
             // 模拟"由标志放置触发进入结算"：TurnManager 在解栈前会把它从 StackEntry.EventMarker 下发
             game.EffectEngine.TriggerContextMarker = "锁定标志";
-            game.EffectEngine.ResolveEffect(Find(sword.PlayerTemplate, "CQ023_3_CopyMarkerOnHost"), sword, null);
+            game.EffectEngine.ResolveEffect(Find(sword.PlayerTemplate, "CQ023_3_CopyMarkerOnHost"),
+                sword, null, "", -1, -1, eventAmount: 1);
 
             Assert.AreEqual(2, Count(host, "锁定标志"), "★额外放置的是**锁定标志**（1→2）");
             Assert.AreEqual(1, Count(host, "时间标志"), "★时间标志不受影响（证明类别来自事件，不是「现存唯一类别」）");
@@ -151,10 +153,31 @@ namespace Script.Tests
             game.CardManager.AddCounter(host, "锁定标志", 1);
 
             game.EffectEngine.TriggerContextMarker = "";   // 非标志事件 ⇒ 空
-            game.EffectEngine.ResolveEffect(Find(sword.PlayerTemplate, "CQ023_3_CopyMarkerOnHost"), sword, null);
+            game.EffectEngine.ResolveEffect(Find(sword.PlayerTemplate, "CQ023_3_CopyMarkerOnHost"),
+                sword, null, "", -1, -1, eventAmount: 1);
 
             Assert.AreEqual(1, Count(host, "锁定标志"), "取不到本次标志 ⇒ 不放置");
             Assert.AreEqual(1, Count(host, "时间标志"), "★也不许回落到「时间标志」再放一个");
+        }
+
+        [Scenario("SCN-CQ023-COPY-EACH-MARKER-IN-BATCH")]
+        public void TestCQ023_批放两枚时额外放置两枚()
+        {
+            var game = NewGame();
+            var (host, sword) = SetupHostWithSword(game);
+            var gateway = TestGateway.Install(game);
+
+            game.CardManager.AddCounter(host, "锁定标志", 2);
+            Assert.AreEqual(2, Count(host, "锁定标志"));
+            Assert.AreEqual(1, game.StackManager.Entries.Count, "同批放置触发一次");
+            Assert.AreEqual(sword.UID, game.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual(2, game.StackManager.Top?.EventAmount);
+            JzWmFixture.Settle(game);
+
+            Assert.AreEqual(4, Count(host, "锁定标志"), "同一次放两枚时，断钢剑补两枚");
+            Assert.AreEqual(1, Count(host, "时间标志"), "额外放置的标志与本次事件类别相同");
+            Assert.AreEqual(1, gateway.CountOf(Script.Net.ChoiceRequest.Kind.SelectTriggerOrder),
+                "断钢剑自己额外放下的两枚不会再次触发它");
         }
 
         // ==================== ④ 自触发屏蔽键必须真的下发 ====================

@@ -4,7 +4,7 @@
 
 [sub_resource type="Gradient" id="Gradient_cover"]
 offsets = PackedFloat32Array(0, 0.32, 0.57, 0.8, 1)
-colors = PackedColorArray(0.045, 0.05, 0.066, 1, 0.045, 0.05, 0.066, 0.96, 0.045, 0.05, 0.066, 0.42, 0.045, 0.05, 0.066, 0.04, 0.045, 0.05, 0.066, 0.30)
+colors = PackedColorArray(0.09, 0.12, 0.16, 1, 0.09, 0.12, 0.16, 0.89, 0.09, 0.12, 0.16, 0.28, 0.09, 0.12, 0.16, 0, 0.09, 0.12, 0.16, 0.08)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture_cover"]
 gradient = SubResource("Gradient_cover")
@@ -13,7 +13,7 @@ height = 2
 
 [sub_resource type="Gradient" id="Gradient_floor"]
 offsets = PackedFloat32Array(0, 0.54, 1)
-colors = PackedColorArray(0.045, 0.05, 0.066, 0, 0.045, 0.05, 0.066, 0.02, 0.045, 0.05, 0.066, 0.78)
+colors = PackedColorArray(0.08, 0.11, 0.15, 0, 0.08, 0.11, 0.15, 0, 0.08, 0.11, 0.15, 0.50)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture_floor"]
 gradient = SubResource("Gradient_floor")
@@ -87,14 +87,14 @@ mouse_filter = 2
 layout_mode = 2
 text = "联机对战"
 
+[node name="DeckButton" type="Button" parent="ButtonContainer" unique_id=1953962482]
+layout_mode = 2
+text = "编辑卡组"
+
 [node name="ChallengeButton" type="Button" parent="ButtonContainer"]
 layout_mode = 2
 disabled = true
 text = "单机挑战 · 筹备中"
-
-[node name="DeckButton" type="Button" parent="ButtonContainer" unique_id=1953962482]
-layout_mode = 2
-text = "编辑卡组"
 
 [node name="UtilityDivider" type="HSeparator" parent="ButtonContainer"]
 custom_minimum_size = Vector2(0, 10)

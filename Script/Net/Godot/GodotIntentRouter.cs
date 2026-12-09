@@ -99,12 +99,16 @@ namespace Script.Net.Godot
             return ok;
         }
         public void DeployCovert(int playerId, string cardUid, string areaUid)
-            => _service.DeployCovert(playerId, cardUid, areaUid);
+        {
+            if (!_service.DeployCovert(playerId, cardUid, areaUid))
+                throw new System.InvalidOperationException("当前无法在该地区派遣这张暗藏卡");
+        }
         public void RevealCovert(int playerId, string cardUid)
         {
             // 【K10·联机】现身时若有额外费用（JC081「展示手牌减费」等）→ 服务端接管：经网关收集选择后再现身。
             if (_service.TryBeginRevealCovertExtraCostOnline(playerId, cardUid)) return;
-            _service.RevealCovert(playerId, cardUid);
+            if (!_service.RevealCovert(playerId, cardUid))
+                throw new System.InvalidOperationException("当前无法付费现身该暗藏者");
         }
         public bool EstablishAsset(int playerId, string cardUid, out string error)
         {

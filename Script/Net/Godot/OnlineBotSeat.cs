@@ -323,6 +323,7 @@ namespace Script.Net.Godot
 
             var deck = DeckListLoader.Load(path);
             if (deck == null) { error = $"卡组文件无法读取：{path}"; return false; }
+            if (_bot != null) _bot.Archetype = BotDeckCatalog.ProfileIdOf(path);
 
             _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = false });
             _session.Send(new LobbyRequest

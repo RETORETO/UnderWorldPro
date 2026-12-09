@@ -139,12 +139,12 @@ namespace Cards.Effects.PlayerCards.WM
             // 批 P（2026-11-19）：额外费用乘算／非资产／秘社结附＋牺牲／【隐秘】创伤／封印宿主自判／资产区打出／结附角色与地区
             WM024_alamuteshashou_Effects.Register();       // 敌方【暴露】数×2 减费（② 袭击+致死归因 ⛔）
             WM051_menghuanpaoying_Effects.Register();      // 非资产（② 印刷费用动态上限＋封印到拥有者秘社 ⛔）
-            WM055_walundingdechucunka_Effects.Register();  // 结附本方秘社／行动横置有【隐秘】则牺牲（② 结算后改封印 ⛔）
+            WM055_walundingdechucunka_Effects.Register();  // 本方法术结算入墓后触发封印
             WM067_jianmingtubianti_Effects.Register();     // 【隐秘】创伤1（② 隐秘框置空／③ 封印到角色 ⛔）
             WM068_youmingsheng_Effects.Register();         // 被封印在本卡上则本地区放势力标志 ×3/回合（② 三条件或 ⛔）
             WM086_gekongyuwu_Effects.Register();           // 操控超能力者则可从资产区打出（② 墓地装备回场另选宿主 ⛔）
             WM096_hupoqiulong_Effects.Register();          // 结附于目标角色（② 受结附者四禁 ⛔）
-            WM098_kujing_Effects.Register();               // 结附于目标地区／敌方传闻牌改封印／离场时封印牌洗回拥有者牌库
+            WM098_kujing_Effects.Register();               // 禁止敌方传闻发动／敌方弃牌或牌库入墓后触发封印
             WM090_chayezhanbufa_Effects.Register();
             WM054_zongci_Effects.Register();
             WM015_shentanleimengdehamite_Effects.Register();

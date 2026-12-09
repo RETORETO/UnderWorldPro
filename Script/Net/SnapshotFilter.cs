@@ -147,6 +147,8 @@ namespace Script.Net
                 // 【2026-11-03·DQ011】公开展示事件流是**公开信息**（双方都该看到），原样下发、不做隐藏替换。
                 // 漏带这一行会让客户端永远收不到"展示"，用户读作"赢取效果没有生效"。
                 RevealLog = full.RevealLog ?? new List<RevealEventSnap>(),
+                PublicHistoryMatchId = full.PublicHistoryMatchId,
+                PublicHistory = full.PublicHistory ?? new List<PublicHistoryEvent>(),
                 PublicZoneMoves = full.PublicZoneMoves ?? new List<PublicZoneMoveSnap>(),
                 CovertShuffles = full.CovertShuffles ?? new List<CovertShuffleSnap>(),
                 // 【P2·合法性投影】服务端算好的候选集合随本查看者的快照下发（客户端只读不算）

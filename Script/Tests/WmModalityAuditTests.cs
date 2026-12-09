@@ -24,7 +24,7 @@ namespace Script.Tests
     /// </summary>
     public sealed class WmModalityAuditTests : TestRunner
     {
-        /// <summary>卡面明示「强制触发」⇒ 允许 `Forced=true`（15 条）＋WM071 转生 2 条（用户 2026-11-30 裁定：强制）。</summary>
+        /// <summary>卡面明示「强制触发」⇒ 允许 `Forced=true` ＋ WM071 转生（用户 2026-11-30 裁定：强制）。</summary>
         private static readonly HashSet<string> ForcedByCardText = new()
         {
             "WM010_4_Advance2PutCost3OnDeckTop",          // 强制触发：达成推进2时…
@@ -42,6 +42,7 @@ namespace Script.Tests
             "WM076_1_OpponentTakesControl",               // 进场强制触发
             "WM077_1_TimeMarker1",                        // 时间标志1（关键词强制）
             "WM080_3_PrepareTraumaIfSealed",              // 准备步骤强制触发
+            "WM098_3_SealEnemyFamousFromGraveyard",       // 敌方传闻牌弃置或牌库入墓
             "WM071_3_RebirthFromGraveyard",               // 转生（用户 2026-11-30 裁定：强制触发）
             "WM071_3b_RebirthFromSealed",                 // 转生（同上）
         };

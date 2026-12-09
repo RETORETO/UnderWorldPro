@@ -9,6 +9,7 @@ using Script.UI;
 public partial class DeckBuilder : Control
 {
     private VBoxContainer _poolList;
+    private readonly Dictionary<string, Label> _poolCounts = new(System.StringComparer.Ordinal);
     private LineEdit _nameEdit;
     private Label _countLabel;
     /// <summary>【2026-10-17】卡组构成统计条（颜色数量 + 费用数量），显示在底栏。</summary>
@@ -204,9 +205,6 @@ public partial class DeckBuilder : Control
     // 编辑态
     private Dictionary<string, int> _workingCards = new Dictionary<string, int>();   // 模板路径 -> 份数
     private string _workingCouncil = "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres";
-    private string _workingCoreCharacter = "";
-    private OptionButton _coreCharacterSelect;
-    private List<string> _coreCharacterOptions;
 
     // 卡池（模板路径列表，用于渲染）
     private List<string> _poolPaths = new List<string>();          // 过滤后用于渲染
@@ -253,6 +251,13 @@ public partial class DeckBuilder : Control
         _deckScroll = GetNode<ScrollContainer>("DeckPanel/DeckScroll");
         _deckBoard = GetNode<Control>("DeckPanel/DeckScroll/DeckBoard");
         _nameEdit = GetNode<LineEdit>("DeckPanel/DeckBar/NameEdit");
+        UITheme.ApplyTitle(GetNode<Label>("TitleLabel"), 38);
+        UITheme.ApplyPanel(GetNode<Panel>("DeckPanel"), opacity: 0.78f);
+        UITheme.ApplyPanel(GetNode<Panel>("PoolPanel"), opacity: 0.93f);
+        UITheme.ApplyInset(_deckScroll, opacity: 0.26f);
+        UITheme.ApplyInset(GetNode<ScrollContainer>("PoolPanel/PoolScroll"), outlined: false);
+        UITheme.ApplyScrollBar(GetNode<HScrollBar>("DeckPanel/DeckHBar"));
+        UITheme.ApplyLineEdit(_nameEdit);
         _countLabel = GetNode<Label>("BottomBar/CountLabel");
         _statsLabel = GetNode<Label>("BottomBar/StatsLabel");
         _countLabel.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
@@ -300,6 +305,8 @@ public partial class DeckBuilder : Control
         _deckLoadPanel = GetNode<PanelContainer>("DeckPanel/DeckLoadPanel");
         _deckLoadList = GetNode<VBoxContainer>("DeckPanel/DeckLoadPanel/DeckLoadScroll/DeckLoadList");
         _searchBox = GetNode<LineEdit>("PoolPanel/SearchBox");
+        UITheme.ApplyLineEdit(_searchBox);
+        _searchBox.ClearButtonEnabled = true;
         _searchBox.TextChanged += OnSearchTextChanged;
         _prevPage = GetNode<Button>("PoolPanel/PoolPager/PrevPage");
         _nextPage = GetNode<Button>("PoolPanel/PoolPager/NextPage");
@@ -311,6 +318,8 @@ public partial class DeckBuilder : Control
         // 【筛选模式】"卡牌 / 秘社"互斥复选框：默认勾选卡牌。
         _cardModeCheck = GetNode<CheckBox>("PoolPanel/FilterModeBar/CardModeCheck");
         _councilModeCheck = GetNode<CheckBox>("PoolPanel/FilterModeBar/CouncilModeCheck");
+        UITheme.ApplyCheckBox(_cardModeCheck);
+        UITheme.ApplyCheckBox(_councilModeCheck);
         _syncingModeChecks = true;
         _cardModeCheck.ButtonPressed = true;
         _councilModeCheck.ButtonPressed = false;
@@ -350,7 +359,8 @@ public partial class DeckBuilder : Control
         // 【2026-10-17】保存按钮已挪到卡组名输入框右侧（DeckPanel/DeckBar）
         var saveButton = GetNode<Button>("DeckPanel/DeckBar/SaveButton");
         UITheme.ApplyPrimaryButton(saveButton, shellFeedback: true);
-        foreach (var button in new[] { backButton, _deckLoadButton, _prevPage, _nextPage })
+        UITheme.ApplySelect(_deckLoadButton);
+        foreach (var button in new[] { backButton, _prevPage, _nextPage })
             UITheme.ApplySecondaryButton(button, shellFeedback: true);
         saveButton.Pressed += OnSave;
         // 【2026-11-29 用户口径】「删除」放在「保存」左侧：删的是**当前载入的卡组**，必须二次确认。
@@ -362,6 +372,7 @@ public partial class DeckBuilder : Control
             CustomMinimumSize = new Vector2(56f, 0f),
             TooltipText = "删除当前载入的卡组（会先弹确认框）",
         };
+        UITheme.ApplyDangerButton(_deckDeleteButton, shellFeedback: true);
         deckBar.AddChild(_deckDeleteButton);
         deckBar.MoveChild(_deckDeleteButton, saveButton.GetIndex());   // 挪到「保存」左边
         _deckDeleteButton.Pressed += OnDeleteDeck;
@@ -384,10 +395,13 @@ public partial class DeckBuilder : Control
         {
             var sb = new StyleBoxFlat
             {
-                BgColor = new Color(0.055f, 0.062f, 0.078f, 1f),
-                BorderColor = new Color(0.34f, 0.35f, 0.42f, 0.95f),
+                BgColor = UITheme.Panel,
+                BorderColor = UITheme.Border,
+                ShadowColor = new Color(0f, 0f, 0f, 0.32f),
+                ShadowSize = 8,
+                ShadowOffset = new Vector2(0, 4),
             };
-            sb.SetBorderWidthAll(1);
+            sb.SetBorderWidthAll(UITheme.PanelStroke);
             sb.SetCornerRadiusAll(8);
             sb.ContentMarginLeft = 6f;
             sb.ContentMarginRight = 6f;
@@ -403,9 +417,7 @@ public partial class DeckBuilder : Control
         _deckLoadPanel.ZIndex = 60;
         SetProcessInput(true);   // 用于"点下拉面板之外时自动收起"
 
-        // 【2026-10-20 背景】卡组编辑界面本身是视觉基准，也补一层场景底图（压暗 0.80，几乎只做质感，
-        // 保证复杂表格/卡池行的高对比可读性不被破坏）。
-        ApplyBackdrop();
+        BackdropHelper.ApplyPageBackdrop(this, "res://Assets/Backdrops/scene_06.jpg", 0.08f);
 
         ulong __tBind = Time.GetTicksMsec();
         // 整段套 try/catch：Web 上「托管异常跨原生边界」会直接 abort、看不到内容；
@@ -826,8 +838,8 @@ public partial class DeckBuilder : Control
                     _filterToggleButton.Text = "▼ 高级筛选";
                 }
                 if (_filterBoxScroll != null) _filterBoxScroll.Visible = false;
-                Callable.From(ReflowPoolTop).CallDeferred();
             }
+            Callable.From(ReflowPoolTop).CallDeferred();
         }
     }
 
@@ -1084,6 +1096,7 @@ public partial class DeckBuilder : Control
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipText = true,
         };
+        UITheme.ApplyCompactButton(b);
         b.Pressed += () =>
         {
             HideDeckLoadPanel();
@@ -1108,7 +1121,6 @@ public partial class DeckBuilder : Control
     private void ClearWorkingDeck()
     {
         _workingCards.Clear();
-        _workingCoreCharacter = "";
         _nameEdit.Text = "";
         RefreshDeckView();
         GD.Print("【DeckBuilder】已切换为新建卡组");
@@ -1268,7 +1280,7 @@ public partial class DeckBuilder : Control
         // 遮罩：视觉压暗；MouseFilter=Ignore 让点击落到 root 的 GuiInput（用来判断"点了面板外面"）
         var dim = new ColorRect
         {
-            Color = new Color(0f, 0f, 0f, 0.55f),
+            Color = new Color(0.08f, 0.11f, 0.16f, 0.42f),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -1281,10 +1293,10 @@ public partial class DeckBuilder : Control
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(560f, 0f) };
         var sb = new StyleBoxFlat
         {
-            BgColor = new Color(0.07f, 0.08f, 0.1f, 1f),
-            BorderColor = new Color(0.36f, 0.37f, 0.44f, 1f),
+            BgColor = UITheme.Panel,
+            BorderColor = UITheme.Border,
         };
-        sb.SetBorderWidthAll(1);
+        sb.SetBorderWidthAll(UITheme.PanelStroke);
         sb.SetCornerRadiusAll(10);
         sb.ContentMarginLeft = 18f;
         sb.ContentMarginRight = 18f;
@@ -1298,7 +1310,7 @@ public partial class DeckBuilder : Control
         panel.AddChild(col);
 
         var titleLabel = new Label { Text = title };
-        titleLabel.AddThemeFontSizeOverride("font_size", 18);
+        UITheme.ApplyTitle(titleLabel, 22);
         col.AddChild(titleLabel);
 
         var body = new Label
@@ -1307,7 +1319,8 @@ public partial class DeckBuilder : Control
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             CustomMinimumSize = new Vector2(520f, 0f),
         };
-        body.AddThemeFontSizeOverride("font_size", 14);
+        UITheme.ApplyBody(body);
+        body.AddThemeFontSizeOverride("font_size", 17);
         col.AddChild(body);
 
         var buttons = new HBoxContainer();
@@ -1320,6 +1333,7 @@ public partial class DeckBuilder : Control
         if (!string.IsNullOrEmpty(cancelText))
         {
             var cancel = new Button { Text = cancelText, CustomMinimumSize = new Vector2(88f, 34f) };
+            UITheme.ApplySecondaryButton(cancel, shellFeedback: true);
             cancel.Pressed += () =>
             {
                 CloseDeckModal();
@@ -1329,6 +1343,7 @@ public partial class DeckBuilder : Control
         }
 
         var ok = new Button { Text = string.IsNullOrEmpty(okText) ? "确定" : okText, CustomMinimumSize = new Vector2(88f, 34f) };
+        UITheme.ApplyPrimaryButton(ok, shellFeedback: true);
         ok.Pressed += () =>
         {
             CloseDeckModal();
@@ -1369,6 +1384,8 @@ public partial class DeckBuilder : Control
         int ok = 0, fail = 0;
 
         ClearChildren(_poolList);
+        _poolCounts.Clear();
+        _poolList.AddThemeConstantOverride("separation", 8);
         // 行被整批重建：登记表里的旧键与"当前行"全部作废（节点换了身份，旧键永不再命中），
         // 并主动收浮层——旧行已被销毁，不会再有"指针离开"的机会。
         ResetRowHover(_poolList);
@@ -1388,7 +1405,15 @@ public partial class DeckBuilder : Control
         int pageSize = PageSize;
         int pageCount = Mathf.Max(1, (total + pageSize - 1) / pageSize);
         if (_poolPage >= pageCount) _poolPage = pageCount - 1;
-        if (_pageLabel != null) _pageLabel.Text = $"{_poolPage + 1} / {pageCount}（共 {total} 张｜左键加入 · 右键 −1）";
+        if (_pageLabel != null) _pageLabel.Text = $"{_poolPage + 1} / {pageCount} · 共 {total} 张";
+        _prevPage.Disabled = _poolPage == 0;
+        _nextPage.Disabled = _poolPage + 1 >= pageCount;
+        if (total == 0)
+        {
+            var empty = new Label { Text = "没有符合筛选条件的卡牌" };
+            UITheme.ApplyBody(empty);
+            _poolList.AddChild(empty);
+        }
 
         // 【2026-10-12 Web 诊断开关 --wp-nocards】连卡牌面板都不建。
         // 用来判断首帧 abort 到底是不是卡牌面板（纹理 + 中文换行文本）引起的：
@@ -1643,6 +1668,7 @@ public partial class DeckBuilder : Control
         actBtn.Disabled = isCurrent;
         actBtn.CustomMinimumSize = new Vector2(56, 0);
         actBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        UITheme.ApplySecondaryButton(actBtn, shellFeedback: true);
         actBtn.Pressed += () => SetCouncil(path);
         row.AddChild(actBtn);
 
@@ -1724,33 +1750,18 @@ public partial class DeckBuilder : Control
     // 搜索结果的结构化信息面板（五行数据）
     // ============================================================
 
-    /// <summary>
-    /// 【2026-10-20 背景】卡组编辑界面的场景底图。
-    /// 本界面是全工程的**视觉基准**，底色原本是纯色；补一层压暗到 0.80 的场景图只为质感，
-    /// 卡池行/卡组板的对比度优先（所以压暗值给得很高）。
-    /// 图片一律「等比铺满 + 溢出裁掉」，全部经 `BackdropHelper`，杜绝拉伸变形。
-    /// </summary>
-    private void ApplyBackdrop()
-    {
-        var baseRect = UITheme.BackgroundRect();
-        AddChild(baseRect);
-        MoveChild(baseRect, 0);
-
-        var cover = BackdropHelper.AttachCover(this, "res://Assets/Backdrops/scene_06.jpg", 0.80f);
-        if (cover != null) MoveChild(cover, 1);
-    }
-
     /// <summary>卡片行外观资源（全局复用一份，避免每行重复创建主题资源）。</summary>
     private StyleBoxFlat GetPoolRowStyle()
     {
         if (_poolRowStyle != null) return _poolRowStyle;
         _poolRowStyle = new StyleBoxFlat
         {
-            BgColor = new Color(0.12f, 0.13f, 0.16f, 0.85f),
-            BorderColor = new Color(0.34f, 0.35f, 0.42f, 0.9f),
-            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
+            BgColor = new Color("#2d3b4a"),
+            BorderColor = UITheme.Border,
             ContentMarginLeft = 6, ContentMarginTop = 4, ContentMarginRight = 6, ContentMarginBottom = 4,
         };
+        _poolRowStyle.SetCornerRadiusAll(6);
+        _poolRowStyle.SetBorderWidthAll(UITheme.PanelStroke);
         return _poolRowStyle;
     }
 
@@ -1778,10 +1789,18 @@ public partial class DeckBuilder : Control
         };
         row.AddChild(thumb);
 
-        row.AddChild(BuildCardDetailColumn(path, data));
-
-        var addBtn = new Button { Text = "添加", CustomMinimumSize = new Vector2(56, 0) };
+        var count = new Label
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        UITheme.ApplyBody(count);
+        _poolCounts[path] = count;
+        count.Text = $"已入组 {_workingCards.GetValueOrDefault(path)}";
+        row.AddChild(BuildCardDetailColumn(path, data, count));
+        var addBtn = new Button { Text = "添加", CustomMinimumSize = new Vector2(90, 0) };
         addBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        UITheme.ApplySecondaryButton(addBtn, shellFeedback: true);
         addBtn.Pressed += () => AddCard(path, thumbCtrl);
         // 【2026-12-01 用户口径】TK 指示物仍可检索查看，但不能加入卡组：
         // 按钮显式置灰＋提示，避免"点了没反应"看起来像 bug；真正的拦截统一在 AddCard（所有入口唯一汇聚点）。
@@ -1818,7 +1837,7 @@ public partial class DeckBuilder : Control
     /// 条件字段（独有卡名 / 魔法领域 / 子类别）取不到值时**整段不拼进文本**——不留占位符、不留空位；
     /// 每行内的字段各自带"键：值"，用分隔符隔开，既不合并也不错位。
     /// </summary>
-    private static VBoxContainer BuildCardDetailColumn(string path, PlayerCardData data)
+    private static VBoxContainer BuildCardDetailColumn(string path, PlayerCardData data, Label count)
     {
         var col = new VBoxContainer();
         col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -1849,12 +1868,24 @@ public partial class DeckBuilder : Control
             f3.Add("子类别：" + subs);
         col.AddChild(MakeInfoLine(f3, null, 0, wrap: false));
 
-        // ④ 能力：固定顺序罗列，数值为 0 的项整体略去，其余保持相对顺序 —— 短行
+        // ④ 能力：固定顺序罗列，略去数值为 0 的项。
         var abilities = AbilityFields(data);
-        col.AddChild(MakeTextLine(abilities.Count > 0 ? "能力图标：" + string.Join("，", abilities) : "能力图标：", null, 0, wrap: false));
+        if (abilities.Count > 0)
+            col.AddChild(MakeTextLine("能力图标：" + string.Join("，", abilities), null, 0, wrap: false));
 
-        // ⑤ 编号（恒显示）—— 短行
-        col.AddChild(MakeTextLine("编号：" + UidText(data, path), new Color(0.75f, 0.75f, 0.8f), 0, wrap: false));
+        var footer = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        footer.AddThemeConstantOverride("separation", 12);
+        footer.AddChild(new Label
+        {
+            Text = "编号：" + UidText(data, path),
+            Modulate = new Color(0.82f, 0.85f, 0.90f),
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        footer.AddChild(count);
+        col.AddChild(footer);
 
         return col;
     }
@@ -2108,7 +2139,6 @@ public partial class DeckBuilder : Control
 
         bool replaced = !string.IsNullOrEmpty(_workingCouncil) && _workingCouncil != path;
         _workingCouncil = path;
-        if (!CoreDeckRule.UsesCoreArea(CardTemplateLookup.LoadCouncilByPath(path))) _workingCoreCharacter = "";
 
         RefreshDeckView();                        // 卡组侧展示 + 重算构筑限制
         if (_councilMode) RefreshPoolView();      // 刷新"当前秘社"标记
@@ -2120,7 +2150,6 @@ public partial class DeckBuilder : Control
     {
         if (string.IsNullOrEmpty(_workingCouncil)) return;
         _workingCouncil = "";
-        _workingCoreCharacter = "";
         RefreshDeckView();
         if (_councilMode) RefreshPoolView();
         GD.Print("【DeckBuilder】已移除卡组秘社");
@@ -2134,9 +2163,9 @@ public partial class DeckBuilder : Control
     {
         // 【2026-12-01 用户口径】指示物卡（含全部 TK）只供检索查看，不进主牌组。
         // 五个入口（卡图/整行/添加按钮/卡组板左键/＋）都经过这里，一处拦截即全覆盖。
-        if (IsTokenPoolPath(path))
+        if (DeckListLoader.IsIgnoredPlayerCardPath(path))
         {
-            GD.Print("【DeckBuilder】指示物卡不可加入卡组：" + System.IO.Path.GetFileNameWithoutExtension(path));
+            GD.Print("【DeckBuilder】指示物和转变面不可加入卡组：" + System.IO.Path.GetFileNameWithoutExtension(path));
             return;
         }
         if (_workingCards.ContainsKey(path))
@@ -2344,6 +2373,7 @@ public partial class DeckBuilder : Control
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             SizeFlagsVertical = Control.SizeFlags.ShrinkEnd,
         };
+        UITheme.ApplyCompactButton(remove);
         remove.Pressed += ClearCouncil;
         col.AddChild(remove);
 
@@ -2494,6 +2524,7 @@ public partial class DeckBuilder : Control
                 CustomMinimumSize = new Vector2(150, 0),
                 TooltipText = "点击切换排序（费用优先 → 颜色优先 → 种类优先，循环）",
             };
+            UITheme.ApplyCompactButton(_sortModeButton);
             _sortModeButton.Pressed += OnSortModeButtonPressed;
             UpdateSortModeButtonText();
             sortBar.AddChild(_sortModeButton);
@@ -2628,6 +2659,7 @@ public partial class DeckBuilder : Control
                 Cost = data.Cost,
                 ColorKey = ColorKeyOf(data),
                 CategoryFlag = (int)data.CategoryFlag,   // 【2026-11-20】「按种类」排序用
+                IsCoreCharacter = CoreDeckRule.IsCoreCharacter(data),
                 Count = kv.Value,
             });
         }
@@ -2764,6 +2796,7 @@ public partial class DeckBuilder : Control
             Size = new Vector2(20f, 20f),
         };
         minus.SetMeta("deck_micro", true);
+        UITheme.ApplyCompactButton(minus);
         minus.Pressed += () => RemoveCard(g.TemplatePath);
 
         var plus = new Button
@@ -2776,6 +2809,7 @@ public partial class DeckBuilder : Control
             Size = new Vector2(20f, 20f),
         };
         plus.SetMeta("deck_micro", true);
+        UITheme.ApplyCompactButton(plus);
         plus.Pressed += () => AddCard(g.TemplatePath);
 
         // 按钮比卡窄（20px），这里只是把它们压在组矩形右下角，不做额外布局
@@ -2978,7 +3012,7 @@ public partial class DeckBuilder : Control
 
         foreach (var kv in _workingCards)
         {
-            if (!_boardData.TryGetValue(kv.Key, out var data) || data == null) continue;
+            if (!_boardData.TryGetValue(kv.Key, out var data) || data == null || CoreDeckRule.IsCoreCharacter(data)) continue;
             any = true;
             int copies = kv.Value;
 
@@ -3151,6 +3185,8 @@ public partial class DeckBuilder : Control
     private void RefreshDeckView()
     {
         ulong __t0 = Time.GetTicksMsec();
+        foreach (var (path, count) in _poolCounts)
+            count.Text = $"已入组 {_workingCards.GetValueOrDefault(path)}";
         // 【2026-10-20 缺陷修复】这里原有一句 `_fillToken++`，注释说是"作废可能在途的卡池渐进填充"。
         // 但 `_fillToken` 只被 `FillTexturesProgressive` 用作守卫，而该填充**只往卡池行的缩略图上贴图**
         // （`pending` 全部来自 `BuildCardPanel` 的 `thumb`），与卡组板一个节点都不共享 ⇒ 根本不需要作废。
@@ -3168,7 +3204,6 @@ public partial class DeckBuilder : Control
         RebuildDeckBoard();
         // 秘社信息条（卡组框之外；内容量保持原样：卡图 + 名称 + 移除）
         BuildCouncilInfoStrip();
-        RefreshCoreCharacterSelector();
 
         int total = GetDeckCardCount();
         _countLabel.Text = $"{total} 张";
@@ -3238,13 +3273,16 @@ public partial class DeckBuilder : Control
         var deck = DeckListLoader.Load(path);
         if (deck == null) return;
         _workingCards.Clear();
-        foreach (var e in deck.Cards) _workingCards[e.TemplatePath] = e.Copies;
+        foreach (var e in deck.Cards)
+            _workingCards[e.TemplatePath] = _workingCards.GetValueOrDefault(e.TemplatePath) + e.Copies;
+        if (!string.IsNullOrEmpty(deck.CoreCharacterPath)
+            && CoreDeckRule.IsCoreCharacter(CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath)))
+            _workingCards[deck.CoreCharacterPath] = _workingCards.GetValueOrDefault(deck.CoreCharacterPath) + 1;
         // 文件名兜底：老卡组 JSON 可能没有 deckName，此时用文件名当卡组名（否则输入框一片空白）
         _nameEdit.Text = WebSafeText.IsNullOrWhiteSpaceAscii(deck.DeckName)
             ? System.IO.Path.GetFileNameWithoutExtension(path)
             : deck.DeckName;
         if (deck.Councils.Count > 0) _workingCouncil = deck.Councils[0].TemplatePath;
-        _workingCoreCharacter = deck.CoreCharacterPath;
         _loadedDeckPath = path;   // 【2026-11-29】「删除」按钮默认删这一份
         RefreshDeckView();
         GD.Print($"【DeckBuilder】已载入卡组：{path}");
@@ -3263,18 +3301,11 @@ public partial class DeckBuilder : Control
     {
         var host = GetNodeOrNull<ScrollContainer>("DeckPanel/InfoPanel/RestrictionScroll");
         if (host == null) return;
+        UITheme.ApplyInset(host, outlined: false);
 
         _restrictionBox = new VBoxContainer { Name = "RestrictionBox", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _restrictionBox.AddThemeConstantOverride("separation", 2);
         host.AddChild(_restrictionBox);
-
-        _coreCharacterSelect = new OptionButton { Name = "CoreCharacterSelect", Visible = false };
-        _coreCharacterSelect.ItemSelected += option =>
-        {
-            _workingCoreCharacter = option > 0 ? _coreCharacterOptions[(int)option - 1] : "";
-            RefreshRestrictionView();
-        };
-        _restrictionBox.AddChild(_coreCharacterSelect);
 
         _restrictionSummary = new Label { Name = "RestrictionSummary", Text = "" };
         _restrictionSummary.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
@@ -3312,21 +3343,6 @@ public partial class DeckBuilder : Control
         _copyLimitBox.AddChild(_copyLimitLines);
     }
 
-    private void RefreshCoreCharacterSelector()
-    {
-        if (_coreCharacterSelect == null) return;
-        _coreCharacterSelect.Visible = CoreDeckRule.UsesCoreArea(CardTemplateLookup.LoadCouncilByPath(_workingCouncil));
-        if (!_coreCharacterSelect.Visible) return;
-        if (_coreCharacterOptions == null)
-        {
-            var options = CoreDeckRule.GetCoreCharacterTemplates();
-            _coreCharacterOptions = options.Select(card => card.ResourcePath).ToList();
-            _coreCharacterSelect.AddItem("选择核心角色");
-            foreach (var card in options) _coreCharacterSelect.AddItem(card.CardName);
-        }
-        _coreCharacterSelect.Select(_coreCharacterOptions.IndexOf(_workingCoreCharacter) + 1);
-    }
-
     /// <summary>
     /// 重算并渲染当前秘社的构筑限制进度。逐条显示 `Describe(actual)`；满足=绿色、不满足=红色。
     /// 返回未满足的明细列表（空＝全部满足）——`CollectDeckViolations` 用它汇总违规原因。
@@ -3349,25 +3365,32 @@ public partial class DeckBuilder : Control
         var council = string.IsNullOrEmpty(_workingCouncil)
             ? null
             : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
-        if (council == null || !council.HasRestrictions)
+        var expanded = BuildExpandedWorkingDeck(out int coreCount);
+        var selectedCouncil = council == null ? System.Array.Empty<CouncilCardData>() : new[] { council };
+        var cardRestrictions = CardCouncilRestriction.Describe(expanded, selectedCouncil);
+        string coreError = CoreDeckRule.Validate(council, coreCount);
+        if (coreError != null) cardRestrictions.Insert(0, coreError);
+        if (council?.HasRestrictions != true && cardRestrictions.Count == 0 && !CoreDeckRule.UsesCoreArea(council))
         {
             _restrictionSummary.Text = "秘社限制：无（该秘社未声明构筑限制）";
             _restrictionSummary.Modulate = Colors.White;
             return result;
         }
 
-        // 展开当前编辑中的卡组（按份数展开；构筑限制按**实际张数**统计，必须展开）
-        var expanded = BuildExpandedWorkingDeck();
-
-        var coreTemplate = string.IsNullOrWhiteSpace(_workingCoreCharacter) ? null : CardTemplateLookup.LoadPlayerByPath(_workingCoreCharacter);
-        string coreError = CoreDeckRule.Validate(new[] { council }, expanded, _workingCoreCharacter, coreTemplate);
-        bool allOk = coreError == null;
-        if (coreError != null)
+        bool allOk = cardRestrictions.Count == 0;
+        foreach (string message in cardRestrictions)
         {
-            result.Add((coreError, false, 0, 1));
-            _restrictionLines.AddChild(new Label { Text = coreError, Modulate = new Color(1f, 0.5f, 0.5f) });
+            result.Add((message, false, 0, 1));
+            _restrictionLines.AddChild(new Label
+            {
+                Text = "✘ " + message,
+                Modulate = UITheme.Danger,
+                AutowrapMode = TextServer.AutowrapMode.Arbitrary,
+            });
         }
-        foreach (var r in council.Restrictions)
+        if (CoreDeckRule.UsesCoreArea(council) && coreError == null)
+            _restrictionLines.AddChild(new Label { Text = "✔ 修格斯核心角色（1 张）", Modulate = UITheme.Success });
+        foreach (var r in council?.Restrictions ?? new Godot.Collections.Array<CouncilRestriction>())
         {
             if (r == null) continue;
             int actual = r.GetActualCount(expanded);
@@ -3384,7 +3407,8 @@ public partial class DeckBuilder : Control
             _restrictionLines.AddChild(line);
         }
 
-        _restrictionSummary.Text = $"秘社「{council.CardName}」限制：{(allOk ? "已达成" : "未达成")}";
+        string title = council == null ? "构筑限制" : $"秘社「{council.CardName}」限制";
+        _restrictionSummary.Text = $"{title}：{(allOk ? "已达成" : "未达成 · 卡组不合法")}";
         _restrictionSummary.Modulate = allOk ? new Color(0.55f, 0.95f, 0.55f) : new Color(1f, 0.6f, 0.4f);
         return result;
     }
@@ -3393,13 +3417,19 @@ public partial class DeckBuilder : Control
     /// 按份数把当前编辑态展开成"实际张数"的玩家卡列表（构筑规则一律按张数统计，不能按卡种计）。
     /// 秘社限制与同名张数限制**共用**本方法，保证两处看到的是同一份卡组。
     /// </summary>
-    private List<PlayerCardData> BuildExpandedWorkingDeck()
+    private List<PlayerCardData> BuildExpandedWorkingDeck(out int coreCount)
     {
         var expanded = new List<PlayerCardData>();
+        coreCount = 0;
         foreach (var kv in _workingCards)
         {
             var data = Script.IO.CardTemplateLookup.LoadPlayerByPath(kv.Key);
             if (data == null) continue;
+            if (CoreDeckRule.IsCoreCharacter(data))
+            {
+                coreCount += kv.Value;
+                continue;
+            }
             for (int c = 0; c < kv.Value; c++) expanded.Add(data);
         }
         return expanded;
@@ -3428,12 +3458,7 @@ public partial class DeckBuilder : Control
 
         var council = string.IsNullOrEmpty(_workingCouncil) ? null : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
         var councilList = council == null ? new List<CouncilCardData>() : new List<CouncilCardData> { council };
-        foreach (string text in CardCouncilRestriction.Describe(BuildExpandedWorkingDeck(), councilList))
-        {
-            violations.Add(text);
-            _copyLimitLines.AddChild(new Label { Text = "✘ " + text, Modulate = new Color(1f, 0.5f, 0.5f) });
-        }
-        foreach (var g in DeckCopyLimit.Inspect(BuildExpandedWorkingDeck(), councilList))
+        foreach (var g in DeckCopyLimit.Inspect(BuildExpandedWorkingDeck(out _), councilList))
         {
             if (!g.IsViolation) continue;
             string text = g.Describe();
@@ -3461,7 +3486,7 @@ public partial class DeckBuilder : Control
     {
         int total = 0;
         foreach (var kv in _workingCards)
-            total += kv.Value;
+            if (!CoreDeckRule.IsCoreCharacter(CardTemplateLookup.LoadPlayerByPath(kv.Key))) total += kv.Value;
         return total;
     }
 
@@ -3489,14 +3514,6 @@ public partial class DeckBuilder : Control
         if (copyBad.Count > 0)
             reasons.Add("同名卡超出构筑限制：" + string.Join("；", copyBad));
 
-        var council = string.IsNullOrWhiteSpace(_workingCouncil) ? null : CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
-        if (council?.HasRestrictions != true)
-        {
-            var coreTemplate = string.IsNullOrWhiteSpace(_workingCoreCharacter) ? null : CardTemplateLookup.LoadPlayerByPath(_workingCoreCharacter);
-            var coreError = CoreDeckRule.Validate(new[] { council }, BuildExpandedWorkingDeck(), _workingCoreCharacter, coreTemplate);
-            if (coreError != null) reasons.Add(coreError);
-        }
-
         return reasons;
     }
 
@@ -3515,11 +3532,19 @@ public partial class DeckBuilder : Control
     {
         var illegal = new HashSet<string>();
         var pathData = new List<KeyValuePair<string, PlayerCardData>>();
+        var corePaths = new List<string>();
+        int coreCount = 0;
         var expanded = new List<PlayerCardData>();
         foreach (var kv in _workingCards)
         {
             var data = Script.IO.CardTemplateLookup.LoadPlayerByPath(kv.Key);
             if (data == null) { illegal.Add(kv.Key); continue; }
+            if (CoreDeckRule.IsCoreCharacter(data))
+            {
+                corePaths.Add(kv.Key);
+                coreCount += kv.Value;
+                continue;
+            }
             pathData.Add(new KeyValuePair<string, PlayerCardData>(kv.Key, data));
             for (int c = 0; c < kv.Value; c++) expanded.Add(data);
             if (Script.Manager.TokenLifecycleRule.IsTokenTemplate(data)) illegal.Add(kv.Key);
@@ -3527,6 +3552,7 @@ public partial class DeckBuilder : Control
 
         var council = string.IsNullOrEmpty(_workingCouncil)
             ? null : Script.IO.CardTemplateLookup.LoadCouncilByPath(_workingCouncil);
+        if (CoreDeckRule.Validate(council, coreCount) != null) illegal.UnionWith(corePaths);
         // 同名张数：按卡名聚合，违规名下的所有模板全标（组内每张都盖住）
         var badNames = new HashSet<string>();
         foreach (var g in DeckCopyLimit.Inspect(expanded, council == null ? null : new[] { council }))
@@ -3544,9 +3570,18 @@ public partial class DeckBuilder : Control
         if (council != null && council.Restrictions != null)
             foreach (var r in council.Restrictions)
             {
-                if (r == null || !r.UseWhitelist) continue;
-                foreach (var kv in pathData)
-                    if (!r.IsAllowedInWhitelist(kv.Value)) illegal.Add(kv.Key);
+                if (r == null) continue;
+                if (r.LimitToOneNonNeutralColor)
+                {
+                    var minority = CouncilRestriction.LeastRepresentedNonNeutralColors(expanded);
+                    foreach (var kv in pathData)
+                        if (kv.Value.Colors?.Any(minority.Contains) == true) illegal.Add(kv.Key);
+                }
+                else if (r.UseWhitelist && r.CountViolations(expanded) > r.ExceptionMaxCount)
+                {
+                    foreach (var kv in pathData)
+                        if (!r.IsAllowedInWhitelist(kv.Value)) illegal.Add(kv.Key);
+                }
             }
         return illegal;
     }
@@ -3581,16 +3616,13 @@ public partial class DeckBuilder : Control
     /// <summary>真正把编辑中的卡组写入 ../Decks。</summary>
     private DeckList BuildWorkingDeck(string display)
     {
-        var deck = new DeckList
-        {
-            DeckName = display,
-            CoreCharacterPath = _workingCoreCharacter,
-        };
+        var deck = new DeckList { DeckName = display };
         foreach (var kv in _workingCards)
             deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = kv.Key, Copies = kv.Value });
         // 秘社单独成列（不在 Cards 里，避免被当作可抽取的卡牌）；未选择秘社则不写
         if (!string.IsNullOrEmpty(_workingCouncil))
             deck.Councils.Add(new DeckList.DeckEntry { TemplatePath = _workingCouncil, Copies = 1 });
+        CoreDeckRule.MoveListedCoreToSlot(deck, CardTemplateLookup.LoadCouncilByPath(_workingCouncil));
 
         return deck;
     }
@@ -3815,6 +3847,13 @@ public partial class DeckBuilder : Control
     /// 7 格在 HFlowContainer 里仍可折行（属性行本就是 flow），放大后可能折成两行，可接受。
     /// </summary>
     private const int AttrLabelFontSize = DeckFilterIcons.TextPixels;
+    private const int PoolInset = 10;
+    private const int FilterGap = 8;
+    private const int FilterPadding = 10;
+    private const int FilterFieldSpacing = 10;
+    private const int FilterLeftColumnWidth = 360;
+    private const int FilterFieldHeight = 38;
+    private const int PoolFooterHeight = 50;
 
     private void BuildFilterPanel()
     {
@@ -3828,69 +3867,64 @@ public partial class DeckBuilder : Control
 
         // ---- 折叠开关行 ----
         _filterToggleBar = new HBoxContainer { Name = "FilterToggleBar" };
-        _filterToggleBar.AddThemeConstantOverride("separation", 8);
+        _filterToggleBar.AddThemeConstantOverride("separation", 12);
         poolPanel.AddChild(_filterToggleBar);
 
         _filterToggleButton = new Button { Text = "▼ 高级筛选", ToggleMode = true };
+        UITheme.ApplySecondaryButton(_filterToggleButton, shellFeedback: true);
         _filterToggleButton.Toggled += OnFilterToggleToggled;
         _filterToggleBar.AddChild(_filterToggleButton);
+        _costBar = BuildCostBar();
+        _filterToggleBar.AddChild(_costBar);
 
         // ---- 筛选内容（放在 ScrollContainer 里：内容过高时可滚动，保证不把卡池挤没）----
-        _filterBoxScroll = new ScrollContainer { Name = "FilterBoxScroll", Visible = false };
+        _filterBoxScroll = new ScrollContainer
+        {
+            Name = "FilterBoxScroll",
+            Visible = false,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        UITheme.ApplyInset(_filterBoxScroll);
         poolPanel.AddChild(_filterBoxScroll);
 
+        var padding = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (var side in new[] { "margin_top", "margin_left", "margin_right", "margin_bottom" })
+            padding.AddThemeConstantOverride(side, FilterPadding);
+        _filterBoxScroll.AddChild(padding);
         _filterBox = new VBoxContainer { Name = "FilterBox" };
         _filterBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _filterBox.AddThemeConstantOverride("separation", 4);
-        _filterBoxScroll.AddChild(_filterBox);
+        _filterBox.AddThemeConstantOverride("separation", FilterGap);
+        padding.AddChild(_filterBox);
 
-        // 第 1 行：卡名 / 仅独有卡 / 副卡名
-        // 【2026-11-29 用户口径】原「卡号」框删除（卡号已并入顶部全字段搜索），改成**卡名**；
-        // 「仅独有卡」从第 2 行尾挪到**卡名输入框右侧**；副卡名顺延在最右。
-        var row1 = MkRow();
-        // 【2026-11-29 用户口径】「卡名」标签只要两字宽（原来给 78px 是为了对齐 3 字的「副卡名」，
-        // 白占 30px）；卡名框本身也压窄到 220px 并**不再写提示文**（"…如 通灵猫头鹰"整段去掉），
-        // 富余宽度留给右侧的副卡名框。卡名框用 ShrinkBegin：固定宽度，不被行宽拉伸。
-        row1.AddChild(MkLabel("卡名", 45));
+        var row1 = MkRow(FilterFieldSpacing);
         _fNameBox = MkEdit("");
-        _fNameBox.CustomMinimumSize = new Vector2(220f, 0);
-        _fNameBox.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         _fNameBox.TextChanged += OnFilterTextChanged;
-        row1.AddChild(_fNameBox);
+        var nameGroup = FilterField("卡名", _fNameBox, FilterLeftColumnWidth);
 
         _fUniqueCheck = new CheckBox { Text = "仅独有卡" };
+        UITheme.ApplyCheckBox(_fUniqueCheck);
         _fUniqueCheck.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         _fUniqueCheck.Toggled += OnFilterChoiceToggled;
-        row1.AddChild(_fUniqueCheck);
+        nameGroup.AddChild(_fUniqueCheck);
+        row1.AddChild(nameGroup);
 
-        row1.AddChild(MkLabel("副卡名", 72));
-        _fSubNameBox = MkEdit("暂无数据");
-        _fSubNameBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _fSubNameBox = MkEdit("输入副卡名");
         _fSubNameBox.TextChanged += OnFilterTextChanged;
-        row1.AddChild(_fSubNameBox);
+        row1.AddChild(FilterField("副卡名", _fSubNameBox));
         _filterBox.AddChild(row1);
 
-        // 第 2 行：类别 / 领域 / 颜色 / 组织 / 卡包
-        // 【2026-11-29 用户口径】「仅独有卡」的旧位置放**卡包**下拉。
-        // 一行 10 个控件，宽度紧：标签压到 30px，下拉给较小最小宽 + ExpandFill 平分剩余空间。
-        var row2 = MkRow(4);
-        // 【2026-11-29·用户口径】本行五组（类别/领域/颜色/组织/卡包）**两侧对齐**：最左贴左边、
-        // 最右贴右边，多出来的宽度**平均分到相邻两组之间**（4 段等宽空白）。
-        // 口径细节：「标签 + 它右边那个下拉」是**一组**，组内间距保持 4px 不参与拉伸 ——
-        // 所以弹性空白只插在"组与组之间"，不能插在标签和下拉之间（那会把标签推离自己的下拉）。
-        //
-        // 实现选择：HBoxContainer 没有 space-between，插 4 个「最小宽 0 + ExpandFill」的空 Control 当弹簧：
-        //  · 每个弹簧拿到同样的额外宽度 ⇒ 四段空隙相等（Godot 按 expand 标记等分剩余空间）；
-        //  · 最小宽 0 ⇒ 面板再窄也只是把空隙压到 0，**不会**新增最小宽度（横向滚动条不会回来）。
-        row2.AddChild(MkLabel("类别", 45));
+        var row2 = MkRow(FilterFieldSpacing);
         _fCategoryOption = MkOption(FilterOptionWidth);
         for (int i = 0; i < FilterCategoryNames.Length; i++) _fCategoryOption.AddItem(FilterCategoryNames[i]);
         _fCategoryOption.Select(0);
         _fCategoryOption.ItemSelected += OnFilterChoiceChanged;
-        row2.AddChild(_fCategoryOption);
-        row2.AddChild(MkRowSpring());
+        row2.AddChild(FilterField("类别", _fCategoryOption, FilterLeftColumnWidth));
+        _fSubCatBox = MkEdit("如 人类 / 法师");
+        _fSubCatBox.TextChanged += OnFilterTextChanged;
+        row2.AddChild(FilterField("子类别", _fSubCatBox));
+        _filterBox.AddChild(row2);
 
-        row2.AddChild(MkLabel("领域", 45));
+        var row3 = MkRow(FilterFieldSpacing);
         _fDomainOption = MkOption(FilterOptionWidth);
         // 【2026-12-01 用户口径】恢复图标（2026-11-29 曾误改成纯文字）。
         //   图标统一过 SizedIcon → 30px，避免历史版直接塞 128px 原图把弹窗图标列撑爆；
@@ -3904,10 +3938,8 @@ public partial class DeckBuilder : Control
         }
         _fDomainOption.Select(0);
         _fDomainOption.ItemSelected += OnFilterChoiceChanged;
-        row2.AddChild(_fDomainOption);
-        row2.AddChild(MkRowSpring());
+        row3.AddChild(FilterField("领域", _fDomainOption));
 
-        row2.AddChild(MkLabel("颜色", 45));
         _fColorOption = MkOption(FilterOptionWidth);
         // 同上恢复图标：下标 i>0 对应 CardColor(i-1)（i=1 棕/中立已有图元）；仅「不限」回落文字。
         for (int i = 0; i < FilterColorNames.Length; i++)
@@ -3918,10 +3950,8 @@ public partial class DeckBuilder : Control
         }
         _fColorOption.Select(0);
         _fColorOption.ItemSelected += OnFilterChoiceChanged;
-        row2.AddChild(_fColorOption);
-        row2.AddChild(MkRowSpring());
+        row3.AddChild(FilterField("颜色", _fColorOption));
 
-        row2.AddChild(MkLabel("组织", 45));
         _fOrgOption = MkOption(FilterOptionWidth);
         // 组织项里「不限 / 无组织」是固定的两项，实体派系依赖索引（构建期抽出的去重组织名），
         // 索引就绪后由 RefreshOrgOptions 补齐（同样走 FillOrgOptions，只有一份构建逻辑）。
@@ -3935,29 +3965,18 @@ public partial class DeckBuilder : Control
             OnFilterChoiceChanged(i);
         };
         SyncOrgOptionTooltip();
-        row2.AddChild(_fOrgOption);
-        row2.AddChild(MkRowSpring());
+        row3.AddChild(FilterField("组织", _fOrgOption));
 
         // 【2026-11-29 用户口径】卡包下拉（原「仅独有卡」位置）：
         //   不限 / 基础 JC / 序曲 XQ / 洛城 LC / 间奏 JZ / 帷幕 WM / 星光 XG / 传奇 CQ / 霸权 BQ / 霸回 BH
         // 值即索引文件名前缀（`CardCode.PackCodes`），匹配口径见 DeckFilterModel.PackPrefix。
-        row2.AddChild(MkLabel("卡包", 45));
         _fPackOption = MkOption(FilterOptionWidth);
         _fPackOption.AddItem(FilterPackAnyLabel);
         for (int i = 0; i < Script.IO.CardCode.PackCodes.Length; i++)
             _fPackOption.AddItem(Script.IO.CardCode.PackNames[i]);
         _fPackOption.Select(0);
         _fPackOption.ItemSelected += OnFilterChoiceChanged;
-        row2.AddChild(_fPackOption);
-        _filterBox.AddChild(row2);
-
-        // 第 3 行：子类别
-        var row3 = MkRow();
-        row3.AddChild(MkLabel("子类别", 78));
-        _fSubCatBox = MkEdit("如 人类 / 法师");
-        _fSubCatBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _fSubCatBox.TextChanged += OnFilterTextChanged;
-        row3.AddChild(_fSubCatBox);
+        row3.AddChild(FilterField("卡包", _fPackOption));
         _filterBox.AddChild(row3);
 
         // 第 4 行区：7 个属性（≥ 语义）——**单行优先**，宽度不足由 HFlowContainer 自动折行
@@ -3968,7 +3987,7 @@ public partial class DeckBuilder : Control
         // 格间距 12→8（2026-11-20 ×1.5 放大后 7 格单行会超宽）→ 本轮再收到 6：用户报「防御那格换行」，
         // 除了收窄输入框（AttrEditMinW 42 + FitAttrRowWidth 动态夹紧），这里也再省 12px。
         attrFlow.AddThemeConstantOverride("h_separation", 6);
-        attrFlow.AddThemeConstantOverride("v_separation", 2);
+        attrFlow.AddThemeConstantOverride("v_separation", 8);
         attrFlow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         foreach (int ai in FilterAttrDisplayOrder)
         {
@@ -3991,10 +4010,9 @@ public partial class DeckBuilder : Control
             }
             _fAttrEdits[ai] = MkNumEdit();
             _fAttrEdits[ai].CustomMinimumSize = new Vector2(AttrEditMinW, 0f);
-            // 【关键】LineEdit 的宽度真源是主题常量 `minimum_character_width`（默认 4 个字符 ≈ 68px），
-            //   只设 CustomMinimumSize 只能当"地板"、压不下去。收到 2 个字符（≈38px，够放两位数），
-            //   这是 7 格能排进一行的**主要空间来源**。
-            _fAttrEdits[ai].AddThemeConstantOverride("minimum_character_width", 2);
+            // 数字框只收 ASCII 数字。由上面的像素宽度和 FitAttrRowWidth 排布，
+            // 避免中文回退字体的全宽字符把每个输入框的最小宽度撑大。
+            _fAttrEdits[ai].AddThemeConstantOverride("minimum_character_width", 1);
             _fAttrEdits[ai].TextChanged += OnFilterTextChanged;
             cell.AddChild(_fAttrEdits[ai]);
             attrFlow.AddChild(cell);
@@ -4002,28 +4020,21 @@ public partial class DeckBuilder : Control
         _filterBox.AddChild(attrFlow);
 
         // 第 5 行：忠诚（显示框 + 添加 + 清空）
-        var row5 = MkRow();
+        var row5 = MkRow(10);
         row5.AddChild(MkLabel("忠诚", 78));
         _fLoyaltyDisplay = new HFlowContainer { Name = "LoyaltyDisplay" };
         _fLoyaltyDisplay.AddThemeConstantOverride("h_separation", 6);
         _fLoyaltyDisplay.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         row5.AddChild(_fLoyaltyDisplay);
         _fAddLoyaltyButton = new Button { Text = "添加忠诚" };
+        UITheme.ApplyCompactButton(_fAddLoyaltyButton);
         _fAddLoyaltyButton.Pressed += OpenLoyaltyPopup;
         row5.AddChild(_fAddLoyaltyButton);
         _fClearLoyaltyButton = new Button { Text = "清空" };
+        UITheme.ApplyCompactButton(_fClearLoyaltyButton);
         _fClearLoyaltyButton.Pressed += OnLoyaltyClear;
         row5.AddChild(_fClearLoyaltyButton);
         _filterBox.AddChild(row5);
-
-        // 第 6 行：原来的「搜索」按钮已删除（2026-11-02）
-        //   现在任何条件改动都会立即生效：文本类防抖 250ms，下拉/复选/忠诚这类离散操作立即搜。
-        // 【2026-11-29 用户口径】折叠开关右侧原来的提示文案（「条件改动即时生效，无需再点搜索」）
-        //   已**移除**，这个位置改成**费用档位行**：`费用：1 2 3 4 5 6 7+ 全选 反选`。
-        //   档位默认全选（＝不筛），点一下切换选中/不选中，结果只显示选中的档位；
-        //   只在高级筛选**展开**时显示（收起后这一行不占位，参见 OnFilterToggleToggled）。
-        _costBar = BuildCostBar();
-        _filterToggleBar.AddChild(_costBar);
 
         // 面板尺寸变化时重新排布
         poolPanel.Resized += ReflowPoolTop;
@@ -4045,9 +4056,10 @@ public partial class DeckBuilder : Control
     private HBoxContainer BuildCostBar()
     {
         var bar = new HBoxContainer { Name = "CostBar", Visible = false };
-        bar.AddThemeConstantOverride("separation", 3);
+        bar.AddThemeConstantOverride("separation", 4);
 
-        var label = new Label { Text = "费用：", VerticalAlignment = VerticalAlignment.Center };
+        var label = new Label { Text = "费用", VerticalAlignment = VerticalAlignment.Center };
+        label.CustomMinimumSize = new Vector2(58, 0);
         label.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         bar.AddChild(label);
 
@@ -4068,6 +4080,7 @@ public partial class DeckBuilder : Control
                 CustomMinimumSize = CostSlotButtonSize,
             };
             btn.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
+            UITheme.ApplyCompactButton(btn);
             // 程序化改 ButtonPressed 会发 toggled ⇒ 用 _syncingFilterUi 挡住（同组织下拉的 Select）
             btn.Toggled += _ => RunCostUiChange();
             _costButtons[slot] = btn;
@@ -4075,11 +4088,13 @@ public partial class DeckBuilder : Control
         }
 
         var all = new Button { Text = "全选", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(44f, 32f) };
+        UITheme.ApplyCompactButton(all);
         all.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         all.Pressed += () => SetAllCostUi(true);
         bar.AddChild(all);
 
         var invert = new Button { Text = "反选", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(44f, 32f) };
+        UITheme.ApplyCompactButton(invert);
         invert.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         invert.Pressed += () => SetAllCostUi(false);
         bar.AddChild(invert);
@@ -4346,22 +4361,17 @@ public partial class DeckBuilder : Control
         return h;
     }
 
-    /// <summary>
-    /// 【2026-11-29·用户口径】行内**弹性空白**：把一行里多出来的宽度平均摊到相邻几组之间
-    /// （"两侧对齐、空隙均分"的 space-between 效果）。
-    ///
-    /// 三个要点：
-    ///  · `CustomMinimumSize` 留 0：行再窄也只是把空白压成 0，**不会**让筛选面板重新出现横向滚动条；
-    ///  · `MouseFilter = Ignore`：空白不挡点击（它夹在两组控件之间，不挡也无害，但别让它吃 hover）；
-    ///  · 只插在"标签+下拉"这个**整组之间**，组内间距仍由 `MkRow` 的 separation 决定。
-    /// </summary>
-    private static Control MkRowSpring() => new Control
+    private static HBoxContainer FilterField(string label, Control input, int groupWidth = 0)
     {
-        Name = "Gap",
-        CustomMinimumSize = Vector2.Zero,
-        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-        MouseFilter = Control.MouseFilterEnum.Ignore,
-    };
+        var field = MkRow(FilterFieldSpacing);
+        field.CustomMinimumSize = new Vector2(groupWidth, 0);
+        field.SizeFlagsHorizontal = groupWidth == 0 ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill;
+        field.AddChild(MkLabel(label));
+        input.CustomMinimumSize = new Vector2(input.CustomMinimumSize.X, FilterFieldHeight);
+        input.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        field.AddChild(input);
+        return field;
+    }
 
     private static Label MkLabel(string text, int minW = 0)
     {
@@ -4374,6 +4384,7 @@ public partial class DeckBuilder : Control
     private static LineEdit MkEdit(string placeholder)
     {
         var e = new LineEdit { PlaceholderText = placeholder };
+        UITheme.ApplyLineEdit(e);
         e.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         return e;
     }
@@ -4381,6 +4392,7 @@ public partial class DeckBuilder : Control
     private static OptionButton MkOption(int minW)
     {
         var o = new OptionButton();
+        UITheme.ApplySelect(o);
         // 字号统一 ×1.5：override 同时作用于按钮本体与 PopupMenu 弹出项（2026-11-20）。
         o.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         // 【2026-11-20】宽度按"两个字"收紧后，万一某语言/字体的字宽略大，也不许文字探出框外。
@@ -4399,6 +4411,7 @@ public partial class DeckBuilder : Control
     private static LineEdit MkNumEdit()
     {
         var e = new LineEdit { Alignment = HorizontalAlignment.Center };
+        UITheme.ApplyLineEdit(e, compact: true);
         e.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         e.CustomMinimumSize = new Vector2(44, 0);
         e.TextChanged += s =>
@@ -4440,7 +4453,6 @@ public partial class DeckBuilder : Control
         if (_filterToggleButton != null)
             _filterToggleButton.Text = pressed ? "▲ 收起筛选" : "▼ 高级筛选";
         if (_filterBoxScroll != null) _filterBoxScroll.Visible = pressed;
-        // 【2026-11-29】费用档位行只在展开时出现（用户口径："打开高级筛选后…原来的位置改为费用…"）
         if (_costBar != null) _costBar.Visible = pressed;
         // 组织项来自索引：展开时若索引已就绪但下拉还没填充过，补一次
         if (pressed) RefreshOrgOptions();
@@ -4461,49 +4473,51 @@ public partial class DeckBuilder : Control
         float h = poolPanel.Size.Y;
         if (w <= 1f || h <= 1f) return;   // 尚未完成布局
 
-        float y = _searchBox.Position.Y + _searchBox.Size.Y + 4f;
+        float y = _searchBox.Position.Y + _searchBox.Size.Y + FilterGap;
+        float width = w - 2f * PoolInset;
+        if (width <= 1f) return;
 
-        float toggleH = Mathf.Max(26f, _filterToggleBar.GetCombinedMinimumSize().Y);
-        _filterToggleBar.Position = new Vector2(6f, y);
-        _filterToggleBar.Size = new Vector2(w - 12f, toggleH);
-
-        float yBoxTop = y + toggleH + 4f;
-
-        // 给 PoolScroll 保底 150px（PoolPager 固定在底部 -42..-6，故卡池下界 = h - 46）
-        float scrollTopLimit = (h - 46f) - 150f;
-        float maxBoxH = Mathf.Max(60f, scrollTopLimit - yBoxTop - 6f);
-
-        float contentH = 0f;
-        if (_filterBox != null && _filterExpanded)
+        if (_filterExpanded && !_councilMode)
         {
-            // 【2026-12-01】费用档位行按当前宽度裁档（从最高费用端隐藏），裁掉的档位退出筛选。
-            // 可用宽要扣掉同一行的折叠按钮和 HBox 间隔，否则会按满宽算、实际被裁一半。
-            float costAvail = (w - 12f) - _filterToggleButton.GetCombinedMinimumSize().X
+            float costAvail = width - _filterToggleButton.GetCombinedMinimumSize().X
                 - _filterToggleBar.GetThemeConstant("separation");
             FitCostBar(costAvail);
-            // 【2026-11-20】先按可用宽度收一遍 7 个属性输入框：窗口一窄（或 Web 画布更窄）时
-            // 最后一个「防御」会被挤到第二行，用户要求"七个输入框维持在同一行"。
-            FitAttrRowWidth(w - 14f);
-            _filterBox.Size = new Vector2(w - 12f, 0f);           // 触发按宽度重算换行/最小高
-            contentH = _filterBox.GetCombinedMinimumSize().Y;
-            // 属性行是 HFlowContainer，它的最小高度**随自身宽度变化**（一行/两行）；
-            // 而宽度要等下一轮 sort 才写进去 ⇒ 这里量到的是上一帧的值（宽度偏窄 ⇒ 高度偏大），
-            // 结果就是"筛选框只长不缩、卡池拿不回空间"。用已知宽度自己算折行高度替换掉这一段。
-            contentH = contentH - FlowMinHeight(_attrFlow) + FlowWrappedHeight(_attrFlow, w - 12f);
         }
-        float boxH = _filterExpanded ? Mathf.Min(contentH, maxBoxH) : 0f;
+
+        float toggleH = _councilMode ? 0f : _filterToggleBar.GetCombinedMinimumSize().Y;
+        _filterToggleBar.Position = new Vector2(PoolInset, y);
+        _filterToggleBar.Size = new Vector2(width, toggleH);
+
+        float yBoxTop = y + toggleH + (_councilMode ? 0f : FilterGap);
+
+        // 优先保证卡池至少还能浏览一排，剩余高度由筛选区滚动。
+        float poolBottom = h - (_councilMode ? PoolInset : PoolFooterHeight);
+        float maxBoxH = Mathf.Max(0f, poolBottom - yBoxTop - FilterGap - 150f);
+
+        float contentH = 0f;
+        if (_filterExpanded && !_councilMode)
+        {
+            float scrollBarWidth = _filterBoxScroll.GetVScrollBar().GetCombinedMinimumSize().X;
+            float fieldWidth = Mathf.Max(1f, width - 2f * FilterPadding - scrollBarWidth);
+            FitAttrRowWidth(fieldWidth);
+            contentH = 2f * FilterPadding + _filterBox.GetCombinedMinimumSize().Y;
+            contentH += FlowWrappedHeight(_attrFlow, fieldWidth) - FlowMinHeight(_attrFlow);
+        }
+        float boxH = Mathf.Min(contentH, maxBoxH);
 
         if (_filterBoxScroll != null)
         {
-            _filterBoxScroll.Visible = _filterExpanded && boxH > 0.5f;
-            _filterBoxScroll.Position = new Vector2(6f, yBoxTop);
-            _filterBoxScroll.Size = new Vector2(w - 12f, boxH);
+            _filterBoxScroll.Visible = boxH > 0.5f;
+            _filterBoxScroll.Position = new Vector2(PoolInset, yBoxTop);
+            _filterBoxScroll.Size = new Vector2(width, boxH);
         }
 
+        float poolTop = yBoxTop + (boxH > 0.5f ? boxH + FilterGap : 0f);
         if (_poolScroll != null)
         {
             _poolScroll.AnchorTop = 0f;                            // 改像素驱动，顶部锚点归零
-            _poolScroll.OffsetTop = yBoxTop + boxH + 6f;
+            _poolScroll.OffsetTop = poolTop;
+            _poolScroll.OffsetBottom = poolBottom - h;
         }
 
         // 【G3 量化埋点】展开/收起后卡池可视高度是关键验收项（要求 ≥150px）
@@ -4511,7 +4525,7 @@ public partial class DeckBuilder : Control
             + " toggleH=" + WebSafeText.Int((int)toggleH)
             + " filterBoxH=" + WebSafeText.Int((int)boxH)
             + " contentH=" + WebSafeText.Int((int)contentH)
-            + " poolScrollH=" + WebSafeText.Int((int)((h - 46f) - (yBoxTop + boxH + 6f)))
+            + " poolScrollH=" + WebSafeText.Int((int)(poolBottom - poolTop))
             + " expanded=" + (_filterExpanded ? "1" : "0"));
     }
 
@@ -4579,6 +4593,7 @@ public partial class DeckBuilder : Control
     private void BuildLoyaltyPopup()
     {
         _loyaltyPopup = new PopupPanel { Name = "AddLoyaltyPopup" };
+        UITheme.ApplyPopup(_loyaltyPopup);
         AddChild(_loyaltyPopup);
 
         var vb = new VBoxContainer();
@@ -4590,6 +4605,7 @@ public partial class DeckBuilder : Control
         vb.AddChild(title);
 
         _loyaltyTargetOption = new OptionButton();
+        UITheme.ApplySelect(_loyaltyTargetOption);
         _loyaltyTargetOption.AddThemeFontSizeOverride("font_size", DeckFilterIcons.TextPixels);
         // 前 9 项 = CardColor（索引即枚举值 0..8），后 5 项 = MagicDomain（索引-9 = 枚举值 0..4）
         // 【2026-11-20】全部项加图标（与筛选下拉一致）；领域项删掉"（领域）"括号及文字。
@@ -4617,8 +4633,10 @@ public partial class DeckBuilder : Control
 
         var row = MkRow();
         var ok = new Button { Text = "确定" };
+        UITheme.ApplyPrimaryButton(ok, shellFeedback: true);
         ok.Pressed += OnLoyaltyConfirm;
         var cancel = new Button { Text = "取消" };
+        UITheme.ApplySecondaryButton(cancel, shellFeedback: true);
         cancel.Pressed += () => _loyaltyPopup.Hide();
         row.AddChild(ok);
         row.AddChild(cancel);

@@ -191,6 +191,11 @@ namespace Script.Net.Godot
         public bool IsInMatchStage => _stage == Stage.InMatch;
 
         // ==================== 单机房间页接口（给 `LocalRoomOl` 用） ====================
+        private string _seat1DeckPath, _seat2DeckPath;
+        private BotMatchPlayStatistics _playStatistics;
+        public string BotPlayReportPath { get; private set; }
+        internal int ConfirmedBotPlays(int seat) => _playStatistics?.TotalForSeat(seat) ?? 0;
+        internal int ConfirmedBotCharacterPlays => _playStatistics?.CharacterPlayTotal ?? 0;
         //
         // 【为什么房间页不直接订阅 `ClientSession` 的事件】两条会话的 Poll 归本类独占
         // （同一个 WebSocket peer 一帧只能 poll 一次，见类头）。房间页只做"读状态 + 发请求"，
@@ -228,6 +233,9 @@ namespace Script.Net.Godot
 
             var deck = DeckListLoader.Load(path);
             if (deck == null) { error = $"卡组文件无法读取：{path}"; return false; }
+
+            if (seat == 2) _seat2DeckPath = path;
+            else _seat1DeckPath = path;
 
             session.Send(new LobbyRequest
             {
@@ -296,6 +304,7 @@ namespace Script.Net.Godot
             {
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
+                Archetype = BotDeckCatalog.ProfileIdOf(seat == 1 ? _seat1DeckPath : _seat2DeckPath),
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
 
@@ -406,6 +415,7 @@ namespace Script.Net.Godot
             _stopping = true;
             try
             {
+                FinishBotPlayStatistics(_room1?.MatchSummary?.WinnerSeat);
                 DetachSeatEvents();
                 Bot = null;                       // 会话即将释放，Bot 跟着丢弃（它非 Node，无需显式销毁）
                 Seat1Bot = null;
@@ -510,6 +520,7 @@ namespace Script.Net.Godot
 
         public override void _ExitTree()
         {
+            FinishBotPlayStatistics(_room1?.MatchSummary?.WinnerSeat);
             DetachSeatEvents();
             try { _seat1?.Dispose(); } catch { /* 忽略 */ }
             try { _seat2?.Dispose(); } catch { /* 忽略 */ }
@@ -596,7 +607,36 @@ namespace Script.Net.Godot
 
         // ==================== 会话事件 ====================
 
-        private void OnSeat1RoomState(RoomState state) { _room1 = state; }
+        private void OnSeat1RoomState(RoomState state)
+        {
+            _room1 = state;
+            if (state?.Phase == RoomPhase.InMatch && BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
+            {
+                var room = LocalHostServer.Host?.Lobby?.GetRoom(state.RoomId);
+                if (room?.Match is MatchHost match) _playStatistics = new BotMatchPlayStatistics(match, room);
+            }
+            if (state?.Phase == RoomPhase.Finished)
+                FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat);
+        }
+
+        private void FinishBotPlayStatistics(int? winnerSeat)
+        {
+            if (_playStatistics == null) return;
+            try
+            {
+                BotPlayReportPath = _playStatistics.Save(winnerSeat);
+                GD.Print($"[LocalMatchLauncher] BOT 出牌统计已保存：{BotPlayReportPath}");
+            }
+            catch (System.IO.IOException error)
+            {
+                GD.PrintErr($"[LocalMatchLauncher] {error.Message}");
+            }
+            finally
+            {
+                _playStatistics.Dispose();
+                _playStatistics = null;
+            }
+        }
         private void OnSeat2RoomState(RoomState state) { _room2 = state; }
 
         private void OnSeat1LobbyResponse(LobbyResponse res) => LogResponse(1, res);

@@ -54,9 +54,9 @@ size_flags_horizontal = 3
 placeholder_text = "卡组名（保存时按此名覆盖同名卡组）"
 
 [node name="LoadBtn" type="Button" parent="DeckPanel/DeckBar"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
-text = "▾"
+text = "卡组 ▾"
 tooltip_text = "选择已保存的卡组"
 
 [node name="SaveButton" type="Button" parent="DeckPanel/DeckBar"]
@@ -155,11 +155,11 @@ offset_bottom = 0.0
 [node name="FilterModeBar" type="HBoxContainer" parent="PoolPanel"]
 layout_mode = 1
 anchor_right = 1.0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = 40.0
-theme_override_constants/separation = 12
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 46.0
+theme_override_constants/separation = 14
 
 [node name="ModeHintLabel" type="Label" parent="PoolPanel/FilterModeBar"]
 layout_mode = 2
@@ -181,20 +181,20 @@ text = "秘社"
 [node name="SearchBox" type="LineEdit" parent="PoolPanel"]
 layout_mode = 1
 anchor_right = 1.0
-offset_left = 6.0
-offset_top = 44.0
-offset_right = -6.0
-offset_bottom = 78.0
+offset_left = 10.0
+offset_top = 56.0
+offset_right = -10.0
+offset_bottom = 94.0
 placeholder_text = "输入卡号过滤，如 JC"
 
 [node name="PoolScroll" type="ScrollContainer" parent="PoolPanel"]
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = 84.0
-offset_right = -6.0
-offset_bottom = -46.0
+offset_left = 10.0
+offset_top = 104.0
+offset_right = -10.0
+offset_bottom = -50.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -208,10 +208,11 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = -42.0
-offset_right = -6.0
-offset_bottom = -6.0
+offset_left = 10.0
+offset_top = -46.0
+offset_right = -10.0
+offset_bottom = -10.0
+theme_override_constants/separation = 8
 grow_horizontal = 2
 grow_vertical = 0
 

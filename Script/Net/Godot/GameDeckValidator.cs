@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Script.Data.Cards;
 using Script.IO;
 using Script.Net.Lobby;
 
@@ -63,7 +64,7 @@ namespace Script.Net.Godot
             if (deck.Cards == null || deck.Cards.Count == 0) { error = "卡组没有任何卡牌"; return false; }
 
             // ③ 模板存在性（基础校验：坏路径/不存在的卡直接判违规）+ 收集展开后的玩家卡模板
-            var expanded = new List<Script.Data.Cards.PlayerCardData>();
+            var expanded = new List<PlayerCardData>();
             for (int i = 0; i < deck.Cards.Count; i++)
             {
                 var entry = deck.Cards[i];
@@ -84,38 +85,43 @@ namespace Script.Net.Godot
                 for (int c = 0; c < entry.Copies; c++) expanded.Add(tmpl);
             }
 
-            // 秘社模板加载（同时做存在性检查并收集模板，供构筑限制校验）
-            var councilTemplates = new List<Script.Data.Cards.CouncilCardData>();
-            foreach (var c in deck.Councils ?? new List<DeckList.DeckEntry>())
+            // 读取器已保留首张秘社，并在缺失时补默认。
+            var councilEntry = deck.Councils[0];
+            var councilTemplate = CardTemplateLookup.LoadCouncilByPath(councilEntry.TemplatePath);
+            if (councilTemplate == null)
             {
-                if (c == null || string.IsNullOrWhiteSpace(c.TemplatePath)) { error = "秘社条目缺少模板路径"; return false; }
-                var ct = Script.IO.CardTemplateLookup.LoadCouncilByPath(c.TemplatePath);
-                if (ct == null)
-                {
-                    error = $"秘社模板不存在：{c.TemplatePath}";
-                    return false;
-                }
-                if (!ct.CanBeInitialCouncil)
-                {
-                    error = $"{ct.CardName}不能作为初始秘社";
-                    return false;
-                }
-                councilTemplates.Add(ct);
+                error = $"秘社模板不存在：{councilEntry.TemplatePath}";
+                return false;
             }
+            if (!councilTemplate.CanBeInitialCouncil)
+            {
+                error = $"{councilTemplate.CardName}不能作为初始秘社";
+                return false;
+            }
+            var councilTemplates = new[] { councilTemplate };
+
+            int totalCoreCount = expanded.RemoveAll(CoreDeckRule.IsCoreCharacter);
+            cardCount = expanded.Count;
+            if (!string.IsNullOrWhiteSpace(deck.CoreCharacterPath))
+            {
+                var core = CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath);
+                if (!CoreDeckRule.IsCoreCharacter(core))
+                {
+                    error = "核心角色必须是副名为「修格斯」的角色牌";
+                    return false;
+                }
+                totalCoreCount++;
+            }
+            error = CoreDeckRule.Validate(councilTemplate, totalCoreCount);
+            if (error != null) return false;
 
             // ⑤ 构筑规则 a：卡组总张数 ≥ 50
-            cardCount = deck.TotalCardCount;
             if (cardCount < MinDeckCardCount)
             {
                 error = $"卡组张数不足：当前 {cardCount} 张，需 ≥ {MinDeckCardCount} 张";
                 GD.Print($"[GameDeckValidator] 卡组违规（张数不足）：{cardCount} < {MinDeckCardCount}");
                 return false;
             }
-
-            var core = string.IsNullOrWhiteSpace(deck.CoreCharacterPath)
-                ? null : CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath);
-            error = Script.Data.Cards.CoreDeckRule.Validate(councilTemplates, expanded, deck.CoreCharacterPath, core);
-            if (error != null) return false;
 
             // ⑥ 构筑规则 c：同名张数（每名 ≤3 / 唯一牌 ≤1 / 卡文或秘社声明"数量不限"的卡名豁免）
             //    与客户端构筑界面**共用** `DeckCopyLimit`（唯一实现），避免"界面只提示的量"与"这里拦的量"不一致。
@@ -134,19 +140,16 @@ namespace Script.Net.Godot
                 return false;
             }
 
-            // ⑦ 构筑规则 b：秘社构筑限制（没有秘社 / 秘社无限制 → 无限制）
-            foreach (var council in councilTemplates)
+            // ⑦ 构筑规则 b：初始秘社的限制
+            var failures = councilTemplate.ValidateDeckDetailed(expanded);
+            if (failures.Count > 0)
             {
-                if (!council.HasRestrictions) continue;
-                var failures = council.ValidateDeckDetailed(expanded);
-                if (failures.Count > 0)
-                {
-                    error = $"不符合秘社「{council.CardName}」的构筑限制：" + string.Join("；", failures);
-                    GD.Print($"[GameDeckValidator] 卡组违规（秘社构筑限制）：{error}");
-                    return false;
-                }
+                error = $"不符合秘社「{councilTemplate.CardName}」的构筑限制：" + string.Join("；", failures);
+                GD.Print($"[GameDeckValidator] 卡组违规（秘社构筑限制）：{error}");
+                return false;
             }
 
+            CoreDeckRule.MoveListedCoreToSlot(deck, councilTemplate);
             deckName = string.IsNullOrWhiteSpace(deck.DeckName) ? "未命名卡组" : deck.DeckName;
             GD.Print($"[GameDeckValidator] 卡组通过（{deckName}，卡 {cardCount} 张 / 秘社 {deck.TotalCouncilCount} 张）");
             return true;

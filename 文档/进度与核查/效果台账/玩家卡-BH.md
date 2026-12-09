@@ -110,7 +110,7 @@
 | BH035-2 | BH035 看护哈拉和林的乌都干 | 现身触发：从游戏外寻找一张名为无名尸体的牌，将该牌置于本方墓地。 | ✅ 已核查 | BH035_kanhuhalahelindewudougan.cs | `BhFourthBatchTests` | 普通正面进场无触发，真实现身从游戏外置指定牌到本方墓地并广播入墓。`bh-followup-verify-20261208` |
 | BH036-1 | BH036 赛伊拉，遮蔽者 | 持续：所有本方附属和资产获得屏障。 | ✅ 已核查 | BH036_saiyilazhebizhe.cs | `BhThirdBatchTests` | 实际附属、资产获屏障，离场撤回。 `SCN-BH036-AURA-AND-STACK-TERMINATION` |
 | BH036-2 | BH036 赛伊拉，遮蔽者 | 持续：堆叠中的本方卡牌或能力不能被终止。 | ✅ 已核查 | BH036_saiyilazhebizhe.cs | `BhThirdBatchTests` | 验本方真实卡牌及能力入栈后的终止拦截和解除。 `SCN-BH036-AURA-AND-STACK-TERMINATION` |
-| BH036-3 | BH036 赛伊拉，遮蔽者 | 神秘学博弈·横置一个本方附属（手牌 | ✅ 已核查 | BH036_saiyilazhebizhe.cs | `BhThirdBatchTests` | 与后续括注为同一手牌能力。实际选择并横置本方附属。 `SCN-BH036-HAND-GAMBIT-TAPS-FRIENDLY-ATTACHMENT` |
+| BH036-3 | BH036 赛伊拉，遮蔽者 | 神秘学博弈·横置一个本方附属（手牌 | ✅ 已核查 | BH036_saiyilazhebizhe.cs | `BhThirdBatchTests` | R96。横置本方未横置附属作为手牌博弈代价，包含己方背面秘密计划。只横置计划，不展示它的身份或发动其能力。 |
 | BH036-4 | BH036 赛伊拉，遮蔽者 | 行动，横置一个本方附属，从你手中弃掉此牌：进行一次隐秘对抗。） | ✅ 已核查 | BH036_saiyilazhebizhe.cs | `BhThirdBatchTests` | 真实手牌入口支付附属横置与弃置，经双方展示结算对抗。 `SCN-BH036-HAND-GAMBIT-TAPS-FRIENDLY-ATTACHMENT` |
 | BH037-1 | BH037 赛伊拉的运势风暴 | ➖ 隐秘：若你的手牌数量等于或大于四张，+3 行动：弃掉你的手牌，然后抓等量的牌。若本方秘社上有【隐秘】，额外抓一张牌。 | ➖ 非效果 | BH037_saiyiladeyunshifengbao.cs | `BhThirdBatchTests` | 2026-12-06 B2 已实现接线；因生成脚本将条件隐秘行首与行动句合判为➖非效果，保持原状态待修复切分器 |
 | BH038-1 | BH038 三个愿望 | 传闻 | ✅ 已核查 | BH038_sangeyuanwang.cs | `BhThirdBatchTests` | 实卡效果入墓触发传闻，普通打出结算后送墓不触发。 `bh038-msbq02-shared-dec08` |

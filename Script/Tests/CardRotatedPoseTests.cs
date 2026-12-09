@@ -85,6 +85,31 @@ namespace Script.Tests
             DetachForTest(host, parent);
         }
 
+        public void Test静止位重算包含卡片的区域缩放()
+        {
+            var scene = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
+            Assert.IsNotNull(scene);
+            var parent = new Control { Size = new Vector2(400, 240), Position = new Vector2(500, 300) };
+            var host = AttachForTest(parent);
+            Assert.IsNotNull(host);
+            try
+            {
+                var card = scene.Instantiate<CardUI>();
+                parent.AddChild(card);
+                card.SetRestVisualScale(CardZoneScaleAnim.AssetThumbScale);
+                card.Position = new Vector2(120, 50);
+                Vector2 center = card.Position + card.PivotOffset;
+                foreach (float degrees in new[] { 0f, 90f, 180f, 270f })
+                {
+                    card.RotationDegrees = degrees;
+                    var target = CardLayoutHelper.RestGlobalOrigin(card, parent, center, degrees);
+                    Assert.IsTrue(target.IsEqualApprox(card.GlobalPosition),
+                        "缩放卡的静止目标应与 Godot 控件的全局位置一致");
+                }
+            }
+            finally { DetachForTest(host, parent); }
+        }
+
         /// <summary>
         /// 反向验证：把枢轴项去掉（历史 bug 的写法）必须**明显偏**。
         /// 若这条也"相等"，说明上面那条其实没在守任何东西（同错同绿的典型陷阱）。

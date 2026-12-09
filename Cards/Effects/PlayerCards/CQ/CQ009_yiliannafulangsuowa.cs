@@ -12,8 +12,7 @@ namespace Cards.Effects.PlayerCards.CQ
     ///        吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。**
     ///
     /// 本轮落地 ①（② 阻塞在 `NP47`）：
-    ///  ① `UncoverTrigger` ＋ `NextSecretDuelBonus{3, "子类别:吸血鬼,法师,魔宠"}` 然后 `SecretDuel` ——
-    ///     `NP45`（2026-11-16）落地后一次性展示加成带筛选：只有本次**展示的那张牌**命中三类之一才 +3。
+    ///  ① `UncoverTrigger` ＋ `SecretDuel`：只有本次**展示的那张牌**命中三类之一才 +3。
     ///     逗号＝"任一中选"（`DeckSearchFilter` 既有口径，与 `NP02-C` 同源）。
     ///  ② 【NP47·2026-11-17 落地】`OnTurnEnded`（结束步骤触发）＋ 条件谓词 `WonSecretDuelThisTurn`
     ///     ＋ `UnsealToArea{墓地, 正面, …, "本地区"}`。
@@ -45,16 +44,14 @@ namespace Cards.Effects.PlayerCards.CQ
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    // 顺序不可颠倒：先挂加成、再发起对抗（反了就是"对抗打完了才加上成"）
                     new EffectAction
                     {
-                        Verb = ActionVerb.NextSecretDuelBonus,
-                        Args = new Array<string> { "3", "子类别:吸血鬼,法师,魔宠" },
+                        Verb = ActionVerb.SecretDuel,
+                        Args = new Array<string> { "加成|自己|子类别:吸血鬼,法师,魔宠|+3" },
                     },
-                    new EffectAction { Verb = ActionVerb.SecretDuel },
                 },
                 Duration = "瞬时",
-                FaqNote = "只有本次展示的那张牌属于吸血鬼/法师/魔宠之一时才 +3；展示别的牌不加（一次性窗口照旧消费）。",
+                FaqNote = "只有本次展示的那张牌属于吸血鬼/法师/魔宠之一时才 +3。",
             });
 
             // ② 结束步骤触发：本回合曾赢得隐秘对抗 ⇒ 从墓地放一张 ≤3 费的三类角色牌进本地区

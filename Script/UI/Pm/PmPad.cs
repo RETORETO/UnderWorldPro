@@ -35,7 +35,7 @@ namespace Script.UI.Pm
         private const string CfgPath = "user://pm_pad.cfg";
         private const float PadWidth = 960f;    // 两列（原来是 480 单列）
         private const float PadHeight = 760f;
-        private const float RightGap = 12f;
+        private const float RightGap = MatchHistoryDrawer.EntryEdge + MatchHistoryDrawer.EntryWidth + MatchHistoryDrawer.EntryGap;
         private const float TopGap = 64f;
         /// <summary>行首「执行」按钮宽度：所有行都按这个宽度留位，第二行才能精确缩进对齐。</summary>
         private const float RowButtonWidth = 58f;
@@ -101,6 +101,7 @@ namespace Script.UI.Pm
 
         /// <summary>面板是否处于"展开"状态（收起态=false）。</summary>
         public bool IsOpen => _built ? !_collapsed : false;
+        internal event Action Opening;
 
         /// <summary>底部"将执行"行的当前文本（只读，供测试断言拼装结果）。</summary>
         public string PreviewText => _preview?.Text;
@@ -191,8 +192,7 @@ namespace Script.UI.Pm
             // 【2026-11-07·用户口径】"增加 pm 命令面板透明度"：底色不透明度再降一档（0.95 → 0.78），
             // 展开时能看见下面的战场、不挡判断。圆角/内边距与 `UITheme.PanelBox` **逐项一致**（8 / 12），
             // 否则面板会比周围所有面板小一圈。内部指令卡槽与输入框仍保持不透明（可读性优先）。
-            _body.AddThemeStyleboxOverride("panel",
-                Box(new Color(0.12f, 0.13f, 0.16f, 0.78f), UITheme.Border, 8, 12f));
+            UITheme.ApplyPanel(_body, opacity: 0.78f);
             AddChild(_body);
 
             // ---- 标题条（可拖动）----
@@ -201,7 +201,7 @@ namespace Script.UI.Pm
             titleBar.AnchorRight = 1f;
             titleBar.AnchorTop = 0f;
             titleBar.OffsetBottom = 36f;
-            titleBar.AddThemeStyleboxOverride("panel", Box(new Color(0.16f, 0.17f, 0.22f, 0.92f), UITheme.Border, 6, 4));
+            titleBar.AddThemeStyleboxOverride("panel", Box(UITheme.Panel, UITheme.Border, 6, 4));
             titleBar.GuiInput += OnTitleGuiInput;
             _body.AddChild(titleBar);
 
@@ -360,16 +360,15 @@ namespace Script.UI.Pm
 
         private void BuildStrip()
         {
-            _strip = new Button { Name = "Strip", Text = "PM\n面板", Visible = false, FocusMode = FocusModeEnum.None };
+            _strip = new Button { Name = "Strip", Text = "PM 面板", Visible = false, MouseForcePassScrollEvents = false, FocusMode = FocusModeEnum.None };
             _strip.AnchorLeft = 1f;
             _strip.AnchorRight = 1f;
-            _strip.OffsetLeft = -72f;
-            _strip.OffsetRight = -12f;
-            _strip.OffsetTop = 120f;
-            _strip.OffsetBottom = 280f;
-            _strip.AddThemeFontSizeOverride("font_size", 13);
-            UITheme.ApplyPrimaryButton(_strip);
-            _strip.Pressed += () => SetCollapsed(false);
+            _strip.OffsetLeft = -MatchHistoryDrawer.EntryEdge - MatchHistoryDrawer.EntryWidth;
+            _strip.OffsetRight = -MatchHistoryDrawer.EntryEdge;
+            _strip.OffsetTop = MatchHistoryDrawer.EntryTop + MatchHistoryDrawer.EntryHeight + MatchHistoryDrawer.EntryGap;
+            _strip.OffsetBottom = _strip.OffsetTop + MatchHistoryDrawer.EntryHeight;
+            UITheme.ApplySecondaryButton(_strip, shellFeedback: true);
+            _strip.Pressed += () => { if (_armed) CancelRequested?.Invoke(); else Toggle(); };
             AddChild(_strip);
         }
 
@@ -1090,6 +1089,7 @@ namespace Script.UI.Pm
         public void SetCollapsed(bool collapsed)
         {
             EnsureBuilt();
+            if (!collapsed) Opening?.Invoke();
             _collapsed = collapsed;
             if (!collapsed) _armed = false;
             UpdateVisibility();
@@ -1105,28 +1105,10 @@ namespace Script.UI.Pm
         private void UpdateVisibility()
         {
             if (_body == null || _strip == null || _banner == null) return;
-            if (_armed)
-            {
-                _body.Visible = false;
-                _strip.Visible = true;
-                // 竖条只有 60px 宽：文案必须短，否则右侧被裁掉（实测"Esc 取消"只露出半截）。
-                // 详细说明交给顶部横幅，这里只做"状态 + 退路"两个字的提示。
-                _strip.Text = "选卡中\nEsc";
-                _banner.Visible = true;
-            }
-            else if (_collapsed)
-            {
-                _body.Visible = false;
-                _strip.Visible = true;
-                _strip.Text = "PM\n面板";
-                _banner.Visible = false;
-            }
-            else
-            {
-                _body.Visible = true;
-                _strip.Visible = false;
-                _banner.Visible = false;
-            }
+            _body.Visible = !_armed && !_collapsed;
+            _strip.Visible = true;
+            _strip.Text = _armed ? "选卡中 · Esc" : "PM 面板";
+            _banner.Visible = _armed;
         }
 
         /// <summary>点击位置是否落在面板可见区域（`ArenaOl._Input` 用它决定"让给 GUI"还是"面板接管"）。</summary>
@@ -1288,7 +1270,7 @@ namespace Script.UI.Pm
                 var d = GetGlobalMousePosition() - _dragStartMouse;
                 float left = _dragStartOffsets.X + d.X;
                 float top = _dragStartOffsets.Y + d.Y;
-                _body.OffsetLeft = Mathf.Clamp(left, -1700f, -60f);
+                _body.OffsetLeft = Mathf.Clamp(left, -1700f, -PadWidth - RightGap);
                 _body.OffsetRight = _body.OffsetLeft + PadWidth;
                 _body.OffsetTop = Mathf.Clamp(top, 0f, 900f);
                 _body.OffsetBottom = _body.OffsetTop + PadHeight;
@@ -1314,7 +1296,7 @@ namespace Script.UI.Pm
             {
                 float left = (float)cfg.GetValue("pad", "left", _body.OffsetLeft);
                 float top = (float)cfg.GetValue("pad", "top", _body.OffsetTop);
-                _body.OffsetLeft = Mathf.Clamp(left, -1700f, -60f);
+                _body.OffsetLeft = Mathf.Clamp(left, -1700f, -PadWidth - RightGap);
                 _body.OffsetRight = _body.OffsetLeft + PadWidth;
                 _body.OffsetTop = Mathf.Clamp(top, 0f, 900f);
                 _body.OffsetBottom = _body.OffsetTop + PadHeight;

@@ -7,9 +7,10 @@ namespace Script.Tests
     public class BqEquipmentTests : TestRunner
     {
         [Scenario("SCN-BQ024-ATTACHMENT-EXPOSURE-AND-LIVE-ICON-COUNT")]
+        [Scenario("SCN-BQ024-OPTIONAL-ENTER-DRAW")]
         public void TestBQ024_只结附人类或吸血鬼_无暴露抓牌_授予随本方角色附属增减()
         {
-            foreach (bool exposed in new[] { false, true })
+            foreach (var (exposed, decline) in new[] { (false, false), (true, false), (false, true) })
             {
                 var game = BtFixture.Game();
                 var human = JzWmFixture.Field(game, JzWmFixture.Probe("bq024-human", "人类"));
@@ -23,10 +24,14 @@ namespace Script.Tests
                 Assert.IsFalse(game.CardManager.IsLegalPlayTarget(armor, animal), "蝙蝠不属于任一合法子类别");
                 int handBefore = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
                 int defenseBefore = human.CurrentDefense;
+                var gateway = TestGateway.InstallAny(game, new AutoAnswerGateway { DeclineTriggerOrder = decline });
                 Assert.IsTrue(game.TurnManager.PlayCard(1, armor.UID, targetCardUid: human.UID));
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(human, armor.AttachedTo);
-                Assert.AreEqual(handBefore - 1 + (exposed ? 0 : 1), game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
+                if (!exposed)
+                    Assert.IsFalse(gateway.LastOf(ChoiceRequest.Kind.SelectTriggerOrder).OptionForced[0]);
+                Assert.AreEqual(handBefore - 1 + (exposed || decline ? 0 : 1),
+                    game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
                 Assert.AreEqual(1, IconCountRule.CountOnCard(human, "黑刀"));
                 Assert.AreEqual(1, IconCountRule.CountOnCard(human, "黑星"));
                 Assert.AreEqual(defenseBefore + 1, human.CurrentDefense);

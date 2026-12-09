@@ -148,6 +148,50 @@ namespace Script.Tests
             Assert.IsTrue(launcher.BeginMatch(null, null, out var error), $"应可开始对局：{error}");
         }
 
+        public void TestLocalRoomBotSelectionSubmitsBoundDeck()
+        {
+            var page = GD.Load<PackedScene>("res://Scenes/Net/LocalRoomOl.tscn").Instantiate<Script.UI.Online.LocalRoomOl>();
+            try
+            {
+                var launcher = StartToRoom(BasePort);
+                GameManager.Instance.AddChild(page);
+                var panel = page.GetNode<Panel>("Panel/Seat2Panel");
+                var picker = panel.GetNode<OptionButton>("Seat2Option");
+                var toggle = panel.GetNode<CheckBox>("Seat2BotCheck");
+                var filters = panel.GetNode<Control>("DeckLoadFilterBar");
+                var initialDeck = picker.GetSelectedId();
+                var preferredDeck = OnlineClientPrefs.LastDeckPath;
+
+                toggle.ButtonPressed = true;
+                Assert.IsTrue(launcher.Seat2IsBot, "勾选后座位应由 BOT 操作");
+                Assert.IsFalse(filters.Visible, "BOT 选择器无需卡组范围筛选");
+                Assert.AreEqual(BotDeckCatalog.Profiles.Count, picker.ItemCount, "BOT 席位列出内置 BOT 名单");
+
+                int index = 0;
+                while (BotDeckCatalog.Profiles[index].Id != "shoggoth-locking") index++;
+                var profile = BotDeckCatalog.Profiles[index];
+                Assert.AreEqual(profile.Name, picker.GetItemText(index), "下拉项显示 BOT 名称");
+                picker.Select(index);
+                picker.EmitSignal(OptionButton.SignalName.ItemSelected, (long)index);
+                Assert.IsTrue(PumpUntil(() => launcher.DeckStateOfSeat(2)?.DeckName == profile.Name
+                        && launcher.DeckStateOfSeat(2)?.DeckValid == true, 15000),
+                    "房间应收到并校验所选 BOT 绑定的卡组");
+                Assert.AreEqual(preferredDeck, OnlineClientPrefs.LastDeckPath, "BOT 选择不得写入玩家卡组偏好");
+
+                toggle.ButtonPressed = false;
+                Assert.IsTrue(filters.Visible, "切回玩家应恢复卡组选择");
+                Assert.AreEqual(initialDeck, picker.GetSelectedId(), "切回玩家应恢复原卡组");
+                toggle.ButtonPressed = true;
+                Assert.AreEqual(index, picker.GetSelectedId(), "切回 BOT 应恢复所选 BOT");
+            }
+            finally
+            {
+                page.Free();
+                LocalMatchLauncher.StopIfRunning();
+                LocalHostServer.StopIfRunning();
+            }
+        }
+
         /// <summary>完整装配链：起服务端 → 双会话 → 建房/入房 → 房间页开始 → 双方各拿一个座位并收到快照。</summary>
         public void TestLocalMatchReachesInMatchWithTwoSeats()
         {

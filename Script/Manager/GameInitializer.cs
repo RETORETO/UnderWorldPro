@@ -635,23 +635,15 @@ private System.Action<int> _turnStartAuraHandler;
 
         for (int playerId = 1; playerId <= 2; playerId++)
         {
-            var councils = ResolveCouncilEntries(playerId);
-            foreach (var entry in councils)
+            var entry = ResolveCouncilEntry(playerId);
+            var councilData = CardTemplateLookup.LoadCouncilByPath(entry?.TemplatePath);
+            if (councilData == null || !councilData.CanBeInitialCouncil)
             {
-                var councilData = Script.IO.CardTemplateLookup.LoadCouncilByPath(entry.TemplatePath);
-                if (councilData == null || !councilData.CanBeInitialCouncil)
-                {
-                    GD.PrintErr($"❌ 加载秘社失败: {entry.TemplatePath}");
-                    continue;
-                }
-                int copies = entry.Copies > 0 ? entry.Copies : 1;
-                for (int i = 0; i < copies; i++)
-                {
-                    var inst = CardManager.CreateCardInstance(councilData, playerId);
-                    ZoneManager.MoveToCouncil(inst, playerId);
-                }
-                GD.Print($"  ✅ 玩家{playerId} 秘社就位: {councilData.CardName}");
+                GD.PrintErr($"❌ 加载秘社失败: {entry?.TemplatePath}");
+                continue;
             }
+            ZoneManager.MoveToCouncil(CardManager.CreateCardInstance(councilData, playerId), playerId);
+            GD.Print($"  ✅ 玩家{playerId} 秘社就位: {councilData.CardName}");
         }
     }
 
@@ -660,21 +652,18 @@ private System.Action<int> _turnStartAuraHandler;
     /// 【修复·秘社归属】此前双方共用 P1 卡组的秘社（旧的 `_loadedDeck`），导致 P2 拿到 P1 卡组的秘社，
     /// 且 `GetCouncilHandSize(2)` 读到的是 P1 秘社的起始手牌数。
     /// </summary>
-    private List<DeckList.DeckEntry> ResolveCouncilEntries(int playerId)
+    private DeckList.DeckEntry ResolveCouncilEntry(int playerId)
     {
         var deck = GetDeckForPlayer(playerId);
         var councils = deck?.Councils;
-        if (councils != null && councils.Count > 0) return councils;
+        if (councils != null && councils.Count > 0) return councils[0];
 
         if (deck == null)
             GD.Print($"ℹ️ 玩家{playerId} 无专属卡组（硬编码卡组/未提交卡组），使用默认秘社: {DefaultCouncilPath}");
         else
             GD.PrintErr($"❌ 玩家{playerId} 卡组未携带秘社，回退默认秘社: {DefaultCouncilPath}");
 
-        return new List<DeckList.DeckEntry>
-        {
-            new DeckList.DeckEntry { TemplatePath = DefaultCouncilPath, Copies = 1 },
-        };
+        return new DeckList.DeckEntry { TemplatePath = DefaultCouncilPath, Copies = 1 };
     }
 
     // ============================================================
@@ -1046,7 +1035,8 @@ private System.Action<int> _turnStartAuraHandler;
     {
         var full = BuildSnapshot();
         if (full == null) return null;
-        var view = Script.Manager.LegalityProjection.Build(CardManager, PlayerManager, TurnManager, ZoneManager, viewerPlayerId);
+        var view = Script.Manager.LegalityProjection.Build(CardManager, PlayerManager, TurnManager, ZoneManager,
+            viewerPlayerId, PlayerActionService);
         return Script.Net.SnapshotFilter.ForPlayer(full, viewerPlayerId, view);
     }
 

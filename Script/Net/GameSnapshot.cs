@@ -88,6 +88,8 @@ namespace Script.Net
         /// 客户端只消费"`Seq` 大于上次已呈现值"的条目（`ArenaOl` 侧维护水位），历史条目用于断线重连补台词。
         /// </summary>
         public List<RevealEventSnap> RevealLog = new List<RevealEventSnap>();
+        public string PublicHistoryMatchId;
+        public List<PublicHistoryEvent> PublicHistory = new();
 
         /// <summary>同一结算内的公开换区。初次同步只建立水位。</summary>
         public List<PublicZoneMoveSnap> PublicZoneMoves = new List<PublicZoneMoveSnap>();
@@ -138,6 +140,8 @@ namespace Script.Net
     {
         public string SourceUid;
         public List<string> TargetUids = new List<string>();
+        /// <summary>该来源牌的打出流程仍在等待选择或完成费用校验。</summary>
+        public bool ChoicePending;
     }
 
     /// <summary>【2026-09】来源卡当前的一条**激活能力**（模板 ∪ 运行期授予）。
@@ -211,6 +215,9 @@ namespace Script.Net
 
         /// <summary>该席位获得快速打出时机许可的卡。其它打出门禁继续复检。</summary>
         public List<string> QuickPlayUids = new List<string>();
+
+        /// <summary>堆叠含不能被响应的条目，暂停打出牌。</summary>
+        public bool PlayLockedByStack;
 
         /// <summary>当前"可发动"的场上卡 UID（服务端 `ActivateEligibility.CanActivate` 的结论）。
         /// 客户端据此做可发动高亮与激活拖拽起手门禁，不再自行判定。</summary>

@@ -465,6 +465,27 @@ namespace Script.Tests
             Assert.IsFalse(shaper.HasActiveKeyword("灵体"), "移除【隐秘】标志后失去灵体");
         }
 
+        [Scenario("SCN-BQ008-SELF-IS-LEGAL-TAPPED-SEAL-TARGET")]
+        public void TestBQ008_横置时可将自身封印在本方秘社()
+        {
+            var game = NewGame();
+            string area = JzWmFixture.Area(game);
+            var source = PlaceOnArea(game, LoadBq("BQ008_feinandierhaliman"), 1, area);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var trigger = FindEffect(source.PlayerTemplate, "BQ008_4_FriendlyMageEntersSealsTappedCharacter");
+            Assert.IsFalse(game.TurnManager.GetTargetUidsForSpec(trigger.Target, source).Contains(source.UID),
+                "未横置的自身不满足目标条件");
+
+            source.SetTapped(true);
+            PlaceOnArea(game, Probe("bq008-friendly-mage", subs: new[] { "法师" }), 1, area);
+            var pick = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, pick?.RequestKind);
+            Assert.IsTrue(pick.OptionUids.Contains(source.UID), "横置的自身是合法目标");
+            gateway.AnswerAt(0, source.UID);
+            ResolveStack(game);
+            Assert.AreEqual(CouncilMarks.GetCouncil(game.ZoneManager, 1), source.SealedBy);
+        }
+
         [Scenario("SCN-BQ008-DOUBLE-ANCHORS-CHANGES-UNCOVER-SEARCH-AND-PLAY-COST")]
         public void TestBQ008_现身检索可取双计上限且宫殿实际少支付两费()
         {

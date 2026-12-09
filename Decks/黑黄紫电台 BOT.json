@@ -1,0 +1,25 @@
+{
+  "deckName": "黑黄紫电台 BOT",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM095_wuyediantai.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ041_qidizhimeng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM004_xiangweizhuanhuashi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ062_huanjingzhijian.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM063_heishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ091_feiqishourongsuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ004_mochuxianshi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH041_tubianshishigui.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ036_shengjiachongdeqingliyuan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/XG/XG028_weijinpinlinshishourongsuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM069_rudongdezaihuo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ032_xunyoudeligelaituo.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM001_cuxinxuesheng.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM089_weijiezhimi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/CQ/CQ026_mutianshiliruier.tres", "copies": 2}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres", "copies": 1}
+  ]
+}

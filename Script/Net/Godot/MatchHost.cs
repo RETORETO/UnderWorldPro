@@ -95,6 +95,7 @@ namespace Script.Net.Godot
             GD.Print($"[MatchHost] {MatchId} 座位 {seat} 判负（{reason}）");
             _clock?.ClearAll();
             Game?.PlayerManager?.Concede(seat);
+            if (IsOver) PushSnapshot();
         }
 
         /// <summary>本场是否已结束（服务端权威）。</summary>
@@ -251,6 +252,7 @@ namespace Script.Net.Godot
 
         private void OnPlayerManagerGameOver(int winnerId)
         {
+            Game.TurnManager.RecordPublicGameOver(winnerId);
             _clock?.ClearAll();   // 对局结束：不再有人需要被计时
             WinnerSeat = winnerId;
             GD.Print($"[MatchHost] {MatchId} 对局结束：获胜座位 {winnerId}");
@@ -554,7 +556,7 @@ namespace Script.Net.Godot
             => Game == null
                 ? null
                 : Script.Manager.LegalityProjection.Build(Game.CardManager, Game.PlayerManager, Game.TurnManager,
-                    Game.ZoneManager, seat);
+                    Game.ZoneManager, seat, Game.PlayerActionService);
 
         /// <summary>
         /// 只向某座位下发（该座位掉线/未绑定时静默跳过）。

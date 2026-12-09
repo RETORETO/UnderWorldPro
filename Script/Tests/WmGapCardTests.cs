@@ -465,7 +465,7 @@ namespace Script.Tests
                 "MSWM03 起始手牌 5 张，再加检索来的 1 张");
         }
 
-        // ==================== WM055 瓦伦丁的储存卡：法术牌结算后改封印 ====================
+        // ==================== WM055 瓦伦丁的储存卡 ====================
 
         private static CardInstance InstallStorage(GameInitializer game, int owner = 1)
         {
@@ -492,7 +492,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-WM055-SORCERY-SEALED-ON-RESOLVE")]
-        public void TestWM055_打出的法术牌结算后封印在储存卡上而非墓地()
+        public void TestWM055_选择入栈后法术牌封印在储存卡上()
         {
             var game = BtFixture.Game();
             var storage = InstallStorage(game);
@@ -503,10 +503,81 @@ namespace Script.Tests
             Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, null, null), "前置：法术牌应能打出");
             JzWmFixture.Settle(game);
 
-            Assert.AreEqual(CardZone.SealedZone, spell.CurrentZone, "结算后应改封印在储存卡上，而非进墓地");
+            Assert.AreEqual(CardZone.SealedZone, spell.CurrentZone, "触发结算后应封印在储存卡上");
             Assert.AreEqual(storage.UID, spell.SealedBy?.UID, "封印宿主＝瓦伦丁的储存卡");
-            Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Contains(spell),
-                "**关键**：墓地里不该出现这张法术牌（『而非置于墓地』）");
+            Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Graveyard, 1).Contains(spell));
+        }
+
+        [Scenario("SCN-WM055-OPTIONAL-TRIGGER-ORDER")]
+        [Scenario("SCN-WM055-UNMOVED-GRAVE-CARD-AND-STORAGE")]
+        public void TestWM055_排序时可以放弃且入栈后锁定双方版本()
+        {
+            foreach (string branch in new[] { "decline", "seal", "moveSpell", "moveStorage" })
+            {
+                var game = BtFixture.Game();
+                var storage = InstallStorage(game);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+                var spell = game.CardManager.CreateCardInstance(SorceryProbe("TS_wm055_order"), 1);
+                game.ZoneManager.MoveToHand(spell, 1);
+                Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, null, null));
+                Top(game);
+
+                var order = gateway.PendingRequestAt(0);
+                Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, branch);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind, branch);
+                Assert.AreEqual(storage.UID, order.OptionUids.Single(), branch);
+                Assert.IsFalse(order.OptionForced.Single(), branch);
+                Assert.IsFalse(order.ForceChoice, branch);
+                if (branch == "decline") gateway.CancelAt(0);
+                else gateway.AnswerOrderAt(0, 0);
+
+                Assert.AreEqual(branch == "decline" ? 0 : 1, game.StackManager.Entries.Count, branch);
+                Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, branch);
+                if (branch == "moveSpell")
+                {
+                    game.ZoneManager.MoveToHand(spell, 1);
+                    game.ZoneManager.MoveToGraveyard(spell, 1);
+                }
+                if (branch == "moveStorage")
+                {
+                    game.ZoneManager.MoveToGraveyard(storage, 1);
+                    game.ZoneManager.AttachAndRegister(storage, CouncilMarks.GetCouncil(game.ZoneManager, 1));
+                }
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(branch == "seal" ? CardZone.SealedZone : CardZone.Graveyard, spell.CurrentZone, branch);
+                if (branch == "seal") Assert.AreEqual(storage.UID, spell.SealedBy?.UID);
+                Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder), branch);
+            }
+        }
+
+        [Scenario("SCN-WM055-ASYNC-SORCERY-CLEANUP-TRIGGER")]
+        public void TestWM055_续算结束后入墓并单独开启排序窗口()
+        {
+            var game = BtFixture.Game();
+            var storage = InstallStorage(game);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+            var template = SorceryProbe("TS_wm055_async");
+            template.EffectDataList[0].Actions.Add(new Script.Data.Effects.EffectAction
+            {
+                Verb = Script.Data.Effects.ActionVerb.Search,
+                Args = new Godot.Collections.Array<string> { "类别:角色", "手牌", "", "牌库" },
+            });
+            var spell = game.CardManager.CreateCardInstance(template, 1);
+            var pick = game.CardManager.CreateCardInstance(JzWmFixture.Probe("TS_wm055_pick"), 1);
+            game.TurnManager.ReturnCardToDeck(pick, 1, toTop: true);
+            game.ZoneManager.MoveToHand(spell, 1);
+            Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, null, null));
+            Top(game);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, gateway.PendingRequestAt(0)?.RequestKind);
+            Assert.AreEqual(CardZone.Stack, spell.CurrentZone);
+            gateway.AnswerAt(0, pick.UID);
+            Assert.AreEqual(CardZone.Hand, pick.CurrentZone);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerOrderAt(0, 0);
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone);
+            Top(game);
+            Assert.AreEqual(storage.UID, spell.SealedBy?.UID);
         }
 
         /// <summary>
@@ -562,13 +633,11 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 【D04·2026-12-01·待证边界③】去向替换的判定点是**结算收尾那一刻的场面**
-        /// （`EffectEngine.TrySealResolvedSorcery` 扫在场生效来源），不是"打出瞬间拍快照"。
+        /// 触发资格取决于法术结算入墓时储存卡是否生效。
         /// 三条边界一起验，因为它们共用同一个判定点、任何一条 fail-open 都会把法术牌"吃掉"或漏吃：
         ///  ① 法术已入栈后储存卡才进场（响应窗口里响应自己的牌）⇒ 结算时它在场 ⇒ **封印**；
         ///  ② 响应期间储存卡离场 ⇒ 结算时不在场 ⇒ **不封印**，照常进墓地；
         ///  ③ 离场又回场 ⇒ 重新生效 ⇒ **封印**（同一实例回场，卡文没有"一次性"限制）。
-        /// 注：`SealPlayedSorceryOnResolve` 是去向替换而非触发时机，所以不入排序窗，可放弃性无从谈起。
         /// </summary>
         [Scenario("SCN-WM055-STORAGE-ENTERED-AFTER-STACK")]
         [Scenario("SCN-WM055-STORAGE-LEFT-DURING-RESPONSE")]
@@ -618,7 +687,7 @@ namespace Script.Tests
             Assert.AreEqual(storageBack.UID, back.SealedBy?.UID);
         }
 
-        // ==================== WM098 枯井：敌方传闻牌改封印／离场时封印牌洗回拥有者牌库 ====================
+        // ==================== WM098 枯井 ====================
 
         /// <summary>把枯井结附到指定地区（`host=null` ＝「结附于地区」的生产落点）。</summary>
         private static CardInstance InstallWell(GameInitializer game, int owner = 1, int areaIndex = 0)
@@ -628,27 +697,91 @@ namespace Script.Tests
             return well;
         }
 
-        [Scenario("SCN-WM098-LEGEND-TO-WELL-NOT-GRAVEYARD")]
-        public void TestWM098_敌方传闻牌从牌库进墓地时改为封印在枯井上()
+        [Scenario("SCN-WM098-ENEMY-FAMOUS-MILL-FORCED-SEAL")]
+        public void TestWM098_敌方传闻牌磨入墓地后必须排序并响应封印触发()
         {
             var game = BtFixture.Game();
             var well = InstallWell(game, 1);
             Assert.AreEqual(CardZone.AttachedZone, well.CurrentZone, "前置：枯井应结附于地区");
 
-            var legend = game.CardManager.CreateCardInstance(Load("CQ032"), 2);   // 卡面印刷「传闻」
-            game.ZoneManager.MoveToDeckTop(legend, 2);
-            TestGateway.Install(game);
+            var legend = game.CardManager.CreateCardInstance(Load("CQ032"), 2);
+            game.TurnManager.ReturnCardToDeck(legend, 2, toTop: true);
+            var source = JzWmFixture.Field(game, JzWmFixture.Probe("TS_wm098_mill"));
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+            game.EffectEngine.ResolveEffect(new Script.Data.Effects.EffectData
+            {
+                Actions = new Godot.Collections.Array<Script.Data.Effects.EffectAction>
+                {
+                    new() { Verb = Script.Data.Effects.ActionVerb.MillTopToGraveyard,
+                        Args = new Godot.Collections.Array<string> { "1", "对手" } },
+                },
+            }, source, null);
 
-            game.ZoneManager.MoveToGraveyard(legend, 2);
-            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, legend.CurrentZone);
+            var order = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
+            Assert.AreEqual(well.UID, order.OptionUids.Single());
+            Assert.IsTrue(order.OptionForced.Single());
+            Assert.IsTrue(order.ForceChoice);
+            gateway.CancelAt(0);
+            Assert.AreEqual(well.UID, gateway.PendingRequestAt(0)?.OptionUids.Single());
+            gateway.AnswerOrderAt(0, 0);
+            Assert.AreEqual(CardZone.Graveyard, legend.CurrentZone, "入栈后仍可以响应封印触发");
+            Assert.AreEqual("WM098_3_SealEnemyFamousFromGraveyard", game.StackManager.Entries.Single().EffectDataEffect?.EffectId);
+            Top(game);
 
-            Assert.AreEqual(CardZone.SealedZone, legend.CurrentZone,
-                "敌方传闻牌「改为封印在枯井上」⇒ 不进墓地");
+            Assert.AreEqual(CardZone.SealedZone, legend.CurrentZone);
             Assert.AreEqual(well.UID, legend.SealedBy?.UID, "封印宿主＝枯井");
             Assert.IsTrue(well.SealedCards.Contains(legend), "枯井的封印名单里应有这张牌");
-            Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Graveyard, 2).Contains(legend),
-                "**关键**：进墓地已被替代 ⇒ 墓地里不该出现这张牌（『传闻能力不能发动』据此成立，"
-                + "因为 `OnEnterGraveyard` 根本没广播）");
+            Assert.IsFalse(game.ZoneManager.GetZoneCards(CardZone.Graveyard, 2).Contains(legend));
+        }
+
+        [Scenario("SCN-WM098-BLOCK-ENEMY-FAMOUS-ABILITIES")]
+        public void TestWM098_阻止敌方传闻发动并保留本方传闻()
+        {
+            var game = BtFixture.Game();
+            var well = InstallWell(game, 1);
+            var target = JzWmFixture.Field(game, JzWmFixture.Probe("TS_wm098_famous_target"));
+            var gateway = TestGateway.Install(game, new AutoAnswerGateway { PreferUid = target.UID });
+            var radio = game.CardManager.CreateCardInstance(Load("WM095"), 2);
+            game.ZoneManager.AttachAndRegister(radio, CouncilMarks.GetCouncil(game.ZoneManager, 2));
+            var enemyInherent = game.CardManager.CreateCardInstance(Load("CQ032"), 2);
+            var enemyGranted = game.CardManager.CreateCardInstance(Load("JC077"), 2);
+            var enemyExplicit = game.CardManager.CreateCardInstance(Load("XG022"), 2);
+            var ownInherent = game.CardManager.CreateCardInstance(Load("CQ032"), 1);
+            CouncilMarks.Add(game.ZoneManager, game.CardManager, 2, CouncilMarks.Secret, 1);
+
+            void PutHandCardInGraveyardByEffect(CardInstance card)
+            {
+                game.ZoneManager.MoveToHand(card, card.OwnerId);
+                Assert.IsTrue(FamousKeywordRule.WasFamousAtGraveyardOrigin(card));
+                game.ZoneManager.MoveToGraveyard(card, card.OwnerId, GraveyardEntryCause.Effect, byEffect: true);
+            }
+
+            PutHandCardInGraveyardByEffect(enemyInherent);
+            PutHandCardInGraveyardByEffect(enemyGranted);
+            PutHandCardInGraveyardByEffect(enemyExplicit);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder));
+            game.ZoneManager.MoveToHand(enemyExplicit, 2);
+
+            PutHandCardInGraveyardByEffect(ownInherent);
+            Assert.AreEqual("Keyword_传闻", game.StackManager.Entries.Single().EffectDataEffect?.EffectId);
+            Top(game);
+            Assert.AreEqual(target.UID, ownInherent.SealedBy?.UID);
+
+            game.ZoneManager.MoveToGraveyard(well, 1);
+            foreach (var enemy in new[] { enemyInherent, enemyGranted })
+            {
+                PutHandCardInGraveyardByEffect(enemy);
+                Assert.AreEqual("Keyword_传闻", game.StackManager.Entries.Single().EffectDataEffect?.EffectId);
+                Top(game);
+                Assert.AreEqual(target.UID, enemy.SealedBy?.UID);
+            }
+            PutHandCardInGraveyardByEffect(enemyExplicit);
+            Assert.AreEqual("XG022_3_Famous", game.StackManager.Entries.Single().EffectDataEffect?.EffectId);
+            Top(game);
+            Assert.AreEqual(target.UID, enemyExplicit.SealedBy?.UID);
         }
 
         [Scenario("SCN-WM098-NOT-LEGEND-OR-NOT-ENEMY-GOES-TO-GRAVEYARD")]
@@ -669,8 +802,8 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, ownLegend.CurrentZone, "卡文只认『**敌方**』牌 ⇒ 本方传闻牌照常进墓地");
         }
 
-        [Scenario("SCN-WM098-SEALS-TO-OWNER-DECK-ON-LEAVE")]
-        public void TestWM098_离场时敌方封印牌洗回其拥有者牌库()
+        [Scenario("SCN-WM098-SEALS-RETURN-TO-OWNER-HAND-ON-LEAVE")]
+        public void TestWM098_离场时封印牌回各自拥有者手牌()
         {
             var game = BtFixture.Game();
             var well = InstallWell(game, 1);
@@ -688,10 +821,9 @@ namespace Script.Tests
             game.ZoneManager.MoveToGraveyard(well, 1);
             JzWmFixture.Settle(game);
 
-            Assert.AreEqual(CardZone.Deck, foe.CurrentZone, "离场时**敌方**封印牌应洗入其拥有者牌库");
-            Assert.AreEqual(2, foe.OwnerId, "回的是**拥有者**的牌库（敌方＝玩家2）");
-            Assert.IsTrue(game.ZoneManager.GetZoneCards(CardZone.Deck, 2).Contains(foe),
-                "应当真的在玩家2的牌库列表里");
+            Assert.AreEqual(CardZone.Hand, foe.CurrentZone);
+            Assert.AreEqual(2, foe.OwnerId);
+            Assert.IsTrue(game.TurnManager.GetHandOf(2).Contains(foe));
             Assert.AreEqual(CardZone.Hand, mine.CurrentZone, "**本方**封印牌仍按缺省规则回拥有者手牌");
             Assert.AreEqual(0, well.SealedCards.Count, "离开后枯井上不该再残留封印关系");
         }
@@ -749,8 +881,7 @@ namespace Script.Tests
         /// <summary>
         /// 【R04】卡文是「当你**从手中打出**一张法术牌时，在其**结算后**将该牌封印在储存卡上」。
         /// 结算收尾那一刻 `CurrentZone` 恒为 `Stack`，手牌/墓地/资产区打完完全同形 ⇒
-        /// 来源必须由入栈时锁定的 `LastStackEntryFromZone` 决定。旧实现只看"此刻在 Stack"⇒
-        /// 从**墓地**合法打出的同款法术也被封印（卡文未许可，且把墓地牌"吃"进封印区）。
+        /// 手牌打出的法术在打出条目上记录堆叠版本，墓地打出的法术也照常结算入墓。
         /// </summary>
         [Scenario("SCN-WM055-ONLY-FROM-HAND")]
         public void TestWM055_从墓地打出的法术不封印照常进墓地()
@@ -819,24 +950,26 @@ namespace Script.Tests
         /// `MoveToGraveyard` 那一层分不出"是不是弃掉" ⇒ 必须带致因（`GraveyardEntryCause`）。
         /// </summary>
         [Scenario("SCN-WM098-HAND-ONLY-WHEN-DISCARDED")]
-        public void TestWM098_手牌须真的被弃掉才改封印()
+        public void TestWM098_手牌须真的被弃掉才触发封印()
         {
             var game = BtFixture.Game();
             var well = InstallWell(game, 1);
             TestGateway.Install(game);
 
-            // ① 真实弃牌 ⇒ 改封印
+            // ① 真实规则弃牌仍触发枯井。
             var discarded = game.CardManager.CreateCardInstance(Load("CQ032"), 2);   // 卡面印刷「传闻」
             game.ZoneManager.MoveToHand(discarded, 2);
             Assert.IsTrue(game.TurnManager.DiscardCards(2, new[] { discarded }) > 0, "前置：应真的弃出一张");
+            Assert.AreEqual(CardZone.Graveyard, discarded.CurrentZone);
+            JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.SealedZone, discarded.CurrentZone,
-                "★从手中**弃掉**的敌方传闻牌 ⇒ 改为封印在枯井上");
+                "从手中弃掉的敌方传闻牌触发枯井");
             Assert.AreEqual(well.UID, discarded.SealedBy?.UID, "封印宿主＝枯井");
 
             // ② 手牌被**效果直接送进墓地**（不是弃掉）⇒ 照常进墓地
             var dumped = game.CardManager.CreateCardInstance(Load("CQ032"), 2);
             game.ZoneManager.MoveToHand(dumped, 2);
-            game.ZoneManager.MoveToGraveyard(dumped, 2);      // 致因缺省＝Unknown
+            game.ZoneManager.MoveToGraveyard(dumped, 2, GraveyardEntryCause.Effect, byEffect: true);
             Assert.AreEqual(CardZone.Graveyard, dumped.CurrentZone,
                 "★不是『弃掉』（效果直接把牌从手牌送去墓地）⇒ 卡文未许可封印，照常进墓地");
             Assert.IsNull(dumped.SealedBy, "不得被挂到枯井上");
@@ -845,7 +978,9 @@ namespace Script.Tests
             var milled = game.CardManager.CreateCardInstance(Load("CQ032"), 2);
             game.ZoneManager.MoveToDeckTop(milled, 2);
             game.ZoneManager.MoveToGraveyard(milled, 2);
-            Assert.AreEqual(CardZone.SealedZone, milled.CurrentZone, "牌库侧照旧（磨牌与效果置入同罪）");
+            Assert.AreEqual(CardZone.Graveyard, milled.CurrentZone);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.SealedZone, milled.CurrentZone, "牌库入墓不区分致因");
         }
 
         // ==================== WM095 午夜电台：跨卡授予【传闻】 ====================
@@ -898,6 +1033,8 @@ namespace Script.Tests
                 "前置：它通过敌方午夜电台获得了传闻（印刷面并没有）");
 
             Assert.IsTrue(game.TurnManager.DiscardCards(2, new[] { ghost }) > 0, "前置：真的弃出一张");
+            Assert.AreEqual(CardZone.Graveyard, ghost.CurrentZone);
+            JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.SealedZone, ghost.CurrentZone,
                 "★枯井与午夜电台共用同一个『有效传闻』查询 ⇒ 被授予的传闻一样会被封印（"
                 + "旧实现只查模板印刷关键词 ⇒ 这张牌照常进墓地）");

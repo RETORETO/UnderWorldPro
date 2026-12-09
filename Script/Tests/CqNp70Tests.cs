@@ -210,6 +210,29 @@ namespace Script.Tests
                 "无【隐秘】⇒ 不重复：弃 1 张");
         }
 
+        [Scenario("SCN-CQ010-SELF-OR-RIVAL-PLAYER-TARGET")]
+        public void TestNP70_CQ010_可选择本方抓后弃牌()
+        {
+            var game = NewGame();
+            var areas = Areas(game);
+            PutProbeCouncil(game);
+            EnsureDeckAtLeast(game, 1, 6);
+            var tmpl = LoadCq("CQ010_zhusudelanapishentimu");
+            var src = OnField(game, tmpl, 1, areas[0]);
+            var effect = Find(tmpl, "CQ010_2_EnterDrawDiscardRepeatPerSecret");
+            var seats = PlayerTargetPool.Collect(effect.Target, 1, game.PlayerManager);
+            Assert.IsTrue(seats.Contains(1), "自己是合法目标");
+            Assert.IsTrue(seats.Contains(2), "对手是合法目标");
+
+            int myHandBefore = game.CardManager.GetHandCardsByOwner(1).Count;
+            int foeHandBefore = game.CardManager.GetHandCardsByOwner(2).Count;
+            int myDeckBefore = game.TurnManager.GetDeckOf(1).Count;
+            game.EffectEngine.ResolveEffect(effect, src, null, areas[0], -1, -1, -1, null, -1, 1);
+            Assert.AreEqual(myDeckBefore - 1, game.TurnManager.GetDeckOf(1).Count, "自己先抓一张");
+            Assert.AreEqual(myHandBefore, game.CardManager.GetHandCardsByOwner(1).Count, "自己再弃一张");
+            Assert.AreEqual(foeHandBefore, game.CardManager.GetHandCardsByOwner(2).Count);
+        }
+
         /// <summary>
         /// ★ ③ 「手牌比所有其他玩家都多」＋放标志：多于 ⇒ 目标地区 +1；持平 ⇒ 不放。
         /// 注入缺陷（把谓词写成 `>=`，或只比自己那一家）⇒ "持平"那半段红。
@@ -303,10 +326,9 @@ namespace Script.Tests
             var prepare = Find(data, "CQ008_2_PrepareStepSearchUniqueVampire");
             Assert.AreEqual(EffectTiming.OnTurnStarted, prepare.Timing, "准备步骤（OnTurnStarted）");
             Assert.IsFalse(prepare.Forced, "「你可以」⇒ 可选");
-            // ⚠ 这条只钉**数据形态**：`MaxUsesPerTurn` 在引擎侧按**实例**计次（`CardInstance._abilityUsesThisTurn`），
-            // 而卡文要求「同名…每回合只能触发一次」是**跨实例共享** ⇒ 三张同名会各触发一次（单张时正确）。
-            // 缺口登记为 NP71，实现前本条卡在台账里是 ⛔，不是 ✅。
-            Assert.AreEqual(1, prepare.MaxUsesPerTurn, "「该能力每回合只能触发一次」的数据位（作用域缺口见 NP71）");
+            Assert.AreEqual(1, prepare.MaxUsesPerTurn, "各实例每回合一次");
+            Assert.IsTrue(prepare.SameNameOncePerTurn, "同名角色共享本回合的一次机会");
+            Assert.IsTrue(prepare.CountTriggerUseOnPush, "成功入堆叠时用掉本回合的机会");
             Assert.AreEqual("操控同名角色", prepare.Condition.Predicate);
             Assert.AreEqual("诡异三姐妹,3", prepare.Condition.Param, "★三个同名牌");
             Assert.AreEqual(TargetKind.Area, prepare.Target.Kind, "「位于**目标地区**」＝要选地区");
@@ -386,6 +408,153 @@ namespace Script.Tests
 
             Assert.IsFalse(EvalCondition(mine, "操控同名角色", "诡异三姐妹,3"),
                 "★「**你**操控」：对手的三个同名牌不算");
+        }
+
+        private const string PrepareEffectId = "CQ008_2_PrepareStepSearchUniqueVampire";
+
+        private static PlayerCardData PutSistersInAreas(GameInitializer game, List<string> areas)
+        {
+            var sisters = LoadCq("CQ008_guiyisanjiemei");
+            foreach (var area in areas) OnField(game, sisters, 1, area);
+            return sisters;
+        }
+
+        private static (GameInitializer Game, List<string> Areas, CardInstance Candidate,
+            CardInstance OtherCandidate, CardInstance Ineligible, PendingGateway Gateway) SetUpPrepareSearch()
+        {
+            var game = NewGame();
+            var areas = Areas(game);
+            var sisters = PutSistersInAreas(game, areas);
+
+            var candidate = game.CardManager.CreateCardInstance(LoadCq("CQ009_yiliannafulangsuowa"), 1);
+            var otherCandidate = game.CardManager.CreateCardInstance(LoadCq("CQ007_feibi"), 1);
+            var ineligible = game.CardManager.CreateCardInstance(sisters, 1);
+            game.ZoneManager.MoveToDeckTop(candidate, 1);
+            game.ZoneManager.MoveToDeckTop(otherCandidate, 1);
+            game.ZoneManager.MoveToDeckTop(ineligible, 1);
+
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+            return (game, areas, candidate, otherCandidate, ineligible, gateway);
+        }
+
+        [Scenario("SCN-CQ008-2-PREPARE-SEARCH-AFTER-STACK")]
+        public void TestCQ008_排序与目标取消保留次数_入堆叠后才找牌()
+        {
+            var (game, areas, candidate, otherCandidate, ineligible, gateway) = SetUpPrepareSearch();
+            var tm = game.TurnManager;
+            tm.EmitPoints.OnTurnStarted();
+            var order = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
+            Assert.AreEqual(3, order.OptionUids.Count, "三个同名实例都可进入排序");
+            gateway.CancelAt(0);
+            Assert.IsTrue(game.StackManager.IsEmpty, "排序时放弃不会宣告能力");
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard));
+
+            tm.EmitPoints.OnTurnStarted();
+            gateway.AnswerOrderAt(0, 0, 1, 2);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.CancelAt(0);
+            Assert.IsTrue(game.StackManager.IsEmpty, "选目标地区时取消仍未入堆叠");
+            var target = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, target?.RequestKind, "另一实例仍可选目标");
+            Assert.IsTrue(target.OptionUids.Contains(areas[2]));
+            gateway.AnswerAt(0, areas[2]);
+            Assert.AreEqual(1, game.StackManager.Entries.Count, "三个实例只允许一次入堆叠");
+            Assert.AreEqual(PrepareEffectId, game.StackManager.Top?.EffectDataEffect?.EffectId);
+            Assert.AreEqual(target.SourceUid, game.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual(areas[2], game.StackManager.Top?.TargetAreaId);
+            Assert.AreEqual(0, gateway.PendingCount, "成功入堆叠后不再为同名效果询问地区");
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard), "响应窗口前尚未开始检索");
+            Assert.AreEqual(CardZone.Deck, candidate.CurrentZone);
+
+            tm.Pass(tm.PriorityPlayerId);
+            tm.Pass(tm.PriorityPlayerId);
+            var search = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, search?.RequestKind);
+            Assert.IsFalse(search.ForceChoice, "结算时允许放弃寻找");
+            Assert.IsTrue(search.OptionUids.Contains(candidate.UID));
+            Assert.IsTrue(search.OptionUids.Contains(otherCandidate.UID));
+            Assert.IsFalse(search.OptionUids.Contains(ineligible.UID), "同名但不独有的吸血鬼不能选");
+            gateway.AnswerAt(0, candidate.UID);
+            Assert.AreEqual(CardZone.AreaZone, candidate.CurrentZone);
+            Assert.AreEqual(areas[2], candidate.ZoneDetailId, "落在入堆叠前指定的地区");
+            Assert.IsFalse(candidate.IsCovert, "找到的角色正面进场");
+            Assert.AreEqual(CardZone.Deck, otherCandidate.CurrentZone);
+        }
+
+        [Scenario("SCN-CQ008-2-SHARED-USE-SURVIVES-CANCEL-OR-TERMINATION")]
+        public void TestCQ008_取消找牌或效果被终止仍消耗共享次数()
+        {
+            foreach (bool terminate in new[] { false, true })
+            {
+                var (game, areas, candidate, _, _, gateway) = SetUpPrepareSearch();
+                var tm = game.TurnManager;
+                var rng = new WmFeedbackD5Tests.FixedShuffleRng();
+                game.DeckManager.Initialize(game.CardManager, rng);
+                var before = tm.GetDeckOf(1);
+
+                tm.EmitPoints.OnTurnStarted();
+                gateway.AnswerOrderAt(0, 0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerAt(0, areas[1]);
+                Assert.AreEqual(PrepareEffectId, game.StackManager.Top?.EffectDataEffect?.EffectId);
+                Assert.AreEqual(0, gateway.PendingCount, "同名共享次数在入堆叠时立即锁定");
+
+                if (terminate)
+                {
+                    var removed = game.StackManager.RemoveWhere(entry => entry.EffectDataEffect?.EffectId == PrepareEffectId);
+                    Assert.AreEqual(1, removed.Count, "模拟已入堆叠的触发效果被终止");
+                    Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard));
+                    Assert.AreEqual(before[0].UID, tm.GetDeckOf(1)[0].UID, "终止使检索及洗牌均未执行");
+                }
+                else
+                {
+                    tm.Pass(tm.PriorityPlayerId);
+                    tm.Pass(tm.PriorityPlayerId);
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, gateway.PendingRequestAt(0)?.RequestKind);
+                    gateway.CancelAt(0);
+                    Assert.AreEqual(before[^1].UID, tm.GetDeckOf(1)[0].UID, "取消检索沿共用规则洗牌");
+                    Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard));
+                }
+                Assert.IsTrue(game.StackManager.IsEmpty);
+                Assert.AreEqual(CardZone.Deck, candidate.CurrentZone);
+
+                int orderCount = gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder);
+                tm.EmitPoints.OnTurnStarted();
+                Assert.AreEqual(orderCount, gateway.CountOf(ChoiceRequest.Kind.SelectTriggerOrder),
+                    "同回合再广播准备步骤时，其他同名实例不能重新宣告");
+
+                tm.TurnCount++;
+                tm.EmitPoints.OnTurnStarted();
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, gateway.PendingRequestAt(0)?.RequestKind,
+                    "下回合至少有一个同名实例恢复宣告机会");
+                gateway.CancelAt(0);
+            }
+        }
+
+        [Scenario("SCN-CQ008-2-SHARED-USE-RESETS-FOR-REMATCH")]
+        public void TestCQ008_同一引擎重新开局会恢复同名次数()
+        {
+            var (game, areas, _, _, _, gateway) = SetUpPrepareSearch();
+            var engine = game.EffectEngine;
+            int firstTurn = game.TurnManager.TurnCount;
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            gateway.AnswerOrderAt(0, 0);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAt(0, areas[1]);
+            Assert.AreEqual(PrepareEffectId, game.StackManager.Top?.EffectDataEffect?.EffectId);
+
+            TestGateway.Clear(game);
+            game.ResetMatch();
+            game.PlayerActionService.SetupInitialAreas(3);
+            Assert.IsTrue(ReferenceEquals(engine, game.EffectEngine), "重开复用同一引擎");
+            Assert.AreEqual(firstTurn, game.TurnManager.TurnCount, "新对局从相同的回合号开始");
+            PutSistersInAreas(game, Areas(game));
+            var nextGateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, nextGateway.PendingRequestAt(0)?.RequestKind,
+                "上一局的同名共享次数随重开清空");
+            nextGateway.CancelAt(0);
         }
 
         // ---------- 小工具 ----------

@@ -163,7 +163,7 @@ public partial class MainMenu : Control
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
         MoveChild(backdrop, 0);
-        BackdropHelper.AttachCoverOver(backdrop, UITheme.Background, "res://Assets/Backdrops/scene_04.jpg", 0.10f);
+        BackdropHelper.AttachCoverOver(backdrop, UITheme.Background, "res://Assets/Backdrops/scene_04.jpg");
 
         var challengeButton = GetNode<Button>("ButtonContainer/ChallengeButton");
         foreach (var button in new[] { _onlineButton, challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _quitButton })
@@ -177,8 +177,10 @@ public partial class MainMenu : Control
         }
 
         UITheme.ApplyFeaturedButton(_onlineButton);
-        foreach (var button in new[] { challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _quitButton })
+        UITheme.ApplyPrimaryButton(_deckButton, shellFeedback: true);
+        foreach (var button in new[] { challengeButton, _startButton, _hostButton, _accountButton })
             UITheme.ApplySecondaryButton(button, shellFeedback: true);
+        UITheme.ApplyDangerButton(_quitButton, shellFeedback: true);
 
         UITheme.ApplyBody(_accountLabel);
     }

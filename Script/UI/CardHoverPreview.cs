@@ -54,7 +54,9 @@ namespace Script.UI
 
         /// <summary>浮层当前所在矩形（全局坐标）；未显示时为零矩形。供 `CardBadgePeek` 判定"鼠标是否停在浮层上"。</summary>
         public Rect2 GetFrameGlobalRect()
-            => _frame == null || !_frame.Visible ? new Rect2() : new Rect2(_frame.GlobalPosition, new Vector2(_frameW, _frameH));
+            => !IsShowing ? new Rect2() : new Rect2(_frame.GlobalPosition, _frame.Size * _frame.Scale);
+
+        internal System.Func<Rect2> ProtectedPopover { get; set; }
 
         /// <summary>
         /// 【2026-10-21】锚点跟随：手牌悬停时会**边放大边上浮**，若浮层只在 Show 时算一次位置，
@@ -73,7 +75,7 @@ namespace Script.UI
         public CardInstance Current => _current;
 
         /// <summary>预览层是否可见（测试/诊断用）。</summary>
-        public bool IsShowing => _frame != null && _frame.Visible;
+        public bool IsShowing => _frame != null && _frame.Visible && _frame.Modulate.A > 0f;
 
         /// <summary>
         /// 【测试/诊断】当前浮层展示的是**哪一张卡**的实例（模板直连路径没有实例 ⇒ null）。
@@ -431,6 +433,7 @@ namespace Script.UI
 
             _frame = new PanelContainer();
             _frame.MouseFilter = MouseFilterEnum.Ignore;
+            _frame.ClipContents = ProtectedPopover != null;
             _frameW = ScaledWidth;    // 与 _frame 的初始尺寸保持一致，避免首次 Show 时又白改一遍
             _frameH = ScaledHeight;
             _frame.CustomMinimumSize = new Vector2(ScaledWidth, ScaledHeight);
@@ -450,7 +453,12 @@ namespace Script.UI
             };
             box.AddChild(_image);
 
-            _caption = new Label { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
+            _caption = new Label
+            {
+                MouseFilter = MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextOverrunBehavior = ProtectedPopover == null ? TextServer.OverrunBehavior.NoTrimming : TextServer.OverrunBehavior.TrimEllipsis,
+            };
             ApplyTextShadow(_caption, 13);
             box.AddChild(_caption);
 
@@ -515,10 +523,7 @@ namespace Script.UI
             CurrentOwner = owner;
             _pointerPinned = false;          // 新的一次悬浮：指针保持状态从头算（见上方"指针保持"段）
             _pointerGraceUntilMs = 0;
-            // 玩家卡 / 秘社卡分别取图；其它模板（地区卡等）没有可展示卡图 → 不弹。
-            BaseCardData template = card.PlayerTemplate != null
-                ? (BaseCardData)card.PlayerTemplate
-                : card.CouncilTemplate;
+            BaseCardData template = (BaseCardData)card.AreaTemplate ?? card.Template;
             if (template == null) { HidePreview(); return; }
 
             NoteWheelZoomTarget(template, card, null);   // 换卡才重新攒"停留 2s"，同一张卡重复弹不打断
@@ -886,8 +891,49 @@ namespace Script.UI
         private void PositionFrame(Rect2 anchor)
         {
             if (_frame == null) return;
-            var pos = ComputeFramePosition(anchor, new Vector2(_frameW, _frameH), GetViewportRect().Size, _side);
-            _frame.GlobalPosition = pos;
+            var size = new Vector2(_frameW, _frameH);
+            var viewport = GetViewportRect().Size;
+            if (ProtectedPopover == null)
+            {
+                _frame.GlobalPosition = ComputeFramePosition(anchor, size, viewport, _side);
+                return;
+            }
+
+            size = _frame.Size;
+            Rect2 placement = PlaceOutsidePopover(anchor, size, viewport, ProtectedPopover());
+            _frame.Scale = Vector2.One * Mathf.Max(0.01f, placement.Size.X / size.X);
+            _frame.Modulate = placement.HasArea() ? Colors.White : Colors.Transparent;
+            _frame.GlobalPosition = placement.Position;
+        }
+
+        internal static Rect2 PlaceOutsidePopover(Rect2 anchor, Vector2 size, Vector2 viewport, Rect2 popover)
+        {
+            var bounds = new Rect2(Vector2.One * 8f, viewport - Vector2.One * 16f);
+            var obstacle = popover.Grow(12f).Intersection(bounds);
+            if (!obstacle.HasArea())
+                return new Rect2(ComputeFramePosition(anchor, size, viewport, PreviewSide.Right), size);
+
+            Rect2[] spaces =
+            {
+                new(obstacle.End.X, bounds.Position.Y, bounds.End.X - obstacle.End.X, bounds.Size.Y),
+                new(bounds.Position.X, bounds.Position.Y, obstacle.Position.X - bounds.Position.X, bounds.Size.Y),
+                new(bounds.Position.X, bounds.Position.Y, bounds.Size.X, obstacle.Position.Y - bounds.Position.Y),
+                new(bounds.Position.X, obstacle.End.Y, bounds.Size.X, bounds.End.Y - obstacle.End.Y),
+            };
+            Rect2 best = default;
+            float bestScale = 0.5f;
+            foreach (var space in spaces)
+            {
+                float scale = Mathf.Min(1f, Mathf.Min(space.Size.X / size.X, space.Size.Y / size.Y));
+                if (scale <= bestScale) continue;
+                var resized = size * scale;
+                var centered = anchor.GetCenter() - resized / 2f;
+                var position = centered.Clamp(space.Position, space.End - resized);
+                best = new Rect2(position, resized);
+                if (scale >= 1f) break;
+                bestScale = scale;
+            }
+            return best;
         }
 
         /// <summary>

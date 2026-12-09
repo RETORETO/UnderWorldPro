@@ -214,6 +214,21 @@ namespace Script.Tests
                 "禁止再用 `ControllerId == 1 ? 红 : 蓝`（未知会落到蓝方色）");
         }
 
+        public void TestArrow_红蓝双方曲线在同一连线两侧()
+        {
+            var from = new Godot.Vector2(70, 300);
+            var to = new Godot.Vector2(420, 120);
+            var midpoint = from.Lerp(to, 0.5f);
+            var red = StackArrow.CurveControl(from, to, 1) - midpoint;
+            var blue = StackArrow.CurveControl(from, to, 2) - midpoint;
+            Assert.IsTrue((red + blue).IsZeroApprox());
+            Assert.IsTrue(red.Length() > 0);
+
+            var card = new Godot.Rect2(45, 240, 50, 120);
+            Assert.AreEqual(new Godot.Vector2(95, 300),
+                StackArrow.EdgeToward(card, new Godot.Vector2(200, 300)));
+        }
+
         // ============================================================
         // ⑤ 【2026-11-05·DQ029】一根条目**多位选择者**：逐条按各自选择者着色
         // ============================================================

@@ -176,6 +176,15 @@ namespace Script.UI
         private Vector2 _hoverSavedPivot;
         private bool _hoverPivotApplied;
         private System.Func<Rect2> _anchorProvider;
+        public float RestVisualScale { get; private set; } = 1f;
+
+        public void SetRestVisualScale(float scale)
+        {
+            RestVisualScale = scale;
+            ResetVisualScale();
+        }
+
+        internal void ResetVisualScale() => Scale = Vector2.One * RestVisualScale;
 
         /// <summary>
         /// 【2026-10-21】地区卡的悬停动画。注意：地区卡父节点 `AreaSlot` 自身带 z（100~199），
@@ -190,7 +199,7 @@ namespace Script.UI
             if (_hoverT > 0.001f)
             {
                 float s = 1f + (_hoverStyle.ScaleMax - 1f) * _hoverT;
-                Scale = new Vector2(s, s);
+                Scale = Vector2.One * (RestVisualScale * s);
                 _hoverApplied = true;
                 if (!_hoverZApplied)
                 {
@@ -203,7 +212,7 @@ namespace Script.UI
             }
             else
             {
-                if (_hoverApplied) { Scale = Vector2.One; _hoverApplied = false; }
+                if (_hoverApplied) { ResetVisualScale(); _hoverApplied = false; }
                 if (_hoverZApplied)
                 {
                     ZIndex = _hoverSavedZ;
