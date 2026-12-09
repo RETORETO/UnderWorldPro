@@ -62,6 +62,8 @@ namespace Script.UI
         private float _p1DefaultHandLeft;
         private float _p2DefaultHandLeft;
         private Control _areasContainer;
+        private Control _areasContent;
+        private HScrollBar _areaScroll;
 
         // 专用区域组件（与单机 Arena 一致）：牌库/墓地/世界牌库用各自的组件渲染，
         // 手牌用 CardUI 渲染。联机快照驱动同样复用这些组件，确保视觉与单机一致。
@@ -670,6 +672,7 @@ namespace Script.UI
             _p1DefaultHandLeft = _p1Hand?.OffsetLeft ?? 0;
             _p2DefaultHandLeft = _p2Hand?.OffsetLeft ?? 0;
             _areasContainer = GetNodeOrNull<Control>("CenterArea/AreasContainer");
+            BuildAreaViewport();
             _p1DeckZone = GetNodeOrNull<OnlineDeckZone>("Player1Area/DeckZone");
             _p2DeckZone = GetNodeOrNull<OnlineDeckZone>("Player2Area/DeckZone");
             _p1GraveZone = GetNodeOrNull<GraveyardZone>("Player1Area/GraveyardZone");
@@ -1454,6 +1457,7 @@ namespace Script.UI
         private void ShowBadgePeek(Control host, CardBadgeKind kind)
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
+            if (_areasContent?.IsAncestorOf(host) == true && !AreaViewportContains(GetGlobalMousePosition())) return;
             var inst = host is CardUI c ? c.Instance : (host as CouncilCardUI)?.Instance;
             if (inst == null) return;
 
@@ -7301,15 +7305,18 @@ namespace Script.UI
         }
 
         private static TextureRect CoreAreaImage(string path, string name)
-            => new TextureRect
+        {
+            var image = new TextureRect
             {
-                Texture = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(CouncilCardUI.CARD_WIDTH, CouncilCardUI.CARD_HEIGHT),
                 TooltipText = name,
                 MouseFilter = MouseFilterEnum.Pass,
             };
+            CardArtStore.Bind(image, path);
+            return image;
+        }
 
         /// <summary>重建附属/封印区（AttachedZone / SealedZone）：挂到宿主卡同容器并相对宿主对齐。
         /// 全量重建语义：宿主卡已由 RebuildAreaZoneCards / RebuildCouncils 先行渲染，此处只补附属/封印卡。
@@ -7660,7 +7667,7 @@ namespace Script.UI
                 foreach (var inst in zone.GetZoneCards(CardZone.ScoreZone, p))
                 {
                     if (inst == null) continue;
-                    if (inst.PlayerTemplate != null)
+                    if (inst.AreaTemplate == null && inst.PlayerTemplate != null)
                     {
                         var ui = _cardUIScene.Instantiate<CardUI>();
                         container.AddChild(ui);
@@ -8002,7 +8009,8 @@ namespace Script.UI
                     if (slot == null && target.AreaSlotId >= 1 && target.AreaSlotId <= _areaSlots.Count)
                         slot = _areaSlots[target.AreaSlotId - 1];
                     if (slot == null || !GodotObject.IsInstanceValid(slot)) return null;
-                    return slot.GlobalPosition + slot.GetRect().Size / 2f;
+                    var visibleArea = ClipAreaChildRect(slot, slot.GetGlobalRect());
+                    return visibleArea.HasArea() ? visibleArea.GetCenter() : null;
                 case StackTargetRef.RefKind.Player:
                     // 【P1】视角归一：玩家目标箭头指向"该座位在界面上实际所在的那一侧"
                     var pArea = PlayerAreaNode(target.PlayerId);
@@ -8044,8 +8052,8 @@ namespace Script.UI
             if (_cardUIMap.TryGetValue(uid, out var fieldUi)
                 && fieldUi != null && GodotObject.IsInstanceValid(fieldUi))
             {
-                rect = fieldUi.GetVisualGlobalRect();
-                return true;
+                rect = ClipAreaChildRect(fieldUi, fieldUi.GetVisualGlobalRect());
+                return rect.HasArea();
             }
             if (_councilCardUIMap.TryGetValue(uid, out var councilUi)
                 && councilUi != null && GodotObject.IsInstanceValid(councilUi))
@@ -8058,6 +8066,11 @@ namespace Script.UI
             {
                 rect = graveUi.GetVisualGlobalRect();
                 return true;
+            }
+            if (_areaCardUIMap.TryGetValue(uid, out var areaUi) && GodotObject.IsInstanceValid(areaUi))
+            {
+                rect = ClipAreaChildRect(areaUi, areaUi.GetVisualGlobalRect());
+                return rect.HasArea();
             }
             return false;
         }
@@ -8158,6 +8171,9 @@ namespace Script.UI
                     return;
                 }
             }
+            if (@event is InputEventMouseButton scrollPointer && _areaScroll?.Visible == true
+                && _areaScroll.GetGlobalRect().HasPoint(scrollPointer.GlobalPosition)) return;
+
             if (_historyDrawer != null)
             {
                 _historyDrawer.SetYielding(HistoryMustYield());
@@ -8896,7 +8912,7 @@ namespace Script.UI
                              || zone == CardZone.Hand || zone == CardZone.ScoreZone;
                 if (!pickable) continue;
                 if (zone == CardZone.Hand && ui.Instance.OwnerId != _viewSeat) continue;
-                if (!ui.GetVisualGlobalRect().HasPoint(globalPos)) continue;
+                if (!HitVisibleBoardControl(ui, globalPos)) continue;
                 if (ui.ZIndex >= bestZ) { bestZ = ui.ZIndex; best = ui.Instance.UID; }
             }
 
@@ -8928,6 +8944,7 @@ namespace Script.UI
         /// <summary>PM 专用拾取（地区）：按槽位矩形命中，返回 1 起的槽位序号来源。</summary>
         private AreaSlot PickPmAreaAt(Vector2 globalPos)
         {
+            if (!AreaViewportContains(globalPos)) return null;
             foreach (var slot in _areaSlots)
             {
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
@@ -8974,7 +8991,7 @@ namespace Script.UI
                 var ui = kv.Value;
                 if (ui == null || !GodotObject.IsInstanceValid(ui) || ui.Instance == null) continue;
                 if (!_activationLegalCardUids.Contains(ui.Instance.UID)) continue;
-                if (ui.GetVisualGlobalRect().HasPoint(globalPos) && ui.ZIndex > bestZ)
+                if (HitVisibleBoardControl(ui, globalPos) && ui.ZIndex > bestZ)
                 {
                     bestZ = ui.ZIndex;
                     best = ui.Instance.UID;
@@ -9010,7 +9027,7 @@ namespace Script.UI
         /// 对齐单机 `TriggerInteractionCoordinator._targetIsArea` 的"点高亮地区"分支（判定范围为整个槽位矩形）。</summary>
         private string PickLegalActivationAreaAt(Vector2 globalPos)
         {
-            if (_activationLegalAreaUids.Count == 0 || _areaSlots == null) return null;
+            if (_activationLegalAreaUids.Count == 0 || _areaSlots == null || !AreaViewportContains(globalPos)) return null;
             foreach (var slot in _areaSlots)
             {
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
@@ -12569,7 +12586,7 @@ namespace Script.UI
                 if (canPick != null && !canPick(ui.Instance)) continue;
                 var zone = ui.Instance.CurrentZone;
                 if (zone != CardZone.AreaZone && zone != CardZone.AttachedZone && zone != CardZone.AssetZone) continue;
-                if (!ui.GetVisualGlobalRect().HasPoint(globalPos)) continue;
+                if (!HitVisibleBoardControl(ui, globalPos)) continue;
                 if (ui.ZIndex >= bestZ) { bestZ = ui.ZIndex; best = ui; }
             }
             return best;
@@ -12650,22 +12667,23 @@ namespace Script.UI
             // 该路径的状态正确性由 `DeckBottomOrderTests` 覆盖；这里的残留最多让 `ApplyArea` 漏一次起点
             // （它拿无效节点会静默跳过），不会让卡显示错位。仍保留：成本为零，且第二批地区分区化后必需。
             _areaCardUIMap.Clear();
-            if (_areasContainer != null)
-                foreach (Node child in _areasContainer.GetChildren())
+            if (_areasContent != null)
+                foreach (Node child in _areasContent.GetChildren())
                 {
                     // 【7-1·第二批】同上：只 `QueueFree` 会让待删节点继续占着名字与子节点下标
-                    _areasContainer.RemoveChild(child);
+                    _areasContent.RemoveChild(child);
                     child.QueueFree();
                 }
 
-            if (areaInstances == null) return;
+            if (_areasContent == null) return;
+            if (areaInstances == null) { ArrangeAreas(); return; }
 
             for (int i = 0; i < areaInstances.Count; i++)
             {
                 var inst = areaInstances[i];
                 if (inst?.AreaTemplate == null) continue;
                 var slot = _areaSlotScene.Instantiate<AreaSlot>();
-                _areasContainer.AddChild(slot);
+                _areasContent.AddChild(slot);
                 slot.Name = $"AreaSlot_{i + 1}";
                 // 【对齐单机】注入统计依赖（客户端投影的 Zone/Player Manager）→ 地区"调查/战斗/势力"统计可显示。
                 // AreaStatsCalculator 只依赖这两个 Manager，且客户端 PlayerManager 已注入投影 ZoneManager
@@ -12756,41 +12774,75 @@ namespace Script.UI
                      $"效果 {act.EffectId}，身份 P{_actingSeat}");
         }
 
-        /// <summary>地区槽位排版（复刻单机 Arena.ArrangeAreas：放得下居中，放不下重叠右压左）。</summary>
+        private void BuildAreaViewport()
+        {
+            if (_areasContainer?.GetParent() is not Control center) return;
+            _areasContainer.ClipContents = true;
+            _areasContent = new Control { Name = "RegionContent", MouseFilter = MouseFilterEnum.Ignore };
+            _areasContainer.AddChild(_areasContent);
+            _areaScroll = new HScrollBar
+            {
+                Name = "RegionScrollbar",
+                Visible = false,
+                Step = 1,
+                ZIndex = Layers.BattlefieldHud,
+                ZAsRelative = false,
+            };
+            center.AddChild(_areaScroll);
+            UITheme.ApplyScrollBar(_areaScroll);
+            _areaScroll.ValueChanged += value => ApplyAreaScroll((float)value);
+            center.Resized += ArrangeAreas;
+
+            foreach (string panelPath in new[] { "StackPanel", "ActionPanel" })
+                if (GetNodeOrNull<Control>(panelPath) is Control panel)
+                {
+                    panel.ZIndex = Layers.BattlefieldHud;
+                    panel.ZAsRelative = false;
+                    panel.ItemRectChanged += ArrangeAreas;
+                }
+            Resized += ArrangeAreas;
+            ArrangeAreas();
+        }
+
+        internal static (float SlotWidth, float ContentWidth) MeasureAreaStrip(float width, int count)
+        {
+            const float gap = 12f;
+            if (count <= 0) return (0f, width);
+            float slotWidth = Mathf.Clamp((width - (count - 1) * gap) / count, 340f, 480f);
+            return (slotWidth, Mathf.Max(width, slotWidth * count + (count - 1) * gap));
+        }
+
         private void ArrangeAreas()
         {
-            if (_areaSlots.Count == 0 || _areasContainer == null) return;
-            float containerWidth = _areasContainer.Size.X;
-            if (containerWidth <= 0) containerWidth = 1920;
-
+            if (_areasContainer?.GetParent() is not Control center || _areaScroll == null) return;
+            const float margin = 12f;
+            const float gap = 12f;
+            const float scrollHeight = 16f;
+            var stack = GetNodeOrNull<Control>("StackPanel");
+            var actions = GetNodeOrNull<Control>("ActionPanel");
+            float left = stack == null ? 0f : stack.GetGlobalRect().End.X - center.GlobalPosition.X + margin;
+            float right = actions == null ? center.Size.X : actions.GetGlobalRect().Position.X - center.GlobalPosition.X - margin;
+            right = Mathf.Clamp(right, left + 1f, Mathf.Max(left + 1f, center.Size.X));
+            float width = right - left;
             int count = _areaSlots.Count;
-            // 【P2】与单机 Arena.Layout.ArrangeAreas 同口径：480×540（3 张 140 宽卡不重叠）
-            const float slotWidth = 480f;
-            const float slotHeight = 540f;
-            const float spacing = 30f;
+            var (slotWidth, contentWidth) = MeasureAreaStrip(width, count);
+            bool overflow = contentWidth > width + 0.5f;
+            float slotHeight = Mathf.Max(1f, center.Size.Y - (overflow ? scrollHeight : 0f));
+            double scroll = overflow ? Math.Min(_areaScroll.Value, contentWidth - width) : 0;
+            _areasContainer.OffsetLeft = left;
+            _areasContainer.OffsetRight = right - center.Size.X;
+            _areasContainer.OffsetBottom = overflow ? -scrollHeight : 0;
+            _areasContent.Size = new Vector2(contentWidth, slotHeight);
+            _areaScroll.Position = new Vector2(left, slotHeight);
+            _areaScroll.Size = new Vector2(width, scrollHeight);
+            _areaScroll.MaxValue = contentWidth;
+            _areaScroll.Page = width;
+            _areaScroll.SetValueNoSignal(scroll);
+            _areaScroll.Visible = overflow;
+            ApplyAreaScroll((float)scroll);
 
-            float startX, step;
-            if (count == 1)
-            {
-                startX = System.Math.Max(0f, (containerWidth - slotWidth) / 2f);
-                step = 0f;
-            }
-            else
-            {
-                float idealTotal = count * slotWidth + (count - 1) * spacing;
-                if (idealTotal <= containerWidth)
-                {
-                    startX = (containerWidth - idealTotal) / 2f;
-                    step = slotWidth + spacing;
-                }
-                else
-                {
-                    startX = 0f;
-                    step = (containerWidth - slotWidth) / (count - 1f);
-                    if (step < 0f) step = 0f;
-                }
-            }
-
+            float total = count > 0 ? count * slotWidth + (count - 1) * gap : 0;
+            float startX = Mathf.Max(0f, (width - total) / 2f);
             for (int i = 0; i < count; i++)
             {
                 var slot = _areaSlots[i];
@@ -12799,15 +12851,41 @@ namespace Script.UI
                 //  ① anchors 归零 —— 防止场景里残留的 anchor 让 Size/Position 被布局系统二次修正；
                 //  ② UpdateLayout() —— 按槽位当前 Size 重算 Player1Area/CardContainer/Player2Area 的
                 //     Size 与 Position。槽位尺寸一变（P2: 400×580 → 480×540），不重算子容器就会与视觉错位。
-                slot.Position = new Vector2(startX + i * step, 0);
+                slot.Position = new Vector2(startX + i * (slotWidth + gap), 0);
                 slot.Size = new Vector2(slotWidth, slotHeight);
                 slot.AnchorLeft = 0; slot.AnchorRight = 0;
                 slot.AnchorTop = 0; slot.AnchorBottom = 0;
-                slot.ZIndex = Layers.AreaSlotBase + i;   // 右侧地区压在左侧地区上方（基准层由 Layers 统一分配）
+                slot.ZIndex = Layers.AreaSlotBase;
                 slot.ZAsRelative = false;
                 slot.UpdateLayout();
             }
         }
+
+        private void ApplyAreaScroll(float value)
+        {
+            Vector2 previous = _areasContent.GlobalPosition;
+            _areasContent.Position = new Vector2(-value, 0f);
+            Vector2 shift = _areasContent.GlobalPosition - previous;
+            if (shift.IsZeroApprox()) return;
+
+            foreach (var card in _cardUIMap.Values)
+                if (GodotObject.IsInstanceValid(card) && _areasContent.IsAncestorOf(card))
+                    card.TargetPosition += shift;
+            foreach (var card in _areaCardUIMap.Values)
+                if (GodotObject.IsInstanceValid(card) && _areasContent.IsAncestorOf(card) && card.SmoothTarget.HasValue)
+                    card.SmoothTarget += shift;
+            CollapseHoverPeeks();
+        }
+
+        private bool AreaViewportContains(Vector2 point) =>
+            _areasContainer == null || _areasContainer.GetGlobalRect().HasPoint(point);
+
+        private bool HitVisibleBoardControl(Control control, Vector2 point) =>
+            (_areasContent == null || !_areasContent.IsAncestorOf(control) || AreaViewportContains(point))
+            && CardLayoutHelper.VisualGlobalRect(control).HasPoint(point);
+
+        private Rect2 ClipAreaChildRect(Control control, Rect2 rect) =>
+            _areasContent?.IsAncestorOf(control) == true ? rect.Intersection(_areasContainer.GetGlobalRect()) : rect;
 
         private void RebuildInto(Control container, System.Collections.Generic.IEnumerable<CardInstance> instances)
         {
@@ -15346,6 +15424,7 @@ namespace Script.UI
         /// <summary>查找落点命中的地区槽位（任一侧争夺区容器内即算命中，用于结附地区类卡）。</summary>
         private string FindTargetAreaUidAt(Vector2 globalPos)
         {
+            if (!AreaViewportContains(globalPos)) return null;
             foreach (var slot in _areaSlots)
             {
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
@@ -15385,6 +15464,7 @@ namespace Script.UI
         /// <summary>从己方半区取地区。正常打出角色时也接受实际可见的地区卡面。</summary>
         private string FindOwnAreaUidAt(Vector2 globalPos, bool includeAreaCard = false)
         {
+            if (!AreaViewportContains(globalPos)) return null;
             if (includeAreaCard)
                 for (int i = _areaSlots.Count - 1; i >= 0; i--)
                 {

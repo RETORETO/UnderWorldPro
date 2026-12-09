@@ -103,6 +103,8 @@ namespace Script.Net.Godot
         public sealed class ActionContext
         {
             public string Archetype { get; init; }
+            public BotDifficulty Difficulty { get; init; }
+            internal BotOpponentInfo Opponent { get; init; }
             public Func<string, Script.Data.Cards.PlayerCardData> TemplateOf { get; init; }
             public Func<string, bool> CanDeploy { get; init; }
             public Func<string, bool> IsRevealSource { get; init; }
@@ -153,6 +155,9 @@ namespace Script.Net.Godot
             bool Threatened(string uid) => snap.Stack?.Any(entry => EnemyEntry(entry) &&
                 entry.Targets?.Any(target => target?.CardUid == uid) == true) == true;
             int mana = player?.AvailableMana ?? 0;
+            var difficulty = context?.Difficulty ?? BotDifficulty.Normal;
+            var advanced = difficulty == BotDifficulty.Normal ? null
+                : new BotDifficultyPolicy(difficulty, snap, seat, context?.Opponent);
             var areas = AreaUids(snap);
             var playTargets = CollectPlayTargets(snap);
             var cards = (snap.Zones ?? new List<ZoneCardRef>())
@@ -218,6 +223,8 @@ namespace Script.Net.Godot
                     if (Excluded(variantKey)) return;
                     double bonus = policy.PlayBonus(card, area, target);
                     if (bonus <= BotArchetypePolicy.Hold) return;
+                    if (advanced != null && (category & CardCategory.Character) != 0 && !core)
+                        bonus += advanced.CharacterPlay(template, area, printedCost);
                     if (card.Zone == CardZone.AssetZone && !card.IsTapped)
                     {
                         if (view?.AssetPlayBlockReasons?.ContainsKey(uid) != true)
@@ -308,7 +315,8 @@ namespace Script.Net.Godot
                 double bonus = policy.RevealBonus(card, card.ZoneDetailId);
                 if (bonus <= BotArchetypePolicy.Hold) continue;
                 double timing = ownStep && stackEmpty ? 37 : Threatened(card.Uid) ? 52 : 8;
-                Offer(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost, card.Uid);
+                Offer(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost
+                    + (advanced?.CharacterPlay(context?.TemplateOf?.Invoke(card.Uid), card.ZoneDetailId, cost) ?? 0), card.Uid);
             }
 
             if (!stackEmpty)
@@ -318,7 +326,7 @@ namespace Script.Net.Godot
 
             if (actionStep && stackEmpty)
             {
-                bool deploy = context?.CanDeploy != null && player?.DeployCovertBlocked != true
+                bool deploy = ownStep && context?.CanDeploy != null && player?.DeployCovertBlocked != true
                     && player?.DeployCovertCount != 0 && mana >= 1;
                 int assets = cards.Count(group => group.Any(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == seat));
                 foreach (var card in hand)
@@ -329,7 +337,8 @@ namespace Script.Net.Godot
                         {
                             double bonus = policy.ConcealBonus(card, area);
                             if (bonus > BotArchetypePolicy.Hold)
-                                Offer(PlayerIntent.Kind.DeployCovert, "deploy:" + uid + "@" + area, 26 + bonus, uid, area);
+                                Offer(PlayerIntent.Kind.DeployCovert, "deploy:" + uid + "@" + area,
+                                    26 + bonus + (advanced?.CovertPlacement(area) ?? 0), uid, area);
                         }
 
                     if (player?.EstablishAssetCount == 0 || context?.CanEstablish?.Invoke(uid) == false) continue;
@@ -353,11 +362,11 @@ namespace Script.Net.Godot
         /// </summary>
         public static ChoiceResult DecideChoice(ChoiceRequest req, GameSnapshot snap, int seat, Func<string, int?> costOf = null,
             Func<string, PlayerCardData> templateOf = null, Func<string, string, EffectData> effectOf = null,
-            Func<ZoneCardRef, int> acquisitionBonus = null)
+            Func<ZoneCardRef, int> acquisitionBonus = null, BotDifficulty difficulty = BotDifficulty.Normal)
         {
             var r = new ChoiceResult { RequestId = req?.RequestId };
             if (req == null) { r.Cancelled = true; return r; }
-            var policy = new BotChoicePolicy(req, snap, seat, costOf, templateOf, effectOf, acquisitionBonus);
+            var policy = new BotChoicePolicy(req, snap, seat, costOf, templateOf, effectOf, acquisitionBonus, difficulty);
 
             switch (req.RequestKind)
             {

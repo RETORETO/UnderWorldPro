@@ -46,6 +46,56 @@ namespace Script.Tests
             return c;
         }
 
+        public void TestBotOnlyDeploysCovertInItsOwnActionStep()
+        {
+            var snapshot = Snap(seat: 2, priority: 2);
+            snapshot.Players[1].EstablishAssetCount = 0;
+            HandCard(snapshot, "covert", 2);
+            AddArea(snapshot, "area");
+            var context = new BotBrain.ActionContext { CanDeploy = _ => true };
+            var excluded = new[] { "play:covert" };
+
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 2, excluded: excluded, context: context).Value.Kind,
+                "蓝方在红方先手步骤中拿到优先权时仍不能派遣");
+            snapshot.CurrentPhase = (int)TurnManager.TurnPhase.ActionSecond;
+            Assert.AreEqual(PlayerIntent.Kind.DeployCovert, BotBrain.DecideAction(snapshot, 2, excluded: excluded, context: context).Value.Kind);
+            snapshot.Stack.Add(new StackEntrySnap());
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 2, excluded: excluded, context: context).Value.Kind,
+                "自己的步骤也要等堆叠清空");
+        }
+
+        public void TestBotDifficultyChangesLandingDecision()
+        {
+            var snapshot = Snap();
+            HandCard(snapshot, "character");
+            AddArea(snapshot, "a");
+            AddArea(snapshot, "b");
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "own", Zone = CardZone.AreaZone, ZoneDetailId = "a",
+                ControllerId = 1, CurrentStrength = 2, CurrentInvestigation = 2, CurrentPower = 2 });
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "foe", Zone = CardZone.AreaZone, ZoneDetailId = "b",
+                ControllerId = 2, CurrentStrength = 2, CurrentInvestigation = 1 });
+            var card = JzWmFixture.Probe("character");
+            card.Cost = 1;
+            card.Strength = 4;
+            card.Investigation = 2;
+            card.Power = 2;
+
+            string Land(BotDifficulty difficulty, BotOpponentInfo opponent = null) =>
+                BotBrain.DecideAction(snapshot, 1, categoryOf: _ => (int)CardCategory.Character,
+                    context: new BotBrain.ActionContext
+                    {
+                        Difficulty = difficulty, Opponent = opponent, TemplateOf = _ => card,
+                    }).Value.Args[1];
+
+            Assert.AreEqual("a", Land(BotDifficulty.Normal));
+            Assert.AreEqual("a", Land(BotDifficulty.Medium));
+            Assert.AreEqual("b", Land(BotDifficulty.Hard), "困难档应争取能被这张牌翻转的对抗");
+            Assert.AreEqual("b", Land(BotDifficulty.Medium, new BotOpponentInfo
+            {
+                CovertCards = new[] { ("a", 2, 6, 0, 0) },
+            }), "中等档应评估对手暗藏牌的威胁");
+        }
+
         private static ChoiceRequest Req(ChoiceRequest.Kind kind) => new ChoiceRequest
         {
             RequestId = "r1",

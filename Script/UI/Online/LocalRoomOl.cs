@@ -44,6 +44,8 @@ namespace Script.UI.Online
         /// <summary>玩家卡组下拉框「下标 → 卡组全路径」映射。</summary>
         private readonly List<string> _deckPaths = new List<string>();
         private readonly SavedDeckFilters[] _deckFilters = new SavedDeckFilters[3];
+        private readonly OptionButton[] _difficultyOptions = new OptionButton[3];
+        private readonly float[] _pickerLeft = new float[3];
 
         // 分别记住每席的玩家卡组和 BOT，切换操作者时恢复对应选择。
         private readonly int[] _selectedDeck = new int[3];
@@ -174,6 +176,33 @@ namespace Script.UI.Online
         private void BuildDeckPicker(int seat, OptionButton option)
         {
             if (option == null) return;
+            _pickerLeft[seat] = option.OffsetLeft;
+            var difficulty = new OptionButton
+            {
+                Name = $"Seat{seat}Difficulty",
+                OffsetLeft = option.OffsetLeft,
+                OffsetTop = option.OffsetTop,
+                OffsetRight = option.OffsetLeft + 122,
+                OffsetBottom = option.OffsetBottom,
+                TooltipText = "选择 BOT 难度",
+            };
+            option.GetParent().AddChild(difficulty);
+            UITheme.ApplySelect(difficulty);
+            difficulty.AddItem("简单", (int)BotDifficulty.Normal);
+            difficulty.AddItem("中等", (int)BotDifficulty.Medium);
+            difficulty.AddItem("困难", (int)BotDifficulty.Hard);
+            var launcher = LocalMatchLauncher.Instance;
+            var current = seat == 1 ? launcher?.Seat1BotDifficulty : launcher?.Seat2BotDifficulty;
+            difficulty.Select(difficulty.GetItemIndex((int)(current ?? BotDifficulty.Normal)));
+            difficulty.ItemSelected += index =>
+            {
+                if (_begun || !IsBotSeat(seat) || LocalMatchLauncher.Instance is not { } local) return;
+                var selected = (BotDifficulty)difficulty.GetItemId((int)index);
+                if (seat == 1) local.Seat1BotDifficulty = selected;
+                else local.Seat2BotDifficulty = selected;
+            };
+            _difficultyOptions[seat] = difficulty;
+
             _deckFilters[seat] = new SavedDeckFilters(() => FillDropdown(seat, option));
             _deckFilters[seat].AttachAbove(option);
             option.ItemSelected += index => OnSelectionChanged(seat, option.GetItemId((int)index));
@@ -186,7 +215,10 @@ namespace Script.UI.Online
             bool isBot = IsBotSeat(seat);
             _suppressSignal = true;
             _deckFilters[seat].Bar.Visible = !isBot;
-            option.TooltipText = isBot ? "选择 BOT" : "选择卡组";
+            var difficulty = _difficultyOptions[seat];
+            difficulty.Visible = isBot;
+            option.OffsetLeft = isBot ? difficulty.OffsetRight + 10 : _pickerLeft[seat];
+            option.TooltipText = isBot ? "选择 BOT 名称" : "选择卡组";
             if (isBot)
             {
                 option.Clear();
@@ -449,6 +481,8 @@ namespace Script.UI.Online
             }
             if (_seat1Option != null) _seat1Option.Disabled = _begun || !waiting;
             if (_seat2Option != null) _seat2Option.Disabled = _begun || !waiting;
+            for (int seat = 1; seat <= 2; seat++)
+                if (_difficultyOptions[seat] != null) _difficultyOptions[seat].Disabled = _begun || !waiting;
             if (_botCheck1 != null) _botCheck1.Disabled = _begun;
             if (_botCheck != null) _botCheck.Disabled = _begun;
             _deckFilters[1]?.SetLocked(_begun || !waiting);

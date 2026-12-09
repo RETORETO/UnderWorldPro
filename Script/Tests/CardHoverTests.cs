@@ -1,6 +1,7 @@
 using Godot;
 using Script.Data.Cards;
 using Script.Enums;
+using Script.Game.Entities;
 using Script.Manager;
 using Script.UI;
 
@@ -94,6 +95,44 @@ namespace Script.Tests
             Assert.IsFalse(wide.Intersects(reduced));
             Assert.IsFalse(CardHoverPreview.PlaceOutsidePopover(anchor, frame, viewport,
                 new Rect2(Vector2.Zero, viewport)).HasArea());
+        }
+
+        public void Test任务牌悬浮始终横版并区分费用与赢取势力()
+        {
+            var template = ResourceLoader.Load<PlayerCardData>(
+                "res://Cards/Data/PlayerCards/BH/BH059_peideluodecangshenchu.tres");
+            Assert.IsNotNull(template);
+            Assert.AreEqual(4, template.Cost);
+            Assert.AreEqual(3, template.TaskRequiredPower);
+            Assert.AreEqual(-1, TaskCardPresentation.QuarterTurn(new Vector2(560, 400), landscape: false));
+            Assert.AreEqual(1, TaskCardPresentation.QuarterTurn(new Vector2(454, 634), landscape: true));
+
+            var preview = new CardHoverPreview();
+            var host = AttachForTest(preview);
+            Assert.IsNotNull(host);
+            try
+            {
+                var anchor = new Rect2(120, 100, 100, 140);
+                var inst = new CardInstance(template, "task_hover_probe");
+                preview.ShowFor(template, anchor, preview, PreviewSide.Right);
+                Assert.IsTrue(preview.IsShowing && preview.FrameSize.X > preview.FrameSize.Y);
+                bool hasSeparateValues = false;
+                foreach (var child in preview.FindChildren("*", "Label", owned: false))
+                    if (child is Label label && label.Text.Contains("打出费用 4") && label.Text.Contains("赢取势力 3"))
+                        hasSeparateValues = true;
+                Assert.IsTrue(hasSeparateValues);
+                foreach (var zone in new[] { CardZone.Hand, CardZone.AreaZone, CardZone.ScoreZone })
+                {
+                    inst.CurrentZone = zone;
+                    preview.ShowFor(inst, anchor, preview, PreviewSide.Right);
+                    Assert.IsTrue(preview.IsShowing && preview.FrameSize.X > preview.FrameSize.Y, zone.ToString());
+                }
+            }
+            finally
+            {
+                host.RemoveChild(preview);
+                preview.Free();
+            }
         }
 
         public void TestHover_浮层定位按矩形优先右侧翻左并钳制()

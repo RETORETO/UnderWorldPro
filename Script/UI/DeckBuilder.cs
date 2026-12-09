@@ -1578,11 +1578,11 @@ public partial class DeckBuilder : Control
                 else if (OS.HasFeature("web"))
                 {
                     // Web 上还没下到 ⇒ 交给 CardArtStore 到货后自己贴，别在这里算失败
-                    CardArtStore.Bind(item.Target, item.Path);
+                    BindDeckArt(item.Target, item.Path);
                 }
                 else failed++;
             }
-            if (tex != null && GodotObject.IsInstanceValid(item.Target)) item.Target.Texture = tex;
+            if (tex != null && GodotObject.IsInstanceValid(item.Target)) TaskCardPresentation.SetTexture(item.Target, tex);
             done++;
 
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
@@ -1779,7 +1779,7 @@ public partial class DeckBuilder : Control
         row.AddThemeConstantOverride("separation", 8);
         panel.AddChild(row);
 
-        thumb = MakeCardThumb(tex);
+        thumb = MakeCardThumb(tex, data);
         var thumbCtrl = thumb;               // `thumb` 是 out 参数，lambda 里捕不到 ⇒ 取个局部变量
         thumb.GuiInput += (InputEvent e) =>   // 卡图：左键加入 / 右键减一
         {
@@ -2086,7 +2086,7 @@ public partial class DeckBuilder : Control
     };
 
     /// <summary>统一卡图缩略控件（100x140，按宽度适配），卡池 / 秘社候选 / 卡组列表共用。</summary>
-    private static TextureRect MakeCardThumb(Texture2D tex)
+    private static TextureRect MakeCardThumb(Texture2D tex, PlayerCardData playerCard = null)
     {
         var tr = new TextureRect { Texture = tex };
         tr.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
@@ -2094,6 +2094,11 @@ public partial class DeckBuilder : Control
         tr.CustomMinimumSize = new Vector2(DeckThumbW, DeckThumbH);
         tr.Size = new Vector2(DeckThumbW, DeckThumbH);
         tr.SizeFlagsHorizontal = 0; // 不水平扩展填充，避免被容器拉伸
+        if (playerCard?.IsTaskArea == true)
+        {
+            TaskCardPresentation.SetOrientation(tr, false);
+            TaskCardPresentation.SetCost(tr, playerCard.Cost < 0 ? "—" : WebSafeText.Int(playerCard.Cost));
+        }
         return tr;
     }
 
@@ -2118,7 +2123,7 @@ public partial class DeckBuilder : Control
             if (!GodotObject.IsInstanceValid(this)) return;      // 界面已关闭：全局缓存里有图就够，别写死对象
             _texCache[imgPath] = t;
             if (!GodotObject.IsInstanceValid(target)) return;    // 节点已随重建/场景释放
-            target.Texture = t;
+            TaskCardPresentation.SetTexture(target, t);
         });
     }
 
@@ -2743,7 +2748,7 @@ public partial class DeckBuilder : Control
 
         for (int i = 0; i < g.Count; i++)
         {
-            var card = MakeCardThumb(tex);
+            var card = MakeCardThumb(tex, _boardData.GetValueOrDefault(g.TemplatePath));
             card.Position = new Vector2(0f, i * g.Offset);
             card.MouseFilter = Control.MouseFilterEnum.Ignore;   // 事件统一由组节点收
             node.AddChild(card);

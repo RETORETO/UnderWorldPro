@@ -3215,6 +3215,43 @@ namespace Script.Tests
         ///
         /// 使用视口鼠标事件模拟按下、拖动和松手，并检查原卡位置及子节点顺序。
         /// </summary>
+        public void TestTaskArea_地区溢出可滚到最后且计分任务牌为横版()
+        {
+            using var rig = StartRig(BasePort + 92);
+            AdvanceToFirstTurn(rig);
+            var game = rig.Host.Game;
+            const string uid = "BQ112_bingfenggulingqin";
+            var template = JzWmFixture.Load("BQ", uid);
+            var score = game.CardManager.CreateCardInstance(template, 1);
+            game.ZoneManager.MoveToScore(score, 1);
+            var last = game.CardManager.CreateCardInstance(template, 1);
+            foreach (var task in new[] { game.CardManager.CreateCardInstance(template, 1),
+                         game.CardManager.CreateCardInstance(template, 1), last })
+            {
+                task.CurrentZone = Script.Enums.CardZone.AreaZone;
+                game.AreaManager.AppendTaskArea(task);
+            }
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.AreaSlotForTest(last.UID) != null, 8000));
+            var rail = rig.Arena.GetNode<HScrollBar>("CenterArea/RegionScrollbar");
+            var viewport = rig.Arena.GetNode<Control>("CenterArea/AreasContainer");
+            var stack = rig.Arena.GetNode<Control>("StackPanel");
+            var phase = rig.Arena.GetNode<Control>("ActionPanel");
+            Assert.IsTrue(rail.Visible && rail.MaxValue > rail.Page);
+            Assert.IsTrue(viewport.GetGlobalRect().Position.X >= stack.GetGlobalRect().End.X);
+            Assert.IsTrue(viewport.GetGlobalRect().End.X <= phase.GetGlobalRect().Position.X);
+            var lastView = rig.Arena.AreaSlotForTest(last.UID);
+            var areaCard = lastView.GetAreaCardUI();
+            Assert.IsFalse(viewport.GetGlobalRect().HasPoint(areaCard.GetGlobalRect().GetCenter()));
+            rail.Value = rail.MaxValue - rail.Page;
+            Assert.IsTrue(viewport.GetGlobalRect().HasPoint(areaCard.GetGlobalRect().GetCenter()));
+            Assert.IsTrue(stack.ZIndex > lastView.ZIndex && phase.ZIndex > lastView.ZIndex);
+            Assert.IsTrue(areaCard.Size.X > areaCard.Size.Y);
+
+            Assert.IsTrue(rig.Arena.TryGetAnyCardUiRectForTest(score.UID, out var scoreRect));
+            Assert.IsTrue(scoreRect.Size.X > scoreRect.Size.Y);
+        }
+
         public void TestDragToPlay_手牌角色拖到地区卡面()
         {
             Rig rig = null;

@@ -17,10 +17,11 @@ namespace Script.Net.Godot
         private readonly Func<string, PlayerCardData> _templateOf;
         private readonly Func<string, string, EffectData> _effectOf;
         private readonly Func<ZoneCardRef, int> _acquisitionBonus;
+        private readonly BotDifficulty _difficulty;
 
         internal BotChoicePolicy(ChoiceRequest request, GameSnapshot snapshot, int seat, Func<string, int?> costOf,
             Func<string, PlayerCardData> templateOf, Func<string, string, EffectData> effectOf,
-            Func<ZoneCardRef, int> acquisitionBonus)
+            Func<ZoneCardRef, int> acquisitionBonus, BotDifficulty difficulty)
         {
             _request = request;
             _snapshot = snapshot;
@@ -29,6 +30,7 @@ namespace Script.Net.Godot
             _templateOf = templateOf;
             _effectOf = effectOf;
             _acquisitionBonus = acquisitionBonus;
+            _difficulty = difficulty;
         }
 
         private EffectData Effect => string.IsNullOrEmpty(_request.SourceUid) || string.IsNullOrEmpty(_request.SourceEffectId)
@@ -55,6 +57,11 @@ namespace Script.Net.Godot
             int mana = Player?.AvailableMana ?? 3;
             double value = 5 - Math.Max(0, playCost - Math.Max(2, mana)) * 1.5;
             if (template == null) return value;
+            if (_difficulty == BotDifficulty.Hard)
+            {
+                if (template.CanPlayAsResponse() && playCost <= Math.Max(2, mana)) value += 3;
+                if (template.CannotBePlayedNormally) value -= 4;
+            }
             if ((template.CategoryFlag & CardCategory.Character) != 0) value += 2;
             value += (template.Investigation + template.Strength + template.Power) * 0.5;
             if (template.EffectDataList?.Any(effect => effect?.Actions?.Any(action => action?.Verb == ActionVerb.Draw) == true) == true)

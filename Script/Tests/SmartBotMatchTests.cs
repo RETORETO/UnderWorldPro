@@ -228,12 +228,16 @@ namespace Script.Tests
 
                 launcher.Seat1IsBot = true;
                 launcher.Seat2IsBot = true;
+                launcher.Seat1BotDifficulty = BotDifficulty.Medium;
+                launcher.Seat2BotDifficulty = BotDifficulty.Hard;
                 Assert.IsTrue(launcher.BeginMatch(anglican.DeckPath, renown.DeckPath, out var beginError),
                     $"双 Bot 应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                     $"应进入对局（当前：{DescribeStage(launcher)}）");
                 Assert.IsNotNull(launcher.Seat1Bot, "座位1 应挂着 Bot");
                 Assert.IsNotNull(launcher.Bot, "座位2 应挂着 Bot");
+                Assert.AreEqual(BotDifficulty.Medium, launcher.Seat1Bot.Difficulty);
+                Assert.AreEqual(BotDifficulty.Hard, launcher.Bot.Difficulty);
                 Assert.AreEqual(anglican.Id, launcher.Seat1Bot.Archetype, "座位1 使用卡组绑定策略");
                 Assert.AreEqual(renown.Id, launcher.Bot.Archetype, "座位2 使用卡组绑定策略");
 

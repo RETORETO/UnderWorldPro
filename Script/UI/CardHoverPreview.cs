@@ -1,6 +1,8 @@
 using Godot;
 using Script.Data.Cards;
+using Script.Enums;
 using Script.Game.Entities;
+using Script.IO;
 using Script.Manager;
 using System.Collections.Generic;
 
@@ -582,6 +584,7 @@ namespace Script.UI
             {
                 path = CardUI.ResolveCardImagePath(player.UID);
                 cardName = player.CardName;
+                landscape = player.IsTaskArea;
             }
             else if (template is CouncilCardData council)
             {
@@ -590,7 +593,7 @@ namespace Script.UI
             }
             else if (template is AreaCardData area)
             {
-                path = area.CardImagePath;
+                path = CardArtPath.ForArea(area);
                 cardName = area.CardName;
                 landscape = true;
             }
@@ -611,7 +614,10 @@ namespace Script.UI
                 return;
             }
 
-            _image.Texture = tex;
+            bool task = template is PlayerCardData { IsTaskArea: true }
+                || template is AreaCardData taskArea && (taskArea.Category & CardCategory.QuestLand) == CardCategory.QuestLand;
+            TaskCardPresentation.SetOrientation(_image, task ? true : null);
+            TaskCardPresentation.SetTexture(_image, tex);
             // 【转变·2026-11-09 用户口径】"悬浮 UI 也要倒置"：转变后的那一面整体倒过来。
             // 用 `FlipH + FlipV` 实现 180°（等价于绕中心转 180°，且不需要算 PivotOffset/尺寸，
             // 浮层尺寸在下面还会按横竖版重算，用旋转就得跟着重算 pivot）。
@@ -622,6 +628,13 @@ namespace Script.UI
             _caption.Text = string.IsNullOrEmpty(areaHint)
                 ? cardName
                 : $"{cardName}（{areaHint}）";
+            if (task)
+            {
+                var taskCard = template as PlayerCardData ?? inst?.PlayerTemplate
+                    ?? CardTemplateLookup.ResolveByUid(template.UID) as PlayerCardData;
+                if (taskCard != null)
+                    _caption.Text += $"  ·  打出费用 {taskCard.Cost}  ·  赢取势力 {taskCard.TaskRequiredPower}";
+            }
 
             // 【2026-10-31·用户口径】`~`（命令框）打开时，浮层底部追加"测试信息"块
             // （实例编号 / 类别 / 子类型 / 领域 / 需求势力 / 分数…，即卡面上原本那批提示性文字）。
@@ -631,7 +644,7 @@ namespace Script.UI
             // 宽度随共享缩放一起变（否则放大后信息块仍按旧宽度折行，右侧留一大条空）
             float contentW = (landscape ? PREVIEW_HEIGHT : PREVIEW_WIDTH) * LiveScale - 8f;
             float hintH = showHint ? MeasureHintHeight(info, contentW) : 0f;
-            ApplyFrameSize(landscape, hintH);
+            ApplyFrameSize(landscape, hintH, fitLandscapeArt: task);
             if (_hint != null)
             {
                 _hint.Visible = showHint;
@@ -991,7 +1004,7 @@ namespace Script.UI
         /// （用户口径），越界时按比例回缩 —— 上限在这里兜而不是只靠 `MaxUserZoom`，因为横版框
         /// 与带测试信息块的框高度都不等于 364，单看比例算不准。</para>
         /// </summary>
-        private void ApplyFrameSize(bool landscape, float hintHeight = 0f)
+        private void ApplyFrameSize(bool landscape, float hintHeight = 0f, bool fitLandscapeArt = false)
         {
             float scale = LiveScale;
             float w = (landscape ? PREVIEW_HEIGHT : PREVIEW_WIDTH) * scale;
@@ -1019,8 +1032,16 @@ namespace Script.UI
             // 回缩后 h 可能小于"标题 + 信息块"，故下限压到 32px（宁可变矮，不给负尺寸）。
             if (_image != null)
             {
-                float imgH = h - 30f - hintHeight - (hintHeight > 0f ? 10f : 0f);
-                _image.CustomMinimumSize = new Vector2(Mathf.Max(24f, w - 8f), Mathf.Max(32f, imgH));
+                float imgH = Mathf.Max(32f, h - 30f - hintHeight - (hintHeight > 0f ? 10f : 0f));
+                float imgW = Mathf.Max(24f, w - 8f);
+                _image.SizeFlagsHorizontal = fitLandscapeArt ? SizeFlags.ShrinkCenter : SizeFlags.Fill;
+                if (fitLandscapeArt)
+                {
+                    const float ratio = AreaCardUI.CARD_WIDTH / AreaCardUI.CARD_HEIGHT;
+                    imgW = Mathf.Min(imgW, imgH * ratio);
+                    imgH = imgW / ratio;
+                }
+                _image.CustomMinimumSize = new Vector2(imgW, imgH);
             }
         }
     }

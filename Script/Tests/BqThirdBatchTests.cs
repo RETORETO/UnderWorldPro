@@ -1017,6 +1017,7 @@ namespace Script.Tests
             for (int i = 0; i < 5; i++)
                 Assert.IsTrue(game.TurnManager.SealCard(game.CardManager.CreateCardInstance(MakeSorcery($"bq008-seal-{i}"), 1), council));
             Assert.IsTrue(game.TurnManager.SealCard(BtFixture.Hand(game, "BQ009_jingshenmaodian", 2), enemyCouncil));
+            JzWmFixture.Settle(game);
 
             void AssertThreshold(bool live)
             {

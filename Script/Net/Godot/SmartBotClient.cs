@@ -70,6 +70,8 @@ namespace Script.Net.Godot
         /// <summary>日志前缀。</summary>
         public string Tag { get; set; }
         internal string Archetype { get; set; }
+        public BotDifficulty Difficulty { get; init; }
+        internal Func<GameSnapshot, BotOpponentInfo> ReadOpponent { get; init; }
 
         public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
         public string RoomId => _roomId;
@@ -247,6 +249,8 @@ namespace Script.Net.Godot
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
+                    Difficulty = Difficulty,
+                    Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
                     TemplateOf = PlayerTemplateOf,
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
@@ -301,7 +305,7 @@ namespace Script.Net.Godot
                 return card.IsHidden ? null : Script.IO.CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
             }
             var archetype = new BotArchetypePolicy(snap, MySeat, Archetype);
-            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf, ChoiceTemplate, FindAbility, archetype.AcquisitionBonus);
+            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf, ChoiceTemplate, FindAbility, archetype.AcquisitionBonus, Difficulty);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
                 if (!req.ForceChoice && _declinedTriggerContext != null && req.OrderContextId == _declinedTriggerContext)

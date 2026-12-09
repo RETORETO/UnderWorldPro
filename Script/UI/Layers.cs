@@ -63,6 +63,9 @@ namespace Script.UI
         /// 仍**远低于**卡面悬浮预览(830)，不会盖住整卡图。本层是绝对层（`ZAsRelative=false`）。</summary>
         public const int CardFly = 430;
 
+        /// <summary>战场两侧面板和地区滚动条，在场上卡牌之上。</summary>
+        public const int BattlefieldHud = 450;
+
         // ==================== 附属 / 封印 / 堆叠依附类（500–599）====================
         // 【2026-10-16 变更】`关于封印和附属的UI需求.txt`（2026-09-02 定稿）的"实例级真实 Container +
         // 相对宿主偏移布局"口径**已作废**（见 `UI美化与空间重排方案.md` 决策 3）：封印/附属折叠为宿主卡

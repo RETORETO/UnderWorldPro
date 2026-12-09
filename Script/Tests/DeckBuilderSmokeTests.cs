@@ -565,6 +565,26 @@ namespace Script.Tests
             finally { Free(builder, host); }
         }
 
+        public void Test任务牌卡池缩略图为竖版并显示打出费用()
+        {
+            var builder = Make(out Node host);
+            try
+            {
+                var search = builder.GetNode<LineEdit>("PoolPanel/SearchBox");
+                foreach (var (id, cost) in new[] { ("BQ112", "1"), ("BH059", "4") })
+                {
+                    search.Text = id;
+                    search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+                    ((Timer)Field(builder, "_searchTimer")).EmitSignal(Timer.SignalName.Timeout);
+                    var row = FirstPoolRow(builder, out _);
+                    var thumb = row.GetChild(0).GetChild<TextureRect>(0);
+                    Assert.IsTrue(thumb.CustomMinimumSize.Y > thumb.CustomMinimumSize.X);
+                    Assert.AreEqual(cost, thumb.GetNode<Label>("TaskPlayCost").Text);
+                }
+            }
+            finally { Free(builder, host); }
+        }
+
         public void Test秘社限定遮罩与白名单外张数超过额度才标红()
         {
             const string armor = "res://Cards/Data/PlayerCards/CQ/CQ036_fangbaogouzhuangtiba.tres";

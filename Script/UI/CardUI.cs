@@ -1043,6 +1043,9 @@ namespace Script.UI
             // （行为与原来的直接 Load 一致）；Web 导出里卡图不在包内，它会在下载到货后回调补贴。
             if (_frontface != null)
             {
+                TaskCardPresentation.SetOrientation(_frontface, template.IsTaskArea ? false : null);
+                TaskCardPresentation.SetOrientation(_cardImage, template.IsTaskArea ? false : null);
+                if (!template.IsTaskArea) TaskCardPresentation.SetCost(_frontface, null);
                 string imagePath = ResolveCardImagePath(template.UID);
                 CardArtStore.Request(imagePath, texture =>
                 {
@@ -1050,12 +1053,12 @@ namespace Script.UI
                     if (!GodotObject.IsInstanceValid(this)) return;          // 卡已重建/回收
                     if (_frontface != null && GodotObject.IsInstanceValid(_frontface))
                     {
-                        _frontface.Texture = texture;
+                        TaskCardPresentation.SetTexture(_frontface, texture);
                         _frontface.Modulate = Colors.White;                  // 清掉可能的占位灰
                     }
                     // 同步赋值给 CardImage 节点，确保任意显示节点都有卡图（避免正面不显示）
                     if (_cardImage != null && GodotObject.IsInstanceValid(_cardImage))
-                        _cardImage.Texture = texture;
+                        TaskCardPresentation.SetTexture(_cardImage, texture);
                 });
             }
 
@@ -1182,6 +1185,7 @@ namespace Script.UI
                 _costLabel.Text = "—";
                 _costLabel.Modulate = Colors.White;
             }
+            if (tmpl.IsTaskArea) TaskCardPresentation.SetCost(_frontface, _costLabel.Text, _costLabel.Modulate);
         }
 
         /// <summary>当前是否为正面朝上（持久状态，供 PM 命令 flip 判断）</summary>
@@ -1273,7 +1277,7 @@ namespace Script.UI
             // 【2026-10-20·第二批·用户口径】"调/战/势/防"只在**争夺区**与**附属/封印区**显示，
             // 其余区域（手牌/牌库/墓地/资产/分数/检视窗）只留费用。见 `ZoneShowsStatValues`。
             bool stats = isFaceUp && _instance != null && ZoneShowsStatValues(_instance.CurrentZone);
-            if (_costLabel != null) _costLabel.Visible = isFaceUp;
+            if (_costLabel != null) _costLabel.Visible = isFaceUp && _instance?.PlayerTemplate?.IsTaskArea != true;
             if (_investigationLabel != null) _investigationLabel.Visible = stats;
             if (_combatLabel != null) _combatLabel.Visible = stats;
             if (_powerLabel != null) _powerLabel.Visible = stats;

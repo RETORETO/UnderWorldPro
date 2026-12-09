@@ -157,6 +157,7 @@ namespace Script.Tests
                 GameManager.Instance.AddChild(page);
                 var panel = page.GetNode<Panel>("Panel/Seat2Panel");
                 var picker = panel.GetNode<OptionButton>("Seat2Option");
+                var difficulty = panel.GetNode<OptionButton>("Seat2Difficulty");
                 var toggle = panel.GetNode<CheckBox>("Seat2BotCheck");
                 var filters = panel.GetNode<Control>("DeckLoadFilterBar");
                 var initialDeck = picker.GetSelectedId();
@@ -165,6 +166,14 @@ namespace Script.Tests
                 toggle.ButtonPressed = true;
                 Assert.IsTrue(launcher.Seat2IsBot, "勾选后座位应由 BOT 操作");
                 Assert.IsFalse(filters.Visible, "BOT 选择器无需卡组范围筛选");
+                Assert.IsTrue(difficulty.Visible && difficulty.OffsetRight < picker.OffsetLeft, "难度和名称下拉框应并排");
+                Assert.AreEqual(3, difficulty.ItemCount, "难度应提供简单、中等、困难");
+                Assert.AreEqual((int)BotDifficulty.Normal, difficulty.GetSelectedId());
+                int hardIndex = difficulty.GetItemIndex((int)BotDifficulty.Hard);
+                difficulty.Select(hardIndex);
+                difficulty.EmitSignal(OptionButton.SignalName.ItemSelected, (long)hardIndex);
+                Assert.AreEqual(BotDifficulty.Hard, launcher.Seat2BotDifficulty);
+                Assert.AreEqual(BotDifficulty.Normal, launcher.Seat1BotDifficulty, "两席难度可以分别选择");
                 Assert.AreEqual(BotDeckCatalog.Profiles.Count, picker.ItemCount, "BOT 席位列出内置 BOT 名单");
 
                 int index = 0;
@@ -179,10 +188,12 @@ namespace Script.Tests
                 Assert.AreEqual(preferredDeck, OnlineClientPrefs.LastDeckPath, "BOT 选择不得写入玩家卡组偏好");
 
                 toggle.ButtonPressed = false;
+                Assert.IsFalse(difficulty.Visible, "玩家席只显示卡组选择");
                 Assert.IsTrue(filters.Visible, "切回玩家应恢复卡组选择");
                 Assert.AreEqual(initialDeck, picker.GetSelectedId(), "切回玩家应恢复原卡组");
                 toggle.ButtonPressed = true;
                 Assert.AreEqual(index, picker.GetSelectedId(), "切回 BOT 应恢复所选 BOT");
+                Assert.AreEqual((int)BotDifficulty.Hard, difficulty.GetSelectedId(), "切回 BOT 应恢复难度");
             }
             finally
             {
@@ -190,6 +201,33 @@ namespace Script.Tests
                 LocalMatchLauncher.StopIfRunning();
                 LocalHostServer.StopIfRunning();
             }
+        }
+
+        public void TestAuthorityRejectsCovertDeploymentInOpponentsActionStep()
+        {
+            var game = JzWmFixture.Game();
+            var turn = game.TurnManager;
+            turn.FirstPlayerId = 1;
+            turn.EnterPhase(TurnManager.TurnPhase.ActionFirst);
+            turn.Pass(1);
+            Assert.AreEqual(TurnManager.TurnPhase.ActionFirst, turn.CurrentPhase);
+            Assert.AreEqual(2, turn.PriorityPlayerId);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            var card = game.CardManager.CreateCardInstance(JzWmFixture.Probe("covert-gate"), 2);
+            game.ZoneManager.MoveToHand(card, 2);
+            var asset = JzWmFixture.Asset(game, 2, Script.Enums.CardColor.Red);
+            var area = JzWmFixture.Area(game);
+
+            Assert.IsFalse(game.PlayerActionService.DeployCovert(2, card.UID, area),
+                "蓝方即使拿到响应优先权，也不能在红方的先手步骤派遣");
+            Assert.AreEqual(Script.Enums.CardZone.Hand, card.CurrentZone);
+            Assert.IsFalse(asset.IsTapped, "被拒不能支付费用");
+            Assert.IsTrue(game.PlayerManager.HasDeployCovertCharge(2), "被拒不能消耗次数");
+
+            turn.Pass(2);
+            Assert.AreEqual(TurnManager.TurnPhase.ActionSecond, turn.CurrentPhase);
+            Assert.IsTrue(game.PlayerActionService.DeployCovert(2, card.UID, area), "蓝方自己的步骤可以正常派遣");
+            Assert.IsTrue(card.IsCovert);
         }
 
         /// <summary>完整装配链：起服务端 → 双会话 → 建房/入房 → 房间页开始 → 双方各拿一个座位并收到快照。</summary>

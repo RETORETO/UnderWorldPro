@@ -273,16 +273,21 @@ namespace Script.Tests
             Assert.AreEqual(1, tm.PriorityPlayerId);
             tm.Pass(1);
             Assert.AreEqual(2, tm.PriorityPlayerId);
-            Assert.IsTrue(tm.DeployCovert(2, character.UID, area));
-            Assert.AreEqual(1, tm.PriorityPlayerId);
+            Assert.IsFalse(tm.DeployCovert(2, character.UID, area));
             Assert.IsTrue(game.StackManager.IsEmpty);
 
             tm.Pass(2);
-            Assert.AreEqual(global::TurnManager.TurnPhase.ActionFirst, tm.CurrentPhase);
+            Assert.AreEqual(global::TurnManager.TurnPhase.ActionSecond, tm.CurrentPhase);
+            Assert.IsTrue(tm.DeployCovert(2, character.UID, area));
+            Assert.AreEqual(2, tm.PriorityPlayerId);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+
             tm.Pass(1);
-            Assert.AreEqual(global::TurnManager.TurnPhase.ActionFirst, tm.CurrentPhase);
+            Assert.AreEqual(2, tm.PriorityPlayerId);
             tm.Pass(2);
             Assert.AreEqual(global::TurnManager.TurnPhase.ActionSecond, tm.CurrentPhase);
+            tm.Pass(1);
+            Assert.IsTrue(tm.CurrentPhase != global::TurnManager.TurnPhase.ActionSecond);
         }
 
         // ==================== ④ 起手手牌按秘社 ====================

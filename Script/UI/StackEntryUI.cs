@@ -102,8 +102,9 @@ namespace Script.UI
             // 若保留平滑逻辑会基于旧 _targetPosition（手牌/拖拽时坐标）把它拉回原地，导致乱飞。
             // 结算移出堆叠时由 SyncCardUIToZone 解冻。
             cardUI.FreezeSmoothMove = true;
-            // 停用卡自身 _Process：位置完全由本节点 _Process 每帧锁定，避免双重控制冲突。
-            cardUI.ProcessMode = ProcessModeEnum.Disabled;
+            // 任务牌保留悬浮事件入口，平滑移动仍由 FreezeSmoothMove 关闭。
+            cardUI.ProcessMode = cardUI.Instance?.PlayerTemplate?.IsTaskArea == true
+                ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
             _cardUI = cardUI;              // 后续 GetGlobalCenter / _Process 用真卡定位
         }
 
@@ -254,8 +255,7 @@ namespace Script.UI
             // 【2026-10-21】Pass ＝ 收 hover（能悬浮看完整卡面）但不吞事件，点击仍冒泡给堆叠条目。
             ui.MouseFilter = MouseFilterEnum.Pass;
             ui.ZIndex = Layers.StackPanelCard;   // 确保地区卡复制 UI 显示在 EffectPanel 文字层之上
-            ui.ZAsRelative = true;
-            ui.ProcessMode = ProcessModeEnum.Disabled;
+            ui.ZAsRelative = false;
             _effectPanel.Visible = false;   // 用卡图替代文字面板
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
             _areaCardUI = ui;
@@ -282,8 +282,7 @@ namespace Script.UI
             // 与 AttachAreaCard 同口径：Pass ＝ 收 hover，但不吞点击。
             ui.MouseFilter = MouseFilterEnum.Pass;
             ui.ZIndex = Layers.StackPanelCard;
-            ui.ZAsRelative = true;
-            ui.ProcessMode = ProcessModeEnum.Disabled;
+            ui.ZAsRelative = false;
             _effectPanel.Visible = false;
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
             _areaCardUI = ui;

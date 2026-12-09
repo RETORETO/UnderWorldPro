@@ -153,6 +153,9 @@ namespace Script.Net.Godot
         public bool IsBotSeat(int seat)
             => (seat == 1 && Seat1IsBot) || (seat == 2 && Seat2IsBot);
 
+        public BotDifficulty Seat1BotDifficulty { get; set; }
+        public BotDifficulty Seat2BotDifficulty { get; set; }
+
         /// <summary>
         /// 【诊断/冒烟】进房间页后**自动勾上**「座位2 由电脑操作」（`--wp-auto=botmatch` 置位，一次性消费）。
         ///
@@ -305,11 +308,17 @@ namespace Script.Net.Godot
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
                 Archetype = BotDeckCatalog.ProfileIdOf(seat == 1 ? _seat1DeckPath : _seat2DeckPath),
+                Difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty,
+                ReadOpponent = snap =>
+                {
+                    var room = LocalHostServer.Host?.Lobby?.GetRoom(_roomId);
+                    return BotOpponentInfo.Read((room?.Match as MatchHost)?.Game, snap, seat);
+                },
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
-            GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（会话座位 {bot.MySeat}），{mode}就绪");
+            GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");
         }
 
         /// <summary>确保某座位有卡组：显式路径 → 总是重提（玩家可能刚改过）；空路径 → 已通过校验则不重提。</summary>

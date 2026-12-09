@@ -9400,16 +9400,10 @@ public partial class TurnManager : Node
     /// </summary>
     public bool DeployCovert(int playerId, string cardUid, string areaUid)
     {
-        // 1. 阶段校验（基础行动仅行动阶段可用）
-        if (!IsActionPhase())
+        // 响应期间可以在对手的行动步骤拿到优先权，但不能在此时发起基础行动。
+        if (!CanEnterBasicActionMask(playerId, out var reason) || IsAtomicLocked)
         {
-            GD.Print($"❌ [TurnManager] 当前阶段 {CurrentPhase} 不允许派遣暗藏");
-            return false;
-        }
-        // 2. 行动权校验
-        if (PriorityPlayerId != playerId)
-        {
-            GD.Print($"❌ [TurnManager] 当前行动权在玩家{PriorityPlayerId}，玩家{playerId}不能派遣暗藏");
+            GD.Print($"❌ [TurnManager] 玩家{playerId} 派遣暗藏被拒（回合 {TurnCount}，阶段 {CurrentPhase}，先手 {FirstPlayerId}，优先权 {PriorityPlayerId}）：{reason ?? "正在等待结算或选择"}");
             return false;
         }
         // 2.3 全局封锁校验：玩家被"未横置阿格斯IV"封锁时禁止秘密派遣（JC068）
@@ -9475,7 +9469,7 @@ public partial class TurnManager : Node
         // 10. 扣减次数
         _playerManager.ConsumeDeployCovert(playerId);
 
-        GD.Print($"[TurnManager] ✅ 玩家{playerId} 派遣暗藏成功：{instance.PlayerTemplate?.CardName} → 地区 {areaUid}（背面）");
+        GD.Print($"[TurnManager] ✅ 玩家{playerId} 派遣暗藏成功：{instance.PlayerTemplate?.CardName} → 地区 {areaUid}（回合 {TurnCount}，阶段 {CurrentPhase}，先手 {FirstPlayerId}，优先权 {PriorityPlayerId}）");
         OpenPriorityWindow($"玩家{playerId} 派遣暗藏完成");
         return true;
     }
@@ -9886,9 +9880,7 @@ public partial class TurnManager : Node
             return false;
         }
         // ③ 仅限自己的行动步骤
-        bool inMyActionStep = (FirstPlayerId == playerId)
-            ? CurrentPhase == TurnPhase.ActionFirst
-            : CurrentPhase == TurnPhase.ActionSecond;
+        bool inMyActionStep = IsInOwnActionStep(playerId);
         if (!inMyActionStep) reason = $"现在不是你的行动步骤（当前阶段：{PhaseName(CurrentPhase)}）";
         return inMyActionStep;
     }

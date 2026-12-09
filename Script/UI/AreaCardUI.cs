@@ -134,6 +134,7 @@ namespace Script.UI
 
         private void OnMouseEnteredPreview()
         {
+            if (!_isFaceUp) return;
             // 【2026-10-21】策略表：争夺区槽位 / 分数区赢取地区 = 放大 + 浮层；世界牌堆 = 不响应；
             // 堆叠面板副本 = 只弹浮层（见 `CardHoverPolicy.ForAreaCard`）。
             var style = CardHoverPolicy.ForAreaCard(this);
@@ -464,6 +465,8 @@ namespace Script.UI
             // 注意：地区卡资源（AreaCards/xxx.jpg）本身就是完整正面，只赋给 CardImage 即可
             if (_cardImage != null)
             {
+                TaskCardPresentation.SetOrientation(_cardImage,
+                    (data.Category & Script.Enums.CardCategory.QuestLand) == Script.Enums.CardCategory.QuestLand ? true : null);
                 string imagePath = CardArtPath.ForArea(data);
                 if (string.IsNullOrEmpty(imagePath))
                 {
@@ -479,7 +482,7 @@ namespace Script.UI
                     {
                         if (texture == null) return;
                         if (!GodotObject.IsInstanceValid(img)) return;
-                        img.Texture = texture;
+                        TaskCardPresentation.SetTexture(img, texture);
                         img.Modulate = Colors.White;
                     });
                 }
@@ -510,16 +513,25 @@ namespace Script.UI
         public void SetupImage(string imagePath)
         {
             if (string.IsNullOrEmpty(imagePath)) return;
+            string uid = System.IO.Path.GetFileNameWithoutExtension(imagePath);
+            var template = Script.IO.CardTemplateLookup.ResolveByUid(uid);
+            var area = template as AreaCardData ?? (template as PlayerCardData)?.GetTaskAreaView();
+            if (area != null)
+            {
+                Setup(area);
+                return;
+            }
             if (_cardImage != null)
             {
                 // 【A-2】走 CardArtStore（同上：Web 异步到货再贴）。
                 var img = _cardImage;
+                TaskCardPresentation.SetOrientation(img, true);
                 img.Modulate = new Color(0.8f, 0.8f, 0.8f);
                 CardArtStore.Request(imagePath, texture =>
                 {
                     if (texture == null) return;
                     if (!GodotObject.IsInstanceValid(img)) return;
-                    img.Texture = texture;
+                    TaskCardPresentation.SetTexture(img, texture);
                     img.Modulate = Colors.White;
                 });
             }
