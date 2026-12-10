@@ -5,6 +5,8 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
+using Script.Net.Godot;
 
 namespace Script.Tests
 {
@@ -542,6 +544,48 @@ namespace Script.Tests
             Assert.AreEqual(20, gw.LastOf(Script.Net.ChoiceRequest.Kind.NumberInput)?.NumberMax, "数值范围上限＝20（A31）");
             Assert.AreEqual(CardZone.Hand, top.CurrentZone, "所展示牌的印刷费用＝所选数字 ⇒ 置入手牌");
             TestGateway.Clear(game);   // 【测试卫生】还原
+        }
+
+        public void TestJC083HardBotChoosesThePreparedTopCardAndKeepsAnExposedTop()
+        {
+            foreach (bool exposed in new[] { false, true })
+            {
+                var game = NewGame();
+                OnField(game, Load("JC083_ruizhidesifenkesi"), 1, FirstArea(game));
+                var low = game.CardManager.CreateCardInstance(new PlayerCardData
+                    { UID = "TS_JC083_low", CardName = "已知测试牌", Cost = 2, _effectsInjected = true }, 1);
+                var high = game.CardManager.CreateCardInstance(new PlayerCardData
+                    { UID = "TS_JC083_high", CardName = "优先测试牌", Cost = 6, _effectsInjected = true }, 1);
+                game.ZoneManager.MoveToDeckTop(high, 1);
+                game.ZoneManager.MoveToDeckTop(low, 1);
+                // Moving cards to the top normally exposes their positions. Model an unobserved deck here.
+                game.DeckManager.BotLibrary.Forget(high);
+                if (!exposed) game.DeckManager.BotLibrary.Forget(low);
+                game.DeckManager.BotLibrary.Configure(1, (card, _) => ReferenceEquals(card, high) ? 100 : 0);
+                var expected = exposed ? low : high;
+                int? answer = null;
+                TestGateway.InstallAny(game, new ChoiceProbe(engine: game.EffectEngine)
+                {
+                    Answer = request =>
+                    {
+                        var view = game.BuildSnapshotFor(request.PlayerId);
+                        var info = BotOpponentInfo.Read(game, view, request.PlayerId, BotDifficulty.Hard);
+                        var result = BotBrain.DecideChoice(request, view, request.PlayerId,
+                            null, null, null, null, BotDifficulty.Hard, null, info);
+                        if (request.SourceEffectId == "JC083_A_GuessTopDeckCost")
+                            answer = result.SelectedAmounts[0];
+                        return result;
+                    },
+                });
+
+                game.TurnManager.NextTurn();
+                for (int i = 0; i < 200 && !answer.HasValue; i++)
+                    game.TurnManager.Pass(game.TurnManager.PriorityPlayerId);
+                Drain(game);
+                Assert.AreEqual(expected.PlayerTemplate.Cost, answer);
+                Assert.AreEqual(CardZone.Hand, expected.CurrentZone);
+                TestGateway.Clear(game);
+            }
         }
 
         // ==================== ⑤ 屏障拦住袭击 ====================

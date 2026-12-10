@@ -127,19 +127,26 @@ namespace Script.Net
             var filtered = new GameSnapshot
             {
                 TurnCount = full.TurnCount,
+                GraveyardLocked = full.GraveyardLocked,
+                ActionWindowLocked = full.ActionWindowLocked,
                 FirstPlayerId = full.FirstPlayerId,
                 PriorityPlayerId = full.PriorityPlayerId,
                 CurrentPhase = full.CurrentPhase,
                 CombatAreaNo = full.CombatAreaNo,
+                NextContestHasNoAttributes = full.NextContestHasNoAttributes,
                 Players = full.Players,
                 Stack = stack,
                 AreaMarks = full.AreaMarks,
                 AreaCards = full.AreaCards,
+                SkippedAreaContests = full.SkippedAreaContests,
                 TaskAreaWins = full.TaskAreaWins,
                 CoreAreaPlayers = full.CoreAreaPlayers,
                 CoreRestMarks = full.CoreRestMarks,
                 HeadquartersPlayers = full.HeadquartersPlayers,
-                PendingInput = full.PendingInput,
+                PendingInput = full.PendingInput is { } pending && pending.PlayerId != viewerPlayerId &&
+                    (pending.SecretDuelScores?.Count > 0 || pending.MovingCardUid != null || pending.SealHostUid != null ||
+                     pending.SearchPayload != null ||
+                     pending.OptionSealedHostControllers?.Any(seat => seat > 0) == true) ? null : full.PendingInput,
                 Random = full.Random,
                 CostMods = full.CostMods?.Where(mod => mod != null
                     && (string.IsNullOrEmpty(mod.AffectedCardUid) || mod.PlayerId == viewerPlayerId)).ToList(),
@@ -148,7 +155,8 @@ namespace Script.Net
                 // 漏带这一行会让客户端永远收不到"展示"，用户读作"赢取效果没有生效"。
                 RevealLog = full.RevealLog ?? new List<RevealEventSnap>(),
                 PublicHistoryMatchId = full.PublicHistoryMatchId,
-                PublicHistory = full.PublicHistory ?? new List<PublicHistoryEvent>(),
+                PublicHistory = full.PublicHistory?.Select(ev => ev?.ForViewer(viewerPlayerId))
+                    .Where(ev => ev != null).ToList() ?? new List<PublicHistoryEvent>(),
                 PublicZoneMoves = full.PublicZoneMoves ?? new List<PublicZoneMoveSnap>(),
                 CovertShuffles = full.CovertShuffles ?? new List<CovertShuffleSnap>(),
                 // 【P2·合法性投影】服务端算好的候选集合随本查看者的快照下发（客户端只读不算）

@@ -1,6 +1,9 @@
 using Godot;
+using Script.Data.Effects;
 using Script.Game.Entities;
+using Script.Net;
 using System.Collections.Generic;
+using System.Linq;
 
 public partial class StackManager : Node
 {
@@ -344,11 +347,27 @@ public partial class StackManager : Node
         // 客户端要用横版 AreaCardUI 显示，故单独标记 + 下发卡表里的精确卡图路径。
         var areaSrc = AreaSourceOf(e);
         bool hideCovertShieldFace = Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(e);
+        var actions = ReadActions(e).ToArray();
+        var pending = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDraws(e, actions);
+        var fixedHit = hideCovertShieldFace || e.PlayFaceDown ? default : ReadFixedHit(e, actions);
+        var discard = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDiscard(e, actions);
         return new Script.Net.StackEntrySnap
         {
             OwnerId = e.OwnerId,
             SourceUid = e.SourceCardUid,
             EffectText = e.EffectText,
+            EffectId = hideCovertShieldFace || e.PlayFaceDown ? null : e.EffectDataEffect?.EffectId ?? e.StackEffect?.EffectDataRef?.EffectId,
+            SelectedModeIndex = !hideCovertShieldFace && !e.PlayFaceDown && e.ModeIndex >= 0 ? e.ModeIndex : null,
+            Impact = hideCovertShieldFace ? StackImpact.None : ReadImpact(actions),
+            FixedTargetDamage = fixedHit.Damage,
+            P1PendingDiscard = discard.P1,
+            P2PendingDiscard = discard.P2,
+            FixedTargetTrauma = fixedHit.Trauma,
+            FixedTargetUnpreventableDamage = fixedHit.Unpreventable,
+            P1PendingDraw = pending.P1Draw,
+            P2PendingDraw = pending.P2Draw,
+            P1PendingTake = pending.P1Take,
+            P2PendingTake = pending.P2Take,
             // 【2026-11·堆叠区精确卡文】分支 → 单条 → 来源卡整段 → 空（客户端回退 EffectText）
             EffectCardText = BuildEffectCardText(e),
             IsCard = e.IsCard,
@@ -381,6 +400,121 @@ public partial class StackManager : Node
                             ?? "",
             Targets = StackTargetsToSnap(e.Targets),
         };
+    }
+
+    private static IEnumerable<EffectAction> ReadActions(StackEntry entry)
+    {
+        var effect = entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef;
+        var effects = effect != null ? new[] { effect } : entry.Kind == ResolveKind.EventToGraveyard
+            ? entry.SourceCard?.PlayerTemplate?.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSorceryCast)
+            : null;
+        IEnumerable<EffectAction> actions = entry.OrderedActivationModes != null
+            ? entry.OrderedActivationModes.SelectMany(mode => mode.Actions)
+            : effects?.SelectMany(e => entry.ModePicks?.Count > 0
+                ? entry.ModePicks.SelectMany(pick => e.ActionsFor(pick.ModeIndex))
+                : e.ActionsFor(entry.ModeIndex));
+        return actions ?? Enumerable.Empty<EffectAction>();
+    }
+
+    private static (int P1Draw, int P2Draw, int P1Take, int P2Take) ReadPendingDraws(StackEntry entry,
+        IEnumerable<EffectAction> actions)
+    {
+        var budget = (P1Draw: 0, P2Draw: 0, P1Take: 0, P2Take: 0);
+        int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
+        if (controller is not (1 or 2)) return budget;
+
+        foreach (var action in actions)
+        {
+            if (action == null || action.Verb is not (ActionVerb.Draw or ActionVerb.DrawFromBottom) ||
+                action.Optional || action.PauseForConfirm || action.ThenDependent || action.RequireActualSacrifice ||
+                !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr)) continue;
+            string amount = action.Args?.ElementAtOrDefault(0);
+            int count = amount == null ? 1 : int.TryParse(amount, out int parsed) ? System.Math.Clamp(parsed, 0, 100) : 0;
+            bool bottom = action.Verb == ActionVerb.DrawFromBottom;
+            string side = bottom ? "自己" : action.Args?.ElementAtOrDefault(1) ?? "自己";
+            int seat = side switch
+            {
+                "对手" => 3 - controller,
+                "目标玩家" => entry.TargetPlayerId,
+                "双方" or "每位玩家" => 0,
+                _ => controller,
+            };
+            if (bottom && action.Args?.Contains("不计抓牌") == true)
+            {
+                if (seat == 1) budget.P1Take += count;
+                if (seat == 2) budget.P2Take += count;
+                continue;
+            }
+            if (seat == 1 || side is "双方" or "每位玩家") budget.P1Draw += count;
+            if (seat == 2 || side is "双方" or "每位玩家") budget.P2Draw += count;
+        }
+        return budget;
+    }
+
+    private static (int P1, int P2) ReadPendingDiscard(StackEntry entry, IEnumerable<EffectAction> actions)
+    {
+        int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
+        if (controller is not (1 or 2) || entry.ModePicks?.Count > 0) return default;
+        int p1 = 0, p2 = 0;
+        foreach (var action in actions)
+        {
+            if (action?.Verb != ActionVerb.Discard || action.Optional || action.PauseForConfirm || action.ThenDependent ||
+                action.RequireActualSacrifice || !string.IsNullOrEmpty(action.RequirePredicate) ||
+                !string.IsNullOrEmpty(action.PerTargetValueExpr) || action.Args?.Contains("可以不弃") == true) continue;
+            string amount = action.Args?.ElementAtOrDefault(0);
+            int count = amount switch
+            {
+                "全部" => int.MaxValue,
+                null => 1,
+                _ => int.TryParse(amount, out int parsed) ? System.Math.Max(1, parsed) : 0,
+            };
+            string side = action.Args?.ElementAtOrDefault(1);
+            int seat = side switch { "对手" => 3 - controller, "目标玩家" => entry.TargetPlayerId, _ => controller };
+            if (seat == 1 || side is "双方" or "每位玩家") p1 = System.Math.Max(p1, count);
+            if (seat == 2 || side is "双方" or "每位玩家") p2 = System.Math.Max(p2, count);
+        }
+        return (p1, p2);
+    }
+
+    private static StackImpact ReadImpact(IEnumerable<EffectAction> actions)
+    {
+        StackImpact impact = StackImpact.None;
+        foreach (var action in actions)
+        {
+            if (action == null) continue;
+            if (action.Verb == ActionVerb.DealDamage
+                && action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色") != true)
+                impact |= action.Args?.Any(arg => arg is "创伤" or "不可防止") == true ? StackImpact.Removal : StackImpact.Damage;
+            if (action.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Seal
+                or ActionVerb.Latent)
+                impact |= StackImpact.Removal;
+            if (action.Verb == ActionVerb.PreventDamage) impact |= StackImpact.Shield;
+        }
+        return impact;
+    }
+
+    private static (int? Damage, int Trauma, int Unpreventable) ReadFixedHit(StackEntry entry, IEnumerable<EffectAction> actions)
+    {
+        if (entry.Targets?.Count != 1 || string.IsNullOrEmpty(entry.Targets[0]?.CardUid) ||
+            entry.ModePicks?.Count > 0) return default;
+        var spec = entry.EffectDataEffect?.TargetFor(entry.ModeIndex) ?? entry.StackEffect?.EffectDataRef?.TargetFor(entry.ModeIndex);
+        if (spec?.MassMode == MassMode.AllInArea) return default;
+        if (actions.Any(action => action?.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Seal or ActionVerb.Latent))
+            return default;
+        int? damage = null;
+        int trauma = 0, unpreventable = 0;
+        foreach (var action in actions.Where(a => a?.Verb == ActionVerb.DealDamage))
+        {
+            if (action.Optional || action.ThenDependent || action.MassInArea || action.TargetSlot > 0 ||
+                !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr) ||
+                action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色" or "本地区所有角色") == true) return default;
+            if (!int.TryParse(action.Args?.FirstOrDefault(), out int amount) || amount < 0) return default;
+            damage ??= 0;
+            if (action.Args.Contains("创伤")) trauma += amount;
+            else if (action.Args.Contains("不可防止")) unpreventable += amount;
+            else damage += amount;
+        }
+        return (damage, trauma, unpreventable);
     }
 
     /// <summary>

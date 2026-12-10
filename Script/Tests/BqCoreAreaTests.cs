@@ -269,7 +269,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-TK011-CORE-RETURN-ON-LATENT-AND-DECK-MOVE")]
-        public void TestTK011_潜伏允许放弃_洗回可以返回且移除牌库身份_旧决定不影响新版本()
+        public void TestTK011_潜伏时可放弃_正面洗回才可返回_旧决定不影响新版本()
         {
             var game = StartCoreGame();
             var core = game.ZoneManager.GetCoreCharacter(1);
@@ -282,6 +282,11 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone, core.CurrentZone);
             Assert.AreEqual(0, game.ZoneManager.GetCoreRestMarks(1));
 
+            game.ZoneManager.MoveToDeckBottom(core, 1);
+            Assert.IsTrue(game.TurnManager.GetDeckOf(1).Contains(core));
+            Assert.AreEqual(0, gateway.PendingCount, "已放弃返核的暗藏者离场不再提出返核");
+            Assert.IsTrue(game.CardManager.MoveCardToArea(core, JzWmFixture.Area(game)));
+            Assert.IsFalse(core.IsCovert);
             game.ZoneManager.MoveToDeckBottom(core, 1);
             Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, gateway.PendingRequestAt(0)?.RequestKind);
             Assert.IsTrue(game.TurnManager.GetDeckOf(1).Contains(core));
@@ -297,9 +302,39 @@ namespace Script.Tests
             gateway.AnswerAt(0, global::TurnManager.ReturnCoreUid);
             Assert.AreEqual(CardZone.Hand, core.CurrentZone);
             Assert.AreEqual(1, game.ZoneManager.GetCoreRestMarks(1));
-            Assert.AreEqual(1, gateway.PendingCount, "新的回手版本产生独立询问");
-            gateway.CancelAt(0);
+            Assert.AreEqual(0, gateway.PendingCount, "从墓地回手不会为新版本提出返核");
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+        }
+
+        [Scenario("SCN-TK011-CORE-RETURN-FACE-UP-VERSION-ONLY")]
+        public void TestTK011_核心区内及离开核心区变版均不询问_正面在场变版才可返核()
+        {
+            var game = StartCoreGame();
+            var core = game.ZoneManager.GetCoreCharacter(1);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            int initialVersion = core.VersionId;
+            core.BumpVersion();
+            core.SetCovert(true);
+            core.SetCovert(false);
+            Assert.IsTrue(core.VersionId > initialVersion);
+            Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
+            Assert.AreEqual(0, gateway.PendingCount);
+
+            int beforeMove = core.VersionId;
+            game.ZoneManager.MoveToHand(core, 1);
+            Assert.IsTrue(core.VersionId > beforeMove);
             Assert.AreEqual(CardZone.Hand, core.CurrentZone);
+            Assert.AreEqual(0, gateway.PendingCount, "原区域为核心区时不得出现返核窗");
+            Assert.AreEqual(0, game.ZoneManager.GetCoreRestMarks(1));
+
+            Assert.IsTrue(game.CardManager.MoveCardToArea(core, JzWmFixture.Area(game)));
+            Assert.AreEqual(0, gateway.PendingCount, "进场时原区域为手牌");
+            core.BumpVersion();
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAt(0, global::TurnManager.ReturnCoreUid);
+            Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
+            Assert.AreEqual(1, game.ZoneManager.GetCoreRestMarks(1));
+            Assert.AreEqual(0, gateway.PendingCount);
             Assert.IsFalse(game.TurnManager.IsAtomicLocked);
         }
 
@@ -691,8 +726,8 @@ namespace Script.Tests
                 {
                     gateway.AnswerAt(0, EffectEngine.DirectAskYesUid);
                     Assert.AreEqual(CardZone.Hand, core.CurrentZone);
-                    Assert.IsTrue(gateway.PendingRequestAt(0)?.OptionUids.Contains(global::TurnManager.ReturnCoreUid) == true);
-                    gateway.CancelAt(0);
+                    Assert.AreEqual(0, gateway.PendingCount, "从核心区直接回手不产生返核询问");
+                    Assert.AreEqual(0, game.ZoneManager.GetCoreRestMarks(1));
                 }
                 else gateway.CancelAt(0);
                 Assert.AreEqual(takeCore ? CardZone.Hand : CardZone.CoreZone, core.CurrentZone);
@@ -919,6 +954,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-BQ045-CORE-TARGETS-COVERT-AND-CURBS")]
+        [Scenario("SCN-BQ045-COMMAND-DECLARES-CORE-TARGET-BEFORE-STACK")]
         [Scenario("SCN-BQ045-ACTIVATION-TAPS-ONLY-UNTAPPED-FRIENDLY-TENTACLE")]
         public void TestBQ045_核心标记暗藏者并遏制_实际行动支付费用横置触手后消灭并得名誉()
         {
@@ -927,15 +963,21 @@ namespace Script.Tests
             covert.SetCovert(true);
             var unmarked = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
             game.AreaManager.AddPowerMark(area, 2, 1);
-            PlayCoreCommandMode(game, gateway, router, 2);
-            JzWmFixture.Settle(game);
+            var command = PlayCoreCommandMode(game, gateway, router, 2);
             var pick = gateway.PendingRequestAt(0);
             Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, pick?.RequestKind);
             Assert.AreEqual("BQ045_3_CoreLockAndCurb", pick.SourceEffectId);
             Assert.AreEqual(1, pick.PlayerId);
             Assert.IsTrue(pick.OptionUids.Contains(covert.UID) && pick.OptionUids.Contains(unmarked.UID));
             Assert.IsFalse(covert.Counters.ContainsKey("锁定标志"));
+            Assert.AreEqual(CardZone.Hand, command.CurrentZone);
+            Assert.IsTrue(game.StackManager.IsEmpty);
             gateway.AnswerAt(0, covert.UID);
+            var entry = game.StackManager.Entries.Single(item => item.SourceCard == command);
+            Assert.IsTrue(entry.Targets.Any(target => target.CardUid == covert.UID));
+            Assert.AreEqual(covert.VersionId, entry.CoreTargetDeclaration.Targets.Single().Version);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
             Assert.AreEqual(1, covert.Counters["锁定标志"]);
             Assert.IsFalse(unmarked.Counters.ContainsKey("锁定标志"));
             Assert.AreEqual(0, game.AreaManager.GetPowerMark(area, 2));
@@ -966,6 +1008,127 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, covert.CurrentZone);
             Assert.AreEqual(CardZone.AreaZone, unmarked.CurrentZone);
             Assert.AreEqual(1, game.EffectEngine.GetRenown(1));
+        }
+
+        [Scenario("SCN-BQ045-CORE-DECLARED-TARGET-LOST-KEEPS-INDEPENDENT-CURB")]
+        public void TestBQ045_已入栈目标潜伏后丢失_不重选目标但独立遏制仍结算()
+        {
+            var (game, gateway, _, area, router) = PrepareCoreRecast(0, 14, 0, TrackingCorePath);
+            var starter = JzWmFixture.Load("JC", "JC125_wuzhiluren");
+            var target = JzWmFixture.Field(game, starter, 2);
+            var other = JzWmFixture.Field(game, starter, 2, 1);
+            game.AreaManager.AddPowerMark(area, 2, 1);
+            var command = PlayCoreCommandMode(game, gateway, router, 2);
+            gateway.AnswerAt(0, target.UID);
+            var entry = game.StackManager.Entries.Single(e => e.SourceCard == command);
+            int oldVersion = entry.CoreTargetDeclaration.Targets.Single().Version;
+            target.SetCovert(true);
+            Assert.IsTrue(target.VersionId != oldVersion);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
+            Assert.IsFalse(target.Counters.ContainsKey("锁定标志"));
+            Assert.IsFalse(other.Counters.ContainsKey("锁定标志"));
+            Assert.AreEqual(0, game.AreaManager.GetPowerMark(area, 2));
+            Assert.AreEqual(CardZone.Graveyard, command.CurrentZone);
+        }
+
+        [Scenario("SCN-BQ045-ACTIVATED-CORE-TARGET-CHOICE-PRECEDES-RENOWN-AND-STACK")]
+        public void TestBQ045_BH029在支付名誉和入栈前选核心目标()
+        {
+            var (game, gateway, _, _, router) = PrepareCoreRecast(0, 10, 1, TrackingCorePath);
+            var ally = JzWmFixture.Field(game, JzWmFixture.Load("BH", "BH029_yitizhiyuanzu"));
+            var target = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2, 1);
+            const string action = "BH029_4_PayRenownInvokeCore";
+            router.ActivateAbility(ally.UID, action, null, 1);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(1, game.EffectEngine.GetRenown(1));
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            game.CardManager.AddCounter(CouncilMarks.GetCouncil(game.ZoneManager, 1), EffectEngine.RenownMarker, 2);
+            router.ActivateAbility(ally.UID, action, null, 1);
+            Assert.AreEqual("BQ045_3_CoreLockAndCurb", gateway.PendingRequestAt(0)?.SourceEffectId);
+            Assert.AreEqual(3, game.EffectEngine.GetRenown(1));
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            gateway.AnswerAt(0, target.UID);
+            var entry = game.StackManager.Entries.Single(e => e.EffectDataEffect?.EffectId == action);
+            Assert.IsTrue(entry.Targets.Any(item => item.CardUid == target.UID));
+            Assert.AreEqual(1, game.EffectEngine.GetRenown(1));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
+            Assert.AreEqual(1, target.Counters["锁定标志"]);
+        }
+
+        [Scenario("SCN-BQ045-CORE-DECLARES-TARGET-EARLY-ENOUGH-FOR-SHIELD")]
+        public void TestBQ045_声明时的核心目标可以用护盾响应()
+        {
+            var (game, gateway, _, area, router) = PrepareCoreRecast(0, 14, 0, TrackingCorePath);
+            var target = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
+            const string shield = Script.Data.Effects.GameMarkers.Shield;
+            game.CardManager.AddCounter(target, shield);
+            game.AreaManager.AddPowerMark(area, 2, 1);
+            var command = PlayCoreCommandMode(game, gateway, router, 2);
+            gateway.AnswerAt(0, target.UID);
+            var entry = game.StackManager.Entries.Single(item => item.SourceCard == command);
+            Assert.IsTrue(game.StackManager.Entries.Any(item => item.StackEffect?.Source == target
+                && item.StackEffect.CausePlay == entry && item.EffectDataEffect?.EffectId == "Keyword_Shield_Targeted"));
+            JzWmFixture.Settle(game);
+            Assert.IsFalse(target.Counters.TryGetValue(shield, out int remaining) && remaining > 0);
+            Assert.IsFalse(target.Counters.ContainsKey("锁定标志"));
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 2));
+        }
+
+        [Scenario("SCN-BQ045-ENTRY-TRIGGERS-DECLARE-CORE-TARGET-BEFORE-STACK")]
+        public void TestBQ045_两张任务的进场触发在入栈前选核心目标()
+        {
+            foreach (string cardKey in new[] { "BQ115_shuimeizhenqu", "BQ116_liulangzhejujudi" })
+            {
+                var (game, gateway, _, _, router) = PrepareCoreRecast(0, 20, 0, TrackingCorePath);
+                var target = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
+                var task = GivePlayerCard(game, "BQ", cardKey);
+                Assert.IsTrue(router.PlayCard(1, task.UID, null, null, out string reason), reason);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual("BQ045_3_CoreLockAndCurb", gateway.PendingRequestAt(0)?.SourceEffectId);
+                Assert.IsTrue(game.StackManager.IsEmpty);
+                gateway.AnswerAt(0, target.UID);
+                var entry = game.StackManager.Entries.Single(e => e.StackEffect?.Source == task);
+                Assert.IsTrue(entry.Targets.Any(item => item.CardUid == target.UID));
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
+                Assert.AreEqual(1, target.Counters["锁定标志"]);
+            }
+        }
+
+        [Scenario("SCN-BQ045-SCORED-BQ113-DECLARES-ONLY-AFTER-OPT-IN")]
+        public void TestBQ045_蝉屋计分区允许放弃_确认后直接选目标并执行核心()
+        {
+            var (game, gateway, _, _, router) = PrepareCoreRecast(0, 24, 0, TrackingCorePath);
+            var dwelling = GivePlayerCard(game, "BQ", "BQ113_chanwu");
+            game.ZoneManager.MoveToScore(dwelling, 1);
+            var victim = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
+            foreach (bool invoke in new[] { false, true })
+            {
+                var own = GivePlayerCard(game, "JC", "JC125_wuzhiluren");
+                var enemy = game.CardManager.CreateCardInstance(own.PlayerTemplate, 2);
+                game.ZoneManager.MoveToHand(enemy, 2);
+                game.TurnManager.PriorityPlayerId = 1;
+                PlayCoreCommandMode(game, gateway, router, 1, "BQ060_liebian");
+                JzWmFixture.Settle(game);
+                gateway.AnswerAt(0, own.UID);
+                gateway.AnswerAt(0, enemy.UID);
+                gateway.AnswerAt(0, SecretDuelRule.OwnSecretOption);
+                Assert.AreEqual("BQ113_4b_ScoredSecretDuelWinInvokesCore", gateway.PendingRequestAt(0)?.SourceEffectId);
+                gateway.AnswerAt(0, invoke ? EffectEngine.DirectAskYesUid : EffectEngine.DirectAskNoUid);
+                if (!invoke)
+                {
+                    Assert.AreEqual(0, gateway.PendingCount);
+                    Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
+                    continue;
+                }
+                Assert.AreEqual("BQ045_3_CoreLockAndCurb", gateway.PendingRequestAt(0)?.SourceEffectId);
+                Assert.IsFalse(game.StackManager.Entries.Any(entry => entry.StackEffect?.Source == dwelling));
+                gateway.AnswerAt(0, victim.UID);
+                Assert.AreEqual(1, victim.Counters["锁定标志"]);
+                Assert.AreEqual(0, gateway.PendingCount);
+            }
         }
 
         [Scenario("SCN-BQ045-CONDITIONAL-SHIELD-PROTECTS-ACTUAL-TARGET")]
@@ -1227,6 +1390,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS")]
+        [Scenario("SCN-BQ045-CORE-BQ063-TWO-DECLARATIONS-BEFORE-STACK")]
         public void TestBQ063_第一次核心回包无效_仍用快照独立发动第二次并遏制()
         {
             var (game, gateway, core, area, router) = PrepareCoreRecast(0, 18, 0, TrackingCorePath);
@@ -1234,11 +1398,7 @@ namespace Script.Tests
             var ineligible = GivePlayerCard(game, "JC", "JC125_wuzhiluren");
             game.AreaManager.AddPowerMark(area, 2, 3);
             var spell = PlayCoreCommandMode(game, gateway, router, 2, "BQ063_shenhuaweiyan");
-            var entry = game.StackManager.Entries.Single(x => x.SourceCard == spell);
-            Assert.AreEqual(core, entry.CoreAbilitySourceAtDeclaration);
-            Assert.AreEqual("BQ045_3_CoreLockAndCurb", entry.CoreAbilityAtDeclaration?.EffectId);
-
-            JzWmFixture.Settle(game);
+            Assert.IsTrue(game.StackManager.IsEmpty);
             var first = AssertCoreTargetRequest();
             Assert.IsFalse(first.OptionUids.Contains(ineligible.UID));
             gateway.AnswerAt(0, ineligible.UID);
@@ -1249,6 +1409,14 @@ namespace Script.Tests
             Assert.AreEqual(3, game.AreaManager.GetPowerMark(area, 2), "未能发动的第一次核心不能遏制");
 
             gateway.AnswerAt(0, target.UID);
+            var entry = game.StackManager.Entries.Single(x => x.SourceCard == spell);
+            Assert.AreEqual(core, entry.CoreAbilitySourceAtDeclaration);
+            Assert.AreEqual("BQ045_3_CoreLockAndCurb", entry.CoreAbilityAtDeclaration?.EffectId);
+            Assert.IsNull(entry.CoreTargetDeclaration.Targets[0]);
+            Assert.AreEqual(target.UID, entry.CoreTargetDeclaration.Targets[1].Uid);
+            Assert.IsFalse(target.Counters.ContainsKey("锁定标志"));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(2, gateway.CountOf(ChoiceRequest.Kind.SelectTarget));
             Assert.AreEqual(1, target.Counters["锁定标志"], "第二次发动应成功应用核心能力");
             TakeCurb();
             Assert.AreEqual(2, game.AreaManager.GetPowerMark(area, 2));
@@ -1882,7 +2050,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-BQ051-LATENT-CORE-DESTROYED-ONLY-IN-QUALIFYING-AREA")]
-        public void TestBQ051_真实潜伏的核心仅在正面本方触手所在区被消灭并可归位()
+        public void TestBQ051_真实潜伏的核心仅在正面本方触手所在区被消灭且不再提出返核()
         {
             foreach (bool withTentacle in new[] { false, true })
             {
@@ -1928,17 +2096,8 @@ namespace Script.Tests
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(3, CouncilMarks.CountOn(council, CouncilMarks.Runaway));
                 Assert.AreEqual(withTentacle ? CardZone.Graveyard : CardZone.AreaZone, core.CurrentZone);
-                if (withTentacle)
-                {
-                    Assert.IsTrue(gateway.PendingRequestAt(0)?.OptionUids.Contains(global::TurnManager.ReturnCoreUid) == true);
-                    gateway.AnswerAt(0, global::TurnManager.ReturnCoreUid);
-                    Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
-                    Assert.AreEqual(1, game.ZoneManager.GetCoreRestMarks(1));
-                }
-                else
-                {
-                    Assert.IsTrue(core.IsCovert);
-                }
+                if (!withTentacle) Assert.IsTrue(core.IsCovert);
+                Assert.AreEqual(0, game.ZoneManager.GetCoreRestMarks(1));
                 Assert.AreEqual(0, gateway.PendingCount);
             }
         }

@@ -39,6 +39,7 @@ namespace Script.Manager
                     .Where(LegalHost).Distinct().ToList();
                 var choice = new ChoiceRequest { PlayerId = player, SourceUid = source.UID,
                     RequestKind = ChoiceRequest.Kind.ForceChoice, ForceChoice = !action.AllowDeclineSearchDestination, Prompt = "选择检索牌的去向" };
+                choice.SearchPayload = global::ZoneManager.ProjectCard(picked, picked.CurrentZone, player);
                 choice.OptionUids.Add("手牌");
                 if (hosts.Count > 0) choice.OptionUids.Add("封印");
                 if (areaManager.GetAreaInstance(localArea) != null) choice.OptionUids.Add("暗藏进场");
@@ -54,7 +55,8 @@ namespace Script.Manager
                     if (hosts.Count == 0) { MarkActionIneffective("Search", "无合法封印宿主"); return; }
                     var hostVersions = hosts.ToDictionary(card => card.UID, card => card.VersionId);
                     var targetReq = new ChoiceRequest { PlayerId = player, SourceUid = source.UID,
-                        RequestKind = ChoiceRequest.Kind.SelectTarget, ForceChoice = true, Prompt = "选择封印的角色宿主" };
+                        RequestKind = ChoiceRequest.Kind.SelectTarget, ForceChoice = true, Prompt = "选择封印的角色宿主",
+                        SearchPayload = choice.SearchPayload };
                     foreach (var c in hosts) { targetReq.OptionUids.Add(c.UID); targetReq.OptionLabels.Add(c.PlayerTemplate.CardName); }
                     var hostChoice = await AskAsync(player, targetReq);
                     host = hosts.FirstOrDefault(card => hostChoice?.Cancelled == false && card.UID == hostChoice.SelectedUid

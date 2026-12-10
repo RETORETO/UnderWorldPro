@@ -34,7 +34,6 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
         /// <summary>与 18950 / 18973 / 18981 / 18987 / 18991 / 18995 / 18997 错开。</summary>
-        private const ushort BasePort = 18967;
 
         /// <summary>
         /// 分区总数：第一批玩家区 5（Hand1/Hand2/Graveyard/Asset1/Asset2）+
@@ -62,18 +61,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;   // 单测不能真切场景（会拆掉 TestsRunner 自己）
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(rig.Launcher != null, "启动后应存在启动器实例");
@@ -102,7 +100,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -132,7 +130,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 Sync(rig);   // 先让队列里积压的快照排空，基线才有意义
 
                 var hand = HandUids(rig, 1);
@@ -172,7 +170,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 1);
+                rig = StartRig();
                 Sync(rig);
                 Assert.AreEqual(1, rig.Arena.ViewSeatForTest, "本用例前提是视角＝座位1（分区名的座位后缀才确定）");
 
@@ -217,7 +215,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 2);
+                rig = StartRig();
                 Sync(rig);
 
                 string areaUid = FirstAreaUid(rig);
@@ -283,7 +281,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 3);
+                rig = StartRig();
                 Sync(rig);
 
                 CompareWithFullRebuild(rig, "开局");
@@ -340,7 +338,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 4);
+                rig = StartRig();
                 Sync(rig);
                 AssertNoInvalidMap(rig, "开局");
 
@@ -446,7 +444,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 5);
+                rig = StartRig();
                 Sync(rig);
 
                 string areaUid = FirstAreaUid(rig);
@@ -566,7 +564,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 8);
+                rig = StartRig();
                 Sync(rig);
                 Assert.AreEqual(1, rig.Arena.ViewSeatForTest, "本用例前提是视角＝座位1");
 
@@ -606,7 +604,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 9);
+                rig = StartRig();
                 Sync(rig);
 
                 string uid = HandUids(rig, 1).FirstOrDefault();
@@ -647,7 +645,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 10));
+                rig = StartRig();
                 Sync(rig);
 
                 string areaUid = FirstAreaUid(rig);
@@ -868,7 +866,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -887,7 +884,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);

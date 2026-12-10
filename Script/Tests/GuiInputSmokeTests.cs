@@ -42,7 +42,6 @@ namespace Script.Tests
     public class GuiInputSmokeTests : TestRunner
     {
         /// <summary>与既有套件错开的端口段（ChoiceWindowContractsTests=18986、ChoiceLifecycleTests=18981~18985）。</summary>
-        private const ushort BasePort = 18990;
 
         /// <summary>每个用例起"内嵌服务端 + 双 WebSocket 会话 + 整套战场 UI"，用例间需排空终结。</summary>
         protected override bool CollectBetweenCases => true;
@@ -66,18 +65,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port, string firstSeatDeck = null, string secondSeatDeck = null)
+        private static Rig StartRig(string firstSeatDeck = null, string secondSeatDeck = null)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port), $"本地对局应启动成功：{error}");
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error), $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
 
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
@@ -107,7 +105,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 300);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -129,7 +127,7 @@ namespace Script.Tests
             System.IO.File.WriteAllText(path, Script.IO.DeckListLoader.ToJsonText(BqCoreAreaTests.ShoggothDeck()));
             try
             {
-                using var rig = StartRig(BasePort + 85, path);
+                using var rig = StartRig(path);
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 var core = game.ZoneManager.GetCoreCharacter(1);
@@ -188,7 +186,7 @@ namespace Script.Tests
                 System.IO.File.WriteAllText(path, Script.IO.DeckListLoader.ToJsonText(BqCoreAreaTests.ShoggothDeck()));
                 try
                 {
-                    using var rig = StartRig(BasePort + 86, path, Script.IO.DeckCatalog.DefaultDeckPath);
+                    using var rig = StartRig(path, Script.IO.DeckCatalog.DefaultDeckPath);
                     AdvanceToFirstTurn(rig);
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
                     var game = rig.Host.Game;
@@ -241,6 +239,87 @@ namespace Script.Tests
                 {
                     System.IO.File.Delete(path);
                 }
+            }
+        }
+
+        public sealed class SecretPlanDropGuiTests : TestRunner
+        {
+            public void TestWM010_拖向秘社后直接秘密打出()
+                => VerifyCouncilDrop(faceDown: true);
+
+            public void TestWM010_拖向秘社后直接正面打出且允许取消()
+                => VerifyCouncilDrop(faceDown: false);
+
+            private static void VerifyCouncilDrop(bool faceDown)
+            {
+                string deck = Script.IO.DeckCatalog.DefaultDeckPath;
+                using var rig = StartRig(deck, deck);
+                AdvanceToFirstTurn(rig);
+                var game = rig.Host.Game;
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => !game.TurnManager.IsAtomicLocked && rig.Host.Gateway.PendingCount() == 0, 15000));
+                BtFixture.Action(game);
+                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                var plan = BtFixture.Hand(game, "WM010_jihuasaergongzhidi");
+                JzWmFixture.Asset(game, 1, plan.PlayerTemplate.ColorLoyaltyRequirements[0].Color);
+                game.PlayerManager.GrantTemporaryMana(1, 5);
+                CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret, 1);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(plan.UID)?.CanDrag == true, 15000));
+                int manaBefore = game.PlayerManager.GetAvailableMana(1);
+
+                Button DragAndFindButton(string label)
+                {
+                    Assert.IsTrue(rig.Arena.TryGetAnyCardUiRectForTest(council.UID, out var bounds));
+                    Assert.IsTrue(TryDragHandCardOnce(rig, plan.UID, null, pumpAfter: false, dropAt: bounds.GetCenter()),
+                        "用鼠标从手牌拖向本方秘社");
+                    Assert.IsTrue(PumpUntilArena(rig.Arena,
+                        () => rig.Host.Gateway.PeekPendingRequest(1)?.RequestKind == ChoiceRequest.Kind.SelectEffectMode
+                            && FindChoicePanel(rig.Arena, label) is { Visible: true }, 4000),
+                        "秘社落点后只需选择打出方式");
+                    var button = ButtonsOf(FindChoicePanel(rig.Arena, label)).Single(b => b.Text == label);
+                    Assert.IsFalse(button.Disabled);
+                    return button;
+                }
+
+                void AssertReturnedToHand()
+                {
+                    Assert.IsTrue(PumpUntilArena(rig.Arena,
+                        () => rig.Host.Gateway.PendingCount() == 0 && !game.TurnManager.IsAtomicLocked
+                            && rig.Arena.CardUIForTest(plan.UID)?.Visible == true
+                            && FindChoicePanel(rig.Arena, "正面打出") == null, 4000));
+                    Assert.AreEqual(Script.Enums.CardZone.Hand, plan.CurrentZone);
+                    Assert.IsTrue(game.StackManager.IsEmpty);
+                    Assert.AreEqual(manaBefore, game.PlayerManager.GetAvailableMana(1));
+                }
+
+                if (!faceDown)
+                {
+                    DragAndFindButton("取消（不打出）").EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertReturnedToHand();
+
+                    var acceptStaleTarget = DragAndFindButton("正面打出");
+                    council.SyncVersion(council.VersionId + 1);
+                    acceptStaleTarget.EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertReturnedToHand();
+                }
+
+                string mode = faceDown ? "秘密打出（背面朝上）" : "正面打出";
+                DragAndFindButton(mode).EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => game.StackManager.Entries.Any(e => e.SourceCardUid == plan.UID), 3000),
+                    "模式回包后应直接入栈，不再发出选秘社请求");
+                Assert.AreEqual(0, rig.Host.Gateway.PendingCount());
+                var entry = game.StackManager.Entries.Single(e => e.SourceCardUid == plan.UID);
+                Assert.AreEqual(council.UID, entry.TargetCardUid);
+                Assert.AreEqual(council.VersionId, entry.TargetVersionId);
+                Assert.AreEqual(faceDown, entry.PlayFaceDown);
+                Assert.AreEqual(faceDown, game.BuildSnapshotFor(2).Stack.Single().FaceDown);
+                Assert.AreEqual(manaBefore - plan.PlayerTemplate.Cost, game.PlayerManager.GetAvailableMana(1));
+
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(council, plan.AttachedTo);
+                Assert.AreEqual(faceDown, plan.IsPlanFaceDown);
             }
         }
 
@@ -301,7 +380,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -317,7 +395,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -341,7 +418,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
 
@@ -434,7 +510,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
 
@@ -462,7 +537,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -538,7 +613,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 1);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
 
                 var areaUid = rig.Host.Game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
@@ -602,7 +677,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 2);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
@@ -691,7 +766,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 3);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
@@ -767,7 +842,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 4);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
@@ -846,7 +921,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 6);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -902,7 +977,7 @@ namespace Script.Tests
             [Scenario("SCN-BQ057-ASSET-GESTURE-AND-AREA-CANCEL", "WINDOW_CHAIN")]
             public void TestBQ057_资产面板区分取费与发动_地区取消零支付()
             {
-                using var rig = StartRig(BasePort + 89);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
                 var game = rig.Host.Game;
@@ -986,7 +1061,7 @@ namespace Script.Tests
             [Scenario("SCN-CQ030-CLIENT-PAID-REVEAL-BLOCK")]
             public void TestCQ030_联机座位投影置灰并拦住暗藏双击_进入行动步骤恢复()
             {
-                using var rig = StartRig(BasePort + 77);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 JzWmFixture.Field(game, JzWmFixture.Load("CQ", "CQ030_fengkuangzhiyingshaqila"), 1, 0);
@@ -1062,7 +1137,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 8);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 var tm = game.TurnManager;
@@ -1324,7 +1399,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 40);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -1552,7 +1627,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 41);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -1626,7 +1701,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 45);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -1907,7 +1982,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 61);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2113,7 +2188,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 46);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2318,7 +2393,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 58);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2441,7 +2516,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 59);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2597,7 +2672,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 47);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2684,7 +2759,7 @@ namespace Script.Tests
         [Scenario("SCN-WM086-ASSET-PREFLIGHT-RECHECK", "WINDOW_CHAIN")]
         public void TestWM086_资产选择窗打开后目标离墓不先横置()
         {
-            var rig = StartRig(BasePort + 57);
+            var rig = StartRig();
             try
             {
                 AdvanceToFirstTurn(rig);
@@ -2758,7 +2833,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 62);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -2857,7 +2932,7 @@ namespace Script.Tests
         [Scenario("SCN-WM004-FLICKER-BOTH-VIEWS")]
         public void TestWM004_真实闪烁经快照在两端呈现反面后复原()
         {
-            var rig = StartRig(BasePort + 63);
+            var rig = StartRig();
             ArenaOl observer = null;
             try
             {
@@ -2931,7 +3006,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 60);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 PumpArena(rig.Arena, 200);
@@ -3126,7 +3201,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 9);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -3217,7 +3292,7 @@ namespace Script.Tests
         /// </summary>
         public void TestTaskArea_地区溢出可滚到最后且计分任务牌为横版()
         {
-            using var rig = StartRig(BasePort + 92);
+            using var rig = StartRig();
             AdvanceToFirstTurn(rig);
             var game = rig.Host.Game;
             const string uid = "BQ112_bingfenggulingqin";
@@ -3257,7 +3332,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 7);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -3406,7 +3481,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 8);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 PumpArena(rig.Arena, 200);
@@ -3505,7 +3580,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 32);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
@@ -3557,7 +3632,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 9);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 PumpArena(rig.Arena, 200);
@@ -3662,7 +3737,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 10);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 PumpArena(rig.Arena, 200);
@@ -3793,7 +3868,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 300);
 
@@ -3891,7 +3966,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 12);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 PumpArena(rig.Arena, 200);
@@ -3989,7 +4064,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 20);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -4121,7 +4196,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 21);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -4282,7 +4357,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 22);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -4330,7 +4405,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 23);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
@@ -4379,7 +4454,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 24);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
@@ -4444,7 +4519,7 @@ namespace Script.Tests
             [Scenario("SCN-WM033-NETWORK-CANCEL-RECOVERS-ACTION")]
             public void TestGuiWM033_取消墓地目标后恢复双席快照和行动()
             {
-                using var rig = StartRig(BasePort + 71);
+                using var rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
@@ -4516,7 +4591,7 @@ namespace Script.Tests
                 foreach (int viewer in new[] { 1, 2 })
                 foreach (bool preCovert in new[] { false, true })
                 {
-                    using var rig = StartRig((ushort)(BasePort + 71 + viewer + (preCovert ? 2 : 0)));
+                    using var rig = StartRig();
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(viewer));
                     AdvanceToFirstTurn(rig);
                     var game = rig.Host.Game;
@@ -4606,7 +4681,7 @@ namespace Script.Tests
             [Scenario("SCN-XG003-NETWORK-HOST-BARRIER-ONLY")]
             public void TestNetJC073_两席只在当前宿主投影屏障()
             {
-                using var rig = StartRig(BasePort + 70);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -4644,7 +4719,7 @@ namespace Script.Tests
             [Scenario("SCN-XG002-NETWORK-COPY-EFFECT-ONLY")]
             public void TestNetXG002_两席收到复制效果且不能以其为实体牌目标()
             {
-                using var rig = StartRig(BasePort + 68);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 IMatchClientView seat1 = rig.Launcher.Seat1;
@@ -4733,7 +4808,7 @@ namespace Script.Tests
             [Scenario("SCN-XG044-NETWORK-GUARD-DAMAGE")]
             public void TestNetXG044_攻击席分配护卫伤害且两席同步街垒离场()
             {
-                using var rig = StartRig(BasePort + 69);
+                using var rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(2));
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
@@ -4777,7 +4852,7 @@ namespace Script.Tests
             [Scenario("SCN-XG019-NETWORK-AREA-AND-TWO-COVERT-TARGETS")]
             public void TestGuiXG019_联机实点共用地区和两张暗藏者并在两席生成箭头引用()
             {
-                var rig = StartRig(BasePort + 65);
+                var rig = StartRig();
                 try
                 {
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
@@ -4849,7 +4924,7 @@ namespace Script.Tests
             [Scenario("SCN-XG041-NETWORK-ALLOCATION-CANCEL-WITHOUT-COST")]
             public void TestGuiXG041_真实联机费用分配窗点取消并释放锁()
             {
-                var rig = StartRig(BasePort + 64);
+                var rig = StartRig();
                 try
                 {
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
@@ -4992,7 +5067,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 30);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -5068,7 +5143,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 31);
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切到 P1 视角");
                 AdvanceToFirstTurn(rig);
 
@@ -5180,7 +5255,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 66);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 var tm = game.TurnManager;
@@ -5317,7 +5392,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 67);
+                rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 var tm = game.TurnManager;
@@ -5428,11 +5503,14 @@ namespace Script.Tests
             [Scenario("SCN-XG021-NETWORK-PLAY-AND-ADVANCE-FOREIGN-OWNER")]
             public void TestNetXG021_对手拥有的计划从己方手牌打出后可推进()
             {
-                using var rig = StartRig(BasePort + 73);
+                string deck = Script.IO.DeckCatalog.DefaultDeckPath;
+                using var rig = StartRig(deck, deck);
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
-                BtFixture.Action(game);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                Assert.IsTrue(PumpUntilArena(rig.Arena,
+                    () => !game.TurnManager.IsAtomicLocked && rig.Host.Gateway.PendingCount() == 0, 15000));
+                BtFixture.Action(game);
                 var plan = game.CardManager.CreateCardInstance(JzWmFixture.Load("XG", "XG021_jihuahuanyingyingxiong"), 2);
                 game.ZoneManager.MoveToHand(plan, 1);
                 foreach (var requirement in plan.PlayerTemplate.ColorLoyaltyRequirements)
@@ -5442,14 +5520,8 @@ namespace Script.Tests
                 var client = (IMatchClientView)rig.Launcher.Seat1;
                 rig.Host.PushSnapshot();
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(plan.UID)?.CanDrag == true, 15000));
-                var councilContainer = (Control)typeof(ArenaOl).GetMethod("CouncilCtr",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(rig.Arena, new object[] { 1 });
-                var handUi = rig.Arena.CardUIForTest(plan.UID);
-                PumpCardToTarget(handUi);
-                var drop = councilContainer.GetGlobalRect().GetCenter()
-                    + handUi.GlobalPosition - handUi.GetVisualGlobalRect().GetCenter();
-                Assert.IsTrue(TryDragHandCardOnce(rig, plan.UID, JzWmFixture.Area(game), dropAt: drop));
+                Assert.IsTrue(rig.Arena.TryGetAnyCardUiRectForTest(council.UID, out var bounds));
+                Assert.IsTrue(TryDragHandCardOnce(rig, plan.UID, null, dropAt: bounds.GetCenter()));
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Host.Gateway.PeekPendingRequest(1) != null, 15000),
                     "从当前手牌拖出应打开计划的打出模式");
                 var choice = rig.Host.Gateway.PeekPendingRequest(1);
@@ -5459,16 +5531,10 @@ namespace Script.Tests
                     RequestId = choice.RequestId,
                     SelectedIndices = new System.Collections.Generic.List<int> { 0 },
                 });
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                    !game.StackManager.IsEmpty || rig.Host.Gateway.PeekPendingRequest(1)?.RequestKind == ChoiceRequest.Kind.SelectTarget,
-                    15000));
-                if (game.StackManager.IsEmpty)
-                {
-                    var target = rig.Host.Gateway.PeekPendingRequest(1);
-                    Assert.IsTrue(target.OptionUids.SequenceEqual(new[] { council.UID }));
-                    client.SendChoiceResult(new ChoiceResult { RequestId = target.RequestId, SelectedUid = council.UID });
-                }
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () => !game.StackManager.IsEmpty, 15000));
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => game.StackManager.Top?.SourceCardUid == plan.UID, 15000),
+                    "打出模式确认后应使用拖拽选定的秘社直接入栈");
+                Assert.AreEqual(0, rig.Host.Gateway.PendingCount());
+                Assert.AreEqual(council.UID, game.StackManager.Top.TargetCardUid);
                 JzWmFixture.Invoke(game, "ResolveStackTop");
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => plan.AttachedTo == council && !game.TurnManager.IsAtomicLocked, 15000));
                 Assert.AreEqual(2, plan.OwnerId);
@@ -5492,7 +5558,7 @@ namespace Script.Tests
             [Scenario("SCN-XG018-NETWORK-ASSET-CHARACTER-PLAY")]
             public void TestNetXG018_资产区选择打出后可以点地区()
             {
-                using var rig = StartRig(BasePort + 75);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -5542,7 +5608,7 @@ namespace Script.Tests
             [Scenario("SCN-XG046-NETWORK-BOTH-ACTIVATORS")]
             public void TestNetXG046_双方从附属入口发动且各自刷新次数()
             {
-                using var rig = StartRig(BasePort + 74);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 var tm = game.TurnManager;
@@ -5609,7 +5675,7 @@ namespace Script.Tests
             [Scenario("SCN-XG025-NETWORK-SEALED-BADGE-ACTIVATION")]
             public void TestNetXG025_角色封印徽章可发动而秘社封印不可()
             {
-                using var rig = StartRig(BasePort + 71);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -5682,7 +5748,7 @@ namespace Script.Tests
             [Scenario("SCN-XG043-NETWORK-DISCARD-SEAT-SECRECY")]
             public void TestNetXG043_弃牌窗只发给目标玩家且对手看不到实名()
             {
-                using var rig = StartRig(BasePort + 72);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -5749,7 +5815,7 @@ namespace Script.Tests
             [Scenario("SCN-XG043-NETWORK-HAND-PLAYER-CHOICE")]
             public void TestNetXG043_从手牌选择自己对手或取消()
             {
-                using var rig = StartRig(BasePort + 76);
+                using var rig = StartRig();
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1));

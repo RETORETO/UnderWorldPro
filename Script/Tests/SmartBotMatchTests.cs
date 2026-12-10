@@ -116,10 +116,9 @@ namespace Script.Tests
             bool prevAutoArena = LocalMatchLauncher.AutoEnterArena;
             LocalMatchLauncher.AutoEnterArena = false;   // 单测不能真的切场景（会拆掉 TestsRunner 自己）
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             try
             {
-                var launcher = StartLauncher(HumanVsBotPort);
+                var launcher = StartLauncher();
                 string humanDeck = DeckSelection.ResolveDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(humanDeck), "应能解析出一份默认卡组（座位1）");
                 SubmitDecks(launcher, humanDeck, BotDeckPath);
@@ -171,7 +170,6 @@ namespace Script.Tests
                     },
                     pumpFrame: () =>
                     {
-                        LocalHostServer.Host?._Process(0.05);
                         launcher.PumpOnce(0.05);
                     },
                     out long elapsedMs, out bool stalled);
@@ -196,7 +194,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoArena;
             }
         }
@@ -218,10 +215,9 @@ namespace Script.Tests
             bool prevAutoArena = LocalMatchLauncher.AutoEnterArena;
             LocalMatchLauncher.AutoEnterArena = false;
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             try
             {
-                var launcher = StartLauncher(BotVsBotPort);
+                var launcher = StartLauncher();
                 var anglican = BotDeckCatalog.Profiles[0];
                 var renown = BotDeckCatalog.Profiles[1];
                 SubmitDecks(launcher, anglican.DeckPath, renown.DeckPath);
@@ -238,6 +234,10 @@ namespace Script.Tests
                 Assert.IsNotNull(launcher.Bot, "座位2 应挂着 Bot");
                 Assert.AreEqual(BotDifficulty.Medium, launcher.Seat1Bot.Difficulty);
                 Assert.AreEqual(BotDifficulty.Hard, launcher.Bot.Difficulty);
+                var authority = launcher.Host.Lobby.GetRoom(launcher.RoomId)?.Match as MatchHost;
+                Assert.IsNotNull(authority);
+                Assert.IsFalse(authority.Game.DeckManager.BotLibrary.CanReorder(1));
+                Assert.IsTrue(authority.Game.DeckManager.BotLibrary.CanReorder(2));
                 Assert.AreEqual(anglican.Id, launcher.Seat1Bot.Archetype, "座位1 使用卡组绑定策略");
                 Assert.AreEqual(renown.Id, launcher.Bot.Archetype, "座位2 使用卡组绑定策略");
 
@@ -265,7 +265,6 @@ namespace Script.Tests
                     },
                     pumpFrame: () =>
                     {
-                        LocalHostServer.Host?._Process(0.05);
                         launcher.PumpOnce(0.05);
                     },
                     out long elapsedMs, out bool stalled);
@@ -320,7 +319,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoArena;
             }
         }
@@ -412,9 +410,9 @@ namespace Script.Tests
         // ==================== 夹具 ====================
 
         /// <summary>启动本地对局并提交两副卡组（走真实大厅：建房 → 入房 → 双方提交 → 都过校验）。</summary>
-        private static LocalMatchLauncher StartLauncher(ushort port)
+        private static LocalMatchLauncher StartLauncher()
         {
-            Assert.IsTrue(LocalMatchLauncher.Start(out var startError, null, port),
+            Assert.IsTrue(LocalMatchLauncher.Start(out var startError),
                 $"本地对局应启动成功：{startError}");
             var launcher = LocalMatchLauncher.Instance;
             Assert.IsNotNull(launcher, "启动后应存在启动器实例");
@@ -453,7 +451,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(3);

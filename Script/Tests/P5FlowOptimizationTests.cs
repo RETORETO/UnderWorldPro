@@ -120,6 +120,24 @@ namespace Script.Tests
                 "连锁免让过（恢复→移交先手→重置）后应停在下一回合『准备步骤』");
         }
 
+        public void TestAutoAdvance_恢复步骤的堆叠清空后直接换回合()
+        {
+            var game = NewGame();
+            var turn = game.TurnManager;
+            int prior = turn.TurnCount;
+            bool resolved = false;
+            game.StackManager.Push(new Script.Game.Entities.StackEntry(turn.FirstPlayerId, "恢复触发")
+                { OnResolve = () => resolved = true });
+            turn.EnterPhase(global::TurnManager.TurnPhase.EndRecover);
+            Assert.AreEqual(prior, turn.TurnCount);
+            turn.Pass(turn.PriorityPlayerId);
+            Assert.IsFalse(resolved);
+            turn.Pass(turn.PriorityPlayerId);
+            Assert.IsTrue(resolved);
+            Assert.AreEqual(prior + 1, turn.TurnCount);
+            Assert.AreEqual(global::TurnManager.TurnPhase.StartPrepare, turn.CurrentPhase);
+        }
+
         /// <summary>移交先手免让过：直接换人开新回合（FirstPlayerId 翻转、TurnCount +1）。</summary>
         public void TestAutoAdvance_移交先手直接换人开新回合()
         {
@@ -269,15 +287,25 @@ namespace Script.Tests
             string area = game.AreaManager.GetOrderedAreaUids()[0];
 
             tm.Pass(1);
-            Assert.IsTrue(tm.EstablishAsset(2, asset.UID));
-            Assert.AreEqual(1, tm.PriorityPlayerId);
-            tm.Pass(1);
             Assert.AreEqual(2, tm.PriorityPlayerId);
+            Assert.IsFalse(tm.EstablishAsset(2, asset.UID), "响应优先权不能用来建立资产");
+            Assert.AreEqual(CardZone.Hand, asset.CurrentZone);
             Assert.IsFalse(tm.DeployCovert(2, character.UID, area));
             Assert.IsTrue(game.StackManager.IsEmpty);
 
             tm.Pass(2);
             Assert.AreEqual(global::TurnManager.TurnPhase.ActionSecond, tm.CurrentPhase);
+            tm.BeginAtomicSection();
+            try
+            {
+                Assert.IsFalse(tm.EstablishAsset(2, asset.UID), "结算锁内不能建立资产");
+            }
+            finally { tm.EndAtomicSection(); }
+            game.StackManager.Push(new StackEntry(2, "待结算"));
+            Assert.IsFalse(tm.EstablishAsset(2, asset.UID), "堆叠非空不能建立资产");
+            tm.Pass(2);
+            tm.Pass(1);
+            Assert.IsTrue(tm.EstablishAsset(2, asset.UID), "本方步骤中可正常建立资产，拒绝不消耗次数");
             Assert.IsTrue(tm.DeployCovert(2, character.UID, area));
             Assert.AreEqual(2, tm.PriorityPlayerId);
             Assert.IsTrue(game.StackManager.IsEmpty);

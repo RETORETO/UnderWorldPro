@@ -159,7 +159,8 @@ public partial class CardManager : Node
         // 【A13·2026-11-19 用户裁定】正面→背面同样算"离场"：
         // 卡在**场上**被翻成暗藏者时，广播 `OnCardLeft`（在手牌/牌库翻面不算）。
         // ZoneManager 在同一批次收集潜伏、离场与附属死亡触发，并判定卡是否在场上。
-        instance.CovertToFaceDownHook = c => _zoneManager?.ResolveFaceDownFlip(c);
+        instance.CovertToFaceDownHook = (c, before) => _zoneManager?.ResolveFaceDownFlip(c, before);
+        instance.FaceUpFieldVersionAdvancedHook = (c, before) => _zoneManager?.OfferCoreReturnAfterVersionChange(c, before);
 
         // 【指示物·2026-11-25 用户口径】"指示物角色/附属**只要改变了版本号**就消失（包括翻面）"。
         // 钩子挂在版本号自增的唯一出口（`CardInstance.AdvanceVersion`）⇒ 迁区/翻面/转变全覆盖；
@@ -691,6 +692,7 @@ public partial class CardManager : Node
         // 位置与 `MoveToArea` 同款：必须在 `ReevaluateAuras`（光环授予的迟缓此刻才算得出来）之后、
         // 最终落点已定（"本地区【死】角色获得迟缓"按落点判）之后、**两类触发广播之前**（触发要看到已横置）。
         SlowKeywordRule.ApplyOnEntry(instance);
+        if (wasCovertOnField) EE?.TurnManagerRef?.RecordHistoryEffectFlip(instance, areaId);
         if (wasCovertOnField) _triggerEmitPoints?.OnPlayedByEffectReveal(instance);
         _triggerEmitPoints?.EnterTrigger(instance, instance.ControllerId, areaId);
         _triggerEmitPoints?.UncoverTrigger(instance, instance.ControllerId, areaId);
@@ -1186,6 +1188,7 @@ public partial class CardManager : Node
         CurrentDamageIsCombat = isCombat;   // 【XQ 批K】钩子只能看到 (卡,点数,是否创伤)，用它区分战斗/非战斗
         if (amount > 0 && !unpreventable && DamagePreventer?.Invoke(instance, amount, isTrauma) == true)
         {
+            EE?.TurnManagerRef?.RecordHistoryDamage(instance, amount, isTrauma, isCombat, prevented: true);
             GD.Print($"[CardManager] {instance.PlayerTemplate?.CardName} 本次 {amount} 点{(isTrauma ? "创伤" : "伤害")}被防止 → 不写标记、不产生死亡");
             return;
         }
@@ -1203,8 +1206,10 @@ public partial class CardManager : Node
         // 群体分配已由 BeginTriggerBatch 合并开窗 ⇒ 这里只收集，不会在循环中途弹窗。
         // 纯加：amount<=0（治疗/空笔）/ 被防止 / 重定向前那笔都不广播，旧路径逐字不变。
         if (amount > 0)
-            _triggerEmitPoints?.OnDamagedOrTrauma(instance, amount, isTrauma, instance.ControllerId,
-                zoneAtHit, areaAtHit);
+        {
+            EE?.TurnManagerRef?.RecordHistoryDamage(instance, amount, isTrauma, isCombat, prevented: false);
+            _triggerEmitPoints?.OnDamagedOrTrauma(instance, amount, isTrauma, instance.ControllerId, zoneAtHit, areaAtHit);
+        }
         // 死亡判定上移至 Controller：写入伤害后统一检查，避免 Model 内嵌流程逻辑
         if (instance.IsDead())
         {

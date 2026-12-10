@@ -45,7 +45,7 @@
   },
   "councilCardsLoaded": 38,
   "councilCardsWithoutAbility": 0,
-  "nodeCount": 3791,
+  "nodeCount": 3789,
   "costMin": 0,
   "costMax": 19,
   "costOver20Queue": [],
@@ -42260,7 +42260,7 @@
         "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "53ff5a42d17e2fce",
+      "fingerprint": "4d80e1c7c0af632f",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ010_bolao.tres",
       "registered": true,
       "note": null
@@ -72485,50 +72485,6 @@
       ],
       "contractIds": [],
       "fingerprint": "af6c4b169685b7c4",
-      "resourcePath": "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres",
-      "registered": true,
-      "note": null
-    },
-    {
-      "nodeId": "XG017@Effects/XG017_2_RenownTrigger",
-      "cardUid": "XG017",
-      "kind": "ability",
-      "source": "player",
-      "effectId": "XG017_2_RenownTrigger",
-      "cardRuleKey": null,
-      "nodePath": "Effects/XG017_2_RenownTrigger",
-      "parentNode": null,
-      "timing": "OnPowerCombatEnded",
-      "verbs": [
-        "PlaceToken"
-      ],
-      "fields": [
-        "PrereqKind=CouncilMark"
-      ],
-      "contractIds": [],
-      "fingerprint": "ee4c0c3d7c3929af",
-      "resourcePath": "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres",
-      "registered": true,
-      "note": null
-    },
-    {
-      "nodeId": "XG017@Effects/XG017_2_RenownTrigger/Actions/0",
-      "cardUid": "XG017",
-      "kind": "action",
-      "source": "player",
-      "effectId": "XG017_2_RenownTrigger",
-      "cardRuleKey": null,
-      "nodePath": "Effects/XG017_2_RenownTrigger/Actions/0",
-      "parentNode": "XG017@Effects/XG017_2_RenownTrigger",
-      "timing": null,
-      "verbs": [
-        "PlaceToken"
-      ],
-      "fields": [
-        "Args=\u52BF\u529B\u6807\u5FD7,1,\u58F0\u671B"
-      ],
-      "contractIds": [],
-      "fingerprint": "5db46a890d68ab6a",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres",
       "registered": true,
       "note": null

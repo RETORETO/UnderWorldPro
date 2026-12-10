@@ -2076,6 +2076,36 @@
       "status": "Confirmed",
       "confirmedAt": "2026-12-09",
       "supersedes": []
+    },
+    {
+      "rulingId": "R99",
+      "decision": "修格斯回到核心区的逻辑需要修格斯正面在场更新版本号才会回到核心区。在核心区内更新版本号是不会触发回到核心区的逻辑的",
+      "decisionNormalized": "仅当变版前是正面在场的已登记核心角色，才通过 TK011 提供返回核心区的选择。核心区内、背面或其他场外区位的核心变版不提供返回选择。实际归位按原规则增加一个休整标志。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "TK011 核心归位读取变版前的正面在场状态",
+        "affectedCards": ["TK011", "MSBQ02", "BQ051"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "M05 休整／R99 核心归位前提",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-10",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R100",
+      "decision": "一张卡要是需要发动BQ045的核心能力，需要在卡打出/效果进入堆叠的时候就选择目标，而不是结算的时候选择目标，注意不影响其他修格斯",
+      "decisionNormalized": "用卡牌打出或效果入栈调用 BQ045 核心能力时，宣告阶段逐次选择各自目标并锁定其身份和版本；结算复检原目标，不补选。其他修格斯核心能力沿用原有流程。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "BQ045 核心能力于卡牌打出或效果入栈时选择目标",
+        "affectedCards": ["BQ045", "BQ048", "BQ063", "BQ113", "BQ115", "BQ116", "BH029"]
+      },
+      "sourceDocument": "文档/进度与核查/后续卡包制作准备-2026-11-14/公共机制与待确认事项.md",
+      "sourceAnchor": "M05／R100 BQ045",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-10",
+      "supersedes": []
     }
   ]
 }

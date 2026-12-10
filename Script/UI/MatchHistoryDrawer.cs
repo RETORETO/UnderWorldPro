@@ -10,7 +10,19 @@ namespace Script.UI
         private static readonly Dictionary<(string Match, int Seat), long> ReadBySeat = new();
         private const int RetainedSeats = 32;
 
-        private readonly SortedDictionary<long, (Control Node, int Turn, Label Heading)> _rows = new();
+        private sealed class HistoryRow
+        {
+            internal Control Node;
+            internal int Turn;
+            internal Label Heading;
+            internal VBoxContainer Details;
+            internal Label Status;
+            internal long LastSeq;
+            internal long GroupSeq;
+        }
+
+        private readonly SortedDictionary<long, HistoryRow> _rows = new();
+        private readonly Dictionary<long, HistoryRow> _actionRows = new();
         private Button _entry, _latest, _close;
         private PanelContainer _panel;
         private ScrollContainer _scroll;
@@ -96,7 +108,7 @@ namespace Script.UI
 
         private void LayoutDrawer()
         {
-            float width = Mathf.Min(352, Size.X * 0.42f);
+            float width = Mathf.Min(390, Size.X * 0.42f);
             _entry.Position = new Vector2(Mathf.Max(0, Size.X - EntryEdge - EntryWidth), EntryTop);
             _entry.Size = new Vector2(EntryWidth, EntryHeight);
             _panel.Position = new Vector2(Mathf.Max(0, _entry.Position.X - EntryGap - width), EntryTop);
@@ -135,6 +147,7 @@ namespace Script.UI
                 _anchorSeq = 0;
                 foreach (var row in _rows.Values) RemoveRow(row.Node);
                 _rows.Clear();
+                _actionRows.Clear();
                 ObserveBaseline(snapshot, seat);
                 _read = ReadBySeat[(match, seat)];
                 UpdateLabels();
@@ -157,75 +170,178 @@ namespace Script.UI
             }
             if (firstNew == 0) return;
 
-            while (_rows.Count > 0)
+            foreach (var seq in System.Linq.Enumerable.ToArray(_rows.Keys))
             {
-                var first = System.Linq.Enumerable.First(_rows);
-                if (first.Key > _max - PublicHistoryEvent.Capacity) break;
-                RemoveRow(first.Value.Node);
-                _rows.Remove(first.Key);
+                if (_rows[seq].LastSeq > _max - PublicHistoryEvent.Capacity) continue;
+                _actionRows.Remove(_rows[seq].GroupSeq);
+                RemoveRow(_rows[seq].Node);
+                _rows.Remove(seq);
             }
-            var oldest = System.Linq.Enumerable.First(_rows);
-            oldest.Value.Heading.Visible = true; // The first retained row may be mid-turn.
+            if (_rows.Count > 0) System.Linq.Enumerable.First(_rows).Value.Heading.Visible = true;
             UpdateLabels();
         }
 
+        private static bool IsResult(PublicHistoryKind kind) =>
+            kind is PublicHistoryKind.Resolved or PublicHistoryKind.Terminated or PublicHistoryKind.TargetLost;
+
         private void AppendRow(PublicHistoryEvent ev)
         {
+            bool isResult = IsResult(ev.Kind);
+            bool belongsToAction = isResult
+                || ev.Kind is PublicHistoryKind.Reveal or PublicHistoryKind.EffectDetail or PublicHistoryKind.Score;
+            if (belongsToAction && ev.ActionSeq > 0 && _actionRows.TryGetValue(ev.ActionSeq, out var existing))
+            {
+                existing.LastSeq = ev.Seq;
+                if (isResult) ShowResult(existing, ev);
+                else AddDetail(existing, ev.Kind == PublicHistoryKind.EffectDetail ? ev.ResultForViewer(_seat)
+                    : Describe(ev, _seat, includeDetails: false));
+                return;
+            }
+
             bool startsTurn = _rows.Count == 0 || System.Linq.Enumerable.Last(_rows).Value.Turn != ev.Turn;
             var row = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            var heading = new Label
-            {
-                Text = ev.Turn == 0 ? "开局" : $"第 {ev.Turn} 回合",
-                Visible = startsTurn,
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
+            var heading = MakeText(ev.Turn == 0 ? "开局" : $"第 {ev.Turn} 回合");
+            heading.Visible = startsTurn;
             UITheme.ApplyTitle(heading, 18);
             row.AddChild(heading);
-            var body = new Label
+
+            var historyRow = new HistoryRow { Node = row, Turn = ev.Turn, Heading = heading, LastSeq = ev.Seq };
+            var kind = isResult || ev.Kind == PublicHistoryKind.EffectDetail ? ev.ActionKind ?? (string.IsNullOrEmpty(ev.EffectText)
+                ? PublicHistoryKind.Play : PublicHistoryKind.Activate) : ev.Kind;
+            if (kind == PublicHistoryKind.Phase)
             {
-                Text = Describe(ev, _seat),
+                var phase = MakeText(ActionTitle(ev, kind, _seat));
+                UITheme.ApplyTitle(phase, 16);
+                row.AddChild(phase);
+            }
+            else if (kind == PublicHistoryKind.Pass)
+                row.AddChild(MakeText(ActionTitle(ev, kind, _seat)));
+            else
+            {
+                var frame = new PanelContainer { Name = "HistoryAction", MouseFilter = MouseFilterEnum.Ignore };
+                UITheme.ApplyPanel(frame);
+                row.AddChild(frame);
+                var contents = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+                contents.AddThemeConstantOverride("separation", 6);
+                frame.AddChild(contents);
+                var title = MakeText(ActionTitle(ev, kind, _seat));
+                UITheme.ApplyTitle(title, 18);
+                contents.AddChild(title);
+
+                if (!string.IsNullOrEmpty(ev.EffectText)) contents.AddChild(MakeText(ev.EffectText));
+                if (!string.IsNullOrEmpty(ev.TargetText)) contents.AddChild(MakeText($"目标　{ev.TargetText}"));
+                if (ev.PaidMana is > 0) contents.AddChild(MakeText($"代价　支付 {ev.PaidMana} 点费用"));
+                if (!string.IsNullOrEmpty(ev.CostText)) contents.AddChild(MakeText($"代价　{ev.CostText}"));
+
+                historyRow.Details = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+                contents.AddChild(historyRow.Details);
+                historyRow.Status = MakeText("");
+                historyRow.Status.Hide();
+                contents.AddChild(historyRow.Status);
+                if (isResult) ShowResult(historyRow, ev);
+                else if (IsStackAction(kind)) SetStatus(historyRow, "待结算", UITheme.Text);
+                else AddDetail(historyRow, ev.ResultForViewer(_seat));
+            }
+            _list.AddChild(row);
+            _rows.Add(ev.Seq, historyRow);
+            if (IsStackAction(kind) || kind == PublicHistoryKind.Combat)
+            {
+                historyRow.GroupSeq = ev.ActionSeq > 0 ? ev.ActionSeq : ev.Seq;
+                _actionRows[historyRow.GroupSeq] = historyRow;
+            }
+        }
+
+        private static Label MakeText(string text)
+        {
+            var label = new Label
+            {
+                Text = text,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            UITheme.ApplyBody(body);
-            row.AddChild(body);
-            _list.AddChild(row);
-            _rows.Add(ev.Seq, (row, ev.Turn, heading));
+            UITheme.ApplyBody(label);
+            return label;
+        }
+
+        private static void AddDetail(HistoryRow row, string detail)
+        {
+            if (row.Details != null && !string.IsNullOrEmpty(detail))
+                row.Details.AddChild(MakeText(detail));
+        }
+
+        private static void SetStatus(HistoryRow row, string status, Color color)
+        {
+            row.Status.Text = status;
+            row.Status.AddThemeColorOverride("font_color", color);
+            row.Status.Show();
+        }
+
+        private void ShowResult(HistoryRow row, PublicHistoryEvent ev)
+        {
+            if (row.Status == null) return;
+            AddDetail(row, ev.ResultForViewer(_seat));
+            if (ev.SettlementOrder > 0) AddDetail(row, $"本回合第 {ev.SettlementOrder} 项结算");
+            var color = ev.Kind != PublicHistoryKind.Resolved || ev.Outcome == PublicHistoryOutcome.Skipped
+                ? UITheme.Danger : ev.Outcome == PublicHistoryOutcome.Succeeded ? UITheme.Success : UITheme.Gold;
+            SetStatus(row, ResultLabel(ev), color);
+        }
+
+        private static bool IsStackAction(PublicHistoryKind kind) => kind is PublicHistoryKind.Play
+            or PublicHistoryKind.Activate or PublicHistoryKind.Trigger or PublicHistoryKind.PlayPlan
+            or PublicHistoryKind.RevealCovert or PublicHistoryKind.WinArea;
+
+        private static string ResultLabel(PublicHistoryEvent ev) => ev.Kind switch
+        {
+            PublicHistoryKind.Terminated => "被终止",
+            PublicHistoryKind.TargetLost => "目标失效，跳过结算",
+            _ => ev.Outcome switch
+            {
+                PublicHistoryOutcome.Succeeded => "结算成功",
+                PublicHistoryOutcome.Skipped => "未生效",
+                PublicHistoryOutcome.Incomplete => "存在未生效的动作",
+                _ => "结束结算",
+            },
+        };
+
+        private static string ActionTitle(PublicHistoryEvent ev, PublicHistoryKind kind, int viewingSeat)
+        {
+            string who = ev.Seat <= 0 ? "" : ev.Seat == viewingSeat ? "我方" : "对方";
+            string visibleName = ev.NameForViewer(viewingSeat);
+            string name = string.IsNullOrEmpty(visibleName) ? "" : $"《{visibleName}》";
+            return kind switch
+            {
+                PublicHistoryKind.Phase => TurnManager.GetPhaseDisplayName((TurnManager.TurnPhase)ev.Phase, ev.CombatArea),
+                PublicHistoryKind.Play => $"{who}{ev.ActionText ?? "打出"}{(name.Length == 0 ? "一张牌" : name)}",
+                PublicHistoryKind.Activate when ev.ActionText == "地区行动能力" =>
+                    $"{who}发动〈{ev.PublicName}〉的地区行动能力",
+                PublicHistoryKind.Activate when ev.ActionText == "公开秘密计划" => $"{who}公开秘密计划{name}并发动能力",
+                PublicHistoryKind.Activate => $"{who}发动{(name.Length == 0 ? "能力" : $"{name}的能力")}",
+                PublicHistoryKind.Trigger when ev.ActionText == "公开秘密计划" => $"{who}公开秘密计划{name}，触发效果",
+                PublicHistoryKind.Trigger => $"{who}{(name.Length == 0 ? "的效果" : $"{name}的效果")}进入堆叠",
+                PublicHistoryKind.Pass => $"{who}{ev.ActionText ?? "让过响应"}",
+                PublicHistoryKind.Reveal => $"{who}公开展示{(name.Length == 0 ? "一张牌" : name)}",
+                PublicHistoryKind.Score => $"{who}取得〈{ev.PublicName}〉（{(ev.Points >= 0 ? "+" : "")}{ev.Points} 分）",
+                PublicHistoryKind.GameOver => ev.Seat > 0 ? $"{who}获胜" : "本局平局",
+                PublicHistoryKind.DeployCovert => $"{who}派遣{(name.Length == 0 ? " 1 名暗藏者" : $"暗藏者{name}")}",
+                PublicHistoryKind.RevealCovert => $"{who}使暗藏者{name}现身",
+                PublicHistoryKind.PlayPlan => $"{who}{(ev.FaceDown ? "背面" : "")}打出秘密计划{name}",
+                PublicHistoryKind.AdvancePlan => $"{who}推进秘密计划{name}",
+                PublicHistoryKind.EstablishAsset => $"{who}建立资产{name}",
+                PublicHistoryKind.TapForMana => $"{who}横置{name}取费，获得 {ev.Points} 点费用",
+                PublicHistoryKind.Mulligan => $"{who}完成调度",
+                PublicHistoryKind.Concede => $"{who}认输",
+                PublicHistoryKind.Combat => $"{who}{ev.ActionText}",
+                PublicHistoryKind.WinArea => $"{who}开始赢取地区",
+                _ => "",
+            };
         }
 
         internal static string Describe(PublicHistoryEvent ev, int viewingSeat, bool includeDetails = true)
         {
-            string who = ev.Seat <= 0 ? "" : ev.Seat == viewingSeat ? "我方" : "对方";
-            string name = string.IsNullOrEmpty(ev.PublicName) ? "" : $"《{ev.PublicName}》";
-            string ability = name.Length == 0 ? $"{who}的能力" : $"{name}的能力";
-            string subject = string.IsNullOrEmpty(ev.EffectText)
-                ? (name.Length == 0 ? $"{who}的堆叠项" : name) : ability;
-            string details = !includeDetails ? "" : (string.IsNullOrEmpty(ev.TargetText) ? "" : $"\n目标　{ev.TargetText}")
-                + (string.IsNullOrEmpty(ev.EffectText) ? "" : $"\n{ev.EffectText}");
-            long action = ev.ActionSeq > 0 ? ev.ActionSeq : ev.Seq;
-            string link = includeDetails && action > 0 ? $"  ·  #{action}" : "";
-            string outcome = ev.Outcome switch
-            {
-                PublicHistoryOutcome.Succeeded => "结算成功",
-                PublicHistoryOutcome.Skipped => "未生效",
-                PublicHistoryOutcome.Incomplete => "结算结束，存在未生效的动作",
-                _ => "结束结算",
-            };
-            return ev.Kind switch
-            {
-                PublicHistoryKind.Phase => TurnManager.GetPhaseDisplayName((TurnManager.TurnPhase)ev.Phase, ev.CombatArea),
-                PublicHistoryKind.Play => $"{who}打出{(name.Length == 0 ? "一张牌" : name)}{link}{details}",
-                PublicHistoryKind.Activate => $"{who}发动{(name.Length == 0 ? "能力" : ability)}{link}{details}",
-                PublicHistoryKind.Trigger => $"{(name.Length == 0 ? ability : $"{who}{ability}")}进入堆叠{link}{details}",
-                PublicHistoryKind.Pass => $"{who}让过响应",
-                PublicHistoryKind.Resolved => $"{subject}{outcome}{link}{details}",
-                PublicHistoryKind.Terminated => $"{subject}被终止{link}{details}",
-                PublicHistoryKind.TargetLost => $"{subject}的目标已失效，跳过结算{link}{details}",
-                PublicHistoryKind.Reveal => $"{who}公开展示{(name.Length == 0 ? "一张牌" : name)}",
-                PublicHistoryKind.Score => $"{who}取得〈{ev.PublicName}〉（{(ev.Points >= 0 ? "+" : "")}{ev.Points} 分）",
-                PublicHistoryKind.GameOver => ev.Seat > 0 ? $"{who}获胜" : "本局平局",
-                _ => "",
-            };
+            if (!IsResult(ev.Kind)) return ActionTitle(ev, ev.Kind, viewingSeat);
+            string subject = ev.ActionKind is { } kind ? ActionTitle(ev, kind, viewingSeat)
+                : string.IsNullOrEmpty(ev.PublicName) ? "堆叠项" : $"《{ev.PublicName}》";
+            return $"{subject} · {ResultLabel(ev)}";
         }
 
         private void RemoveRow(Control row)
@@ -280,12 +396,12 @@ namespace Script.UI
         private void UpdateLabels()
         {
             int unread = 0;
-            foreach (var seq in _rows.Keys)
-                if (seq > _read) unread++;
+            foreach (var row in _rows.Values)
+                if (row.LastSeq > _read) unread++;
             _entry.Text = unread > 0 ? $"操作历史 · {unread}" : "操作历史";
             _latest.Text = unread > 0 ? $"跳到最新（新增 {unread} 条）" : "跳到最新";
-            _range.Text = _rows.Count == 0 ? "暂无公开记录"
-                : _max > PublicHistoryEvent.Capacity ? $"仅显示最近 {PublicHistoryEvent.Capacity} 条" : "公开记录";
+            _range.Text = _rows.Count == 0 ? "暂无操作记录"
+                : _max > PublicHistoryEvent.Capacity ? $"仅显示最近 {PublicHistoryEvent.Capacity} 条" : "对局记录";
         }
 
         private void SetOpen(bool open)

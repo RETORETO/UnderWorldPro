@@ -169,6 +169,27 @@ namespace Script.Tests
 
         // ==================== ② 端到端：入堆叠 + 横置 + 扣费 ====================
 
+        public void Test地区能力选择代价期间锁定行动()
+        {
+            var game = NewGame();
+            string area = PlantAreaAtSlot0(game, LoadArea(Dq014Tres), 1);
+            var first = PutInArea(game, "d14_cost_first", area, 1);
+            PutInArea(game, "d14_cost_second", area, 1);
+            EnterActionStep(game);
+            game.PlayerManager.GrantTemporaryMana(1, 3);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+
+            var activation = game.TurnManager.ActivateAreaAbilityAsync(1, area, null);
+            Assert.AreEqual(1, gateway.PendingCount);
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+            game.TurnManager.Pass(1);
+            Assert.AreEqual(1, game.TurnManager.PriorityPlayerId);
+            Assert.IsFalse(game.PlayerActionService.TryActivateAreaAbility(1, area, null, out _));
+            gateway.AnswerAt(0, first.UID);
+            Assert.IsTrue(activation.IsCompletedSuccessfully && activation.Result);
+            Assert.IsTrue(first.IsTapped);
+        }
+
         public void Test地区行动能力发动后横置本方角色并扣费()
         {
             var game = NewGame();

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Godot.Collections;
 using Script.Data.Cards;
 using Script.Data.Effects;
+using Script.Data.Effects.Contracts;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Net;
@@ -64,20 +65,30 @@ namespace Script.Manager
         internal static bool CapturesCoreAbilityAtDeclaration(EffectAction action)
             => action?.Verb == ActionVerb.InvokeCoreAbility && ArgAt(action, 0, "") == "入栈快照";
 
-        private static Array<EffectAction> BindCapturedCoreAbility(Array<EffectAction> actions, StackEntry entry)
+        internal static bool RequiresBq045Target(EffectData ability)
+            => ability?.EffectId == "BQ045_3_CoreLockAndCurb";
+
+        private static Array<EffectAction> BindCapturedCoreAbility(Array<EffectAction> actions, StackEntry entry,
+            CoreAbilityTargetDeclaration declaration = null)
         {
-            if (actions?.Any(CapturesCoreAbilityAtDeclaration) != true) return actions;
+            declaration ??= entry?.CoreTargetDeclaration;
+            if (actions == null || (declaration == null && !actions.Any(CapturesCoreAbilityAtDeclaration))) return actions;
             var resolved = new Array<EffectAction>(actions);
+            int invocationIndex = 0;
             for (int index = 0; index < actions.Count; index++)
             {
                 var action = actions[index];
-                if (!CapturesCoreAbilityAtDeclaration(action)) continue;
+                if (action?.Verb != ActionVerb.InvokeCoreAbility) continue;
+                if (declaration == null && !CapturesCoreAbilityAtDeclaration(action)) continue;
                 resolved[index] = new EffectAction
                 {
                     Verb = action.Verb, Args = new Array<string>(action.Args), ThenDependent = action.ThenDependent,
-                    CapturedCoreSource = entry?.CoreAbilitySourceAtDeclaration,
-                    CapturedCoreAbility = entry?.CoreAbilityAtDeclaration,
+                    CapturedCoreSource = declaration?.Core ?? entry?.CoreAbilitySourceAtDeclaration,
+                    CapturedCoreAbility = declaration?.Ability ?? entry?.CoreAbilityAtDeclaration,
+                    CapturedCoreTarget = declaration != null && invocationIndex < declaration.Targets.Count
+                        ? declaration.Targets[invocationIndex] : null,
                 };
+                invocationIndex++;
             }
             return resolved;
         }
@@ -87,7 +98,7 @@ namespace Script.Manager
         {
             var invocation = actions[index];
             int player = EffectController(source);
-            bool captured = CapturesCoreAbilityAtDeclaration(invocation);
+            bool captured = CapturesCoreAbilityAtDeclaration(invocation) || RequiresBq045Target(invocation.CapturedCoreAbility);
             var core = captured ? invocation.CapturedCoreSource : ZoneManagerRef?.GetCoreCharacter(player);
             var ability = captured ? invocation.CapturedCoreAbility : GetPrintedCoreAbility(core);
             if (ability?.Actions == null || ability.Actions.Count == 0
@@ -105,6 +116,7 @@ namespace Script.Manager
                 expanded.Insert(insertAt, new EffectAction
                 {
                     Verb = ActionVerb.ChooseInvokedCoreTarget, CapturedCoreSource = core, CapturedCoreAbility = ability,
+                    CapturedCoreTarget = invocation.CapturedCoreTarget,
                 });
                 return expanded;
             }
@@ -124,6 +136,17 @@ namespace Script.Manager
             int generation = SettlementGeneration;
             var ability = invocation.CapturedCoreAbility;
             var spec = ability?.Target;
+            if (RequiresBq045Target(ability))
+            {
+                var selected = invocation.CapturedCoreTarget;
+                if (selected?.IsLocked != true)
+                {
+                    MarkActionIneffective(nameof(ActionVerb.ChooseInvokedCoreTarget), "BQ045 的【核心】在宣告时没有选定合法目标");
+                    return;
+                }
+                await ResolveChosenCoreAbilityAsync(invocation, source, selected, keepIndependentActions: true);
+                return;
+            }
             var choices = spec == null ? null : TurnManagerRef?.GetTargetUidsForSpec(spec, source);
             if (choices == null || choices.Count == 0)
             {
@@ -156,19 +179,32 @@ namespace Script.Manager
                 MarkActionIneffective(nameof(ActionVerb.ChooseInvokedCoreTarget), "【核心】能力目标未选定或已经失效");
                 return;
             }
+            await ResolveChosenCoreAbilityAsync(invocation, source, LockedCardRef.Lock(target, LockPurpose.Target,
+                nameof(ResolveTargetedCoreAbilityAsync)), keepIndependentActions: false);
+        }
+
+        private async Task ResolveChosenCoreAbilityAsync(EffectAction invocation, CardInstance source, LockedCardRef selected,
+            bool keepIndependentActions)
+        {
+            int generation = SettlementGeneration;
+            var ability = invocation.CapturedCoreAbility;
             await AnnounceCoreAbilityInvokedAsync(invocation, source);
             if (generation != SettlementGeneration) return;
-            if (target.VersionId != version || TurnManagerRef?.GetTargetUidsForSpec(spec, source).Contains(picked) != true)
+            var target = CM?.GetInstance(selected.Uid);
+            bool lost = selected.Check(target) != LockCheck.Match
+                || TurnManagerRef?.GetTargetUidsForSpec(ability.Target, source).Contains(selected.Uid) != true;
+            if (lost && !keepIndependentActions)
             {
                 MarkActionIneffective(nameof(ActionVerb.ChooseInvokedCoreTarget), "【核心】能力目标已失效");
                 return;
             }
-            // 每次发动独立。目标没有选定的发动不执行自己的动作链，也不阻断下一次发动。
+            if (lost) target = null;
+            // 每次发动独立。已宣告但丢失目标时跳过依赖目标的放标志，独立的遏制照常结算。
             bool priorSegmentFailed = _priorSegmentFailed;
-            _priorSegmentFailed = false;
+            _priorSegmentFailed = lost;
             try
             {
-                await ExecuteActionsAsync(ability.Actions, source, target, ability.Duration, target.ZoneDetailId,
+                await ExecuteActionsAsync(ability.Actions, source, target, ability.Duration, target?.ZoneDetailId,
                     chosenCoreTarget: target);
             }
             finally

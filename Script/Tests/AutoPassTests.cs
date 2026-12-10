@@ -6,6 +6,8 @@ using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
+using Script.Net;
+using Script.Net.Godot;
 using Script.UI;
 
 namespace Script.Tests
@@ -224,6 +226,26 @@ namespace Script.Tests
                 "负例：对局结束 → 不发");
             Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, false, false, false, false, false, false),
                 "负例：服务端没下发合法性投影 → 算不准 ⇒ 保守不让过");
+        }
+
+        public void Test_智能让过_栈顶阶段与空对抗优先于可操作内容()
+        {
+            Assert.IsTrue(AutoPassRule.ShouldSmartPass(true, false, false, true, true, true, true,
+                ownStackTop: true), "自己的牌或效果在栈顶应让过");
+            Assert.IsTrue(AutoPassRule.ShouldSmartPass(true, false, false, true, true, true, true,
+                phase: TurnManager.TurnPhase.StartDraw), "抓牌步骤应让过");
+            Assert.IsTrue(AutoPassRule.ShouldSmartPass(true, false, false, true, true, true, true,
+                phase: TurnManager.TurnPhase.CombatStrength, advancesToEmptyContest: true), "下一场对抗双方均为零应让过");
+            Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, true, false, true, true, true, true,
+                phase: TurnManager.TurnPhase.StartDraw, ownStackTop: true), "等待选择时仍应暂停");
+
+            foreach (var phase in new[]
+            {
+                TurnManager.TurnPhase.ActionFirst, TurnManager.TurnPhase.ActionSecond, TurnManager.TurnPhase.PreCombat,
+                TurnManager.TurnPhase.CombatInvestigation, TurnManager.TurnPhase.CombatStrength, TurnManager.TurnPhase.CombatPower,
+            })
+                Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, false, false, true, true, true, true, phase),
+                    $"{phase} 存在可操作内容时应保留优先权");
         }
 
         // ==================== 规则层 · 手牌可打判定 ====================
@@ -469,14 +491,39 @@ namespace Script.Tests
                 arena.AttachMatchClient(client, 1);
                 arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
                 arena.EnablePhaseBanner = true;
+                var bar = arena.GetNode<HBoxContainer>("Player1Area/PassActionBar");
+                var pass = bar.GetNode<Button>("PassButton");
+                var auto = FindByName<Button>(bar, "AutoPassButton");
+                var smart = bar.GetNode<Button>("SmartPassButton");
+                var picker = FindByName<OptionButton>(bar, "AutoPassPhasePicker");
+                // 无头用例手动驱动帧，容器的延迟排版尚未执行。
+                const int sortChildren = (int)Container.NotificationSortChildren;
+                bar.Notification(sortChildren);
+                var group = bar.GetNode<PanelContainer>("AutoPassGroup");
+                group.Notification(sortChildren);
+                auto.GetParent().Notification(sortChildren);
 
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
-                Assert.IsTrue(arena.GetViewport().GuiDisableInput);
+                Assert.IsFalse(arena.GetViewport().GuiDisableInput, "根视口必须留出两个设置按钮的输入");
                 Assert.IsTrue(window.GuiDisableInput);
+                Assert.IsTrue(pass.Disabled);
+                Assert.IsTrue(picker.Disabled);
+                Assert.IsFalse(auto.Disabled);
+                Assert.IsFalse(smart.Disabled);
+                Assert.IsFalse(arena.AllowsPhasePassInput(new InputEventKey { Keycode = Key.Space, Pressed = true }));
+                Assert.IsFalse(arena.AllowsPhasePassInput(Press(pass)), "手动让过位置不放行鼠标输入");
+                Assert.IsTrue(arena.AllowsPhasePassInput(Press(auto)), "自动让过位置放行鼠标输入");
+                auto.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsFalse(arena.AutoPassActiveForTest);
+                Assert.IsTrue(arena.AllowsPhasePassInput(Press(smart)), "智能让过位置放行鼠标输入");
+                smart.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(arena.SmartPassActiveForTest);
                 Assert.IsFalse(arena.PassAsPriority());
+                int sent = arena.IntentSentCountForTest;
                 arena.DoPass(1);
                 arena.TickAutoPassForTest();
+                Assert.AreEqual(sent, arena.IntentSentCountForTest);
                 Assert.AreEqual(0, arena.AutoPassSentCountForTest);
 
                 arena._Process(0.3);
@@ -486,18 +533,36 @@ namespace Script.Tests
                 arena._Process(0.4);
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionSecond, priority: 1));
                 Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
+                Assert.IsTrue(arena.AllowsPhasePassInput(Press(auto)));
+                auto.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(arena.AutoPassActiveForTest);
+                Assert.IsFalse(arena.SmartPassActiveForTest);
+                arena.TickAutoPassForTest();
                 Assert.AreEqual(0, arena.AutoPassSentCountForTest);
                 arena._Process(0.25);
 
                 Assert.IsFalse(arena.ActivePhaseBanner.IsPlaying);
-                Assert.IsFalse(arena.GetViewport().GuiDisableInput);
+                Assert.IsFalse(pass.Disabled);
                 Assert.IsFalse(window.GuiDisableInput);
+                Assert.AreEqual(1, arena.AutoPassSentCountForTest);
+
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.PreCombat, priority: 1));
+                auto.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsFalse(arena.AutoPassActiveForTest);
+                arena._Process(PhaseBanner.Duration);
                 Assert.AreEqual(1, arena.AutoPassSentCountForTest);
             }
             finally
             {
                 FreeArena(host, arena);
             }
+
+            static InputEventMouseButton Press(Button button) => new()
+            {
+                ButtonIndex = MouseButton.Left,
+                Pressed = true,
+                Position = button.GetGlobalTransformWithCanvas() * (button.Size * 0.5f),
+            };
         }
 
         public void TestUi_弹窗关闭立即释放并只提交一次()
@@ -682,6 +747,9 @@ namespace Script.Tests
                     "最后一项应是「游戏结束」");
                 Assert.AreEqual(AutoPassRule.GameEndTarget, picker.GetItemId(picker.ItemCount - 1),
                     "「游戏结束」项的 id 应为 GameEndTarget");
+                Assert.AreEqual((int)TurnManager.TurnPhase.EndPassTurn, picker.GetSelectedId(),
+                    "自动让过默认到交移先手");
+                Assert.AreEqual("交移先手", picker.GetItemText(picker.Selected), "默认目标文案");
                 Assert.AreEqual("让过", FindByName<Button>(bar, "AutoPassButton").Text, "组内右侧按钮文案应为「让过」");
                 Assert.AreEqual("智能让过", FindByName<Button>(bar, "SmartPassButton").Text, "智能让过按钮文案");
 
@@ -771,6 +839,61 @@ namespace Script.Tests
         }
 
         // ==================== UI 层 · 按座位隔离（单人热座 F1/F2） ====================
+
+        public void TestUi_智能让过_双方预判空对抗且响应时只看栈顶()
+        {
+            var arena = MakeArena(out var host);
+            using var c1 = new ClientMatchView(new NetClientCardManager(), 1);
+            using var c2 = new ClientMatchView(new NetClientCardManager(), 2);
+            try
+            {
+                void Apply(GameSnapshot snap)
+                {
+                    snap.View = new GameViewSnap { ViewerPlayerId = 1, ActivatableUids = { "ability1" } };
+                    c1.ApplySnapshot(snap);
+                    var second = SnapshotFilter.ForPlayer(snap, 2,
+                        new GameViewSnap { ViewerPlayerId = 2, ActivatableUids = { "ability2" } });
+                    c2.ApplySnapshot(second);
+                }
+
+                var contested = MakeSnap(3, TurnManager.TurnPhase.PreCombat, priority: 1);
+                Apply(contested);
+                arena.AttachLocalSeats(c1, c2, viewSeat: 1);
+                var bar = arena.GetNodeOrNull<HBoxContainer>("Player1Area/PassActionBar");
+                var smart = FindByName<Button>(bar, "SmartPassButton");
+                smart.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(arena.SwitchViewSeat(2), "切到 P2 启用智能让过");
+                smart.EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(0, arena.AutoPassSentCountForTest, "下一场对抗有属性时保留操作机会");
+
+                foreach (int seat in new[] { 1, 2 })
+                {
+                    var empty = MakeSnap(3, TurnManager.TurnPhase.PreCombat, priority: seat);
+                    empty.NextContestHasNoAttributes = true;
+                    Apply(empty);
+                    arena.TickAutoPassForTest();
+                    Assert.AreEqual(seat, arena.LastAutoPassSeatForTest, "两次让过的座位都能预判下一场空对抗");
+                    Assert.AreEqual(seat, arena.AutoPassSentCountForTest, "只发送持有优先权座位的让过");
+                }
+
+                var stack = MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1);
+                stack.Stack.Add(new StackEntrySnap { OwnerId = 1, ControllerId = 1, EffectText = "自己的效果" });
+                stack.Stack.Add(new StackEntrySnap { OwnerId = 2, ControllerId = 2, EffectText = "对手的效果" });
+                Apply(stack);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(2, arena.AutoPassSentCountForTest, "自己的效果在下层时保留栈顶响应机会");
+
+                stack.Stack.Add(new StackEntrySnap { OwnerId = 1, ControllerId = 1, IsCard = true, EffectText = "自己打出的牌" });
+                Apply(stack);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(3, arena.AutoPassSentCountForTest, "自己打出的牌移到栈顶时让过");
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
 
         /// <summary>
         /// 【用户实测 2026-11-07】单人模式下按 F1/F2 切视角后自动让过失效。

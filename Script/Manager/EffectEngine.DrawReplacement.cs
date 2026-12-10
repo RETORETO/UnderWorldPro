@@ -94,7 +94,8 @@ namespace Script.Manager
             Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
         }
 
-        private async Task ResolveDrawActionAsync(EffectAction action, CardInstance source, bool allowReplacement)
+        private async Task ResolveDrawActionAsync(EffectAction action, CardInstance source, bool allowReplacement,
+            int resolvedController = -1)
         {
             int generation = SettlementGeneration;
             _lastOutcome = null;
@@ -110,7 +111,7 @@ namespace Script.Manager
             int amount = int.TryParse(ArgAt(action, 0, "1"), out int parsed) ? parsed : 1;
             if (action.Verb == ActionVerb.DrawFromBottom)
             {
-                int player = EffectController(source);
+                int player = resolvedController > 0 ? resolvedController : EffectController(source);
                 if (TurnManagerRef == null || player <= 0) return;
                 bool countAsDraw = !HasArg(action, "不计抓牌");
                 if (countAsDraw && IsPlayerDrawBlocked(player))
@@ -127,7 +128,7 @@ namespace Script.Manager
             }
 
             string side = ArgAt(action, 1, "自己");
-            var players = ResolvePlayerSide(source, side);
+            var players = ResolvePlayerSide(source, side, resolvedController);
             bool fixedCount = action.Verb == ActionVerb.Draw;
             if (source?.ControllerId < 0 || source == null || players.Count == 0 || TurnManagerRef == null)
             {

@@ -70,7 +70,7 @@ namespace Script.Net.Godot
                 return true;
             }
             // 【K16·模式分支】"选择一项"类卡：服务端接管（先下发选模式 → 再取该模式目标 → 入堆叠）
-            if (_service.TryBeginModeCardPlayOnline(playerId, cardUid))
+            if (_service.TryBeginModeCardPlayOnline(playerId, cardUid, targetCardUid))
             {
                 GD.Print("[IntentRouter] 出牌由「模式分支」流程接管（等服务端下选模式请求）");
                 return true;

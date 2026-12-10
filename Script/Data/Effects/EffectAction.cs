@@ -574,6 +574,7 @@ namespace Script.Data.Effects
     {
         internal CardInstance CapturedCoreSource { get; set; }
         internal EffectData CapturedCoreAbility { get; set; }
+        internal Script.Data.Effects.Contracts.LockedCardRef CapturedCoreTarget { get; set; }
         /// <summary>在群体当前目标上求值，不复用整条效果开头的 X；语法沿用取值器。</summary>
         [Export] public string PerTargetValueExpr { get; set; } = "";
         /// <summary>伤害来源为已选择的第 N 个卡目标槽（1-based，0 使用效果来源）；同为该动作的取值来源。</summary>

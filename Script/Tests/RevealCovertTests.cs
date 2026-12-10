@@ -8,6 +8,7 @@ using Script.Enums;
 using Script.Game.Entities;
 using Script.Interfaces;
 using Script.Manager;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -142,6 +143,9 @@ namespace Script.Tests
             // 进堆叠即翻面 + Model 层进入 Stack 区
             Assert.IsFalse(卡.IsCovert, "进堆叠瞬间应已翻面（IsCovert=false）");
             Assert.AreEqual(CardZone.Stack, 卡.CurrentZone, "进堆叠期间 Model 层卡应处于 Stack 区（离开争夺区）");
+            var history = SnapshotFilter.ForPlayer(_tm.ToSnapshot(), 2).PublicHistory;
+            Assert.AreEqual(PublicHistoryKind.RevealCovert, history[0].Kind);
+            Assert.AreEqual(卡.PlayerTemplate.CardName, history[0].PublicName, "实际入栈翻面后双方才能看见正面");
 
             // 结算：回地区 + EnterTrigger + UncoverTrigger
             int beforeEnter = _enterPlayCount;
@@ -153,9 +157,46 @@ namespace Script.Tests
             Assert.IsFalse(卡.IsCovert, "结算后应保持正面");
             Assert.IsTrue(_enterPlayCount > beforeEnter, "回地区应触发进场触发（EnterTrigger 广播）");
             Assert.IsTrue(_uncoverCount > beforeUncover, "现身应广播 UncoverTrigger 信号");
+            var settled = SnapshotFilter.ForPlayer(_tm.ToSnapshot(), 2).PublicHistory[^1];
+            Assert.AreEqual(history[0].Seq, settled.ActionSeq, "现身结算更新原动作框");
+            Assert.AreEqual(PublicHistoryOutcome.Succeeded, settled.Outcome);
         }
 
         // —— 用例2：无行动权拒绝 ——
+        public void Test派遣及以暗藏者为目标的历史不对手公开正面()
+        {
+            搭建测试环境();
+            _tm.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            _tm.FirstPlayerId = 1;
+            _pm.GrantTemporaryMana(1, 3);
+            using var template = new PlayerCardData
+            {
+                UID = "history_deploy_template", CardName = "history_deploy_private", CategoryFlag = CardCategory.Character,
+            };
+            var card = _cm.CreateCardInstance(template, 1);
+            _zm.MoveToHand(card, 1);
+            Assert.IsTrue(_tm.DeployCovert(1, card.UID, "areaA"));
+
+            using var sourceTemplate = new PlayerCardData { CardName = "公开效果来源", CategoryFlag = CardCategory.Character };
+            var source = _cm.CreateCardInstance(sourceTemplate, 2);
+            source.CurrentZone = CardZone.AreaZone;
+            var effect = new StackEntry(2, "公开效果")
+            {
+                FromActivation = true, SourceCard = source, TargetCardUid = card.UID,
+            };
+            Assert.IsTrue(_sm.Push(effect));
+
+            var snapshot = _tm.ToSnapshot();
+            var own = SnapshotFilter.ForPlayer(snapshot, 1).PublicHistory;
+            var enemy = SnapshotFilter.ForPlayer(snapshot, 2).PublicHistory;
+            Assert.AreEqual(PublicHistoryKind.DeployCovert, enemy[0].Kind);
+            Assert.AreEqual("history_deploy_private", own[0].NameForViewer(1));
+            Assert.IsNull(enemy[0].NameForViewer(2));
+            Assert.IsTrue(enemy[1].TargetText.Contains("暗藏者", StringComparison.Ordinal));
+            Assert.IsFalse(SnapshotSerializer.Serialize(new GameSnapshot { PublicHistory = enemy })
+                .Contains("history_deploy_private", StringComparison.Ordinal));
+        }
+
         public void TestRevealCovert无行动权拒绝()
         {
             搭建测试环境();

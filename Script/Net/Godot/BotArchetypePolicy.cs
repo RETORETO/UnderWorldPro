@@ -185,9 +185,6 @@ namespace Script.Net.Godot
                         "JC014" => FirstCopy(card) && Turn <= 3 ? 65 : 0,
                         "BH009" => FaceUp.Any(c => HasKeyword(c, "威名")) ? 60 : 0,
                         "BH011" => Turn >= 4 && FirstCopy(card) ? 66 : 0,
-                        "BH012" => target == null ? 0 : target.ControllerId == _seat && target.IsCovert
-                            && !target.IsTapped && !Field.Any(c => Id(c) == id && c.AttachedToUid == targetUid)
-                            ? Turn <= 3 ? 74 : 34 : Hold,
                         _ => 0,
                     };
                 case Spells:
@@ -196,7 +193,6 @@ namespace Script.Net.Godot
                         "XG001" => Live(id) ? -12 : Hand.Any(c => c.Uid != card.Uid && SpellFuel(c)) ? 60 : 10,
                         "XG006" => Live("XG001") && FaceUp.Count(c => Id(c) == id && !c.IsTapped) < 2 ? 78 : 10,
                         "WM055" => Live("XG001") && !Live(id) ? 85 : 0,
-                        "XQ002" => Grave.Count() >= 3 && DeckCount <= 12 ? 48 : -12,
                         _ => Live("XG001") && SpellFuel(card) ? 20 : 0,
                     };
                 case Blue:
@@ -271,7 +267,6 @@ namespace Script.Net.Godot
                 var attached = FaceUp.Where(c => c.AttachedToUid == target.Uid).ToArray();
                 bonus += Id(target) == "BH016" && attached.Length == 0 ? 22 : -attached.Length;
                 if (id == "BQ026" && BlueEngine(Id(target)) && !attached.Any(c => Id(c) == id)) bonus += 12;
-                if (id == "BQ039") bonus += target.IsTapped ? -18 : target.CurrentStrength >= 1 ? 30 : 0;
             }
             if (id == "BQ026" && FaceUp.Any(c => c.ZoneDetailId == area && BlueEngine(Id(c)) && HasSubtype(c, "吸血鬼")))
                 bonus += 14 + (Live("BQ030") ? 6 : 0);
@@ -433,8 +428,6 @@ namespace Script.Net.Godot
             switch (archetype)
             {
                 case Green:
-                    if (Held("BH012") && !Field.Any(c => c.IsCovert) && Turn <= 3 && Hand.Count() >= 4)
-                        return (id == "LC002" ? 72 : 46) - EarlyClaimRisk(area, card);
                     return id == "LC002" ? 20 : 0;
                 case Spells:
                     return id == "XG001" ? Staged(id) ? Hold : 40 - EarlyClaimRisk(area, card) : 0;
@@ -482,11 +475,7 @@ namespace Script.Net.Godot
             switch (archetype)
             {
                 case Green:
-                    if (DeckCount > 2 && FaceUp.Any(c => Id(c) == "BH012" && c.AttachedToUid == card.Uid)
-                        && ReadyPower(Field, area) > ReadyPower(Foes, area)) return Hold;
-                    return id == "LC002" && _snapshot?.Stack?.Any(e => e.IsCard && e.ControllerId != _seat &&
-                        e.Targets?.Any(t => t.AreaUid == area) == true &&
-                        (CardTemplateLookup.ResolveByUid(e.SourceTemplateUid) as PlayerCardData)?.Cost >= 5) == true ? 85 : 0;
+                    return 0;
                 case Spells when id == "XG001":
                     return Hand.Any(SpellFuel) && DeckCount > 1 ? 62 : Hold;
                 case Blue:

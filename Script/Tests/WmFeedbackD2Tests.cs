@@ -48,17 +48,19 @@ namespace Script.Tests
         {
             var game = NewGame(out var gateway);
             var card = JzWmFixture.Field(game, JzWmFixture.Load("WM", CurbSource), 1, 0);
-            card.AddCounter("时间标志", 1);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, Marks(card, "时间标志"), "先结算钟楼怪客的真实进场触发");
+            BtFixture.Action(game);
             var spell = game.CardManager.CreateCardInstance(JzWmFixture.Load("WM", "WM007_tianguozhihuo"), 1);
             game.ZoneManager.MoveToGraveyard(spell, 1);
 
-            int stackBefore = game.StackManager.Entries.Count;   // 开局可能已有待结算条目，按基线比较
+            Assert.IsTrue(game.StackManager.IsEmpty, "普通行动需要在空堆叠上发动");
             int settledCount = 0;
             game.TurnManager.OnAsyncSettlementCompleted += () => settledCount++;
 
             // ---------- ① 取消「墓地目标」窗 ----------
             int settledBefore = settledCount;
-            _ = game.TurnManager.ActivateAbilityWithChoicesAsync(1, card.UID, CurbAbility, null, 1);
+            var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, card.UID, CurbAbility, null, 1);
 
             // 走到"选墓地牌"这一步必然要问窗（代价是自指标志，可能不问）。逐个回答直到目标窗出现。
             bool sawTarget = false;
@@ -71,12 +73,14 @@ namespace Script.Tests
                 {
                     sawTarget = true;
                     Assert.IsTrue(req.OptionUids.Contains(spell.UID), "候选应含墓地里的真实法术牌");
+                    Assert.IsTrue(game.TurnManager.IsAtomicLocked, "选择尚未回答时应持有原子锁");
                     gateway.CancelAt(0);
                     break;
                 }
                 gateway.AnswerAt(0, req.OptionUids?.FirstOrDefault() ?? "");
             }
             Assert.IsTrue(sawTarget, "★选择墓地牌必须走决策窗（真实 WM033 的第二个选择类入参）");
+            Assert.IsTrue(activation.IsCompleted && !activation.GetAwaiter().GetResult(), "取消应结束本次发动");
 
             Assert.AreEqual(0, gateway.PendingCount, "取消后不得残留待答请求");
             Assert.IsFalse(game.TurnManager.IsAtomicLocked, "★取消后原子锁必须释放（否则玩家整体卡死）");
@@ -85,7 +89,7 @@ namespace Script.Tests
             Assert.AreEqual(1, Marks(card, "时间标志"), "★取消不得消耗时间标志（代价未支付）");
             Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "★取消不得移动墓地牌");
             Assert.AreEqual(CardZone.AreaZone, card.CurrentZone, "来源仍在场");
-            Assert.AreEqual(stackBefore, game.StackManager.Entries.Count, "★取消不得新增堆叠条目");
+            Assert.IsTrue(game.StackManager.IsEmpty, "★取消不得新增堆叠条目");
 
             // ---------- ② 取消后下一合法意图仍可达（标准行动：建立资产） ----------
             var asset = JzWmFixture.Probe("s03_asset");

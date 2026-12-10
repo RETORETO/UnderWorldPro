@@ -37,7 +37,7 @@
   "excludedKinds": [
     {
       "kind": "action",
-      "count": 1160
+      "count": 1159
     },
     {
       "kind": "card",
@@ -47,8 +47,8 @@
   "note": "\u0060action\u0060\uFF0F\u0060card\u0060 \u4E0D\u662F\u8986\u76D6\u5355\u5143\uFF1A\u627F\u8BFA\u53EF\u6307\u5411\u67D0\u4E2A\u52A8\u4F5C\u8DEF\u5F84\uFF0C\u8986\u76D6\u5224\u5B9A\u6309\u8282\u70B9\u7956\u5148\u5173\u7CFB\u7B97\uFF1B\u6392\u9664\u8FD9\u4EF6\u4E8B\u5FC5\u987B\u53EF\u89C1\uFF0C\u5426\u5219\u8282\u70B9\u603B\u6570\u4F1A\u88AB\u8BEF\u8BFB\u3002",
   "counts": {
     "cards": 705,
-    "nodes": 1964,
-    "integrated": 1624,
+    "nodes": 1963,
+    "integrated": 1623,
     "missingBinding": 0,
     "pending": 340,
     "byPackage": [
@@ -153,7 +153,7 @@
       {
         "package": "XG",
         "cards": 48,
-        "integrated": 141,
+        "integrated": 140,
         "missingBinding": 0,
         "pending": 0
       },
@@ -24808,7 +24808,7 @@
       "package": "XG",
       "scopeStatus": "Managed",
       "counts": {
-        "integrated": 5,
+        "integrated": 4,
         "missingBinding": 0,
         "pending": 0
       },
@@ -24830,16 +24830,6 @@
           "state": "Integrated",
           "coveredBy": [
             "EXP-XG017-EXPOSED-RENOWN"
-          ],
-          "unboundScenarios": []
-        },
-        {
-          "path": "Effects/XG017_2_RenownTrigger",
-          "kind": "ability",
-          "abilityKey": "XG017_2_RenownTrigger",
-          "state": "Integrated",
-          "coveredBy": [
-            "EXP-XG017-RENOWN-AWARD"
           ],
           "unboundScenarios": []
         },

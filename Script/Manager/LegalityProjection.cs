@@ -25,7 +25,7 @@ namespace Script.Manager
     {
         /// <summary>为 viewerPlayerId 生成合法性投影；viewerPlayerId &lt;= 0 或依赖缺失时返回 null（客户端将退回本地判定）。</summary>
         public static GameViewSnap Build(CardManager cm, PlayerManager pm, TurnManager tm, ZoneManager zm,
-            int viewerPlayerId, PlayerActionService playerActions = null)
+            int viewerPlayerId, PlayerActionService playerActions = null, bool includeQuickResponseForecast = true)
         {
             if (cm == null || pm == null || tm == null || zm == null || viewerPlayerId <= 0) return null;
 
@@ -56,6 +56,29 @@ namespace Script.Manager
             // 客户端判"无合法目标"，玩家明明看见堆叠上有卡却打不出（用户实测）。
             // `playerId = 0` ⇒ 不过滤控制者：双方堆叠卡都可被终止（堆叠是公开区）。
             candidates.AddRange(zm.GetZoneCards(CardZone.Stack, 0));
+
+            if (includeQuickResponseForecast && tm.CanEnterBasicActionMask(viewerPlayerId))
+            {
+                int opponent = 3 - viewerPlayerId;
+                foreach (var source in candidates)
+                {
+                    if (source == null || source.ControllerId != opponent || source.IsCovert || source.IsPlanFaceDown ||
+                        source.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone)) continue;
+                    foreach (var effect in EnumerateActivationEffects(source))
+                    {
+                        if (effect.ActivateWindow?.StartsWith("快速", System.StringComparison.Ordinal) != true) continue;
+                        var response = QuickResponseForecast.Describe(effect, effect.Cost, source.UID,
+                            source.AttachedTo?.ZoneDetailId ?? source.ZoneDetailId);
+                        if (response != null && ActivateEligibility.CanForecastQuickResponse(source, effect, tm, pm, cm, opponent))
+                        {
+                            bool lastUse = response.ExpendsEffect ||
+                                source.IsAbilityLimitReached(effect.TurnUseKey(opponent), effect.MaxUsesPerTurn - 1) ||
+                                source.IsGameAbilityLimitReached(effect.EffectId, effect.MaxUsesPerGame - 1);
+                            (view.OpponentQuickResponses ??= new()).Add(response with { ExpendsEffect = lastUse });
+                        }
+                    }
+                }
+            }
 
             // ---------- 1) 打出的合法卡目标（事务/附属/角色的"卡目标"）----------
             // 【K27】"墓地行动"（`PlayableFromGraveyard`）：墓地中声明该标志的卡**同为可打出源**
@@ -109,6 +132,7 @@ namespace Script.Manager
                     playSources.Add(asset);
                 }
 
+            bool quoteNormalPlay = tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked;
             foreach (var hand in playSources)
             {
                 if (hand?.PlayerTemplate == null) continue;
@@ -117,6 +141,7 @@ namespace Script.Manager
                 {
                     SourceUid = hand.UID,
                     ChoicePending = playerActions?.IsPlayFlowPending(hand.UID) == true,
+                    NormalPlayBlocked = quoteNormalPlay && !tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID),
                 };
                 foreach (var t in candidates)
                 {
@@ -132,9 +157,13 @@ namespace Script.Manager
             // ---------- 2) 可发动 + 3) 激活类效果的合法目标 ----------
             foreach (var card in EnumerateViewerFieldCards(cm, zm, viewerPlayerId))
             {
-                if (card.ControllerId == viewerPlayerId && CardManager.IsCovertOnFieldForPaidReveal(card)
-                    && tm.EffectEngineRef?.IsPaidRevealBlocked(card, viewerPlayerId) == true)
-                    view.PaidRevealBlockedUids.Add(card.UID);
+                if (card.ControllerId == viewerPlayerId && CardManager.IsCovertOnFieldForPaidReveal(card))
+                {
+                    if (tm.PaidRevealBlockReason(card) != null)
+                        view.PaidRevealBlockedUids.Add(card.UID);
+                    if (card.PlayerTemplate?.ExtraCost == null)
+                        view.BasicPaidRevealQuotes[card.UID] = tm.QuoteBasicPaidReveal(card) ?? -1;
+                }
 
                 // 可发动：与客户端高亮/拖拽起手同一门禁，**测试/投影不设任何放宽**。
                 // （`ignoreAtomicLock` 已于 2026-11-03 撤销：最终态快照恒在锁外生成，锁内只有

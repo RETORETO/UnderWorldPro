@@ -1980,7 +1980,7 @@ JZ010@Cards/Cost,JZ010,card,player,,Cost,Cards/Cost,,,,Cost=4,,17dfa5fa18d00ced,
 JZ010@Cards/UniqueField,JZ010,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=伯劳,,a893333c403d02d4,1
 JZ010@Effects/JZ010_1_TraumaStrike1,JZ010,ability,player,JZ010_1_TraumaStrike1,,Effects/JZ010_1_TraumaStrike1,,UncoverTrigger,DealDamage,Target,TARGET.ELIGIBILITY,6592bf67668545ac,1
 JZ010@Effects/JZ010_1_TraumaStrike1/Actions/0,JZ010,action,player,JZ010_1_TraumaStrike1,,Effects/JZ010_1_TraumaStrike1/Actions/0,JZ010@Effects/JZ010_1_TraumaStrike1,,DealDamage,"Args=1,创伤",,827c88ea1e4d54f6,1
-JZ010@Effects/JZ010_2_MoveAndLatentAfterStrike,JZ010,ability,player,JZ010_2_MoveAndLatentAfterStrike,,Effects/JZ010_2_MoveAndLatentAfterStrike,,OnCardDied,Move,Target,EVENT.HISTORICAL_FACT;IDENTITY.SELECTED_OBJECT;TARGET.ELIGIBILITY,53ff5a42d17e2fce,1
+JZ010@Effects/JZ010_2_MoveAndLatentAfterStrike,JZ010,ability,player,JZ010_2_MoveAndLatentAfterStrike,,Effects/JZ010_2_MoveAndLatentAfterStrike,,OnCardDied,Move,Target,EVENT.HISTORICAL_FACT;IDENTITY.SELECTED_OBJECT;TARGET.ELIGIBILITY,4d80e1c7c0af632f,1
 JZ010@Effects/JZ010_2_MoveAndLatentAfterStrike/Actions/0,JZ010,action,player,JZ010_2_MoveAndLatentAfterStrike,,Effects/JZ010_2_MoveAndLatentAfterStrike/Actions/0,JZ010@Effects/JZ010_2_MoveAndLatentAfterStrike,,Move,"Args=自身,,并潜伏;RequireSourceVersionUnchanged",IDENTITY.SELECTED_OBJECT,ebfddd7848d94dcd,1
 JZ011@Cards/Cost,JZ011,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
 JZ011@Effects/JZ011_1_SacrificeForBarrierAndPredict,JZ011,ability,player,JZ011_1_SacrificeForBarrierAndPredict,,Effects/JZ011_1_SacrificeForBarrierAndPredict,,AttachmentActivated,Gain;Predict,ActivateWindow=快速;ActivateCondition=牺牲本卡,,f561d53acd6b27a1,1
@@ -3395,8 +3395,6 @@ XG016@Effects/XG016_4_DefensePerTimeMarker,XG016,ability,player,XG016_4_DefenseP
 XG017@Cards/Cost,XG017,card,player,,Cost,Cards/Cost,,,,Cost=4,,17dfa5fa18d00ced,1
 XG017@Effects/XG017_1_Public,XG017,ability,player,XG017_1_Public,,Effects/XG017_1_Public,,Continuous,,,,15c1cbccae3fcf5c,1
 XG017@Effects/XG017_2_Renown,XG017,ability,player,XG017_2_Renown,,Effects/XG017_2_Renown,,Continuous,,PrereqKind=CouncilMark;GrantsFame,,af6c4b169685b7c4,1
-XG017@Effects/XG017_2_RenownTrigger,XG017,ability,player,XG017_2_RenownTrigger,,Effects/XG017_2_RenownTrigger,,OnPowerCombatEnded,PlaceToken,PrereqKind=CouncilMark,,ee4c0c3d7c3929af,1
-XG017@Effects/XG017_2_RenownTrigger/Actions/0,XG017,action,player,XG017_2_RenownTrigger,,Effects/XG017_2_RenownTrigger/Actions/0,XG017@Effects/XG017_2_RenownTrigger,,PlaceToken,"Args=势力标志,1,声望",,5db46a890d68ab6a,1
 XG017@Effects/XG017_3_RenownAura,XG017,ability,player,XG017_3_RenownAura,,Effects/XG017_3_RenownAura,,Continuous,,AuraFilterKeyword=声望,FILTER.CURRENT_KEYWORD,fc694ccf2f1dc2da,1
 XG017@Effects/XG017_4_AdvanceOnRenownEntry,XG017,ability,player,XG017_4_AdvanceOnRenownEntry,,Effects/XG017_4_AdvanceOnRenownEntry,,EnterTriggerOther,AdvancePlan,Target,TARGET.ELIGIBILITY,1bfb49794e59d36d,1
 XG017@Effects/XG017_4_AdvanceOnRenownEntry/Actions/0,XG017,action,player,XG017_4_AdvanceOnRenownEntry,,Effects/XG017_4_AdvanceOnRenownEntry/Actions/0,XG017@Effects/XG017_4_AdvanceOnRenownEntry,,AdvancePlan,"Args=1,目标",,9dfa391a92b04c00,1

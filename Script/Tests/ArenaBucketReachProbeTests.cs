@@ -32,7 +32,6 @@ namespace Script.Tests
     {
         protected override bool CollectBetweenCases => true;
 
-        private const ushort BasePort = 18997;
 
         private sealed class Rig
         {
@@ -51,7 +50,6 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
@@ -62,7 +60,7 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, BasePort),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
@@ -89,7 +87,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -321,7 +319,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -335,7 +332,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -348,7 +344,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
     }

@@ -138,6 +138,7 @@ namespace Script.Net.Godot
         {
             GodotEnetTransport enet => enet.IsClientConnected(),
             GodotWebSocketTransport ws => ws.IsClientConnected(),
+            LocalMatchTransport.ClientEndpoint local => local.IsConnected,
             _ => true,
         };
 
@@ -159,6 +160,7 @@ namespace Script.Net.Godot
         {
             GodotEnetTransport => "ENet(UDP)",
             GodotWebSocketTransport => "WebSocket(TCP)",
+            LocalMatchTransport.ClientEndpoint => "内存回环",
             _ => "其它",
         };
 
@@ -220,6 +222,14 @@ namespace Script.Net.Godot
             return session;
         }
 
+        internal static ClientSession ConnectLocal(LocalMatchTransport transport, string playerName)
+        {
+            var endpoint = transport.CreateClient();
+            var session = new ClientSession(endpoint, playerName);
+            endpoint.Start();
+            return session;
+        }
+
         /// <summary>每帧驱动（握手完成会自动发送 Hello）。</summary>
         public void Poll()
         {
@@ -244,7 +254,8 @@ namespace Script.Net.Godot
             OnConnected?.Invoke();
             // 【账号】必须先读偏好再取凭据：`EnsureLoaded` 负责"首次运行生成设备密钥"，
             // 漏了这一步就会发出空 GuestKey，服务端每次都当新游客 —— 表现为"卡组每次都不见了"。
-            Script.IO.OnlineClientPrefs.EnsureLoaded();
+            bool useOnlineIdentity = _transport is not LocalMatchTransport.ClientEndpoint;
+            if (useOnlineIdentity) Script.IO.OnlineClientPrefs.EnsureLoaded();
             var hello = new LobbyRequest
             {
                 Kind = LobbyRequestKind.Hello,
@@ -254,8 +265,8 @@ namespace Script.Net.Godot
                 //  · AuthToken 优先（服务端先验令牌，有效就用它，重启/换页都不用重登）；
                 //  · GuestKey 兜底（首次进游戏的设备身份，服务端据此建/认游客号）；
                 //  · 两个都为空时服务端按"临时游客"处理 —— 这正是旧客户端的行为，向后兼容。
-                AuthToken = Script.IO.OnlineClientPrefs.AuthToken,
-                GuestKey = Script.IO.OnlineClientPrefs.GuestKey,
+                AuthToken = useOnlineIdentity ? Script.IO.OnlineClientPrefs.AuthToken : null,
+                GuestKey = useOnlineIdentity ? Script.IO.OnlineClientPrefs.GuestKey : null,
             };
             _helloRequestId = Send(hello);
             GD.Print($"[ClientSession] 已连接，已发送 Hello（协议版本 {LobbyProtocol.ProtocolVersion}）");
@@ -410,7 +421,8 @@ namespace Script.Net.Godot
                         if (!string.IsNullOrEmpty(res.SessionId)) MySessionId = res.SessionId;
                         // 【账号 · 2026-11-13】服务端在 Hello / 绑定 / 登录 / 登出时都会续签令牌并带回账号视图，
                         // 客户端立刻覆盖落盘：令牌带 180 天有效期，每次续签一次就不会"某天突然要重登"。
-                        if (res.Account != null || !string.IsNullOrEmpty(res.AuthToken))
+                        if (_transport is not LocalMatchTransport.ClientEndpoint
+                            && (res.Account != null || !string.IsNullOrEmpty(res.AuthToken)))
                         {
                             Script.IO.OnlineClientPrefs.SaveAccount(
                                 res.AuthToken,

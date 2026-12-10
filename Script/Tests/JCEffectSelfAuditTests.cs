@@ -2336,13 +2336,13 @@ namespace Script.Tests
                 // 【2026-10 实测反馈五批（单机复现；联机同源缺陷一并修）】
                 // ① JC098："略过对抗步骤"＝该步骤**在流程里直接不存在**（阶段推进时选"第一个未被跳过的对抗步骤"）
                 new Promise("略过步骤·流程层面跳步（单一实现）", "Script/Manager/TurnManager.cs",
-                    "private TurnPhase NextCombatStepOfArea(int fromStep)", 1,
+                    "FindNextContest(bool logSkippedSteps", 1,
                     "TestB3_1A_JC098在1地区_机动轮后直接进1地区战斗步骤"),
                 new Promise("略过步骤·机动轮后／换地区后按判定取下一步骤", "Script/Manager/TurnManager.cs",
-                    "nextPhase = NextCombatStepOfArea(0);", 2,
+                    "var nextContest = FindNextContest(logSkippedSteps: true);", 1,
                     "TestB3_1B_JC098在2地区_1地区势力后直接进2地区战斗步骤"),
                 new Promise("略过步骤·地区内逐步骤筛选", "Script/Manager/TurnManager.cs",
-                    "nextPhase = NextCombatStepOfArea(1);", 1,
+                    "if (!IsAreaCombatSkipped(step.Type, areaUid)) return", 1,
                     "TestB3_1C_只略过战斗步骤_调查照常势力直接接续"),
                 // ② 减防类效果＝**发动能力时付费**（入堆叠前问是/否）+ 结算动作减防后补死亡判定（UI 随移动事件刷新）
                 new Promise("JC100 发动时付费（触发入堆叠前的可选费用）",

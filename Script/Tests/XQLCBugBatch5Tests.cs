@@ -138,7 +138,6 @@ namespace Script.Tests
     public class SubCategoryRefreshTests : TestRunner
     {
         protected override bool CollectBetweenCases => true;
-        private const ushort BasePort = 19031;
 
         private sealed class Rig
         {
@@ -157,18 +156,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
@@ -200,7 +198,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 600);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -229,7 +227,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 // 先过开局调度：`SelectMulligan` 是"本座位未答决策"，会让快照队列按
                 // `SnapshotMaxDeferSeconds`(1.5s) 延后 ⇒ 只泵几百毫秒根本消费不到本份快照，
@@ -306,7 +304,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -320,7 +317,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -347,7 +343,6 @@ namespace Script.Tests
     public class ZeroDiffSnapshotPresentationTests : TestRunner
     {
         protected override bool CollectBetweenCases => true;
-        private const ushort BasePort = 19033;
 
         private sealed class Rig
         {
@@ -366,18 +361,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsWaitingDecks, 30000),
@@ -404,7 +398,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 600);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -422,7 +416,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 // 先把开局调度答掉：否则服务端那条 `SelectMulligan` 请求会一直算"该座位未答"，
                 // `HasOpenLocalDecisionForSeat` 恒为真 ⇒ 回退永远被"流程还在进行中"挡住。
@@ -497,7 +491,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -511,7 +504,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);

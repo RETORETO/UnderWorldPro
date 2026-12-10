@@ -25,6 +25,11 @@ namespace Script.Net
         /// （`TurnManager._combatAreaUids` / `AreaManager` 均为服务端构造），故由服务端算出随快照下行，
         /// 供联机回合标签显示"1地区调查步骤"。</summary>
         public int CombatAreaNo;
+        /// <summary>空堆叠连续让过后，实际进入的对抗是否双方对应属性均为零。</summary>
+        public bool NextContestHasNoAttributes;
+        public bool GraveyardLocked;
+        /// <summary>当前结算持有服务端原子锁，玩家应继续回答选择，但不能提交行动或让过。</summary>
+        public bool ActionWindowLocked;
         public List<PlayerSnapshot> Players = new List<PlayerSnapshot>();
         public List<ZoneCardRef> Zones = new List<ZoneCardRef>();
         /// <summary>有持久核心区的座位。核心角色在别处时保留该区，区内牌由 Zones 表示。</summary>
@@ -40,6 +45,9 @@ namespace Script.Net
         public List<AreaMarkSnap> AreaMarks = new List<AreaMarkSnap>();
         /// <summary>已注册的地区卡快照（第三批·跨进程修复）：含地区卡模板与槽位，客户端从模板重建并注册，使 AreaManager 投影完整。</summary>
         public List<ZoneCardRef> AreaCards = new List<ZoneCardRef>();
+
+        // Bit per CombatManager.CombatType. An omitted area skips no contests.
+        public Dictionary<string, int> SkippedAreaContests;
         /// <summary>各座位本局通过地区赢取结算取得的任务牌数。</summary>
         public Dictionary<int, int> TaskAreaWins = new Dictionary<int, int>();
         /// <summary>服务端当前"挂起等待某玩家输入"的请求（若有），用于断线重连恢复 pending 结算。</summary>
@@ -142,7 +150,14 @@ namespace Script.Net
         public List<string> TargetUids = new List<string>();
         /// <summary>该来源牌的打出流程仍在等待选择或完成费用校验。</summary>
         public bool ChoicePending;
+        /// <summary>服务端常规打出前置门禁的结果，与具体目标和费用无关。</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool NormalPlayBlocked;
     }
+
+    /// <summary>Publicly visible quick effect that could answer a future play.</summary>
+    public sealed record QuickResponseSnap(string SourceUid, string EffectId, string TapSourceUid, bool ExpendsEffect,
+        int Cost, int TargetKind, int Verb, int Damage, bool Unpreventable, string LocalArea, int[] Restrictions, string Filter, string Parameter);
 
     /// <summary>【2026-09】来源卡当前的一条**激活能力**（模板 ∪ 运行期授予）。
     /// 必要性：客户端的 `ActivateEligibility.GetAllActivateAbilities` 依赖服务端才有的
@@ -216,6 +231,8 @@ namespace Script.Net
         /// <summary>该席位获得快速打出时机许可的卡。其它打出门禁继续复检。</summary>
         public List<string> QuickPlayUids = new List<string>();
 
+        public List<QuickResponseSnap> OpponentQuickResponses;
+
         /// <summary>堆叠含不能被响应的条目，暂停打出牌。</summary>
         public bool PlayLockedByStack;
 
@@ -225,6 +242,7 @@ namespace Script.Net
 
         /// <summary>该座位控制的暗藏者中，受规则限制暂不能付费现身的卡。</summary>
         public List<string> PaidRevealBlockedUids = new List<string>();
+        public Dictionary<string, int> BasicPaidRevealQuotes = new Dictionary<string, int>();
 
         /// <summary>激活类效果各自的可选目标（来源卡 UID + EffectId → 目标卡 UID 集合）。
         /// 只包含"至少有一个合法目标"的条目。</summary>
@@ -326,6 +344,12 @@ namespace Script.Net
     {
         public int PlayerId;
         public int AvailableMana;
+        /// <summary>当前时点是否有规则禁止该玩家抓牌。</summary>
+        public bool DrawEffectsBlocked;
+        public int HandLimit = 7;
+        public bool EnemyEffectDiscardBlocked;
+        public int VictoryThreshold = PlayerManager.VICTORY_SCORE_THRESHOLD;
+        public int RemainingTieBreaks = 1;
         /// <summary>
         /// 【2026-10-30】临时费用池当前点数（`PlayerManager.GetTemporaryMana`）。
         /// `AvailableMana` **已含**该值（＝未横置资产数 + 临时费用）；本字段单独下发只为**显示**：
@@ -417,6 +441,7 @@ namespace Script.Net
         public bool IsTapped;
         public int Damage;
         public int Trauma;
+        public bool HasDamageShield;
         public int CurrentInvestigation;
         public int CurrentStrength;
         public int CurrentPower;
@@ -551,11 +576,26 @@ namespace Script.Net
         public List<string> OpportunityIds = new List<string>();
     }
 
+    [System.Flags]
+    public enum StackImpact { None = 0, Damage = 1, Removal = 2, Shield = 4 }
+
     public class StackEntrySnap
     {
         public int OwnerId;
         public bool NonResponsiveCoreEntry;
+        public StackImpact Impact;
+        public int? FixedTargetDamage;
+        public int FixedTargetTrauma;
+        public int FixedTargetUnpreventableDamage;
+        public int P1PendingDraw;
+        public int P2PendingDraw;
+        public int P1PendingTake;
+        public int P2PendingTake;
+        public int P1PendingDiscard;
+        public int P2PendingDiscard;
         public string EffectText;
+        public string EffectId;
+        public int? SelectedModeIndex;
         /// <summary>
         /// 【2026-11·堆叠区精确卡文】效果型条目要显示的真实卡文（由服务端 `StackManager.ToSnapshot`
         /// 按"分支 CardText → EffectData.CardText → 来源卡整段卡文"算出）。空＝客户端回退 `EffectText`。
@@ -656,5 +696,7 @@ namespace Script.Net
         public string AreaUid;
         public int P1;
         public int P2;
+        public int? P1ForClaim;
+        public int? P2ForClaim;
     }
 }

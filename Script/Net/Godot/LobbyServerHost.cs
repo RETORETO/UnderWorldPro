@@ -29,7 +29,9 @@ namespace Script.Net.Godot
         public bool Started { get; private set; }
 
         /// <summary>启动服务端。返回是否成功（失败会打印可读原因，不抛异常，便于入口给出友好提示）。</summary>
-        public bool Start(ServerConfig config)
+        public bool Start(ServerConfig config) => Start(config, null);
+
+        internal bool Start(ServerConfig config, LocalMatchTransport localTransport)
         {
             if (Started) return true;
             Config = config ?? new ServerConfig();
@@ -38,7 +40,9 @@ namespace Script.Net.Godot
             // 桌面客户端与浏览器客户端现在走同一种传输，两端因此能进同一个房间，
             // 也让"桌面玩家点建立主机开出来的服务端"能被浏览器直接连上。
             // 连接数上限由 `ServerHost` 层把关（`WebSocketMultiplayerPeer` 本身没有 maxClients 参数）。
-            _transport = new GodotWebSocketTransport(EnetRole.Server) { Port = Config.Port };
+            _transport = localTransport is null
+                ? new GodotWebSocketTransport(EnetRole.Server) { Port = Config.Port }
+                : localTransport;
             try
             {
                 _transport.Start();
@@ -63,7 +67,7 @@ namespace Script.Net.Godot
             // H1：建局失败回退时也要释放半成品对局装配（房间没关，但这一局的节点必须回收）
             _lobby.OnMatchAssemblyReleased = room => _matchFactory.Destroy(room);
 
-            _accounts = BuildAccounts(Config);
+            _accounts = localTransport is null ? BuildAccounts(Config) : null;
             _host = new ServerHost(_transport, Config, _lobby, _lobby, _accounts)
             {
                 LogHook = msg => GD.Print(msg),
@@ -74,10 +78,17 @@ namespace Script.Net.Godot
             _host.Start();
 
             Started = true;
-            GD.Print($"[LobbyServerHost] 大厅服务端就绪：传输=WebSocket(TCP，桌面与浏览器都能连)"
-                + $"，端口 {Config.Port}，最大连接 {Config.MaxConnections}，最大房间 {Config.MaxRooms}"
-                + $"，昵称上限 {Config.NameMaxLen}，协议版本 {Config.ProtocolVersion}");
-            PrintClientHint(Config);
+            if (localTransport is null)
+            {
+                GD.Print($"[LobbyServerHost] 大厅服务端就绪：传输=WebSocket(TCP，桌面与浏览器都能连)"
+                    + $"，端口 {Config.Port}，最大连接 {Config.MaxConnections}，最大房间 {Config.MaxRooms}"
+                    + $"，昵称上限 {Config.NameMaxLen}，协议版本 {Config.ProtocolVersion}");
+                PrintClientHint(Config);
+            }
+            else
+            {
+                GD.Print("[LobbyServerHost] 本地对局宿主就绪（内存传输）");
+            }
             return true;
         }
 
@@ -88,11 +99,17 @@ namespace Script.Net.Godot
             _lobby?.Tick(delta);
         }
 
+        internal void Shutdown()
+        {
+            if (!Started) return;
+            Started = false;
+            GD.Print("[LobbyServerHost] 停止服务端");
+            try { _host?.Stop(); } catch { /* 退出期忽略 */ }
+        }
+
         public override void _ExitTree()
         {
-            if (Started) GD.Print("[LobbyServerHost] 停止服务端");
-            try { _host?.Stop(); } catch { /* 退出期忽略 */ }
-            Started = false;
+            Shutdown();
             base._ExitTree();
         }
 

@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
+using Script.Game.Entities;
+using Script.Manager;
 using Script.Net;
 using Script.Net.Godot;
 
@@ -64,6 +67,688 @@ namespace Script.Tests
                 "自己的步骤也要等堆叠清空");
         }
 
+        public void TestBotRecognizesReturnedPriorityOnAnUnchangedBoard()
+        {
+            var snapshot = Snap(phase: TurnManager.TurnPhase.CombatInvestigation);
+            snapshot.PublicHistory.Add(new PublicHistoryEvent { Seq = 10, Kind = PublicHistoryKind.Pass, Seat = 1 });
+            int prior = SmartBotClient.Signature(snapshot);
+            snapshot.PublicHistory.Add(new PublicHistoryEvent { Seq = 11, Kind = PublicHistoryKind.Pass, Seat = 2 });
+            Assert.IsFalse(prior == SmartBotClient.Signature(snapshot));
+            snapshot.ActionWindowLocked = true;
+            Assert.IsFalse(BotBrain.DecideAction(snapshot, 1).HasValue);
+            int locked = SmartBotClient.Signature(snapshot);
+            snapshot.ActionWindowLocked = false;
+            Assert.IsFalse(locked == SmartBotClient.Signature(snapshot));
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 1).Value.Kind);
+        }
+
+        public void TestBotSkipsBattleOnlyWhenItProtectsItsCharacters()
+        {
+            var snap = Snap(phase: TurnManager.TurnPhase.CombatInvestigation);
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1" });
+            snap.CombatAreaNo = 1;
+            FieldCardOf(snap, "elder", 1);
+            var elder = snap.Zones.Last();
+            elder.CurrentStrength = 3;
+            FieldCardOf(snap, "enemy", 2);
+            var enemy = snap.Zones.Last();
+            enemy.CurrentStrength = 2;
+            var request = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            request.OptionUids.Add("elder");
+            request.OptionEffectIds.Add("LC011_1_SkipCombatAfterInvestigationWon");
+            Assert.IsTrue(BotBrain.DecideChoice(request, snap, 1).Cancelled);
+            enemy.CurrentStrength = 5;
+            Assert.IsFalse(BotBrain.DecideChoice(request, snap, 1).Cancelled);
+            elder.HasDamageShield = true;
+            Assert.IsTrue(BotBrain.DecideChoice(request, snap, 1).Cancelled);
+            enemy.GrantedAttributes["创伤"] = 1;
+            Assert.IsFalse(BotBrain.DecideChoice(request, snap, 1).Cancelled);
+        }
+
+        public void TestBotQuickRemovalProtectsItsCharactersBeforeBattle()
+        {
+            var snap = Snap(phase: TurnManager.TurnPhase.CombatInvestigation);
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1" });
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "other", ZoneDetailId = "2" });
+            snap.CombatAreaNo = 1;
+            FieldCardOf(snap, "ally", 1);
+            snap.Zones.Last().CurrentStrength = 1;
+            FieldCardOf(snap, "attacker", 2);
+            snap.Zones.Last().CurrentStrength = 4;
+            FieldCardOf(snap, "later", 2);
+            snap.Zones.Last().ZoneDetailId = "other";
+            snap.Zones.Last().CurrentStrength = 5;
+            snap.Zones.Last().CurrentPower = 3;
+            var spell = new PlayerCardData { UID = "probe_quick", CategoryFlag = CardCategory.Sorcery, Cost = 1 };
+            spell.EffectDataList.Add(new EffectData
+            {
+                Timing = EffectTiming.OnSorceryCast,
+                Target = new TargetSpec { Kind = TargetKind.Character, NeedsSelection = true },
+                Actions = { new EffectAction { Verb = ActionVerb.Destroy } },
+            });
+            HandCard(snap, "quick");
+            snap.View.QuickPlayUids.Add("quick");
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "quick", TargetUids = { "later", "attacker" } });
+            string Choose() => BotBrain.DecideAction(snap, 1,
+                playTargetOf: _ => new BotBrain.PlayTargetInfo { RequiresTarget = true, Side = BotBrain.TargetSide.Enemy },
+                context: new BotBrain.ActionContext { TemplateOf = uid => uid == "quick" ? spell : null }).Value.Args[2];
+            Assert.AreEqual("attacker", Choose());
+            snap.Zones.First(c => c.Uid == "ally").HasDamageShield = true;
+            Assert.AreEqual("later", Choose());
+        }
+
+        public void TestBotBreaksSpiritDomainAdvantageOnlyWithAnAffordableFollowup()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "spirit", 2);
+            var spirit = snap.Zones.Last();
+            spirit.GrantedKeywords.Add("灵体");
+            spirit.MagicDomains.Add(MagicDomain.Mind);
+            var spell = HandCard(snap, "blast");
+            spell.TemplateUid = JzWmFixture.Load("WM", "WM007_tianguozhihuo").UID;
+            spirit.IsTapped = true;
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = spell.Uid, TargetUids = { spirit.Uid } });
+            for (int i = 0; i < 2; i++)
+                snap.Zones.Add(new ZoneCardRef { Uid = $"asset{i}", Zone = CardZone.AssetZone,
+                    ZoneOwnerId = 1, ControllerId = 1, TemplateUid = spell.TemplateUid });
+            var damage = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.DealDamage } } };
+            var landing = new PlayerCardData { MagicDomains = { MagicDomain.Mind } };
+            var tactics = new BotTactics(snap, 1);
+            Assert.IsTrue(tactics.DamageWastedBySpirit(spirit.Uid, damage));
+            damage.Actions[0].Args.Add("创伤");
+            Assert.IsFalse(tactics.DamageWastedBySpirit(spirit.Uid, damage));
+            Assert.AreEqual(0.0, tactics.SpiritPlacement("area1", landing, 0, quote: _ => 1));
+            Assert.IsTrue(tactics.SpiritPlacement("area1", landing, 1, quote: _ => 1) > 0);
+
+            FieldCardOf(snap, "attacker", 1);
+            snap.Zones.Last().CurrentStrength = 3;
+            tactics = new BotTactics(snap, 1);
+            Assert.IsTrue(tactics.SpiritPlacement("area1", landing, 0) > 0);
+            Assert.AreEqual(0.0, tactics.SpiritPlacement("different-area", landing, 3));
+        }
+
+        public void TestMovementCountsTheDomainsOnAttachmentsThatFollowTheirHost()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "spirit", 1, defense: 2);
+            snap.Zones.Last().GrantedKeywords.Add("灵体");
+            FieldCardOf(snap, "attacker", 2);
+            snap.Zones.Last().CurrentStrength = 3;
+            FieldCardOf(snap, "carrier", 1);
+            var sigil = new ZoneCardRef { Uid = "sigil", Zone = CardZone.AttachedZone, ControllerId = 1,
+                AttachedToUid = "carrier", ZoneDetailId = "area1", MagicDomains = { MagicDomain.Mind } };
+            snap.Zones.Add(sigil);
+            Assert.IsTrue(new BotTactics(snap, 1).MovementSpirit("carrier", "far") < 0);
+            sigil.AttachedToUid = "spirit";
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).MovementSpirit("carrier", "far"));
+        }
+
+        public void TestShieldCombinesQueuedPreventableDamageAndIgnoresTraumaOnly()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "ours", 1, defense: 5);
+            var damage = new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Damage, FixedTargetDamage = 1,
+                Targets = { new StackTargetSnap { CardUid = "ours" } } };
+            snap.Stack.Add(damage);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).Shield("ours"));
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Removal, FixedTargetDamage = 0,
+                FixedTargetTrauma = 4, Targets = { new StackTargetSnap { CardUid = "ours" } } });
+            Assert.IsTrue(new BotTactics(snap, 1).Shield("ours") > 70);
+            damage.FixedTargetDamage = 0;
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).Shield("ours"));
+            Assert.AreEqual(4, SnapshotFilter.ForPlayer(snap, 1).Stack.Last().FixedTargetTrauma);
+        }
+
+        public void TestCounterSavesACharacterOnlyIfRemovingTheHitChangesSurvival()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "ours", 1, defense: 5);
+            StackEntrySnap Damage(string uid, int amount) => new StackEntrySnap
+            {
+                SourceUid = uid, ControllerId = 2, Impact = StackImpact.Damage, FixedTargetDamage = amount,
+                Targets = { new StackTargetSnap { CardUid = "ours" } },
+            };
+            snap.Stack.Add(Damage("first", 3));
+            snap.Stack.Add(Damage("second", 2));
+            double Counter() => new BotTactics(snap, 1).Counter("second", "answer", null, 1, new ZoneCardRef[0], null, null);
+            Assert.IsTrue(Counter() > 70);
+            snap.Stack[0].FixedTargetDamage = 5;
+            Assert.AreEqual(0.0, Counter());
+            snap.Stack[0].FixedTargetDamage = 3;
+            snap.Stack.Add(new StackEntrySnap { Impact = StackImpact.Shield,
+                Targets = { new StackTargetSnap { CardUid = "ours" } } });
+            Assert.AreEqual(0.0, Counter());
+        }
+
+        public void TestControlValuesAnUntappedTemporaryManaProducerOnAnAttachment()
+        {
+            var snap = Snap();
+            snap.Players[1].EstablishAssetCount = 0;
+            snap.Zones.Add(new ZoneCardRef { Uid = "asset", Zone = CardZone.AssetZone, ControllerId = 2, ZoneOwnerId = 2 });
+            var template = JzWmFixture.Load("JC", "JC115_beiyongzijin");
+            var producer = new ZoneCardRef { Uid = "producer", TemplateUid = template.UID, Zone = CardZone.AttachedZone,
+                ZoneOwnerId = 2, ControllerId = 2 };
+            snap.Zones.Add(producer);
+            var threat = new PlayerCardData { Cost = 2, CategoryFlag = CardCategory.Character, Power = 4 };
+            var known = new BotOpponentInfo { Mana = 1, Hand = new[] { new BotKnownCard(threat, CardZone.Hand, null, 2, null) } };
+            var tap = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Tap } } };
+            Assert.IsTrue(new BotTactics(snap, 1, opponent: known).ControlGain(producer.Uid, tap) > 10);
+            producer.IsTapped = true;
+            Assert.AreEqual(0.0, new BotTactics(snap, 1, opponent: known).ControlGain(producer.Uid, tap));
+        }
+
+        public void TestRemovingAHostValuesProtectedAndUnprotectedAttachmentsInTheChain()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "host", 2);
+            var template = JzWmFixture.Load("JC", "JC115_beiyongzijin");
+            snap.Zones.Add(new ZoneCardRef { Uid = "first", TemplateUid = template.UID, Zone = CardZone.AttachedZone,
+                ZoneDetailId = "area1", AttachedToUid = "host", ControllerId = 2 });
+            var second = new ZoneCardRef { Uid = "second", TemplateUid = template.UID, Zone = CardZone.AttachedZone,
+                ZoneDetailId = "area1", AttachedToUid = "first", ControllerId = 2 };
+            snap.Zones.Add(second);
+            double full = new BotTactics(snap, 1).DistrictSweep("area1");
+            second.GrantedKeywords.Add("永恒");
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).AttachmentRemovalValue(second));
+            Assert.AreEqual(full, new BotTactics(snap, 1).DistrictSweep("area1"));
+            snap.Zones.Remove(second);
+            Assert.IsTrue(new BotTactics(snap, 1).DistrictSweep("area1") < full);
+        }
+
+        public void TestBlueConcealsOnlyWhenTheHostWouldOtherwiseBeLost()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "host", 1, defense: 4);
+            var host = snap.Zones.Last();
+            host.TemplateUid = "BH018_yihuaegui";
+            var blood = HandCard(snap, "blood");
+            blood.TemplateUid = "BQ040_xianxue";
+            var entry = new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Damage, FixedTargetDamage = 1,
+                Targets = { new StackTargetSnap { CardUid = host.Uid } } };
+            snap.Stack.Add(entry);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).BlueConcealResponse(host.Uid));
+            entry.FixedTargetDamage = 4;
+            Assert.IsTrue(new BotTactics(snap, 1).BlueConcealResponse(host.Uid) >= 59);
+            snap.Zones.Remove(blood);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).BlueConcealResponse(host.Uid));
+        }
+
+        public void TestRadioAnchorFlickersToRecoverSealedCardsOnce()
+        {
+            const string flicker = "WM004_2_QuickFlickerSelf";
+            var snap = Snap();
+            FieldCardOf(snap, "anchor", 1);
+            snap.Zones.Last().TemplateUid = "WM004_xiangweizhuanhuashi";
+            snap.Zones.Add(new ZoneCardRef { Uid = "sealed", Zone = CardZone.SealedZone, OwnerId = 1, SealedByUid = "anchor" });
+            snap.Stack.Add(new StackEntrySnap { SourceUid = "anchor", ControllerId = 1,
+                EffectId = "WM004_3_QuickDiscardReturnSelf" });
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).RadioAnchorAbility("anchor", flicker, 1));
+            Assert.IsTrue(new BotTactics(snap, 1).RadioAnchorAbility("anchor", flicker, 2) > 0);
+            snap.Stack.Add(new StackEntrySnap { SourceUid = "anchor", ControllerId = 1, EffectId = flicker });
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).RadioAnchorAbility("anchor", flicker, 2));
+        }
+
+        public void TestCommitteeHealsTraumaButDoesNotSpendTheLastSecretWithoutBenefit()
+        {
+            var snap = Snap();
+            var council = new ZoneCardRef { Zone = CardZone.CouncilZone, ZoneOwnerId = 1 };
+            council.Counters[Script.Manager.CouncilMarks.Secret] = 1;
+            snap.Zones.Add(council);
+            FieldCardOf(snap, "committee", 1);
+            FieldCardOf(snap, "ally", 1);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).CommitteeHeal("committee"));
+            snap.Zones.Last().Trauma = 3;
+            Assert.IsTrue(new BotTactics(snap, 1).CommitteeHeal("committee") > 18);
+        }
+
+        public void TestMutantDeclinesTappingTheHostWhenItWouldLoseTheWinningClaim()
+        {
+            var snap = Snap();
+            snap.Players[0].ScoreTotal = 4;
+            snap.Players[0].VictoryThreshold = 8;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P1 = 3 });
+            FieldCardOf(snap, "host", 1);
+            snap.Zones.Last().CurrentPower = 1;
+            snap.Zones.Add(new ZoneCardRef { Uid = "mutant", Zone = CardZone.SealedZone, SealedByUid = "host" });
+            Assert.IsFalse(new BotTactics(snap, 1).MutantTap("mutant"));
+            FieldCardOf(snap, "support", 1);
+            snap.Zones.Last().CurrentPower = 1;
+            Assert.IsTrue(new BotTactics(snap, 1).MutantTap("mutant"));
+        }
+
+        public void TestBotTormentAccountsForBothSidesAndUsesAnAlreadyWoundedVictim()
+        {
+            var snap = Snap();
+            var council = new ZoneCardRef { Zone = CardZone.CouncilZone, ZoneOwnerId = 1 };
+            council.Counters[Script.Manager.CouncilMarks.Secret] = 2;
+            snap.Zones.Add(council);
+            FieldCardOf(snap, "hurt-enemy", 2, defense: 4);
+            snap.Zones.Last().Trauma = 1;
+            snap.Zones.Last().CurrentPower = 5;
+            FieldCardOf(snap, "fresh-enemy", 2, defense: 4);
+            Assert.IsTrue(new BotTactics(snap, 1).Torment("spell", 3) > 0);
+            var choice = Req(ChoiceRequest.Kind.SelectTarget);
+            choice.PlayerId = 2;
+            choice.SourceEffectId = "XG033_1_TraumaDuelAndDestroy";
+            choice.OptionUids.AddRange(new[] { "fresh-enemy", "hurt-enemy" });
+            Assert.AreEqual("hurt-enemy", BotBrain.DecideChoice(choice, snap, 2).SelectedUid);
+
+            FieldCardOf(snap, "hurt-ally", 1, defense: 3);
+            snap.Zones.Last().Trauma = 1;
+            snap.Zones.Last().CurrentPower = 10;
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).Torment("spell", 3));
+        }
+
+        public void TestBotValuesBothSidesOfADistrictSweepAndAttachmentSacrifice()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "enemy", 2);
+            snap.Zones.Last().CurrentPower = 5;
+            FieldCardOf(snap, "friend", 1);
+            snap.Zones.Last().CurrentPower = 2;
+            Assert.IsTrue(new BotTactics(snap, 1).DistrictSweep("area1") > 0);
+            snap.Zones.Last().CurrentPower = 6;
+            Assert.IsTrue(new BotTactics(snap, 1).DistrictSweep("area1") < 0);
+
+            var weak = new ZoneCardRef { Uid = "weak", Zone = CardZone.AttachedZone, ControllerId = 1 };
+            var strong = new ZoneCardRef { Uid = "strong", Zone = CardZone.AttachedZone, ControllerId = 1,
+                TemplateUid = "JC078_guangnengdun" };
+            var safeEnemy = new ZoneCardRef { Uid = "safe", Zone = CardZone.AttachedZone, ControllerId = 2 };
+            safeEnemy.GrantedKeywords.Add("永恒");
+            snap.Zones.AddRange(new[] { weak, strong, safeEnemy });
+            var request = Req(ChoiceRequest.Kind.SelectTarget);
+            request.SourceEffectId = "BQ108_1_EachSacrificeAttachmentAndCurb1";
+            request.OptionUids.AddRange(new[] { weak.Uid, strong.Uid });
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.SealedZone, SealedByUid = weak.Uid, OwnerId = 1 });
+            Assert.AreEqual(weak.Uid, BotBrain.DecideChoice(request, snap, 1).SelectedUid);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).Wildfire(1));
+        }
+
+        public void TestBotUsesInformedDeckCostAndAvoidsWasteInLostDuels()
+        {
+            var snap = Snap();
+            var guess = Req(ChoiceRequest.Kind.NumberInput);
+            guess.SourceEffectId = "JC083_A_GuessTopDeckCost";
+            guess.NumberMax = 20;
+            var known = new BotOpponentInfo
+            {
+                OwnDeck = new[] { new BotKnownCard(new PlayerCardData { Cost = 6 }, CardZone.Deck, null, 6, 0) },
+                ChosenDuelStrength = 9,
+            };
+            ChoiceResult Choose(ChoiceRequest request, BotOpponentInfo info) => BotBrain.DecideChoice(request, snap, 1,
+                uid => uid == "expendable" ? 9 : 2, null, null, null, BotDifficulty.Medium, null, info);
+            Assert.AreEqual(3, Choose(guess, null).SelectedAmounts[0]);
+            Assert.AreEqual(6, Choose(guess, known).SelectedAmounts[0]);
+
+            var duel = Req(ChoiceRequest.Kind.SelectHandCard);
+            duel.OptionUids.AddRange(new[] { "useful", "expendable" });
+            duel.SecretDuelScores = new List<int> { 8, 2 };
+            Assert.AreEqual("expendable", Choose(duel, known).SelectedUid);
+            duel.SecretDuelScores[0] = 9;
+            Assert.AreEqual("useful", Choose(duel, known).SelectedUid);
+        }
+
+        public void TestHardLibraryKeepsObservedSlotsAndOnlyChangesItsDeck()
+        {
+            var game = JzWmFixture.Game();
+            var manager = game.DeckManager;
+            var deck = manager.GetDeckPlayer1();
+            deck.Clear();
+            Script.Game.Entities.CardInstance Card(string name, int strength)
+            {
+                var template = JzWmFixture.Probe(name);
+                template.Strength = strength;
+                return game.CardManager.CreateCardInstance(template, 1);
+            }
+            var observed = Card("observed", 0);
+            var weak = Card("weak", 1);
+            var best = Card("best", 6);
+            var otherDeck = manager.GetPlayer2DeckData();
+            deck.AddRange(new[] { observed, weak, best });
+            manager.PeekPlayer1(1);
+            manager.BotLibrary.Configure(1, (candidate, _) => candidate.PlayerTemplate.Strength);
+
+            manager.PrepareBotDeck(1, Script.Game.BotLibraryPurpose.Duel);
+            Assert.IsTrue(deck.SequenceEqual(new[] { observed, best, weak }));
+            Assert.IsTrue(otherDeck.SequenceEqual(manager.GetDeckPlayer2()), "只有困难 BOT 自己的牌库可重排");
+            Assert.AreEqual(observed, manager.DrawPlayer1());
+            Assert.AreEqual(best, manager.DrawPlayer1());
+            Assert.AreEqual(weak, manager.DrawPlayer1());
+
+            deck.AddRange(new[] { weak, best, observed });
+            manager.BotLibrary.Observe(1, observed);
+            manager.ShufflePlayer1();
+            Assert.IsFalse(manager.BotLibrary.IsObserved(1, observed), "洗牌后清除已知牌位");
+        }
+
+        public void TestHardDrawBatchDiversifiesUnseenCardsAcrossPinnedSlots()
+        {
+            var game = JzWmFixture.Game();
+            var manager = game.DeckManager;
+            var deck = manager.GetDeckPlayer1();
+            deck.Clear();
+            var high = JzWmFixture.Probe("shared-template");
+            var alternative = JzWmFixture.Probe("alternative");
+            var a = game.CardManager.CreateCardInstance(high, 1);
+            var b = game.CardManager.CreateCardInstance(high, 1);
+            var c = game.CardManager.CreateCardInstance(alternative, 1);
+            deck.AddRange(new[] { a, b, c });
+            manager.BotLibrary.Observe(1, a);
+            manager.BotLibrary.ConfigureContext(1, (card, request) =>
+                (card.PlayerTemplate == high ? 10 : 5) - request.AdditionalCopies * 8);
+            Assert.AreEqual(2, game.TurnManager.DrawCardsForPlayer(1, 2));
+            Assert.AreEqual(CardZone.Hand, a.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, c.CurrentZone);
+            Assert.AreEqual(b, deck.Single());
+        }
+
+        public void TestHardPlacementPrefersTheCardThatCanFlipTheTargetDistrict()
+        {
+            var game = JzWmFixture.Game();
+            game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            var strength = JzWmFixture.Probe("strength");
+            strength.Strength = 4;
+            var power = JzWmFixture.Probe("power");
+            power.Power = 1;
+            var enemy = JzWmFixture.Probe("enemy");
+            enemy.Strength = 8;
+            JzWmFixture.Field(game, enemy, 2);
+            var manager = game.DeckManager;
+            var deck = manager.GetDeckPlayer1();
+            deck.Clear();
+            var first = game.CardManager.CreateCardInstance(strength, 1);
+            var second = game.CardManager.CreateCardInstance(power, 1);
+            deck.AddRange(new[] { first, second });
+            HardBotLibraryPolicy.Attach(game, 1);
+            manager.PrepareBotDeck(1, new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Placement,
+                AreaUid: JzWmFixture.Area(game)));
+            Assert.AreEqual(second, deck[0]);
+        }
+
+        public void TestHardPlannerRanksThreeAffordableIndependentActions()
+        {
+            var snap = Snap();
+            var tactics = new BotTactics(snap, 1);
+            string Decide(BotDifficulty difficulty)
+            {
+                var context = new BotBrain.ActionContext { Difficulty = difficulty, TemplateOf = _ => null,
+                    PlayCost = uid => uid == "expensive" ? 2 : 1 };
+                var planner = new BotTurnPlanner(snap, 1, 3, new List<ZoneCardRef>(), context, tactics);
+                foreach (var (uid, value) in new[] { ("expensive", 80), ("first", 74), ("second", 73), ("third", 70) })
+                    planner.Add(new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = "play:" + uid, Args = new[] { uid } }, value);
+                return planner.Select(null, 0)?.Args[0];
+            }
+            Assert.AreEqual("expensive", Decide(BotDifficulty.Medium));
+            Assert.AreEqual("first", Decide(BotDifficulty.Hard));
+        }
+
+        public void TestHardAgainstHardKnowsCardPoolButNotUnseenOrder()
+        {
+            var game = JzWmFixture.Game();
+            var manager = game.DeckManager;
+            var privateCard = game.CardManager.CreateCardInstance(JzWmFixture.Probe("private-hand"), 2);
+            game.ZoneManager.MoveToHand(privateCard, 2);
+            HardBotLibraryPolicy.Attach(game, 2);
+            var observed = manager.PeekPlayer2(1).Single();
+            var snap = SnapshotFilter.ForPlayer(game.BuildSnapshot(), 1);
+            var view = BotOpponentInfo.Read(game, snap, 1, BotDifficulty.Hard);
+            Assert.IsTrue(view.Hand.Any(c => c.Card.UID == "private-hand"));
+            Assert.IsFalse(snap.Zones.Any(c => c.TemplateUid == "private-hand"));
+            Assert.AreEqual(manager.GetPlayer2DeckCount(), view.OpponentDeck.Count);
+            Assert.AreEqual(observed.PlayerTemplate.UID, view.OpponentDeck.Single(c => c.Position == 0).Card.UID);
+            Assert.IsTrue(view.OpponentDeck.SkipWhile(c => c.Position.HasValue).Any(c => c.Position == null));
+            var medium = BotOpponentInfo.Read(game, snap, 1, BotDifficulty.Medium);
+            Assert.IsTrue(medium.OpponentDeck.All(c => c.Position.HasValue));
+        }
+
+        public void TestRevealQuoteUsesNativeDiscountWithoutPublishingItToTheOpponent()
+        {
+            var game = JzWmFixture.Game();
+            var template = JzWmFixture.Probe("covert-quote");
+            template.Cost = 3;
+            var role = JzWmFixture.Field(game, template, 1);
+            role.SetCovert(true);
+            game.EffectEngine.ApplyCostModification(1, 2, game.TurnManager.TurnCount + 1, "", false,
+                renewable: false, sourceUid: null, costScope: "现身");
+            var owner = game.BuildSnapshotFor(1);
+            var opponent = game.BuildSnapshotFor(2);
+            Assert.AreEqual(1, owner.View.BasicPaidRevealQuotes[role.UID]);
+            Assert.IsFalse(opponent.View.BasicPaidRevealQuotes.ContainsKey(role.UID));
+            var informed = BotOpponentInfo.Read(game, opponent, 2, BotDifficulty.Hard);
+            Assert.AreEqual(1, informed.CovertCards.Single(card => card.Area == role.ZoneDetailId).RevealCost);
+        }
+
+        public void TestOwnLibraryInventoryIncludesCountsWithoutOpponentCards()
+        {
+            var game = JzWmFixture.Game();
+            var manager = game.DeckManager;
+            var own = JzWmFixture.Probe("own-card");
+            var opponent = JzWmFixture.Probe("opponent-card");
+            manager.GetDeckPlayer1().Clear();
+            manager.GetDeckPlayer2().Clear();
+            for (int i = 0; i < 2; i++) manager.GetDeckPlayer1().Add(game.CardManager.CreateCardInstance(own, 1));
+            manager.GetDeckPlayer2().Add(game.CardManager.CreateCardInstance(opponent, 2));
+            var inventory = BotTactics.ReadOwnLibrary(game, game.BuildSnapshotFor(1), 1);
+            Assert.AreEqual(1, inventory.Count);
+            Assert.AreEqual(2, inventory["own-card"]);
+        }
+
+        public void TestDrawLockValuesWhichPlayerWillWinThePendingInvestigation()
+        {
+            var snap = Snap();
+            AddArea(snap, "area1");
+            FieldCardOf(snap, "enemy", 2);
+            snap.Zones.Last().CurrentInvestigation = 2;
+            var lockCard = new PlayerCardData { EffectDataList = { new EffectData
+                { StaticEffects = { new StaticEffect { Kind = StaticKind.BlockDrawOutsideDrawStep } } } } };
+            Assert.IsTrue(new BotTactics(snap, 1).DrawLockDeployment(lockCard) > 0);
+            FieldCardOf(snap, "own", 1);
+            snap.Zones.Last().CurrentInvestigation = 3;
+            Assert.IsTrue(new BotTactics(snap, 1).DrawLockDeployment(lockCard) < 0);
+        }
+
+        public void TestDrawLockCountsTiedInvestigationsOnlyWhileFirstPlayerCanBreakThem()
+        {
+            var snap = Snap();
+            snap.FirstPlayerId = 2;
+            for (int i = 1; i <= 2; i++)
+            {
+                var area = "area" + i;
+                AddArea(snap, area);
+                for (int player = 1; player <= 2; player++)
+                {
+                    FieldCardOf(snap, $"role-{i}-{player}", player);
+                    snap.Zones.Last().ZoneDetailId = area;
+                    snap.Zones.Last().CurrentInvestigation = 1;
+                }
+            }
+            var lockCard = new PlayerCardData { EffectDataList = { new EffectData
+                { StaticEffects = { new StaticEffect { Kind = StaticKind.BlockDrawOutsideDrawStep } } } } };
+            var enemy = snap.Players[1];
+            enemy.RemainingTieBreaks = 2;
+            enemy.AvailableMana = 1;
+            double one = new BotTactics(snap, 1).DrawLockDeployment(lockCard);
+            Assert.IsTrue(one > 0);
+            enemy.AvailableMana = 2;
+            Assert.AreEqual(one * 2, new BotTactics(snap, 1).DrawLockDeployment(lockCard));
+            enemy.TemporaryMana = 2;
+            Assert.AreEqual(0d, new BotTactics(snap, 1).DrawLockDeployment(lockCard));
+        }
+
+        public void TestDrawLockForecastRequiresACastableStarterAndKeepsKnownDeckPositions()
+        {
+            var snap = Snap();
+            var engine = JzWmFixture.Load("XG", "XG001_yinyaotanqiuzhe");
+            FieldCardOf(snap, "refill", 2);
+            snap.Zones.Last().TemplateUid = engine.UID;
+            var spell = JzWmFixture.Probe("chain", "法术");
+            spell.CategoryFlag = CardCategory.Sorcery;
+            spell.Cost = 1;
+            var filler = JzWmFixture.Probe("filler");
+            var lockCard = new PlayerCardData { EffectDataList = { new EffectData
+                { StaticEffects = { new StaticEffect { Kind = StaticKind.BlockDrawOutsideDrawStep } } } } };
+            double Value(PlayerCardData top, bool loyaltyBlocked)
+            {
+                var info = new BotOpponentInfo
+                {
+                    Hand = new[] { new BotKnownCard(spell, CardZone.Hand, null, 2, null) { BlockedByLoyalty = loyaltyBlocked } },
+                    OpponentDeck = new[] { new BotKnownCard(spell, CardZone.Deck, null, 1, 1),
+                        new BotKnownCard(top, CardZone.Deck, null, 1, 0) },
+                };
+                return new BotTactics(snap, 1, opponent: info).DrawLockDeployment(lockCard);
+            }
+            double noChain = Value(filler, loyaltyBlocked: false);
+            Assert.AreEqual(noChain, Value(spell, loyaltyBlocked: true));
+            Assert.IsTrue(Value(spell, loyaltyBlocked: false) > noChain);
+        }
+
+        public void TestDrawLockPenalizesLostMixedDrawButKeepsTransfersAndAlternativeModes()
+        {
+            var snap = Snap();
+            snap.Players[0].DrawEffectsBlocked = true;
+            var draw = new EffectAction { Verb = ActionVerb.Draw, Args = { "2" } };
+            var transfer = new EffectAction { Verb = ActionVerb.DrawFromBottom, Args = { "2", "不计抓牌" } };
+            var effect = new EffectData { Timing = EffectTiming.EnterTrigger,
+                Actions = { draw, new EffectAction { Verb = ActionVerb.Tap } } };
+            var card = new PlayerCardData { EffectDataList = { effect } };
+            var tactics = new BotTactics(snap, 1);
+            Assert.AreEqual(20, tactics.BlockedDrawInvestment(card));
+            Assert.AreEqual(0, tactics.BlockedDrawInvestment(card, revealing: true));
+            effect.Modes.Add(new EffectMode { Actions = { draw } });
+            Assert.IsTrue(tactics.BlockedDrawOnly(effect));
+            effect.Modes.Add(new EffectMode { Actions = { transfer } });
+            Assert.IsFalse(tactics.BlockedDrawOnly(effect));
+            Assert.AreEqual(0, tactics.BlockedDrawInvestment(card));
+        }
+
+        public void TestOpeningMatutaRiskDistinguishesPublicFactionFromInformedHand()
+        {
+            var snap = Snap();
+            var template = JzWmFixture.Load("XG", "XG022_matutapadukeni");
+            var matuta = HandCard(snap, "matuta");
+            matuta.TemplateUid = template.UID;
+            var council = new ZoneCardRef { Zone = CardZone.CouncilZone, ZoneOwnerId = 2, ControllerId = 2,
+                TemplateUid = "MSLC04_shenggonghui" };
+            snap.Zones.Add(council);
+            BotTactics Tactics(BotOpponentInfo info = null) => new BotTactics(snap, 1, "white-anglican", info,
+                new Dictionary<string, int> { ["JC078_guangnengdun"] = 1 });
+            Assert.IsFalse(Tactics().PreferConcealMatuta(matuta));
+            council.TemplateUid = "MSJZ03_morizhong";
+            Assert.IsTrue(Tactics().PreferConcealMatuta(matuta));
+            Assert.IsFalse(Tactics(new BotOpponentInfo()).PreferConcealMatuta(matuta));
+            var threat = new PlayerCardData { Cost = 1, Strength = 1, CategoryFlag = CardCategory.Character };
+            var info = new BotOpponentInfo { Hand = new[] { new BotKnownCard(threat, CardZone.Hand, null, 1, null) } };
+            Assert.IsTrue(Tactics(info).PreferConcealMatuta(matuta));
+            snap.TurnCount = 2;
+            Assert.IsFalse(Tactics(info).PreferConcealMatuta(matuta));
+        }
+
+        public void TestBotPlansTwoAffordablePlaysOverSpendingEverything()
+        {
+            var snapshot = Snap();
+            var templates = new Dictionary<string, Script.Data.Cards.PlayerCardData>();
+            foreach (var (id, cost) in new[] { ("big", 3), ("early", 1), ("follow", 2) })
+            {
+                var card = JzWmFixture.Probe(id);
+                card.Cost = cost;
+                templates.Add(id, card);
+            }
+            var context = new BotBrain.ActionContext { TemplateOf = uid => templates.GetValueOrDefault(uid) };
+            var planner = new BotTurnPlanner(snapshot, 1, 3, new List<ZoneCardRef>(), context, new BotTactics(snapshot, 1));
+            BotBrain.PlannedAction Play(string uid) => new() { Kind = PlayerIntent.Kind.PlayCard, Args = new[] { uid } };
+            planner.Add(Play("big"), 68);
+            planner.Add(Play("early"), 65);
+            planner.Add(Play("follow"), 59);
+
+            Assert.AreEqual("early", planner.Select(Play("big"), 68).Value.Args[0]);
+        }
+
+        public void TestTurnPlannerDoesNotCountTwoRemovalsOfTheSameTarget()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "foe", 2);
+            var removal = new PlayerCardData { Cost = 2, EffectDataList = { new EffectData
+            {
+                Timing = EffectTiming.OnSorceryCast,
+                Target = new TargetSpec { Kind = TargetKind.Character, NeedsSelection = true },
+                Actions = { new EffectAction { Verb = ActionVerb.Destroy } },
+            } } };
+            var costly = new PlayerCardData { Cost = 4 };
+            var context = new BotBrain.ActionContext { TemplateOf = uid => uid == "costly" ? costly : removal };
+            var planner = new BotTurnPlanner(snap, 1, 5, new List<ZoneCardRef>(), context, new BotTactics(snap, 1));
+            var first = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = "first", Args = new[] { "first", null, "foe" } };
+            var second = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = "second", Args = new[] { "second", null, "foe" } };
+            var fallback = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = "costly", Args = new[] { "costly" } };
+            planner.Add(first, 50);
+            planner.Add(second, 47);
+            planner.Add(fallback, 60);
+            Assert.AreEqual("costly", planner.Select(fallback, 60)?.Key);
+        }
+
+        public void TestThreatSequencingUsesPublicOneUseRemovalButDoesNotAssumeRepeatableRemovalIsSpent()
+        {
+            var snapshot = Snap();
+            var core = JzWmFixture.Probe("core");
+            core.Cost = 4;
+            core.Power = 4;
+            var bait = JzWmFixture.Probe("bait");
+            bait.Cost = 1;
+            bait.Strength = 2;
+            var answer = new QuickResponseSnap("enemy", "destroy", "enemy", false, 0,
+                (int)TargetKind.Character, (int)ActionVerb.Destroy, 0, false, "area", null, null, null);
+            string Choose(QuickResponseSnap response)
+            {
+                snapshot.View.OpponentQuickResponses = new() { response };
+                var context = new BotBrain.ActionContext { Difficulty = BotDifficulty.Normal,
+                    TemplateOf = uid => uid == "core" ? core : bait };
+                var planner = new BotTurnPlanner(snapshot, 1, 5, new List<ZoneCardRef>(), context, new BotTactics(snapshot, 1));
+                BotBrain.PlannedAction Play(string uid) => new() { Kind = PlayerIntent.Kind.PlayCard, Key = uid, Args = new[] { uid, "area" } };
+                planner.Add(Play("core"), 104);
+                planner.Add(Play("bait"), 55);
+                return planner.Select(Play("core"), 104).Value.Key;
+            }
+            Assert.AreEqual("bait", Choose(answer));
+            Assert.AreEqual("pass", Choose(answer with { TapSourceUid = null }));
+            Assert.AreEqual("core", Choose(answer with { LocalArea = "other" }));
+        }
+
+        public void TestPublicResponseForecastUsesAuthorityAndDoesNotGrantOpponentPriority()
+        {
+            var game = JzWmFixture.Game();
+            var turn = game.TurnManager;
+            turn.FirstPlayerId = 1;
+            turn.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            turn.PriorityPlayerId = 1;
+            var card = JzWmFixture.Load("JC", "JC010_qingshoufeinandier");
+            var role = JzWmFixture.Field(game, card, 2);
+            GameViewSnap View(int seat, bool forecast = true) => LegalityProjection.Build(game.CardManager, game.PlayerManager,
+                turn, game.ZoneManager, seat, includeQuickResponseForecast: forecast);
+
+            Assert.IsTrue(View(1).OpponentQuickResponses?.Any(response => response.SourceUid == role.UID) == true);
+            Assert.IsNull(View(1, forecast: false).OpponentQuickResponses);
+            Assert.IsNull(View(2).OpponentQuickResponses);
+            Assert.IsFalse(View(2).ActivationAbilities.Any(ability => ability.SourceUid == role.UID && ability.Activatable));
+            role.SetTapped(true);
+            Assert.IsFalse(View(1).OpponentQuickResponses?.Any(response => response.SourceUid == role.UID) == true);
+            role.SetTapped(false);
+            role.SetCovert(true);
+            Assert.IsFalse(View(1).OpponentQuickResponses?.Any(response => response.SourceUid == role.UID) == true);
+        }
+
+        public void TestInformedDuelUsesOpponentSelectionToKeepBetterHandCard()
+        {
+            var request = Req(ChoiceRequest.Kind.SelectHandCard);
+            request.OptionUids.AddRange(new[] { "expendable", "playable" });
+            request.SecretDuelScores = new List<int> { 3, 8 };
+            var snapshot = Snap();
+            int? Cost(string uid) => uid == "expendable" ? 10 : 1;
+            Assert.AreEqual("playable", BotBrain.DecideChoice(request, snapshot, 1, Cost).SelectedUid);
+            var opponent = new BotOpponentInfo { EstimatedDuelStrength = 8, ChosenDuelStrength = 2 };
+            Assert.AreEqual("expendable", BotBrain.DecideChoice(request, snapshot, 1, Cost, null, null,
+                null, BotDifficulty.Hard, null, opponent).SelectedUid);
+        }
+
         public void TestBotDifficultyChangesLandingDecision()
         {
             var snapshot = Snap();
@@ -87,13 +772,1129 @@ namespace Script.Tests
                         Difficulty = difficulty, Opponent = opponent, TemplateOf = _ => card,
                     }).Value.Args[1];
 
+            Assert.AreEqual("b", Land(BotDifficulty.Normal), "所有难度都应争取能被这张牌翻转的公开对抗");
+            Assert.AreEqual("b", Land(BotDifficulty.Hard));
+            snapshot.Zones.RemoveAll(c => c.Zone == CardZone.AreaZone);
             Assert.AreEqual("a", Land(BotDifficulty.Normal));
             Assert.AreEqual("a", Land(BotDifficulty.Medium));
-            Assert.AreEqual("b", Land(BotDifficulty.Hard), "困难档应争取能被这张牌翻转的对抗");
             Assert.AreEqual("b", Land(BotDifficulty.Medium, new BotOpponentInfo
             {
                 CovertCards = new[] { ("a", 2, 6, 0, 0) },
             }), "中等档应评估对手暗藏牌的威胁");
+        }
+
+        public void TestBotSavesShieldForActualDamage()
+        {
+            var snapshot = Snap();
+            snapshot.Players[0].EstablishAssetCount = 0;
+            var shield = JzWmFixture.Load("JC", "JC078_guangnengdun");
+            HandCard(snapshot, "shield").TemplateUid = shield.UID;
+            FieldCardOf(snapshot, "ally", 1, defense: 3);
+            snapshot.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "ally" } });
+            PlayerIntent.Kind Decide() => BotBrain.DecideAction(snapshot, 1,
+                context: new BotBrain.ActionContext { TemplateOf = _ => shield }).Value.Kind;
+
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide(), "没有战斗和伤害威胁时保留光能盾");
+            var entry = new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Removal,
+                Targets = { new StackTargetSnap { CardUid = "ally" } } };
+            snapshot.Stack.Add(entry);
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide(), "消灭或创伤无法用防伤盾阻止");
+            entry.Impact = StackImpact.Damage;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+            snapshot.Zones.Single(c => c.Uid == "ally").HasDamageShield = true;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide(), "有效护盾存续时不重复施放");
+        }
+
+        public void TestBotSequencesShieldPressureOnlyWithAffordableDistinctSources()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            FieldCardOf(snap, "shielded", 2, 5);
+            var target = snap.Zones.Last();
+            target.CurrentPower = 4;
+            target.CurrentStrength = 3;
+            target.Counters[GameMarkers.Shield] = 1;
+            FieldCardOf(snap, "breaker", 1);
+            const string tap = "tap";
+            AddAbility(snap, "breaker", tap, needsSelection: true);
+            snap.View.AbilityTargets.Add(new AbilityTargetSnap { SourceUid = "breaker", EffectId = tap, TargetUids = { target.Uid } });
+            var tapEffect = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Tap } } };
+            var removal = new PlayerCardData { UID = "probe_removal", Cost = 4, CategoryFlag = CardCategory.Sorcery };
+            removal.EffectDataList.Add(new EffectData
+            {
+                Timing = EffectTiming.OnSorceryCast,
+                Target = new TargetSpec { Kind = TargetKind.Character, NeedsSelection = true },
+                Actions = { new EffectAction { Verb = ActionVerb.Destroy } },
+            });
+            HandCard(snap, "finish").TemplateUid = removal.UID;
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "finish", TargetUids = { target.Uid } });
+            var context = new BotBrain.ActionContext
+            {
+                TemplateOf = uid => uid == "finish" ? removal : null,
+                AbilitySide = (_, _) => BotBrain.TargetSide.Enemy,
+                AbilityOf = (_, _) => tapEffect,
+                AbilityCost = (_, _) => 1,
+            };
+            BotBrain.PlannedAction Decide() =>
+                BotBrain.DecideAction(snap, 1, costOf: uid => uid == "finish" ? 4 : null, context: context).Value;
+            Assert.AreEqual("breaker", Decide().Args[0]);
+            snap.View.AreaAbilities.Add(new AreaAbilitySnap { AreaUid = "safe-area", EffectId = "safe", Activatable = true });
+            target.Counters[GameMarkers.Shield] = 2;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAreaAbility, Decide().Kind, "同一来源不能连续打掉两枚护盾");
+            target.Counters[GameMarkers.Shield] = 1;
+            snap.Players[0].AvailableMana = 4;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAreaAbility, Decide().Kind, "缺少连招费用时保留去除");
+            target.Counters.Clear();
+            Assert.AreEqual("finish", Decide().Args[0]);
+        }
+
+        public void TestBotMovesCovertHuangqueIntoAnIncomingAmbush()
+        {
+            var snap = Snap();
+            for (int slot = 1; slot <= 3; slot++)
+                snap.AreaCards.Add(new ZoneCardRef { Uid = $"area{slot}", ZoneDetailId = slot.ToString() });
+            var huangque = JzWmFixture.Load("LC", "LC002_chenganguohuangque");
+            var entrant = JzWmFixture.Load("BQ", "BQ008_feinandierhaliman");
+            Assert.IsTrue(entrant.Cost >= 5);
+            var patrol = JzWmFixture.Load("BQ", "BQ020_yexun");
+            snap.Zones.Add(new ZoneCardRef { Uid = "ambush", Zone = CardZone.AreaZone,
+                TemplateUid = huangque.UID, ControllerId = 1, IsCovert = true, ZoneDetailId = "area2" });
+            for (int i = 0; i < 5; i++)
+                snap.Zones.Add(new ZoneCardRef { Uid = $"asset{i}", Zone = CardZone.AssetZone, ZoneOwnerId = 1, TemplateUid = huangque.UID });
+            HandCard(snap, "patrol").TemplateUid = patrol.UID;
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "patrol", TargetUids = { "ambush" } });
+            var incoming = new StackEntrySnap { IsCard = true, Kind = (int)ResolveKind.PlayToArea, ControllerId = 2,
+                SourceTemplateUid = entrant.UID, Targets = { new StackTargetSnap { AreaUid = "area3" } } };
+            snap.Stack.Add(incoming);
+            var context = new BotBrain.ActionContext { Archetype = "green-black-renown", TemplateOf = uid => uid == "patrol" ? patrol : huangque };
+            BotBrain.PlannedAction Decide() => BotBrain.DecideAction(snap, 1, _ => 1,
+                playTargetOf: uid => uid == "patrol" ? BotPlayProfile.Describe(patrol) : null, context: context).Value;
+            Assert.AreEqual("patrol", Decide().Args[0]);
+            var move = Req(ChoiceRequest.Kind.SelectTarget);
+            move.SourceEffectId = "BQ020_2_QuickMoveCovertAdjacentAndDraw";
+            move.MovingCardUid = "ambush";
+            move.OptionUids.AddRange(new[] { "area1", "area3" });
+            Assert.AreEqual("area3", BotBrain.DecideChoice(move, snap, 1).SelectedUid);
+            move.PlayerId = 1;
+            snap.PendingInput = move;
+            Assert.AreEqual("ambush", SnapshotFilter.ForPlayer(snap, 1).PendingInput.MovingCardUid);
+            Assert.IsNull(SnapshotFilter.ForPlayer(snap, 2).PendingInput);
+            snap.PendingInput = null;
+            incoming.Targets[0].AreaUid = "area2";
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind, "敌人已在进入黄雀当前地区时应等待免费现身");
+        }
+
+        public void TestBotPaysForCarmenOnlyWhenTheftRequiresIt()
+        {
+            var snap = Snap();
+            HandCard(snap, "carmen").TemplateUid = "CQ024_kamen";
+            snap.Players[0].AvailableMana = 4;
+            var choice = Req(ChoiceRequest.Kind.ForceChoice);
+            choice.SourceUid = "carmen";
+            choice.Amount = 4;
+            choice.OptionUids.AddRange(new[] { "pay", "skip" });
+            string Decide() => BotBrain.DecideChoice(choice, snap, 1).SelectedUid;
+            Assert.AreEqual("skip", Decide());
+            snap.Zones.Add(new ZoneCardRef { Uid = "blood", Zone = CardZone.AttachedZone,
+                ControllerId = 2, TemplateUid = "BQ040_xianxue" });
+            Assert.AreEqual("pay", Decide());
+            snap.Players[0].AvailableMana--;
+            Assert.AreEqual("skip", Decide());
+            snap.Players[0].AvailableMana++;
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.CouncilZone, ZoneOwnerId = 1,
+                Counters = { [Script.Manager.CouncilMarks.Secret] = 1 } });
+            Assert.AreEqual("skip", Decide());
+        }
+
+        public void TestBlueBotSearchesBloodForTheBattleAndDiscardSwing()
+        {
+            var snap = Snap();
+            var scout = JzWmFixture.Load("XG", "XG010_lingdixunchashi");
+            const string effectId = "XG010_1_SearchBlood";
+            snap.Zones.Add(new ZoneCardRef { Uid = "scout", TemplateUid = scout.UID, ControllerId = 1,
+                Zone = CardZone.AreaZone, ZoneDetailId = "other", CurrentDefense = 2 });
+            snap.Zones.Add(new ZoneCardRef { Uid = "ready", TemplateUid = scout.UID, ControllerId = 1,
+                Zone = CardZone.AreaZone, ZoneDetailId = "area", CurrentStrength = 1, CurrentDefense = 2 });
+            snap.Zones.Add(new ZoneCardRef { Uid = "tapped", TemplateUid = scout.UID, ControllerId = 1, IsTapped = true,
+                Zone = CardZone.AreaZone, ZoneDetailId = "area", CurrentStrength = 5, CurrentDefense = 3 });
+            snap.Zones.Add(new ZoneCardRef { Uid = "enemy", ControllerId = 2,
+                Zone = CardZone.AreaZone, ZoneDetailId = "area", CurrentStrength = 1, CurrentDefense = 2 });
+            snap.Zones.Add(new ZoneCardRef { Uid = "discard-attachment", TemplateUid = "BQ039_donghezhitong",
+                ControllerId = 1, Zone = CardZone.AttachedZone, AttachedToUid = "ready" });
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Hand, ZoneOwnerId = 2, IsHidden = true });
+            AddAbility(snap, "scout", effectId, needsSelection: true);
+            snap.View.AbilityTargets.Add(new AbilityTargetSnap { SourceUid = "scout", EffectId = effectId, TargetUids = { "tapped", "ready" } });
+            var context = new BotBrain.ActionContext { Archetype = "blue-dragon-feast", CanPayScoredAbilityCost = (_, _) => true };
+            var action = BotBrain.DecideAction(snap, 1, abilityIsSafe: (_, _) => false, context: context).Value;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAbility, action.Kind);
+            Assert.AreEqual("ready", action.Args[2]);
+
+            var move = Req(ChoiceRequest.Kind.SelectTarget);
+            move.SourceUid = "bats";
+            move.SourceEffectId = "BQ026_2_Maneuver";
+            move.OptionUids.AddRange(new[] { "empty", "area" });
+            Assert.AreEqual("area", BotBrain.DecideChoice(move, snap, 1,
+                null, null, null, null, BotDifficulty.Normal, "blue-dragon-feast", null).SelectedUid);
+        }
+
+        public void TestRadioBotDeclinesOwnBlankingAndPrioritizesDreamInCocoonSearch()
+        {
+            var snap = Snap();
+            ChoiceResult Decide(ChoiceRequest request) => BotBrain.DecideChoice(request, snap, 1,
+                null, null, null, null, BotDifficulty.Normal, "rumor-radio", null);
+            var trigger = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            trigger.OptionUids.AddRange(new[] { "calamity", "mandatory" });
+            trigger.OptionEffectIds.AddRange(new[] { "WM069_2_BlankSealedHost", null });
+            trigger.OptionSealedHostControllers.AddRange(new[] { 1, 0 });
+            trigger.OptionForced.AddRange(new[] { false, true });
+            trigger.ForceChoice = true;
+            Assert.IsTrue(Decide(trigger).SelectedIndices.SequenceEqual(new[] { 1 }));
+            trigger.OptionSealedHostControllers[0] = 2;
+            Assert.AreEqual(2, Decide(trigger).SelectedIndices.Count);
+            trigger.OptionEffectIds[0] = "CQ032_2_SecretDuelWithBonus2ForNightmare";
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.CouncilZone, ZoneOwnerId = 1,
+                Counters = { [Script.Manager.CouncilMarks.Secret] = 1 } });
+            Assert.IsTrue(Decide(trigger).SelectedIndices.SequenceEqual(new[] { 1 }));
+
+            var search = Req(ChoiceRequest.Kind.SelectDeckCard);
+            search.SourceEffectId = "JZ062_2_EnterSearchPurpleNonHumanSealSelf";
+            search.OptionUids.AddRange(new[] { "shepherd", "dream" });
+            search.OptionCardRefs.Add(new ZoneCardRef { Uid = "shepherd", TemplateUid = "WM066_yuanchumuzhebeilasikesi" });
+            search.OptionCardRefs.Add(new ZoneCardRef { Uid = "dream", TemplateUid = "XQ041_qidizhimeng" });
+            Assert.AreEqual("dream", Decide(search).SelectedUid);
+            search.OptionUids.Remove("dream");
+            search.ForceChoice = false;
+            Assert.IsTrue(Decide(search).Cancelled);
+            search.ForceChoice = true;
+            Assert.AreEqual("shepherd", Decide(search).SelectedUid);
+        }
+
+        public void TestBotPreservesCounterManaAndTargetsRealThreat()
+        {
+            var snapshot = Snap();
+            snapshot.Players[0].EstablishAssetCount = 0;
+            var counter = JzWmFixture.Load("WM", "WM008_niuqumingyun");
+            snapshot.Players[0].AvailableMana = counter.Cost;
+            var filler = JzWmFixture.Probe("filler");
+            filler.Cost = counter.Cost;
+            HandCard(snapshot, "counter").TemplateUid = counter.UID;
+            HandCard(snapshot, "other");
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "loyalty-asset", Zone = CardZone.AssetZone, ZoneOwnerId = 1,
+                ControllerId = 1, TemplateUid = "XG001_yinyaotanqiuzhe" });
+            FieldCardOf(snapshot, "ally", 1, defense: 3);
+            AddArea(snapshot, "area");
+            BotBrain.PlannedAction Decide() => BotBrain.DecideAction(snapshot, 1,
+                categoryOf: uid => (int)(uid == "counter" ? CardCategory.Sorcery : CardCategory.Character),
+                context: new BotBrain.ActionContext { TemplateOf = uid => uid == "counter" ? counter : filler }).Value;
+
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind, "留出唯一可用反制的费用");
+            snapshot.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "counter", TargetUids = { "minor", "threat" } });
+            snapshot.Stack.Add(new StackEntrySnap { ControllerId = 2, SourceUid = "minor" });
+            snapshot.Stack.Add(new StackEntrySnap { ControllerId = 2, SourceUid = "threat", Impact = StackImpact.Removal,
+                Targets = { new StackTargetSnap { CardUid = "ally" } } });
+            Assert.AreEqual("threat", Decide().Args[2], "保人反制要选真正的威胁");
+        }
+
+        public void TestAnglicanMonkUsesSpareManaAndAvoidsTappingTheWinningMonk()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            foreach (string area in new[] { "area1", "area2" })
+                snap.AreaCards.Add(new ZoneCardRef { Uid = area, TemplateUid = "DQ024_bali" });
+            FieldCardOf(snap, "winner", 1);
+            snap.Zones.Last().CurrentPower = 2;
+            FieldCardOf(snap, "spare", 1);
+            snap.Zones.Last().ZoneDetailId = "area2";
+            const string ability = "MSLC04_2_TapMonkThenMark";
+            AddAbility(snap, "council", ability, needsSelection: true);
+            snap.View.AbilityTargets.Add(new AbilityTargetSnap
+                { SourceUid = "council", EffectId = ability, TargetUids = { "winner", "spare" } });
+            var context = new BotBrain.ActionContext
+            {
+                Archetype = "white-anglican",
+                AbilitySide = (_, _) => BotBrain.TargetSide.Enemy,
+                AbilityCost = (_, _) => 3,
+            };
+            BotBrain.PlannedAction Decide() => BotBrain.DecideAction(snap, 1, _ => 2, context: context).Value;
+            Assert.AreEqual("spare", Decide().Args[2]);
+            var mark = new AreaMarkSnap { AreaUid = "area2", P2 = 1 };
+            snap.AreaMarks.Add(mark);
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind);
+            mark.P2 = 0;
+            HandCard(snap, "paid-play");
+            Assert.AreEqual("paid-play", Decide().Args[0]);
+        }
+
+        public void TestPhoenixOnlyBuysACompetitiveDuelAndPaysWithBlood()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            FieldCardOf(snap, "phoenix", 1);
+            var phoenix = snap.Zones.Last();
+            phoenix.TemplateUid = "BQ036_feinikesi";
+            foreach (var (uid, template) in new[] { ("discard", "BQ039_donghezhitong"), ("blood", "BQ040_xianxue") })
+                snap.Zones.Add(new ZoneCardRef { Uid = uid, TemplateUid = template, ControllerId = 1,
+                    Zone = CardZone.AttachedZone, AttachedToUid = phoenix.Uid });
+            const string ability = "BQ036_2_ActionSacrificeAttachedForDuel";
+            AddAbility(snap, "phoenix", ability);
+            var strong = HandCard(snap, "show");
+            strong.TemplateUid = "BQ008_feinandierhaliman";
+            PlayerIntent.Kind Decide(BotOpponentInfo info) => BotBrain.DecideAction(snap, 1, _ => 6,
+                abilityIsSafe: (_, _) => false, context: new BotBrain.ActionContext
+                {
+                    Archetype = "blue-dragon-feast",
+                    Opponent = info,
+                    CanPayScoredAbilityCost = (_, _) => true,
+                }).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAbility, Decide(null));
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide(new BotOpponentInfo { EstimatedDuelStrength = 12 }));
+
+            var payment = Req(ChoiceRequest.Kind.SelectZoneCard);
+            payment.SourceEffectId = ability;
+            payment.ForceChoice = true;
+            payment.OptionUids.AddRange(new[] { "discard", "blood" });
+            Assert.AreEqual("blood", BotBrain.DecideChoice(payment, snap, 1, null, null, null, null,
+                BotDifficulty.Normal, "blue-dragon-feast", null).SelectedUid);
+        }
+
+        public void TestExposureCommitteeKeepsItsMarkerUnlessCurbCanPreventAClaim()
+        {
+            var snap = Snap();
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", TemplateUid = "DQ024_bali" });
+            snap.Zones.Add(new ZoneCardRef { Uid = "our-council", Zone = CardZone.CouncilZone, ZoneOwnerId = 1,
+                Counters = { [Script.Manager.CouncilMarks.Exposed] = 1 } });
+            FieldCardOf(snap, "engine", 1);
+            snap.Zones.Last().TemplateUid = "WM050_gaowenkaersen";
+            FieldCardOf(snap, "rival", 2);
+            snap.Zones.Last().CurrentPower = 1;
+            var request = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            request.OptionUids.Add("committee");
+            request.OptionEffectIds.Add("WM040_3_EnterRemoveExposedThenCurb");
+            ChoiceResult Decide() => BotBrain.DecideChoice(request, snap, 1, null, null, null, null,
+                BotDifficulty.Normal, "grey-white-exposure", null);
+            Assert.IsTrue(Decide().Cancelled);
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P2 = 3 });
+            Assert.IsFalse(Decide().Cancelled);
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "elsewhere", TemplateUid = "DQ024_bali" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "elsewhere", P2 = 1 });
+            Assert.IsTrue(Decide().Cancelled, "对手能从另一处移除标志时不能假定遏制会保住巴黎");
+        }
+
+        public void TestInformedBotReservesItsOnlyUnconditionalCounterForAKnownFollowUp()
+        {
+            var snap = Snap(phase: TurnManager.TurnPhase.ActionSecond);
+            var counter = JzWmFixture.Load("XQ", "XQ004_mochuxianshi");
+            var current = JzWmFixture.Load("LC", "LC006_waerdexiushi");
+            HandCard(snap, "counter").TemplateUid = counter.UID;
+            var entry = new StackEntrySnap { IsCard = true, ControllerId = 2, SourceUid = "current", SourceTemplateUid = current.UID };
+            snap.Stack.Add(entry);
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "counter", TargetUids = { "current" } });
+            var future = new PlayerCardData { Cost = 5, CategoryFlag = CardCategory.Character, Power = 7, Strength = 5, Defense = 4 };
+            var info = new BotOpponentInfo { Mana = 5,
+                Hand = new[] { new BotKnownCard(future, CardZone.Hand, null, 5, null) } };
+            PlayerIntent.Kind Decide(BotOpponentInfo opponent) => BotBrain.DecideAction(snap, 1,
+                context: new BotBrain.ActionContext { TemplateOf = _ => counter, Opponent = opponent }).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide(info));
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide(null));
+            FieldCardOf(snap, "ally", 1);
+            entry.Targets.Add(new StackTargetSnap { CardUid = "ally" });
+            entry.Impact = StackImpact.Removal;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide(info));
+        }
+
+        public void TestBotDeclinesOptionalSymmetricDrawThatMostlyHelpsItsOpponent()
+        {
+            var snap = Snap();
+            for (int i = 0; i < 6; i++)
+            {
+                HandCard(snap, "own" + i);
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            }
+            HandCard(snap, "rival", 2);
+            var effect = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Draw, Args = { "1", "双方" } } } };
+            var request = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            request.OptionUids.Add("source");
+            request.OptionEffectIds.Add("shared-draw");
+            ChoiceResult Decide() => BotBrain.DecideChoice(request, snap, 1, effectOf: (_, _) => effect);
+            Assert.IsTrue(Decide().Cancelled);
+            request.OptionForced.Add(true);
+            request.ForceChoice = true;
+            Assert.IsTrue(Decide().SelectedIndices.SequenceEqual(new[] { 0 }));
+        }
+
+        public void TestBotUnlocksSorceryOnlyIfItCanAffordAFollowUp()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            const string unlock = "XQ022_2_TapOrUntapSelfBothSides";
+            FieldCardOf(snap, "senator", 2);
+            var senator = snap.Zones.Last();
+            senator.TemplateUid = "XQ022_zhouyiyuanbeilunxiensi";
+            var spell = JzWmFixture.Load("JC", "JC005_liejieshu");
+            HandCard(snap, "spell").TemplateUid = spell.UID;
+            snap.Zones.Add(new ZoneCardRef { Uid = "matching-asset", TemplateUid = spell.UID,
+                Zone = CardZone.AssetZone, ZoneOwnerId = 1 });
+            snap.Zones.Add(new ZoneCardRef { Uid = "attachment", TemplateUid = "BQ039_donghezhitong",
+                Zone = CardZone.AttachedZone, ControllerId = 2 });
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "spell", TargetUids = { "attachment" } });
+            snap.Players[0].AvailableMana = spell.Cost + 2;
+            AddAbility(snap, "senator", unlock);
+            var context = new BotBrain.ActionContext { TemplateOf = uid => uid == "spell" ? spell : null };
+            PlayerIntent.Kind Decide() => BotBrain.DecideAction(snap, 1,
+                playTargetOf: uid => uid == "spell" ? BotPlayProfile.Describe(spell) : null, context: context).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAbility, Decide());
+            snap.Players[0].AvailableMana--;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide());
+            snap.Players[0].AvailableMana++;
+            var mode = Req(ChoiceRequest.Kind.SelectEffectMode);
+            mode.SourceUid = "senator";
+            mode.SourceEffectId = unlock;
+            mode.OptionLabels.AddRange(new[] { "横置", "重置" });
+            Assert.AreEqual(0, BotBrain.DecideChoice(mode, snap, 1).SelectedIndices[0]);
+            senator.IsTapped = true;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+        }
+
+        public void TestBotValuesAttachmentLossAndSealedCardRecoveryWhenPickingRemoval()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "plain", 2);
+            FieldCardOf(snap, "host", 2);
+            snap.Zones.Add(new ZoneCardRef { Uid = "discard", TemplateUid = "BQ039_donghezhitong",
+                Zone = CardZone.AttachedZone, ControllerId = 2, AttachedToUid = "host" });
+            var destroy = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Destroy } } };
+            var choice = Req(ChoiceRequest.Kind.SelectTarget);
+            choice.SourceUid = "source";
+            choice.SourceEffectId = "destroy";
+            choice.OptionUids.AddRange(new[] { "plain", "host" });
+            string Decide() => BotBrain.DecideChoice(choice, snap, 1, effectOf: (_, _) => destroy).SelectedUid;
+            Assert.AreEqual("host", Decide());
+            for (int i = 0; i < 3; i++)
+                snap.Zones.Add(new ZoneCardRef { Uid = $"seal{i}", Zone = CardZone.SealedZone,
+                    OwnerId = 2, SealedByUid = "host", IsHidden = true });
+            Assert.AreEqual("plain", Decide(), "不为了拆一张附属而让对手收回三张封印");
+        }
+
+        public void TestGreenBotKeepsEmployeeOnAWinningCovertExceptToAnswerAThreat()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            var employee = JzWmFixture.Load("BH", "BH012_yebanyuangong");
+            var role = JzWmFixture.Load("LC", "LC006_waerdexiushi");
+            FieldCardOf(snap, "host", 1);
+            var host = snap.Zones.Last();
+            host.TemplateUid = role.UID;
+            host.IsCovert = true;
+            FieldCardOf(snap, "rival", 2);
+            var rival = snap.Zones.Last();
+            for (int i = 0; i < 8; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            var worker = HandCard(snap, "employee");
+            worker.TemplateUid = employee.UID;
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = worker.Uid, TargetUids = { host.Uid } });
+            var context = new BotBrain.ActionContext
+            {
+                Archetype = "green-black-renown",
+                TemplateOf = uid => uid == worker.Uid ? employee : uid == host.Uid ? role : null,
+            };
+            PlayerIntent.Kind Decide() => BotBrain.DecideAction(snap, 1, _ => 1,
+                playTargetOf: uid => uid == worker.Uid ? BotPlayProfile.Describe(employee) : null,
+                context: context).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+            worker.Zone = CardZone.AttachedZone;
+            worker.ControllerId = 1;
+            worker.AttachedToUid = host.Uid;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide());
+            rival.CurrentPower = 2;
+            Assert.AreEqual(PlayerIntent.Kind.RevealCovert, Decide());
+            rival.CurrentPower = 0;
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Removal,
+                Targets = { new StackTargetSnap { CardUid = host.Uid } } });
+            Assert.AreEqual(PlayerIntent.Kind.RevealCovert, Decide());
+        }
+
+        public void TestBotDistinguishesBlockedDrawFromTakingCards()
+        {
+            var snap = Snap();
+            for (int i = 0; i < 6; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            snap.Players[0].DrawEffectsBlocked = true;
+            var request = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            request.OptionUids.AddRange(new[] { "draw", "take" });
+            request.OptionEffectIds.AddRange(new[] { "draw", "take" });
+            var draw = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Draw } } };
+            var take = new EffectData
+                { Actions = { new EffectAction { Verb = ActionVerb.DrawFromBottom, Args = { "1", "不计抓牌" } } } };
+            var choice = BotBrain.DecideChoice(request, snap, 1, effectOf: (_, effect) => effect == "draw" ? draw : take);
+            Assert.IsTrue(choice.SelectedIndices.SequenceEqual(new[] { 1 }));
+        }
+
+        public void TestMandatoryLibraryMarginResolvesInvestigationBeforeReturn()
+        {
+            var snap = Snap();
+            snap.View.ViewerPlayerId = 1;
+            snap.Players[0].VictoryThreshold = snap.Players[1].VictoryThreshold = 20;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P2 = 3 });
+            FieldCardOf(snap, "ours", 1);
+            var ours = snap.Zones.Last();
+            ours.OwnerId = 1;
+            ours.CurrentInvestigation = 1;
+            FieldCardOf(snap, "theirs", 2);
+            snap.Zones.Last().CurrentPower = 1;
+
+            var tactics = new BotTactics(snap, 1);
+            Assert.AreEqual(-1, tactics.MandatoryLibraryMargin(0));
+            Assert.AreEqual(0, tactics.MandatoryLibraryMargin(0, ours));
+            var tap = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Tap } } };
+            Assert.IsTrue(tactics.InvestigationRelief(ours.Uid, "answer", tap) > 0);
+            ours.OwnerId = 2;
+            Assert.AreEqual(-1, tactics.MandatoryLibraryMargin(0, ours));
+        }
+
+        public void TestLibraryBudgetReservesPendingDrawsAndRespectsSkippedContests()
+        {
+            var snap = Snap();
+            snap.View.ViewerPlayerId = 1;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1" });
+            for (int i = 0; i < 6; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1 });
+            FieldCardOf(snap, "ours", 1);
+            snap.Zones.Last().CurrentInvestigation = 1;
+            snap.Stack.Add(new StackEntrySnap { P1PendingDraw = 2, P2PendingDraw = 3 });
+            Assert.AreEqual(1, new BotTactics(snap, 1).LibraryBudget());
+            snap.SkippedAreaContests = new() { ["area1"] = 1 << (int)CombatManager.CombatType.Investigation };
+            Assert.AreEqual(2, new BotTactics(SnapshotFilter.ForPlayer(snap, 1), 1).LibraryBudget());
+            snap.Players[0].DrawEffectsBlocked = true;
+            snap.Stack[0].P1PendingTake = 1;
+            Assert.AreEqual(3, new BotTactics(snap, 1).LibraryBudget());
+        }
+
+        public void TestInformedBotForecastsOnlyAffordableGraveyardRoutesWithMatchingTargets()
+        {
+            var snap = Snap();
+            snap.Zones.AddRange(new[]
+            {
+                new ZoneCardRef { Uid = "eligible", Zone = CardZone.Graveyard, ZoneOwnerId = 2, TemplateUid = "XQ046_wumingshiti" },
+                new ZoneCardRef { Uid = "other", Zone = CardZone.Graveyard, ZoneOwnerId = 2, TemplateUid = "JC052_zhongyandeshikoudi" },
+            });
+            var spell = new PlayerCardData
+            {
+                EffectDataList = { new EffectData { Timing = EffectTiming.OnSorceryCast, Actions =
+                {
+                    new EffectAction { Verb = ActionVerb.MoveToZone, Args = { "我方墓地:名称:无名尸体", "争夺区" } },
+                } } },
+            };
+            var hand = new[] { new BotKnownCard(spell, CardZone.Hand, null, 2, null) };
+            Assert.IsNull(new BotTactics(snap, 1, opponent: new BotOpponentInfo { Hand = hand, Mana = 1 }).LikelyEnemyGraveArrival());
+            var opponent = new BotOpponentInfo { Hand = hand, Mana = 2 };
+            Assert.AreEqual("XQ046_wumingshiti", new BotTactics(snap, 1, opponent: opponent).LikelyEnemyGraveArrival()?.UID);
+            snap.GraveyardLocked = true;
+            Assert.IsNull(new BotTactics(snap, 1, opponent: opponent).LikelyEnemyGraveArrival());
+        }
+
+        public void TestForecastUsesTheNativeSecretMarkerRevivalCap()
+        {
+            var snap = Snap();
+            const string payload = "BQ082_duyaozhuanjiasaibasidian";
+            snap.Zones.Add(new ZoneCardRef { Uid = "eligible", Zone = CardZone.Graveyard, ZoneOwnerId = 2, TemplateUid = payload });
+            for (int i = 0; i < 2; i++)
+                snap.Zones.Add(new ZoneCardRef { Uid = $"asset{i}", Zone = CardZone.AssetZone, ZoneOwnerId = 2,
+                    ControllerId = 2, TemplateUid = payload });
+            var council = new ZoneCardRef { Uid = "council", Zone = CardZone.CouncilZone, ZoneOwnerId = 2, ControllerId = 2 };
+            snap.Zones.Add(council);
+            var spell = JzWmFixture.Load("BQ", "BQ089_shenghuagaizaoshoushu");
+            var info = new BotOpponentInfo { Mana = 2, Hand = new[] { new BotKnownCard(spell, CardZone.Hand, null, 2, null) } };
+            Assert.IsNull(new BotTactics(snap, 1, opponent: info).LikelyEnemyGraveArrival());
+            council.Counters[Script.Manager.CouncilMarks.Secret] = 1;
+            Assert.AreEqual(payload, new BotTactics(snap, 1, opponent: info).LikelyEnemyGraveArrival()?.UID);
+        }
+
+        public void TestDuelRevivalForecastUsesNativeWinBonusAndTappedEntry()
+        {
+            var snap = Snap();
+            HandCard(snap, "our-card");
+            var sebastian = JzWmFixture.Load("BQ", "BQ082_duyaozhuanjiasaibasidian");
+            var shown = JzWmFixture.Probe("their-duel-card");
+            shown.Cost = 6;
+            snap.Zones.Add(new ZoneCardRef { Uid = "payload", Zone = CardZone.Graveyard, ZoneOwnerId = 2,
+                TemplateUid = "XQ046_wumingshiti" });
+            var opponent = new BotOpponentInfo { Mana = sebastian.Cost, Hand = new[]
+                { new BotKnownCard(sebastian, CardZone.Hand, null, sebastian.Cost, null), new BotKnownCard(shown, CardZone.Hand, null, 6, null) } };
+            var arrival = new BotTactics(snap, 1, opponent: opponent).LikelyEnemyRecovery();
+            Assert.IsNotNull(arrival);
+            Assert.AreEqual("XQ046_wumingshiti", arrival.Card.UID);
+            Assert.AreEqual(sebastian.Cost, arrival.TotalCost);
+            Assert.AreEqual(0.85, arrival.Confidence);
+            Assert.IsTrue(arrival.EntersTapped);
+        }
+
+        public void TestFuneralValuesDuelGraveReturnOnlyWithAnOpenRouteAndRecastBudget()
+        {
+            var snap = Snap();
+            var flute = JzWmFixture.Load("WM", "WM010_jihuasaergongzhidi");
+            var sebastian = JzWmFixture.Load("BQ", "BQ082_duyaozhuanjiasaibasidian");
+            var shown = JzWmFixture.Probe("their-duel-card");
+            shown.Cost = 5;
+            HandCard(snap, "our-card");
+            for (int i = 0; i < 5; i++)
+                foreach (int seat in new[] { 1, 2 }) snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = seat, IsHidden = true });
+            snap.Zones.Add(new ZoneCardRef { Uid = "flute", Zone = CardZone.Graveyard, OwnerId = 2, ZoneOwnerId = 2,
+                TemplateUid = flute.UID });
+            snap.Zones.Add(new ZoneCardRef { Uid = "asset", Zone = CardZone.AssetZone, ControllerId = 2, ZoneOwnerId = 2,
+                TemplateUid = flute.UID });
+            double Value(int enemyMana) => new BotTactics(snap, 1, opponent: new BotOpponentInfo { Mana = enemyMana,
+                Hand = new[] { new BotKnownCard(shown, CardZone.Hand, null, 5, null) } }).Funeral("flute", 1, ownWindow: true);
+            Assert.AreEqual(0d, Value(1));
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, SourceTemplateUid = sebastian.UID,
+                EffectId = "BQ082_2_EnterDuelPlusTwoThenReviveIfWon" });
+            Assert.AreEqual(0d, Value(0));
+            Assert.IsTrue(Value(1) > 0);
+            snap.GraveyardLocked = true;
+            Assert.AreEqual(0d, Value(1));
+        }
+
+        public void TestBotAvoidsMillingItsLastDrawOrAnOpponentWithHeadquarters()
+        {
+            var snap = Snap();
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1 });
+            for (int i = 0; i < 6; i++) snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 2 });
+            var mill = new EffectData { Target = new TargetSpec { Kind = TargetKind.Player }, Actions =
+            {
+                new EffectAction { Verb = ActionVerb.MillTopToGraveyard, Args = { "2", "目标玩家" } },
+            } };
+            var request = Req(ChoiceRequest.Kind.SelectPlayer);
+            request.SourceUid = "miller";
+            request.SourceEffectId = "mill";
+            request.OptionPlayerIds.AddRange(new[] { 1, 2 });
+            Assert.AreEqual(2, BotBrain.DecideChoice(request, snap, 1, effectOf: (_, _) => mill).SelectedPlayerId);
+            snap.HeadquartersPlayers.Add(2);
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).MillValue(mill, 2));
+            Assert.IsTrue(new BotTactics(snap, 1).MillValue(mill, 1) < -80);
+
+            mill.Actions[0].Args[1] = "双方";
+            var order = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            order.OptionUids.Add("miller");
+            order.OptionEffectIds.Add("mill");
+            Assert.IsTrue(BotBrain.DecideChoice(order, snap, 1, effectOf: (_, _) => mill).Cancelled);
+        }
+
+        public void TestCriminalMarketUsesRevivalPayloadOnlyWhenCurbIsWorthItsCost()
+        {
+            var snap = Snap();
+            var payload = HandCard(snap, "payload");
+            payload.TemplateUid = "BQ086_yajiadadesadijin";
+            var engine = HandCard(snap, "engine");
+            engine.TemplateUid = "BQ082_duyaozhuanjiasaibasidian";
+            const string effectId = "WM063_2_DiscardCharacterCurb";
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).CriminalMarket(effectId, null, 1));
+
+            snap.Players[1].ScoreTotal = 4;
+            snap.Players[1].VictoryThreshold = 8;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P2 = 3 });
+            FieldCardOf(snap, "enemy", 2);
+            snap.Zones.Last().CurrentPower = 1;
+            Assert.IsTrue(new BotTactics(snap, 1).CriminalMarket(effectId, null, 1) >= 90);
+            var choice = Req(ChoiceRequest.Kind.SelectZoneCard);
+            choice.SourceEffectId = effectId;
+            choice.OptionUids.AddRange(new[] { engine.Uid, payload.Uid });
+            Assert.AreEqual(payload.Uid, BotBrain.DecideChoice(choice, snap, 1, null, null, null, null,
+                BotDifficulty.Normal, "black-purple-criminals", null).SelectedUid);
+        }
+
+        public void TestMonasteryRuinDeniesAWinningPointAndDoomPaysOnlyNeededTime()
+        {
+            var snap = Snap();
+            snap.Players[1].ScoreTotal = 4;
+            snap.Players[1].VictoryThreshold = 8;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P2 = 4 });
+            Assert.AreEqual(110.0, new BotTactics(snap, 1).RuinPlacement("area1"));
+
+            for (int i = 2; i <= 4; i++)
+            {
+                var area = new ZoneCardRef { Uid = $"area{i}", ZoneDetailId = i.ToString() };
+                area.Counters[AreaManager.DestroyMarkName] = 1;
+                snap.AreaCards.Add(area);
+            }
+            var doom = HandCard(snap, "doom");
+            doom.TemplateUid = "JZ042_morizhongjianglin";
+            FieldCardOf(snap, "priest", 1);
+            var priest = snap.Zones.Last();
+            priest.TemplateUid = "JC045_zhongbaijisi";
+            priest.Counters[GameMarkers.Time] = 3;
+            FieldCardOf(snap, "ordinary", 1);
+            snap.Zones.Last().Counters[GameMarkers.Time] = 4;
+            var pay = Req(ChoiceRequest.Kind.SelectActivationCost);
+            pay.SourceUid = doom.Uid;
+            pay.NumberMin = 0;
+            pay.NumberMax = 7;
+            pay.OptionUids.AddRange(new[] { "priest", "ordinary" });
+            pay.OptionMaxAmounts.AddRange(new[] { 3, 4 });
+            var result = BotBrain.DecideChoice(pay, snap, 1, costOf: _ => 19);
+            Assert.IsFalse(result.Cancelled);
+            Assert.IsTrue(result.SelectedUids.SequenceEqual(new[] { "ordinary" }));
+            Assert.IsTrue(result.SelectedAmounts.SequenceEqual(new[] { 2 }));
+        }
+
+        public void TestMatriarchChoosesASealPayoffWithAPrivateDreamPayload()
+        {
+            var snap = Snap();
+            snap.View.ViewerPlayerId = 1;
+            for (int i = 0; i < 8; i++) snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1 });
+            FieldCardOf(snap, "matriarch", 1);
+            FieldCardOf(snap, "host", 1);
+            snap.Zones.Last().TemplateUid = "WM068_youmingsheng";
+            var request = Req(ChoiceRequest.Kind.ForceChoice);
+            request.SourceUid = "matriarch";
+            request.SourceEffectId = "WM071_4_EndSearchDreamCharacter";
+            request.SearchPayload = new ZoneCardRef { Uid = "dream", Zone = CardZone.Deck, ZoneOwnerId = 1,
+                TemplateUid = "XQ041_qidizhimeng" };
+            request.OptionUids.AddRange(new[] { "手牌", "封印", "暗藏进场" });
+            snap.PendingInput = request;
+            Assert.AreEqual("封印", BotBrain.DecideChoice(request, snap, 1).SelectedUid);
+            Assert.AreEqual("dream", SnapshotFilter.ForPlayer(snap, 1).PendingInput.SearchPayload.Uid);
+            Assert.IsNull(SnapshotFilter.ForPlayer(snap, 2).PendingInput);
+        }
+
+        public void TestShoggothClaimsItsThirdTaskAndDoesNotRepeatTheQueuedCommand()
+        {
+            var snap = Snap();
+            var task = (PlayerCardData)Script.IO.CardTemplateLookup.ResolveByUid("BQ112_bingfenggulingqin");
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "task", TemplateUid = task.UID, ZoneDetailId = "1", ControllerId = 1 });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "task", P1 = task.TaskRequiredPower - 1 });
+            snap.TaskAreaWins[1] = 2;
+            var request = Req(ChoiceRequest.Kind.SelectEffectMode);
+            request.SourceEffectId = "BQ109_1_CoreCommandModes";
+            request.OptionLabels.AddRange(new[] { "移动核心", "防御与抓牌", "放置势力" });
+            Assert.AreEqual(2, BotBrain.DecideChoice(request, snap, 1, null, null, null, null, BotDifficulty.Normal,
+                "shoggoth-locking", null).SelectedIndices.Single());
+            snap.Stack.Add(new StackEntrySnap
+            {
+                ControllerId = 1, SourceTemplateUid = "BQ109_jichuceshi",
+                Targets = { new StackTargetSnap { AreaUid = "task" } },
+            });
+            Assert.AreEqual(0.0, new BotTactics(snap, 1).CommandPoint("task", tentacle: false));
+        }
+
+        public void TestBakuRoundsOutASealBatchInsteadOfTakingDuplicateEngines()
+        {
+            var snap = Snap();
+            var request = Req(ChoiceRequest.Kind.SelectDeckCard);
+            request.SourceEffectId = "BQ011_1_SearchDeckSealOnCouncil";
+            request.SelectCount = 2;
+            request.OptionCardRefs.AddRange(new[]
+            {
+                new ZoneCardRef { Uid = "maze1", TemplateUid = "BQ005_duozhongmengjingmigong" },
+                new ZoneCardRef { Uid = "maze2", TemplateUid = "BQ005_duozhongmengjingmigong" },
+                new ZoneCardRef { Uid = "anchor", TemplateUid = "BQ009_jingshenmaodian" },
+            });
+            request.OptionUids.AddRange(request.OptionCardRefs.Select(c => c.Uid));
+            var result = BotBrain.DecideChoice(request, snap, 1, null, null, null, null,
+                BotDifficulty.Normal, "yellow-purple-baku", null);
+            Assert.IsTrue(result.SelectedUids.SequenceEqual(new[] { "maze1", "anchor" }));
+        }
+
+        public void TestFlickerRequiresRealRecoveryOrAHostileTarget()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            var flicker = JzWmFixture.Load("JZ", "JZ005_shanshuo");
+            HandCard(snap, "flicker").TemplateUid = flicker.UID;
+            FieldCardOf(snap, "host", 1, defense: 6);
+            var host = snap.Zones.Last();
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "flicker", TargetUids = { host.Uid } });
+            var context = new BotBrain.ActionContext { TemplateOf = uid => uid == "flicker" ? flicker : null };
+            PlayerIntent.Kind Decide() => BotBrain.DecideAction(snap, 1, context: context).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide());
+            host.Damage = 4;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+            host.Damage = 0;
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Removal,
+                Targets = { new StackTargetSnap { CardUid = host.Uid } } });
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+        }
+
+        public void TestWheelRefillsOwnLibraryOncePerActionStep()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            var wheel = JzWmFixture.Load("XQ", "XQ002_lunhuimiyi");
+            HandCard(snap, "wheel").TemplateUid = wheel.UID;
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            for (int i = 0; i < 3; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Graveyard, ZoneOwnerId = 1 });
+            var context = new BotBrain.ActionContext { Archetype = "yellow-white-spells", TemplateOf = _ => wheel };
+            PlayerIntent.Kind Decide() => BotBrain.DecideAction(snap, 1, context: context).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+            var pick = Req(ChoiceRequest.Kind.SelectPlayer);
+            pick.SourceEffectId = "XQ002_1_ShuffleSelfAndGraveyardThenCurb";
+            pick.OptionPlayerIds.AddRange(new[] { 2, 1 });
+            Assert.AreEqual(1, BotBrain.DecideChoice(pick, snap, 1).SelectedPlayerId);
+            snap.PublicHistory.Add(new PublicHistoryEvent { Turn = snap.TurnCount, Phase = snap.CurrentPhase,
+                Seat = 1, Kind = PublicHistoryKind.Play, PublicTemplateUid = wheel.UID, TargetPlayerId = 1 });
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide());
+            snap.TurnCount++;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Decide());
+        }
+
+        public void TestHardWheelRecoveryDrawUsesOnlySafeLibraryMargin()
+        {
+            var snap = Snap();
+            snap.View.ViewerPlayerId = 1;
+            var wheel = JzWmFixture.Load("XQ", "XQ002_lunhuimiyi");
+            var info = new BotOpponentInfo { OwnDeck = new[] { new BotKnownCard(wheel, CardZone.Deck, null, 3, null) } };
+            snap.Zones.Add(new ZoneCardRef { Uid = "deck-a", Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            snap.Zones.Add(new ZoneCardRef { Uid = "deck-b", Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            snap.Zones.Add(new ZoneCardRef { Uid = "grave", Zone = CardZone.Graveyard, ZoneOwnerId = 1 });
+            snap.PublicHistory.Add(new PublicHistoryEvent { Turn = snap.TurnCount, Phase = snap.CurrentPhase,
+                Seat = 1, Kind = PublicHistoryKind.Play, PublicTemplateUid = wheel.UID, TargetPlayerId = 2 });
+            BotTactics Tactics() => new BotTactics(snap, 1, "yellow-white-spells", info);
+            Assert.AreEqual(0, Tactics().LibraryBudget());
+            Assert.AreEqual(0, Tactics().WheelRecoveryAllowance(2));
+            Assert.AreEqual(1, Tactics().WheelRecoveryAllowance(3));
+            snap.Stack.Add(new StackEntrySnap { P1PendingDraw = 1 });
+            Assert.AreEqual(0, Tactics().WheelRecoveryAllowance(3));
+        }
+
+        public void TestHugoModesKeepTheirMeaningAfterAnEarlierChoiceIsRemoved()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "hugo", 1);
+            FieldCardOf(snap, "wounded", 2, defense: 1);
+            var pick = Req(ChoiceRequest.Kind.SelectEffectMode);
+            pick.SourceUid = "hugo";
+            pick.SourceEffectId = "BH023_3_PayFourTimeChooseUpToTwo";
+            pick.OptionLabels.AddRange(new[] { "牺牲资产", "造成伤害", "完成选择" });
+            pick.ModeOptionIndices = new List<int> { 2, 1, -1 };
+            Assert.AreEqual(1, BotBrain.DecideChoice(pick, snap, 1).SelectedIndices.Single());
+            snap.Zones.Last().HasDamageShield = true;
+            Assert.AreEqual(2, BotBrain.DecideChoice(pick, snap, 1).SelectedIndices.Single());
+        }
+
+        public void TestHugoSpellSuppliesBothLegalTargets()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            AddArea(snap, "area1");
+            FieldCardOf(snap, "host", 1);
+            snap.Zones.Last().Counters[GameMarkers.Time] = 3;
+            var spell = JzWmFixture.Load("BH", "BH024_yuguodeshijianliu");
+            HandCard(snap, "spell").TemplateUid = spell.UID;
+            snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "spell", TargetUids = { "host" } });
+            var shape = BotPlayProfile.Describe(spell);
+            Assert.IsTrue(shape?.RequiresAreaAndCard == true);
+            var action = BotBrain.DecideAction(snap, 1, playTargetOf: _ => shape,
+                context: new BotBrain.ActionContext { TemplateOf = _ => spell, PlayCost = _ => 1 });
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, action.Value.Kind);
+            Assert.IsTrue(action.Value.Args.SequenceEqual(new[] { "spell", "area1", "host" }));
+        }
+
+        public void TestGateRepeatsWeakeningOnlyWhenDamageBecomesLethal()
+        {
+            var snap = Snap();
+            AddArea(snap, "area1");
+            FieldCardOf(snap, "enemy", 2, defense: 2);
+            snap.View.ViewerPlayerId = 1;
+            for (int i = 0; i < 3; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            var tactics = new BotTactics(snap, 1);
+            Assert.IsTrue(tactics.GateMode(3) > tactics.GateMode(2));
+            Assert.IsTrue(tactics.GateMode(2, new[] { 2 }, new[] { "enemy" }) > tactics.GateMode(3));
+            Assert.IsTrue(tactics.GateMode(3, new[] { 3 }) < 0);
+        }
+
+        public void TestPredictionConsidersTheCopiesItAlreadyKeptOnTop()
+        {
+            var snap = Snap();
+            snap.Players[0].AvailableMana = 3;
+            var role = new PlayerCardData { UID = "role", Cost = 3, CategoryFlag = CardCategory.Character };
+            var response = new PlayerCardData { UID = "response", Cost = 2, CategoryFlag = CardCategory.Sorcery };
+            var req = Req(ChoiceRequest.Kind.Prediction);
+            req.OptionUids.AddRange(new[] { "first", "copy", "response" });
+            foreach (var uid in req.OptionUids)
+                req.OptionCardRefs.Add(new ZoneCardRef { Uid = uid, Zone = CardZone.Deck, ZoneOwnerId = 1,
+                    TemplateUid = uid == "response" ? response.UID : role.UID });
+            var result = BotBrain.DecideChoice(req, snap, 1, templateOf: uid => uid == "response" ? response : role);
+            Assert.IsTrue(result.SelectedUids.SequenceEqual(new[] { "first", "response" }));
+            Assert.IsTrue(result.BottomUids.SequenceEqual(new[] { "copy" }));
+        }
+
+        public void TestGiftPayloadSelectionBudgetsLibraryUseAcrossAllPicks()
+        {
+            var snap = Snap();
+            snap.View.ViewerPlayerId = 1;
+            for (int i = 0; i < 5; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            snap.Zones.Add(new ZoneCardRef { Uid = "council", Zone = CardZone.CouncilZone, ControllerId = 1 });
+            var pick = Req(ChoiceRequest.Kind.SelectDeckCard);
+            pick.SourceEffectId = "BH051_1_DuelSearchAndSeal";
+            pick.SelectCount = 2;
+            pick.SelectMin = 2;
+            pick.SealHostUid = "council";
+            pick.OptionUids.AddRange(new[] { "dream1", "dream2", "simple" });
+            foreach (var uid in pick.OptionUids)
+                pick.OptionCardRefs.Add(new ZoneCardRef
+                    { Uid = uid, TemplateUid = uid == "simple" ? "LC006_waerdexiushi" : "XQ041_qidizhimeng" });
+            var chosen = BotBrain.DecideChoice(pick, snap, 1);
+            Assert.IsTrue(chosen.SelectedUids.SequenceEqual(new[] { "dream1", "simple" }));
+        }
+
+        public void TestControlDenialUsesTheOpponentsBudgetAndKnownThreat()
+        {
+            var snap = Snap();
+            snap.Players[1].EstablishAssetCount = 0;
+            for (int i = 0; i < 2; i++)
+                snap.Zones.Add(new ZoneCardRef { Uid = "asset" + i, Zone = CardZone.AssetZone,
+                    ControllerId = 2, ZoneOwnerId = 2 });
+            var future = new PlayerCardData { Cost = 2, CategoryFlag = CardCategory.Character, Strength = 4 };
+            var informed = new BotOpponentInfo { Mana = 5,
+                Hand = new[] { new BotKnownCard(future, CardZone.Hand, null, 2, null) } };
+            var effect = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Destroy } } };
+            Assert.IsTrue(new BotTactics(snap, 1, opponent: informed).ControlGain("asset0", effect) > 10);
+            snap.Zones[0].IsTapped = true;
+            Assert.AreEqual(0d, new BotTactics(snap, 1, opponent: informed).ControlGain("asset0", effect));
+        }
+
+        public void TestPlacementOnlyCountsPrivilegeWhenPaymentLeavesAnAsset()
+        {
+            var snap = Snap();
+            snap.Players[0].AvailableMana = 4;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            FieldCardOf(snap, "opposing", 2);
+            snap.Zones.Last().CurrentPower = 1;
+            var role = new PlayerCardData { Power = 1 };
+            Assert.IsTrue(new BotTactics(snap, 1).PlacementPrivilege("area1", role, 3, 0) > 0);
+            Assert.AreEqual(0d, new BotTactics(snap, 1).PlacementPrivilege("area1", role, 4, 0));
+            snap.Players[0].RemainingTieBreaks = 0;
+            Assert.AreEqual(0d, new BotTactics(snap, 1).PlacementPrivilege("area1", role, 1, 0));
+        }
+
+        public void TestPrivilegeProjectionReplacesCovertPowerWhenRevealing()
+        {
+            var snap = Snap();
+            snap.Players[0].AvailableMana = 4;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", ZoneDetailId = "1", TemplateUid = "DQ024_bali" });
+            FieldCardOf(snap, "covert", 1);
+            snap.Zones.Last().IsCovert = true;
+            FieldCardOf(snap, "opposing", 2);
+            snap.Zones.Last().CurrentPower = 2;
+            var role = new PlayerCardData { Power = 2 };
+            Assert.AreEqual(0d, new BotTactics(snap, 1).PlacementPrivilege("area1", role, 1, 0));
+            Assert.IsTrue(new BotTactics(snap, 1).PlacementPrivilege("area1", role, 1, 0, replacingUid: "covert") > 0);
+        }
+
+        public void TestCurbDistributesLossToKeepBothClaims()
+        {
+            var snap = Snap();
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "one", TemplateUid = "DQ024_bali" });
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "two", TemplateUid = "DQ001_chenmodefeixu" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "one", P1 = 5, P2 = 3 });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "two", P1 = 5 });
+            var pick = Req(ChoiceRequest.Kind.CurbMarks);
+            pick.OptionUids.AddRange(new[] { "one", "two" });
+            pick.OptionMaxAmounts.AddRange(new[] { 5, 5 });
+            pick.Amount = 2;
+            var result = BotBrain.DecideChoice(pick, snap, 1);
+            Assert.IsTrue(result.SelectedUids.SequenceEqual(new[] { "one", "two" }));
+            Assert.IsTrue(result.SelectedAmounts.SequenceEqual(new[] { 1, 1 }));
+        }
+
+        public void TestAnchorPrefersCurbOnlyWhenItCanMatter()
+        {
+            var snap = Snap();
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", TemplateUid = "DQ024_bali" });
+            snap.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            var request = Req(ChoiceRequest.Kind.SelectEffectMode);
+            request.SourceEffectId = "BQ009_3_WhenSealedOnOwnCouncil";
+            request.OptionLabels.AddRange(new[] { "遏制", "预测" });
+            Assert.AreEqual(1, BotBrain.DecideChoice(request, snap, 1).SelectedIndices[0]);
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P2 = 4 });
+            Assert.AreEqual(0, BotBrain.DecideChoice(request, snap, 1).SelectedIndices[0]);
+        }
+
+        public void TestCoreMoveDoesNotAbandonAWinningTaskForAnUnfinishedOne()
+        {
+            var snap = Snap();
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", TemplateUid = "DQ024_bali" });
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "next-task", TemplateUid = "DQ001_chenmodefeixu" });
+            snap.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P1 = 3 });
+            var next = new AreaMarkSnap { AreaUid = "next-task" };
+            snap.AreaMarks.Add(next);
+            FieldCardOf(snap, "core", 1);
+            snap.Zones.Last().CurrentPower = 1;
+            var request = Req(ChoiceRequest.Kind.ForceChoice);
+            request.SourceUid = "next-task";
+            request.SourceEffectId = "BQ112_3_DrawAndOptionalMoveCore";
+            request.MovingCardUid = "core";
+            request.OptionalActionVerb = (int)ActionVerb.Move;
+            request.OptionUids.AddRange(new[] { Script.Manager.EffectEngine.DirectAskYesUid, Script.Manager.EffectEngine.DirectAskNoUid });
+            Assert.AreEqual(Script.Manager.EffectEngine.DirectAskNoUid, BotBrain.DecideChoice(request, snap, 1).SelectedUid);
+            next.P1 = 3;
+            Assert.AreEqual(Script.Manager.EffectEngine.DirectAskYesUid, BotBrain.DecideChoice(request, snap, 1).SelectedUid);
+        }
+
+        public void TestBotCanCycleFreeShieldWithSilverEngine()
+        {
+            var snapshot = Snap();
+            snapshot.Players[0].EstablishAssetCount = 0;
+            var shield = JzWmFixture.Load("JC", "JC078_guangnengdun");
+            HandCard(snapshot, "shield").TemplateUid = shield.UID;
+            FieldCardOf(snapshot, "silver", 1);
+            snapshot.Zones.Last().TemplateUid = "XG001_yinyaotanqiuzhe";
+            snapshot.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "silver" } });
+            var context = new BotBrain.ActionContext { Archetype = "yellow-white-spells",
+                TemplateOf = _ => shield, PlayCost = _ => 0 };
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
+            snapshot.View.ViewerPlayerId = 1;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
+        }
+
+        public void TestStackTacticsProjectPreventableDamageWithoutLeakingSecretPlays()
+        {
+            var stack = new StackManager();
+            try
+            {
+                var action = new EffectAction { Verb = ActionVerb.DealDamage, Args = { "1" } };
+                var entry = new Script.Game.Entities.StackEntry(2, "test") { PlayFaceDown = true,
+                    EffectDataEffect = new EffectData { Actions = { action } } };
+                stack.Push(entry);
+                var full = stack.ToSnapshot();
+                Assert.AreEqual(StackImpact.Damage, full.Single().Impact);
+                Assert.AreEqual(StackImpact.None, SnapshotFilter.FilterStackForViewer(full, 1, null).Single().Impact);
+                action.Args.Add("创伤");
+                Assert.AreEqual(StackImpact.Removal, stack.ToSnapshot().Single().Impact);
+            }
+            finally { stack.Free(); }
+        }
+
+        public void TestBotUsesOnlyPublicUnconditionalDiscardToForecastHandLoss()
+        {
+            var stack = new StackManager();
+            try
+            {
+                var discard = new EffectAction { Verb = ActionVerb.Discard, Args = { "2", "对手" } };
+                var entry = new StackEntry(2, "discard") { EffectDataEffect = new EffectData { Actions = { discard } } };
+                stack.Push(entry);
+                var snap = Snap();
+                HandCard(snap, "fast-card");
+                HandCard(snap, "another-card");
+                HandCard(snap, "enemy-card", 2);
+                snap.Stack = stack.ToSnapshot();
+                Assert.AreEqual(2, snap.Stack.Single().P1PendingDiscard);
+                Assert.AreEqual(0, snap.Stack.Single().P2PendingDiscard);
+                Assert.IsTrue(new BotTactics(snap, 1).ImminentHandLoss("fast-card"));
+                Assert.IsFalse(new BotTactics(snap, 1).ImminentHandLoss("enemy-card"));
+                snap.Players[0].EnemyEffectDiscardBlocked = true;
+                Assert.IsFalse(new BotTactics(snap, 1).ImminentHandLoss("fast-card"));
+                snap.Players[0].EnemyEffectDiscardBlocked = false;
+                discard.Optional = true;
+                Assert.AreEqual(0, stack.ToSnapshot().Single().P1PendingDiscard);
+                discard.Optional = false;
+                entry.PlayFaceDown = true;
+                Assert.AreEqual(0, stack.ToSnapshot().Single().P1PendingDiscard);
+            }
+            finally { stack.Free(); }
+        }
+
+        public void TestReactionReserveUsesTheProjectedPaidFieldResponse()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "source", 1);
+            FieldCardOf(snap, "enemy", 2);
+            snap.Zones.Last().CurrentPower = 5;
+            var response = new EffectData { EffectId = "hit", ActivateWindow = "快速行动", Cost = 1,
+                Actions = { new EffectAction { Verb = ActionVerb.Destroy } } };
+            AddAbility(snap, "source", "hit", needsSelection: true);
+            snap.View.AbilityTargets.Add(new AbilityTargetSnap { SourceUid = "source", EffectId = "hit", TargetUids = { "enemy" } });
+            var tactics = new BotTactics(snap, 1);
+            var options = tactics.ReactionOptions(new ZoneCardRef[0], null, null, (_, _) => response).ToArray();
+            Assert.AreEqual(1, options.Length);
+            Assert.AreEqual("hit", options[0].EffectId);
+            snap.View.ActivationAbilities[0].Activatable = false;
+            Assert.AreEqual(0, tactics.ReactionOptions(new ZoneCardRef[0], null, null, (_, _) => response).Count());
+        }
+
+        public void TestBotTieBreakBudgetsBattleAndLibrary()
+        {
+            var snapshot = Snap(phase: TurnManager.TurnPhase.CombatStrength);
+            var request = Req(ChoiceRequest.Kind.TieBreak);
+            request.AreaUid = "area";
+            request.CombatTypeValue = (int)CombatManager.CombatType.Strength;
+            Assert.IsTrue(BotBrain.DecideChoice(request, snapshot, 1).Cancelled);
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "foe", ControllerId = 2, Zone = CardZone.AreaZone,
+                ZoneDetailId = "area", CurrentDefense = 3 });
+            Assert.IsFalse(BotBrain.DecideChoice(request, snapshot, 1).Cancelled);
+
+            request.CombatTypeValue = (int)CombatManager.CombatType.Investigation;
+            snapshot.View.ViewerPlayerId = 1;
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "last", Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            Assert.IsTrue(BotBrain.DecideChoice(request, snapshot, 1).Cancelled);
+        }
+
+        public void TestBotSequencesGenesisAdvanceAndFinish()
+        {
+            var snapshot = Snap();
+            var plan = new ZoneCardRef { Uid = "plan", TemplateUid = "BH032_jihuachuangshiji",
+                ControllerId = 1, Zone = CardZone.AttachedZone, Counters = { [GameMarkers.Advance] = 2 } };
+            snapshot.Zones.Add(plan);
+            snapshot.View.AdvancePlanUids.Add(plan.Uid);
+            snapshot.View.ActivationAbilities.Add(new ActivationAbilitySnap
+                { SourceUid = plan.Uid, EffectId = "BH032_4_SacrificeTopDeckSearch" });
+            var context = new BotBrain.ActionContext { Difficulty = BotDifficulty.Hard,
+                Opponent = new BotOpponentInfo { OwnTopCharacterCosts = new[] { -1, 4, 3 } } };
+
+            Assert.AreEqual(PlayerIntent.Kind.AdvancePlan, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
+            plan.Counters[GameMarkers.Advance] = 3;
+            Assert.AreEqual(PlayerIntent.Kind.ActivateAbility, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
+        }
+
+        public void TestGenesisPlannerBuildsAssetBeforeAdvancingWhenManaIsExhausted()
+        {
+            var snapshot = Snap();
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "council", ControllerId = 1, Zone = CardZone.CouncilZone });
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "plan", AttachedToUid = "council", ControllerId = 1,
+                Zone = CardZone.AttachedZone, Counters = { [GameMarkers.Advance] = 2 } });
+            var opponent = new BotOpponentInfo { OwnTopCharacterCosts = new[] { -1, 4, 3 } };
+            var context = new BotBrain.ActionContext { Opponent = opponent, TemplateOf = _ => null };
+            var planner = new BotTurnPlanner(snapshot, 1, 0, new List<ZoneCardRef>(), context,
+                new BotTactics(snapshot, 1, opponent: opponent));
+            var asset = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.EstablishAsset,
+                Key = "asset:fund", Args = new[] { "fund" } };
+            var other = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = "play:other",
+                Args = new[] { "other" } };
+            planner.Add(other, 50);
+            planner.ConsiderGenesisFinish(new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.ActivateAbility,
+                Key = "act:plan:finish", Args = new[] { "plan", "finish" } }, mayAdvance: true);
+            Assert.AreEqual("play:other", planner.Select(other, 50).Value.Key);
+            planner.Add(asset, 20);
+            Assert.AreEqual("asset:fund", planner.Select(other, 50).Value.Key);
+        }
+
+        public void TestBotChoosesDuelStrengthAndSavesLibraryForInvestigation()
+        {
+            var snapshot = Snap();
+            var duel = Req(ChoiceRequest.Kind.SelectHandCard);
+            duel.OptionUids.AddRange(new[] { "cheap", "strong" });
+            duel.SecretDuelScores = new List<int> { 2, 7 };
+            Assert.AreEqual("strong", BotBrain.DecideChoice(duel, snapshot, 1, _ => 2).SelectedUid);
+            snapshot.PendingInput = duel;
+            Assert.AreEqual(2, SnapshotFilter.ForPlayer(snapshot, 1).PendingInput.SecretDuelScores.Count);
+            Assert.IsNull(SnapshotFilter.ForPlayer(snapshot, 2).PendingInput, "对手不能收到展示候选和点数");
+
+            for (int i = 0; i < 3; i++)
+                snapshot.Zones.Add(new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1, IsHidden = true });
+            var draw = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Draw } } };
+            var trigger = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            trigger.OptionUids.Add("draw");
+            trigger.OptionEffectIds.Add("optional");
+            Assert.IsFalse(BotBrain.DecideChoice(trigger, snapshot, 1, effectOf: (_, _) => draw).Cancelled);
+            snapshot.AreaCards.Add(new ZoneCardRef { Uid = "area", ZoneDetailId = "1" });
+            snapshot.Zones.Add(new ZoneCardRef { Uid = "eye", ControllerId = 1, Zone = CardZone.AreaZone,
+                ZoneDetailId = "area", CurrentInvestigation = 2 });
+            Assert.IsTrue(BotBrain.DecideChoice(trigger, snapshot, 1, effectOf: (_, _) => draw).Cancelled);
         }
 
         private static ChoiceRequest Req(ChoiceRequest.Kind kind) => new ChoiceRequest
@@ -276,7 +2077,7 @@ namespace Script.Tests
             snapshot.Zones.Single(card => card.Uid == "seen").TemplateUid = "opponent-card";
             var request = Req(ChoiceRequest.Kind.NumberInput);
             request.SourceEffectId = "XG020_2_ChoosePrintedCost";
-            request.NumberMax = 10;
+            request.NumberMax = int.MaxValue;
 
             var result = BotBrain.DecideChoice(request, snapshot, 1, uid => uid == "seen" ? 2 : null);
 
@@ -319,6 +2120,39 @@ namespace Script.Tests
             var s = Snap(priority: 2);
             HandCard(s, "h1");
             Assert.IsNull(BotBrain.DecideAction(s, 1), "不是我的优先权不得动作");
+        }
+
+        public void TestBotSkipsPlayBlockedByAuthoritativePlayGate()
+        {
+            var s = Snap();
+            s.Players[0].EstablishAssetCount = 0;
+            HandCard(s, "h1");
+            var projection = new PlayTargetSnap { SourceUid = "h1", NormalPlayBlocked = true };
+            s.View.PlayTargets.Add(projection);
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(s, 1).Value.Kind);
+            projection.NormalPlayBlocked = false;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, BotBrain.DecideAction(s, 1).Value.Kind);
+        }
+
+        public void TestNormalPlayProjectionRespectsPhaseAndConcealOnlyRules()
+        {
+            var game = JzWmFixture.Game();
+            var turn = game.TurnManager;
+            turn.FirstPlayerId = 1;
+            turn.PriorityPlayerId = 1;
+            foreach (var color in System.Enum.GetValues<CardColor>())
+                JzWmFixture.Asset(game, 1, color);
+            var peaceful = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", "BQ073_anning"), 1);
+            var covertOnly = game.CardManager.CreateCardInstance(JzWmFixture.Load("BH", "BH018_yihuaegui"), 1);
+            game.ZoneManager.MoveToHand(peaceful, 1);
+            game.ZoneManager.MoveToHand(covertOnly, 1);
+            bool Blocked(string uid) => game.BuildSnapshotFor(1).View.PlayTargets.Single(play => play.SourceUid == uid).NormalPlayBlocked;
+
+            turn.CurrentPhase = TurnManager.TurnPhase.CombatStrength;
+            Assert.IsTrue(Blocked(peaceful.UID));
+            turn.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            Assert.IsFalse(Blocked(peaceful.UID));
+            Assert.IsTrue(Blocked(covertOnly.UID));
         }
 
         public void TestProjectedQuickPlayCanCounterEnemyStack()
@@ -552,6 +2386,13 @@ namespace Script.Tests
         {
             var s = Snap(phase: TurnManager.TurnPhase.EndRecover);
             Assert.IsNull(BotBrain.DecideAction(s, 1), "免让过自动推进阶段不应发动作");
+            s.Stack.Add(new StackEntrySnap { ControllerId = 1, Resolving = true });
+            Assert.IsNull(BotBrain.DecideAction(s, 1));
+            s.Stack.Add(new StackEntrySnap { ControllerId = 1 });
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(s, 1).Value.Kind);
+            Assert.IsNull(BotBrain.DecideAction(s, 2));
+            s.ActionWindowLocked = true;
+            Assert.IsNull(BotBrain.DecideAction(s, 1));
         }
 
         // ==================== 地区落点（角色/附属打不出牌的根因）====================
@@ -626,12 +2467,7 @@ namespace Script.Tests
 
         // ==================== 行动步骤归属（2026-11-06 实测缺陷的哨兵）====================
         /// <summary>
-        /// **后手在先手行动步骤（`ActionFirst`）里不能出牌**——只能建立资产 / 发动快速能力 / 让过。
-        ///
-        /// 这是"人机只会建立资产"的真实根因（不是缺卡）：服务端 `CanEnterBasicActionMask` 要求
-        /// 「先手→ActionFirst，后手→ActionSecond」，而 `EstablishAsset` 只要求"处于行动阶段"。
-        /// 于是后手在 `ActionFirst` 拿到优先权时，**出牌必被拒、建立资产一定成功**；
-        /// 旧 Bot 不知道这条，会把每张手牌挨个撞一遍，整局退化成"只会建立资产"。
+        /// 后手在先手的行动步骤中即使有响应优先权，也不能发起默认行动。
         /// </summary>
         public void TestActionSecondPlayerDoesNotPlayDuringFirstPlayerStep()
         {
@@ -639,12 +2475,13 @@ namespace Script.Tests
             AddArea(s, "areaA");
             HandCard(s, "role1", seat: 2);
             s.Players[1].EstablishAssetCount = 1;
+            s.View.AdvancePlanUids = new List<string> { "stale-plan" };
 
             var a = BotBrain.DecideAction(s, 2, _ => 1, null, _ => (int)CardCategory.Character,
                 null, _ => 1);
             Assert.IsTrue(a.HasValue);
-            Assert.AreEqual(PlayerIntent.Kind.EstablishAsset, a.Value.Kind,
-                "后手在先手行动步骤里出牌必被服务端拒绝，应直接走建立资产（而不是白撞一次）");
+            Assert.AreEqual(PlayerIntent.Kind.Pass, a.Value.Kind,
+                "响应窗口不能发起普通出牌、建立资产或付费推进");
         }
 
         /// <summary>

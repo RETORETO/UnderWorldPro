@@ -52,9 +52,11 @@ namespace Script.Net.Godot
         private int? _actedSignature;
         private bool _mulliganSent;
         private string _lastPlaySource;
-        private Script.Enums.CardZone? _lastPlayZone;
+        private string _lastPlayIntentKey;
+        private string _lastPlayRetryKey;
+        private ZoneCardRef _lastPlayCard;
         private GameSnapshot _playChoiceSnapshot;
-        private string _windowKey;
+        private (int Turn, int Phase, int Area, int Priority, bool Locked)? _windowKey;
         /// <summary>最近一次已回答的决策请求 id（事件/快照兜底两条路去重）。</summary>
         private string _answeredRequestId;
         private string _declinedTriggerContext;
@@ -72,6 +74,9 @@ namespace Script.Net.Godot
         internal string Archetype { get; set; }
         public BotDifficulty Difficulty { get; init; }
         internal Func<GameSnapshot, BotOpponentInfo> ReadOpponent { get; init; }
+        internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ReadOwnLibrary { get; init; }
+        internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
+        internal bool CalibrationRules { get; init; }
 
         public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
         public string RoomId => _roomId;
@@ -183,8 +188,7 @@ namespace Script.Net.Godot
             _answeredRequestId = null;
             _declinedTriggerContext = null;
             _mulliganSent = false;
-            _lastPlaySource = null;
-            _playChoiceSnapshot = null;
+            ClearPlayAttempt();
             _activationTurn = int.MinValue;
             if (mv == null) return;
             mv.OnClientSnapshot += OnSnapshot;
@@ -216,20 +220,22 @@ namespace Script.Net.Godot
 
             if (_playChoiceSnapshot != null)
             {
-                if (ReferenceEquals(snap, _playChoiceSnapshot) || pending != null ||
+                if (ReferenceEquals(snap, _playChoiceSnapshot) || pending != null || snap.ActionWindowLocked ||
                     snap.View?.PlayTargets?.Exists(play => play?.SourceUid == _lastPlaySource && play.ChoicePending) == true)
                     return;
-                // 异步出牌的选择可以取消。若来源牌留在原区，换一张牌或让过。
-                if (snap.PriorityPlayerId == MySeat && snap.Zones?.Find(c => c?.Uid == _lastPlaySource)?.Zone == _lastPlayZone)
+                var current = snap.Zones?.Find(c => c?.Uid == _lastPlaySource);
+                // 出牌或现身的初始回执可先于额外费用结算。来源未变时，同一窗口内换招。
+                if (snap.PriorityPlayerId == MySeat && current != null && _lastPlayCard != null &&
+                    current.Zone == _lastPlayCard.Zone && current.VersionId == _lastPlayCard.VersionId && current.IsCovert == _lastPlayCard.IsCovert)
                 {
-                    _blacklist.Add("play:" + _lastPlaySource);
+                    _blacklist.Add(_lastPlayRetryKey);
                     _actedSignature = null;
                 }
-                _playChoiceSnapshot = null;
-                _lastPlaySource = null;
+                ClearPlayAttempt();
             }
 
             if ((TurnManager.TurnPhase)snap.CurrentPhase == TurnManager.TurnPhase.Mulligan && _mulliganSent) return;
+            if (!BotBrain.CanPlanAction(snap, MySeat)) return;
             if (!ReferenceEquals(snap, _signatureSnapshot))
             {
                 _signatureSnapshot = snap;
@@ -250,15 +256,21 @@ namespace Script.Net.Godot
                 {
                     Archetype = Archetype,
                     Difficulty = Difficulty,
+                    CalibrationRules = CalibrationRules,
+                    Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
                     Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
+                    OwnLibrary = ReadOwnLibrary?.Invoke(snap),
                     TemplateOf = PlayerTemplateOf,
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
                     CanEstablish = uid => EstablishAssetEligibility.IsEligible(InstanceOf(uid)),
                     AbilitySide = (uid, effect) => BotPlayProfile.TargetSideForActions(FindAbility(uid, effect)?.Actions),
+                    AbilityCost = (uid, effect) => FindAbility(uid, effect)?.Cost,
+                    AbilityOf = FindAbility,
                     CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
                         FindAbility(uid, effect) != null,
                     PlayCost = EffectivePlayCost,
+                    RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
             if (action == null) return;
             if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
@@ -271,14 +283,14 @@ namespace Script.Net.Godot
             if ((TurnManager.TurnPhase)snap.CurrentPhase != TurnManager.TurnPhase.Mulligan) _mulliganSent = false;
 
             // 窗口变化（回合/阶段/优先权）→ 清空本轮黑名单（新窗口重新尝试）。
-            string win = $"{snap.TurnCount}:{snap.CurrentPhase}:{snap.PriorityPlayerId}";
+            var win = (snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, snap.PriorityPlayerId, snap.ActionWindowLocked);
             if (win != _windowKey)
             {
                 _windowKey = win;
                 _blacklist.Clear();
                 _keyById.Clear();
                 _actedSignature = null;
-                Log($"新窗口 {win}（手牌 {CountMyHand(snap)}，堆叠 {snap.Stack?.Count ?? 0}）");
+                if (Verbose) Log($"新窗口 {win}（手牌 {CountMyHand(snap)}，堆叠 {snap.Stack?.Count ?? 0}）");
             }
 
         }
@@ -305,7 +317,9 @@ namespace Script.Net.Godot
                 return card.IsHidden ? null : Script.IO.CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
             }
             var archetype = new BotArchetypePolicy(snap, MySeat, Archetype);
-            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf, ChoiceTemplate, FindAbility, archetype.AcquisitionBonus, Difficulty);
+            var opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap);
+            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf, ChoiceTemplate, FindAbility,
+                archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
                 if (!req.ForceChoice && _declinedTriggerContext != null && req.OrderContextId == _declinedTriggerContext)
@@ -334,6 +348,7 @@ namespace Script.Net.Godot
                 rejectedKey = key;
                 _blacklist.Add(key);
                 _keyById.Remove(res.IntentId);
+                if (key == _lastPlayIntentKey) ClearPlayAttempt();
                 if (key == "mulligan") _mulliganSent = false;
             }
             // 允许在同一局面上重试（用更新后的黑名单挑下一条）。
@@ -343,11 +358,17 @@ namespace Script.Net.Godot
 
         private void SendAction(BotBrain.PlannedAction a)
         {
-            _lastPlaySource = a.Kind == PlayerIntent.Kind.PlayCard ? a.Args[0] : null;
-            _lastPlayZone = LastSnapshot?.Zones?.Find(c => c?.Uid == _lastPlaySource)?.Zone;
             string id = _session.SendMatchIntent(a.Kind, a.Args);
             if (string.IsNullOrEmpty(id)) return;
             _keyById[id] = a.Key;
+            if (a.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert)
+            {
+                _lastPlaySource = a.Args[0];
+                _lastPlayIntentKey = a.Key;
+                _lastPlayRetryKey = a.Kind == PlayerIntent.Kind.PlayCard ? "play:" + _lastPlaySource : a.Key;
+                _playChoiceSnapshot = LastSnapshot;
+                _lastPlayCard = _playChoiceSnapshot?.Zones?.Find(c => c?.Uid == _lastPlaySource);
+            }
 
             ActionsSent++;
             switch (a.Kind)
@@ -360,6 +381,15 @@ namespace Script.Net.Godot
             }
             LastStage = $"{a.Kind}";
             Log($"上行 {a.Kind}（{a.Key}）");
+        }
+
+        private void ClearPlayAttempt()
+        {
+            _playChoiceSnapshot = null;
+            _lastPlaySource = null;
+            _lastPlayIntentKey = null;
+            _lastPlayRetryKey = null;
+            _lastPlayCard = null;
         }
 
         /// <summary>
@@ -517,26 +547,58 @@ namespace Script.Net.Godot
             return n;
         }
 
-        private static int Signature(GameSnapshot snap)
+        internal static int Signature(GameSnapshot snap)
         {
             var hash = new HashCode();
             hash.Add((snap.TurnCount, snap.CurrentPhase, snap.PriorityPlayerId, snap.CombatAreaNo, snap.PendingInput?.RequestId));
+            // A cancelled trigger can return priority to the same board in the same contest.
+            // Public history advances on the authoritative actions that produced the new window.
+            hash.Add(snap.PublicHistory is { Count: > 0 } history ? history[^1]?.Seq : null);
+            hash.Add((snap.GraveyardLocked, snap.ActionWindowLocked));
             if (snap.Players != null)
                 foreach (var p in snap.Players)
-                    if (p != null) hash.Add((p.AvailableMana, p.EstablishAssetCount, p.DeployCovertCount, p.ScoreTotal, p.IsGameOver));
+                    if (p != null)
+                    {
+                        hash.Add((p.AvailableMana, p.EstablishAssetCount, p.DeployCovertCount, p.ScoreTotal, p.IsGameOver));
+                        hash.Add((p.DrawEffectsBlocked, p.HandLimit, p.RemainingTieBreaks, p.VictoryThreshold));
+                        hash.Add(p.EnemyEffectDiscardBlocked);
+                    }
             if (snap.Zones != null)
                 foreach (var z in snap.Zones)
                     hash.Add(ZoneCardHash.Of(z));
             if (snap.Stack != null)
                 foreach (var entry in snap.Stack)
-                    if (entry != null) hash.Add((entry.SourceUid, entry.Kind, entry.OwnerId, entry.ControllerId));
+                {
+                    if (entry == null) continue;
+                    hash.Add((entry.SourceUid, entry.Kind, entry.OwnerId, entry.ControllerId, entry.Impact, entry.Resolving));
+                    hash.Add(entry.EffectId);
+                    hash.Add((entry.FixedTargetDamage, entry.FixedTargetTrauma, entry.FixedTargetUnpreventableDamage));
+                    hash.Add(entry.SelectedModeIndex);
+                    hash.Add((entry.P1PendingDiscard, entry.P2PendingDiscard));
+                    hash.Add((entry.WonAreaUid, entry.P1PendingDraw, entry.P2PendingDraw, entry.P1PendingTake, entry.P2PendingTake));
+                    if (entry.Targets != null)
+                        foreach (var target in entry.Targets)
+                            if (target != null) hash.Add((target.Kind, target.CardUid, target.AreaUid, target.PlayerId));
+                }
             if (snap.AreaMarks != null)
                 foreach (var area in snap.AreaMarks)
-                    if (area != null) hash.Add((area.AreaUid, area.P1, area.P2));
+                    if (area != null) hash.Add((area.AreaUid, area.P1, area.P2, area.P1ForClaim, area.P2ForClaim));
+            if (snap.SkippedAreaContests != null)
+                foreach (var skipped in snap.SkippedAreaContests) hash.Add((skipped.Key, skipped.Value));
             if (snap.View?.ActivationAbilities != null)
                 foreach (var ability in snap.View.ActivationAbilities)
                     if (ability != null) hash.Add((ability.SourceUid, ability.EffectId, ability.Activatable));
             hash.Add(snap.View?.PlayLockedByStack);
+            if (snap.View?.PaidRevealBlockedUids != null)
+                foreach (var uid in snap.View.PaidRevealBlockedUids) hash.Add(uid);
+            if (snap.View?.OpponentQuickResponses != null)
+                foreach (var response in snap.View.OpponentQuickResponses)
+                    hash.Add((response.SourceUid, response.EffectId, response.Cost, response.LocalArea));
+            if (snap.View?.PlayTargets != null)
+                foreach (var play in snap.View.PlayTargets)
+                    if (play?.NormalPlayBlocked == true) hash.Add(play.SourceUid);
+            if (snap.View?.BasicPaidRevealQuotes != null)
+                foreach (var quote in snap.View.BasicPaidRevealQuotes) hash.Add((quote.Key, quote.Value));
             if (snap.View?.AreaAbilities != null)
                 foreach (var ability in snap.View.AreaAbilities)
                     if (ability != null) hash.Add((ability.AreaUid, ability.Activatable, ability.UsesThisTurn));

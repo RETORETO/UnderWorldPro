@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+
+namespace Script.Net
+{
+    /// <summary>Same-thread transport for a local match. Each endpoint receives messages only during its own poll.</summary>
+    internal sealed class LocalMatchTransport : INetTransport
+    {
+        private readonly Dictionary<string, ClientEndpoint> _clients = new();
+        private readonly Queue<Action> _inbox = new();
+        private Action<string, string> _onMessage;
+        private Action<string> _onConnected;
+        private Action<string> _onDisconnected;
+        private int _nextSessionId;
+        private bool _running;
+        private bool _polling;
+
+        public ClientEndpoint CreateClient() => new(this, $"local{++_nextSessionId}");
+
+        public void Start() => _running = true;
+
+        public void Stop()
+        {
+            _running = false;
+            foreach (var client in _clients.Values) client.Close();
+            _clients.Clear();
+            _inbox.Clear();
+        }
+
+        public void Poll()
+        {
+            if (_polling) return;
+            _polling = true;
+            try
+            {
+                int count = _inbox.Count;
+                for (int i = 0; i < count && _inbox.TryDequeue(out var deliver); i++) deliver();
+            }
+            finally
+            {
+                _polling = false;
+            }
+        }
+
+        public void SendToSession(string sessionId, string message)
+        {
+            if (_clients.TryGetValue(sessionId, out var client)) client.Receive(message);
+        }
+
+        public bool IsSessionConnected(string sessionId) => _clients.ContainsKey(sessionId);
+        public int ConnectedSessionCount => _clients.Count;
+        public void DisconnectSession(string sessionId, string reason)
+        {
+            if (!_clients.Remove(sessionId, out var client)) return;
+            client.Close();
+            _inbox.Enqueue(() => _onDisconnected?.Invoke(sessionId));
+        }
+
+        public void OnSessionMessage(Action<string, string> handler) => _onMessage = handler;
+        public void OnSessionConnected(Action<string> handler) => _onConnected = handler;
+        public void OnSessionDisconnected(Action<string> handler) => _onDisconnected = handler;
+        public void SendToServer(string message) { }
+
+        internal sealed class ClientEndpoint : INetTransport
+        {
+            private readonly LocalMatchTransport _server;
+            private readonly string _id;
+            private readonly Queue<string> _inbox = new();
+            private Action<string, string> _onMessage;
+            private bool _polling;
+
+            public bool IsConnected { get; private set; }
+
+            public ClientEndpoint(LocalMatchTransport server, string id)
+            {
+                _server = server;
+                _id = id;
+            }
+
+            public void Start()
+            {
+                if (IsConnected) return;
+                if (!_server._running) throw new InvalidOperationException("本地对局宿主尚未启动。");
+                _server._clients.Add(_id, this);
+                IsConnected = true;
+                _server._inbox.Enqueue(() =>
+                {
+                    if (IsConnected) _server._onConnected?.Invoke(_id);
+                });
+            }
+
+            public void Stop() => _server.DisconnectSession(_id, null);
+
+            internal void Close()
+            {
+                IsConnected = false;
+                _inbox.Clear();
+            }
+
+            internal void Receive(string message) => _inbox.Enqueue(message);
+
+            public void Poll()
+            {
+                if (_polling) return;
+                _polling = true;
+                try
+                {
+                    int count = _inbox.Count;
+                    for (int i = 0; i < count && _inbox.TryDequeue(out var message); i++)
+                        _onMessage?.Invoke(_id, message);
+                }
+                finally
+                {
+                    _polling = false;
+                }
+            }
+
+            public void SendToServer(string message)
+            {
+                if (!IsConnected) return;
+                _server._inbox.Enqueue(() =>
+                {
+                    if (IsConnected) _server._onMessage?.Invoke(_id, message);
+                });
+            }
+
+            public void OnSessionMessage(Action<string, string> handler) => _onMessage = handler;
+            public void OnSessionConnected(Action<string> handler) { }
+            public void OnSessionDisconnected(Action<string> handler) { }
+            public void SendToSession(string sessionId, string message) { }
+            public bool IsSessionConnected(string sessionId) => IsConnected && sessionId == _id;
+            public int ConnectedSessionCount => IsConnected ? 1 : 0;
+        }
+    }
+}

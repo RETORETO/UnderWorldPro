@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Enums;
+using Script.Game.Entities;
+using Script.IO;
+using Script.Manager;
+using static CombatManager;
+
+namespace Script.Net.Godot
+{
+    internal sealed partial class BotTactics
+    {
+        internal readonly record struct ShieldPressure(int Counters, bool Removal, int Expense, double Worth)
+        {
+            internal double Limit(double score) => Counters == 0 ? score
+                : Math.Min(score, Math.Min(16, Worth * 0.5) - Expense - 2 * Counters);
+        }
+
+        internal static EffectData CastEffect(PlayerCardData card)
+        {
+            CardEffectFactory.EnsureEffects(card);
+            return card?.EffectDataList?.Any(e => e?.PreventStackTermination == true) == true ? null
+                : card?.EffectDataList?.FirstOrDefault(e => e?.Timing == EffectTiming.OnSorceryCast && e.Target?.NeedsSelection == true);
+        }
+
+        internal ShieldPressure AgainstShield(string uid, EffectData effect, int cost)
+        {
+            var target = Find(uid);
+            int shields = target?.Counters?.GetValueOrDefault(GameMarkers.Shield) ?? 0;
+            if (shields <= 0 || target.ControllerId != 3 - _seat || target.IsPlanFaceDown ||
+                target.Zone is not (CardZone.AreaZone or CardZone.AttachedZone) ||
+                effect?.Actions == null || effect.PreventStackTermination) return default;
+            bool removal = effect.Actions.Any(a => a?.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.GainControl);
+            bool damage = effect.Actions.Any(a => a?.Verb == ActionVerb.DealDamage);
+            bool pressure = removal || damage || effect.Actions.Any(a => a?.Verb == ActionVerb.Tap);
+            if (!pressure) return default;
+            if (damage && !PreventsDamage(target))
+                removal |= effect.Actions.Any(a => a?.Verb == ActionVerb.DealDamage && a.Args?.Count > 0 &&
+                    int.TryParse(a.Args[0], out int amount) && amount >= Math.Max(1, target.CurrentDefense - target.Damage));
+            double worth = 12 + Math.Max(0, Template(target)?.Cost ?? 0) * 3
+                + Math.Max(0, target.CurrentPower) * 4 + Math.Max(0, target.CurrentStrength) * 2;
+            return new ShieldPressure(shields, removal, Math.Max(0, cost) + (removal ? 5 : 0), worth);
+        }
+
+        private bool IncomingAmbush(string area) => _stack.Any(e => IsEnemy(e) && e.IsCard &&
+            e.Kind == (int)ResolveKind.PlayToArea && e.Targets?.Any(t => t?.AreaUid == area) == true &&
+            CardTemplateLookup.ResolveByUid(e.SourceTemplateUid) is PlayerCardData entrant &&
+            entrant.CategoryFlag.HasFlag(CardCategory.Character) && entrant.Cost >= 5);
+
+        internal bool WaitForAmbush(ZoneCardRef card) => _archetype == "green-black-renown" &&
+            IsCard(card, "LC002") && IncomingAmbush(card.ZoneDetailId) && MeetsLoyalty(Template(card));
+
+        private bool ReadyEmployee(ZoneCardRef card) => card.ControllerId == _seat &&
+            card.Zone == CardZone.AttachedZone && !card.PrintedEffectsSuppressed && IsCard(card, "BH012");
+
+        private bool WinningCovert(ZoneCardRef host) => host?.ControllerId == _seat && host.IsCovert &&
+            !host.IsTapped && !host.CovertPowerSuppressed && !string.IsNullOrEmpty(host.ZoneDetailId) &&
+            Pending(host.ZoneDetailId, CombatType.Power) &&
+            Total(host.ZoneDetailId, _seat, CombatType.Power) > Total(host.ZoneDetailId, 3 - _seat, CombatType.Power);
+
+        private int ExpectedEmployeeDraws() => _cards.Count(c => ReadyEmployee(c) && WinningCovert(Find(c.AttachedToUid)));
+
+        internal double GreenEmployeePlay(string hostUid)
+        {
+            var host = Find(hostUid);
+            if (!WinningCovert(host) || LibraryBudget() <= 1 ||
+                _cards.Any(c => ReadyEmployee(c) && c.AttachedToUid == hostUid)) return BotArchetypePolicy.Hold;
+            int margin = Total(host.ZoneDetailId, _seat, CombatType.Power) - Total(host.ZoneDetailId, 3 - _seat, CombatType.Power);
+            bool nightPatrol = _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "BQ020"));
+            return ((_snapshot?.TurnCount ?? 1) <= 3 ? 74 : 34) + Math.Min(8, margin * 2) + (nightPatrol ? 9 : 0);
+        }
+
+        internal double GreenEmployeeSetup(ZoneCardRef card, string area, int spendable, Func<string, int?> quote)
+        {
+            if (_archetype != "green-black-renown" || (_snapshot?.TurnCount ?? 1) > 3 ||
+                Template(card)?.HasUnconditionalInherentKeyword("公开") == true ||
+                _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat) < 4 ||
+                _cards.Any(c => c.Zone == CardZone.AreaZone && c.ControllerId == _seat && c.IsCovert) ||
+                !Pending(area, CombatType.Power) || LibraryBudget() <= 2 ||
+                Total(area, _seat, CombatType.Power) < Total(area, 3 - _seat, CombatType.Power)) return 0;
+            bool canAttach = _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "BH012") &&
+                Template(c) is { } employee && MeetsLoyalty(employee) &&
+                (quote?.Invoke(c.Uid) ?? employee.Cost) < spendable);
+            return canAttach ? 46 + (IsCard(card, "LC002") ? 6 : 0) : 0;
+        }
+
+        internal bool WaitForEmployee(ZoneCardRef host, PlayerCardData revealed)
+        {
+            if (_archetype != "green-black-renown" || !WinningCovert(host) || LibraryBudget() <= 0 ||
+                !_cards.Any(c => ReadyEmployee(c) && c.AttachedToUid == host.Uid) ||
+                _stack.Any(e => IsEnemy(e) && AimsAt(e, host.Uid))) return false;
+            string area = host.ZoneDetailId;
+            if (revealed == null || !Pending(area, CombatType.Strength)) return true;
+            int before = Total(area, _seat, CombatType.Strength) - Total(area, 3 - _seat, CombatType.Strength);
+            int after = before + revealed.Strength + (_snapshot.FirstPlayerId == _seat ? revealed.FirstStrikeStrength : 0);
+            return !(before < 0 && after >= 0 || after > before && _field[area].Any(c =>
+                c.ControllerId == 3 - _seat && Character(c) && !HasBattleImmunity(c) && !PreventsDamage(c) &&
+                before < RemainingDefense(c) && after >= RemainingDefense(c)));
+        }
+
+        private bool MeetsLoyalty(PlayerCardData card, int seat = 0, string excludedAsset = null, PlayerCardData newAsset = null)
+        {
+            if (card == null) return false;
+            if (seat == 0) seat = _seat;
+            bool ignorePurple = _cards.Any(c => c.Zone == CardZone.CouncilZone && c.ZoneOwnerId == seat && IsCard(c, "MSWM04"));
+            var assets = _cards.Where(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == seat && c.Uid != excludedAsset)
+                .Select(Template).Where(c => c != null).ToArray();
+            return card.ColorLoyaltyRequirements?.All(need => need == null
+                       || need.Color == CardColor.Purple && ignorePurple
+                       || assets.Count(a => a.Colors.Contains(need.Color)) + (newAsset?.Colors.Contains(need.Color) == true ? 1 : 0) >= need.Amount) != false
+                && card.DomainLoyaltyRequirements?.All(need => need == null
+                       || assets.Count(a => a.MagicDomains.Contains(need.Domain)) + (newAsset?.MagicDomains.Contains(need.Domain) == true ? 1 : 0) >= need.Amount) != false;
+        }
+
+        internal double NightPatrol(string moverUid)
+        {
+            if (_archetype != "green-black-renown" || LibraryBudget() < 1) return 0;
+            return (_snapshot?.AreaCards ?? new()).Where(a => a != null)
+                .Select(a => NightPatrolDestination(moverUid, a.Uid)).DefaultIfEmpty(0).Max();
+        }
+
+        private int AreaSlot(string uid) =>
+            int.TryParse(_snapshot?.AreaCards?.Find(a => a?.Uid == uid)?.ZoneDetailId, out int slot) ? slot : 0;
+
+        internal double NightPatrolDestination(string moverUid, string area)
+        {
+            var mover = Find(moverUid);
+            if (mover == null || !mover.IsCovert || mover.ControllerId != _seat || mover.Zone != CardZone.AreaZone) return 0;
+            string origin = mover.ZoneDetailId;
+            int from = AreaSlot(origin), to = AreaSlot(area);
+            if (from <= 0 || to <= 0 || Math.Abs(from - to) != 1) return 0;
+            if (IsCard(mover, "LC002") && IncomingAmbush(area) && !IncomingAmbush(origin) &&
+                MeetsLoyalty(Template(mover))) return 88;
+
+            bool claiming = _stack.Any(e => e.WonAreaUid == origin);
+            if (!Pending(area, CombatType.Power) || mover.IsTapped || mover.CovertPowerSuppressed ||
+                !claiming && Pending(origin, CombatType.Power)) return 0;
+            return 37 + (claiming ? 12 : 0) + Landing(area, 0, 0, 1);
+        }
+
+        private int Secrecy(int seat)
+        {
+            var counters = _cards.FirstOrDefault(c => c.Zone == CardZone.CouncilZone && c.ZoneOwnerId == seat)?.Counters;
+            return (counters?.GetValueOrDefault(CouncilMarks.Secret) ?? 0)
+                - (counters?.GetValueOrDefault(CouncilMarks.Exposed) ?? 0);
+        }
+
+        internal bool AlreadySecret => Secrecy(_seat) > 0;
+
+        internal bool IsCarmen(string uid) => IsCard(Find(uid), "CQ024");
+
+        internal double CarmenTarget(ZoneCardRef target)
+        {
+            if (target == null || target.ControllerId != 3 - _seat || target.Zone != CardZone.AttachedZone ||
+                target.HasGuard || Template(target) is not { } card || card.Cost is < 0 or > 3 ||
+                !card.CategoryFlag.HasFlag(CardCategory.Attachment)) return 0;
+            return 12 + card.Cost * 4 + (target.AttachedToUid != null ? 5 : 0);
+        }
+
+        internal bool PayForCarmen(int required) => required > 0 && _player?.AvailableMana >= required &&
+            Secrecy(_seat) <= Secrecy(3 - _seat) && _cards.Any(c => CarmenTarget(c) > 0);
+
+        internal double CarmenPlay(int mana, int cost)
+        {
+            int extra = Secrecy(_seat) > Secrecy(3 - _seat) ? 0 : 3;
+            if (cost + extra > mana) return 0;
+            var value = _cards.Select(CarmenTarget).DefaultIfEmpty(0).Max();
+            return value > 0 ? value - extra * 3 : 0;
+        }
+
+        private static bool Vampire(ZoneCardRef c) => Character(c) &&
+            (c.ChosenSubCategory == "吸血鬼" || Template(c)?.SubCategories?.Contains("吸血鬼") == true);
+
+        private int EnemyHand => _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == 3 - _seat);
+
+        private int BattleDiscards(string area, string extraHost, string leaving)
+        {
+            var active = _field[area].Where(c => c.Uid != leaving && Character(c) && c.ControllerId == _seat &&
+                !c.IsTapped && (Stat(c, CombatType.Strength) > 0 || c.Uid == extraHost)).ToArray();
+            int path = active.Any(Vampire) && _cards.Any(c => c.ControllerId == _seat && !c.IsCovert &&
+                c.Zone is CardZone.AreaZone or CardZone.AttachedZone && IsCard(c, "JC034")) ? 1 : 0;
+            int attachments = _cards.Count(c => c.ControllerId == _seat && c.Zone == CardZone.AttachedZone &&
+                IsCard(c, "BQ039") && active.Any(host => host.Uid == c.AttachedToUid));
+            return Math.Min(EnemyHand, path + attachments);
+        }
+
+        internal double BloodHost(string uid, string sourceToRemove = null, int bladeGain = 1)
+        {
+            var target = Find(uid);
+            if (target == null || !Vampire(target) || target.ControllerId != _seat) return BotArchetypePolicy.Hold;
+            string area = target.ZoneDetailId;
+            double score = Math.Max(0, Template(target)?.Cost ?? 0) + target.CurrentPower * 2;
+            if (!Pending(area, CombatType.Strength)) return score;
+            var source = Find(sourceToRemove);
+            int removed = source != null && !source.IsTapped && source.ZoneDetailId == area
+                ? Stat(source, CombatType.Strength) : 0;
+            int gap = Total(area, _seat, CombatType.Strength) - Total(area, 3 - _seat, CombatType.Strength);
+            int projected = gap - removed + (target.IsTapped || target.Uid == sourceToRemove ? 0 : bladeGain);
+            int defense = Math.Max(1, target.CurrentDefense - target.Damage);
+            if (gap <= -defense && projected > -defense - 1) score += 22;
+            if (gap <= 0 && projected > 0) score += 18;
+            if (gap > 0 && projected <= 0) score -= 22;
+            int before = gap > 0 ? BattleDiscards(area, null, null) : 0;
+            int after = projected > 0 ? BattleDiscards(area, bladeGain > 0 ? uid : null, sourceToRemove) : 0;
+            return score + (after - before) * 14 + (target.IsTapped || uid == sourceToRemove ? -12 : 10);
+        }
+
+        internal double BloodAbility(string source, string host, bool search)
+        {
+            if (search && !_cards.Any(c => c.Zone == CardZone.Deck && c.ZoneOwnerId == _seat)) return BotArchetypePolicy.Hold;
+            if (!search && !_cards.Any(c => IsCard(c, "BQ040") &&
+                (c.Zone == CardZone.Graveyard && c.ZoneOwnerId == _seat || c.Zone == CardZone.SealedZone &&
+                    Find(c.SealedByUid) is { Zone: CardZone.CouncilZone } council && council.ZoneOwnerId == _seat)))
+                return BotArchetypePolicy.Hold;
+            double target = BloodHost(host, source);
+            return target >= 0 ? (search ? 37 : 35) + target : BotArchetypePolicy.Hold;
+        }
+
+        internal double BatDestination(string source, string area) => _field[area]
+            .Where(c => c.Uid != source && c.ControllerId == _seat && Vampire(c))
+            .Select(c => 20 + BloodHost(c.Uid, bladeGain: 0)).DefaultIfEmpty(0).Max();
+
+        internal double BlueConcealResponse(string sourceUid)
+        {
+            var source = Find(sourceUid);
+            if (source == null || !Character(source) || HasBattleImmunity(source) ||
+                !_cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "BQ040")) ||
+                _stack.Any(e => !IsEnemy(e) && e.SourceUid == sourceUid)) return 0;
+            bool hostile = _stack.Any(entry => IsEnemy(entry) && AimsAt(entry, sourceUid) &&
+                (entry.FixedTargetDamage is int normal ? (PreventsDamage(source) ? 0 : normal) +
+                    entry.FixedTargetUnpreventableDamage + (PreventsTrauma(source) ? 0 : entry.FixedTargetTrauma) >= RemainingDefense(source)
+                    : entry.Impact.HasFlag(StackImpact.Removal) && !OnlyConceals(entry) ||
+                        entry.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(source)));
+            if (!hostile) return 0;
+            double losses = -FollowingAttachments(new[] { sourceUid }).Sum(card => AttachmentDepartureValue(card, throughHost: true));
+            losses += 4 + (Pending(source.ZoneDetailId, CombatType.Power) && source.CurrentPower > 1 ? 2 : 0);
+            double saved = TraumaBoardValue(source) + 3 - losses + SealReturn(sourceUid);
+            return saved > 0 ? 59 + saved : 0;
+        }
+
+        private static bool OnlyConceals(StackEntrySnap entry)
+        {
+            if (CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) is not PlayerCardData card) return false;
+            var effects = card.EffectDataList.Where(e => e != null && (entry.IsCard ? e.Timing == EffectTiming.OnSorceryCast
+                : entry.EffectId != null ? e.EffectId == entry.EffectId : e.CardText == entry.EffectCardText))
+                .SelectMany(e => e.ActionsFor(entry.SelectedModeIndex ?? -1)).ToArray();
+            return effects.Length > 0 && effects.All(a => a?.Verb == ActionVerb.Latent);
+        }
+
+        internal double BlueAttachment(ZoneCardRef source, string uid)
+        {
+            if (_archetype != "blue-dragon-feast" || Find(uid) is not { } host ||
+                host.ControllerId != _seat || !Character(host)) return 0;
+            if (IsCard(source, "BQ040") && Vampire(host)) return BloodHost(uid);
+            if (!IsCard(source, "BQ039")) return 0;
+            string area = host.ZoneDetailId;
+            return !host.IsTapped && Stat(host, CombatType.Strength) > 0 && Pending(area, CombatType.Strength) &&
+                Total(area, _seat, CombatType.Strength) > Total(area, 3 - _seat, CombatType.Strength) &&
+                EnemyHand > BattleDiscards(area, null, null) ? 30 : -30;
+        }
+
+        internal double AnglicanMonk(string uid)
+        {
+            var monk = Find(uid);
+            if (monk == null || monk.ControllerId != _seat || !Character(monk) || monk.IsTapped ||
+                string.IsNullOrEmpty(monk.ZoneDetailId)) return 0;
+            string area = monk.ZoneDetailId;
+            var (mine, enemy) = Marks(area);
+            var (threshold, points) = Prize(area);
+            if (mine + enemy != 0 || threshold <= 0) return 0;
+            int margin = Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
+            int afterTap = margin - Stat(monk, CombatType.Power);
+            int beforeClaim = Math.Max(0, margin);
+            int afterClaim = 1 + Math.Max(0, afterTap);
+            if (afterClaim < beforeClaim || afterTap < 0 && margin >= 0 ||
+                beforeClaim >= threshold && afterClaim >= threshold) return 0;
+            int deficit = Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength);
+            if (ExpectedBattleLoss(area, deficit + Stat(monk, CombatType.Strength)) > ExpectedBattleLoss(area, deficit)) return 0;
+            double investigation = Total(area, _seat, CombatType.Investigation) - Total(area, 3 - _seat, CombatType.Investigation);
+            double tapLoss = investigation > 0 && investigation - Stat(monk, CombatType.Investigation) <= 0 ? 12 : 0;
+            return 12 + points * 2 + (afterClaim >= threshold ? 24 : 0) - tapLoss;
+        }
+
+        internal double PhoenixPayment(ZoneCardRef attachment)
+        {
+            if (attachment == null) return double.PositiveInfinity;
+            var host = Find(attachment.AttachedToUid);
+            var template = Template(attachment);
+            double cost = Math.Max(0, template?.Cost ?? 0) * 3 + Math.Max(0, attachment.CurrentStrength) +
+                Math.Max(0, attachment.CurrentPower) * 2;
+            if (IsCard(attachment, "BQ039") && host != null && !host.IsTapped && EnemyHand > 0)
+                cost += 16;
+            if (IsCard(attachment, "BQ040") && host != null)
+            {
+                int loss = BattleLoss(host);
+                if (loss > 0 && loss == RemainingDefense(host) - 1 && !PreventsDamage(host)) return cost + 24;
+                cost -= 5;
+            }
+            return cost;
+        }
+
+        internal double PhoenixDuel()
+        {
+            int strength = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat)
+                .Select(c => Template(c) is { } card ? Math.Max(0, card.Cost) + card.SecretValue : -2)
+                .DefaultIfEmpty(-2).Max() + 2;
+            if (strength < Math.Max(6, _opponent?.EstimatedDuelStrength ?? 0) || LibraryBudget() == 0) return 0;
+            double payment = _cards.Where(c => c.Zone == CardZone.AttachedZone && c.ControllerId == _seat &&
+                    Find(c.AttachedToUid) is { } host && host.ControllerId == _seat && Character(host) &&
+                    Template(c)?.CategoryFlag.HasFlag(CardCategory.Attachment) == true)
+                .Select(PhoenixPayment).DefaultIfEmpty(double.PositiveInfinity).Min();
+            bool discard = EnemyHand > 0 && _field.Any(a =>
+                Pending(a.Key, CombatType.Strength) && BattleDiscards(a.Key, null, null) > 0);
+            bool attachmentEngine = _cards.Any(c => c.ControllerId == _seat && IsCard(c, "BQ030") &&
+                Character(c) && !c.PrintedEffectsSuppressed);
+            if (AlreadySecret && (!discard && !attachmentEngine || payment > 8) || payment > 18) return 0;
+            return Math.Max(35, 43 + (discard ? 10 : 0) + (attachmentEngine ? 7 : 0) - payment);
+        }
+
+        internal bool ClearExposure()
+        {
+            int ours = Math.Max(0, -Secrecy(_seat)), theirs = Math.Max(0, -Secrecy(3 - _seat));
+            int curb = ours + theirs;
+            if (curb == 0 || _snapshot?.AreaCards == null) return false;
+            var regions = _snapshot.AreaCards.Where(area => area?.Uid != null).Select(area =>
+            {
+                var (_, enemy) = Marks(area.Uid);
+                var (claimMine, claimEnemy) = ClaimMarks(area.Uid);
+                var (threshold, _) = Prize(area.Uid);
+                int margin = Total(area.Uid, 3 - _seat, CombatType.Power) - Total(area.Uid, _seat, CombatType.Power);
+                bool pending = Pending(area.Uid, CombatType.Power);
+                return (Uid: area.Uid, Enemy: enemy, Threshold: threshold,
+                    Projected: claimEnemy + (pending ? Math.Max(0, margin) : 0),
+                    ProjectedOwn: claimMine + (pending ? Math.Max(0, -margin) : 0));
+            }).ToArray();
+            // The opposing player chooses where to lose markers. Count what they can move out of each threatened region.
+            int enemyMarks = regions.Sum(a => a.Enemy);
+            bool preventsClaim = regions.Any(a => Claimable(a.Uid, a.Projected, a.ProjectedOwn) &&
+                !Claimable(a.Uid, a.Projected - Math.Min(a.Enemy, Math.Max(0, curb - (enemyMarks - a.Enemy))), a.ProjectedOwn));
+            if (preventsClaim) return true;
+            bool exposureEngine = _cards.Any(c => c.ControllerId == _seat && Character(c) && !c.PrintedEffectsSuppressed &&
+                (IsCard(c, "WM050") || IsCard(c, "WM041")));
+            return enemyMarks > 0 && ours == 0 && theirs > 0 ||
+                !exposureEngine && ours >= 2 && regions.Any(a =>
+                    a.Threshold > 0 && a.Enemy > 0 && a.Projected >= a.Threshold - 1);
+        }
+    }
+}

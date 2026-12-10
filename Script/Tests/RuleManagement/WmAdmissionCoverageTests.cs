@@ -844,6 +844,52 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-WM020-WM040-MANEUVER-ONE-PER-HOST")]
+        public void TestWM020_印刷机动与结附授予共用一次触发()
+        {
+            var cases = new[] { ("WM040", false, false, false), ("WM040", false, true, false),
+                ("WM040", true, false, false), ("WM039", false, true, false), ("WM040", true, false, true) };
+            foreach (var (id, exposed, secret, boardGrant) in cases)
+            {
+                var game = BtFixture.Game();
+                Domains(game);
+                var host = JzWmFixture.Field(game, Load(id));
+                JzWmFixture.Settle(game);
+                var attachment = Hand(game, "WM020");
+                Assert.IsTrue(game.PlayerActionService.PlayCard(1, attachment.UID, targetCardUid: host.UID),
+                    $"外骨骼应可真实结附于 {id}");
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(host, attachment.AttachedTo);
+
+                CouncilMarks.Remove(game.ZoneManager, game.CardManager, 1, CouncilMarks.Exposed);
+                CouncilMarks.Remove(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret);
+                if (exposed) CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Exposed);
+                if (secret) CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret);
+                if (boardGrant)
+                {
+                    // 隐秘与暴露互斥；董事局进场可以在暴露成立时另行授予机动。
+                    JzWmFixture.Field(game, Load("JC024"));
+                    JzWmFixture.Settle(game);
+                    Assert.IsTrue(host.HasKeyword("机动"), "董事局的进场触发应实际授予机动");
+                }
+
+                string original = host.ZoneDetailId;
+                string destination = game.AreaManager.GetOrderedAreaUids().First(area => area != original);
+                TestGateway.InstallAny(game, new AutoAnswerGateway { PreferUid = destination });
+                JzWmFixture.Invoke(game, "DoPreCombat");
+
+                bool canManeuver = id == "WM039" || exposed || secret || boardGrant;
+                int count = game.StackManager.Entries.Count(entry => entry.SourceCardUid == host.UID
+                    && entry.EffectDataEffect?.Timing == EffectTiming.ManeuverTrigger);
+                Assert.AreEqual(canManeuver ? 1 : 0, count, $"{id} 本方暴露={exposed}，隐秘={secret}，董事局授予={boardGrant}");
+                if (boardGrant)
+                    CouncilMarks.Remove(game.ZoneManager, game.CardManager, 1, CouncilMarks.Exposed);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(canManeuver ? destination : original, host.ZoneDetailId,
+                    $"{id} 机动应按合法来源结算；移除暴露也不能取消董事局授予的机动");
+            }
+        }
+
         [Scenario("SCN-WM056-BOUNDARY-B0A1A212DE")]
         public void TestWM056_相邻地区只搬实际本方标志并按回合限制发动()
         {

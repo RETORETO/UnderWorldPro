@@ -120,6 +120,9 @@ namespace Script.Manager
         /// `shown == null`（极端降级/无处取牌）⇒ 带筛选的修正按"不命中"处理（fail-closed，不放水）。
         /// </summary>
         private int ConsumeNextSecretDuelBonus(int playerId, CardInstance shown = null)
+            => ReadNextSecretDuelBonus(playerId, shown, consume: true);
+
+        private int ReadNextSecretDuelBonus(int playerId, CardInstance shown, bool consume)
         {
             int sum = 0;
             foreach (var m in _timedModStack.Where(m => m.Kind == "NextSecretDuelBonus" && m.PlayerId == playerId))
@@ -133,15 +136,16 @@ namespace Script.Manager
                 if (shown != null && DeckSearchFilter.Matches(filter, shown))
                 {
                     sum += m.Amount;
-                    Godot.GD.Print($"[SecretDuel] 一次性展示加成 +{m.Amount} 命中筛选「{filter}」：{shown.PlayerTemplate?.CardName}");
+                    if (consume)
+                        Godot.GD.Print($"[SecretDuel] 一次性展示加成 +{m.Amount} 命中筛选「{filter}」：{shown.PlayerTemplate?.CardName}");
                 }
-                else
+                else if (consume)
                 {
                     Godot.GD.Print($"[SecretDuel] 一次性展示加成 +{m.Amount} **不命中**筛选「{filter}」"
                              + $"（展示牌 {shown?.PlayerTemplate?.CardName ?? "无"}）→ 不计入（仍消费）");
                 }
             }
-            _timedModStack.RemoveAll(m => m.Kind == "NextSecretDuelBonus" && m.PlayerId == playerId);
+            if (consume) _timedModStack.RemoveAll(m => m.Kind == "NextSecretDuelBonus" && m.PlayerId == playerId);
             return sum;
         }
 

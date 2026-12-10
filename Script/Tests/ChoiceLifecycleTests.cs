@@ -47,7 +47,6 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
         /// <summary>测试端口：与 18950（默认）、18991（LocalMatchFlow）、18995（LobbyFlow）、18997（LocalHost）错开。</summary>
-        private const ushort BasePort = 18981;
 
         // ==================== 装配 ====================
 
@@ -69,12 +68,11 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             // 单测不能真的切场景（会拆掉 TestsRunner 自己）
@@ -82,7 +80,7 @@ namespace Script.Tests
 
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(rig.Launcher != null, "启动后应存在启动器实例");
@@ -116,7 +114,7 @@ namespace Script.Tests
                 PumpArena(rig.Arena, 300);
 
                 // 服务端对局宿主：大厅房间 → MatchHost（这是"服务端下发决策"的唯一真实入口）
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost,
                     "房间的对局宿主应是 MatchHost（本套件要靠它下发真实决策请求）");
@@ -146,7 +144,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 // P1 前半：没有任何请求时，战场上不得有决策面板。
                 // 这一条拦的是"客户端凭本地状态自行弹窗"和"上一局的窗没拆干净"两类。
@@ -204,7 +202,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 1));
+                rig = StartRig();
 
                 var req = new ChoiceRequest
                 {
@@ -256,7 +254,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 2));
+                rig = StartRig();
 
                 var req1 = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.ForceChoice, Prompt = "【契约P4】第一个窗" };
                 req1.OptionUids.Add("uid-1");
@@ -309,7 +307,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 3));
+                rig = StartRig();
 
                 var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.ForceChoice, Prompt = "【契约P4′】关窗与回执" };
                 req.OptionUids.Add("uid-ack");
@@ -366,7 +364,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 4));
+                rig = StartRig();
 
                 var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.ForceChoice, Prompt = "【契约P4′】重复回包" };
                 req.OptionUids.Add("uid-dup");
@@ -403,7 +401,7 @@ namespace Script.Tests
         [Scenario("SCN-JZ003-NETWORK-PM-FLIP-BEFORE-ORDER")]
         public void TestPmFlipFinishesBeforeTriggerOrder()
         {
-            var rig = StartRig((ushort)(BasePort + 5));
+            var rig = StartRig();
             try
             {
                 var game = rig.Host.Game;
@@ -435,7 +433,7 @@ namespace Script.Tests
         [Scenario("SCN-JC130-NETWORK-DRAW-BEFORE-DISCARD")]
         public void TestDrawFinishesBeforeThenDiscardChoice()
         {
-            var rig = StartRig((ushort)(BasePort + 6));
+            var rig = StartRig();
             try
             {
                 var game = rig.Host.Game;
@@ -504,7 +502,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -529,7 +526,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -543,7 +539,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
 

@@ -475,6 +475,50 @@ namespace Script.Tests
             Assert.AreEqual(after, plan.Counters.TryGetValue("推进标志", out int k) ? k : 0, "反例不推进");
         }
 
+        [Scenario("SCN-XG017-EXPOSED-RENOWN-POWER-CONTEST")]
+        public void TestXG017_只有本方秘社暴露才产生一次声望触发()
+        {
+            foreach (int exposedPlayer in new[] { 0, 2, 1 })
+            {
+                var game = JzWmFixture.Game();
+                var area = PlainAreaFor(game);
+                var combatType = CombatManager.CombatType.Power;
+                int areaNo = game.AreaManager.GetOrderedAreaUids().IndexOf(area) + 1;
+                for (int player = 1; player <= 2; player++)
+                    CouncilMarks.Remove(game.ZoneManager, game.CardManager, player, CouncilMarks.Exposed);
+                if (exposedPlayer != 0)
+                    CouncilMarks.Add(game.ZoneManager, game.CardManager, exposedPlayer, CouncilMarks.Exposed);
+
+                bool ownExposed = exposedPlayer == 1;
+                if (!ownExposed)
+                {
+                    // 即使另一名友方声望角色已取得多数，研讨会自身也须满足暴露前提。
+                    var ally = game.CardManager.CreateCardInstance(JzWmFixture.Load("JC", "JC076_wudaosengren"), 1);
+                    game.ZoneManager.MoveToArea(ally, area, 1);
+                }
+                var seminar = game.CardManager.CreateCardInstance(JzWmFixture.Load("XG", "XG017_zhuanjiayantaohui"), 1);
+                game.ZoneManager.MoveToArea(seminar, area, 1);
+                JzWmFixture.Settle(game);
+
+                int before = game.AreaManager.GetPowerMark(area, 1);
+                int opponentBefore = game.AreaManager.GetPowerMark(area, 2);
+                game.CombatManager.ResolveAreaCombat(combatType, area, areaNo,
+                    () => game.TurnManager.EmitPowerCombatEndedIfPower(combatType, area));
+                int afterCombat = game.AreaManager.GetPowerMark(area, 1);
+                Assert.IsTrue(afterCombat > before, "本方赢得势力对抗并先放置胜方标志");
+
+                var renownEntries = game.StackManager.Entries.Where(entry =>
+                    entry.EffectDataEffect?.Condition?.Predicate == "RenownMajorityInSameArea").ToList();
+                Assert.AreEqual(ownExposed ? 1 : 0, renownEntries.Count(entry => entry.SourceCardUid == seminar.UID),
+                    $"【暴露】的秘社玩家为 {exposedPlayer}（0 为无），仅本方暴露时由研讨会触发一次");
+                Assert.AreEqual(1, renownEntries.Count, "只有一名符合条件的声望角色，应产生一条触发");
+
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(afterCombat + 1, game.AreaManager.GetPowerMark(area, 1), "声望结算后本地区额外放置一个本方标志");
+                Assert.AreEqual(opponentBefore, game.AreaManager.GetPowerMark(area, 2), "对手没有获得额外势力标志");
+            }
+        }
+
         // ============================================================
         // D2 · XG022 晨曦之女
         // ============================================================

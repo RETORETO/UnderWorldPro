@@ -206,7 +206,7 @@ namespace Script.UI
         // 判定一律走 `AutoPassRule`（纯函数，可 headless 单测）；本文件只负责状态机、节流与上行。
         // 口径要点：
         //  · 自动让过＝**有行动权就让过**（无条件，直到选中的阶段 / 游戏结束）；
-        //  · 智能让过＝**有行动权且没有任何可操作内容**（可发动能力 / 能打出的手牌）才让过；
+        //  · 智能让过按栈顶控制者、阶段、下一场对抗属性和本座位可操作内容判定；
         //  · 两者互斥（**同一座位内**启用一个即关掉另一个），再次点击取消；
         //  · 【2026-11-07】状态**按座位**分开存：两个座位的开关互不干扰，按钮栏只显示当前视角那份；
         //  · **玩家要做的选择永远不跳过**：本地决策模态 / 服务端待回包期间绝不上行让过
@@ -235,7 +235,7 @@ namespace Script.UI
             /// <summary>智能让过是否启用。</summary>
             public bool Smart;
             /// <summary>该座位在下拉框里选的项（切走再切回来要还原显示；默认「游戏结束」）。</summary>
-            public int PickerTarget = AutoPassRule.GameEndTarget;
+            public int PickerTarget = AutoPassRule.DefaultTarget;
             /// <summary>上次自动上行时对照的快照签名（回合|阶段|地区|行动权）。</summary>
             public string LastSig = "";
             /// <summary>上次自动上行让过的时间（`Time.GetTicksMsec`，毫秒）。节流用。</summary>
@@ -665,6 +665,8 @@ namespace Script.UI
 
         private PhaseBanner _phaseBanner;
         private readonly Dictionary<Window, bool> _phaseInputWindows = new();
+        private bool _phaseInputRestricted;
+        private bool _phasePassButtonHasPointer;
         internal bool EnablePhaseBanner { get; set; } = DisplayServer.GetName() != "headless";
         internal PhaseBanner ActivePhaseBanner => _phaseBanner;
         private bool PhaseInputLocked => _phaseBanner?.IsPlaying == true;
@@ -679,13 +681,17 @@ namespace Script.UI
                 _phaseBanner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             }
 
-            if (!_phaseBanner.Observe(snap) || _phaseInputWindows.Count != 0) return;
+            if (!_phaseBanner.Observe(snap) || _phaseInputRestricted) return;
+            _phaseInputRestricted = true;
             if (GodotObject.IsInstanceValid(_historyDragSource) && _historyDragSource.IsDragging)
                 _historyDragSource.CancelDrag();
             ClearHandDragTargetHighlights();
             UpdateHandTargetArrow();
             if (_activateDragSource != null) CancelOnlineActivateDrag();
-            LockPhaseWindow(GetViewport());
+            GetViewport().GuiCancelDrag();
+            if (_autoPassPhasePicker != null)
+                PopupTransition.Close(_autoPassPhasePicker.GetPopup());
+            RefreshAutoPassButtons();
             foreach (var node in FindChildren("*", "Window", true, false)) LockPhaseWindow(node);
             GetTree().NodeAdded += LockPhaseWindow;
         }
@@ -698,12 +704,42 @@ namespace Script.UI
 
         private void ReleasePhaseInput()
         {
-            if (_phaseInputWindows.Count == 0) return;
+            if (!_phaseInputRestricted) return;
+            _phaseInputRestricted = false;
+            _phasePassButtonHasPointer = false;
             GetTree().NodeAdded -= LockPhaseWindow;
             foreach (var (window, wasDisabled) in _phaseInputWindows)
                 if (GodotObject.IsInstanceValid(window))
                     window.GuiDisableInput = wasDisabled;
             _phaseInputWindows.Clear();
+            RefreshAutoPassButtons();
+        }
+
+        internal bool AllowsPhasePassInput(InputEvent input)
+        {
+            if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+            {
+                if (click.Pressed)
+                    _phasePassButtonHasPointer = IsOverPhasePassButton(click.Position);
+                else
+                {
+                    bool wasPressed = _phasePassButtonHasPointer;
+                    _phasePassButtonHasPointer = false;
+                    return wasPressed || IsOverPhasePassButton(click.Position);
+                }
+                return _phasePassButtonHasPointer;
+            }
+            return input is InputEventMouseMotion motion
+                && (_phasePassButtonHasPointer || IsOverPhasePassButton(motion.Position));
+        }
+
+        private bool IsOverPhasePassButton(Vector2 viewportPosition)
+        {
+            return Hits(_autoPassButton) || Hits(_smartPassButton);
+
+            bool Hits(Button button) => GodotObject.IsInstanceValid(button) && button.IsVisibleInTree()
+                && !button.Disabled && new Rect2(Vector2.Zero, button.Size)
+                    .HasPoint(button.GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition);
         }
 
         public override void _Ready()
@@ -944,7 +980,7 @@ namespace Script.UI
         {
             if (client == null || (seat != 1 && seat != 2)) return;
             _seatClients[seat] = client;
-            SubscribeSeatEvents(client);
+            SubscribeSeatEvents(seat, client);
         }
 
         /// <summary>
@@ -983,14 +1019,14 @@ namespace Script.UI
         /// 服务端 `NetworkInputGateway.RequestChoice` 把请求**只发给目标座位那一条会话**，
         /// 若按视角解绑，切到另一视角后对手座位待决的请求就再也收不到（快照里 `PendingInput` 虽可见但无事件驱动）。
         /// </summary>
-        private void SubscribeSeatEvents(IMatchClientView client)
+        private void SubscribeSeatEvents(int seat, IMatchClientView client)
         {
             if (client == null) return;
-            client.OnClientChoiceRequest -= OnClientChoiceRequest;
+            UnsubscribeSeatEvents(client);
             client.OnClientChoiceRequest += OnClientChoiceRequest;
-            client.OnClientChoiceAck -= OnClientChoiceAck;   // 【A0】回包回执（只做可见性，不驱动状态）
+            // 回执来自发起动作的会话。观战或切换视角时，BOT 的回执仍只供 BOT 自己处理。
+            if (IsBotSeat(seat)) return;
             client.OnClientChoiceAck += OnClientChoiceAck;
-            client.OnClientIntentRejected -= OnClientIntentRejected;
             client.OnClientIntentRejected += OnClientIntentRejected;
         }
 
@@ -1499,9 +1535,12 @@ namespace Script.UI
         }
 
         private void ShowBadgePeek(Control host, CardBadgeKind kind)
+            => ShowBadgePeekAt(host, kind, GetGlobalMousePosition());
+
+        private void ShowBadgePeekAt(Control host, CardBadgeKind kind, Vector2 pointerPosition)
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
-            if (_areasContent?.IsAncestorOf(host) == true && !AreaViewportContains(GetGlobalMousePosition())) return;
+            if (_areasContent?.IsAncestorOf(host) == true && !AreaViewportContains(pointerPosition)) return;
             var inst = host is CardUI c ? c.Instance : (host as CouncilCardUI)?.Instance;
             if (inst == null) return;
 
@@ -8203,7 +8242,7 @@ namespace Script.UI
         {
             if (PhaseInputLocked)
             {
-                GetViewport().SetInputAsHandled();
+                if (!AllowsPhasePassInput(@event)) GetViewport().SetInputAsHandled();
                 return;
             }
             if (GodotObject.IsInstanceValid(_historyDragSource) && _historyDragSource.IsDragging
@@ -14058,9 +14097,12 @@ namespace Script.UI
 
         /// <summary>目标值 → 界面文案（阶段中文走 `TurnManager.GetPhaseDisplayName` 唯一口径）。</summary>
         public static string AutoPassTargetName(int target)
-            => AutoPassRule.IsGameEndTarget(target)
-                ? "游戏结束"
-                : TurnManager.GetPhaseDisplayName((TurnManager.TurnPhase)target, 0);
+            => target switch
+            {
+                AutoPassRule.GameEndTarget => "游戏结束",
+                AutoPassRule.DefaultTarget => "交移先手",
+                _ => TurnManager.GetPhaseDisplayName((TurnManager.TurnPhase)target, 0),
+            };
 
         /// <summary>
         /// 构建底部「让过」按钮栏（**运行时创建，不改 .tscn**）。
@@ -14148,10 +14190,9 @@ namespace Script.UI
                 CustomMinimumSize = new Vector2(140, 31),
             };
             foreach (var phase in AutoPassPhases)
-                _autoPassPhasePicker.AddItem(TurnManager.GetPhaseDisplayName(phase, 0), (int)phase);
+                _autoPassPhasePicker.AddItem(AutoPassTargetName((int)phase), (int)phase);
             _autoPassPhasePicker.AddItem(AutoPassTargetName(AutoPassRule.GameEndTarget), AutoPassRule.GameEndTarget);
-            // 默认「游戏结束」：不碰下拉直接点＝"我不想操作了，一直让过到结束"（最常见的用法）
-            _autoPassPhasePicker.Selected = _autoPassPhasePicker.ItemCount - 1;
+            SelectAutoPassPickerItem(ViewAutoPass.PickerTarget);
             // 玩家改选阶段 ⇒ 记到**当前视角座位**名下（切走再切回来要还原同一项）
             _autoPassPhasePicker.ItemSelected += OnAutoPassPickerSelected;
             UITheme.ApplySelect(_autoPassPhasePicker);
@@ -14199,7 +14240,7 @@ namespace Script.UI
             if (ViewAutoPass.Target >= 0) { CancelAutoPass(); return; }
             int target = _autoPassPhasePicker != null && GodotObject.IsInstanceValid(_autoPassPhasePicker)
                 ? _autoPassPhasePicker.GetSelectedId()
-                : AutoPassRule.GameEndTarget;
+                : ViewAutoPass.PickerTarget;
             ActivateAutoPass(target);
         }
 
@@ -14242,6 +14283,9 @@ namespace Script.UI
             // 而 Tick 每帧都跑、拿到的是最新投影（定位只做一次，之后不再变）。
             st.ArmTurn = -1;
             st.ArmOrder = -1;
+            // 播放中允许改设置，但首次发送留到解锁。此时选的终点按点击时的阶段定位。
+            if (PhaseInputLocked && tm != null && !AutoPassRule.IsGameEndTarget(target))
+                (st.ArmTurn, st.ArmOrder) = AutoPassRule.ArmTarget(tm.TurnCount, tm.CurrentPhase, target);
             st.Smart = false;
             st.LastSig = "";
             st.LastSentAtMs = 0;
@@ -14297,7 +14341,7 @@ namespace Script.UI
             st.LastSig = "";
             st.LastSentAtMs = 0;
             RefreshAutoPassButtons();
-            GD.Print($"[ArenaOl] P{_viewSeat} 智能让过已启用（无任何可操作内容时才让过）");
+            GD.Print($"[ArenaOl] P{_viewSeat} 智能让过已启用");
         }
 
         /// <summary>
@@ -14308,13 +14352,15 @@ namespace Script.UI
         {
             var st = ViewAutoPass;
             bool auto = st.Target >= 0;
+            if (GodotObject.IsInstanceValid(_passButton))
+                _passButton.Disabled = PhaseInputLocked;
             if (_autoPassGroup != null && GodotObject.IsInstanceValid(_autoPassGroup))
                 _autoPassGroup.Modulate = auto ? AutoPassActiveColor : Colors.White;
             if (_autoPassButton != null && GodotObject.IsInstanceValid(_autoPassButton))
                 _autoPassButton.ButtonPressed = auto;
             if (_autoPassPhasePicker != null && GodotObject.IsInstanceValid(_autoPassPhasePicker))
             {
-                _autoPassPhasePicker.Disabled = auto;   // 启用期间锁下拉：中途换目标会让这个键的语义变含糊
+                _autoPassPhasePicker.Disabled = auto || PhaseInputLocked;
                 SelectAutoPassPickerItem(auto ? st.Target : st.PickerTarget);
             }
             if (_smartPassButton != null && GodotObject.IsInstanceValid(_smartPassButton))
@@ -14347,15 +14393,46 @@ namespace Script.UI
             return pm != null && pm.IsGameOver;
         }
 
-        /// <summary>合法性投影里是否存在"此刻可发动"的内容（玩家卡能力 ∪ 地区行动能力）。</summary>
-        private static bool HasActivatableContentForAutoPass(GameViewSnap view)
+        /// <summary>检查手牌和基础行动之外的可用操作。</summary>
+        private static bool HasOtherSmartPassAction(IMatchClientView client, GameViewSnap view, int seat)
         {
             if (view == null) return false;
-            if (view.ActivatableUids != null && view.ActivatableUids.Count > 0) return true;
-            if (view.AreaAbilities != null)
-                foreach (var a in view.AreaAbilities)
-                    if (a != null && a.Activatable) return true;
-            return false;
+            if (view.ActivatableUids?.Count > 0 || view.AdvancePlanUids?.Count > 0
+                || view.AreaAbilities?.Any(ability => ability?.Activatable == true) == true)
+                return true;
+
+            if (!view.PlayLockedByStack)
+            {
+                if (view.CorePlayUids?.Count > 0 || view.AssetPlayUids?.Any(uid =>
+                    view.AssetPlayBlockReasons?.ContainsKey(uid) != true) == true)
+                    return true;
+
+                var otherPlaySources = (view.GraveyardPlayUids ?? Enumerable.Empty<string>())
+                    .Concat(view.SealedPlayUids ?? Enumerable.Empty<string>())
+                    .Select(uid => client.ClientCardManager?.GetInstance(uid)).ToArray();
+                if (AutoPassRule.HandHasPlayableCandidate(otherPlaySources, seat, client.ClientTurnManager,
+                    client.ClientPlayerManager, card => ComputeClientCostMod(client, card)))
+                    return true;
+            }
+
+            var zones = client.ClientZoneManager;
+            var players = client.ClientPlayerManager;
+            if (zones == null || players == null) return false;
+            if (zones.GetZoneCards(CardZone.AssetZone, seat).Any(card => card.ControllerId == seat && !card.IsTapped))
+                return true;
+
+            int mana = players.GetAvailableMana(seat);
+            return zones.GetZoneCards(CardZone.AreaZone, seat).Concat(zones.GetZoneCards(CardZone.AttachedZone, seat))
+                .Where(card => card.ControllerId == seat)
+                .Any(card =>
+                {
+                    if (!card.IsTapped && ActivateEligibility.GetTapTemporaryManaAmount(card) > 0) return true;
+                    return CardManager.IsCovertOnFieldForPaidReveal(card)
+                        && view.PaidRevealBlockedUids?.Contains(card.UID) != true
+                        && card.PlayerTemplate is { Cost: >= 0, CannotBePlayedNormally: false } template
+                        && players.CanPayLoyalty(seat, template, "现身")
+                        && (template.ExtraCost != null || mana >= template.Cost - ComputeClientCostMod(client, card));
+                });
         }
 
         /// <summary>
@@ -14438,7 +14515,9 @@ namespace Script.UI
 
             // ③ 行动权与可操作内容（全部取**这个座位自己那条会话**的投影：
             //    手牌/合法性投影都是按座位下发的，用当前视角的那份会算到别人手上）
+            var snapshot = client.LastSnapshot;
             bool hasPriority = tm.PriorityPlayerId == seat;
+            blocked |= snapshot?.PendingInput != null;
 
             bool should;
             if (st.Target >= 0)
@@ -14448,11 +14527,16 @@ namespace Script.UI
             }
             else
             {
-                var view = client.LastSnapshot?.View;
-                bool hasAbility = HasActivatableContentForAutoPass(view);
+                if (!hasPriority || blocked) return;
+
+                var view = snapshot?.View;
+                var top = client.ClientStackManager?.Top;
+                bool ownStackTop = top?.ControllerId == seat;
+                bool advancesToEmptyContest = top == null && snapshot?.NextContestHasNoAttributes == true;
+                bool hasOtherAction = HasOtherSmartPassAction(client, view, seat);
                 var cpm = client.ClientPlayerManager;
                 var hand = client.ClientZoneManager?.GetZoneCards(CardZone.Hand, seat);
-                bool hasPlayable = AutoPassRule.HandHasPlayableCandidate(
+                bool hasPlayable = view?.PlayLockedByStack != true && AutoPassRule.HandHasPlayableCandidate(
                     hand, seat, tm, cpm, inst => ComputeClientCostMod(client, inst));
                 // 【2026-11-05】基础行动也算可操作内容：次数走**快照投影**（服务端权威计数，
                 // 客户端复现不出来）；未收到投影时查询侧按"还有次数"处理（保守，不替玩家跳过）。
@@ -14462,7 +14546,7 @@ namespace Script.UI
                     hasCovertCharge: cpm == null || cpm.HasDeployCovertChargeProjected(seat),
                     deployCovertBlocked: cpm != null && cpm.IsDeployCovertBlockedProjected(seat));
                 should = AutoPassRule.ShouldSmartPass(hasPriority, blocked, false, view != null,
-                    hasAbility, hasPlayable, hasBasicAction);
+                    hasOtherAction, hasPlayable, hasBasicAction, tm.CurrentPhase, ownStackTop, advancesToEmptyContest);
             }
             if (!should) return;
 
@@ -14474,7 +14558,7 @@ namespace Script.UI
 
             // ④ 节流
             ulong now = Time.GetTicksMsec();
-            int areaNo = client.LastSnapshot?.CombatAreaNo ?? 0;
+            int areaNo = snapshot?.CombatAreaNo ?? 0;
             string sig = $"{tm.TurnCount}|{(int)tm.CurrentPhase}|{areaNo}|{tm.PriorityPlayerId}";
             if (sig == st.LastSig
                 && (double)(now - st.LastSentAtMs) < AutoPassMinIntervalMs) return;

@@ -74,14 +74,16 @@ namespace Script.Manager
         }
 
         /// <summary>按分配执行移除（逐地区钳制到该地区可移除数），返回实际移除总数。</summary>
-        public static int Apply(AreaManager am, int playerId, IEnumerable<(string areaUid, int amount)> plan)
+        public static int Apply(AreaManager am, int playerId, IEnumerable<(string areaUid, int amount)> plan, TurnManager history = null)
         {
             int removed = 0;
             if (am == null || plan == null) return 0;
             foreach (var (areaUid, amount) in plan)
             {
                 if (amount <= 0) continue;
-                removed += am.RemovePowerMark(areaUid, playerId, amount);
+                int actual = am.RemovePowerMark(areaUid, playerId, amount);
+                removed += actual;
+                if (actual > 0) history?.RecordHistoryMarkerRemoval(areaUid, playerId, actual);
             }
             return removed;
         }
@@ -97,7 +99,7 @@ namespace Script.Manager
                 return;
 
             // ① X ≥ 总数 → 自动全清（不弹窗、不询问）
-            if (ApplyAutoClearIfFull(am, curbed, amount, options, total)) return;
+            if (ApplyAutoClearIfFull(am, curbed, amount, options, total, ee?.TurnManagerRef)) return;
 
             GD.Print($"[遏制] X={amount} < 玩家{curbed} 的势力标志总数 {total} → 由被遏制者按地区分配（每地区上限=该地区标记数）");
 
@@ -110,7 +112,7 @@ namespace Script.Manager
             }
 
             // ④ 无 UI / 无网关：确定性兜底
-            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount));
+            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount), ee?.TurnManagerRef);
             GD.Print($"[遏制] 无 UI/网关：确定性兜底（按地区序号贪心）移除 {removedFallback} 个（目标 {amount}）");
         }
 
@@ -126,7 +128,7 @@ namespace Script.Manager
                     out var am, out int curbed, out var options, out int total))
                 return;
 
-            if (ApplyAutoClearIfFull(am, curbed, amount, options, total)) return;
+            if (ApplyAutoClearIfFull(am, curbed, amount, options, total, ee?.TurnManagerRef)) return;
 
             GD.Print($"[遏制] X={amount} < 玩家{curbed} 的势力标志总数 {total} → 由被遏制者按地区分配（每地区上限=该地区标记数，异步链）");
 
@@ -136,7 +138,7 @@ namespace Script.Manager
                 return;
             }
 
-            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount));
+            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount), ee?.TurnManagerRef);
             GD.Print($"[遏制] 无 UI/网关：确定性兜底（按地区序号贪心）移除 {removedFallback} 个（目标 {amount}）");
         }
 
@@ -154,7 +156,7 @@ namespace Script.Manager
             if (!PrepareFor(ee, playerId, amount, out var am, out int curbed, out var options, out int total))
                 return;
 
-            if (ApplyAutoClearIfFull(am, curbed, amount, options, total)) return;
+            if (ApplyAutoClearIfFull(am, curbed, amount, options, total, ee?.TurnManagerRef)) return;
 
             GD.Print($"[遏制] PM：X={amount} < 玩家{curbed} 的势力标志总数 {total} → 由被遏制者按地区分配（每地区上限=该地区标记数）");
 
@@ -164,7 +166,7 @@ namespace Script.Manager
                 return;
             }
 
-            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount));
+            int removedFallback = Apply(am, curbed, DeterministicPlan(options, amount), ee?.TurnManagerRef);
             GD.Print($"[遏制] 无 UI/网关：确定性兜底（按地区序号贪心）移除 {removedFallback} 个（目标 {amount}）");
         }
 
@@ -196,10 +198,10 @@ namespace Script.Manager
 
         /// <summary>X ≥ 该玩家势力标志总数 ⇒ 自动全清（不询问）。返回 true＝已结算完毕。</summary>
         private static bool ApplyAutoClearIfFull(AreaManager am, int curbed, int amount,
-            List<CurbMarkOption> options, int total)
+            List<CurbMarkOption> options, int total, TurnManager history)
         {
             if (amount < total) return false;
-            int removedAll = Apply(am, curbed, DeterministicPlan(options, total));
+            int removedAll = Apply(am, curbed, DeterministicPlan(options, total), history);
             GD.Print($"[遏制] X={amount} ≥ 玩家{curbed} 的势力标志总数 {total} → 自动全清（不询问），共移除 {removedAll} 个");
             return true;
         }
@@ -314,7 +316,7 @@ namespace Script.Manager
                 }
             }
 
-            int removed = Apply(am, curbed, plan);
+            int removed = Apply(am, curbed, plan, ee?.TurnManagerRef);
             GD.Print($"[遏制] 联机分配落地：被遏制者玩家{curbed} 共移除 {removed} 个（目标 {amount}，{(result == null || result.Cancelled ? "回包缺失/取消 → 含兜底" : "按回包")}）");
             // 【A55·联机 UI 刷新】异步落地 ⇒ 主动通知下发快照（否则客户端要等下一条上行才更新）
             ee?.TurnManagerRef?.NotifyResolutionSettled();

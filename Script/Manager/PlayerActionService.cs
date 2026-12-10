@@ -165,7 +165,7 @@ public class PlayerActionService
     /// 【K16·模式分支·联机】服务端权威路径：若该卡声明了 `Modes` 且已注入输入网关 → 由服务端驱动
     /// "选模式 → 选目标 → 入堆叠"（异步；期间持原子锁）。返回 true＝已接管本次打出。
     /// </summary>
-    public bool TryBeginModeCardPlayOnline(int playerId, string cardUid)
+    public bool TryBeginModeCardPlayOnline(int playerId, string cardUid, string preselectedTargetCardUid = null)
     {
         var inst = _cardManager.GetInstance(cardUid);
         var effect = Script.Manager.MultiTargetSlots.FindModeEffect(
@@ -180,7 +180,8 @@ public class PlayerActionService
         }
         Godot.GD.Print($"[K16 模式·联机] 服务端接管 {inst?.PlayerTemplate?.CardName} 的打出流程（选模式 → 选目标 → 入堆叠）");
         _pendingPlayCardUids.Add(cardUid);
-        _ = RunPendingPlayFlow(cardUid, _turnManager.PlayModeCardAsync(playerId, cardUid));
+        _ = RunPendingPlayFlow(cardUid, _turnManager.PlayModeCardAsync(playerId, cardUid,
+            preselectedTargetCardUid: preselectedTargetCardUid));
         return true;
     }
 
@@ -290,7 +291,7 @@ public class PlayerActionService
         var inst = _cardManager.GetInstance(cardUid);
         var tmpl = inst?.PlayerTemplate;
         if (tmpl?.ExtraCost == null || tmpl.ExtraCost.Kind == ExtraCostKind.None) return false;
-        if (_turnManager.EffectEngineRef?.IsPlayBlockedByRememberedCost(inst, playerId) == true) return false;
+        if (!_turnManager.CanStartPaidReveal(playerId, inst)) return false;
         Godot.GD.Print($"[K10 额外费用·联机] 服务端接管 {tmpl.CardName} 的**现身**流程（额外费用选择回环给玩家{playerId}）");
         _ = _turnManager.RevealCovertWithExtraCostAsync(playerId, cardUid);
         return true;
@@ -390,7 +391,12 @@ public class PlayerActionService
     // 现统一收口到本服务，满足 C/S 化"玩家意图 100% 经单一入口"的硬性条件。
 
     /// <summary>玩家投降：判 loserId 失败、对手获胜。原由 Arena 直接调用 PlayerManager.Concede。</summary>
-    public void Concede(int loserId) => _playerManager.Concede(loserId);
+    public void Concede(int loserId)
+    {
+        if (_playerManager.IsGameOver || loserId is not (1 or 2)) return;
+        _turnManager.RecordHistoryConcession(loserId);
+        _playerManager.Concede(loserId);
+    }
 
     /// <summary>
     /// 发动角色/附属/秘社激活能力（作为"行动"或"快速"窗口入堆叠）。
@@ -437,6 +443,8 @@ public class PlayerActionService
             error = $"当前行动权在 P{_turnManager.PriorityPlayerId}，P{requesterId} 不能发动";
             return false;
         }
+        if (!ActivateEligibility.CanStartPlayerActivation(_turnManager, ability, requesterId, out error))
+            return false;
 
         if (ActivateEligibility.IsBothSidesActivatable(ability))
         {
@@ -497,7 +505,7 @@ public class PlayerActionService
                          // 【2026-11-16·XQ022】激活类「选择一项」（`EffectData.Modes`）**同样必须由服务端问**：
                          // 漏掉它 ⇒ 不接管 ⇒ 同步 `ActivateAbility` 拿不到模式 ⇒ 入堆叠 `ModeIndex=-1`
                          // ⇒ 结算执行空动作序列（用户实测："激活后无法选择横置或重置，且卡的状态没有变化"）。
-                         || ability.HasModes;
+                           || ability.HasModes || _turnManager.NeedsBq045CoreTargets(playerId, ability.Actions);
         if (!hasChoice) return false;
 
         // 【2026-11-16·XQ022】"双方玩家都能够发动此能力"：发动者＝**当前优先权玩家**，不是来源控制者。

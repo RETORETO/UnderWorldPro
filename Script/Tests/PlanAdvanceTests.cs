@@ -473,6 +473,25 @@ namespace Script.Tests
             Assert.AreEqual(0, AdvanceMarks(plan), "被拒绝时不得留下推进标志");
         }
 
+        public void TestAdvance_响应优先权不能付费推进()
+        {
+            var game = NewGame();
+            var turn = game.TurnManager;
+            turn.FirstPlayerId = 1;
+            turn.EnterPhase(TurnManager.TurnPhase.ActionFirst);
+            turn.Pass(1);
+            var plan = PlanOnCouncil(game, "PLAN_RESPONSE", canAdvance: true, playerId: 2);
+            game.PlayerManager.GrantTemporaryMana(2, 3);
+
+            Assert.IsFalse(game.PlayerActionService.TryAdvancePlan(2, plan.UID, out _));
+            Assert.AreEqual(0, AdvanceMarks(plan));
+            Assert.AreEqual(3, game.PlayerManager.GetTemporaryMana(2));
+            turn.Pass(2);
+            game.PlayerManager.GrantTemporaryMana(2, 3);
+            Assert.IsTrue(game.PlayerActionService.TryAdvancePlan(2, plan.UID, out var reason), reason);
+            Assert.AreEqual(1, AdvanceMarks(plan));
+        }
+
         // ==================== ③ 生产入口：意图链路与座位投影（2026-11-30） ====================
 
         /// <summary>

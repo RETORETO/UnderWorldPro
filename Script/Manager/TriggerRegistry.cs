@@ -311,7 +311,13 @@ namespace Script.Manager
                 if (card.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone)) continue;
                 if (CardManager.MapInstanceToTargetKind(card) is not (TargetKind.Character or TargetKind.Attachment or TargetKind.Covert)) continue;
                 if (!card.Counters.TryGetValue(GameMarkers.Shield, out int amount) || amount <= 0) continue;
-                if (EE?.IsAbilityLocked(card, "触发") == true) continue;
+                if (EE?.IsAbilityLocked(card, "触发") == true)
+                {
+                    var locker = EE.FindAbilityLockSource(card, "触发");
+                    GD.Print($"[Trigger] ⛔ {card.PlayerTemplate?.CardName} 跳过护盾触发："
+                           + $"本地区「触发」能力被『{locker?.PlayerTemplate?.CardName ?? "?"}』封锁（地区 {card.ZoneDetailId}）");
+                    continue;
+                }
 
                 collected.Add(new StackEffectInstance
                 {
@@ -795,8 +801,8 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 【传闻·2026-11-09】`EffectData.EnterGraveyardFromZones` 的匹配（空清单＝不限）。
-        /// 判定实现在 `FamousKeywordRule.MatchesEnterGraveyardFromZones`（关键词语义唯一收口），此处只转发。
+        /// 匹配声明的 `EffectData.EnterGraveyardFromZones`（空清单＝不限）。
+        /// 普通入墓触发和传闻复用 `FamousKeywordRule.MatchesEnterGraveyardFromZones`。
         /// **不要**用 `SourceZoneAtTrigger` 代替 `PreviousZone`：那个是"触发那一刻"，进墓地触发时恒为墓地
         /// ⇒ 判定永远成立（等于没有门禁）。
         /// </summary>
@@ -1007,10 +1013,12 @@ namespace Script.Manager
                     // 判据＝`TriggerContext.ExtraString`（OnMove 里存**来源地区 UID**；进场型移动为空）。
                     if (evt == GameEvent.OnSealed && data.SealedCardMustBeSpirit && !ctx.WasSpiritBeforeSeal) continue;
                     if (data.EnterGraveyardByHostFlickerOnly && !ctx.EnteredGraveyardByHostFlicker) continue;
-                    if (evt == GameEvent.OnEnterGraveyard && !MatchesGraveyardTrigger(data.GraveyardMatch, ctx, listenerControllerId)) continue;
+                    if (evt == GameEvent.OnEnterGraveyard
+                        && (!MatchesGraveyardTrigger(data.GraveyardMatch, ctx, listenerControllerId)
+                            || !MatchesEnterGraveyardFromZones(data, ctx))) continue;
                     if (FamousKeywordRule.IsFamousAbility(data) && (!ReferenceEquals(card, ctx.SourceCard)
-                        || !MatchesEnterGraveyardFromZones(data, ctx)
                         || !FamousKeywordRule.MatchesGraveyardEntryCause(ctx)
+                        || EE?.EvaluatePrereq(card, data) != true
                         || EE?.IsFamousAbilityBlocked(listenerControllerId) == true)) continue;
                     // 【WM006④·2026-11-17】「**非抓牌步骤**抓牌」（`OnDraw` 专用）：判据是广播那一刻的
                     // 阶段快照 `ctx.IsDrawStepDraw`，不是收集期的 `CurrentPhase`（抓牌步骤内的效果抓牌、
@@ -1539,7 +1547,7 @@ namespace Script.Manager
                         continue;
                     }
                     var synth = CloneKeywordTemplate(template, $"Keyword_{kv.Key}");
-                    collected.Add(new StackEffectInstance
+                    var grantedTrigger = new StackEffectInstance
                     {
                         UID = Guid.NewGuid().ToString("N"),
                         Source = card,
@@ -1553,7 +1561,14 @@ namespace Script.Manager
                         WinnerId = ctx.TriggeringPlayerId,
                         TargetAreaId = ctx.TargetAreaId,
                         SourceAreaAtTrigger = SourceAreaForSnapshot(),
-                    });
+                    };
+                    // 两种合法机动只留一次。保留授予条目，避免印刷条目的结算前提使本已成立的授予失效。
+                    int existingManeuverIndex = isManeuver ? collected.FindIndex(trigger =>
+                        ReferenceEquals(trigger.Source, card) && trigger.EffectDataRef?.Timing == EffectTiming.ManeuverTrigger) : -1;
+                    if (existingManeuverIndex >= 0)
+                        collected[existingManeuverIndex] = grantedTrigger;
+                    else
+                        collected.Add(grantedTrigger);
                     GD.Print($"[Trigger] 【K13 关键词触发】{tmpl.CardName}：运行期授予的【{kv.Key}】按 `{timing}` 收集");
                 }
 

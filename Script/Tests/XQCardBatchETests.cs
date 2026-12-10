@@ -284,6 +284,32 @@ namespace Script.Tests
             Assert.AreEqual(g2 + 4, GraveCount(game, 2), "**对手墓地 +4（进的是该玩家自己的墓地）**");
         }
 
+        [Scenario("SCN-XQ036-MILLS-WM095-AND-CHECKS-XG022-SECRET")]
+        public void TestXQ036_双方磨牌后电台可触发且马图塔仅按本方隐秘触发()
+        {
+            foreach (bool hasSecret in new[] { false, true })
+            {
+                var game = NewGame();
+                TestGateway.Install(game, new AutoAnswerGateway());
+                var radio = game.CardManager.CreateCardInstance(JzWmFixture.Load("WM", "WM095_wuyediantai"), 1);
+                var matuta = game.CardManager.CreateCardInstance(JzWmFixture.Load("XG", "XG022_matutapadukeni"), 2);
+                game.TurnManager.ReturnCardToDeck(radio, 1, toTop: true);
+                game.TurnManager.ReturnCardToDeck(matuta, 2, toTop: true);
+                // 负例仍让另一席有隐秘，确认不会错读磨牌效果的发动者。
+                CouncilMarks.Add(game.ZoneManager, game.CardManager, hasSecret ? 2 : 1, CouncilMarks.Secret, 1);
+
+                var cleaner = OnField(game, Load("XQ036_shengjiachongdeqingliyuan"), 1, Area(game, 0));
+                ResolveStack(game);
+
+                Assert.AreEqual(CardZone.SealedZone, radio.CurrentZone, "午夜电台被实际磨入墓地后应触发传闻");
+                Assert.AreEqual(cleaner, radio.SealedBy);
+                Assert.AreEqual(hasSecret ? CardZone.SealedZone : CardZone.Graveyard, matuta.CurrentZone,
+                    "马图塔仅在自己的秘社有隐秘时触发传闻");
+                if (hasSecret) Assert.AreEqual(cleaner, matuta.SealedBy);
+                Assert.IsTrue(game.StackManager.IsEmpty);
+            }
+        }
+
         // ==================== ④ XQ038 金特·易卜拉欣（进场磨目标玩家 3 张 ／ 行动2横置弃牌换墓地球） ====================
 
         /// <summary>结构：进场触发磨"目标玩家"3 张；行动能力＝费用 2 + 横置 + **弃一张手牌**（AsDiscard）。</summary>

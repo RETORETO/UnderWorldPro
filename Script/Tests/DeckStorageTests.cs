@@ -185,11 +185,17 @@ namespace Script.Tests
             Assert.IsTrue(hover >= 0, "找不到 UpdateDeckHover（本契约的锚点）");
             string body = src.Substring(hover, Math.Min(1600, src.Length - hover));
 
-            Assert.IsTrue(body.Contains("_deckLoadPanel.Visible", StringComparison.Ordinal),
+            int guard = body.IndexOf("if (_deckLoadPanel != null && _deckLoadOpen", StringComparison.Ordinal);
+            Assert.IsTrue(guard >= 0,
                 "悬浮解析必须先看「卡组库面板是否开着」：否则鼠标在面板上时仍会命中底下的卡组卡");
-            int guard = body.IndexOf("_deckLoadPanel.Visible", StringComparison.Ordinal);
-            int hide = body.IndexOf("HidePreview", StringComparison.Ordinal);
-            Assert.IsTrue(hide > guard, "命中面板时必须 HidePreview 并中止本次悬浮解析（只判断不处理等于没做）");
+            int poolGuard = body.IndexOf("if (_poolPanel != null", guard, StringComparison.Ordinal);
+            Assert.IsTrue(poolGuard > guard, "卡组库面板的悬浮拦截须先于卡池面板检查");
+            string libraryGuard = body.Substring(guard, poolGuard - guard);
+            int hit = libraryGuard.IndexOf("_deckLoadPanel.GetGlobalRect().HasPoint(GetGlobalMousePosition())", StringComparison.Ordinal);
+            int hide = libraryGuard.IndexOf("_hoverPreview.HidePreview();", StringComparison.Ordinal);
+            int stop = libraryGuard.IndexOf("return;", StringComparison.Ordinal);
+            Assert.IsTrue(hit >= 0 && hide > hit && stop > hide,
+                "卡组库面板打开且鼠标命中时，必须关闭预览并中止本次悬浮解析");
         }
 
         // ---------------- 5. 文件名清洗 ----------------

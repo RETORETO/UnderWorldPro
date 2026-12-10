@@ -590,6 +590,29 @@ namespace Script.Tests
             Assert.AreEqual(p2Before + 1, game.CardManager.GetHandCardsByOwner(2).Count, "P2 也抓 1 张（每位玩家）");
         }
 
+        public void TestAreaWinTrigger_DQ024抓牌批次判负后不再询问隐秘对抗()
+        {
+            var game = NewGame(view: new PushAllTriggerView());
+            string areaUid = PlantAreaAtSlot0(game, LoadArea(Dq024Tres), 1);
+            ClearHandsAndDecks(game);
+            var survivingDraw = PutOnDeckTop(game, "TS_dq24_last_draw", 2, cost: 1);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            int winner = -1;
+            game.PlayerManager.OnGameOver += seat => winner = seat;
+
+            MakeWinable(game, areaUid, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+
+            Assert.IsTrue(game.PlayerManager.IsGameOver, "P1 必须实际抓牌失败才判负");
+            Assert.AreEqual(2, winner);
+            Assert.AreEqual((true, false), game.PlayerManager.TerminalDrawFailures.GetValueOrDefault());
+            Assert.AreEqual(CardZone.Hand, survivingDraw.CurrentZone, "P2 在同一批次成功抓取的牌应保留");
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.ForceChoice), "终局后不应下发巴黎的可选隐秘对抗");
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+        }
+
         // ==================== ⑧ DQ012 武陵源：强制隐秘对抗 + 分数门槛下降 ====================
 
         public void TestAreaWinTrigger_DQ012结构()

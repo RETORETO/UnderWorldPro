@@ -939,6 +939,15 @@ private System.Action<int> _turnStartAuraHandler;
         snap.WorldDeckCards = WorldDeckManager?.ToSnapshotUids() ?? snap.WorldDeckCards;
         snap.AreaCards = AreaManager?.ToSnapshot() ?? snap.AreaCards;
         snap.AreaMarks = AreaManager?.ToSnapshotMarks() ?? snap.AreaMarks;
+        if (TurnManager != null)
+            foreach (var area in snap.AreaCards)
+            {
+                int skipped = 0;
+                foreach (var type in new[] { CombatManager.CombatType.Investigation, CombatManager.CombatType.Strength,
+                    CombatManager.CombatType.Power })
+                    if (TurnManager.IsAreaCombatSkipped(type, area.Uid)) skipped |= 1 << (int)type;
+                if (skipped != 0) (snap.SkippedAreaContests ??= new())[area.Uid] = skipped;
+            }
         snap.TaskAreaWins = AreaManager?.GetTaskAreaWinSnapshot() ?? snap.TaskAreaWins;
         snap.CoreAreaPlayers = ZoneManager?.GetCoreAreaPlayers() ?? snap.CoreAreaPlayers;
         snap.CoreRestMarks = ZoneManager?.GetCoreRestMarkSnapshot() ?? snap.CoreRestMarks;
@@ -960,7 +969,11 @@ private System.Action<int> _turnStartAuraHandler;
         if (cm == null) return;
         for (int pid = 1; pid <= 2; pid++)
             if (Script.Manager.DeckTopInspectRule.CanInspectOwnDeckTop(pid, cm))
+            {
                 snap.DeckTopPeekPlayers.Add(pid);
+                if (pid == 1) DeckManager?.PeekPlayer1(1);
+                else DeckManager?.PeekPlayer2(1);
+            }
     }
 
     // ==================== 快照写回（调试用，与 BuildSnapshot 对称）====================

@@ -7,7 +7,7 @@ using Script.Net.Lobby;
 namespace Script.Net.Godot
 {
     /// <summary>
-    /// 【单机改造 · 批 2】**本地对局启动器**：把"单机"变成"本机内嵌服务端 + 两条真实客户端连接"。
+    /// 本地对局启动器。内嵌大厅宿主与两条客户端会话通过内存队列通信。
     ///
     /// 为什么要这么做（用户 2026-10-27 定）：单机热座（一个进程两套 UI、点谁算谁）无法验证联机链路的
     /// 真实行为，且热座逻辑与联机逻辑是两份实现。改为"本地服务器 + 双客户端"后：
@@ -27,19 +27,12 @@ namespace Script.Net.Godot
     /// 两个座位各自一个卡组下拉框、没有「准备」按钮、选好卡组点「开始对战」直接进战场。
     /// 卡组仍然**由服务端校验**（`LobbyServer.HandleSelectDeck`），本类只负责转发与汇总，不裁决。
     ///
-    /// **为什么本类自己 Poll 两条会话**：`ClientSession.Poll()` 每帧只能被驱动一次（WebSocket peer 的
-    /// 收包是"每次 Poll 取增量"）。两条会话都属于本类，故由本类统一驱动；`OnlineArenaEntry` 在本地模式下
-    /// **不再 Poll**（见其 `_localMode` 分支），否则同一 peer 一帧 poll 两次。
-    ///
-    /// 服务端侧不需要本类驱动：`LobbyServerHost` 挂上树后由引擎每帧调 `_Process`（含 `Tick`）。
-    /// 帧序为"服务端先 poll（收上帧客户端发的包）→ 客户端 poll"，故一次往返跨一帧，属于可接受延迟（见文档 R1）。
+    /// 每帧先推进内嵌宿主，再轮询两个客户端并运行 Bot。`OnlineArenaEntry` 不重复推进本地会话。
     /// </summary>
     public partial class LocalMatchLauncher : Node
     {
         /// <summary>挂到 `GameManager` 子树时的节点名。</summary>
         public const string NodeName = "LocalMatchLauncher";
-        /// <summary>客户端连接目标（内嵌服务端恒在本机回环）。</summary>
-        public const string HostAddress = "127.0.0.1";
         public const string Seat1Name = "玩家甲";
         public const string Seat2Name = "玩家乙";
 
@@ -111,6 +104,7 @@ namespace Script.Net.Godot
 
         private ClientSession _seat1;
         private ClientSession _seat2;
+        private LobbyServerHost _host;
         private Stage _stage = Stage.Idle;
         private double _stageElapsed;
         private string _roomId;
@@ -124,6 +118,7 @@ namespace Script.Net.Godot
         public ClientSession Seat1 => _seat1;
         /// <summary>座位2 会话（视角 F2 = 玩家乙）。未启动时为 null。</summary>
         public ClientSession Seat2 => _seat2;
+        internal LobbyServerHost Host => _host;
 
         /// <summary>
         /// 【人机对战】座位2 是否交给 Bot 操作。由单机房间页的「座位2 由电脑操作」勾选框置位（开局前有效）。
@@ -302,18 +297,21 @@ namespace Script.Net.Godot
             var session = seat == 1 ? _seat1 : _seat2;
             if (session == null) return;
             if ((seat == 1 ? Seat1Bot : Bot) != null) return;
+            var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
 
             var bot = new SmartBotClient(session, isHost: seat == 1, deckPath: null, autoLobby: false, autoPoll: false)
             {
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
                 Archetype = BotDeckCatalog.ProfileIdOf(seat == 1 ? _seat1DeckPath : _seat2DeckPath),
-                Difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty,
+                Difficulty = difficulty,
                 ReadOpponent = snap =>
                 {
-                    var room = LocalHostServer.Host?.Lobby?.GetRoom(_roomId);
-                    return BotOpponentInfo.Read((room?.Match as MatchHost)?.Game, snap, seat);
+                    var room = _host?.Lobby?.GetRoom(_roomId);
+                    return BotOpponentInfo.Read((room?.Match as MatchHost)?.Game, snap, seat, difficulty);
                 },
+                ReadOwnLibrary = snap => BotTactics.ReadOwnLibrary(
+                    (_host?.Lobby?.GetRoom(_roomId)?.Match as MatchHost)?.Game, snap, seat),
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
 
@@ -345,16 +343,14 @@ namespace Script.Net.Godot
         // ==================== 启动 / 停止 ====================
 
         /// <summary>
-        /// 启动本地对局（**同步部分**：平台检查 + 起服务端 + 挂节点；建房/入房是异步的，靠每帧推进）。
+        /// 启动本地对局。挂载内嵌宿主与客户端后，由帧循环推进建房和入房。
         /// 返回 false 时 <paramref name="error"/> 给出可直接展示给玩家的原因。
         ///
         /// 本方法**不解析卡组**：卡组由单机房间页（`LocalRoomOl`）给两个座位分别选择，
         /// 选择后在房间页点「开始对战」才走 <see cref="BeginMatch"/>（见类头说明）。
         /// </summary>
         /// <param name="onFailed">异步阶段失败回调（启动器已自动清理；调用方只需提示玩家）。</param>
-        /// <param name="basePort">监听端口基数（仅测试用于错开端口；正式流程用默认值）。</param>
-        public static bool Start(out string error, Action<string> onFailed = null,
-            ushort basePort = LocalHostServer.DefaultBasePort)
+        public static bool Start(out string error, Action<string> onFailed = null)
         {
             error = null;
 
@@ -370,28 +366,11 @@ namespace Script.Net.Godot
             // 首局零开销；有上一局残留时在 Load 前先终结干净）。
             DrainRefCountedFinalizers();
 
-            // 【Web 口径 · 2026-10-27 用户定】Web 版没有单机模式：浏览器不能 listen，本地服务端天然不成立。
-            // 不做"连远程服务器开单机房"兜底，也不保留离线热座分支 —— 只给一句可读提示。
-            if (OS.HasFeature("web"))
-            {
-                error = "Web 版不支持单机模式：浏览器无法在本机建立对局服务端。"
-                      + "（单机模式需要本地服务器 + 两个客户端会话；Web 版请使用「联机对战」。）";
-                GD.PrintErr("[LocalMatchLauncher] " + error);
-                return false;
-            }
-
-            if (!LocalHostServer.Start(out var hostError, basePort))
-            {
-                error = hostError;
-                return false;
-            }
-
             var parent = GameManager.Instance != null && GodotObject.IsInstanceValid(GameManager.Instance)
                 ? (Node)GameManager.Instance
                 : (Engine.GetMainLoop() as SceneTree)?.Root;
             if (parent == null)
             {
-                LocalHostServer.StopIfRunning();
                 error = "场景树不可用，无法挂载本地对局启动器";
                 return false;
             }
@@ -436,7 +415,7 @@ namespace Script.Net.Godot
                 _room2 = null;
                 _roomId = null;
                 _stage = Stage.Idle;
-                LocalHostServer.StopIfRunning();
+                _host?.Shutdown();
             }
             finally
             {
@@ -495,6 +474,7 @@ namespace Script.Net.Godot
         {
             if (_stage == Stage.Idle || _stage == Stage.Failed) return;
 
+            _host?._Process(delta);
             // 两条会话都由本类驱动（`OnlineArenaEntry` 在本地模式下不再 Poll，见其 `_localMode` 分支）。
             _seat1?.Poll();
             _seat2?.Poll();
@@ -519,7 +499,7 @@ namespace Script.Net.Godot
                 if (_stageElapsed > StageTimeoutSeconds)
                 {
                     Fail($"本地对局启动超时（卡在阶段「{StageLabel(_stage)}」，已等待 {StageTimeoutSeconds:0} 秒）。"
-                         + "常见原因：卡组校验未通过、端口被占用或本机防火墙拦截回环端口。");
+                         + "请检查卡组校验结果或返回后重试。");
                     return;
                 }
             }
@@ -545,17 +525,19 @@ namespace Script.Net.Godot
         private bool Boot(out string error)
         {
             error = null;
-            if (!LocalHostServer.IsRunning)
-            {
-                error = "本地服务端未就绪（无法取得监听端口）";
-                return false;
-            }
-            ushort port = LocalHostServer.Port;
-
             try
             {
-                _seat1 = ClientSession.Connect(HostAddress, port, Seat1Name);
-                _seat2 = ClientSession.Connect(HostAddress, port, Seat2Name);
+                var transport = new LocalMatchTransport();
+                _host = new LobbyServerHost { Name = "LocalLobbyHost" };
+                AddChild(_host);
+                _host.SetProcess(false);
+                if (!_host.Start(new ServerConfig(), transport))
+                {
+                    error = "无法启动本地对局宿主。";
+                    return false;
+                }
+                _seat1 = ClientSession.ConnectLocal(transport, Seat1Name);
+                _seat2 = ClientSession.ConnectLocal(transport, Seat2Name);
             }
             catch (Exception ex)
             {
@@ -565,7 +547,7 @@ namespace Script.Net.Godot
 
             AttachSeatEvents();
             Enter(Stage.Connecting);
-            GD.Print($"[LocalMatchLauncher] 本地对局启动中：内嵌服务端端口 {port}，两条客户端会话已创建（座位1={Seat1Name}，座位2={Seat2Name}）");
+            GD.Print("[LocalMatchLauncher] 本地对局启动中：已创建两个内存会话");
             return true;
         }
 
@@ -619,10 +601,17 @@ namespace Script.Net.Godot
         private void OnSeat1RoomState(RoomState state)
         {
             _room1 = state;
-            if (state?.Phase == RoomPhase.InMatch && BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
+            if (state?.Phase == RoomPhase.InMatch)
             {
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(state.RoomId);
-                if (room?.Match is MatchHost match) _playStatistics = new BotMatchPlayStatistics(match, room);
+                var room = _host?.Lobby?.GetRoom(state.RoomId);
+                if (room?.Match is MatchHost match)
+                {
+                    match.IncludeQuickResponseForecast = IsBotSeat;
+                    if (Seat1Bot?.Difficulty == BotDifficulty.Hard) HardBotLibraryPolicy.Attach(match.Game, 1, Seat1Bot.Archetype);
+                    if (Bot?.Difficulty == BotDifficulty.Hard) HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
+                    if (BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
+                        _playStatistics = new BotMatchPlayStatistics(match, room);
+                }
             }
             if (state?.Phase == RoomPhase.Finished)
                 FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat);
@@ -837,7 +826,7 @@ namespace Script.Net.Godot
                 _seat2 = null;
                 _room1 = null;
                 _room2 = null;
-                LocalHostServer.StopIfRunning();
+                _host?.Shutdown();
             }
             finally
             {

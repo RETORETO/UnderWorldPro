@@ -226,7 +226,7 @@ namespace Script.Tests
         /// <summary>
         /// 【用户口径·① 补充】"略过"可只针对**中间那一步**（JC118 停战协议可指定清单）：
         /// 2 地区只略过"战斗" ⇒ 调查照常、势力直接接续。
-        /// 这同时锁住 `NextCombatStepOfArea(fromStep)` 的**逐步骤筛选**（不是"整地区一刀切"）。
+        /// 这同时验证 `FindNextContest` 的逐步骤筛选。
         /// </summary>
         public void TestB3_1C_只略过战斗步骤_调查照常势力直接接续()
         {
@@ -249,6 +249,32 @@ namespace Script.Tests
                 "调查步骤后**直接进入势力步骤**（战斗步骤被跳过）");
             Assert.AreEqual(0, counter.Strength, "战斗对抗窗口从未打开");
             counter.Detach();
+        }
+
+        public void TestB3_智能让过预判双方连续让过实际进入的对抗()
+        {
+            var game = NewGame();
+            var tm = game.TurnManager;
+            var areas = Areas(game);
+            var fighter = OnField(game, Probe("TS_b3_smart_pass", investigation: 2, strength: 1), 2, areas[0]);
+            EffectEngine.Instance.RegisterAreaCombatSkipThisTurn(areas[0], new List<string> { "调查" });
+            AdvanceTo(game, global::TurnManager.TurnPhase.PreCombat);
+            Assert.AreEqual(global::TurnManager.TurnPhase.PreCombat, tm.CurrentPhase, "已到机动轮");
+            Assert.IsFalse(tm.ToSnapshot().NextContestHasNoAttributes, "跳过调查后，P2 的战斗属性仍有效");
+
+            fighter.IsTapped = true;
+            int firstPriority = tm.PriorityPlayerId;
+            var snapshot = Script.Net.SnapshotFilter.ForPlayer(tm.ToSnapshot(), firstPriority);
+            Assert.IsTrue(snapshot.NextContestHasNoAttributes, "初次让过前已能预判下一场对抗");
+            tm.Pass(firstPriority);
+            Assert.AreEqual(global::TurnManager.TurnPhase.PreCombat, tm.CurrentPhase, "一次让过仍在机动轮");
+            Assert.IsTrue(tm.ToSnapshot().NextContestHasNoAttributes, "接手的座位也能预判同一场对抗");
+            tm.Pass(tm.PriorityPlayerId);
+            Assert.AreEqual(global::TurnManager.TurnPhase.CombatStrength, tm.CurrentPhase, "两次让过进入预判的战斗对抗");
+            Assert.IsTrue(tm.ToSnapshot().NextContestHasNoAttributes, "战斗后预判零属性势力对抗");
+
+            game.StackManager.Push(new StackEntry(1, "待结算效果"));
+            Assert.IsFalse(tm.ToSnapshot().NextContestHasNoAttributes, "栈非空时连续让过结算栈顶");
         }
 
         /// <summary>

@@ -4,6 +4,9 @@ using System.Collections.Generic;
 
 namespace Script.Game.Entities
 {
+    public sealed record CoreAbilityTargetDeclaration(CardInstance Core, EffectData Ability,
+        IReadOnlyList<Script.Data.Effects.Contracts.LockedCardRef> Targets);
+
     /// <summary>
     /// 堆叠条目数据模型。卡片进堆叠与效果进堆叠统一用此结构表示。
     /// 规则：堆叠遵循 LIFO（后进先出），列表中末尾为堆叠顶。
@@ -12,12 +15,27 @@ namespace Script.Game.Entities
     {
         internal Script.Net.PublicHistoryEvent PublicHistoryStart { get; set; }
         internal Script.Net.PublicHistoryOutcome HistoryOutcome { get; set; }
+        internal int? HistoryPaidMana { get; set; }
+        internal string HistoryCostText { get; set; }
+        internal bool HistoryRevealedPlan { get; set; }
+        internal List<string> HistoryDetails { get; set; }
+        internal List<string>[] HistoryInspections { get; set; }
         internal StackEntry CausePlay { get; set; }
         internal StackEntry ChosenStackEntry { get; set; }
         internal StackEntry CapturedSpellCopy { get; set; }
         internal IReadOnlyList<EffectMode> OrderedActivationModes { get; set; }
         internal CardInstance CoreAbilitySourceAtDeclaration { get; set; }
         internal EffectData CoreAbilityAtDeclaration { get; set; }
+        internal CoreAbilityTargetDeclaration CoreTargetDeclaration { get; set; }
+
+        internal void ApplyCoreTargetDeclaration(CoreAbilityTargetDeclaration declaration)
+        {
+            CoreTargetDeclaration = declaration;
+            if (declaration == null) return;
+            foreach (var target in declaration.Targets)
+                if (target?.IsLocked == true && !Targets.Exists(item => item.CardUid == target.Uid))
+                    Targets.Add(new StackTargetRef { Kind = StackTargetRef.RefKind.Card, CardUid = target.Uid });
+        }
         internal bool NonResponsiveCoreEntry { get; set; }
         internal int HandSorceryStackVersion { get; set; } = -1;
 

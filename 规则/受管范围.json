@@ -6041,11 +6041,6 @@
     },
     {
       "cardUid": "XG017",
-      "nodePath": "Effects/XG017_2_RenownTrigger",
-      "note": "DS4.1F 真实场景验收节点"
-    },
-    {
-      "cardUid": "XG017",
       "nodePath": "Effects/XG017_3_RenownAura",
       "note": "DS4.1F 真实场景验收节点"
     },

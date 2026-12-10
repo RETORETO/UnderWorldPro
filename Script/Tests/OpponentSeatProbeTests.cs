@@ -30,7 +30,6 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
         /// <summary>与其它端到端套件的端口错开。</summary>
-        private const ushort BasePort = 18991;
 
         // ==================== 装配 ====================
 
@@ -51,18 +50,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(rig.Launcher != null, "启动后应存在启动器实例");
@@ -91,7 +89,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -117,7 +115,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 string areaUid = FirstAreaUid(rig);
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "前置条件：应至少有一个地区");
@@ -181,7 +179,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 var size = new Vector2(CardLayoutHelper.DECK_CARD_WIDTH, CardLayoutHelper.DECK_CARD_HEIGHT);
                 var anchorUnknown = InvokeDeckAnchor(rig.Arena, -1, size);
@@ -248,7 +246,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -262,7 +259,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -275,7 +271,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
     }

@@ -228,11 +228,13 @@ public partial class CombatManager : Node
                 if (result != null && !result.Cancelled)
                 {
                     _playerManager.ConsumeTieBreak(firstPlayer);
+                    TurnManagerRef?.RecordHistoryCombat(areaUid, TypeName(type), $"玩家 {firstPlayer} 使用先手破平");
                     OnAssetsChanged?.Invoke();
                     await ResolveWinnerAsync(type, areaUid, areaNo, firstPlayer, 1);
                 }
                 else
                 {
+                    TurnManagerRef?.RecordHistoryCombat(areaUid, TypeName(type), "维持平局");
                 }
             }
             else
@@ -475,6 +477,10 @@ public partial class CombatManager : Node
             _triggerEmitPoints?.OnCombatWon(winner, areaUid);
             return;
         }
+        if (plans.Count > 0)
+            TurnManagerRef?.RecordHistoryCombat(areaUid, TypeName(CombatType.Strength),
+                "分配伤害与创伤\n" + string.Join("\n", plans.Select(plan =>
+                    $"{TurnManager.HistoryPublicCardLabel(plan.Card)}　{plan.Damage} 伤害，{plan.Trauma} 创伤")));
         // 【同时伤害·方案 B 2026-11-01】战斗伤害分配**是群体伤害分配**（玩家一次把 N 点分给多张卡）：
         //  · 死亡批次：批内伤害照常落地、死亡/离场推到批末 ⇒ 灵体防止等"分配时判定"看到同一份场面
         //    （否则"先杀死带魔法领域图标的角色 → 灵体的图标比较翻面 → 灵体吃伤害死亡"）。
@@ -586,6 +592,11 @@ public partial class CombatManager : Node
             if (!inTopInst.Contains(c) && !toBottom.Contains(c)) toBottom.Add(c);
 
         ActionService.ReturnAfterInvestigation(winner, toTop, toBottom);
+        string OrderedNames(IEnumerable<CardInstance> ordered)
+            => string.Join("、", ordered.Select(card => $"《{card.EffectiveCardName}》"));
+        TurnManagerRef?.RecordHistoryCombat(areaUid, TypeName(CombatType.Investigation),
+            $"玩家 {winner} 完成调查整理", winner,
+            $"置顶　{OrderedNames(toTop)}\n置底　{OrderedNames(toBottom)}");
         int drawGeneration = EffectEngineRef?.SettlementGeneration ?? -1;
         await ActionService.DrawCardsAsync(winner, 1);
         if (drawGeneration != (EffectEngineRef?.SettlementGeneration ?? -1)) return;

@@ -192,6 +192,9 @@ namespace Script.Manager
             foreach (var c in cards) if (!toTop.Contains(c) && !toBottom.Contains(c)) toBottom.Add(c);
 
             Apply(zm, predictor, cards, toTop, toBottom);
+            ee?.TurnManagerRef?.RecordHistoryEffectDetail($"玩家 {predictor} 完成预测");
+            ee?.TurnManagerRef?.RecordHistoryPrivateDetail(predictor,
+                $"预测置顶　{DescribeCards(toTop)}\n预测置底　{DescribeCards(toBottom)}");
             // 【A55·联机 UI 刷新】异步落地 ⇒ 主动通知下发快照（牌库顶/底顺序变化客户端需立刻看到）
             ee?.TurnManagerRef?.NotifyResolutionSettled();
         }

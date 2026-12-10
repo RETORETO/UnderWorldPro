@@ -68,7 +68,6 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
         /// <summary>与 18987 / 18989 / 18991 等错开。</summary>
-        private const ushort BasePort = 18993;
 
         // ==================== 装配 ====================
 
@@ -89,18 +88,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;   // 单测不能真切场景（会拆掉 TestsRunner 自己）
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(rig.Launcher != null, "启动后应存在启动器实例");
@@ -116,7 +114,7 @@ namespace Script.Tests
                 Assert.IsTrue(rig.Launcher.BeginMatch(deck, deck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -158,7 +156,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 string areaUid = FirstAreaUid(rig);
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "前置条件：应至少有一个地区");
@@ -245,7 +243,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 string areaUid = FirstAreaUid(rig);
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "前置条件：应至少有一个地区");
@@ -310,7 +308,6 @@ namespace Script.Tests
             int frames = 0;
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) { arena._Process(0.05); frames++; }
                 if (until != null && until()) return true;
@@ -336,7 +333,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -349,7 +345,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
     }

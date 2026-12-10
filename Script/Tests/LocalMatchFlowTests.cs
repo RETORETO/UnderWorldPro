@@ -28,27 +28,23 @@ namespace Script.Tests
     public class LocalMatchFlowTests : TestRunner
     {
         /// <summary>
-        /// 本套件的每个用例都会起"内嵌服务端 + 两条真实 WebSocket 会话 + 整套战场 UI"，
+        /// 本套件会装配内嵌宿主、两个内存会话与战场 UI。
         /// 用例结束时不把 RefCounted 的终结排空，就会被下一个用例的分配点触发，
         /// 命中 Godot 的终结竞态 ⇒ **偶发原生崩溃（退出码 132，报告来不及落盘）**。
         /// 实测（基线版本、未改任何业务代码）：连跑 4 次崩 2 次；开启本开关后应稳定为 0。
         /// </summary>
         protected override bool CollectBetweenCases => true;
 
-        /// <summary>测试端口：与 18950（默认）、18995（LobbyFlow）、18997（LocalHost）错开。</summary>
-        private const ushort BasePort = 18991;
-
         /// <summary>
         /// 驱动内嵌服务端 + 启动器一帧。
         /// 单测在 `TestsRunner._Ready` 里同步跑完，引擎不会调 `_Process`，
-        /// 故显式调用服务端节点的 `_Process` 与启动器的 `PumpOnce`（与 `LocalHostTests.Pump` 同源）。
+        /// 由启动器的 `PumpOnce` 手动推进整局。
         /// </summary>
         private static bool PumpUntil(Func<bool> until, int timeoutMs)
         {
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 var inst = LocalMatchLauncher.Instance;
                 if (inst == null) return until == null || until();
                 inst.PumpOnce(0.05);
@@ -78,7 +74,7 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, BasePort),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 var launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(launcher != null, "启动后应存在启动器实例");
@@ -121,7 +117,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -130,9 +125,9 @@ namespace Script.Tests
         /// 起本地对局并推进到「单机房间页」阶段（双方已入房、等玩家选卡组）。
         /// 其余用例都要"先过房间页"，故收成一个入口，避免每处重复写泵循环。
         /// </summary>
-        private static LocalMatchLauncher StartToRoom(ushort port)
+        private static LocalMatchLauncher StartToRoom()
         {
-            Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+            Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                 $"本地对局应启动成功：{error}");
             var launcher = LocalMatchLauncher.Instance;
             Assert.IsTrue(launcher != null, "启动后应存在启动器实例");
@@ -153,7 +148,7 @@ namespace Script.Tests
             var page = GD.Load<PackedScene>("res://Scenes/Net/LocalRoomOl.tscn").Instantiate<Script.UI.Online.LocalRoomOl>();
             try
             {
-                var launcher = StartToRoom(BasePort);
+                var launcher = StartToRoom();
                 GameManager.Instance.AddChild(page);
                 var panel = page.GetNode<Panel>("Panel/Seat2Panel");
                 var picker = panel.GetNode<OptionButton>("Seat2Option");
@@ -199,7 +194,48 @@ namespace Script.Tests
             {
                 page.Free();
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
+            }
+        }
+
+        public void TestBotRejectionsStayOnBotSession()
+        {
+            using var human = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            using var bot = new ClientMatchView(new NetClientCardManager(), 2, ownsCardManager: true);
+            var arena = GD.Load<PackedScene>("res://Scenes/Net/ArenaOl.tscn").Instantiate<ArenaOl>();
+            try
+            {
+                var launcher = StartToRoom();
+                launcher.Seat2IsBot = true;
+                GameManager.Instance.AddChild(arena);
+                arena.AttachLocalSeats(human, bot);
+
+                int botRejections = 0;
+                int botChoiceAcks = 0;
+                bot.OnClientIntentRejected += _ => botRejections++;
+                bot.OnClientChoiceAck += _ => botChoiceAcks++;
+                string rejection = NetEnvelope.Wrap(NetEnvelope.Types.IntentResult,
+                    IntentSerializer.SerializeResult(new IntentResult
+                    {
+                        IntentId = "rejected-action", Success = false, Error = "行动时机已变化",
+                    }));
+                string choiceAck = NetEnvelope.Wrap(NetEnvelope.Types.ChoiceAck,
+                    ChoiceSerializer.SerializeAck(new ChoiceAck { RequestId = "stale-choice", Ok = false, Reason = ChoiceAck.Stale }));
+                bot.HandleMessage(rejection);
+                bot.HandleMessage(choiceAck);
+
+                Assert.AreEqual(1, botRejections, "BOT 会话仍应收到动作失败回执");
+                Assert.AreEqual(1, botChoiceAcks, "BOT 会话仍应收到决策失败回执");
+                Assert.AreEqual(0, arena.ChoiceRejectNoticeCount);
+                Assert.IsFalse(arena.GetChildren().OfType<OnlineNoticeWindow>().Any(), "BOT 回执不应弹窗打断玩家");
+
+                human.HandleMessage(rejection);
+                var notice = arena.GetChildren().OfType<OnlineNoticeWindow>().SingleOrDefault();
+                Assert.IsTrue(notice?.MessageForTest?.Contains("行动时机已变化") == true, "玩家自己的失败仍应提示");
+            }
+            finally
+            {
+                arena.Free();
+                LocalMatchLauncher.StopIfRunning();
             }
         }
 
@@ -237,7 +273,7 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;      // 单测不能真的切场景（会拆掉 TestsRunner）
             try
             {
-                var launcher = StartToRoom(BasePort);
+                var launcher = StartToRoom();
                 Assert.IsTrue(LocalMatchLauncher.IsActive, "启动后 IsActive 应为 true");
 
                 BeginWithDefaultDecks(launcher);
@@ -260,7 +296,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -284,7 +319,7 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                var launcher = StartToRoom(BasePort);
+                var launcher = StartToRoom();
                 Assert.IsTrue(LocalMatchLauncher.IsActive, "启动后 IsActive 应为 true");
 
                 BeginWithDefaultDecks(launcher);
@@ -303,7 +338,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -338,7 +372,7 @@ namespace Script.Tests
             {
                 for (int round = 1; round <= 3; round++)
                 {
-                    var launcher = StartToRoom((ushort)(BasePort + 2));
+                    var launcher = StartToRoom();
                     BeginWithDefaultDecks(launcher);
                     Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                         $"第 {round} 轮应进入对局");
@@ -349,14 +383,12 @@ namespace Script.Tests
                         $"第 {round} 轮客户端 CardManager 应已建立");
 
                     LocalMatchLauncher.StopIfRunning();
-                    LocalHostServer.StopIfRunning();
                     Assert.IsTrue(LocalMatchLauncher.Instance == null, $"第 {round} 轮停止后不应残留启动器");
                 }
             }
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -385,11 +417,10 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                var launcher = StartToRoom((ushort)(BasePort + 3));
+                var launcher = StartToRoom();
                 BeginWithDefaultDecks(launcher);
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
 
                 // ① Dispose 必须登记
                 Assert.IsTrue(RefCountedFinalizerGuard.HasPending,
@@ -397,7 +428,7 @@ namespace Script.Tests
                     + "否则下一局重新 Load 713 张模板时会撞 gchandle.is_released() FATAL");
 
                 // ② 下一局 Start 必须排干净（且发生在 Load 之前）
-                Assert.IsTrue(LocalMatchLauncher.Start(out var e2, null, (ushort)(BasePort + 3)),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var e2),
                     $"应可再开一局：{e2}");
                 Assert.IsFalse(RefCountedFinalizerGuard.HasPending,
                     "Start() 必须在 Load 之前把待排空的终结器排干净（见 RefCountedFinalizerGuard）");
@@ -418,7 +449,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -427,25 +457,34 @@ namespace Script.Tests
         private static bool IsStillRunning(LocalMatchLauncher launcher)
             => launcher != null && launcher.Seat1 != null && launcher.Seat2 != null;
 
-        /// <summary>`Stop()` 必须把两条连接与服务端一起收干净（否则回首页后再开一局会撞"端口占用/会话残留"）。</summary>
+        /// <summary>本地对局退出时释放两条座位会话，并保留独立的桌面联机主机。</summary>
         public void TestLocalMatchStopReleasesEverything()
         {
             bool prevAutoEnter = LocalMatchLauncher.AutoEnterArena;
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                var launcher = StartToRoom(BasePort);
+                Assert.IsTrue(LocalHostServer.Start(out var lanError, 18991), $"桌面主机应可启动：{lanError}");
+                var lanHost = LocalHostServer.Host;
+                var launcher = StartToRoom();
                 BeginWithDefaultDecks(launcher);
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
+                Assert.IsTrue(launcher.Seat1.TransportName == "内存回环" && launcher.Seat2.TransportName == "内存回环",
+                    "两个座位应使用内存传输");
+                Assert.IsTrue(launcher.Seat1.MySessionId != launcher.Seat2.MySessionId, "座位会话应独立");
+                var seat1 = launcher.Seat1;
+                var seat2 = launcher.Seat2;
 
                 LocalMatchLauncher.StopIfRunning();
 
                 Assert.IsTrue(LocalMatchLauncher.Instance == null, "Stop 后不应残留启动器实例");
                 Assert.IsFalse(LocalMatchLauncher.IsActive, "Stop 后 IsActive 应为 false");
-                Assert.IsFalse(LocalHostServer.IsRunning, "Stop 后内嵌服务端应已关闭");
+                Assert.IsFalse(launcher.Host.Started, "Stop 后本地宿主应已停止");
+                Assert.IsFalse(seat1.IsConnected || seat2.IsConnected, "Stop 后应断开两个本地会话");
+                Assert.IsTrue(ReferenceEquals(lanHost, LocalHostServer.Host) && LocalHostServer.IsRunning,
+                    "退出本地对局不应停止桌面联机主机");
 
-                // 端口同步释放：能立刻在同一端口重开（否则玩家"退出再进"会莫名换端口甚至失败）
-                Assert.IsTrue(LocalHostServer.Start(out var e2, BasePort), $"端口应已释放，可立刻重开：{e2}");
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error), $"本地对局应可立即重开：{error}");
             }
             finally
             {
@@ -483,8 +522,8 @@ namespace Script.Tests
             // 注意断言串不能取 `PassAsPriority` 之类的标识符——本文件类头注释里就有那个词（字面量守卫的经典坑）。
             Assert.IsTrue(launcher.Contains("_UnhandledKeyInput", StringComparison.Ordinal) == false,
                 "启动器不应处理键盘输入（空格让过 / F1·F2 归 ArenaOl）");
-            Assert.IsTrue(launcher.Contains("OS.HasFeature(\"web\")", StringComparison.Ordinal),
-                "启动器必须在 Web 上给出「不支持单机模式」的可读拒绝（浏览器不能 listen）");
+            Assert.IsFalse(launcher.Contains("LocalHostServer", StringComparison.Ordinal),
+                "单机启动器应独立于桌面联机主机");
         }
 
         /// <summary>
@@ -502,7 +541,7 @@ namespace Script.Tests
             ArenaOl arena = null;
             try
             {
-                var launcher = StartToRoom((ushort)(BasePort + 1));
+                var launcher = StartToRoom();
                 BeginWithDefaultDecks(launcher);
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), "应进入对局");
 
@@ -541,7 +580,6 @@ namespace Script.Tests
                     arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -567,7 +605,7 @@ namespace Script.Tests
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
-                var launcher = StartToRoom((ushort)(BasePort + 2));
+                var launcher = StartToRoom();
                 BeginWithDefaultDecks(launcher);
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                     $"应在超时内进入对局（当前阶段停在：{DescribeStage(launcher)}）");
@@ -620,7 +658,6 @@ namespace Script.Tests
             finally
             {
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = prevAutoEnter;
             }
         }
@@ -649,7 +686,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < ms)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 Thread.Sleep(5);
             }
@@ -664,7 +700,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < ms)
             {
-                LocalHostServer.Host?._Process(0.05);
                 var inst = LocalMatchLauncher.Instance;
                 inst?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);

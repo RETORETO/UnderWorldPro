@@ -1,0 +1,467 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Enums;
+using Script.IO;
+using static CombatManager;
+using static TurnManager.TurnPhase;
+
+namespace Script.Net.Godot
+{
+    internal sealed partial class BotTactics
+    {
+        private readonly GameSnapshot _snapshot;
+        private readonly int _seat;
+        private readonly PlayerSnapshot _player;
+        private readonly TurnManager.TurnPhase _phase;
+        private readonly ZoneCardRef[] _cards;
+        private readonly ILookup<string, ZoneCardRef> _field;
+        private readonly StackEntrySnap[] _stack;
+        private readonly string _archetype;
+        private readonly BotOpponentInfo _opponent;
+        private readonly IReadOnlyDictionary<string, int> _ownLibrary;
+        private int? _libraryBudget;
+
+        internal int Seat => _seat;
+
+        internal BotTactics(GameSnapshot snapshot, int seat, string archetype = null, BotOpponentInfo opponent = null,
+            IReadOnlyDictionary<string, int> ownLibrary = null)
+        {
+            _snapshot = snapshot;
+            _seat = seat;
+            _archetype = archetype;
+            _opponent = opponent;
+            _ownLibrary = ownLibrary;
+            _player = snapshot?.Players?.Find(p => p?.PlayerId == seat);
+            _phase = (TurnManager.TurnPhase)(snapshot?.CurrentPhase ?? 0);
+            _cards = snapshot?.Zones?.Where(c => c != null).ToArray() ?? Array.Empty<ZoneCardRef>();
+            _field = _cards.Where(c => c.Zone is CardZone.AreaZone or CardZone.AttachedZone && c.ZoneDetailId != null
+                && (c.IsCovert || c.CurrentDefense >= 0))
+                .ToLookup(c => c.ZoneDetailId);
+            _stack = snapshot?.Stack?.Where(e => e != null && !e.Resolving).ToArray() ?? Array.Empty<StackEntrySnap>();
+        }
+
+        internal static bool IsCard(ZoneCardRef card, string id) =>
+            card?.TemplateUid?.StartsWith(id + "_", StringComparison.Ordinal) == true;
+
+        private bool IsEnemy(StackEntrySnap entry) => (entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId) == 3 - _seat;
+        private static bool AimsAt(StackEntrySnap entry, string uid) => entry.Targets?.Any(t => t?.CardUid == uid) == true;
+        private ZoneCardRef Find(string uid) => uid == null ? null : _cards.FirstOrDefault(c => c.Uid == uid);
+        private static PlayerCardData Template(ZoneCardRef card) =>
+            card == null || card.IsHidden ? null : CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
+        private static bool Character(ZoneCardRef card) =>
+            card.Zone == CardZone.AreaZone && !card.IsCovert && !card.IsHidden
+            && (Template(card)?.CategoryFlag.HasFlag(CardCategory.Character) == true || card.CurrentDefense > 0);
+
+        private bool Pending(string area, CombatType type)
+        {
+            if (area != null && ((_snapshot?.SkippedAreaContests?.GetValueOrDefault(area) ?? 0) & (1 << (int)type)) != 0)
+                return false;
+            if (_phase < CombatInvestigation) return true;
+            if (_phase > CombatPower) return false;
+            var areaCard = _snapshot?.AreaCards?.Find(c => c?.Uid == area);
+            if (int.TryParse(areaCard?.ZoneDetailId, out int slot) && _snapshot.CombatAreaNo > 0
+                && slot != _snapshot.CombatAreaNo) return slot > _snapshot.CombatAreaNo;
+            return (int)_phase < (int)CombatInvestigation + (int)type;
+        }
+
+        private int Total(string area, int seat, CombatType type) =>
+            _field[area].Where(c => c.ControllerId == seat && !c.IsTapped).Sum(c => Stat(c, type));
+
+        private int Stat(ZoneCardRef card, CombatType type)
+        {
+            bool first = card.ControllerId == _snapshot?.FirstPlayerId;
+            if (card.IsCovert) return type == CombatType.Power && !card.CovertPowerSuppressed ? 1 : 0;
+            return type switch
+            {
+                CombatType.Investigation => card.CurrentInvestigation + (first ? card.CurrentFirstStrikeInvestigation : 0),
+                CombatType.Strength => card.CurrentStrength + (first ? card.CurrentFirstStrikeStrength : 0),
+                _ => card.CurrentPower,
+            };
+        }
+
+        private (int Mine, int Enemy) Marks(string area)
+        {
+            var mark = _snapshot?.AreaMarks?.Find(m => m?.AreaUid == area);
+            return _seat == 1 ? (mark?.P1 ?? 0, mark?.P2 ?? 0) : (mark?.P2 ?? 0, mark?.P1 ?? 0);
+        }
+
+        private (int Threshold, int Score) Prize(string area)
+        {
+            var slot = _snapshot?.AreaCards?.Find(c => c?.Uid == area);
+            var template = CardTemplateLookup.ResolveByUid(slot?.TemplateUid);
+            return template switch
+            {
+                AreaCardData region => (region.RequiredPower, region.Score),
+                PlayerCardData task when task.IsTaskArea => (task.TaskRequiredPower, task.Score),
+                _ => (0, 0),
+            };
+        }
+
+        internal double Landing(string area, PlayerCardData card, bool covert = false)
+        {
+            if (area == null || (!covert && card == null)) return 0;
+            bool first = _snapshot.FirstPlayerId == _seat;
+            int eye = covert ? 0 : card.Investigation + (first ? card.FirstStrikeInvestigation : 0);
+            int blade = covert ? 0 : card.Strength + (first ? card.FirstStrikeStrength : 0);
+            int star = covert ? 1 : card.Power + (first ? card.FirstStrikePower : 0);
+            double loss = !covert && card.Defense > 0 && Pending(area, CombatType.Strength)
+                && Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength) - blade >= card.Defense
+                ? Math.Min(15, 5 + Math.Max(0, card.Cost) * 2) : 0;
+            return Landing(area, eye, blade, star) - loss + LibraryClaimPlacement(area, card, star);
+        }
+
+        internal double GenesisLanding(string area) => Landing(area, 1, 1, 1);
+
+        private double Landing(string area, int eye, int blade, int star)
+        {
+            int Opposing(CombatType type) => Total(area, 3 - _seat, type);
+            double Swing(CombatType type, int gain, int weight)
+            {
+                if (gain <= 0 || !Pending(area, type)) return 0;
+                int gap = Opposing(type) - Total(area, _seat, type);
+                return gap < 0 ? -Math.Min(3, -gap - 1)
+                    : gain > gap ? weight : gain == gap ? weight * 0.4 : gain * 0.35;
+            }
+            var (threshold, _) = Prize(area);
+            var (mine, enemy) = ClaimMarks(area);
+            double claim = 0;
+            if (threshold > 0 && Pending(area, CombatType.Power))
+            {
+                int ours = Total(area, _seat, CombatType.Power);
+                int opponent = Opposing(CombatType.Power);
+                int before = mine + Math.Max(0, ours - opponent);
+                int theirBefore = enemy + Math.Max(0, opponent - ours);
+                int after = mine + Math.Max(0, ours + star - opponent);
+                int theirAfter = enemy + Math.Max(0, opponent - ours - star);
+                if (!Claimable(area, before, theirBefore) && Claimable(area, after, theirAfter))
+                    claim += ClaimPrize(area, _seat);
+                if (Claimable(area, theirBefore, before) && !Claimable(area, theirAfter, after))
+                    claim += ClaimPrize(area, 3 - _seat) * 0.65;
+            }
+            var prior = OpposingPrior();
+            return claim + Swing(CombatType.Investigation, eye, LibraryBudget() > 0 && !DrawBlocked(_seat) ? 8 : 0)
+                * prior.Investigation + Swing(CombatType.Strength, blade, 6) * prior.Strength
+                + Swing(CombatType.Power, star, 7) * prior.Power;
+        }
+
+        private int BattleLoss(ZoneCardRef target)
+            => !Pending(target.ZoneDetailId, CombatType.Strength) ? 0
+                : Math.Max(0, Total(target.ZoneDetailId, 3 - _seat, CombatType.Strength)
+                    - Total(target.ZoneDetailId, _seat, CombatType.Strength));
+
+        internal bool PreventsDamage(ZoneCardRef card, PlayerCardData template = null)
+        {
+            if (card == null || card.IsCovert || card.IsHidden || string.IsNullOrEmpty(card.ZoneDetailId)) return false;
+            if (card.HasDamageShield) return true;
+            return IsSpirit(card, template) && DomainBalance(card.ZoneDetailId, card.ControllerId) > 0;
+        }
+
+        internal double Shield(string uid)
+        {
+            var target = Find(uid);
+            if (target == null || target.ControllerId != _seat || target.IsCovert || PreventsDamage(target)) return 0;
+            int health = RemainingDefense(target);
+            int certainNormal = 0, unstoppable = 0;
+            bool covered = false, uncertainNormal = false;
+            for (int i = _stack.Length - 1; i >= 0; i--)
+            {
+                var entry = _stack[i];
+                if (!AimsAt(entry, uid)) continue;
+                if (entry.Impact.HasFlag(StackImpact.Shield)) covered = true;
+                if (!IsEnemy(entry)) continue;
+                if (entry.FixedTargetDamage is int fixedDamage)
+                {
+                    if (!covered) certainNormal += fixedDamage;
+                    unstoppable += entry.FixedTargetUnpreventableDamage + (PreventsTrauma(target) ? 0 : entry.FixedTargetTrauma);
+                }
+                else if (!covered && entry.Impact.HasFlag(StackImpact.Damage)) uncertainNormal = true;
+            }
+            if (unstoppable >= health) return 0;
+            if (uncertainNormal || certainNormal + unstoppable >= health) return 82;
+            int loss = BattleLoss(target);
+            if (!covered && loss > 0 && (_phase == PreCombat || loss + certainNormal + unstoppable >= health))
+                return 55 + Math.Min(loss, 8);
+            if (certainNormal > 0 && certainNormal * 2 >= health) return 28 + Math.Min(14, certainNormal * 3);
+            return 0;
+        }
+
+        internal static bool IsCounter(PlayerCardData card) =>
+            card?.EffectDataList?.Any(e => e?.Timing == EffectTiming.OnSorceryCast
+                && e.Actions?.Any(a => a?.Verb is ActionVerb.TerminateStackPlay or ActionVerb.TerminateSelectedStackEntry) == true) == true;
+
+        internal double Counter(string uid, string answerUid, PlayerCardData answer, int price, IEnumerable<ZoneCardRef> hand,
+            Func<string, PlayerCardData> templateOf, Func<string, int?> playCost)
+        {
+            var entry = _stack.FirstOrDefault(e => e.SourceUid == uid && IsEnemy(e));
+            if (entry == null) return 0;
+            double threatened = entry.Targets?.Select(t => Find(t?.CardUid)).Where(t => t?.ControllerId == _seat)
+                .Sum(t => CounterTargetThreat(entry, t)) ?? 0;
+            if (threatened > 0) return 70 + threatened;
+            var current = Template(Find(uid)) ?? CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) as PlayerCardData;
+            if (entry.IsCard && current?.CategoryFlag.HasFlag(CardCategory.Character) == true)
+            {
+                if (ReserveCounterForFollowUp(entry, current, answerUid, answer, price, hand, templateOf, playCost)) return 0;
+                return current.Cost >= 3 || current.Strength >= 3 ? 40 + Math.Max(0, current.Cost) : 0;
+            }
+            int enemy = 3 - _seat;
+            int draw = DrawBlocked(enemy) ? 0 : enemy == 1 ? entry.P1PendingDraw : entry.P2PendingDraw;
+            int take = enemy == 1 ? entry.P1PendingTake : entry.P2PendingTake;
+            int deck = DeckSize(enemy);
+            if (draw + take >= 2 && draw <= Math.Max(0, deck - take) && EnemyHand < 5)
+                return 38 + Math.Min(21, (draw + take) * 5) - price * 2;
+            return 0;
+        }
+
+        private double CounterTargetThreat(StackEntrySnap entry, ZoneCardRef target)
+        {
+            if (entry.FixedTargetDamage.HasValue)
+            {
+                bool CanSurviveWithout(StackEntrySnap removed)
+                {
+                    int remaining = RemainingDefense(target);
+                    bool shield = PreventsDamage(target);
+                    bool avoidsTrauma = PreventsTrauma(target);
+                    for (int i = _stack.Length - 1; i >= 0; i--)
+                    {
+                        var pending = _stack[i];
+                        if (pending == removed || !AimsAt(pending, target.Uid)) continue;
+                        if (pending.Impact.HasFlag(StackImpact.Shield)) shield = true;
+                        if (!IsEnemy(pending) || pending.FixedTargetDamage is not int normal) continue;
+                        remaining -= (shield ? 0 : normal) + pending.FixedTargetUnpreventableDamage +
+                            (avoidsTrauma ? 0 : pending.FixedTargetTrauma);
+                        if (remaining <= 0) return false;
+                    }
+                    return shield || remaining > BattleLoss(target);
+                }
+                return !CanSurviveWithout(null) && CanSurviveWithout(entry) ? TraumaBoardValue(target) : 0;
+            }
+            return entry.Impact.HasFlag(StackImpact.Removal) || entry.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(target)
+                ? 8 + Math.Max(0, target.CurrentDefense) + target.CurrentStrength + target.CurrentPower : 0;
+        }
+
+        private bool ReserveCounterForFollowUp(StackEntrySnap entry, PlayerCardData current, string answerUid,
+            PlayerCardData answer, int price,
+            IEnumerable<ZoneCardRef> hand, Func<string, PlayerCardData> templateOf, Func<string, int?> playCost)
+        {
+            int enemy = 3 - _seat;
+            if (_opponent == null || answer?.UID?.StartsWith("XQ004_", StringComparison.Ordinal) != true ||
+                _phase != (_snapshot.FirstPlayerId == enemy ? ActionFirst : ActionSecond) ||
+                entry.Impact.HasFlag(StackImpact.Removal) || entry.Impact.HasFlag(StackImpact.Damage) ||
+                entry.Targets?.Any(t => Find(t?.CardUid)?.ControllerId == _seat) == true ||
+                current.EffectDataList?.Any(e => e?.Timing == EffectTiming.EnterTrigger && e.Actions?.Any(a =>
+                    a?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Discard or ActionVerb.GainControl) == true) == true)
+                return false;
+
+            string area = entry.Targets?.FirstOrDefault(t => t?.AreaUid != null)?.AreaUid;
+            if (area != null)
+            {
+                var (_, theirMarks) = Marks(area);
+                var (threshold, _) = Prize(area);
+                int margin = Total(area, enemy, CombatType.Power) + current.Power - Total(area, _seat, CombatType.Power);
+                if (threshold > 0 && theirMarks + Math.Max(0, margin) >= threshold) return false;
+            }
+
+            static double Commitment(PlayerCardData card) => 8 + Math.Max(0, card.Cost) * 3 + card.Strength * 2 +
+                card.Investigation * 2 + card.Power * 4 + card.Defense;
+            double cutoff = Commitment(current) * 1.5 + 8;
+            bool stronger = _opponent.Hand.Any(c => c.Cost >= 0 && c.Cost <= _opponent.Mana &&
+                c.Card.CategoryFlag.HasFlag(CardCategory.Character) && !c.Card.CannotBePlayedNormally &&
+                !c.Card.PlayFromGraveyardOnly && !c.Card.RequiresCoreLoyalty &&
+                c.Card.EffectDataList?.Any(e => e?.PreventStackTermination == true) != true &&
+                Commitment(c.Card) >= cutoff && MeetsLoyalty(c.Card, enemy));
+            if (!stronger) return false;
+            int spare = (_player?.AvailableMana ?? 0) - price;
+            return !hand.Any(c => c.Uid != answerUid && (templateOf?.Invoke(c.Uid) ?? Template(c)) is { } counter &&
+                counter.UID?.StartsWith("XQ004_", StringComparison.Ordinal) == true &&
+                !counter.CannotBePlayedNormally && MeetsLoyalty(counter) &&
+                (playCost?.Invoke(c.Uid) ?? counter.Cost) is int cost && cost >= 0 && cost <= spare);
+        }
+
+        internal int ReactionReserve(IEnumerable<ZoneCardRef> hand, Func<string, PlayerCardData> templateOf,
+            Func<string, int?> costOf)
+            => ReactionOptions(hand, templateOf, costOf).OrderByDescending(option => option.Value)
+                .ThenBy(option => option.Cost).FirstOrDefault().Cost;
+
+        internal readonly record struct ReactionOption(string Uid, string EffectId, int Cost, double Value);
+
+        internal IEnumerable<ReactionOption> ReactionOptions(IEnumerable<ZoneCardRef> hand,
+            Func<string, PlayerCardData> templateOf, Func<string, int?> costOf,
+            Func<string, string, EffectData> abilityOf = null, Func<string, string, int?> abilityCost = null)
+        {
+            int mana = _player?.AvailableMana ?? 0;
+            if (mana == 0 || _phase > CombatPower) yield break;
+            double battleRisk = _cards.Where(c => c.ControllerId == _seat && Character(c) && !PreventsDamage(c) &&
+                    BattleLoss(c) >= RemainingDefense(c)).Select(TraumaBoardValue).DefaultIfEmpty(0).Max();
+            bool facingMana = _snapshot?.Players?.Any(p => p?.PlayerId == 3 - _seat && p.AvailableMana >= 2) == true;
+            bool enemyMayRespond = facingMana && (EnemyHand > 0 || _snapshot.View?.ViewerPlayerId != _seat);
+
+            double Removal(EffectData effect, int cost, IEnumerable<string> candidates)
+            {
+                double result = 0;
+                if (candidates == null) return 0;
+                foreach (var targetUid in candidates)
+                {
+                    var target = Find(targetUid);
+                    if (target == null || target.ControllerId != 3 - _seat || !Character(target) || HasBattleImmunity(target) ||
+                        AgainstShield(targetUid, effect, cost).Counters > 0) continue;
+                    var swing = RemovalSwing(targetUid, effect, cost);
+                    if (effect?.Actions?.Any(action => action?.Verb is ActionVerb.Destroy or ActionVerb.Bounce &&
+                        !action.Optional && string.IsNullOrEmpty(action.RequirePredicate)) == true)
+                        swing += TraumaBoardValue(target);
+                    if (effect?.Actions?.Any(action => action?.Verb == ActionVerb.DealDamage && !action.Optional &&
+                        string.IsNullOrEmpty(action.RequirePredicate) && !PreventsDamage(target) &&
+                        int.TryParse(action.Args?.FirstOrDefault(), out int damage) && damage >= RemainingDefense(target)) == true)
+                        swing = Math.Max(swing, TraumaBoardValue(target));
+                    if (target.ZoneDetailId != null)
+                        swing += Math.Max(0, EntryContestSwing(target.ZoneDetailId, target, null));
+                    result = Math.Max(result, swing - cost * 3 - 6);
+                }
+                return result;
+            }
+
+            if (!SorceryLocked && templateOf != null)
+                foreach (var held in hand)
+                {
+                    var play = _snapshot.View?.PlayTargets?.Find(row => row?.SourceUid == held.Uid);
+                    if (play?.NormalPlayBlocked == true) continue;
+                    var card = templateOf(held.Uid);
+                    int cost = costOf?.Invoke(held.Uid) ?? card?.Cost ?? 0;
+                    if (card == null || cost <= 0 || cost > mana || !MeetsLoyalty(card) || !card.CanPlayAsResponse()) continue;
+                    double value = IsCard(held, "JC078") ? battleRisk * 2
+                        : IsCounter(card) ? enemyMayRespond ? 36 : 0
+                        : CastEffect(card) is { } effect && effect.Actions.Any(a => a?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Bounce)
+                            ? Removal(effect, cost, play?.TargetUids) : 0;
+                    if (value > 0) yield return new ReactionOption(held.Uid, null, cost, value);
+                }
+
+            if (abilityOf == null || _snapshot.View?.AbilityTargets == null) yield break;
+            foreach (var projected in _snapshot.View.AbilityTargets)
+            {
+                if (projected == null || _snapshot.View.ActivationAbilities?.Any(row => row.SourceUid == projected.SourceUid &&
+                    row.EffectId == projected.EffectId && row.Activatable) != true) continue;
+                var ability = abilityOf(projected.SourceUid, projected.EffectId);
+                int cost = abilityCost?.Invoke(projected.SourceUid, projected.EffectId) ?? ability?.Cost ?? 0;
+                if (cost <= 0 || cost > mana || ability?.ActivateWindow?.StartsWith("快速", StringComparison.Ordinal) != true ||
+                    ability.Actions?.Any(a => a?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Bounce) != true) continue;
+                double value = Removal(ability, cost, projected.TargetUids);
+                if (value > 0) yield return new ReactionOption(projected.SourceUid, projected.EffectId, cost, value);
+            }
+        }
+
+        internal bool UseTieBreak(ChoiceRequest request, int reserve)
+        {
+            if (string.IsNullOrEmpty(request.AreaUid) || _player == null) return true;
+            if (_player.AvailableMana <= reserve || SavePrivilegeForLater(request)) return false;
+            string area = request.AreaUid;
+            return (CombatType)request.CombatTypeValue switch
+            {
+                CombatType.Investigation => LibraryBudget() > 0,
+                CombatType.Strength => _field[area].Any(c => c.ControllerId == 3 - _seat && Character(c)
+                    && !PreventsDamage(c))
+                    || _field[area].Any(c => c.ControllerId == _seat && !c.IsTapped && Character(c)
+                        && (c.GrantedKeywords?.Contains("威名") == true || Template(c)?.HasInherentKeyword("威名") == true)),
+                CombatType.Power => PowerTieUseful(area),
+                _ => false,
+            };
+        }
+
+        private bool PowerTieUseful(string area)
+        {
+            var (mine, enemy) = ClaimMarks(area);
+            var (threshold, _) = Prize(area);
+            return threshold <= 0 || Claimable(area, mine + 1, enemy) ||
+                Claimable(area, enemy + 1, mine) || mine >= enemy;
+        }
+
+        internal int LibraryBudget() => _libraryBudget ??= CalculateLibraryBudget();
+
+        private int CalculateLibraryBudget()
+        {
+            if (_snapshot?.Zones == null) return int.MaxValue;
+            int deck = _cards.Count(c => c.Zone == CardZone.Deck && c.ZoneOwnerId == _seat);
+            if (deck == 0 && _snapshot.View?.ViewerPlayerId != _seat) return int.MaxValue;
+            return Math.Max(0, Math.Min(deck - 2, MandatoryLibraryMargin(deck) - 1) - ExpectedEmployeeDraws());
+        }
+
+        private int Progress(ZoneCardRef plan) =>
+            plan?.Counters?.TryGetValue(GameMarkers.Advance, out int marks) == true ? marks : 0;
+
+        internal int GenesisProgress(string uid) => Progress(Find(uid));
+
+        private int GenesisValue(int progress)
+        {
+            if (_opponent?.ControlsOwnLibrary == true)
+            {
+                int slots = Math.Min(progress, _opponent.OwnDeck.Count);
+                var observed = _opponent.OwnDeck.Where(c => c.Position is int position && position < slots).ToArray();
+                return _opponent.OwnDeck.Where(c => (c.Position is int position && position < slots
+                        || c.Position == null && observed.Length < slots)
+                    && c.Card.Cost >= 0 && c.Card.Cost <= progress && c.Card.CategoryFlag.HasFlag(CardCategory.Character))
+                    .Select(c => 37 + c.Card.Cost * 6).DefaultIfEmpty(0).Max();
+            }
+            var knownTop = _opponent?.OwnTopCharacterCosts;
+            if (knownTop != null)
+                return knownTop.Take(progress).Where(cost => cost >= 0 && cost <= progress)
+                    .Select(cost => 37 + cost * 6).DefaultIfEmpty(0).Max();
+            int remaining = _cards.Count(c => c.Zone == CardZone.Deck && c.ZoneOwnerId == _seat);
+            return remaining == 0 || progress <= 1 ? 0 : Math.Min(64, 16 + Math.Min(progress, remaining) * 9);
+        }
+
+        internal double GenesisRouteValue(int progress)
+        {
+            if (_opponent?.OwnTopCharacterCosts == null || _opponent.OwnDeck.Count == 0 || _snapshot.AreaCards.Count == 0)
+                return GenesisValue(progress);
+            double Value(PlayerCardData card)
+            {
+                if (card.Cost < 0 || card.Cost > progress || !card.CategoryFlag.HasFlag(CardCategory.Character)) return 0;
+                if (!string.IsNullOrEmpty(card.UniqueField) && _cards.Any(c => c.ControllerId == _seat && ActiveFieldCard(c) &&
+                    Template(c)?.UniqueField == card.UniqueField)) return 0;
+                double landing = _snapshot.AreaCards.Where(c => c?.Uid != null).Select(area =>
+                {
+                    int deficit = Total(area.Uid, 3 - _seat, CombatType.Strength) - Total(area.Uid, _seat, CombatType.Strength) - card.Strength;
+                    if (Pending(area.Uid, CombatType.Strength) && card.Defense > 0 && deficit >= card.Defense &&
+                        (!card.HasUnconditionalInherentKeyword("灵体") || DomainBalance(area.Uid, _seat) + card.MagicDomains.Count <= 0))
+                        return -45;
+                    return Landing(area.Uid, card) * 0.5;
+                }).DefaultIfEmpty(0).Max();
+                return Math.Max(0, 37 + card.Cost * 6 + landing);
+            }
+            return UpcomingLibraryCards(_seat, progress, Value).Select(Value).DefaultIfEmpty(0).Max();
+        }
+
+        internal double ProgressTapLoss(string uid)
+        {
+            var helper = Find(uid);
+            if (helper?.ZoneDetailId == null || helper.IsTapped) return 0;
+            return new[] { CombatType.Investigation, CombatType.Strength, CombatType.Power }
+                .Where(type => Pending(helper.ZoneDetailId, type)).Sum(type => Stat(helper, type)) * 1.5;
+        }
+
+        internal int GenesisFinish(string uid, int spendable)
+        {
+            int progress = Progress(Find(uid));
+            int current = GenesisValue(progress);
+            int future = GenesisValue(progress + Math.Min(2, spendable));
+            return current < 34 || future > current + 7 ? 0 : current;
+        }
+
+        internal int GenesisAdvance(string uid, int spendable = 2)
+        {
+            int progress = Progress(Find(uid));
+            int current = GenesisValue(progress);
+            if (GenesisValue(progress + 1) > current) return progress < 2 ? 54 : 72;
+            // The next marker can be useful even when the first affordable payload is two steps away.
+            return progress < 7 && GenesisValue(progress + Math.Clamp(spendable, 1, 4)) > current ? 39 : 0;
+        }
+
+        internal int GenesisSupport(string planUid, int amount)
+        {
+            var plan = Find(planUid);
+            return !IsCard(plan, "BH032") || plan.ControllerId != _seat ? 0
+                : GenesisValue(Progress(plan) + amount) > GenesisValue(Progress(plan)) ? 80 : 0;
+        }
+    }
+}

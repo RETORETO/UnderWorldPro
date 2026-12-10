@@ -126,6 +126,7 @@ public partial class PlayerManager : Node
         _isGameOver = false;
         _drawBatchDepth = 0;
         _pendingDrawFailures.Clear();
+        TerminalDrawFailures = null;
         Player1 = new PlayerData { PlayerId = 1, Name = Script.UI.PlayerSide.Red };
         Player2 = new PlayerData { PlayerId = 2, Name = Script.UI.PlayerSide.Blue };
         // 【DQ012】"本局游戏中"⇒ 新一局必须回到基准阈值（8），否则上一局的降低会漏进下一局。
@@ -542,6 +543,9 @@ public partial class PlayerManager : Node
     /// <summary>批次嵌套深度（0 ＝不在批次内）。</summary>
     private int _drawBatchDepth;
 
+    /// <summary>由抓牌失败判定终局时，保存该批次的失败席位。其余胜负原因没有此记录。</summary>
+    internal (bool Seat1, bool Seat2)? TerminalDrawFailures { get; private set; }
+
     /// <summary>进入一个"抓牌批次"：批次内各次抓牌的失败只记录，不立刻判负。</summary>
     public void BeginDrawBatch() => _drawBatchDepth++;
 
@@ -585,6 +589,7 @@ public partial class PlayerManager : Node
         // 抓牌失败不覆盖已经成立的总分胜（如某人 8 分领先时把牌库抓空，仍是总分胜者）。
         if (CheckGameOver() != 0) return;
 
+        TerminalDrawFailures = (f1, f2);
         if (f1 && f2)
         {
             int s1 = GetScoreTotal(1);

@@ -123,6 +123,7 @@ namespace Script.Tests
                 new GuiInputSmokeTests.CqPaidRevealGuiTests(),
                 new GuiInputSmokeTests.BqAssetActionGuiTests(),
                 new GuiInputSmokeTests.CoreAreaLayoutGuiTests(),
+                new GuiInputSmokeTests.SecretPlanDropGuiTests(),
                 new Np40MarkerCopyTests(),             // NP40：本次标志名透传 ＋ 复制标志防自指（CQ023④）
                 new Np47Np49Tests(),                   // NP47 本回合曾赢隐秘对抗（CQ009②）＋ NP49 墓地牌封印夺控（CQ032③）
                 new Np48Np51Tests(),                   // NP48 牺牲 N 个作发动代价 ＋ NP51 我方墓地→牌库底（CQ027）
@@ -484,6 +485,7 @@ namespace Script.Tests
                 new BotDeckCatalogTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),
+                new HardBotParityMatchTests(),
                 new SmartBotMatchTests(),              // 【对战自动机·路线B】两 Bot 经内嵌服务端跑真实对局（推进到第 2 回合＋确有意图）
                 new SeededBotMatchTests(),             // 双会话正式终局、同种子复跑、动作上限复现
                 new SeededBotShoggothMatchTests(),
@@ -571,7 +573,8 @@ namespace Script.Tests
             }
 
             var runners = BuildRunners();
-            foreach (var screen in runners.OfType<BotBugScreenTests>()) screen.Configure(options.BotPair, options.BotFull);
+            foreach (var screen in runners.OfType<BotBugScreenTests>())
+                screen.Configure(options.BotPair, options.BotFull, options.BotCalibration, options.BotDifficulties, options.BotFirstPlayer);
 
             // ================= 测试宿主（可自动化改造）=================
             var report = new TestReport
@@ -588,9 +591,10 @@ namespace Script.Tests
             {
                 if (options.Matches(r.GetType().Name, CaseNamesOf(r))) selected.Add(r);
             }
-            if (options.BotPair != null && !selected.Any(r => r is BotBugScreenTests))
+            if ((options.BotPair != null || options.BotFull || options.BotCalibration || options.BotDifficulties != null ||
+                 options.BotFirstPlayer.HasValue) && !selected.Any(r => r is BotBugScreenTests))
             {
-                GD.PrintErr("[test] --bot-pair 需要选中 BotBugScreenTests");
+                GD.PrintErr("[test] --bot-* 筛查参数需要选中 BotBugScreenTests");
                 GetTree().Quit(ExitCodes.Config);
                 return;
             }

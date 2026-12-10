@@ -36,6 +36,7 @@ namespace Script.Net.Godot
 
         /// <summary>服务端自省/测试：每次下发后给出完整快照（未过滤）。</summary>
         public Action<GameSnapshot> OnServerSnapshot;
+        internal Predicate<int> IncludeQuickResponseForecast { get; set; }
 
         private readonly INetTransport _transport;
         private IntentHub _hub;
@@ -282,6 +283,8 @@ namespace Script.Net.Godot
         {
             if (_clock == null) return;
 
+            PublishActionWindowIfReopened();
+
             if (!IsOver)
             {
                 int loser = _clock.CheckExpired(nowMs);
@@ -450,7 +453,7 @@ namespace Script.Net.Godot
                     GD.PrintErr($"[MatchHost] {MatchId} 拒绝未绑定会话 {sessionId} 的决策回包");
                     return true;
                 }
-                return _gateway != null && _gateway.TryHandleResult(payload, seatOfSender);
+                return TryHandleChoiceResult(payload, seatOfSender);
             }
 
             if (envelopeType != NetEnvelope.Types.Intent) return false;
@@ -486,9 +489,23 @@ namespace Script.Net.Godot
         }
 
         /// <summary>把一条握手层已解包的决策回包交给网关（上层也可直接调 `HandleMessage`）。</summary>
-        public bool TryHandleChoiceResult(string payload) => _gateway != null && _gateway.TryHandleResult(payload);
+        public bool TryHandleChoiceResult(string payload, int seat = 0)
+        {
+            bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
+            if (handled) PublishActionWindowIfReopened();
+            return handled;
+        }
 
         // ==================== 快照下行 ====================
+
+        private bool _publishedActionWindowLocked;
+
+        private void PublishActionWindowIfReopened()
+        {
+            // 回包续算可能先发布结算结果，再由外层 finally 释放原子锁。
+            if (_publishedActionWindowLocked && Game?.TurnManager?.IsAtomicLocked == false)
+                PushSnapshot();
+        }
 
         /// <summary>向本场两个座位逐玩家过滤后下发当前快照；无座位绑定时只回调服务端自省。</summary>
         public void PushSnapshot()
@@ -506,6 +523,7 @@ namespace Script.Net.Godot
         public void PushSnapshot(GameSnapshot snap)
         {
             if (snap == null) return;
+            _publishedActionWindowLocked = snap.ActionWindowLocked;
 
             int handCount = 0;
             foreach (var z in snap.Zones) if (z.Zone == Script.Enums.CardZone.Hand) handCount++;
@@ -556,7 +574,7 @@ namespace Script.Net.Godot
             => Game == null
                 ? null
                 : Script.Manager.LegalityProjection.Build(Game.CardManager, Game.PlayerManager, Game.TurnManager,
-                    Game.ZoneManager, seat, Game.PlayerActionService);
+                    Game.ZoneManager, seat, Game.PlayerActionService, IncludeQuickResponseForecast?.Invoke(seat) != false);
 
         /// <summary>
         /// 只向某座位下发（该座位掉线/未绑定时静默跳过）。

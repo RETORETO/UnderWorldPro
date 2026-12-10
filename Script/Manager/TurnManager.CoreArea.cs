@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
+using Script.Data.Effects;
+using Script.Data.Effects.Contracts;
 using Script.Enums;
 using Script.Game.Entities;
+using Script.Manager;
 using Script.Net;
 
 public partial class TurnManager
@@ -26,7 +30,7 @@ public partial class TurnManager
     internal bool TryQuoteCorePlayForProjection(int playerId, CardInstance core, out CoreRestQuote quote)
     {
         quote = default;
-        if (!IsCorePlaySource(core, playerId) || !CheckPlayCardGate(playerId, core.UID, out _, out _)) return false;
+        if (!IsCorePlaySource(core, playerId) || !CanOfferNormalPlayForProjection(playerId, core.UID)) return false;
         if (!TryResolveExtraCost(core.PlayerTemplate, core, playerId, null, null, null,
                 out _, out _, out int extraMana, out int discount, out _)) return false;
         return TryQuoteCoreRest(playerId, QuotePlayCost(playerId, core, null, false, discount, out _) + extraMana, out quote);
@@ -88,9 +92,10 @@ public partial class TurnManager
         }
     }
 
-    internal void OfferCoreReturnAfterDeparture(CardInstance card)
+    internal void OfferCoreReturnAfterVersionChange(CardInstance card, int? faceUpFieldVersion)
     {
-        if (!HasGateway || _playerManager?.IsGameOver == true) return;
+        if (!faceUpFieldVersion.HasValue || card.VersionId == faceUpFieldVersion.Value
+            || !HasGateway || _playerManager?.IsGameOver == true) return;
         int owner = _zoneManager?.GetCoreAreaOwner(card) ?? 0;
         if (owner <= 0 || card.CurrentZone == CardZone.CoreZone) return;
 
@@ -115,7 +120,7 @@ public partial class TurnManager
         {
             while (generation == _coreReturnGeneration && _pendingCoreReturns.TryDequeue(out var pending))
             {
-                if (!IsCurrentCoreDeparture(pending)) continue;
+                if (!IsCurrentCoreReturnVersion(pending)) continue;
                 var request = new ChoiceRequest
                 {
                     PlayerId = pending.Owner,
@@ -126,7 +131,7 @@ public partial class TurnManager
                 };
                 var answer = await AskAsync(pending.Owner, request, "TK011_ReturnCore");
                 if (generation != _coreReturnGeneration) return;
-                if (answer?.Cancelled == false && answer.SelectedUid == ReturnCoreUid && IsCurrentCoreDeparture(pending))
+                if (answer?.Cancelled == false && answer.SelectedUid == ReturnCoreUid && IsCurrentCoreReturnVersion(pending))
                     _zoneManager.ReturnCoreCharacter(pending.Card, pending.Owner);
             }
         }
@@ -141,9 +146,69 @@ public partial class TurnManager
         }
     }
 
-    private bool IsCurrentCoreDeparture(CoreReturn pending)
+    private bool IsCurrentCoreReturnVersion(CoreReturn pending)
         => _playerManager?.IsGameOver != true && _zoneManager?.GetCoreCharacter(pending.Owner) == pending.Card
             && pending.Card.VersionId == pending.Version && pending.Card.CurrentZone == pending.Zone;
+
+    internal bool NeedsBq045CoreTargets(int playerId, IEnumerable<EffectAction> actions)
+        => actions?.Any(action => action?.Verb == ActionVerb.InvokeCoreAbility) == true
+            && EffectEngine.RequiresBq045Target(EffectEngine.GetPrintedCoreAbility(_zoneManager?.GetCoreCharacter(playerId)));
+
+    internal async Task<CoreAbilityTargetDeclaration> CollectCoreTargetsAtDeclarationAsync(int playerId,
+        CardInstance source, IEnumerable<EffectAction> actions)
+    {
+        if (!NeedsBq045CoreTargets(playerId, actions)) return null;
+        var core = _zoneManager.GetCoreCharacter(playerId);
+        var ability = EffectEngine.GetPrintedCoreAbility(core);
+        int generation = EE.SettlementGeneration;
+        var targets = new List<LockedCardRef>();
+        foreach (var action in actions)
+        {
+            if (action?.Verb != ActionVerb.InvokeCoreAbility) continue;
+            var options = GetTargetUidsForSpec(ability.Target, source);
+            var locks = options.ToDictionary(uid => uid,
+                uid => LockedCardRef.Lock(_cardManager.GetInstance(uid), LockPurpose.Target, ability.EffectId));
+            LockedCardRef selected = null;
+            if (options.Count > 0)
+            {
+                if (!HasGateway) selected = locks[options[0]];
+                else
+                {
+                    var answer = await AskAsync(playerId, new ChoiceRequest
+                    {
+                        PlayerId = playerId,
+                        RequestKind = ChoiceRequest.Kind.SelectTarget,
+                        SourceUid = source.UID,
+                        SourceEffectId = ability.EffectId,
+                        Prompt = "选择【核心】能力的目标",
+                        OptionUids = options,
+                        ForceChoice = true,
+                    }, ability.EffectId);
+                    if (generation != EE.SettlementGeneration) return null;
+                    if (answer?.Cancelled == false && !string.IsNullOrEmpty(answer.SelectedUid))
+                        locks.TryGetValue(answer.SelectedUid, out selected);
+                }
+            }
+            if (selected?.Check(_cardManager.GetInstance(selected.Uid)) != LockCheck.Match
+                || !GetTargetUidsForSpec(ability.Target, source).Contains(selected.Uid)) selected = null;
+            targets.Add(selected);
+        }
+        return new CoreAbilityTargetDeclaration(core, ability, targets);
+    }
+
+    internal async Task SelectDeclaredCoreTargetsThenActAsync(int playerId, CardInstance source,
+        IEnumerable<EffectAction> actions, Func<CoreAbilityTargetDeclaration, bool> commit)
+    {
+        int generation = EE.SettlementGeneration;
+        int version = source.VersionId;
+        CoreAbilityTargetDeclaration declaration;
+        BeginAtomicSection();
+        try { declaration = await CollectCoreTargetsAtDeclarationAsync(playerId, source, actions); }
+        finally { if (generation == EE.SettlementGeneration) EndAtomicSection(); }
+        if (generation != EE.SettlementGeneration) return;
+        if (source.VersionId != version || declaration == null || !commit(declaration)) FlushStagedTriggersIfIdle();
+        NotifyResolutionSettled();
+    }
 
     private void ResetPendingCoreReturns()
     {

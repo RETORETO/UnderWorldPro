@@ -557,7 +557,6 @@ namespace Script.UI.Online
         {
             GD.Print("[LocalRoomOl] 返回主菜单：停止本地对局");
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             // 与联机房间页同口径：按钮回调里不能同步 `ChangeSceneToFile`（"Parent node is busy"）
             GameManager.Instance?.GoToStateDeferred(GameManager.GameState.MainMenu);
         }

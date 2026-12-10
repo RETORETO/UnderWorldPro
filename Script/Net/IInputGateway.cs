@@ -205,6 +205,19 @@ namespace Script.Net
         /// 兼容：旧服务端不下发 ⇒ 空串 ⇒ 探针退回原反查逻辑（行为不变，不静默丢归因）。
         /// </summary>
         public string SourceEffectId;
+        /// <summary>需要选择移动目的地时，实际移动的卡实例。</summary>
+        public string MovingCardUid;
+        /// <summary>封印选牌窗口中已经锁定的宿主。</summary>
+        public string SealHostUid;
+        public ZoneCardRef SearchPayload;
+        public bool FreePlayTarget;
+        public int? SelectedModeIndex;
+        // Maps the displayed choices back to their printed modes when earlier picks were removed.
+        public List<int> ModeOptionIndices;
+        public List<int> PriorModeIndices;
+        public List<string> PriorModeCardUids;
+        /// <summary>强制二选一窗口当前确认的可选动作。</summary>
+        public int? OptionalActionVerb;
         public List<string> OptionUids = new List<string>(); // 候选（目标/触发/对抗候选 UID 列表）
         public int PayAmount;                    // PayOrTap 用
         /// <summary>通用数值：CombatStrength=总伤害；CombatInvestigation=查看张数。</summary>
@@ -277,6 +290,8 @@ namespace Script.Net
         public List<bool> OptionForced = new List<bool>();
         /// <summary>触发排序候选各自的效果 ID，与 OptionUids 同序。</summary>
         public List<string> OptionEffectIds = new List<string>();
+        /// <summary>与触发候选同序。已知封印宿主的控制者，未知或无宿主时为 0。</summary>
+        public List<int> OptionSealedHostControllers = new List<int>();
         /// <summary>
         /// SelectTriggerOrder：本次排序窗口的**上下文 id**（同一 owner、同一次触发阶段的排序窗口保持不变）。
         /// 客户端据此**复用同一窗口**：逐次入堆叠会产生多轮请求-响应，窗口不应反复关闭重开（对齐单机窗口保持打开）。
@@ -294,6 +309,8 @@ namespace Script.Net
         public List<int> OptionMaxAmounts = new List<int>();
         /// <summary>展示手牌作为额外费用时，每个候选对应的减费点数。其他选择留空。</summary>
         public List<int> OptionCostDiscounts = new List<int>();
+        /// <summary>隐秘对抗展示候选的本方预计点数，与 OptionUids 同序，仅发送给选择者。</summary>
+        public List<int> SecretDuelScores;
 
         // ---- 【NP79】`Kind.AreaAllocation` 专用（"至多 / 至少"语义 + 窗面文案由服务端给） ----
 

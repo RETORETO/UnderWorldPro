@@ -6351,11 +6351,12 @@
       ],
       "semanticClaims": [
         "在本方核心和本方触手所在地区成批消灭非核心角色及暗藏者，然后将本方秘社的失控标志补至三枚。",
-        "满足地区前提时，潜伏的登记核心按暗藏者列入消灭。正面核心仍受排除，核心离场按核心区通则处置。"
+        "满足地区前提时，潜伏的登记核心按暗藏者列入消灭。正面核心仍受排除。已经潜伏的核心被消灭时，离场前为背面，按 R99 不提出核心区归位选择。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/BQ/BQ051_dabaozou.tres",
-        "R95"
+        "R95",
+        "R99"
       ],
       "requiredScenarios": [
         "SCN-BQ051-CORE-TENTACLE-AREAS-MASS-DESTROY-AND-RUNAWAY-TO-THREE",
@@ -7594,13 +7595,21 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "跨区调用核心能力时可指定角色或暗藏者放锁定标志，并遏制一点。"
+        "跨区调用核心能力时可指定角色或暗藏者放锁定标志，并遏制一点。调用牌打出或调用效果入栈时，每次发动各自选定并锁定目标身份和版本；结算复检该目标，不重新选目标。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ045_zhuizongzhehekate.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ045_zhuizongzhehekate.tres",
+        "R100"
       ],
       "requiredScenarios": [
-        "SCN-BQ045-CORE-TARGETS-COVERT-AND-CURBS"
+        "SCN-BQ045-CORE-TARGETS-COVERT-AND-CURBS",
+        "SCN-BQ045-COMMAND-DECLARES-CORE-TARGET-BEFORE-STACK",
+        "SCN-BQ045-CORE-DECLARED-TARGET-LOST-KEEPS-INDEPENDENT-CURB",
+        "SCN-BQ045-ACTIVATED-CORE-TARGET-CHOICE-PRECEDES-RENOWN-AND-STACK",
+        "SCN-BQ045-ENTRY-TRIGGERS-DECLARE-CORE-TARGET-BEFORE-STACK",
+        "SCN-BQ045-CORE-BQ063-TWO-DECLARATIONS-BEFORE-STACK",
+        "SCN-BQ045-SCORED-BQ113-DECLARES-ONLY-AFTER-OPT-IN",
+        "SCN-BQ045-CORE-DECLARES-TARGET-EARLY-ENOUGH-FOR-SHIELD"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -12524,7 +12533,8 @@
       ],
       "semanticClaims": [
         "『该角色』绑定事件宿主的 UID 与版本，不按实时关系重选",
-        "宿主离场后，旧触发不得把减防落到已回手的来源封印卡"
+        "宿主离场后，旧触发不得把减防落到已回手的来源封印卡",
+        "放弃触发或拒付时不扣费、不减防，触发阶段解锁后发布可继续响应的快照。"
       ],
       "sourceRefs": [
         "卡文：支付1令『该角色』减防",
@@ -12533,7 +12543,8 @@
       "requiredScenarios": [
         "SCN-JC100-3-NORMAL",
         "SCN-JC100-3-HOST-LEFT-NO-EFFECT",
-        "SCN-JC100-3-HOST-VERSION-CHANGED"
+        "SCN-JC100-3-HOST-VERSION-CHANGED",
+        "SCN-JC100-DECLINE-TRIGGER-PUBLISHES-UNLOCKED-RESPONSE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -14510,7 +14521,8 @@
         "制作指南/卡文落地十问.md；既有裁定保持不变"
       ],
       "requiredScenarios": [
-        "SCN-XQ036-ADMISSION-ED92DDE769"
+        "SCN-XQ036-ADMISSION-ED92DDE769",
+        "SCN-XQ036-MILLS-WM095-AND-CHECKS-XG022-SECRET"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -18019,7 +18031,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "本方秘社具有隐秘时受结附角色获得机动；无隐秘不提供。"
+        "本方秘社具有隐秘时，受结附角色获得机动。同一角色的原生机动和此授予同时成立时，只收集一次机动。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM020_aodexiusiExingwaiguge.tres",
@@ -18027,7 +18039,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM020-WIRING-FEF17FAF28",
-        "SCN-WM020-BOUNDARY-FEF17FAF28"
+        "SCN-WM020-BOUNDARY-FEF17FAF28",
+        "SCN-WM020-WM040-MANEUVER-ONE-PER-HOST"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -18866,7 +18879,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM039-WIRING-A68FB6ABE0",
-        "SCN-WM039-BOUNDARY-A68FB6ABE0"
+        "SCN-WM039-BOUNDARY-A68FB6ABE0",
+        "SCN-WM020-WM040-MANEUVER-ONE-PER-HOST"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -18941,7 +18955,8 @@
       ],
       "requiredScenarios": [
         "SCN-WM040-WIRING-EBBDE4DA06",
-        "SCN-WM040-BOUNDARY-EBBDE4DA06"
+        "SCN-WM040-BOUNDARY-EBBDE4DA06",
+        "SCN-WM020-WM040-MANEUVER-ONE-PER-HOST"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21593,7 +21608,8 @@
       "requiredScenarios": [
         "SCN-WM095-WIRING-85A8C15961",
         "SCN-WM095-BOUNDARY-85A8C15961",
-        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY"
+        "SCN-WM-ATTACH-OWN-COUNCIL-REAL-PLAY",
+        "SCN-XQ036-MILLS-WM095-AND-CHECKS-XG022-SECRET"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -31759,34 +31775,14 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "【暴露】声望：本方秘社有暴露标志时本卡才成立声望，无暴露则不成立。"
+        "本方秘社有暴露标志时，本卡具有声望。对抗满足声望条件时，该角色只收集一次声望触发。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres"
       ],
       "requiredScenarios": [
-        "SCN-XG017-PUBLIC-RENOWN-AURA-AND-PLAN-ADVANCE"
-      ],
-      "decisionStatus": "Confirmed"
-    },
-    {
-      "expectationId": "EXP-XG017-RENOWN-AWARD",
-      "cardUid": "XG017",
-      "effectId": "XG017_2_RenownTrigger",
-      "nodePath": "Effects/XG017_2_RenownTrigger",
-      "contractIds": [
-        "CONTINUOUS.LIFECYCLE",
-        "EVENT.HISTORICAL_FACT",
-        "PRODUCTION.REGISTRATION"
-      ],
-      "semanticClaims": [
-        "声望的对抗结算与提示只在本卡确实具有声望时成立（与【暴露】条件同源）。"
-      ],
-      "sourceRefs": [
-        "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres"
-      ],
-      "requiredScenarios": [
-        "SCN-XG017-PUBLIC-RENOWN-AURA-AND-PLAN-ADVANCE"
+        "SCN-XG017-PUBLIC-RENOWN-AURA-AND-PLAN-ADVANCE",
+        "SCN-XG017-EXPOSED-RENOWN-POWER-CONTEST"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -31906,13 +31902,14 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "【隐秘】传闻：只有本方有隐秘时，本卡从手牌进入墓地才封印到目标角色（SealedBy 指向所选角色）；无隐秘则照常进墓地、不弹窗。"
+        "【隐秘】传闻：本卡从手牌或牌库适格入墓时，只有本方秘社有隐秘标志才收集传闻。结算将本卡封印到所选角色。仅对手有隐秘时照常进墓地，不收集传闻。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG022_matutapadukeni.tres"
       ],
       "requiredScenarios": [
-        "SCN-XG022-SLOW-SECRET-FAMOUS-AND-NAMED-SEARCH"
+        "SCN-XG022-SLOW-SECRET-FAMOUS-AND-NAMED-SEARCH",
+        "SCN-XQ036-MILLS-WM095-AND-CHECKS-XG022-SECRET"
       ],
       "decisionStatus": "Confirmed"
     },

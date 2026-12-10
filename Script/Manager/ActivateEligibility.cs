@@ -33,7 +33,7 @@ namespace Script.Manager
 
         /// <summary>
         /// 【2026-11-10·E2】是否受"行动窗口"门禁（自己行动步骤 + 堆叠为空 + 有行动权）。
-        /// `emptyMeansAction`：未声明时的语义由调用方定（激活能力＝不受限＝false；地区行动能力＝行动＝true）。
+        /// `emptyMeansAction`：规则门禁传 true，未声明窗口的激活能力按普通行动处理。
         /// 「快速行动」/「快速」一律 false（优先权即可发动），`准备` 等其它值也 false（由 `PhaseGateRule` 管）。
         /// </summary>
         public static bool NeedsActionWindow(string window, bool emptyMeansAction = false)
@@ -41,6 +41,19 @@ namespace Script.Manager
             if (IsQuickActionWindow(window)) return false;
             if (string.IsNullOrEmpty(window)) return emptyMeansAction;
             return window.Contains("行动", System.StringComparison.Ordinal);
+        }
+
+        internal static bool CanStartPlayerActivation(TurnManager turn, EffectData effect, int playerId, out string reason)
+        {
+            reason = null;
+            if (turn.PlayerManagerRef?.IsGameOver == true) { reason = "对局已结束"; return false; }
+            if (turn.IsAtomicLocked) { reason = "正在等待结算或选择，不能发动能力"; return false; }
+            if (turn.PriorityPlayerId != playerId) { reason = "当前没有优先权"; return false; }
+            if (turn.StackManagerRef?.IsCircuitBroken == true) { reason = "堆叠已熔断"; return false; }
+            if (turn.IsStackLockedByNonResponsivePlay()) { reason = "当前堆叠不能被响应"; return false; }
+            if (PhaseGateRule.IsExcluded(effect, turn)) { reason = "当前阶段不能发动该能力"; return false; }
+            return !NeedsActionWindow(effect.ActivateWindow, emptyMeansAction: true)
+                || turn.CanEnterBasicActionMask(playerId, out reason);
         }
 
         /// <summary>
@@ -92,8 +105,13 @@ namespace Script.Manager
         /// 判定语义：**发动者必须自己持有优先权**（双方可发动也不例外——"双方都能发动"只是解除了
         /// "必须是来源控制者"的限制，没有解除"必须轮到你"）。</para>
         /// </summary>
+        internal static bool CanForecastQuickResponse(CardInstance card, EffectData effect, TurnManager tm,
+            PlayerManager pm, CardManager cm, int actor) =>
+            effect?.ActivateWindow?.StartsWith("快速", System.StringComparison.Ordinal) == true &&
+            CheckActivateCore(card, effect, tm, pm, cm, actor, forecastResponse: true).ok;
+
         private static (bool ok, string reason) CheckActivateCore(CardInstance card, EffectData e, TurnManager tm,
-            PlayerManager pm, CardManager cm, int activatorId = 0)
+            PlayerManager pm, CardManager cm, int activatorId = 0, bool forecastResponse = false)
         {
             if (card == null || e == null || tm == null || cm == null) return (false, "判定所需数据缺失");
             // 通用门禁 G0：暗藏/背面朝上的卡不可作为激活来源（唯一例外＝显式声明"暗藏者限定"的能力）。
@@ -106,7 +124,7 @@ namespace Script.Manager
             // 【2026-11-17·R01】发动方改为**显式参数**（默认仍是优先权玩家，旧调用不变）：
             // 先判"这个座位此刻有没有行动权"，再判"控制者/双方可发动"这层归属。
             int actor = activatorId > 0 ? activatorId : tm.PriorityPlayerId;
-            if (tm.PriorityPlayerId > 0 && actor != tm.PriorityPlayerId)
+            if (!forecastResponse && tm.PriorityPlayerId > 0 && actor != tm.PriorityPlayerId)
                 return (false, $"当前没有优先权（行动权在 P{tm.PriorityPlayerId}）");
             if (!IsBothSidesActivatable(e) && card.ControllerId != actor) return (false, "当前没有优先权");
             // 【WM 批B·2026-11-09】**条件式**双向发动（WM057/WM063）：无条件声明之外的附加前提，
@@ -170,7 +188,7 @@ namespace Script.Manager
                     : $"费用不足（需 {e.Cost}，可用 {mana}）");
             // 窗口门禁（D9）：行动类激活仅限【自己行动步骤 + 堆叠为空 + 有行动权】
             // 【2026-11-10·E2】走 `NeedsActionWindow`：「快速行动」含"行动"但属快速档，不能被锁进行动窗口。
-            if (NeedsActionWindow(e.ActivateWindow))
+            if (NeedsActionWindow(e.ActivateWindow, emptyMeansAction: true))
             {
                 if (!tm.CanEnterBasicActionMask(actor)) return (false, "不在你的行动步骤（或堆叠未空）");
             }
@@ -208,7 +226,7 @@ namespace Script.Manager
             // 卡目标：`Kind == None` 不参与（`EffectData.Target` 默认值非 null，忘了清空会永远不可发动）
             // 【XQ029·2026-11-11】`Target.Optional`＝"然后**你可以**…"的目标：没有合法候选也允许发动
             // （结算时依赖目标的动作会因目标为空而自动跳过，其余动作照常）。
-            if (e.Target != null && e.Target.Kind != TargetKind.None && e.Target.NeedsSelection
+            if (!forecastResponse && e.Target != null && e.Target.Kind != TargetKind.None && e.Target.NeedsSelection
                 && !e.Target.Optional
                 && !HasLegalTarget(card, e, cm, pmRef, tm.AreaManagerRef)) return (false, "没有合法的卡目标");
             // 【秘社批次】牌作代价：候选不足 N 张且强制 ⇒ 不可发动

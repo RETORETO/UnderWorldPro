@@ -343,7 +343,7 @@ public partial class MainMenu : Control
 
         // 【单机改造 · 批 3】热座场景（Room / Arena）已删除：`--wp-auto=lobby|room|arena|local`
         // 一律等价于点首页「单机测试模式」→ 启动本地对局（内嵌服务端 + 双客户端）→ 进 OnlineArena。
-        // 注意 Web 上本地对局不可用（浏览器不能 listen），此时会给出可读拒绝，与点按钮同一条路径。
+        // 桌面与 Web 都通过同一本地对局入口。
         //
         // 【人机对战 · 2026-11-05】`--wp-auto=botmatch`：与 local 同一条路，额外把"座位2 由电脑操作"
         // 置位（房间页会自动勾上该框并切到 Bot 卡组）——这是无鼠标环境下验证人机整链的唯一入口。

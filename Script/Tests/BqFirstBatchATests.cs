@@ -1051,14 +1051,20 @@ namespace Script.Tests
             var trig = FindEffect(tmpl, "BQ077_3_EnterWaterAreaFromDeckToGraveyard");
             Assert.IsNotNull(trig, "应找到墓地触发效果");
             Assert.AreEqual("牌库", trig.EnterGraveyardFromZones, "来源区门禁必须声明为『牌库』");
-            Assert.IsTrue(FamousKeywordRule.MatchesEnterGraveyardFromZones(
-                trig, new TriggerContext { PreviousZone = CardZone.Deck }), "牌库进墓应匹配来源区门禁");
-            Assert.IsFalse(FamousKeywordRule.MatchesEnterGraveyardFromZones(
-                trig, new TriggerContext { PreviousZone = CardZone.Hand }), "手牌进墓不得匹配『牌库』门禁");
-            Assert.IsFalse(FamousKeywordRule.MatchesEnterGraveyardFromZones(
-                trig, new TriggerContext { PreviousZone = CardZone.AreaZone }), "场上死亡进墓不得匹配『牌库』门禁");
+            var discardedFish = game.CardManager.CreateCardInstance(tmpl, 1);
+            game.ZoneManager.MoveToHand(discardedFish, 1);
+            Assert.AreEqual(1, game.TurnManager.DiscardCards(1, new[] { discardedFish }, causePlayerId: 2, byEffect: true));
+            Assert.AreEqual(CardZone.Graveyard, discardedFish.CurrentZone, "效果弃牌后近海食人鱼应留在墓地");
+            Assert.AreEqual(0, gw.PendingCount, "从手牌入墓不得打开水域地区选择窗");
+            Assert.IsTrue(game.StackManager.IsEmpty, "从手牌入墓不得加入触发");
 
-            // 1) 正例：从牌库进入本方墓地 → 仅水域地区可选 → 放置进场并置于水域地区
+            var destroyedFish = PlaceOnArea(game, tmpl, 1, plainArea);
+            Assert.IsTrue(game.CardManager.DestroyInstance(destroyedFish, causePlayerId: 2));
+            Assert.AreEqual(CardZone.Graveyard, destroyedFish.CurrentZone, "场上被消灭后近海食人鱼应留在墓地");
+            Assert.AreEqual(0, gw.PendingCount, "从场上入墓不得打开水域地区选择窗");
+            Assert.IsTrue(game.StackManager.IsEmpty, "从场上入墓不得加入触发");
+
+            // 正例：从牌库进入本方墓地 → 仅水域地区可选 → 放置进场并置于水域地区
             var fish1 = game.CardManager.CreateCardInstance(tmpl, 1);
             game.ZoneManager.MoveToDeckTop(fish1, 1);
             game.CardManager.MoveCardToGraveyard(fish1, GraveyardEntryCause.Effect);
@@ -1075,7 +1081,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone, fish1.CurrentZone, "结算后近海食人鱼应放置进场");
             Assert.AreEqual(waterArea, fish1.ZoneDetailId, "应置于所选目标水域地区");
 
-            // 2) 反例（版本锁）：入栈后、结算前离开墓地 ⇒ 结算时不得从新区域拉回场上
+            // 反例（版本锁）：入栈后、结算前离开墓地 ⇒ 结算时不得从新区域拉回场上
             var fish2 = game.CardManager.CreateCardInstance(tmpl, 1);
             game.ZoneManager.MoveToDeckTop(fish2, 1);
             game.CardManager.MoveCardToGraveyard(fish2, GraveyardEntryCause.Effect);

@@ -43,6 +43,7 @@ namespace Script.Manager
                     PlayerId = playerId,
                     RequestKind = ChoiceRequest.Kind.SelectDeckCard,
                     SourceUid = source.UID,
+                    SealHostUid = target.UID,
                     Prompt = $"从牌库顶 {range} 张牌中寻找 {required} 张牌封印",
                     ForceChoice = true,
                     SelectMin = required,

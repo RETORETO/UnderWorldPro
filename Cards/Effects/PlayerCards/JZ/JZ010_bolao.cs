@@ -51,6 +51,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 // 收集层门禁照常：`OwnLethalStrikeOnly` 判"是不是本卡袭击打死的角色"，
                 // `EventCardFilter` 判死者当时的正面状态。
                 OwnLethalStrikeOnly = true, EventCardFilter = "类别:角色;朝向:正面", NeedsAreaTarget = true,
+                AreaTargetExcludesCardArea = true,
                 Target = new TargetSpec { Kind = TargetKind.Area, NeedsSelection = true },
                 Actions = new Array<EffectAction>
                 {

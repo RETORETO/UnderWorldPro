@@ -228,6 +228,15 @@ namespace Script.Tests
             var mine = game.ZoneManager.GetZoneCards(CardZone.AssetZone, 1)[0];
             var theirs = game.ZoneManager.GetZoneCards(CardZone.AssetZone, 2)[0];
 
+            game.TurnManager.BeginAtomicSection();
+            try
+            {
+                Assert.IsFalse(game.TurnManager.TryTapForTemporaryMana(1, mine.UID, out _), "持优先权也不能在结算锁内取费");
+                Assert.IsFalse(mine.IsTapped);
+                Assert.AreEqual(0, game.PlayerManager.GetTemporaryMana(1));
+            }
+            finally { game.TurnManager.EndAtomicSection(); }
+
             // ① 对手的卡：不是本方控制 → 拒绝
             Assert.IsFalse(game.TurnManager.TryTapForTemporaryMana(1, theirs.UID, out string e1), "不能横置对手的资产");
             Assert.IsTrue(!string.IsNullOrEmpty(e1), "应给出失败原因");

@@ -71,7 +71,7 @@ namespace Script.Tests
         /// 要验证"房间内退号被拒 → 离房后可退"这条链就必须给一个真的 `AccountService`。
         /// </param>
         private static Rig StartRig(Func<RoomSession, IRoomMatchHost> factory = null, ServerConfig config = null,
-            Script.Net.Account.AccountService accounts = null)
+            Script.Net.Account.AccountService accounts = null, LocalMatchTransport localTransport = null, int? matchSeed = null)
         {
             var rig = new Rig();
             var cfg = config ?? new ServerConfig { Port = Port, MaxConnections = 16, MaxRooms = 4, Verbose = false };
@@ -79,11 +79,14 @@ namespace Script.Tests
             // 【传输层统一 · 2026-10-15】服务端必须与 `ClientSession.Connect` 的客户端同为 WebSocket。
             // 连接数上限不在这里设：`WebSocketMultiplayerPeer` 没有 maxClients 参数，超限由 `ServerHost`
             // 按 `ServerConfig.MaxConnections` 在会话层拒绝（见 LobbyServerHost.Start 的同款说明）。
-            rig.Transport = new GodotWebSocketTransport(EnetRole.Server) { Port = Port };
+            rig.Transport = localTransport is null
+                ? new GodotWebSocketTransport(EnetRole.Server) { Port = Port }
+                : localTransport;
             rig.Factory = new ServerMatchFactory(null, rig.Transport)
             {
                 // 【行动权超时】测试可把时限压到 1 秒来验证"到点判负"整条链路
                 ActionTimeoutMs = (cfg.ActionTimeoutSeconds > 0 ? cfg.ActionTimeoutSeconds : 180) * 1000,
+                MatchSeed = matchSeed,
             };
             rig.Lobby = new LobbyServer(cfg, new GameDeckValidator(), factory ?? (room => rig.Factory.Create(room)))
             {
@@ -98,13 +101,17 @@ namespace Script.Tests
             rig.Lobby.Host = rig.Host;
             rig.Host.Start();
 
-            rig.Host1 = ClientSession.Connect("127.0.0.1", Port, "房主甲");
+            rig.Host1 = localTransport is null
+                ? ClientSession.Connect("127.0.0.1", Port, "房主甲")
+                : ClientSession.ConnectLocal(localTransport, "房主甲");
             rig.Host1.OnLobbyResponse += r => rig.ResH1.Add(r);
             rig.Host1.OnRoomState += s => rig.StateH1.Add(s);
             rig.Host1.OnNotice += n => rig.NoticesH1.Add(n.Text);
             rig.Host1.OnMatchEnvelope += (t, _) => { if (t == "snap") rig.SnapshotsH1++; };
 
-            rig.Guest2 = ClientSession.Connect("127.0.0.1", Port, "玩家乙");
+            rig.Guest2 = localTransport is null
+                ? ClientSession.Connect("127.0.0.1", Port, "玩家乙")
+                : ClientSession.ConnectLocal(localTransport, "玩家乙");
             rig.Guest2.OnLobbyResponse += r => rig.ResH2.Add(r);
             rig.Guest2.OnRoomState += s => rig.StateH2.Add(s);
             rig.Guest2.OnMatchEnvelope += (t, _) => { if (t == "snap") rig.SnapshotsH2++; };
@@ -138,6 +145,63 @@ namespace Script.Tests
             var deck = DeckListLoader.Load("res://Decks/default_deck.json");
             if (deck == null) return null;
             return DeckListLoader.ToJsonText(deck);
+        }
+
+        public void TestLocalAndWebSocketMatchAgreeForSeededOpening()
+        {
+            var socket = TraceSeededOpening(null);
+            var memory = TraceSeededOpening(new LocalMatchTransport());
+            Assert.AreEqual(socket.Length, memory.Length, "两种传输应产生相同数量的检查点");
+            for (int i = 0; i < socket.Length; i++)
+                Assert.AreEqual(socket[i], memory[i], $"同一操作在检查点 {i} 的玩家视图或胜负不一致");
+        }
+
+        private static string[] TraceSeededOpening(LocalMatchTransport transport)
+        {
+            using var rig = StartRig(localTransport: transport, matchSeed: 20261210);
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Host1.IsHelloAcked && rig.Guest2.IsHelloAcked));
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.CreateRoom });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1?.ViewerSeat == 1));
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = rig.Last1.RoomId });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last2?.ViewerSeat == 2));
+
+            var clients = new[] { rig.Host1, rig.Guest2 };
+            string deckJson = DeckJson();
+            foreach (var client in clients)
+            {
+                client.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckName = "一致性检查", DeckJson = deckJson });
+                client.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+            }
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1?.Phase == RoomPhase.Ready));
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+            Assert.IsTrue(Pump(rig, 4000, () => Array.TrueForAll(clients,
+                client => client.MatchView.LastSnapshot?.CurrentPhase == (int)TurnManager.TurnPhase.Mulligan)));
+
+            var checkpoints = new List<string>();
+            foreach (var client in clients)
+            {
+                var snapshot = client.MatchView.LastSnapshot;
+                checkpoints.Add(OpeningFacts(snapshot));
+                var firstCard = snapshot.Zones.Find(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == client.MySeat);
+                Assert.IsNotNull(firstCard);
+                client.SendMatchIntent(PlayerIntent.Kind.MulliganReport, firstCard.Uid);
+            }
+            Assert.IsTrue(Pump(rig, 4000, () => Array.TrueForAll(clients, client => client.MatchView.LastSnapshot?.TurnCount == 1)));
+            foreach (var client in clients)
+                checkpoints.Add(OpeningFacts(client.MatchView.LastSnapshot));
+
+            rig.Guest2.SendMatchIntent(PlayerIntent.Kind.Concede);
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1?.MatchSummary != null && rig.Last2?.MatchSummary != null));
+            checkpoints.Add($"{rig.Last1.MatchSummary.WinnerSeat}/{rig.Last2.MatchSummary.WinnerSeat}");
+            return checkpoints.ToArray();
+        }
+
+        private static string OpeningFacts(GameSnapshot snapshot)
+        {
+            var cards = snapshot.Zones.ConvertAll(card => $"{card.Zone}/{card.ZoneOwnerId}/{card.TemplateUid}");
+            var areas = snapshot.AreaCards.ConvertAll(card => card.TemplateUid);
+            return $"{snapshot.TurnCount}/{snapshot.CurrentPhase}/{snapshot.FirstPlayerId}/{snapshot.PriorityPlayerId}/"
+                + $"{snapshot.PendingInput?.RequestKind}/{string.Join(",", cards)}/{string.Join(",", areas)}";
         }
 
         // ==================== 流程 1：完整正向流程 ====================

@@ -48,7 +48,6 @@ namespace Script.Tests
     public class ChoiceWindowContractsTests : TestRunner
     {
         /// <summary>与 `ChoiceLifecycleTests`（18981~18985）等既有套件错开的端口段。</summary>
-        private const ushort BasePort = 18986;
 
         /// <summary>每个用例都起"内嵌服务端 + 两条真实 WebSocket 会话 + 整套战场 UI"，用例间需排空终结。</summary>
         protected override bool CollectBetweenCases => true;
@@ -61,7 +60,7 @@ namespace Script.Tests
             [Scenario("SCN-XQ029-EMPTY-GRAVEYARD-CLIENT")]
             public void TestXQ029_客户端选择发动且墓地无角色时直接入栈()
             {
-                using var rig = StartRig((ushort)(BasePort + 67));
+                using var rig = StartRig();
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 g.PlayerManager.GrantTemporaryMana(1, 1);
@@ -81,7 +80,7 @@ namespace Script.Tests
             [Scenario("SCN-LC-COMBAT-GUARD-AND-RIGHT-CLICK")]
             public void TestLC战斗_零分配显示护卫且切回伤害后首个右键撤销()
             {
-                using var rig = StartRig((ushort)(BasePort + 68));
+                using var rig = StartRig();
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 var guard = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC030"), 2);
@@ -122,7 +121,7 @@ namespace Script.Tests
                 Rig rig = null; Godot.Collections.Array<string> subs = null; bool had = false;
                 try
                 {
-                    rig = StartRig((ushort)(BasePort + (valid ? 63 : 62)));
+                    rig = StartRig();
                     var g = rig.Host.Game; BtFixture.Action(g); g.PlayerManager.GrantTemporaryMana(1, 8);
                     JzWmFixture.Asset(g, 1, CardColor.White, Enum.GetValues<MagicDomain>());
                     string area = JzWmFixture.Area(g);
@@ -160,7 +159,7 @@ namespace Script.Tests
                 Rig rig = null;
                 try
                 {
-                    rig = StartRig((ushort)(BasePort + 64));
+                    rig = StartRig();
                     rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; g.TurnManager.SetTriggerView(new EnterAllTriggerView());
                     var source = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC024"));
@@ -205,7 +204,7 @@ namespace Script.Tests
             [Scenario("SCN-LC010-SETTLEMENT-ACTIVATION-UI")]
             public void TestLC010_附属行动的预测窗持有展示直到回答()
             {
-                using var rig = StartRig((ushort)(BasePort + 70));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -225,7 +224,7 @@ namespace Script.Tests
             [Scenario("SCN-LC013-SETTLEMENT-PREDICT-THEN-SEAL-UI")]
             public void TestLC013_选择封印的事务卡预测答完后才退出堆叠()
             {
-                using var rig = StartRig((ushort)(BasePort + 71));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -267,7 +266,7 @@ namespace Script.Tests
             [Scenario("SCN-MSLC01-SETTLEMENT-PREDICTION-UI")]
             public void TestMSLC01_预测行动持有展示直到回答()
             {
-                using var rig = StartRig((ushort)(BasePort + 72));
+                using var rig = StartRig();
                 var source = PutLcCouncil(rig, "MSLC01");
                 var g = rig.Host.Game;
                 var ability = source.CouncilTemplate.ActivationOptions[0].EffectDataList[0];
@@ -279,7 +278,7 @@ namespace Script.Tests
             [Scenario("SCN-MSLC01-SETTLEMENT-SEARCH-UI")]
             public void TestMSLC01_检索行动回答后才进场并退场展示()
             {
-                using var rig = StartRig((ushort)(BasePort + 73));
+                using var rig = StartRig();
                 var source = PutLcCouncil(rig, "MSLC01");
                 var g = rig.Host.Game;
                 var enemy = JzWmFixture.Field(g, JzWmFixture.Probe("lc-council-search-enemy"), 2);
@@ -293,7 +292,7 @@ namespace Script.Tests
             [Scenario("SCN-MSLC06-SETTLEMENT-SEARCH-UI")]
             public void TestMSLC06_城市检索行动回答后才进场并退场展示()
             {
-                using var rig = StartRig((ushort)(BasePort + 74));
+                using var rig = StartRig();
                 var source = PutLcCouncil(rig, "MSLC06");
                 var g = rig.Host.Game;
                 var searchCard = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JC125"), 1);
@@ -315,7 +314,7 @@ namespace Script.Tests
             [Scenario("SCN-LC009-SETTLEMENT-DEATH-UI")]
             public void TestLC009_死亡触发回场询问答完才清理展示()
             {
-                using var rig = StartRig((ushort)(BasePort + 75));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -338,7 +337,7 @@ namespace Script.Tests
             [Scenario("SCN-LC004-SETTLEMENT-ALL-CHOICES-UI")]
             public void TestLC004_两位玩家依次弃牌及四类牺牲期间持续展示()
             {
-                using var rig = StartRig((ushort)(BasePort + 77));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -391,7 +390,7 @@ namespace Script.Tests
             [Scenario("SCN-LC016-SETTLEMENT-PREPARE-SEARCH-UI")]
             public void TestLC016_准备触发检索展示保留且完成后才放标志()
             {
-                using var rig = StartRig((ushort)(BasePort + 76));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -432,7 +431,7 @@ namespace Script.Tests
             [Scenario("SCN-CONTRACT-PENDING-CONTINUOUS-WINDOWS")]
             public void TestLC017_真实封印预测连续窗口展示到最终完成()
             {
-                using var rig = StartRig((ushort)(BasePort + 69));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 var template = ChoiceSpecTextSource.LoadByCardId("LC017");
@@ -545,7 +544,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ021-REAL-CLIENT-CANCEL")]
             public void TestJZ021_真实联机取消两类牺牲窗后可立即再发动()
             {
-                using var rig = StartRig((ushort)(BasePort + 95));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
 
@@ -696,23 +695,23 @@ namespace Script.Tests
 
             [Scenario("SCN-JZ028-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING")]
             public void TestJZ028_双端观察检索展示与暗藏落地()
-                => ObserveJzPublicDisplay("JZ028", 96);
+                => ObserveJzPublicDisplay("JZ028");
 
             [Scenario("SCN-JZ061-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING")]
             public void TestJZ061_双端观察检索展示与入手()
-                => ObserveJzPublicDisplay("JZ061", 97);
+                => ObserveJzPublicDisplay("JZ061");
 
             [Scenario("SCN-MSJZ01-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING")]
             public void TestMSJZ01_双端观察检索展示与入手()
-                => ObserveJzPublicDisplay("MSJZ01", 98);
+                => ObserveJzPublicDisplay("MSJZ01");
 
             [Scenario("SCN-JZ014-PUBLIC-HAND-DISPLAY-UI")]
             public void TestJZ014_夺控后双端先展示原手牌再进原地区()
-                => ObserveJzPublicDisplay("JZ014", 101);
+                => ObserveJzPublicDisplay("JZ014");
 
-            private static void ObserveJzPublicDisplay(string id, int portOffset)
+            private static void ObserveJzPublicDisplay(string id)
             {
-                using var rig = StartRig((ushort)(BasePort + portOffset));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 rig.Arena.DetachLauncher();
@@ -868,7 +867,7 @@ namespace Script.Tests
 
             public void TestMSJZ02_凛冬与泰坦尼亚准备触发可在同窗指定顺序()
             {
-                using var rig = StartRig((ushort)(BasePort + 99));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var template = CardTemplateLookup.LoadCouncilByPath(
@@ -943,7 +942,8 @@ namespace Script.Tests
                         || ((CardCategory)entry.CategoryFlagValue & CardCategory.Token) != 0)
                         continue;
                     var card = CardTemplateLookup.LoadPlayerByPath(entry.ResPath);
-                    if (card == null || card.SubCategories.Contains("梦魇") || !names.Add(card.CardName)) continue;
+                    if (card == null || CoreDeckRule.IsCoreCharacter(card)
+                        || card.SubCategories.Contains("梦魇") || !names.Add(card.CardName)) continue;
                     int copies = Math.Min(card.IsUnique ? 1 : 3, 50 - deck.TotalCardCount);
                     deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = entry.ResPath, Copies = copies });
                     if (deck.TotalCardCount == 50) break;
@@ -953,7 +953,7 @@ namespace Script.Tests
                 try
                 {
                     Assert.IsTrue(DeckListLoader.Save(deck, path));
-                    using var rig = StartRig((ushort)(BasePort + 100), path, settleStartup: false);
+                    using var rig = StartRig(path, settleStartup: false);
                     var game = rig.Host.Game;
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 10000));
                     var opening = FindWindow<CardPickWindow>(rig.Arena);
@@ -990,7 +990,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ005-QUEUED-FLICKER-UI")]
             public void TestFlicker_同一快照两次及播放中追加均完整播放()
             {
-                using var rig = StartRig((ushort)(BasePort + 86));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 var target = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC014"));
                 var spell = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ005"), 1);
@@ -1079,7 +1079,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ035-PUBLIC-ZONE-MOVE-UI")]
             public void TestJZ035_同一结算两名宿主实际播放入墓和回原地区()
             {
-                using var rig = StartRig((ushort)(BasePort + 87));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var first = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JZ065"));
@@ -1168,7 +1168,7 @@ namespace Script.Tests
 
             private static void VerifyBloodRitualTargetPick(bool includeFoldedAttachment)
             {
-                using var rig = StartRig((ushort)(BasePort + (includeFoldedAttachment ? 91 : 90)));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 JzWmFixture.Asset(game, 1, CardColor.Red);
@@ -1244,7 +1244,7 @@ namespace Script.Tests
 
             private static void VerifyCardAndAreaDrop(string cardId, bool multiSlot)
             {
-                using var rig = StartRig((ushort)(BasePort + (multiSlot ? 92 : 93)));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 JzWmFixture.Asset(game, 1, CardColor.Green);
@@ -1327,7 +1327,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ042-DISCOUNT-ZERO-UI")]
             public void TestJZ042_真实标志窗口可确认零再按地区减费打出()
             {
-                using var rig = StartRig((ushort)(BasePort + 89));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -1364,7 +1364,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ063-SEALED-PLAY-UI", "SOURCE_ZONE_PLAY")]
             public void TestJZ063_封印面板双击并确定选择才付费入栈()
             {
-                using var rig = StartRig((ushort)(BasePort + 88));
+                using var rig = StartRig();
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var eyes = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC014"));
@@ -1386,11 +1386,16 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(eyes.UID) != null, 5000));
 
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                var show = typeof(ArenaOl).GetMethod("ShowBadgePeek", flags);
+                var show = typeof(ArenaOl).GetMethod("ShowBadgePeekAt", flags);
                 void DoubleClick(CardInstance card)
                 {
-                    show.Invoke(rig.Arena, new object[] { rig.Arena.CardUIForTest(eyes.UID), CardBadgeKind.Seal });
-                    var peek = Descendants<CardBadgePeek>(rig.Arena).First(p => p.Visible);
+                    var host = rig.Arena.CardUIForTest(eyes.UID);
+                    Assert.IsTrue(rig.Arena.TryGetAnyCardUiRectForTest(eyes.UID, out var bounds),
+                        "封印宿主应在地区视口内有可见卡面");
+                    // Headless 无系统鼠标位置。提供裁剪后的卡面内坐标，保留生产视口门禁和面板双击。
+                    show.Invoke(rig.Arena, new object[] { host, CardBadgeKind.Seal, bounds.GetCenter() });
+                    var peek = Descendants<CardBadgePeek>(rig.Arena).FirstOrDefault(p => p.Visible);
+                    Assert.IsNotNull(peek, "视口内悬停应打开封印面板");
                     var mini = Descendants<CardUI>(peek).First(c => c.IsVisibleInTree() && c.Instance?.UID == card.UID);
                     using var click = new InputEventMouseButton
                     {
@@ -1456,7 +1461,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ003-OPTIONAL-PREDICTION-STACK-UI")]
             public void TestJZ003_实际放弃进场触发并在接受时等待预测()
             {
-                using var rig = StartRig((ushort)(BasePort + 81));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -1478,7 +1483,7 @@ namespace Script.Tests
             [Scenario("SCN-JZ011-COST-PREDICTION-STACK-UI")]
             public void TestJZ011_牺牲后预测展示等待回包并最终退场()
             {
-                using var rig = StartRig((ushort)(BasePort + 82));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -1499,18 +1504,18 @@ namespace Script.Tests
             [Scenario("SCN-JZ067-PREDICT-SHUFFLE-STACK-UI")]
             public void TestJZ067_事务预测到拒绝洗牌期间保留同一展示并最终送墓()
             {
-                AssertJZ067Shuffle(accept: false, port: BasePort + 80);
+                AssertJZ067Shuffle(accept: false);
             }
 
             [Scenario("SCN-JZ067-ACCEPT-SHUFFLE-STACK-UI")]
             public void TestJZ067_确认洗牌后才清理事务及堆叠()
             {
-                AssertJZ067Shuffle(accept: true, port: BasePort + 83);
+                AssertJZ067Shuffle(accept: true);
             }
 
-            private static void AssertJZ067Shuffle(bool accept, int port)
+            private static void AssertJZ067Shuffle(bool accept)
             {
-                using var rig = StartRig((ushort)port);
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 var nightmare = ChoiceSpecTextSource.LoadByCardId("JZ058");
@@ -1585,7 +1590,7 @@ namespace Script.Tests
             [Scenario("SCN-WM001-ENTER-DISCARD-STACK-UI")]
             public void TestWM001_进场抓弃实际控件等到弃牌完成才退场()
             {
-                using var rig = StartRig((ushort)(BasePort + 78));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -1615,7 +1620,7 @@ namespace Script.Tests
             [Scenario("SCN-WM057-SECRET-PLAN-STACK-UI")]
             public void TestWM057_客户端可从卡背选秘密计划且检视后清理()
             {
-                using var rig = StartRig((ushort)(BasePort + 85));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -1667,7 +1672,7 @@ namespace Script.Tests
             [Scenario("SCN-WM074-PREDICTION-STACK-UI")]
             public void TestWM074_地区附属预测期间展示并等待后放暴露()
             {
-                using var rig = StartRig((ushort)(BasePort + 84));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -1697,7 +1702,7 @@ namespace Script.Tests
             [Scenario("SCN-WM003-ACTIVATION-SEARCH-STACK-UI")]
             public void TestWM003_快速激活检索窗口待答与最终退场()
             {
-                using var rig = StartRig((ushort)(BasePort + 79));
+                using var rig = StartRig();
                 rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
@@ -1740,7 +1745,7 @@ namespace Script.Tests
                 Rig rig = null;
                 try
                 {
-                    rig = StartRig((ushort)(BasePort + 40));
+                    rig = StartRig();
                     rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; BtFixture.Action(g);
                     var monk = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC006"));
@@ -1767,7 +1772,7 @@ namespace Script.Tests
                 Rig rig = null; Godot.Collections.Array<string> changed = null;
                 try
                 {
-                    rig = StartRig((ushort)(BasePort + 41));
+                    rig = StartRig();
                     rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; BtFixture.Action(g); g.PlayerManager.GrantTemporaryMana(1, 8);
                     var area = g.AreaManager.GetAreaInstance(JzWmFixture.Area(g));
@@ -1813,7 +1818,7 @@ namespace Script.Tests
                 Rig rig = null;
                 try
                 {
-                    rig = StartRig((ushort)(BasePort + 43));
+                    rig = StartRig();
                     var g = rig.Host.Game; BtFixture.Action(g); g.PlayerManager.GrantTemporaryMana(1, 8);
                     var monks = new List<CardInstance> { JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC006")) };
                     if (picked > 0) monks.Add(JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC005")));
@@ -1865,7 +1870,7 @@ namespace Script.Tests
                     var changed = new List<(Godot.Collections.Array<string> Subs, bool Added)>();
                     try
                     {
-                        rig = StartRig((ushort)(BasePort + 44));
+                        rig = StartRig();
                         var g = rig.Host.Game; BtFixture.Action(g); g.PlayerManager.GrantTemporaryMana(1, 8);
                         JzWmFixture.Asset(g, 1, CardColor.White, Enum.GetValues<MagicDomain>());
                         string dusk = JzWmFixture.Area(g);
@@ -1992,19 +1997,18 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port, string firstDeckOverride = null, bool settleStartup = true)
+        private static Rig StartRig(string firstDeckOverride = null, bool settleStartup = true)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
 
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
 
@@ -2035,7 +2039,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 300);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost（本套件要靠它下发真实决策请求）");
                 rig.Host = (MatchHost)room.Match;
@@ -2157,7 +2161,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
 
                 var areaUid = rig.Host.Game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "服务端应至少有一个地区可作为目标");
@@ -2239,7 +2243,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 1);
+                rig = StartRig();
 
                 var areas = rig.Host.Game.AreaManager.GetOrderedAreaUids();
                 Assert.IsTrue(areas.Count >= 1, "服务端应至少有一个地区");
@@ -2396,7 +2400,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort + 11);
+                rig = StartRig();
 
                 var clientMgr = rig.Launcher.Seat1?.MatchView?.ClientCardManager;
                 Assert.IsNotNull(clientMgr, "座位1 的客户端卡管理器应可用（否则测不了客户端模型同步）");
@@ -2455,7 +2459,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 1));
+                rig = StartRig();
 
                 Assert.IsNull(FindWindow<OnlinePayOrTapWindow>(rig.Arena),
                     "服务端未下发请求前不得存在支付/横置窗");
@@ -2517,7 +2521,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 2));
+                rig = StartRig();
 
                 Assert.IsNull(FindPanel(rig.Arena), "服务端未下发请求前不得存在决策面板");
 
@@ -2584,7 +2588,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 3));
+                rig = StartRig();
 
                 Assert.IsNull(FindWindow<InspectWindow>(rig.Arena), "服务端未下发请求前不得存在检视窗");
 
@@ -2646,7 +2650,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 4));
+                rig = StartRig();
 
                 Assert.IsNull(FindWindow<CardPickWindow>(rig.Arena), "服务端未下发请求前不得存在选卡窗");
 
@@ -2708,7 +2712,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 5));
+                rig = StartRig();
 
                 Assert.IsNull(FindWindow<OnlineTriggerOrderWindow>(rig.Arena),
                     "服务端未下发请求前不得存在触发排序窗");
@@ -2786,7 +2790,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 7));
+                rig = StartRig();
                 // 开局调度是**两个座位各一个请求**，自动切视角会把它停在哪一位不确定 ⇒ 显式回到 P1 再验。
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 Assert.AreEqual(1, rig.Arena.ViewSeatForTest, "前置：当前视角＝P1");
@@ -2846,7 +2850,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 8));
+                rig = StartRig();
                 // 【2026-12-05】本用例要验"P2 自己的手牌在场上可点"，前提是**真的进了第 1 回合**：
                 // 否则 arena 切到 P2 时先弹出来的是它自己的开局调度框（服务端只等主动上报，
                 // 不会下发决策请求），`LastPickPresentation` 被写成调度值，断言与本次请求无关。
@@ -2947,7 +2951,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 9));
+                rig = StartRig();
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
@@ -3160,7 +3164,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 4));
+                rig = StartRig();
 
                 Assert.IsNull(FindWindow<InvestigationWindow>(rig.Arena), "服务端未下发请求前不得存在分配窗");
 
@@ -3233,7 +3237,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 5));
+                rig = StartRig();
                 var game = rig.Host.Game;
                 Assert.IsNotNull(game, "宿主应持有服务端对局实例");
 
@@ -3288,7 +3292,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 6));
+                rig = StartRig();
                 var game = rig.Host.Game;
                 var areas = game.AreaManager.GetOrderedAreaUids();
                 Assert.IsTrue(areas != null && areas.Count > 0, "应有可放置的地区");
@@ -3368,7 +3372,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig((ushort)(BasePort + 7));
+                rig = StartRig();
                 var game = rig.Host.Game;
                 var areas = game.AreaManager.GetOrderedAreaUids();
                 Assert.IsTrue(areas != null && areas.Count > 0, "应有可放置的地区");
@@ -3435,7 +3439,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -3451,7 +3454,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -3469,7 +3471,6 @@ namespace Script.Tests
         {
             for (int i = 0; i < frames; i++)
             {
-                LocalHostServer.Host?._Process(delta);
                 LocalMatchLauncher.Instance?.PumpOnce(delta);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(delta);
             }
@@ -3478,7 +3479,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
 

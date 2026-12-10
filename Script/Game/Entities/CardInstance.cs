@@ -115,15 +115,21 @@ namespace Script.Game.Entities
         /// "每回合只能发动一次/两次"限制**重新可用**（`_abilityUsesThisTurn` 一并清空）。</summary>
         public void BumpVersion()
         {
-            AdvanceVersion();
+            int? faceUpFieldVersion = CaptureFaceUpFieldVersion();
+            BumpVersionForTransition();
+            if (faceUpFieldVersion.HasValue) FaceUpFieldVersionAdvancedHook?.Invoke(this, faceUpFieldVersion.Value);
+        }
+
+        internal void BumpVersionForTransition(bool preserveTransform = false)
+        {
+            AdvanceVersion(preserveTransform);
             ClearCountersOnVersionChange();
         }
 
-        internal void BumpVersionForTransformedEntry()
-        {
-            AdvanceVersion(preserveTransform: true);
-            ClearCountersOnVersionChange();
-        }
+        // 区位迁移与翻面需等动作完成后再开返核窗，所以由这些调用方保存变版前的事实。
+        internal int? CaptureFaceUpFieldVersion()
+            => (CurrentZone is CardZone.AreaZone or CardZone.AttachedZone) && !IsCovert && !IsPlanFaceDown
+                ? VersionId : null;
 
         private void AdvanceVersion(bool preserveTransform = false)
         {
@@ -764,7 +770,8 @@ namespace Script.Game.Entities
         /// 与 `AfterTemplateSwap` 同一模式，由 `CardManager` 工厂装配。
         /// ⚠ 反方向（背面→正面，含 `ResetToBaseState` 的复位）**不算离场**，钩子不触发。
         /// </summary>
-        internal Action<CardInstance> CovertToFaceDownHook;
+        internal Action<CardInstance, int?> CovertToFaceDownHook;
+        internal Action<CardInstance, int> FaceUpFieldVersionAdvancedHook;
 
         /// <summary>
         /// 【指示物·2026-11-25】版本号自增的**唯一后置钩子**（`AdvanceVersion` 末尾调用）。
@@ -829,6 +836,7 @@ namespace Script.Game.Entities
         public void SetCovert(bool covert)
         {
             if (IsCovert == covert) return;
+            int? faceUpFieldVersion = CaptureFaceUpFieldVersion();
             // 【CQ-F10】正→背属于离场（A13）：必须在修改 `IsCovert` 与 `BumpVersion()`（清空卡上标志）**之前**
             // 抓取角色资格、控制者与卡上标志快照，供翻背时的 `OnCardLeft` 收集门禁使用。
             if (covert)
@@ -858,12 +866,12 @@ namespace Script.Game.Entities
             // 【指示物·2026-11-25】翻面不换区 ⇒ 本方法自己写"变化前区域"，供 `VersionAdvancedHook`
             // 判"这张指示物原本在场上吗"（在场上 ⇒ 版本号一变即消失；手牌/牌库里的翻面不算）。
             ZoneBeforeVersionChange = CurrentZone;
-            BumpVersion();   // 规则③：翻面使目标版本号失效（结算时判丢失）
+            BumpVersionForTransition();   // 规则③：翻面使目标版本号失效（结算时判丢失）
             OnStateChanged?.Invoke(this, CardChangeKind.CovertChanged);
             // 先通知持续规则重算，再由翻背钩子收集触发并处理连带离场。
             if (covert)
             {
-                try { CovertToFaceDownHook?.Invoke(this); }
+                try { CovertToFaceDownHook?.Invoke(this, faceUpFieldVersion); }
                 finally { PendingFlipLeaveSnapshot = null; }
             }
         }
@@ -2413,6 +2421,7 @@ namespace Script.Game.Entities
         /// </summary>
         private void RefreshAfterTemplateChange(bool advanceVersion = true)
         {
+            int? faceUpFieldVersion = CaptureFaceUpFieldVersion();
             CurrentSubCategories.Clear();
             if (PlayerTemplate != null)
                 foreach (var s in PlayerTemplate.SubCategories) CurrentSubCategories.Add(s);
@@ -2428,6 +2437,8 @@ namespace Script.Game.Entities
             // 那一次 bump 由外层 `AdvanceVersion` 负责，这里再 bump 就成了一次事件两次版本号。
             if (advanceVersion && CouncilTemplate == null) AdvanceVersion();
             OnStateChanged?.Invoke(this, CardChangeKind.Transformed);
+            if (advanceVersion && CouncilTemplate == null && faceUpFieldVersion.HasValue)
+                FaceUpFieldVersionAdvancedHook?.Invoke(this, faceUpFieldVersion.Value);
         }
 
         /// <summary>换面时清空静止规则标记（旧面的静态规则不得残留到新面）。唯一调用方＝`CardManager.TransformCard`。</summary>

@@ -950,10 +950,8 @@ namespace Script.Tests
         // ==================== ⑥ 源码契约：回底必须写在广播之前 ====================
 
         /// <summary>
-        /// 顺序属于**跨文件契约**（`EffectEngine.SecretDuelApplyRewardAndFinish` 里
-        /// 回底 → `emit.SecretDuelEnded`）。它**不是**行为差异（本管线先收集后结算，两序最终结果一样，
-        /// ⑤ 已实测），而是用户 2026-11-10 口径的**意图护栏**：收集发生在广播那一刻、会读来源卡实时状态，
-        /// 所以"回底在前"才是对的时点。留这条契约，防后续"整理顺序"时对调两行又把口径丢了。
+        /// 对抗结束收集会读取展示牌实时区位。通常先按席位回底，再广播结束事件。
+        /// BQ007 暂留的展示牌由延迟归还出口处理。
         /// </summary>
         public void Test源码契约_回底先于隐秘对抗结束广播()
         {
@@ -963,23 +961,22 @@ namespace Script.Tests
             int start = -1;
             for (int i = 0; i < lines.Length; i++)
             {
-                if (lines[i].Contains("private void SecretDuelApplyRewardAndFinish", System.StringComparison.Ordinal))
+                if (lines[i].Contains("private void SecretDuelRewardAndFinishCore(", System.StringComparison.Ordinal))
                 { start = i; break; }
             }
-            Assert.IsTrue(start >= 0, "找不到 SecretDuelApplyRewardAndFinish（改名了就更新本用例）");
+            Assert.IsTrue(start >= 0, "找不到 SecretDuelRewardAndFinishCore（改名了就更新本用例）");
 
             var sb = new System.Text.StringBuilder();
-            for (int i = start; i < lines.Length; i++) sb.AppendLine(lines[i]);
+            for (int i = start; i < lines.Length && lines[i] != "        }"; i++) sb.AppendLine(lines[i]);
             string body = sb.ToString();
 
-            int ret = body.IndexOf("SecretDuelReturnShownToBottom(st.Shown1)", System.StringComparison.Ordinal);
+            int ret = body.IndexOf("SecretDuelReturnShownToBottom(pending.UnmovedShown(seat))", System.StringComparison.Ordinal);
             int ended = body.IndexOf("emit.SecretDuelEnded(", System.StringComparison.Ordinal);
 
-            Assert.IsTrue(ret >= 0, "方法体里找不到 `SecretDuelReturnShownToBottom(st.Shown1)`（回底动作被挪走？）");
+            Assert.IsTrue(ret >= 0, "通常路径须按席位将未暂留的展示牌放回牌库底");
             Assert.IsTrue(ended >= 0, "方法体里找不到 `emit.SecretDuelEnded(`（广播点被挪走？）");
             Assert.IsTrue(ret < ended,
-                "回底必须写在 `emit.SecretDuelEnded` **之前**：卡回到卡组之后，「隐秘：」效果才进排序窗。"
-                + "反序会让 BQ010 把展示牌从手牌拿走（回底见 CurrentZone != Hand 就不追回）");
+                "未暂留的展示牌必须先回到牌库底，再调用 `emit.SecretDuelEnded` 收集对抗结束触发");
         }
     }
 }

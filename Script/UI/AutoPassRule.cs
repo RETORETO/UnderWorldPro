@@ -14,7 +14,8 @@ namespace Script.UI
     ///    直到流程**到达或越过**下拉框选中的阶段（或"游戏结束"）为止；再次点击取消。
     ///    判"到达"用的是 **（回合号, 步骤序）坐标**而不是阶段等值 —— 理由见 `HasReachedTarget`
     ///    （免让过步骤被服务端同帧跳过、规则跳过的对抗步骤都会让"等值"永远不成立）。
-    ///  · **智能让过**：玩家点下后，**自己有行动权且没有任何可操作内容**时才让过；
+    ///  · **智能让过**：自己有行动权时，自己的栈顶条目、指定阶段之外、即将进入零属性对抗，
+    ///    或没有任何可操作内容，均可让过。
     ///    "可操作内容"含三块：可发动的激活效果 / 快速行动、能打出的手牌、**还能做的基础行动**
     ///    （建立资产 / 派遣暗藏 —— 见 <see cref="HasBasicActionContent"/>：限自己的行动步骤 + 有次数 + 手上有牌）。
     ///
@@ -31,6 +32,7 @@ namespace Script.UI
         /// 不重叠的常量（TurnPhase 目前 0..12），避免将来新增阶段时撞值。
         /// </summary>
         public const int GameEndTarget = 1000;
+        public const int DefaultTarget = (int)TurnManager.TurnPhase.EndPassTurn;
 
         /// <summary>目标是否为"一直让过到游戏结束"。</summary>
         public static bool IsGameEndTarget(int target) => target == GameEndTarget;
@@ -125,18 +127,23 @@ namespace Script.UI
         /// <summary>
         /// 智能让过：本轮是否应上行一次让过。
         ///
-        /// <paramref name="projectionAvailable"/> 为假（服务端没下发合法性投影）时**一律不让过**：
-        /// 那时"有没有可操作内容"根本算不准，宁可不自动、也不能替玩家跳过一手好牌。
+        /// 缺少合法性投影时，仅使用不依赖可操作内容的条件。
         /// </summary>
         public static bool ShouldSmartPass(bool hasPriority, bool blocked, bool gameOver,
             bool projectionAvailable, bool hasActivatableAbility, bool hasPlayableHandCard,
-            bool hasBasicAction)
+            bool hasBasicAction, TurnManager.TurnPhase phase = TurnManager.TurnPhase.ActionFirst,
+            bool ownStackTop = false, bool advancesToEmptyContest = false)
         {
-            if (blocked || gameOver) return false;
-            if (!hasPriority) return false;
-            if (!projectionAvailable) return false;
-            return !hasActivatableAbility && !hasPlayableHandCard && !hasBasicAction;
+            if (blocked || gameOver || !hasPriority) return false;
+            if (ShouldPassByWindow(phase, ownStackTop, advancesToEmptyContest)) return true;
+            return projectionAvailable && !hasActivatableAbility && !hasPlayableHandCard && !hasBasicAction;
         }
+
+        private static bool ShouldPassByWindow(TurnManager.TurnPhase phase, bool ownStackTop,
+            bool advancesToEmptyContest)
+            => ownStackTop || advancesToEmptyContest
+                || (phase is not (TurnManager.TurnPhase.ActionFirst or TurnManager.TurnPhase.ActionSecond
+                    or TurnManager.TurnPhase.PreCombat) && !TurnManager.IsCombatPhase(phase));
 
         /// <summary>
         /// 手上还有没有**基础行动**可做（建立资产 / 派遣暗藏）—— 智能让过的第三个可操作内容。

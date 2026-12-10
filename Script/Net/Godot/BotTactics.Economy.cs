@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Enums;
+using Script.IO;
+using static CombatManager;
+
+namespace Script.Net.Godot
+{
+    internal sealed partial class BotTactics
+    {
+        private static bool DrawVerb(EffectAction action) =>
+            action?.Verb is ActionVerb.Draw or ActionVerb.DrawTo or ActionVerb.DrawFromBottom;
+
+        internal static bool CountsAsDraw(EffectAction action) => DrawVerb(action) &&
+            (action.Verb != ActionVerb.DrawFromBottom || action.Args?.Contains("不计抓牌") != true);
+
+        internal bool DrawBlocked(int seat) => _snapshot?.Players?.Find(p => p?.PlayerId == seat)?.DrawEffectsBlocked == true;
+
+        internal bool BlockedDrawOnly(EffectData effect)
+        {
+            if (effect == null) return false;
+            if (effect.Modes?.Count is not > 0) return BlockedDrawOnly(effect.Actions, effect.Target);
+            return effect.Modes.All(mode => mode != null && (mode.Effect != null ? BlockedDrawOnly(mode.Effect) :
+                BlockedDrawOnly(mode.Actions, mode.Target ?? effect.Target)));
+        }
+
+        private bool BlockedDrawOnly(ICollection<EffectAction> actions, TargetSpec target) => actions is { Count: > 0 } &&
+            actions.All(action =>
+            {
+                if (!CountsAsDraw(action)) return false;
+                string side = action.Verb == ActionVerb.DrawFromBottom ? null : action.Args?.ElementAtOrDefault(1);
+                return side switch
+                {
+                    "对手" => DrawBlocked(3 - _seat),
+                    "目标玩家" when target?.Restrictions?.Contains(TargetRestriction.Friendly) == true => DrawBlocked(_seat),
+                    "目标玩家" when target?.Restrictions?.Contains(TargetRestriction.Enemy) == true => DrawBlocked(3 - _seat),
+                    "双方" or "每位玩家" or "目标玩家" => DrawBlocked(_seat) && DrawBlocked(3 - _seat),
+                    _ => DrawBlocked(_seat),
+                };
+            });
+
+        private static bool ActiveFieldCard(ZoneCardRef card) => !card.IsHidden && !card.IsCovert &&
+            !card.PrintedEffectsSuppressed && card.Zone is CardZone.AreaZone or CardZone.AttachedZone;
+
+        private static int RefillStrength(PlayerCardData card, bool ignoreDraws) =>
+            Math.Min(3, card?.EffectDataList?.Where(e => e?.Timing is
+                EffectTiming.CharacterActivated or EffectTiming.CouncilActivated or EffectTiming.OnAttached or
+                EffectTiming.OnTurnStarted or EffectTiming.OnTurnEnded or EffectTiming.ContinuousDirect or EffectTiming.OnCardPlayed)
+                .Sum(e => e.Actions?.Count(a => !ignoreDraws && CountsAsDraw(a) &&
+                    (a.Verb == ActionVerb.DrawFromBottom || a.Args?.ElementAtOrDefault(1) != "对手") ||
+                    a?.Verb == ActionVerb.DrawFromBottom && !CountsAsDraw(a) ||
+                    a?.Verb == ActionVerb.Search && a.Args?.ElementAtOrDefault(1) is "手牌" or "加入手牌") ?? 0) ?? 0);
+
+        internal double RefillInvestmentPenalty(PlayerCardData card)
+        {
+            bool blocked = DrawBlocked(_seat);
+            int available = RefillStrength(card, blocked);
+            if (available == 0) return 0;
+            int existing = _cards.Where(c => c.ControllerId == _seat && ActiveFieldCard(c))
+                .Sum(c => RefillStrength(Template(c), blocked));
+            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
+            double stocked = Math.Clamp((hand - 1 + Math.Min(2, existing) - Math.Max(3, (_player?.HandLimit ?? 7) - 2)) / 3.0, 0, 1);
+            return Math.Min(24, stocked * (5 + Math.Min(2, existing) * 5) * Math.Min(1.5, available) +
+                (LibraryBudget() <= 1 ? 8 : 0));
+        }
+
+        internal double Flicker(string targetUid, int cost, bool ownStep)
+        {
+            var target = Find(targetUid);
+            if (target == null || target.ControllerId != _seat || !Character(target)) return 0;
+            bool threatened = _stack.Any(e => IsEnemy(e) && AimsAt(e, targetUid) &&
+                (e.Impact.HasFlag(StackImpact.Removal) || e.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(target)));
+            if (!threatened && (!ownStep || _stack.Length != 0)) return 0;
+            if (_stack.Any(e => !IsEnemy(e) && AimsAt(e, targetUid) &&
+                CardTemplateLookup.ResolveByUid(e.SourceTemplateUid) is PlayerCardData pending &&
+                CastEffect(pending)?.Actions?.Any(a => a?.Verb == ActionVerb.Flicker) == true)) return 0;
+
+            double gain = Math.Max(0, target.Damage) * 3 + Math.Max(0, target.Trauma) * 4;
+            var template = Template(target);
+            int printed = (template?.Investigation ?? 0) + (template?.Strength ?? 0) + (template?.Power ?? 0);
+            int current = target.CurrentInvestigation + target.CurrentStrength + target.CurrentPower;
+            gain -= Math.Max(0, current - printed) * 3;
+            gain -= (target.Counters?.GetValueOrDefault(GameMarkers.Shield) ?? 0) * 3;
+            gain -= (target.Counters?.GetValueOrDefault(GameMarkers.Time) ?? 0) * 2;
+            if (target.HasDamageShield) gain -= 5;
+            gain += FollowingAttachments(new[] { targetUid }).Sum(card => AttachmentDepartureValue(card, throughHost: true));
+
+            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
+            var held = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && c.TemplateUid != null)
+                .GroupBy(c => c.TemplateUid).ToDictionary(c => c.Key, c => c.Count());
+            int remaining = (_player?.AvailableMana ?? 0) - cost;
+            foreach (var seal in _cards.Where(c => c.Zone == CardZone.SealedZone && c.SealedByUid == targetUid && c.OwnerId > 0))
+            {
+                if (seal.OwnerId != _seat) { gain -= 5; continue; }
+                double value = hand++ < (_player?.HandLimit ?? 7) ? 5 : 1;
+                if (Template(seal) is { } payload && payload.Cost >= 0 && payload.Cost <= remaining && MeetsLoyalty(payload) &&
+                    !payload.CannotBePlayedNormally && !payload.PlayFromGraveyardOnly) value += 3;
+                if (seal.TemplateUid != null)
+                {
+                    value -= held.GetValueOrDefault(seal.TemplateUid) * 2;
+                    held[seal.TemplateUid] = held.GetValueOrDefault(seal.TemplateUid) + 1;
+                }
+                gain += Math.Max(0, value);
+            }
+            gain += EntryTactics(template, target.ZoneDetailId);
+            if (LibraryBudget() > 1 && template?.EffectDataList?.Any(e =>
+                e?.Timing is EffectTiming.EnterTrigger or EffectTiming.UncoverTrigger && e.Actions?.Any(a =>
+                    !DrawBlocked(_seat) && CountsAsDraw(a) || a?.Verb == ActionVerb.Search && OwnLibraryTemplates()?.Any(payload =>
+                        Script.Manager.DeckSearchFilter.Matches(a.Args?.FirstOrDefault(), new Script.Game.Entities.CardInstance(payload, ""))) != false) == true) == true)
+                gain += 8;
+            double net = gain - 3 - cost * 2.5;
+            return threatened ? Math.Max(0, 65 + net) : net > 1 ? 30 + net * 3 : 0;
+        }
+
+        internal double PaidProtectionCycle(PlayerCardData spell, string sourceUid, string targetUid, int price,
+            int spendable, Func<string, int?> quote, bool flicker = false)
+        {
+            var target = Find(targetUid);
+            if (spell?.SubCategories?.Contains("法术") != true || DrawBlocked(_seat) || target == null ||
+                target.ControllerId != _seat || !Character(target) || PreventsDamage(target) || spendable - price < 1) return 0;
+            int engines = _cards.Count(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001"));
+            int wheelAllowance = WheelRecoveryAllowance(spendable - price);
+            if (engines == 0 || engines > Math.Max(LibraryBudget(), wheelAllowance)) return 0;
+            if (flicker && (_cards.Any(c => c.AttachedToUid == targetUid || c.SealedByUid == targetUid) ||
+                target.Counters?.Values.Any(v => v > 0) == true || Template(target) is { } baseCard &&
+                (target.CurrentInvestigation > baseCard.Investigation || target.CurrentStrength > baseCard.Strength ||
+                 target.CurrentPower > baseCard.Power))) return 0;
+            int remaining = spendable - price;
+            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
+            bool usefulFollowup = _cards.Any(c => c.Uid != sourceUid && c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
+                Template(c) is { } next && (quote?.Invoke(c.Uid) ?? next.Cost) is int cost && cost >= 0 && cost <= remaining &&
+                MeetsLoyalty(next) && (next.CategoryFlag.HasFlag(CardCategory.Character) ||
+                    IsUsefulSpell(next, remaining, cost) && HasUsefulSpellTarget(c.Uid, next)));
+            bool Playable(PlayerCardData next) => next.Cost >= 0 && next.Cost <= remaining &&
+                !next.CannotBePlayedNormally && !next.PlayFromGraveyardOnly && MeetsLoyalty(next) &&
+                (next.CategoryFlag.HasFlag(CardCategory.Character) || IsUsefulSpell(next, remaining, next.Cost));
+            bool access = _opponent?.OwnTopCharacterCosts == null ||
+                UpcomingLibraryCards(_seat, engines, c => Playable(c) ? 1 : 0).Any(Playable);
+            if (!usefulFollowup && !access && wheelAllowance == 0) return 0;
+            int space = Math.Max(0, (_player?.HandLimit ?? 7) - hand + 1);
+            double gain = engines * (space > 0 ? 4 : 1) + Math.Min(3, Math.Max(0, 5 - hand)) +
+                (access ? 4 : 0) + (usefulFollowup ? 0 : 2) + (wheelAllowance > 0 ? 6 : 0) - price * 3;
+            return gain > 1 ? 26 + gain * 2 + Math.Min(4, TraumaBoardValue(target) * 0.2) + (flicker ? 0 : 4) : 0;
+        }
+
+        internal double RefillEngine(string uid, string area, int remaining, Func<string, int?> quote)
+        {
+            var source = Find(uid);
+            bool silver = _archetype == "yellow-white-spells" && IsCard(source, "XG001");
+            bool arbiter = _archetype == "blue-dragon-feast" && IsCard(source, "BQ030");
+            if (!silver && !arbiter) return 0;
+            int copies = _cards.Count(c => c.Uid != uid && c.ControllerId == _seat && ActiveFieldCard(c) &&
+                c.TemplateUid == source.TemplateUid);
+            if (copies >= 2) return -25;
+            if (DrawBlocked(_seat) || LibraryBudget() <= copies || silver && SorceryLocked) return copies > 0 ? -22 : 2;
+            bool ReadyFuel(ZoneCardRef candidate)
+            {
+                var card = Template(candidate);
+                if (card == null || card.Cost < 0 || card.CannotBePlayedNormally || card.PlayFromGraveyardOnly ||
+                    !MeetsLoyalty(card)) return false;
+                int cost = quote?.Invoke(candidate.Uid) ?? card.Cost;
+                if (cost < 0 || cost > remaining) return false;
+                if (silver) return card.SubCategories.Contains("法术") && card.CategoryFlag.HasFlag(CardCategory.Sorcery) &&
+                    IsUsefulSpell(card, remaining, cost) && HasUsefulSpellTarget(candidate.Uid, card);
+                if (!card.CategoryFlag.HasFlag(CardCategory.Attachment)) return false;
+                return _snapshot.View?.PlayTargets?.Any(play => play.SourceUid == candidate.Uid &&
+                    play.TargetUids.Any(target => Find(target) is { } host && host.ControllerId == _seat && Character(host))) == true ||
+                    IsCard(candidate, "BQ026") && area != null;
+            }
+            bool available = remaining >= 0 && _cards.Any(c => c.Uid != uid && c.Zone == CardZone.Hand &&
+                c.ZoneOwnerId == _seat && ReadyFuel(c));
+            if (arbiter && !available)
+                available = _cards.Any(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "BQ026") &&
+                    c.Zone == CardZone.AreaZone && (c.ZoneDetailId == area || _field[c.ZoneDetailId].Any(host =>
+                        host.Uid != c.Uid && host.ControllerId == _seat && Character(host) && Vampire(host))));
+            return copies == 0 ? available ? 90 : 15 : available ? 30 : -12;
+        }
+
+        internal double SearchShield(string uid)
+        {
+            var source = Find(uid);
+            if (source == null || source.IsTapped || LibraryBudget() == 0 ||
+                OwnLibraryCount("JC078") == 0)
+                return 0;
+            var shields = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "JC078"));
+            double opportunity = Math.Max(0, EntryContestSwing(source.ZoneDetailId, source, null));
+            return shields == 0 && opportunity < 18 ? 40 - opportunity : 0;
+        }
+
+        internal bool OpeningBlackBladeRisk()
+        {
+            if (_snapshot?.TurnCount != 1 || _phase != TurnManager.TurnPhase.ActionFirst || _snapshot.FirstPlayerId != _seat)
+                return false;
+            if (_opponent != null)
+                return _opponent.Hand.Any(known => known.Cost is >= 0 and <= 1 && known.Card.Cost is >= 0 and <= 1 &&
+                    known.Card.Strength > 0 && known.Card.CategoryFlag.HasFlag(CardCategory.Character) &&
+                    !known.Card.CannotBePlayedNormally && !known.Card.PlayFromGraveyardOnly &&
+                    !known.Card.HasUnconditionalInherentKeyword("迟缓"));
+            var council = _cards.FirstOrDefault(c => c.Zone == CardZone.CouncilZone && c.ZoneOwnerId == 3 - _seat);
+            if (CardTemplateLookup.ResolveByUid(council?.TemplateUid) is not CouncilCardData revealed) return true;
+            return revealed.Colors.Any(color => color is CardColor.Black or CardColor.Red or CardColor.Green or CardColor.Blue);
+        }
+
+        internal bool PreferConcealMatuta(ZoneCardRef card) => IsCard(card, "XG022") &&
+            _archetype is "white-anglican" or "yellow-white-spells" or "grey-white-exposure" &&
+            !AlreadySecret && OwnLibraryCount("JC078") != 0 && OpeningBlackBladeRisk() &&
+            !_cards.Any(other => other.Uid != card.Uid && other.ControllerId == _seat && ActiveFieldCard(other) && IsCard(other, "XG022"));
+    }
+}

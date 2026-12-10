@@ -209,6 +209,7 @@ namespace Script.Tests
             var turn = new TurnManager();
             var stack = new StackManager();
             using var template = new PlayerCardData { CardName = "见证者", UID = "history_public_template" };
+            using var inspection = new PlayerCardData { CardName = "history_private_inspection" };
             try
             {
                 turn.SetStackManager(stack);
@@ -218,7 +219,14 @@ namespace Script.Tests
                     FromActivation = true, ControllerId = 1, OwnerId = 1, Kind = ResolveKind.Trigger,
                     SourceCard = card, TargetPlayerId = 2,
                     EffectDataEffect = new Script.Data.Effects.EffectData { CardText = "目标玩家抓一张牌。" },
-                    OnResolve = () => turn.RecordPublicIncompleteEffect(),
+                    OnResolve = () =>
+                    {
+                        turn.RecordHistoryInspection(1, new[]
+                        {
+                            new CardInstance(inspection, "inspect_card"),
+                        });
+                        turn.RecordPublicIncompleteEffect();
+                    },
                 };
                 Assert.IsTrue(stack.Push(ability));
                 var stream = new SnapshotStreamState();
@@ -238,12 +246,137 @@ namespace Script.Tests
                 Assert.AreEqual(declaration.EffectText, result.EffectText);
                 Assert.AreEqual(declaration.TargetText, result.TargetText);
                 Assert.AreEqual(PublicHistoryOutcome.Incomplete, result.Outcome);
+                Assert.IsFalse(Bundle(received).Contains("history_private_inspection", StringComparison.Ordinal));
+                var own = SnapshotFilter.ForPlayer(turn.ToSnapshot(), 1);
+                Assert.IsTrue(own.PublicHistory[1].ResultForViewer(1).Contains("history_private_inspection", StringComparison.Ordinal));
             }
             finally
             {
                 turn.Free();
                 stack.Free();
             }
+        }
+
+        public void Test秘密计划与现身按不同动作显示且秘密计划只向控制者发牌名()
+        {
+            var turn = new TurnManager();
+            var stack = new StackManager();
+            using var plan = new PlayerCardData { CardName = "history_plan_face", UID = "history_plan_template", SecretPlan = true };
+            using var covert = new PlayerCardData { CardName = "现身测试角色", UID = "history_covert_template" };
+            try
+            {
+                turn.SetStackManager(stack);
+                var secret = new StackEntry(1, new CardInstance(plan, "history_plan_instance"))
+                {
+                    Kind = ResolveKind.Attachment, PlayFaceDown = true,
+                };
+                Assert.IsTrue(stack.Push(secret));
+                turn.RecordPublicTermination(secret);
+                var actualReveal = new StackEntry(2, new CardInstance(covert, "history_covert_instance"))
+                {
+                    Kind = ResolveKind.AmbushReveal,
+                };
+                Assert.IsTrue(stack.Push(actualReveal));
+
+                var full = turn.ToSnapshot();
+                var owner = SnapshotFilter.ForPlayer(full, 1);
+                var opponent = SnapshotFilter.ForPlayer(full, 2);
+                Assert.AreEqual(PublicHistoryKind.PlayPlan, owner.PublicHistory[0].Kind);
+                Assert.AreEqual("history_plan_face", owner.PublicHistory[0].NameForViewer(1));
+                Assert.AreEqual("history_plan_face", owner.PublicHistory[1].NameForViewer(1));
+                Assert.IsNull(owner.PublicHistory[0].PublicName);
+                Assert.IsNull(SnapshotFilter.ForPlayer(owner, 2).PublicHistory[0].NameForViewer(2));
+                Assert.IsNull(opponent.PublicHistory[0].PublicName);
+                Assert.IsNull(opponent.PublicHistory[1].PublicName);
+                Assert.IsFalse(Bundle(opponent).Contains("history_plan_face", StringComparison.Ordinal));
+                Assert.IsFalse(Bundle(new GameSnapshot { PublicHistory = full.PublicHistory })
+                    .Contains("history_plan_face", StringComparison.Ordinal),
+                    "未经按座位投影的正式历史字段也不能带私密牌名");
+                Assert.AreEqual(PublicHistoryKind.RevealCovert, opponent.PublicHistory[2].Kind);
+                Assert.AreEqual("现身测试角色", opponent.PublicHistory[2].PublicName);
+            }
+            finally
+            {
+                turn.Free();
+                stack.Free();
+            }
+        }
+
+        public void Test历史面板将交错响应的结果与目标放回原框()
+        {
+            var drawer = new Script.UI.MatchHistoryDrawer();
+            GameManager.Instance.AddChild(drawer);
+            try
+            {
+                var snapshot = new GameSnapshot { PublicHistoryMatchId = "history-ui-" + Guid.NewGuid() };
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 1, Turn = 1, Kind = PublicHistoryKind.Activate, Seat = 1,
+                    PublicName = "来源", TargetText = "〈地区〉的暗藏者",
+                });
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 2, Turn = 1, Kind = PublicHistoryKind.Play, Seat = 2, PublicName = "响应",
+                });
+                drawer.ApplySnapshot(snapshot, 1);
+                var frames = drawer.FindChildren("HistoryAction", "PanelContainer", true, false);
+                Assert.AreEqual(2, frames.Count);
+                var first = frames[0];
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 3, Turn = 1, Kind = PublicHistoryKind.Resolved, ActionSeq = 2, SettlementOrder = 1,
+                    Outcome = PublicHistoryOutcome.Succeeded,
+                });
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 4, Turn = 1, Kind = PublicHistoryKind.TargetLost, ActionSeq = 1, SettlementOrder = 2,
+                });
+                drawer.ApplySnapshot(snapshot, 1);
+                drawer.ApplySnapshot(snapshot, 1);
+                Assert.AreEqual(2, drawer.FindChildren("HistoryAction", "PanelContainer", true, false).Count);
+                var text = new List<string>();
+                foreach (var node in first.FindChildren("*", "Label", true, false))
+                    if (node is Label label) text.Add(label.Text);
+                Assert.IsTrue(text.Contains("目标　〈地区〉的暗藏者"));
+                Assert.IsTrue(text.Contains("目标失效，跳过结算"));
+                Assert.IsTrue(text.Contains("本回合第 2 项结算"));
+            }
+            finally
+            {
+                drawer.Free();
+            }
+        }
+
+        public void Test背面计划推进仍保持历史匿名()
+        {
+            var game = NewGame(229);
+            var turn = game.TurnManager;
+            turn.FirstPlayerId = 1;
+            turn.EnterPhase(TurnManager.TurnPhase.ActionFirst);
+            turn.PriorityPlayerId = 1;
+            game.PlayerManager.GrantTemporaryMana(1, 3);
+            using var template = new PlayerCardData
+            {
+                UID = "history_advance_template", CardName = "history_advance_private",
+                CategoryFlag = CardCategory.Attachment, CanAdvance = true, SecretPlan = true, _effectsInjected = true,
+            };
+            template.SubCategories.Add("计划");
+            var plan = game.CardManager.CreateCardInstance(template, 1);
+            var council = Script.Manager.CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            game.ZoneManager.AttachAndRegister(plan, council);
+            Script.Manager.SecretPlanRule.SetFaceDown(plan, true);
+            Assert.IsTrue(turn.AdvancePlan(1, plan.UID, out string error), error);
+
+            var full = turn.ToSnapshot();
+            var owner = SnapshotFilter.ForPlayer(full, 1);
+            var opponent = SnapshotFilter.ForPlayer(full, 2);
+            Assert.AreEqual("history_advance_private",
+                owner.PublicHistory.Find(ev => ev.Kind == PublicHistoryKind.AdvancePlan).NameForViewer(1));
+            var hidden = opponent.PublicHistory.Find(ev => ev.Kind == PublicHistoryKind.AdvancePlan);
+            Assert.IsNotNull(hidden);
+            Assert.AreEqual("已推进", hidden.ResultText);
+            Assert.IsNull(hidden.NameForViewer(2));
+            Assert.IsFalse(Bundle(opponent).Contains("history_advance_private", StringComparison.Ordinal));
         }
 
         public void Test公开历史窗口上限与换局隔离()
@@ -383,6 +516,7 @@ namespace Script.Tests
                 // 核心区持有者和休整标志最多两席，随快照头完整发送。
                 "CoreAreaPlayers", "CoreRestMarks", "HeadquartersPlayers",
                 "TaskAreaWins", // 最多两席的公开赢取计数，随快照头完整发送。
+                "SkippedAreaContests", // 每个被跳过的地区一个位掩码，随快照头完整发送。
                 // 固定上限的公开移动事件，与 RevealLog 一样随非 Zones 部门传输。
                 "PublicZoneMoves",
                 "CovertShuffles", // 少量公开动画事实，有限长度事件表随完整快照头发送。

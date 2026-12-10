@@ -35,7 +35,6 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
         /// <summary>与 18950 / 18981（ChoiceLifecycle）/ 18991 / 18995 / 18997 错开。</summary>
-        private const ushort BasePort = 18987;
 
         // ==================== 装配 ====================
 
@@ -56,18 +55,17 @@ namespace Script.Tests
                     Arena.Free();
                 }
                 LocalMatchLauncher.StopIfRunning();
-                LocalHostServer.StopIfRunning();
                 LocalMatchLauncher.AutoEnterArena = PrevAutoEnterArena;
             }
         }
 
-        private static Rig StartRig(ushort port)
+        private static Rig StartRig()
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;   // 单测不能真切场景（会拆掉 TestsRunner 自己）
             try
             {
-                Assert.IsTrue(LocalMatchLauncher.Start(out var error, null, port),
+                Assert.IsTrue(LocalMatchLauncher.Start(out var error),
                     $"本地对局应启动成功：{error}");
                 rig.Launcher = LocalMatchLauncher.Instance;
                 Assert.IsTrue(rig.Launcher != null, "启动后应存在启动器实例");
@@ -96,7 +94,7 @@ namespace Script.Tests
                 rig.Arena.AttachLocalSeats(rig.Launcher.Seat1, rig.Launcher.Seat2);
                 PumpArena(rig.Arena, 400);
 
-                var room = LocalHostServer.Host?.Lobby?.GetRoom(rig.Launcher.RoomId);
+                var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
@@ -123,7 +121,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 var before = HandUids(rig, 1);
 
                 // 服务端权威抽 1 张 → 推快照（真实链路：过滤 → WebSocket → 队列 → 战场）
@@ -163,7 +161,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 int deckBefore = CountServerDeck(rig, 2);
 
                 rig.Host.Game.TurnManager.DrawCardsForPlayer(2, 2);
@@ -207,7 +205,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 var before = HandUids(rig, 1);
                 rig.Host.Game.TurnManager.DrawCardsForPlayer(1, 1);
                 rig.Host.PushSnapshot();
@@ -259,7 +257,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 rig.Host.PushSnapshot();
                 PumpArena(rig.Arena, 600);
                 int first = rig.Arena.LastDrawOriginsForTest;
@@ -303,7 +301,7 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig(BasePort);
+                rig = StartRig();
                 var before = HandUids(rig, 1);
 
                 // 快照 A：自己抽 1 张（真实链路）
@@ -328,7 +326,6 @@ namespace Script.Tests
                 //    少了这两行这条用例会**假绿**（B 根本没到，什么都没发生）。
                 for (int i = 0; i < 4; i++)
                 {
-                    LocalHostServer.Host?._Process(0.05);
                     LocalMatchLauncher.Instance?.PumpOnce(0.05);
                     if (rig.Arena != null && GodotObject.IsInstanceValid(rig.Arena))
                         rig.Arena._Process(0.016);
@@ -393,7 +390,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
                 if (until != null && until()) return true;
@@ -407,7 +403,6 @@ namespace Script.Tests
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                LocalHostServer.Host?._Process(0.05);
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
@@ -433,7 +428,6 @@ namespace Script.Tests
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
-            LocalHostServer.StopIfRunning();
             LocalMatchLauncher.AutoEnterArena = true;
         }
     }

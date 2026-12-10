@@ -178,6 +178,59 @@ namespace Script.Tests
             Assert.IsTrue(game.StackManager.IsEmpty, "未入堆叠");
         }
 
+        public void TestRevealExtraCost_只在合法响应窗口询问代价()
+        {
+            var game = NewGame();
+            var turn = game.TurnManager;
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            var template = CharProbe("TS_reveal_window", 0, new ExtraCostSpec
+            {
+                Kind = ExtraCostKind.SacrificeCharacter,
+                Mandatory = true,
+            });
+            var source = DeployedCovert(game, game.CardManager.CreateCardInstance(template, 2), 2, areas[0]);
+            game.ZoneManager.MoveToArea(game.CardManager.CreateCardInstance(CharProbe("TS_reveal_ally", 0, null), 2), areas[0], 2);
+            turn.FirstPlayerId = 1;
+            turn.EnterPhase(TurnManager.TurnPhase.ActionFirst);
+
+            Assert.IsFalse(game.PlayerActionService.TryBeginRevealCovertExtraCostOnline(2, source.UID));
+            var denied = turn.RevealCovertWithExtraCostAsync(2, source.UID);
+            Assert.IsTrue(denied.IsCompletedSuccessfully && !denied.Result);
+            Assert.AreEqual(0, gateway.PendingCount);
+            turn.Pass(1);
+            Assert.IsTrue(game.PlayerActionService.TryBeginRevealCovertExtraCostOnline(2, source.UID));
+            Assert.AreEqual(1, gateway.PendingCount, "对手步骤中拥有优先权时，仍允许付费现身");
+            gateway.CancelAt(0);
+            Assert.IsTrue(source.IsCovert);
+            Assert.IsFalse(turn.IsAtomicLocked);
+        }
+
+        public void TestRevealExtraCostRejectsLoyaltyBeforeOpeningCarmenPayment()
+        {
+            var game = NewGame();
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            Ready(game, 1);
+            var card = JzWmFixture.Load("CQ", "CQ024_kamen");
+            var source = DeployedCovert(game, game.CardManager.CreateCardInstance(card, 1), 1, JzWmFixture.Area(game));
+            GiveMana(game, 1, 4);
+            Assert.IsTrue(game.BuildSnapshotFor(1).View.PaidRevealBlockedUids.Contains(source.UID));
+            Assert.IsFalse(game.PlayerActionService.TryBeginRevealCovertExtraCostOnline(1, source.UID));
+            Assert.IsFalse(game.TurnManager.RevealCovertWithExtraCostAsync(1, source.UID).GetAwaiter().GetResult());
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+
+            GiveMana(game, 1, 2, card.Colors[0]);
+            Assert.IsFalse(game.BuildSnapshotFor(1).View.PaidRevealBlockedUids.Contains(source.UID));
+            bool settled = false;
+            game.TurnManager.OnAsyncSettlementCompleted += () => settled = true;
+            Assert.IsTrue(game.PlayerActionService.TryBeginRevealCovertExtraCostOnline(1, source.UID));
+            Assert.AreEqual(1, gateway.PendingCount);
+            gateway.CancelAt(0);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            Assert.IsTrue(settled, "取消现身后应发布解锁快照");
+        }
+
         public void TestRevealExtraCost_牺牲代价按所选定落地()
         {
             var game = NewGame();

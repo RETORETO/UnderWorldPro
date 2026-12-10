@@ -801,6 +801,33 @@ namespace Script.Tests
                 Actions = new Array<EffectAction>(),
             };
 
+        public void TestActivationChoice_普通能力越窗不发出选择请求()
+        {
+            var game = NewGame();
+            var turn = game.TurnManager;
+            var gateway = TestGateway.InstallAny(game, new Script.Tests.PendingGateway());
+            var template = Probe("TS_action_window_probe");
+            var ability = ActivationEffect("TS_action_window_select");
+            ability.ActivateWindow = "";
+            ability.NeedsAreaTarget = true;
+            template.EffectDataList.Add(ability);
+            var source = OnField(game, template, 2, FirstArea(game));
+            turn.FirstPlayerId = 1;
+            turn.EnterPhase(global::TurnManager.TurnPhase.ActionFirst);
+            turn.Pass(1);
+
+            Assert.IsFalse(game.PlayerActionService.ResolveActivationActivator(2, source, ability, out _, out _));
+            var attempt = turn.ActivateAbilityWithChoicesAsync(2, source.UID, ability.EffectId, null, -1);
+            Assert.IsTrue(attempt.IsCompletedSuccessfully && !attempt.Result);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsFalse(turn.IsAtomicLocked);
+
+            ability.ActivateWindow = "快速";
+            Assert.IsTrue(game.PlayerActionService.ResolveActivationActivator(2, source, ability, out _, out _));
+            game.StackManager.Push(new StackEntry(1, "不能被响应") { NonResponsiveCoreEntry = true });
+            Assert.IsFalse(game.PlayerActionService.ResolveActivationActivator(2, source, ability, out _, out _));
+        }
+
         public void TestAtomicLock_激活入堆叠期间持锁_结束后释放()
         {
             var game = NewGame();

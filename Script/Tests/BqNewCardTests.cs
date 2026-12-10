@@ -130,10 +130,11 @@ namespace Script.Tests
         {
             const string effectId = "BQ092_2_TapWithScarabForTemporaryMana";
             var game = ReadyGame();
+            string costArea = JzWmFixture.Area(game, 1);
             var center = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", FundCenterUid), 1);
             game.ZoneManager.AttachAndRegister(center, null, JzWmFixture.Area(game));
-            var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
-            var chosen = AddScarabAttachment(game, 1, council);
+            // BQ091 符合代价限制，反复结附时不会另行收集进场触发。
+            var chosen = AddScarabAttachment(game, 1, null, costArea);
             var gateway = TestGateway.InstallAny(game, new PendingGateway());
 
             var pending = game.TurnManager.ActivateAbilityWithChoicesAsync(1, center.UID, effectId, null, -1);
@@ -147,7 +148,7 @@ namespace Script.Tests
             Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, gateway.PendingRequestAt(0)?.RequestKind);
             int oldVersion = chosen.VersionId;
             game.ZoneManager.MoveToHand(chosen, 1);
-            game.ZoneManager.AttachAndRegister(chosen, council);
+            game.ZoneManager.AttachAndRegister(chosen, null, costArea);
             Assert.IsTrue(oldVersion != chosen.VersionId);
             gateway.AnswerAt(0, chosen.UID);
             Assert.IsFalse(pending.GetAwaiter().GetResult());

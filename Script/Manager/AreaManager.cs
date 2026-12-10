@@ -1211,7 +1211,11 @@ public partial class AreaManager : Node
     {
         var list = new System.Collections.Generic.List<Script.Net.AreaMarkSnap>();
         foreach (var kv in _marks)
-            list.Add(new Script.Net.AreaMarkSnap { AreaUid = kv.Key, P1 = kv.Value.p1, P2 = kv.Value.p2 });
+        {
+            var claim = GetPowerForAreaWin(kv.Key);
+            list.Add(new Script.Net.AreaMarkSnap { AreaUid = kv.Key, P1 = kv.Value.p1, P2 = kv.Value.p2,
+                P1ForClaim = claim.p1, P2ForClaim = claim.p2 });
+        }
         return list;
     }
 

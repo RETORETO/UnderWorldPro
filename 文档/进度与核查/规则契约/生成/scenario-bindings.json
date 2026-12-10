@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 524,
-    "methods": 5305,
-    "declared": 2240,
-    "distinctScenarios": 2219,
+    "suites": 525,
+    "methods": 5338,
+    "declared": 2252,
+    "distinctScenarios": 2231,
     "sharedScenarios": 17,
     "unboundReferenced": 0
   },
@@ -1027,7 +1027,17 @@
       "method": "TestBQ044_\u4EC5\u771F\u5B9E\u727A\u7272\u89E6\u53D1_\u6309\u5931\u63A7\u62A5\u4EF7\u5E76\u7531\u654C\u65B9\u9009\u62E9\u89D2\u8272\u6216\u9644\u5C5E"
     },
     {
+      "scenarioId": "SCN-BQ045-ACTIVATED-CORE-TARGET-CHOICE-PRECEDES-RENOWN-AND-STACK",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_BH029\u5728\u652F\u4ED8\u540D\u8A89\u548C\u5165\u6808\u524D\u9009\u6838\u5FC3\u76EE\u6807"
+    },
+    {
       "scenarioId": "SCN-BQ045-ACTIVATION-TAPS-ONLY-UNTAPPED-FRIENDLY-TENTACLE",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_\u6838\u5FC3\u6807\u8BB0\u6697\u85CF\u8005\u5E76\u904F\u5236_\u5B9E\u9645\u884C\u52A8\u652F\u4ED8\u8D39\u7528\u6A2A\u7F6E\u89E6\u624B\u540E\u6D88\u706D\u5E76\u5F97\u540D\u8A89"
+    },
+    {
+      "scenarioId": "SCN-BQ045-COMMAND-DECLARES-CORE-TARGET-BEFORE-STACK",
       "suite": "BqCoreAreaTests",
       "method": "TestBQ045_\u6838\u5FC3\u6807\u8BB0\u6697\u85CF\u8005\u5E76\u904F\u5236_\u5B9E\u9645\u884C\u52A8\u652F\u4ED8\u8D39\u7528\u6A2A\u7F6E\u89E6\u624B\u540E\u6D88\u706D\u5E76\u5F97\u540D\u8A89"
     },
@@ -1037,9 +1047,34 @@
       "method": "TestBQ045_\u9690\u79D8\u6807\u5FD7\u51B3\u5B9A\u8FDB\u573A\u62A4\u76FE_\u62B5\u6D88\u771F\u6B63\u654C\u65B9\u6307\u5B9A\u6548\u679C"
     },
     {
+      "scenarioId": "SCN-BQ045-CORE-BQ063-TWO-DECLARATIONS-BEFORE-STACK",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ063_\u7B2C\u4E00\u6B21\u6838\u5FC3\u56DE\u5305\u65E0\u6548_\u4ECD\u7528\u5FEB\u7167\u72EC\u7ACB\u53D1\u52A8\u7B2C\u4E8C\u6B21\u5E76\u904F\u5236"
+    },
+    {
+      "scenarioId": "SCN-BQ045-CORE-DECLARED-TARGET-LOST-KEEPS-INDEPENDENT-CURB",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_\u5DF2\u5165\u6808\u76EE\u6807\u6F5C\u4F0F\u540E\u4E22\u5931_\u4E0D\u91CD\u9009\u76EE\u6807\u4F46\u72EC\u7ACB\u904F\u5236\u4ECD\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-BQ045-CORE-DECLARES-TARGET-EARLY-ENOUGH-FOR-SHIELD",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_\u58F0\u660E\u65F6\u7684\u6838\u5FC3\u76EE\u6807\u53EF\u4EE5\u7528\u62A4\u76FE\u54CD\u5E94"
+    },
+    {
       "scenarioId": "SCN-BQ045-CORE-TARGETS-COVERT-AND-CURBS",
       "suite": "BqCoreAreaTests",
       "method": "TestBQ045_\u6838\u5FC3\u6807\u8BB0\u6697\u85CF\u8005\u5E76\u904F\u5236_\u5B9E\u9645\u884C\u52A8\u652F\u4ED8\u8D39\u7528\u6A2A\u7F6E\u89E6\u624B\u540E\u6D88\u706D\u5E76\u5F97\u540D\u8A89"
+    },
+    {
+      "scenarioId": "SCN-BQ045-ENTRY-TRIGGERS-DECLARE-CORE-TARGET-BEFORE-STACK",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_\u4E24\u5F20\u4EFB\u52A1\u7684\u8FDB\u573A\u89E6\u53D1\u5728\u5165\u6808\u524D\u9009\u6838\u5FC3\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-BQ045-SCORED-BQ113-DECLARES-ONLY-AFTER-OPT-IN",
+      "suite": "BqCoreAreaTests",
+      "method": "TestBQ045_\u8749\u5C4B\u8BA1\u5206\u533A\u5141\u8BB8\u653E\u5F03_\u786E\u8BA4\u540E\u76F4\u63A5\u9009\u76EE\u6807\u5E76\u6267\u884C\u6838\u5FC3"
     },
     {
       "scenarioId": "SCN-BQ046-RENOWN-BOTTOM-ONCE-PER-TURN",
@@ -1089,7 +1124,7 @@
     {
       "scenarioId": "SCN-BQ051-LATENT-CORE-DESTROYED-ONLY-IN-QUALIFYING-AREA",
       "suite": "BqCoreAreaTests",
-      "method": "TestBQ051_\u771F\u5B9E\u6F5C\u4F0F\u7684\u6838\u5FC3\u4EC5\u5728\u6B63\u9762\u672C\u65B9\u89E6\u624B\u6240\u5728\u533A\u88AB\u6D88\u706D\u5E76\u53EF\u5F52\u4F4D"
+      "method": "TestBQ051_\u771F\u5B9E\u6F5C\u4F0F\u7684\u6838\u5FC3\u4EC5\u5728\u6B63\u9762\u672C\u65B9\u89E6\u624B\u6240\u5728\u533A\u88AB\u6D88\u706D\u4E14\u4E0D\u518D\u63D0\u51FA\u8FD4\u6838"
     },
     {
       "scenarioId": "SCN-BQ052-PREPARE-GENERATES-RANDOM-TENTACLE-AND-CONDITIONAL-POWER",
@@ -3179,6 +3214,11 @@
       "scenarioId": "SCN-JC100-3-NORMAL",
       "suite": "RuleManagementIdentityTests",
       "method": "TestJC100_\u5BBF\u4E3B\u672A\u53D8\u7248\u6B63\u5E38\u51CF\u9632"
+    },
+    {
+      "scenarioId": "SCN-JC100-DECLINE-TRIGGER-PUBLISHES-UNLOCKED-RESPONSE",
+      "suite": "RuleManagementIdentityTests",
+      "method": "TestJC100_\u653E\u5F03\u89E6\u53D1\u6216\u9009\u62E9\u4E0D\u652F\u4ED8\u540E\u53D1\u5E03\u53EF\u54CD\u5E94\u5FEB\u7167"
     },
     {
       "scenarioId": "SCN-JC100-KW-PRESENT",
@@ -6059,9 +6099,14 @@
       "method": "TestTK011_\u6838\u5FC3\u6B7B\u4EA1\u540E\u7531\u539F\u6240\u5C5E\u5E2D\u4F4D\u9009\u62E9\u8FD4\u6838_\u5B9E\u9645\u8FD4\u56DE\u52A0\u4F11\u6574"
     },
     {
+      "scenarioId": "SCN-TK011-CORE-RETURN-FACE-UP-VERSION-ONLY",
+      "suite": "BqCoreAreaTests",
+      "method": "TestTK011_\u6838\u5FC3\u533A\u5185\u53CA\u79BB\u5F00\u6838\u5FC3\u533A\u53D8\u7248\u5747\u4E0D\u8BE2\u95EE_\u6B63\u9762\u5728\u573A\u53D8\u7248\u624D\u53EF\u8FD4\u6838"
+    },
+    {
       "scenarioId": "SCN-TK011-CORE-RETURN-ON-LATENT-AND-DECK-MOVE",
       "suite": "BqCoreAreaTests",
-      "method": "TestTK011_\u6F5C\u4F0F\u5141\u8BB8\u653E\u5F03_\u6D17\u56DE\u53EF\u4EE5\u8FD4\u56DE\u4E14\u79FB\u9664\u724C\u5E93\u8EAB\u4EFD_\u65E7\u51B3\u5B9A\u4E0D\u5F71\u54CD\u65B0\u7248\u672C"
+      "method": "TestTK011_\u6F5C\u4F0F\u65F6\u53EF\u653E\u5F03_\u6B63\u9762\u6D17\u56DE\u624D\u53EF\u8FD4\u56DE_\u65E7\u51B3\u5B9A\u4E0D\u5F71\u54CD\u65B0\u7248\u672C"
     },
     {
       "scenarioId": "SCN-TK011-EFFECT-PLACES-CORE-WITHOUT-REST-PAYMENT",
@@ -6822,6 +6867,11 @@
       "scenarioId": "SCN-WM020-WIRING-FEF17FAF28",
       "suite": "WMCardBatchBTests",
       "method": "TestWM020_\u4E24\u6761\u5173\u952E\u8BCD\u5404\u5224\u5404\u7684\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-WM020-WM040-MANEUVER-ONE-PER-HOST",
+      "suite": "WmAdmissionCoverageTests",
+      "method": "TestWM020_\u5370\u5237\u673A\u52A8\u4E0E\u7ED3\u9644\u6388\u4E88\u5171\u7528\u4E00\u6B21\u89E6\u53D1"
     },
     {
       "scenarioId": "SCN-WM021-BOUNDARY-D43E4F527E",
@@ -9385,6 +9435,11 @@
       "method": "TestXg016_\u5DF2\u6BC1\u706D\u5730\u533A\u6570\u51B3\u5B9A\u6807\u5FD7\u6570"
     },
     {
+      "scenarioId": "SCN-XG017-EXPOSED-RENOWN-POWER-CONTEST",
+      "suite": "XgNextRoundDsTests",
+      "method": "TestXG017_\u53EA\u6709\u672C\u65B9\u79D8\u793E\u66B4\u9732\u624D\u4EA7\u751F\u4E00\u6B21\u58F0\u671B\u89E6\u53D1"
+    },
+    {
       "scenarioId": "SCN-XG017-PUBLIC-RENOWN-AURA-AND-PLAN-ADVANCE",
       "suite": "XgNextRoundDsTests",
       "method": "TestXG017_\u516C\u5F00\u66B4\u9732\u58F0\u671B\u6392\u9664\u81EA\u8EAB\u5149\u73AF\u4E0E\u8FDB\u573A\u63A8\u8FDB"
@@ -10870,6 +10925,11 @@
       "scenarioId": "SCN-XQ036-ADMISSION-ED92DDE769",
       "suite": "XQCardBatchETests",
       "method": "TestXQ036_\u8FDB\u573A\u540E\u53CC\u65B9\u724C\u5E93\u5404\u5C11\u56DB\u5F20"
+    },
+    {
+      "scenarioId": "SCN-XQ036-MILLS-WM095-AND-CHECKS-XG022-SECRET",
+      "suite": "XQCardBatchETests",
+      "method": "TestXQ036_\u53CC\u65B9\u78E8\u724C\u540E\u7535\u53F0\u53EF\u89E6\u53D1\u4E14\u9A6C\u56FE\u5854\u4EC5\u6309\u672C\u65B9\u9690\u79D8\u89E6\u53D1"
     },
     {
       "scenarioId": "SCN-XQ037-ADMISSION-1230C1CFE3",

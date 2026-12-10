@@ -556,7 +556,10 @@ namespace Script.Tests
             Assert.IsTrue(g.BuildSnapshotFor(2).View.PaidRevealBlockedUids.Contains(covert.UID));
             Assert.IsFalse(g.BuildSnapshotFor(1).View.PaidRevealBlockedUids.Contains(covert.UID));
 
-            router.RevealCovert(2, covert.UID);
+            bool rejected = false;
+            try { router.RevealCovert(2, covert.UID); }
+            catch (System.InvalidOperationException) { rejected = true; }
+            Assert.IsTrue(rejected, "禁止现身应立即返回失败");
             Assert.AreEqual(0, gw.PendingCount, "敌方步骤外须在询问额外费用之前拒绝现身");
             Assert.IsTrue(g.StackManager.IsEmpty);
             Assert.IsTrue(covert.IsCovert);

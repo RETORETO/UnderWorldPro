@@ -13,14 +13,11 @@ namespace Cards.Effects.PlayerCards.XG
         private static void Build(PlayerCardData data)
         {
             data.EffectDataList.Add(KeywordEffects.Public("XG017_1_Public"));
+            // 满足【暴露】时由运行期关键词收集声望触发。
             var renown = KeywordEffects.RenownKeyword();
             renown.EffectId = "XG017_2_Renown";
             renown.PrereqSpec = new ContinuousPrereqSpec { Kind = PrereqKind.CouncilMark, Param = CouncilMarks.Exposed, Amount = 1 };
             data.EffectDataList.Add(renown);
-            var renownTrigger = KeywordEffects.Renown();
-            renownTrigger.EffectId = "XG017_2_RenownTrigger";
-            renownTrigger.PrereqSpec = renown.PrereqSpec;
-            data.EffectDataList.Add(renownTrigger);
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "XG017_3_RenownAura", Timing = EffectTiming.Continuous, Scope = ZoneScope.AreaZone,

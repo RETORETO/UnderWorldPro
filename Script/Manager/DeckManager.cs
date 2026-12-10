@@ -4,6 +4,7 @@ using Script.Enums;
 using Script.IO;
 using Script.Game;
 using Script.Game.Entities;
+using System;
 using System.Collections.Generic;
 
 public partial class DeckManager : Node
@@ -14,6 +15,18 @@ public partial class DeckManager : Node
     // 两个玩家的卡组（存储 CardInstance）
     private List<CardInstance> _player1Deck = new List<CardInstance>();
     private List<CardInstance> _player2Deck = new List<CardInstance>();
+    internal BotLibraryControl BotLibrary { get; } = new();
+
+    private List<CardInstance> DeckForSeat(int seat) => seat == 1 ? _player1Deck : _player2Deck;
+
+    internal void PrepareBotDeck(int seat, BotLibraryPurpose purpose, Func<CardInstance, bool> eligible = null)
+        => BotLibrary.Prepare(seat, DeckForSeat(seat), purpose, eligible: eligible);
+
+    internal void PrepareBotDeck(int seat, BotLibraryRequest request, Func<CardInstance, bool> eligible = null)
+        => BotLibrary.Prepare(seat, DeckForSeat(seat), request, eligible: eligible);
+
+    internal void PrepareBotDraw(int seat, int count, bool bottom = false)
+        => BotLibrary.Prepare(seat, DeckForSeat(seat), new BotLibraryRequest(BotLibraryPurpose.Draw, Count: count), bottom);
 
 
     private CardManager _cardManager;
@@ -166,71 +179,88 @@ public partial class DeckManager : Node
     // ============================================================
     // 洗牌
     // ============================================================
-    public void ShufflePlayer1() => Shuffle(_player1Deck);
-    public void ShufflePlayer2() => Shuffle(_player2Deck);
+    public void ShufflePlayer1() => Shuffle(1);
+    public void ShufflePlayer2() => Shuffle(2);
 
-    private void Shuffle(List<CardInstance> deck)
+    private void Shuffle(int seat)
     {
         // Fisher-Yates 洗牌：实例在卡组 List 内被真正打乱顺序，抽牌时固定取 [0]
         // 随机源统一走注入的 IRandomSource，保证同种子下牌序可复现。
-        _rng.Shuffle(deck);
+        _rng.Shuffle(DeckForSeat(seat));
+        BotLibrary.Shuffled(seat);
     }
 
     // ============================================================
     // 抽牌
     // ============================================================
-    public CardInstance DrawPlayer1()
+    public CardInstance DrawPlayer1() => DrawPlayer1(prepare: true);
+
+    internal CardInstance DrawPlayer1(bool prepare)
     {
         if (_player1Deck.Count == 0)
         {
             GD.PrintErr("❌ 玩家1卡组已空，无法抽牌");
             return null;
         }
+        if (prepare) PrepareBotDeck(1, BotLibraryPurpose.Draw);
         var card = _player1Deck[0];
         _player1Deck.RemoveAt(0);
+        BotLibrary.Forget(card);
         // 注意：CurrentZone 由 ZoneManager.MoveToHand 统一设置，本类只负责牌库列表增删
         if (VerboseMoves) GD.Print($"🃏 玩家1抽到卡牌: {card.PlayerTemplate?.CardName} (剩余 {_player1Deck.Count} 张)");
         return card;
     }
 
-    public CardInstance DrawPlayer2()
+    public CardInstance DrawPlayer2() => DrawPlayer2(prepare: true);
+
+    internal CardInstance DrawPlayer2(bool prepare)
     {
         if (_player2Deck.Count == 0)
         {
             GD.PrintErr("❌ 玩家2卡组已空，无法抽牌");
             return null;
         }
+        if (prepare) PrepareBotDeck(2, BotLibraryPurpose.Draw);
         var card = _player2Deck[0];
         _player2Deck.RemoveAt(0);
+        BotLibrary.Forget(card);
         // 注意：CurrentZone 由 ZoneManager.MoveToHand 统一设置，本类只负责牌库列表增删
         if (VerboseMoves) GD.Print($"🃏 玩家2抽到卡牌: {card.PlayerTemplate?.CardName} (剩余 {_player2Deck.Count} 张)");
         return card;
     }
 
     /// <summary>从牌库底抽牌（玩家1）。牌库为 List，底 = 末尾 [Count-1]。</summary>
-    public CardInstance DrawFromBottomPlayer1()
+    public CardInstance DrawFromBottomPlayer1() => DrawFromBottomPlayer1(prepare: true);
+
+    internal CardInstance DrawFromBottomPlayer1(bool prepare)
     {
         if (_player1Deck.Count == 0)
         {
             GD.PrintErr("❌ 玩家1卡组已空，无法从底抽牌");
             return null;
         }
+        if (prepare) BotLibrary.Prepare(1, _player1Deck, BotLibraryPurpose.Draw, bottom: true);
         var card = _player1Deck[_player1Deck.Count - 1];
         _player1Deck.RemoveAt(_player1Deck.Count - 1);
+        BotLibrary.Forget(card);
         if (VerboseMoves) GD.Print($"🃏 玩家1从牌库底抽到卡牌: {card.PlayerTemplate?.CardName} (剩余 {_player1Deck.Count} 张)");
         return card;
     }
 
     /// <summary>从牌库底抽牌（玩家2）。牌库为 List，底 = 末尾 [Count-1]。</summary>
-    public CardInstance DrawFromBottomPlayer2()
+    public CardInstance DrawFromBottomPlayer2() => DrawFromBottomPlayer2(prepare: true);
+
+    internal CardInstance DrawFromBottomPlayer2(bool prepare)
     {
         if (_player2Deck.Count == 0)
         {
             GD.PrintErr("❌ 玩家2卡组已空，无法从底抽牌");
             return null;
         }
+        if (prepare) BotLibrary.Prepare(2, _player2Deck, BotLibraryPurpose.Draw, bottom: true);
         var card = _player2Deck[_player2Deck.Count - 1];
         _player2Deck.RemoveAt(_player2Deck.Count - 1);
+        BotLibrary.Forget(card);
         if (VerboseMoves) GD.Print($"🃏 玩家2从牌库底抽到卡牌: {card.PlayerTemplate?.CardName} (剩余 {_player2Deck.Count} 张)");
         return card;
     }
@@ -248,6 +278,7 @@ public partial class DeckManager : Node
             _player1Deck.Insert(0, card);
         else
             _player1Deck.Add(card);
+        BotLibrary.Observe(1, card);
         if (VerboseMoves) GD.Print($"↩️ 卡牌 {card.PlayerTemplate?.CardName} 返回玩家1卡组{(toTop ? "（顶部）" : "（底部）")}");
     }
 
@@ -261,6 +292,7 @@ public partial class DeckManager : Node
             _player2Deck.Insert(0, card);
         else
             _player2Deck.Add(card);
+        BotLibrary.Observe(2, card);
         if (VerboseMoves) GD.Print($"↩️ 卡牌 {card.PlayerTemplate?.CardName} 返回玩家2卡组{(toTop ? "（顶部）" : "（底部）")}");
     }
 
@@ -270,6 +302,7 @@ public partial class DeckManager : Node
         if (card == null) return;
         if (card.OwnerId == 1) _player1Deck.Remove(card);
         else if (card.OwnerId == 2) _player2Deck.Remove(card);
+        BotLibrary.Forget(card);
     }
 
     // ============================================================
@@ -277,19 +310,22 @@ public partial class DeckManager : Node
     // ============================================================
     public List<CardInstance> PeekPlayer1(int count)
     {
-        return Peek(_player1Deck, count);
+        return Peek(1, count);
     }
 
     public List<CardInstance> PeekPlayer2(int count)
     {
-        return Peek(_player2Deck, count);
+        return Peek(2, count);
     }
 
-    private List<CardInstance> Peek(List<CardInstance> deck, int count)
+    private List<CardInstance> Peek(int seat, int count)
     {
         if (count <= 0) return new List<CardInstance>();
+        var deck = DeckForSeat(seat);
         int actualCount = System.Math.Min(count, deck.Count);
-        return deck.GetRange(0, actualCount);
+        var cards = deck.GetRange(0, actualCount);
+        BotLibrary.Observe(seat, cards);
+        return cards;
     }
 
     // ============================================================
@@ -297,17 +333,19 @@ public partial class DeckManager : Node
     // ============================================================
     public void PutOnTopPlayer1(List<CardInstance> cards)
     {
-        PutOnTop(_player1Deck, cards);
+        PutOnTop(1, cards);
     }
 
     public void PutOnTopPlayer2(List<CardInstance> cards)
     {
-        PutOnTop(_player2Deck, cards);
+        PutOnTop(2, cards);
     }
 
-    private void PutOnTop(List<CardInstance> deck, List<CardInstance> cards)
+    private void PutOnTop(int seat, List<CardInstance> cards)
     {
         if (cards == null || cards.Count == 0) return;
+        var deck = DeckForSeat(seat);
+        BotLibrary.Observe(seat, cards);
         // 逆序插入，保持原顺序
         for (int i = cards.Count - 1; i >= 0; i--)
         {
@@ -317,38 +355,42 @@ public partial class DeckManager : Node
 
     public void PutOnBottomPlayer1(List<CardInstance> cards)
     {
-        PutOnBottom(_player1Deck, cards);
+        PutOnBottom(1, cards);
     }
 
     public void PutOnBottomPlayer2(List<CardInstance> cards)
     {
-        PutOnBottom(_player2Deck, cards);
+        PutOnBottom(2, cards);
     }
 
     /// <summary>从牌库顶临时取出 count 张（不设置 zone/手牌，不触发 UI），供调查对抗"查看"使用。数量不足时取尽。</summary>
     public List<CardInstance> TakeTopPlayer1(int count)
     {
-        return TakeTop(_player1Deck, count);
+        return TakeTop(1, count);
     }
 
     public List<CardInstance> TakeTopPlayer2(int count)
     {
-        return TakeTop(_player2Deck, count);
+        return TakeTop(2, count);
     }
 
-    private List<CardInstance> TakeTop(List<CardInstance> deck, int count)
+    private List<CardInstance> TakeTop(int seat, int count)
     {
         if (count <= 0) return new List<CardInstance>();
+        var deck = DeckForSeat(seat);
+        PrepareBotDeck(seat, new BotLibraryRequest(BotLibraryPurpose.Investigation, Count: count));
         int actual = System.Math.Min(count, deck.Count);
         var taken = deck.GetRange(0, actual);
         deck.RemoveRange(0, actual);
+        foreach (var card in taken) BotLibrary.Forget(card);
         return taken;
     }
 
-    private void PutOnBottom(List<CardInstance> deck, List<CardInstance> cards)
+    private void PutOnBottom(int seat, List<CardInstance> cards)
     {
         if (cards == null || cards.Count == 0) return;
-        deck.AddRange(cards);
+        DeckForSeat(seat).AddRange(cards);
+        BotLibrary.Observe(seat, cards);
     }
 
     // ============================================================
@@ -367,6 +409,16 @@ public partial class DeckManager : Node
     public List<CardInstance> GetDeckPlayer2() => _player2Deck;
 
     /// <summary>用整体有序序列覆盖牌库（顶→底）。用于调查对抗后重建牌库顺序，确保真相唯一。</summary>
-    public void SetDeckPlayer1(List<CardInstance> ordered) => _player1Deck = ordered;
-    public void SetDeckPlayer2(List<CardInstance> ordered) => _player2Deck = ordered;
+    public void SetDeckPlayer1(List<CardInstance> ordered)
+    {
+        _player1Deck = ordered;
+        BotLibrary.Shuffled(1);
+        BotLibrary.Observe(1, ordered);
+    }
+    public void SetDeckPlayer2(List<CardInstance> ordered)
+    {
+        _player2Deck = ordered;
+        BotLibrary.Shuffled(2);
+        BotLibrary.Observe(2, ordered);
+    }
 }

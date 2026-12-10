@@ -126,7 +126,8 @@ namespace Script.Net.Lobby
         /// </summary>
         public void FlushOutbound(int rounds = 3, int sleepMs = 10)
         {
-            if (OutboundHook != null) return;   // 测试注入的同步下行钩子：无需冲刷
+            // 内存传输的下行已在客户端队列，阻塞线程无法推进客户端轮询。
+            if (OutboundHook != null || _transport is LocalMatchTransport) return;
             try
             {
                 for (int i = 0; i < rounds; i++)

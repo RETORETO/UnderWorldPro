@@ -194,6 +194,53 @@ namespace Script.Tests
             Assert.AreEqual(2, host.CurrentDefense, "3 防御 −1 ⇒ 2（对照：宿主没被移动，效果照常）");
         }
 
+        [Scenario("SCN-JC100-DECLINE-TRIGGER-PUBLISHES-UNLOCKED-RESPONSE")]
+        public void TestJC100_放弃触发或选择不支付后发布可响应快照()
+        {
+            foreach (bool declinePayment in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                string area = Area(game, 0);
+                var host = OnField(game, Probe("T_jc100_decline_host"), 1, area);
+                var fang = BtFixture.Hand(game, "JC100_jianyahuanxiang");
+                var quickTemplate = JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi");
+                var quick = Effect(quickTemplate, "WM004_2_QuickFlickerSelf");
+                var first = OnField(game, quickTemplate, 1, area);
+                var response = OnField(game, quickTemplate, 1, area);
+                Assert.IsTrue(game.PlayerActionService.ActivateAbility(first, quick, null));
+                var waiting = game.StackManager.Top;
+                Assert.IsNotNull(waiting, "已有真实快速能力在等待结算");
+
+                var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendTriggerOrder = true });
+                Script.Net.GameSnapshot published = null;
+                game.TurnManager.OnAsyncSettlementCompleted += () => published = game.BuildSnapshotFor(1);
+                int mana = game.PlayerManager.GetAvailableMana(1);
+                int defense = host.CurrentDefense;
+                Assert.IsTrue(game.TurnManager.SealCard(fang, host));
+                Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+                var order = gateway.PendingRequestAt(0);
+                Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
+                Assert.AreEqual("JC100_3_PayToWeakenSealingHost", order.OptionEffectIds[0]);
+                if (declinePayment)
+                {
+                    gateway.AnswerOrderAt(0, 0);
+                    Assert.AreEqual(Script.Net.ChoiceRequest.Kind.ForceChoice, gateway.PendingRequestAt(0)?.RequestKind);
+                    gateway.AnswerAt(0, "__optpay_no");
+                }
+                else gateway.CancelAt(0);
+
+                Assert.AreEqual(0, gateway.PendingCount);
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "放弃时不付费");
+                Assert.AreEqual(defense, host.CurrentDefense, "放弃时宿主不减防");
+                Assert.AreEqual(waiting, game.StackManager.Top, "原有堆叠等待正常响应");
+                Assert.IsNotNull(published, "排序收尾必须发布权威快照");
+                Assert.IsTrue(published.View.ActivatableUids.Contains(response.UID), "客户端必须在终态快照中恢复快速能力");
+                Assert.IsTrue(game.PlayerActionService.ActivateAbility(response, quick, null));
+                Assert.AreEqual(response.UID, game.StackManager.Top.SourceCardUid, "下一次快速能力可实际入堆叠");
+            }
+        }
+
         /// <summary>
         /// 【J07·JC100】**宿主回手**（真实响应窗口内合法移动）：旧触发不得把 -1 防御落到任何卡上，
         /// 结果记 `NotPerformed`。

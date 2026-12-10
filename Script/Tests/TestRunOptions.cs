@@ -31,6 +31,9 @@ namespace Script.Tests
         public int Repeat = 1;
         public string[] BotPair;
         public bool BotFull;
+        public bool BotCalibration;
+        public Script.Net.Godot.BotDifficulty[] BotDifficulties;
+        public int? BotFirstPlayer;
 
         /// <summary>
         /// 【种子扫描】要跑的种子列表；空＝不干预（各用例用自己硬编码的 DebugSeed）。
@@ -155,6 +158,32 @@ namespace Script.Tests
                         o.BotFull = true;
                         break;
 
+                    case "bot-calibration":
+                        o.BotCalibration = true;
+                        break;
+
+                    case "bot-difficulty":
+                        var difficultyNames = val?.Split(',', StringSplitOptions.TrimEntries);
+                        var validDifficulties = Enum.GetNames<Script.Net.Godot.BotDifficulty>();
+                        if (difficultyNames == null || difficultyNames.Length is < 1 or > 2 ||
+                            difficultyNames.Any(name => !validDifficulties.Contains(name, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            o.Error = "--bot-difficulty 需要 normal、medium、hard 中的一档或两档";
+                            return o;
+                        }
+                        o.BotDifficulties = new[] { difficultyNames[0], difficultyNames[^1] }
+                            .Select(name => Enum.Parse<Script.Net.Godot.BotDifficulty>(name, ignoreCase: true)).ToArray();
+                        break;
+
+                    case "bot-first-player":
+                        if (val is not ("1" or "2"))
+                        {
+                            o.Error = "--bot-first-player 需要座位 1 或 2";
+                            return o;
+                        }
+                        o.BotFirstPlayer = int.Parse(val);
+                        break;
+
                     case "shard":
                         if (!TryParseShard(val, out int shardIdx, out int shardCount, out string shardErr))
                         {
@@ -175,11 +204,10 @@ namespace Script.Tests
                         break;
 
                     default:
-                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier= / --bot-pair= / --bot-full）";
+                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier= / --bot-pair= / --bot-full / --bot-calibration / --bot-difficulty= / --bot-first-player=）";
                         return o;
                 }
             }
-            if (o.BotFull && o.BotPair == null) o.Error = "--bot-full 需要指定 --bot-pair";
             return o;
         }
 

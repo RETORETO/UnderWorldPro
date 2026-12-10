@@ -228,8 +228,11 @@ namespace Script.Tests
 
             // 两个打开入口都必须**无条件**调 EnsureBadgePeek（旧的 `if (null)` 守卫会把修树序整个跳过）
             Assert.IsTrue(pile.Contains("EnsureBadgePeek()"), "资产区入口必须调 EnsureBadgePeek");
-            string badgeOpen = MethodBody(ol, "private void ShowBadgePeek(Control host, CardBadgeKind kind)");
-            Assert.IsFalse(string.IsNullOrEmpty(badgeOpen), "必须能定位 ShowBadgePeek 方法体");
+            string badgeEntry = MethodBody(ol, "private void ShowBadgePeek(Control host, CardBadgeKind kind)");
+            Assert.IsTrue(badgeEntry.Contains("ShowBadgePeekAt(host, kind, GetGlobalMousePosition())"),
+                "角标入口须将实时鼠标位置传给面板打开流程");
+            string badgeOpen = MethodBody(ol, "private void ShowBadgePeekAt(");
+            Assert.IsFalse(string.IsNullOrEmpty(badgeOpen), "必须能定位 ShowBadgePeekAt 方法体");
             Assert.IsTrue(badgeOpen.Contains("EnsureBadgePeek()"), "角标入口必须调 EnsureBadgePeek");
         }
 

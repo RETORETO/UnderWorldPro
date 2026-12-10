@@ -165,6 +165,7 @@ namespace Script.Net
             h = MixBool(h, c.IsTapped);
             h = MixInt(h, c.Damage);
             h = MixInt(h, c.Trauma);
+            h = MixInt(h, c.HasDamageShield ? 1 : 0);
             h = MixInt(h, c.CurrentInvestigation);
             h = MixInt(h, c.CurrentStrength);
             h = MixInt(h, c.CurrentPower);

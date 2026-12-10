@@ -125,13 +125,15 @@ namespace Script.Manager
                 var pm = TurnManagerRef?.PlayerManagerRef;
                 if (pm != null)
                 {
-                    pm.SpendMana(source.ControllerId, payAmount);
+                    if (pm.SpendMana(source.ControllerId, payAmount))
+                        TurnManagerRef?.RecordHistoryEffectDetail($"准备维护　支付 {payAmount} 点费用");
                     GD.Print($"[EffectEngine] 准备维护：玩家{source.ControllerId} 支付 {payAmount}（阿格斯IV保持未横置）");
                 }
             }
             else
             {
                 source.SetTapped(true);   // 横置阿格斯IV（发 TappedChanged → 解除对手派遣封锁）
+                TurnManagerRef?.RecordHistoryEffectDetail($"准备维护　横置{TurnManager.HistoryPublicCardLabel(source)}");
                 GD.Print($"[EffectEngine] 准备维护：阿格斯IV 被横置，玩家{source.ControllerId} 的对手恢复秘密派遣权");
             }
         }
@@ -864,6 +866,8 @@ namespace Script.Manager
         /// </summary>
         private void RecordActionOutcome(ActionVerb verb, int amount, CardInstance card = null)
         {
+            if (amount > 0 && verb is ActionVerb.Draw or ActionVerb.DrawTo or ActionVerb.DrawFromBottom)
+                TurnManagerRef?.RecordHistoryEffectDetail($"抓牌 {amount} 张");
             _lastActionCardPrintedCost = null;
             _lastActionVerb = verb.ToString();
             _lastActionAmount = amount;
@@ -1397,6 +1401,10 @@ namespace Script.Manager
             Script.Net.ChoiceResult res = null;
             try
             {
+                string effectId = _pendingResolve?.Data?.EffectId;
+                if (effectId == "JC083_A_GuessTopDeckCost")
+                    TurnManagerRef?.PrepareBotDeck(chooser, Script.Game.BotLibraryPurpose.Draw,
+                        card => card.PlayerTemplate is { } template && template.Cost >= min && template.Cost <= max);
                 res = await AskAsync(chooser, new Script.Net.ChoiceRequest
                 {
                     PlayerId = chooser,
@@ -1405,6 +1413,7 @@ namespace Script.Manager
                     // 前端无法显示"这是哪张卡在问你"，探针也无法归因（`ChoiceProbe` 只能记到 Kind）。
                     // 与 `PayOptional` 同口径补上（模板 UID，见 `_currentSourceUid`）。
                     SourceUid = _currentSourceUid,
+                    SourceEffectId = effectId,
                     Prompt = prompt,
                     ForceChoice = true,
                     NumberMin = min,
@@ -1824,6 +1833,8 @@ namespace Script.Manager
         /// </summary>
         public System.Threading.Tasks.Task<Script.Net.ChoiceResult> AskAsync(int playerId, Script.Net.ChoiceRequest req)
         {
+            if (TurnManagerRef?.PlayerManagerRef?.IsGameOver == true)
+                return System.Threading.Tasks.Task.FromResult(new Script.Net.ChoiceResult { RequestId = req?.RequestId, Cancelled = true });
             FillEffectContext(req);
             // 注意：这里必须是**真实转发**。批量把 `InputGateway.RequestChoice(` 换成 `AskAsync(` 时，
             // 本方法体自身也会被换到（＝自递归，表现为 StackOverflow 直接杀进程，日志只剩一屏重复栈帧）。
@@ -2500,6 +2511,8 @@ namespace Script.Manager
             if (!resumeFromPending) { _priorSegmentFailed = false; ClearActionOutcome(); }
             for (int i = startIndex; i < actions.Count; i++)
             {
+                // 前一个动作可能已判定胜负，例如抓牌批次结算空库。保留已执行结果，停止余下动作。
+                if (TurnManagerRef?.PlayerManagerRef?.IsGameOver == true) break;
                 var raw = actions[i];
                 if (_priorSegmentFailed && raw != null && raw.ThenDependent)
                 {
@@ -2929,7 +2942,14 @@ namespace Script.Manager
 
                 GD.Print($"[EffectEngine] ▶ 持续能力直接结算 {e.EffectId}（{card.PlayerTemplate?.CardName}，"
                        + $"控制者 P{controller}，目标玩家 P{targetPlayerId}，地区 {areaUid}）");
-                await ResolveEffectAsync(e, card, targetCard, areaUid ?? "", triggeringPlayerId, -1, targetPlayerId);
+                CoreAbilityTargetDeclaration coreTargets = null;
+                if (TurnManagerRef?.NeedsBq045CoreTargets(controller, e.Actions) == true)
+                {
+                    coreTargets = await TurnManagerRef.CollectCoreTargetsAtDeclarationAsync(controller, card, e.Actions);
+                    if (coreTargets == null) return done;
+                    if (card.VersionId != sourceVersion || !IsEffectActiveInZone(e, card)) continue;
+                }
+                await ResolveEffectAsync(e, card, targetCard, areaUid ?? "", triggeringPlayerId, -1, targetPlayerId, coreTargets);
                 done++;
             }
             return done;
@@ -3489,6 +3509,9 @@ namespace Script.Manager
                 PlayerId = controller,
                 RequestKind = Script.Net.ChoiceRequest.Kind.ForceChoice,
                 SourceUid = src?.UID ?? "",
+                OptionalActionVerb = (int)action.Verb,
+                MovingCardUid = action.Verb == ActionVerb.Move && ArgAt(action, 0, "") == "本方核心角色"
+                    ? ZoneManagerRef?.GetCoreCharacterInPlay(controller)?.UID : null,
                 // `SourceEffectId` 不显式设：`AskAsync` 的 `FillEffectContext` 会按当前结算效果自动补齐，
                 // 手工写死反而在"效果被复用/嵌套结算"时填错。
                 OptionUids = new System.Collections.Generic.List<string> { DirectAskYesUid, DirectAskNoUid },
@@ -3561,13 +3584,14 @@ namespace Script.Manager
         /// Async 族此前只有 6 参版本 ⇒ "目标玩家"类效果在异步通道里解析不到目标（`_currentTargetPlayerId` 恒 -1，
         /// 于是 `Discard{"1","目标玩家"}` 落空、静默不弃牌）。新增本重载后两条通道同解。
         /// </summary>
-        public async System.Threading.Tasks.Task ResolveEffectAsync(EffectData data, CardInstance source, CardInstance target, string targetAreaId, int winnerId, int targetVersionId, int targetPlayerId)
+        public async System.Threading.Tasks.Task ResolveEffectAsync(EffectData data, CardInstance source, CardInstance target, string targetAreaId, int winnerId, int targetVersionId, int targetPlayerId,
+            CoreAbilityTargetDeclaration coreTargets = null)
         {
             // 【2026-09·检视】与同步入口同款收尾：最外层结算结束后把整批检视合并呈现（`FlushInspectBatch`）。
             _resolveDepth++;
             try
             {
-                await ResolveEffectAsyncCore(data, source, target, targetAreaId, winnerId, targetVersionId, targetPlayerId);
+                await ResolveEffectAsyncCore(data, source, target, targetAreaId, winnerId, targetVersionId, targetPlayerId, coreTargets);
             }
             finally
             {
@@ -3580,7 +3604,8 @@ namespace Script.Manager
             }
         }
 
-        private async System.Threading.Tasks.Task ResolveEffectAsyncCore(EffectData data, CardInstance source, CardInstance target, string targetAreaId, int winnerId, int targetVersionId, int targetPlayerId = -1)
+        private async System.Threading.Tasks.Task ResolveEffectAsyncCore(EffectData data, CardInstance source, CardInstance target, string targetAreaId, int winnerId, int targetVersionId, int targetPlayerId = -1,
+            CoreAbilityTargetDeclaration coreTargets = null)
         {
             if (data == null) return;
             _currentActionTargetSpec = data.TargetFor(-1);
@@ -3675,7 +3700,7 @@ namespace Script.Manager
                 RegisterPendingFor(data, source);
                 return;
             }
-            await ExecuteActionsAsync(data.Actions, source, target, data.Duration, targetAreaId);
+            await ExecuteActionsAsync(BindCapturedCoreAbility(data.Actions, null, coreTargets), source, target, data.Duration, targetAreaId);
             RegisterPendingFor(data, source);
         }
 
@@ -3689,6 +3714,7 @@ namespace Script.Manager
                 RecordActionOutcome(ActionVerb.ChooseInvokedCoreTarget, 1, chosenCoreTarget);
             for (int i = 0; i < actions.Count; i++)
             {
+                if (TurnManagerRef?.PlayerManagerRef?.IsGameOver == true) break;
                 var raw = actions[i];
                 if (_priorSegmentFailed && raw != null && raw.ThenDependent)
                 {
@@ -3815,7 +3841,8 @@ namespace Script.Manager
 
             if (action.Verb is ActionVerb.Draw or ActionVerb.DrawTo or ActionVerb.DrawFromBottom)
             {
-                await ResolveDrawActionAsync(action, source, allowReplacement: true);
+                // 可选确认挂起后，外层结算会还原控制者上下文。抓牌仍归该动作启动时的有效座位。
+                await ResolveDrawActionAsync(action, source, allowReplacement: true, resolvedController: resolvedController);
                 return;
             }
 
@@ -5022,6 +5049,7 @@ namespace Script.Manager
             {
                 PlayerId = chooser,
                 SourceUid = source?.UID,
+                MovingCardUid = mover.UID,
                 RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget,
                 Prompt = mandatory ? "选择要移动到的相邻地区" : "选择要移动到的相邻地区（可取消移动）",
                 OptionUids = areas,
@@ -7404,6 +7432,8 @@ namespace Script.Manager
                             GD.Print("[EffectEngine] ⚠ MoveToZone 跳过：牌库顶取牌需要有效的来源控制者与 TurnManager");
                             break;
                         }
+                        if (dest == "墓地")
+                            TurnManagerRef.PrepareBotDeck(ownerForZone, Script.Game.BotLibraryPurpose.Graveyard);
                         var deck = TurnManagerRef.GetDeckOf(ownerForZone);
                         if (deck == null || deck.Count == 0)
                         {
@@ -7631,6 +7661,8 @@ namespace Script.Manager
                     foreach (int who in millers)
                     {
                         if (ZoneManagerRef?.CanAffectGraveyard(EffectController(source), who) == false) continue;
+                        if (n > 0) TurnManagerRef.PrepareBotDeck(who,
+                            new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Graveyard, Count: n));
                         int moved = 0;
                         // 【CQ-F02·NP09】同一次磨牌动作合批：逐张仍发 `OnEnterGraveyard`（传闻/转生），
                         // 批次结束统一广播一次 `OnDeckCardsEnteredGraveyard`（CQ026③）。
@@ -8274,10 +8306,10 @@ namespace Script.Manager
         /// 以 source 的**控制者**为基准（夺控场景下以控制者为准，与 D28/D29 一致）。
         /// 弃牌（Discard）与洗牌（Shuffle）共用同一套方位解析。
         /// </summary>
-        private System.Collections.Generic.List<int> ResolvePlayerSide(CardInstance source, string who)
+        private System.Collections.Generic.List<int> ResolvePlayerSide(CardInstance source, string who, int resolvedController = -1)
         {
             var list = new System.Collections.Generic.List<int>();
-            int self = EffectController(source);
+            int self = resolvedController > 0 ? resolvedController : EffectController(source);
             if (self < 0) return list;
             switch (who)
             {
@@ -9157,6 +9189,7 @@ namespace Script.Manager
                 {
                     int owner = EffectController(source);
                     if (owner <= 0) break;
+                    TurnManagerRef.PrepareBotDeck(owner, new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Seal, host));
                     var top = TurnManagerRef.PeekDeckOf(owner, 1);
                     if (top.Count == 0) { GD.Print($"[EffectEngine] Seal 跳过：玩家{owner} 牌库为空"); break; }
                     var card = top[0];
@@ -9370,8 +9403,10 @@ namespace Script.Manager
                     $"{latentTarget.PlayerTemplate?.CardName} 带锁定标记且在哈克·亚当斯类静止规则下不能翻面");
                 return;
             }
+            string historyTarget = TurnManager.HistoryPublicCardLabel(latentTarget);
             if (ZoneManagerRef?.LatentAttachedCharacter(latentTarget) != true)
                 latentTarget.SetCovert(true);
+            TurnManagerRef?.RecordHistoryEffectDetail($"{historyTarget}潜伏为暗藏者");
             // 【需求2/3】翻面 = 版本号变动 ⇒ 宿主关系脱离：正→背的**附属**在装配路径已由
             // `AttachmentRule.EnforceOnCovertChange`（订阅 CovertChanged）消灭 → 本行对附属为空操作；
             // 主要作用是**退还封印**（封印卡回各自拥有者手牌），并让无装配的裸测试也得到同口径行为。
@@ -10771,10 +10806,10 @@ namespace Script.Manager
                 GD.Print($"[EffectEngine] ⚠ Search「{(wantCountGw == int.MaxValue ? "任意数量" : $"至多{wantCountGw} 张")}" +
                          $"」不支持去向「{dest}」→ 按 1 张落地");
 
+            var matches = CollectSearchMatches(action, searcher, source, targetAreaId);
             var restPoolGw = (!fromGrave && restToGrave)
                 ? CaptureSearchRestPool(action, source, searcher)
                 : null;
-            var matches = CollectSearchMatches(action, searcher, source);
             if (matches.Count == 0)
             {
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌");
@@ -10868,6 +10903,9 @@ namespace Script.Manager
                     return;
                 }
             }
+            TurnManagerRef?.RecordHistoryEffectDetail($"玩家 {answerer} 选定 1 张检索牌");
+            TurnManagerRef?.RecordHistoryPrivateDetail(answerer,
+                $"检索选择　《{EffectDisplayText.CardNameOf(picked)}》");
             if (dest == "结附" && extra != "地区" && target == null)
                 await AttachSearchedCardByOwnRulesViaGatewayAsync(picked, source, targetAreaId, searcher, StillEligible);
             else
@@ -10907,9 +10945,8 @@ namespace Script.Manager
             string dest = ArgAt(action, 1, "手牌");
             string extra = ArgAt(action, 2, "");
             bool restToGrave = extra != null && extra.Contains("余牌置墓", System.StringComparison.Ordinal);
-            var restPool = restToGrave ? CaptureSearchRestPool(action, source, searcher) : null;
-
             var matches = CollectSearchMatches(action, searcher, source);
+            var restPool = restToGrave ? CaptureSearchRestPool(action, source, searcher) : null;
             if (matches.Count == 0)
             {
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌 → {(restToGrave ? "其余牌置墓（不洗牌）" : "仍然洗牌")}");
@@ -11009,6 +11046,12 @@ namespace Script.Manager
                 }
                 else
                     foreach (var c in landed) RevealCardPublicly(c, searcher);
+            }
+            if (landed.Count > 0)
+            {
+                TurnManagerRef?.RecordHistoryEffectDetail($"玩家 {searcher} 选定 {landed.Count} 张检索牌");
+                TurnManagerRef?.RecordHistoryPrivateDetail(searcher, "检索选择　" +
+                    string.Join("、", landed.Select(card => $"《{EffectDisplayText.CardNameOf(card)}》")));
             }
             foreach (var c in landed)
             {
@@ -11125,11 +11168,10 @@ namespace Script.Manager
             bool destOwnsShuffle = dest == "牌库顶" || restToBottom || restToGrave;
 
             // 先于任何取牌/空匹配提前捕获本次检索范围池（供 余牌置底 / 余牌置墓 使用）。
+            var matches = CollectSearchMatches(action, searcher, source, targetAreaId);
             System.Collections.Generic.List<CardInstance> restPool = (!fromGrave && (restToBottom || restToGrave))
                 ? CaptureSearchRestPool(action, source, searcher)
                 : null;
-
-            var matches = CollectSearchMatches(action, searcher, source);
             if (matches.Count == 0)
             {
                 // 检索确实执行了，只是没有匹配 → 余牌置墓须把范围内的牌全部置墓且不洗牌；其余按卡文"然后洗牌"
@@ -11375,7 +11417,7 @@ namespace Script.Manager
         private CardInstance SearchSameNameReference => _lastActionCard;
 
         private System.Collections.Generic.List<CardInstance> CollectSearchMatches(EffectAction action, int searcher,
-            CardInstance source = null)
+            CardInstance source = null, string targetAreaId = null)
         {
             string filter = ArgAt(action, 0, "");
             string scope = ArgAt(action, 3, "牌库");
@@ -11418,6 +11460,14 @@ namespace Script.Manager
             }
             else if (TryResolveTopDeckScope(scope, source, searcher, out int n))
             {
+                if (n > 0)
+                {
+                    string destination = ArgAt(action, 1, "");
+                    var purpose = destination is "进场" or "暗藏进场" or "结附"
+                        ? Script.Game.BotLibraryPurpose.Placement : Script.Game.BotLibraryPurpose.Search;
+                    TurnManagerRef.PrepareBotDeck(searcher, new Script.Game.BotLibraryRequest(purpose, Count: n,
+                        AreaUid: ResolveSearchArea(source, targetAreaId), CovertPlacement: destination == "暗藏进场"), Matches);
+                }
                 pool = TurnManagerRef.PeekDeckOf(searcher, n);   // 只看顶上 N 张（JC032：牌库顶 6 张）
             }
             else
@@ -12267,6 +12317,7 @@ namespace Script.Manager
             try
             {
                 var res = await AskAsync(viewer, req);
+                if (res is { Cancelled: false }) TurnManagerRef?.RecordHistoryInspection(viewer, cards);
                 if (res == null || res.Cancelled)
                     GD.Print($"[EffectEngine] 检视（联机）：玩家{viewer} 未确认/超时（不影响后续结算）");
             }
@@ -19993,6 +20044,8 @@ namespace Script.Manager
             if (playerId != 1 && playerId != 2) { reason = $"玩家号非法（{playerId}）"; return false; }
             if (IsStackCircuitBroken != null && IsStackCircuitBroken()) { reason = "堆叠已熔断"; return false; }
             if (tm.IsAtomicLocked) { reason = "原子操作进行中"; return false; }
+            if (tm.PriorityPlayerId != playerId) { reason = "当前没有优先权"; return false; }
+            if (tm.IsStackLockedByNonResponsivePlay()) { reason = "当前堆叠不能被响应"; return false; }
             if (PhaseGateRule.IsExcluded(data, tm))
             { reason = $"阶段排除：不能在「{PhaseGateRule.DescribeExclusion(data)}」发动"; return false; }
             // 「行动」窗口：自己的行动步骤 + 堆叠为空 + 有行动权（与 `ActivateAbility` 的 1.5 步同源判定）
@@ -20085,7 +20138,7 @@ namespace Script.Manager
                     if (!PushActivationToStack(sm, inst, data, null,
                         sourceZoneDetailSnapshot: areaUid,
                         sourceControllerSnapshot: playerId,
-                        controllerOverride: playerId))
+                        controllerOverride: playerId, historyPaidMana: data.Cost, historyTappedCard: tapTarget))
                     {
                         error = "地区行动能力入堆叠失败";
                         return false;
@@ -22906,7 +22959,9 @@ namespace Script.Manager
             int modeIndex = -1, bool optionalTargetSkipped = false,
             Script.Data.Effects.Contracts.LockedCardRef attachHostLock = null,
             int targetVersionAtSelection = -1, DeathEventVersion paidSacrifice = null, ActivationCardPayment cardPayment = null,
-            StackEntry chosenStackEntry = null, System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null)
+            StackEntry chosenStackEntry = null, System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null,
+            int? historyPaidMana = null, CardInstance historyTappedCard = null, bool historyRevealedPlan = false,
+            CoreAbilityTargetDeclaration coreTargets = null)
         {
             if (sm == null || card == null || ability == null) return false;
             var entry = new StackEntry(card.OwnerId, $"[激活]{ability.EffectId}")
@@ -22917,6 +22972,9 @@ namespace Script.Manager
                 // `ActivateAbility`）登记过，结算分支据此**不再二次检查/二次登记**，
                 // 否则首次结算会被自己刚登记的计数判成"已达上限"而跳过。
                 FromActivation = true,
+                HistoryPaidMana = historyPaidMana,
+                HistoryCostText = historyTappedCard == null ? null : $"横置{TurnManager.HistoryPublicCardLabel(historyTappedCard)}",
+                HistoryRevealedPlan = historyRevealedPlan,
                 ChosenStackEntry = chosenStackEntry,
                 OrderedActivationModes = orderedModes?.ToArray(),
                 // 箭头按控制者着色（D31）。
@@ -23047,6 +23105,7 @@ namespace Script.Manager
                 entry.AttachHostLock = Script.Data.Effects.Contracts.LockedCardRef.Lock(
                     card.AttachedTo, Script.Data.Effects.Contracts.LockPurpose.AttachHost, nameof(PushActivationToStack));
             }
+            entry.ApplyCoreTargetDeclaration(coreTargets);
             if (!sm.Push(entry)) return false;
             GD.Print($"[EffectEngine] ✓ 激活能力入堆叠: {ability.EffectId}（来源 {card.PlayerTemplate?.CardName}）");
             return true;
@@ -23281,7 +23340,8 @@ namespace Script.Manager
             System.Collections.Generic.List<string> sacrificeUids = null,
             bool optionalTargetSkipped = false, int? variableMana = null,
             int targetVersionAtSelection = -1, string tapCostUid = null, int tapCostVersion = -1, StackEntry chosenStackEntry = null,
-            System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null)
+            System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null,
+            CoreAbilityTargetDeclaration coreTargets = null)
         {
             bool ok = false;   // 【2026-11-01】门禁/代价任一项不通过 ⇒ false（供路由层回填失败原因）
             if (data.Timing is not (EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated or EffectTiming.ManeuverTrigger or EffectTiming.CouncilActivated))
@@ -23461,7 +23521,7 @@ namespace Script.Manager
                             $"（{PhaseGateRule.DescribeState(TurnManagerRef)}）");
                 return false;
             }
-            if (ActivateEligibility.NeedsActionWindow(data.ActivateWindow))
+            if (ActivateEligibility.NeedsActionWindow(data.ActivateWindow, emptyMeansAction: true))
             {
                 var tm = TurnManagerRef;
                 // 控制权语义（核心需求 / D29）：行动窗口归属以控制者为准，而非拥有者。
@@ -23750,6 +23810,21 @@ namespace Script.Manager
             }
 
             // 同步发动也要在支付代价前锁定目标版本。代价可能令已选目标离场。
+            if (coreTargets == null && TurnManagerRef?.NeedsBq045CoreTargets(source.ControllerId, data.ActionsFor(modeIndex)) == true)
+            {
+                int player = source.ControllerId;
+                var coreActions = data.ActionsFor(modeIndex);
+                if (!HasRenown(player, data.RenownCost)) return false;
+                if (TurnManagerRef.HasGateway)
+                {
+                    _ = TurnManagerRef.SelectDeclaredCoreTargetsThenActAsync(player, source, coreActions,
+                        selection => ActivateAbility(source, data, target, targetPlayerId, sacrificeUid, targetAreaId, counterCostUid,
+                            counterCostAllocation, cardCostUids, slotCardUids, modeIndex, sacrificeUids, optionalTargetSkipped,
+                            variableMana, targetVersionAtSelection, tapCostUid, tapCostVersion, chosenStackEntry, orderedModes, selection));
+                    return true;
+                }
+                coreTargets = TurnManagerRef.CollectCoreTargetsAtDeclarationAsync(player, source, coreActions).GetAwaiter().GetResult();
+            }
             if (targetVersionAtSelection < 0 && !activationArea && target != null)
                 targetVersionAtSelection = target.VersionId;
 
@@ -23812,8 +23887,9 @@ namespace Script.Manager
             int srcCtrlSnap = data.MaxUsesPerTurnPerActivator ? payerId : source?.ControllerId ?? 0;
 
             // 3) 激活条件：横置本角色（付出代价）
-            if (!string.IsNullOrEmpty(data.ActivateCondition) &&
-                data.ActivateCondition.Contains("横置本角色"))
+            bool tappedSource = !string.IsNullOrEmpty(data.ActivateCondition) &&
+                data.ActivateCondition.Contains("横置本角色");
+            if (tappedSource)
             {
                 source.SetTapped(true);    // SetTapped 发 TappedChanged → 持续效果重判（阿格斯封锁即时开关）
                 GD.Print($"[EffectEngine] ↻ {tmpl.CardName} 因激活横置");
@@ -23938,6 +24014,9 @@ namespace Script.Manager
 
             // 4) 目标合法性校验：已在**第 2.5 步**完成（付费 / 横置 / 牺牲代价之前）——此处不重复。
 
+            // 置入计分区等代价可能已经决定胜负。代价已支付，但终局后没有新的堆叠条目。
+            if (TurnManagerRef?.PlayerManagerRef?.IsGameOver == true) return true;
+
             // ===== 入堆叠（由堆叠统一结算，含优先权让过） =====
             // 【LC 批B4·先兆】所有门禁与代价都已通过 ⇒ 此刻才把**本卡公开展示**。
             // 放在这里（而不是门禁之前）是为了"发动被拒不展示"；展示不改变规则状态，只发公开事件。
@@ -23947,6 +24026,7 @@ namespace Script.Manager
             // （翻为正面，对手此后看得见卡面；多数计划展示后会被牺牲、以可见形式进墓地）。
             //  · 「推进」不走本方法（`TurnManager.AdvancePlan` 是标准行动能力，不是"发动效果"）⇒ 不用排除；
             //  · 位置与「先兆」同款：门禁/代价都过了才展示——发动被拒不该把计划翻开。
+            bool revealedPlan = SecretPlanRule.IsFaceDown(source);
             SecretPlanRule.RevealIfFaceDown(source, "发动效果（推进以外的能力）");
             // 【K23】登记本次发动（计数在"发动被接受"的这一刻 +1，与"结算是否成功"无关）。
             source.MarkAbilityUsedThisTurn(data.TurnUseKey(payerId));
@@ -23971,7 +24051,8 @@ namespace Script.Manager
                     slotCardUids: slotCardUids, controllerOverride: payerId, modeIndex: modeIndex,
                     optionalTargetSkipped: optionalTargetNotChosen, attachHostLock: attachHostLock,
                     targetVersionAtSelection: targetVersionAtSelection, paidSacrifice: paidSacrifice, cardPayment: cardPayment,
-                    chosenStackEntry: chosenStackEntry, orderedModes: orderedModes))
+                    chosenStackEntry: chosenStackEntry, orderedModes: orderedModes, historyPaidMana: cost,
+                    historyTappedCard: tapCostCard ?? (tappedSource ? source : null), historyRevealedPlan: revealedPlan, coreTargets: coreTargets))
                     return false;
                 TurnManagerRef.OpenPriorityWindow($"玩家{payerId} 能力发动入堆叠");
             }
@@ -23983,7 +24064,8 @@ namespace Script.Manager
                     targetVersionAtSelection,
                     data.VariableManaCost ? variableMana.Value : -1, null, modeIndex, targetPlayerId,
                     optionalTargetSkipped: optionalTargetNotChosen, attachHostLock: attachHostLock,
-                    sourceControllerAtTrigger: payerId, paidSacrifice: paidSacrifice, cardPayment: cardPayment);
+                    sourceControllerAtTrigger: payerId, paidSacrifice: paidSacrifice, cardPayment: cardPayment,
+                    coreAbilityDeclaration: coreTargets == null ? null : new StackEntry { CoreTargetDeclaration = coreTargets });
             }
             ok = true;
             }
@@ -24009,6 +24091,7 @@ namespace Script.Manager
 
         private sealed class SecretDuelState
         {
+            public int Generation;
             public int NextBonus1, NextBonus2;
             public CardInstance Shown1;
             public CardInstance Shown2;
@@ -24018,6 +24101,17 @@ namespace Script.Manager
             /// <summary>本次对抗的展示加成（本次型：动作参数；持续型：评分时现扫，不入本表）。</summary>
             public System.Collections.Generic.List<SecretDuelBonus> Bonuses
                 = new System.Collections.Generic.List<SecretDuelBonus>();
+        }
+
+        private SecretDuelState _pendingSecretDuel;
+
+        internal (string Name, int Score)? KnownBotDuelSelection(int playerId)
+        {
+            var state = _pendingSecretDuel;
+            var shown = playerId == 1 ? state?.Shown1 : state?.Shown2;
+            if (shown == null || state.Generation != SettlementGeneration) return null;
+            return (shown.PlayerTemplate?.UID, ScoreSecretDuelCard(shown, playerId, state, log: false)
+                + ReadNextSecretDuelBonus(playerId, shown, consume: false));
         }
 
         /// <summary>
@@ -24108,26 +24202,26 @@ namespace Script.Manager
         /// 条件写在 `PlayerCardData.SecretValueCondition`（`谓词名` 或 `谓词名=参数`），
         /// 判定走**同一个谓词系统** `EvaluateCondition`；条件不满足或未配置 → 加 0（fail-closed）。
         /// </summary>
-        private int ConditionalSecretOf(CardInstance shown)
+        private int ConditionalSecretOf(CardInstance shown, bool log)
         {
             var t = shown?.PlayerTemplate;
             if (t == null || t.SecretValueConditional == 0) return 0;
             string cond = t.SecretValueCondition?.Trim() ?? "";
             if (cond.Length == 0)
             {
-                GD.Print($"[SecretDuel] ⚠ {t.CardName} 有有条件隐秘值 {t.SecretValueConditional} 但未写条件 → 按 0 计");
+                if (log) GD.Print($"[SecretDuel] ⚠ {t.CardName} 有有条件隐秘值 {t.SecretValueConditional} 但未写条件 → 按 0 计");
                 return 0;
             }
             int eq = cond.IndexOf('=');
             string predicate = eq > 0 ? cond.Substring(0, eq).Trim() : cond;
             string param = eq > 0 ? cond.Substring(eq + 1).Trim() : null;
             bool met = EvaluateCondition(predicate, shown, null, null, -1, null, param);
-            GD.Print($"[SecretDuel] 有条件隐秘值：{t.CardName}「{cond}」→ {(met ? $"+{t.SecretValueConditional}" : "不满足 +0")}");
+            if (log) GD.Print($"[SecretDuel] 有条件隐秘值：{t.CardName}「{cond}」→ {(met ? $"+{t.SecretValueConditional}" : "不满足 +0")}");
             return met ? t.SecretValueConditional : 0;
         }
 
         /// <summary>持续型分数修正按适用对象分别求值。展示牌加成保留原有筛选。</summary>
-        private int PersistentDuelBonus(CardInstance shown, int playerId)
+        private int PersistentDuelBonus(CardInstance shown, int playerId, bool log)
         {
             var zm = ZoneManagerRef;
             if (playerId <= 0 || zm == null) return 0;
@@ -24154,7 +24248,7 @@ namespace Script.Manager
                             int add = ResolveDuelBonusAmount(ce.SecretDuelShownBonusExpr, ce.SecretDuelShownBonus, card, shown);
                             if (add == 0) continue;
                             sum += add;
-                            GD.Print($"[SecretDuel] 玩家{playerId} 秘社持续修正 {ce.EffectId}: {add:+0;-0}");
+                            if (log) GD.Print($"[SecretDuel] 玩家{playerId} 秘社持续修正 {ce.EffectId}: {add:+0;-0}");
                         }
                     }
                     foreach (var e in EffectsOf(card))
@@ -24172,7 +24266,7 @@ namespace Script.Manager
                         if (affectsShown && DeckSearchFilter.Matches(e.SecretDuelShownBonusFilter, shown))
                             modifier += ResolveDuelBonusAmount(e.SecretDuelShownBonusExpr, e.SecretDuelShownBonus, card, shown);
                         sum += modifier;
-                        if (modifier != 0)
+                        if (log && modifier != 0)
                             GD.Print($"[SecretDuel] 玩家{playerId} 持续修正 {e.EffectId}: {modifier:+0;-0}");
                     }
                 }
@@ -24228,13 +24322,10 @@ namespace Script.Manager
             int sourceVersion = source?.VersionId ?? -1;
             int initiator = EffectCauseController(source);
             var bonuses = ParseSecretDuelBonuses(action, source);
-            if (!SecretDuelPrepare()) return;
-            var st = new SecretDuelState
-            {
-                Shown1 = SecretDuelFallbackPick(1),
-                Shown2 = SecretDuelFallbackPick(2),
-                Bonuses = bonuses,
-            };
+            var st = new SecretDuelState { Bonuses = bonuses };
+            if (!SecretDuelPrepare(st)) return;
+            st.Shown1 = SecretDuelFallbackPick(1);
+            st.Shown2 = SecretDuelFallbackPick(2);
             if (st.Shown1 == null || st.Shown2 == null)
             {
                 GD.Print("[SecretDuel] ⚠ 无 UI 兜底取不到展示牌 → 本次隐秘对抗不发生");
@@ -24257,17 +24348,21 @@ namespace Script.Manager
             int initiator = EffectCauseController(source);
             bool flicker = action.FlickerSourceOnDuelWin;
             var bonuses = ParseSecretDuelBonuses(action, source);
-            if (!SecretDuelPrepare()) return;
-            var shown1 = await SecretDuelPickShownAsync(1);
-            if (generation != SettlementGeneration) return;
-            var shown2 = await SecretDuelPickShownAsync(2);
-            if (generation != SettlementGeneration) return;
-            var st = new SecretDuelState
+            var st = new SecretDuelState { Bonuses = bonuses, Generation = generation };
+            if (!SecretDuelPrepare(st)) return;
+            var previous = _pendingSecretDuel;
+            _pendingSecretDuel = st;
+            try
             {
-                Shown1 = shown1,
-                Shown2 = shown2,
-                Bonuses = bonuses,
-            };
+                st.Shown1 = await SecretDuelPickShownAsync(1, st);
+                if (generation != SettlementGeneration) return;
+                st.Shown2 = await SecretDuelPickShownAsync(2, st);
+            }
+            finally
+            {
+                if (ReferenceEquals(_pendingSecretDuel, st)) _pendingSecretDuel = previous;
+            }
+            if (generation != SettlementGeneration) return;
             if (st.Shown1 == null || st.Shown2 == null)
             {
                 GD.Print("[SecretDuel] ⚠ 展示牌未选成（取消/超时/无候选）→ 本次隐秘对抗不发生");
@@ -24312,15 +24407,15 @@ namespace Script.Manager
         }
 
         /// <summary>步骤①（双方）+ "经①后仍无手牌 ⇒ 不发生"的前置判定。返回 false ＝ 本次对抗不发生。</summary>
-        private bool SecretDuelPrepare()
+        private bool SecretDuelPrepare(SecretDuelState state)
         {
             if (TurnManagerRef == null || CM == null)
             {
                 MarkActionIneffective("SecretDuel", "TurnManager/CardManager 缺失");
                 return false;
             }
-            SecretDuelTopCardToHand(1);
-            SecretDuelTopCardToHand(2);
+            SecretDuelTopCardToHand(1, state);
+            SecretDuelTopCardToHand(2, state);
             int h1 = TurnManagerRef.GetHandOf(1).Count;
             int h2 = TurnManagerRef.GetHandOf(2).Count;
             if (h1 <= 0 || h2 <= 0)
@@ -24345,8 +24440,19 @@ namespace Script.Manager
         }
 
         /// <summary>步骤①：某玩家牌库顶一张 → 其手牌。**不是抓牌**（不广播 OnDraw、不判负、牌库空也不影响后续）。</summary>
-        private void SecretDuelTopCardToHand(int playerId)
+        private void SecretDuelTopCardToHand(int playerId, SecretDuelState state)
         {
+            if (TurnManagerRef?.CanReorderBotDeck(playerId) == true)
+            {
+                int opponent = 3 - playerId;
+                int theirBest = TurnManagerRef.GetHandOf(opponent).Select(c => ScoreSecretDuelCard(c, opponent, state, log: false))
+                    .DefaultIfEmpty(0).Max();
+                int ownBest = TurnManagerRef.GetHandOf(playerId).Select(c => ScoreSecretDuelCard(c, playerId, state, log: false))
+                    .DefaultIfEmpty(0).Max();
+                TurnManagerRef.PrepareBotDeck(playerId, new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Duel,
+                    DuelPoints: card => ScoreSecretDuelCard(card, playerId, state, log: false),
+                    OwnDuelPoints: ownBest, OpposingDuelPoints: theirBest));
+            }
             var deck = TurnManagerRef?.GetDeckOf(playerId);
             if (deck == null || deck.Count == 0)
             {
@@ -24372,7 +24478,7 @@ namespace Script.Manager
         /// 步骤②：某玩家**秘密**选择一张手牌作为展示牌（并发给该玩家，不含对手选择信息）。
         /// 手牌恰 1 张 ⇒ 无需开窗直接取；取消/超时 ⇒ 返回 null（调用方按"对抗不发生"处理，fail-closed）。
         /// </summary>
-        private async System.Threading.Tasks.Task<CardInstance> SecretDuelPickShownAsync(int playerId)
+        private async System.Threading.Tasks.Task<CardInstance> SecretDuelPickShownAsync(int playerId, SecretDuelState state)
         {
             var hand = TurnManagerRef?.GetHandOf(playerId) ?? new System.Collections.Generic.List<CardInstance>();
             if (hand.Count == 0) return null;
@@ -24387,12 +24493,15 @@ namespace Script.Manager
                 RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCard,
                 Prompt = "隐秘对抗：秘密选择一张手牌作为展示牌（双方都选完才同时公开）",
                 ForceChoice = true,
+                SecretDuelScores = new System.Collections.Generic.List<int>(),
             };
             foreach (var c in hand)
             {
                 if (c == null) continue;
                 req.OptionUids.Add(c.UID);
                 req.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
+                int next = ReadNextSecretDuelBonus(playerId, c, consume: false);
+                req.SecretDuelScores.Add(ScoreSecretDuelCard(c, playerId, state, log: false) + next);
             }
             var res = await AskAsync(playerId, req);
             if (res == null || res.Cancelled)
@@ -24425,19 +24534,20 @@ namespace Script.Manager
                      (st.Winner > 0 ? $"玩家{st.Winner} 获胜" : "平手（无人获胜，不放任何标志）"));
         }
 
-        private int ScoreSecretDuelCard(CardInstance shown, int seat, SecretDuelState state)
+        private int ScoreSecretDuelCard(CardInstance shown, int seat, SecretDuelState state, bool log = true)
         {
             // 【WM067-2·2026-11-30】「双方卡牌上的隐秘能力框视作空白」＝计分时隐秘值（含条件隐秘值）
             // 一律 +0，印刷费用照算。判据与"【隐秘】前提被截断"共用 `IsSecretBoxBlanked()`。
             bool blankSecretBox = IsSecretBoxBlanked();
-            int conditional = blankSecretBox ? 0 : ConditionalSecretOf(shown);
+            int conditional = blankSecretBox ? 0 : ConditionalSecretOf(shown, log);
             int shownBonus = ShownBonusOf(state, shown, seat);
-            int persistent = PersistentDuelBonus(shown, seat);
+            int persistent = PersistentDuelBonus(shown, seat, log);
             int total = SecretDuelRule.ScoreWith(shown, conditional, shownBonus, blankSecretBox) + persistent;
             var printed = shown?.PlayerTemplate;
-            GD.Print($"[SecretDuel] 玩家{seat} 计分：{printed?.CardName} 印刷费用={System.Math.Max(0, printed?.Cost ?? 0)} "
-                     + $"隐秘={(blankSecretBox ? 0 : printed?.SecretValue ?? 0)}{(blankSecretBox ? "（隐秘框被视作空白）" : "")} "
-                     + $"条件隐秘={conditional} 本次修正={shownBonus} 持续修正={persistent} 合计={total}");
+            if (log)
+                GD.Print($"[SecretDuel] 玩家{seat} 计分：{printed?.CardName} 印刷费用={System.Math.Max(0, printed?.Cost ?? 0)} "
+                         + $"隐秘={(blankSecretBox ? 0 : printed?.SecretValue ?? 0)}{(blankSecretBox ? "（隐秘框被视作空白）" : "")} "
+                         + $"条件隐秘={conditional} 本次修正={shownBonus} 持续修正={persistent} 合计={total}");
             return total;
         }
 
