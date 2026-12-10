@@ -121,15 +121,15 @@ namespace Script.Manager
                 string expr = filterText.Substring(CostPrefix.Length).Trim();
                 int cost = inst.PlayerTemplate.Cost;
                 if (expr.StartsWith(">=", StringComparison.Ordinal))
-                    return int.TryParse(expr.Substring(2).Trim(), out int ge) && cost >= ge;
+                    return Script.IO.WebSafeText.TryParseInt(expr.Substring(2).Trim(), out int ge) && cost >= ge;
                 if (expr.StartsWith("<=", StringComparison.Ordinal))
-                    return int.TryParse(expr.Substring(2).Trim(), out int le) && cost <= le;
+                    return Script.IO.WebSafeText.TryParseInt(expr.Substring(2).Trim(), out int le) && cost <= le;
                 if (expr.StartsWith(">", StringComparison.Ordinal))
-                    return int.TryParse(expr.Substring(1).Trim(), out int gt) && cost > gt;
+                    return Script.IO.WebSafeText.TryParseInt(expr.Substring(1).Trim(), out int gt) && cost > gt;
                 if (expr.StartsWith("<", StringComparison.Ordinal))
-                    return int.TryParse(expr.Substring(1).Trim(), out int lt) && cost < lt;
+                    return Script.IO.WebSafeText.TryParseInt(expr.Substring(1).Trim(), out int lt) && cost < lt;
                 if (expr.StartsWith("=", StringComparison.Ordinal))
-                    return int.TryParse(expr.Substring(1).Trim(), out int eq) && cost == eq;
+                    return Script.IO.WebSafeText.TryParseInt(expr.Substring(1).Trim(), out int eq) && cost == eq;
                 return false;   // 没写比较符 ⇒ fail-closed（不按"等于"猜）
             }
 

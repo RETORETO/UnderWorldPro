@@ -62,7 +62,7 @@ namespace Script.Net.Godot
             if (_phase < CombatInvestigation) return true;
             if (_phase > CombatPower) return false;
             var areaCard = _snapshot?.AreaCards?.Find(c => c?.Uid == area);
-            if (int.TryParse(areaCard?.ZoneDetailId, out int slot) && _snapshot.CombatAreaNo > 0
+            if (Script.IO.WebSafeText.TryParseInt(areaCard?.ZoneDetailId, out int slot) && _snapshot.CombatAreaNo > 0
                 && slot != _snapshot.CombatAreaNo) return slot > _snapshot.CombatAreaNo;
             return (int)_phase < (int)CombatInvestigation + (int)type;
         }
@@ -313,7 +313,7 @@ namespace Script.Net.Godot
                         swing += TraumaBoardValue(target);
                     if (effect?.Actions?.Any(action => action?.Verb == ActionVerb.DealDamage && !action.Optional &&
                         string.IsNullOrEmpty(action.RequirePredicate) && !PreventsDamage(target) &&
-                        int.TryParse(action.Args?.FirstOrDefault(), out int damage) && damage >= RemainingDefense(target)) == true)
+                        Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int damage) && damage >= RemainingDefense(target)) == true)
                         swing = Math.Max(swing, TraumaBoardValue(target));
                     if (target.ZoneDetailId != null)
                         swing += Math.Max(0, EntryContestSwing(target.ZoneDetailId, target, null));

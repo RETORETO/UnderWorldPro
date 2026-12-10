@@ -47,7 +47,7 @@ namespace Script.Manager
             int generation = SettlementGeneration;
             string marker = ArgAt(action, 0, "时间标志");
             int needCounters = (action.Args != null && action.Args.Count > 1
-                                && int.TryParse(action.Args[1], out var nc)) ? nc : 3;
+                                && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var nc)) ? nc : 3;
             var zmRef = ZoneManagerRef;
             if (zmRef == null)
             { GD.Print("[EffectEngine] ⚠ DestroyWithMinCounters 跳过：ZoneManager 缺失"); return; }
@@ -100,7 +100,7 @@ namespace Script.Manager
             int generation = SettlementGeneration;
             _lastOutcome = null;
             bool drawTo = action.Verb == ActionVerb.DrawTo;
-            if (drawTo && (!int.TryParse(ArgAt(action, 0, ""), out int targetHand) || targetHand <= 0))
+            if (drawTo && (!Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, ""), out int targetHand) || targetHand <= 0))
             {
                 string requested = ArgAt(action, 0, "");
                 GD.PrintErr($"[EffectEngine] ⚠ DrawTo 目标手牌数非法（'{requested}'）→ 动作无效");
@@ -108,7 +108,7 @@ namespace Script.Manager
                 return;
             }
             if (drawTo && ZoneManagerRef == null) return;
-            int amount = int.TryParse(ArgAt(action, 0, "1"), out int parsed) ? parsed : 1;
+            int amount = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int parsed) ? parsed : 1;
             if (action.Verb == ActionVerb.DrawFromBottom)
             {
                 int player = resolvedController > 0 ? resolvedController : EffectController(source);

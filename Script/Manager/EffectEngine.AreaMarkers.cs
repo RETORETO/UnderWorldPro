@@ -15,7 +15,7 @@ namespace Script.Manager
             string subtype = ArgAt(action, 2, "");
             if (areas == null || ZoneManagerRef == null || CM == null || playerId is not (1 or 2)
                 || string.IsNullOrEmpty(marker) || string.IsNullOrEmpty(subtype)
-                || !int.TryParse(ArgAt(action, 1, "1"), out int count) || count < 1) return;
+                || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 1, "1"), out int count) || count < 1) return;
 
             var enemies = areas.GetOrderedAreaUids().Where(area => areas.AreaHasSubCategory(area, subtype))
                 .SelectMany(area => ZoneManagerRef.GetZoneCards(CardZone.AreaZone, 3 - playerId, area))

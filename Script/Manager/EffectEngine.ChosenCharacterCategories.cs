@@ -58,7 +58,7 @@ namespace Script.Manager
             int entrant = turn?.StackManagerRef?.Resolving?.WinnerId ?? -1;
             if (!HasGateway || entrant is not (1 or 2)) return;
             int player = 3 - entrant;
-            int fee = int.TryParse(ArgAt(action, 0, "1"), out int value) ? value : 1;
+            int fee = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int value) ? value : 1;
             int generation = SettlementGeneration;
             var pm = turn.PlayerManagerRef;
             if (fee <= 0 || pm == null || pm.GetAvailableMana(player) < fee) return;

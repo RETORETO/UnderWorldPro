@@ -306,7 +306,7 @@ public partial class PMCommandManager : Node
         bool knownKind = kind is "area" or "card" or "hand";
         int amountIdx = (knownKind && parts.Length >= 4) ? 3 : 2;
         if (amountIdx >= parts.Length) return Fail(damageUsage);
-        if (!int.TryParse(parts[amountIdx], out int amount) || amount <= 0)
+        if (!Script.IO.WebSafeText.TryParseInt(parts[amountIdx], out int amount) || amount <= 0)
             return Fail("无效数值（必须是正整数）");
 
         // 省略写法下，数值在 parts[2]，卡牌 UID 在 parts[1]
@@ -315,7 +315,7 @@ public partial class PMCommandManager : Node
 
         if (knownKind && kind == "area")
         {
-            if (!int.TryParse(target, out int areaIdx) || areaIdx < 0 || areaIdx >= CurrentAreaUids.Count)
+            if (!Script.IO.WebSafeText.TryParseInt(target, out int areaIdx) || areaIdx < 0 || areaIdx >= CurrentAreaUids.Count)
                 return Fail($"无效地区索引（当前共 {CurrentAreaUids.Count} 个地区，索引 0..{CurrentAreaUids.Count - 1}）");
             var instances = _cardManager.GetAreaInstancesBySlot(CurrentAreaUids[areaIdx]);
             foreach (var inst in instances)
@@ -325,7 +325,7 @@ public partial class PMCommandManager : Node
         else if (knownKind && kind == "hand")
         {
             var hand = _cardManager.GetHandCardsByOwner(1);
-            if (!int.TryParse(target, out int idx) || idx < 0 || idx >= hand.Count)
+            if (!Script.IO.WebSafeText.TryParseInt(target, out int idx) || idx < 0 || idx >= hand.Count)
                 return Fail($"无效手牌索引，当前手牌数量: {hand.Count}");
             var inst = hand[idx];
             if (inst == null) return Fail("卡牌实例为空");
@@ -358,7 +358,7 @@ public partial class PMCommandManager : Node
         bool knownKind = kind is "area" or "card" or "hand";
         int amountIdx = (knownKind && parts.Length >= 4) ? 3 : 2;
         if (amountIdx >= parts.Length) return Fail(traumaUsage);
-        if (!int.TryParse(parts[amountIdx], out int amount) || amount <= 0)
+        if (!Script.IO.WebSafeText.TryParseInt(parts[amountIdx], out int amount) || amount <= 0)
             return Fail("无效数值（必须是正整数）");
 
         string target = knownKind ? parts[2] : parts[1];
@@ -366,7 +366,7 @@ public partial class PMCommandManager : Node
 
         if (knownKind && kind == "area")
         {
-            if (!int.TryParse(target, out int areaIdx) || areaIdx < 0 || areaIdx >= CurrentAreaUids.Count)
+            if (!Script.IO.WebSafeText.TryParseInt(target, out int areaIdx) || areaIdx < 0 || areaIdx >= CurrentAreaUids.Count)
                 return Fail($"无效地区索引（当前共 {CurrentAreaUids.Count} 个地区，索引 0..{CurrentAreaUids.Count - 1}）");
             var instances = _cardManager.GetAreaInstancesBySlot(CurrentAreaUids[areaIdx]);
             foreach (var inst in instances)
@@ -376,7 +376,7 @@ public partial class PMCommandManager : Node
         else if (knownKind && kind == "hand")
         {
             var hand = _cardManager.GetHandCardsByOwner(1);
-            if (!int.TryParse(target, out int idx) || idx < 0 || idx >= hand.Count)
+            if (!Script.IO.WebSafeText.TryParseInt(target, out int idx) || idx < 0 || idx >= hand.Count)
                 return Fail($"无效手牌索引，当前手牌数量: {hand.Count}");
             var inst = hand[idx];
             if (inst == null) return Fail("卡牌实例为空");
@@ -552,7 +552,7 @@ public partial class PMCommandManager : Node
         if (instance == null)
             return Fail($"未找到卡牌: {uid}（用法: heal <UID> [数值]；可用 list 查看当前 UID）");
 
-        if (parts.Length > amountIndex && int.TryParse(parts[amountIndex], out int amount) && amount > 0)
+        if (parts.Length > amountIndex && Script.IO.WebSafeText.TryParseInt(parts[amountIndex], out int amount) && amount > 0)
         {
             // 经 CardManager 统一结算（支持负值减伤，死亡判定由 Controller 负责）
             _cardManager.DealDamageToInstance(instance, -amount);
@@ -820,7 +820,7 @@ public partial class PMCommandManager : Node
         }
 
         // ② draw <玩家> <数量>  —— 旧形态：牌库顶抽 <数量> 张
-        if (parts.Length == 3 && int.TryParse(parts[2], out int count) && count > 0)
+        if (parts.Length == 3 && Script.IO.WebSafeText.TryParseInt(parts[2], out int count) && count > 0)
         {
             _onDraw?.Invoke(player, count);
             GD.Print($"✅ 玩家{player} 抽牌 {count} 张（已加入手牌区）");
@@ -834,7 +834,7 @@ public partial class PMCommandManager : Node
         // ④ draw <玩家> 1 <卡牌编号>  —— 显式数量；编号取牌不支持多张
         if (parts.Length == 4)
         {
-            if (!int.TryParse(parts[2], out int explicitTake) || explicitTake <= 0)
+            if (!Script.IO.WebSafeText.TryParseInt(parts[2], out int explicitTake) || explicitTake <= 0)
                 return Fail($"用法: {usage}");
             if (explicitTake != 1)
                 return Fail($"按编号取牌不支持多张：一次只能从卡组取 1 张。请改用 `draw {player} 1 {parts[3]}`");
@@ -903,7 +903,7 @@ public partial class PMCommandManager : Node
         if (cut < raw.Length && cut > 0)
         {
             name = raw.Substring(0, cut);
-            int.TryParse(raw.Substring(cut), out areaNo);
+            Script.IO.WebSafeText.TryParseInt(raw.Substring(cut), out areaNo);
         }
 
         if (!Enum.TryParse<TurnManager.TurnPhase>(name, ignoreCase: true, out var phase))
@@ -928,7 +928,7 @@ public partial class PMCommandManager : Node
     private void ExecuteDrawAlias(string[] parts, int playerId)
     {
         int count = 1;
-        if (parts.Length >= 2 && int.TryParse(parts[1], out int n) && n > 0)
+        if (parts.Length >= 2 && Script.IO.WebSafeText.TryParseInt(parts[1], out int n) && n > 0)
             count = n;
         _onDraw?.Invoke(playerId, count);
         GD.Print($"✅ 玩家{playerId} 抽牌 {count} 张（已加入手牌区）");
@@ -962,7 +962,7 @@ public partial class PMCommandManager : Node
 
         // ③ 目标（纯数字＝地区编号，先校验越界；避免把越界数字误当成"目标玩家"吞掉）
         string target = Script.IO.WebSafeText.ToLowerAscii(parts[3]);
-        if (int.TryParse(target, out int parsedArea) && (parsedArea < 1 || parsedArea > CurrentAreaUids.Count))
+        if (Script.IO.WebSafeText.TryParseInt(target, out int parsedArea) && (parsedArea < 1 || parsedArea > CurrentAreaUids.Count))
             return Fail($"无效地区编号 {parsedArea}，当前共 {CurrentAreaUids.Count} 个地区(1..{CurrentAreaUids.Count})");
 
         // ④ 可选参数：目标玩家 / 牌库顶底
@@ -983,7 +983,7 @@ public partial class PMCommandManager : Node
         bool toTop = target == "decktop" || deckSide == "top";
 
         // 目标为纯数字 -> 争夺区编号（1..N）
-        if (int.TryParse(target, out int areaNo))
+        if (Script.IO.WebSafeText.TryParseInt(target, out int areaNo))
         {
             var areaUid = CurrentAreaUids[areaNo - 1];
             // 【2026-10-30·JC120】调试命令也要产生**合法状态**：附属卡移到地区 = **结附于该地区**，
@@ -1101,7 +1101,7 @@ public partial class PMCommandManager : Node
         marker = marker.Trim();
 
         int amount = 1;
-        if (parts.Length >= 4 && (!int.TryParse(parts[3], out amount) || amount == 0))
+        if (parts.Length >= 4 && (!Script.IO.WebSafeText.TryParseInt(parts[3], out amount) || amount == 0))
             return Fail($"无效数量「{parts[3]}」（必须是非零整数：正＝放置、负＝扣减）");
 
         if (!TryResolveCard(parts[1], 0, null, out var target, out string how, out string lookupError))
@@ -1333,11 +1333,11 @@ public partial class PMCommandManager : Node
         if (parts.Length < 4) return Fail($"用法: {cmd} <玩家 1|2> <地区 areaNo> <X>");
         if (!TryParsePlayerToken(parts[1], out winner))
             return Fail(PlayerUsageError(cmd) + $"（收到「{parts[1]}」）");
-        if (!int.TryParse(parts[2], out areaNo) || areaNo < 1)
+        if (!Script.IO.WebSafeText.TryParseInt(parts[2], out areaNo) || areaNo < 1)
             return Fail("无效地区编号（必须是正整数）");
         if (areaNo > CurrentAreaUids.Count)
             return Fail($"无效地区编号 {areaNo}，当前共 {CurrentAreaUids.Count} 个地区(1..{CurrentAreaUids.Count})");
-        if (!int.TryParse(parts[3], out x) || x <= 0)
+        if (!Script.IO.WebSafeText.TryParseInt(parts[3], out x) || x <= 0)
             return Fail("X 必须是正整数");
         return true;
     }
@@ -1373,7 +1373,7 @@ public partial class PMCommandManager : Node
         if (_deckManager == null) { GD.Print("❌ DeckManager 未初始化"); return; }
 
         int playerId = 1;
-        if (parts.Length >= 2 && int.TryParse(parts[1], out int p) && (p == 1 || p == 2))
+        if (parts.Length >= 2 && Script.IO.WebSafeText.TryParseInt(parts[1], out int p) && (p == 1 || p == 2))
             playerId = p;
 
         var deck = playerId == 1 ? _deckManager.GetPlayer1DeckData() : _deckManager.GetPlayer2DeckData();
@@ -1470,7 +1470,7 @@ public partial class PMCommandManager : Node
             return Fail(PlayerUsageError("curb") + $"（收到「{parts[1]}」）");
 
         int amount = 1;
-        if (parts.Length >= 3 && (!int.TryParse(parts[2], out amount) || amount <= 0))
+        if (parts.Length >= 3 && (!Script.IO.WebSafeText.TryParseInt(parts[2], out amount) || amount <= 0))
             return Fail("X 必须是正整数（缺省 1）");
 
         var ee = EE;
@@ -1497,7 +1497,7 @@ public partial class PMCommandManager : Node
         string number = WorldDeckManager.AreaNumberOf(parts[1]);
         if (number.Length == 0) return Fail($"地区编号不能为空（如 DQ001）。用法: {usage}");
 
-        if (!int.TryParse(parts[2], out int slot) || slot < 1)
+        if (!Script.IO.WebSafeText.TryParseInt(parts[2], out int slot) || slot < 1)
             return Fail($"地区号必须是 1 起的整数（收到「{parts[2]}」）");
 
         if (_areaManager == null) return Fail("AreaManager 未初始化");
@@ -1526,7 +1526,7 @@ public partial class PMCommandManager : Node
         if (_deckManager == null) return Fail("DeckManager 未初始化");
 
         // —— 形态①：数量（卡组顶 N 张）——
-        if (int.TryParse(parts[2], out int num))
+        if (Script.IO.WebSafeText.TryParseInt(parts[2], out int num))
         {
             if (num <= 0) return Fail("num 必须是正整数");
             var deck = playerId == 2 ? _deckManager.GetPlayer2DeckData() : _deckManager.GetPlayer1DeckData();
@@ -1548,7 +1548,7 @@ public partial class PMCommandManager : Node
         string code = NormalizeCardCode(parts[2]);
         if (string.IsNullOrEmpty(code)) code = parts[2];
         int want = 1;
-        if (parts.Length >= 4 && (!int.TryParse(parts[3], out want) || want <= 0))
+        if (parts.Length >= 4 && (!Script.IO.WebSafeText.TryParseInt(parts[3], out want) || want <= 0))
             return Fail($"用法: {usage}");
 
         var matches = MatchInPlayerDeck(playerId, code);
@@ -1576,7 +1576,7 @@ public partial class PMCommandManager : Node
         int count = 1;
         if (parts.Length >= 2)
         {
-            if (!int.TryParse(parts[1], out count) || count <= 0)
+            if (!Script.IO.WebSafeText.TryParseInt(parts[1], out count) || count <= 0)
             { GD.Print("❌ 用法: addarea [数量]，数量必须是正整数"); return; }
         }
 
@@ -1627,7 +1627,7 @@ public partial class PMCommandManager : Node
 
         if (allDigits)
         {
-            if (!int.TryParse(token, out int idx) || idx < 1 || idx > uids.Count)
+            if (!Script.IO.WebSafeText.TryParseInt(token, out int idx) || idx < 1 || idx > uids.Count)
             {
                 // 【2026-10-21】失败时把**当前地区清单**一并回传：否则"找不到地区"无法区分
                 // 「编号写错」「地区还没建」「命令跑在旧构建/无地区上下文」三种情况。
@@ -1756,7 +1756,7 @@ public partial class PMCommandManager : Node
     private bool ExecuteSetupCouncil(string[] parts)
     {
         int player = 1;
-        if (parts.Length > 1 && int.TryParse(parts[1], out int p) && (p == 1 || p == 2)) player = p;
+        if (parts.Length > 1 && Script.IO.WebSafeText.TryParseInt(parts[1], out int p) && (p == 1 || p == 2)) player = p;
         if (_cardManager == null || _zoneManager == null) return Fail("摆盘失败：CardManager/ZoneManager 未注入");
 
         var all = _cardManager.GetAllInstances();
@@ -1925,7 +1925,7 @@ public partial class PMCommandManager : Node
     /// </summary>
     private void ExecuteReturnHandToDeckBottom(string[] parts)
     {
-        if (parts.Length < 2 || !int.TryParse(parts[1], out int playerId) || (playerId != 1 && playerId != 2))
+        if (parts.Length < 2 || !Script.IO.WebSafeText.TryParseInt(parts[1], out int playerId) || (playerId != 1 && playerId != 2))
         { GD.Print("❌ 用法: returnhandtodeck <玩家 1|2>"); return; }
 
         var hand = _cardManager.GetHandCardsByOwner(playerId);

@@ -540,7 +540,7 @@ namespace Script.Manager
                         // 目标静态印刷费用门槛：低于 Param（整数文本）即不通过（读 PlayerTemplate.Cost 静态数据）。
                         // 与 NotStaticSubCategory 共用 param 时，按 '|' 分段：第1段为本限制的参数（如"3"）。
                         string costParam = param.Contains("|") ? param.Split('|')[1] : param;
-                        if (!int.TryParse(costParam, out int minCost) || t.PlayerTemplate?.Cost < minCost) return false;
+                        if (!Script.IO.WebSafeText.TryParseInt(costParam, out int minCost) || t.PlayerTemplate?.Cost < minCost) return false;
                         break;
                     case TargetRestriction.LocalZone:                        // 本地区：比较基准随阶段不同，交由调用方判定（结算侧见 Check 规则⑥），此处跳过。
                         break;
@@ -568,14 +568,14 @@ namespace Script.Manager
                         string capParam = param.Contains("|")
                             ? (param.Split('|').Length > 2 ? param.Split('|')[2] : param.Split('|')[^1])
                             : param;
-                        if (!int.TryParse(capParam, out int maxCost) || t.PlayerTemplate?.Cost > maxCost) return false;
+                        if (!Script.IO.WebSafeText.TryParseInt(capParam, out int maxCost) || t.PlayerTemplate?.Cost > maxCost) return false;
                         break;
                     }
                     case TargetRestriction.CostAtMostByCouncilMark:
                     {
                         var parts = param.Split(',');
                         if (parts.Length != 2 || !CouncilMarks.IsCouncilMark(parts[0])
-                            || !int.TryParse(parts[1], out int extra) || extra < 0
+                            || !Script.IO.WebSafeText.TryParseInt(parts[1], out int extra) || extra < 0
                             || t.PlayerTemplate == null || sourceController <= 0 || pm == null)
                             return false;
                         if (t.PlayerTemplate.Cost > (long)pm.CountCouncilMarks(sourceController, parts[0]) + extra)
@@ -589,8 +589,8 @@ namespace Script.Manager
                         string stepParam = param.Contains("|") ? param.Split('|')[^1] : param;
                         var parts = stepParam.Split(',');
                         if (parts.Length != 3 || !CouncilMarks.IsCouncilMark(parts[0].Trim())
-                            || !int.TryParse(parts[1].Trim(), out int baseCap) || baseCap < 0
-                            || !int.TryParse(parts[2].Trim(), out int bonusCap) || bonusCap < 0
+                            || !Script.IO.WebSafeText.TryParseInt(parts[1].Trim(), out int baseCap) || baseCap < 0
+                            || !Script.IO.WebSafeText.TryParseInt(parts[2].Trim(), out int bonusCap) || bonusCap < 0
                             || t.PlayerTemplate == null || sourceController <= 0 || pm == null)
                             return false;
                         int cap = pm.CountCouncilMarks(sourceController, parts[0].Trim()) > 0 ? bonusCap : baseCap;
@@ -607,7 +607,7 @@ namespace Script.Manager
                         // `CurrentDefense < 0`（-1 无防御哨兵，附属/事务牌）一律不通过。
                         // Param 与其它限制共用时按 '|' 分段取最后一段（与 CostAtMost 同款避让约定）。
                         string defParam = param.Contains("|") ? param.Split('|')[^1] : param;
-                        if (!int.TryParse(defParam, out int minDefense)) return false;   // 拼错 fail-closed
+                        if (!Script.IO.WebSafeText.TryParseInt(defParam, out int minDefense)) return false;   // 拼错 fail-closed
                         if (t.CurrentDefense < 0 || t.CurrentDefense < minDefense) return false;
                         break;
                     }

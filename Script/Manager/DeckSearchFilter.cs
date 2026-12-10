@@ -370,7 +370,7 @@ namespace Script.Manager
             if (opIdx <= 0) return false;
             string head = seg.Substring(0, opIdx).Trim();
             if (head != "费用" && head != "印刷费用") return false;
-            return int.TryParse(seg.Substring(opIdx + op.Length).Trim(), out value);
+            return Script.IO.WebSafeText.TryParseInt(seg.Substring(opIdx + op.Length).Trim(), out value);
         }
 
         private static CardCategory ParseCategory(string name)

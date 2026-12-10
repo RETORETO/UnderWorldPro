@@ -182,7 +182,8 @@ namespace Script.IO
                 foreach (var p in ResourceDirScan.TresRecursive(root))
                 {
                     string file = p.Substring(p.LastIndexOf('/') + 1);
-                    if (file.EndsWith(".tres")) file = file.Substring(0, file.Length - ".tres".Length);
+                    if (file.EndsWith(".tres", System.StringComparison.Ordinal))
+                        file = file.Substring(0, file.Length - ".tres".Length);
                     if (_pathIndex.ContainsKey(file)) continue;
                     _pathIndex[file] = p;
                 }

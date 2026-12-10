@@ -151,7 +151,7 @@ namespace Script.Manager
             if (string.IsNullOrWhiteSpace(spec)) return true;
             if (c == null) return false;
             int colon = spec.LastIndexOf(':');
-            if (colon <= 0 || !int.TryParse(spec.Substring(colon + 1).Trim(), out int need) || need <= 0)
+            if (colon <= 0 || !Script.IO.WebSafeText.TryParseInt(spec.Substring(colon + 1).Trim(), out int need) || need <= 0)
             {
                 Godot.GD.Print($"[MassTargetPool] ⚠ MinCounters 写法非法「{spec}」（应为『标志名:N』）→ 视为不通过（fail-closed）");
                 return false;

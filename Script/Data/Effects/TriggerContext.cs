@@ -336,6 +336,7 @@ namespace Script.Data.Effects
         public override string ToString()
             => $"TriggerContext[ctx={ContextCard?.PlayerTemplate?.CardName ?? "null"}, "
              + $"src={SourceCard?.PlayerTemplate?.CardName ?? "null"}, "
-             + $"area={TargetAreaId ?? "null"}, byP{TriggeringPlayerId}, extra={ExtraInt}]";
+             + $"area={TargetAreaId ?? "null"}, byP{Script.IO.WebSafeText.Int(TriggeringPlayerId)}, "
+             + $"extra={Script.IO.WebSafeText.Int(ExtraInt)}]";
     }
 }

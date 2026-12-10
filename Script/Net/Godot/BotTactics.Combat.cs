@@ -117,7 +117,7 @@ namespace Script.Net.Godot
             bool removes = action?.Verb is ActionVerb.Destroy or ActionVerb.Bounce && !HasBattleImmunity(target);
             bool taps = action?.Verb == ActionVerb.Tap;
             bool lethal = action?.Verb == ActionVerb.DealDamage && !PreventsDamage(target) && !HasBattleImmunity(target) &&
-                action.Args?.Count > 0 && int.TryParse(action.Args[0], out int damage) && damage >= RemainingDefense(target);
+                action.Args?.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out int damage) && damage >= RemainingDefense(target);
             if (!removes && !taps && !lethal) return 0;
             string area = target.ZoneDetailId;
             int deficit = Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength);

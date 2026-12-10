@@ -47,7 +47,7 @@ namespace Script.Manager
         public static int ParsePlayerUid(string uid)
         {
             if (string.IsNullOrEmpty(uid) || uid.Length < 2 || (uid[0] != 'P' && uid[0] != 'p')) return -1;
-            return int.TryParse(uid.Substring(1), out int id) ? id : -1;
+            return Script.IO.WebSafeText.TryParseInt(uid.Substring(1), out int id) ? id : -1;
         }
 
         public bool IsEmpty => string.IsNullOrEmpty(Uid);

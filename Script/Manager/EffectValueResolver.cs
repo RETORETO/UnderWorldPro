@@ -176,7 +176,7 @@ namespace Script.Manager
             if (e.StartsWith("加算:", System.StringComparison.Ordinal) || e.StartsWith("乘算:", System.StringComparison.Ordinal))
             {
                 var operands = e.Split(new[] { ':' }, 3);
-                if (operands.Length != 3 || !int.TryParse(operands[1], out int n))
+                if (operands.Length != 3 || !Script.IO.WebSafeText.TryParseInt(operands[1], out int n))
                 { reason = "算术参数非法"; return ValueEvalResult.Fail; }
                 var result = Evaluate(operands[2], in ctx, out int inner, out reason);
                 if (result != ValueEvalResult.Ok) return result;

@@ -225,7 +225,7 @@ namespace Script.IO
             while (i < n && s[i] >= '0' && s[i] <= '9')
             {
                 acc = acc * 10 + (s[i] - '0');
-                if (acc > 2147483648L) acc = 2147483648L;   // 溢出即钳制，最终会被下面的范围判断拒掉
+                if (acc > 2147483648L) return false;
                 any = true;
                 i++;
             }

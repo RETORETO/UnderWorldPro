@@ -406,7 +406,7 @@ namespace Script.Net.Godot
                 foreach (var p in snap.Players)
                     if (p != null && p.PlayerId == seat) { mana = p.AvailableMana; est = p.EstablishAssetCount; }
 
-            sb.Append($"依据 [座位{seat} 优先={snap.PriorityPlayerId} 阶段={snap.CurrentPhase} 费用={mana} 资产次数={est} 黑名单={_blacklist.Count}] 手牌：");
+            sb.Append($"依据 [座位{seat} 优先={snap.PriorityPlayerId} 阶段={snap.CurrentPhase} 费用={mana} 资产次数={Script.IO.WebSafeText.Int(est)} 黑名单={_blacklist.Count}] 手牌：");
             int affordable = 0, withTargets = 0;
             var map = new Dictionary<string, int>();
             if (snap.View?.PlayTargets != null)
@@ -424,7 +424,7 @@ namespace Script.Net.Godot
                     if (tn > 0) withTargets++;
                     var inst = _session.MatchView?.ClientCardManager?.GetInstance(z.Uid);
                     string nm = inst?.PlayerTemplate?.CardName ?? "?";
-                    sb.Append($"{nm}({(c.HasValue ? c.Value.ToString() : "?")}费/目标{tn}) ");
+                    sb.Append($"{nm}({(c.HasValue ? Script.IO.WebSafeText.Int(c.Value) : "?")}费/目标{tn}) ");
                 }
             sb.Append($" ⇒ 可支付 {affordable} 张，投影有卡目标 {withTargets} 张；投影条目 {map.Count} 条");
             sb.Append($"，地区 {snap.AreaCards?.Count ?? 0} 个");

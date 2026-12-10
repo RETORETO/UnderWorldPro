@@ -189,7 +189,7 @@ namespace Script.Net.Godot
             int bonus = actions.Where(action => action?.Verb == ActionVerb.SecretDuel && action.Args != null).SelectMany(action => action.Args)
                 .Select(arg => arg?.Split('|')).Where(parts => parts is { Length: 4 } && parts[0] == "加成" &&
                     parts[1] == "自己" && string.IsNullOrEmpty(parts[2]))
-                .Sum(parts => int.TryParse(parts[3], out int amount) ? amount : 0);
+                .Sum(parts => Script.IO.WebSafeText.TryParseInt(parts[3], out int amount) ? amount : 0);
             return (theirs + direction * bonus).CompareTo(ours) switch { > 0 => 0.85, 0 => 0.35, _ => 0.08 };
         }
 
@@ -224,15 +224,15 @@ namespace Script.Net.Godot
                         if (spec.Restrictions?.Contains(TargetRestriction.CostAtMostWithCouncilMarkBonus) == true)
                         {
                             var parameters = spec.Param?.Split(',');
-                            if (parameters?.Length != 3 || !int.TryParse(parameters[1], out int baseCap) ||
-                                !int.TryParse(parameters[2], out int bonusCap)) continue;
+                            if (parameters?.Length != 3 || !Script.IO.WebSafeText.TryParseInt(parameters[1], out int baseCap) ||
+                                !Script.IO.WebSafeText.TryParseInt(parameters[2], out int bonusCap)) continue;
                             bool marked = _cards.Any(card => card.Zone == CardZone.CouncilZone && card.ControllerId == 3 - _seat &&
                                 card.Counters?.GetValueOrDefault(parameters[0]) > 0);
                             cap = marked ? bonusCap : baseCap;
                         }
                         else if (spec.Restrictions?.Contains(TargetRestriction.CostAtMost) == true)
                         {
-                            if (!int.TryParse(spec.Param, out int maximum)) continue;
+                            if (!Script.IO.WebSafeText.TryParseInt(spec.Param, out int maximum)) continue;
                             cap = maximum;
                         }
                         if (spec.Restrictions?.Any(restriction => restriction is not (TargetRestriction.None or TargetRestriction.Friendly or

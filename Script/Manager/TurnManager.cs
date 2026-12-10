@@ -5048,7 +5048,8 @@ public partial class TurnManager : Node
         var _preTarget = (!string.IsNullOrEmpty(entry.TargetCardUid)) ? _cardManager?.GetInstance(entry.TargetCardUid) : null;
         GD.Print($"🔍 [丢失判定-前] 条目类型={entry.Kind}，来源={entry.SourceCardUid ?? entry.SourceCard?.UID}，" +
                  $"目标卡={entry.TargetCardUid ?? "∅"}，目标地区={entry.TargetAreaId ?? "∅"}，" +
-                 $"入栈版本号={entry.TargetVersionId}，目标当前版本号={_preTarget?.VersionId ?? -1}，" +
+                 $"入栈版本号={Script.IO.WebSafeText.Int(entry.TargetVersionId)}，" +
+                 $"目标当前版本号={Script.IO.WebSafeText.Int(_preTarget?.VersionId ?? -1)}，" +
                  $"过程早判TargetWasLost={entry.TargetWasLost}");
         switch (entry.Kind)
         {
@@ -5659,7 +5660,10 @@ public partial class TurnManager : Node
                     if (entry.EffectDataEffect.RequireSourceVersionUnchanged && entry.SourceVersionId >= 0
                         && (src == null || src.VersionId != entry.SourceVersionId))
                     {
-                        GD.Print($"[Resolve] 跳过结算（来源卡版本号已变）: {entry.EffectDataEffect.EffectId}, 入栈版本号={entry.SourceVersionId}, 来源当前版本号={src?.VersionId ?? -1}, src是否为null={(src == null)}, 来源当前区域={src?.CurrentZone.ToString() ?? "∅"}（版本变动⇒效果丢失）");
+                        GD.Print($"[Resolve] 跳过结算（来源卡版本号已变）: {entry.EffectDataEffect.EffectId}, "
+                            + $"入栈版本号={Script.IO.WebSafeText.Int(entry.SourceVersionId)}, "
+                            + $"来源当前版本号={Script.IO.WebSafeText.Int(src?.VersionId ?? -1)}, "
+                            + $"src是否为null={(src == null)}, 来源当前区域={src?.CurrentZone.ToString() ?? "∅"}（版本变动⇒效果丢失）");
                         break;
                     }
                     GD.Print($"[Resolve] 触发/激活效果（EffectData）结算: {entry.EffectDataEffect.EffectId}, 来源={src?.PlayerTemplate?.CardName}, 来源UID={entry.SourceCardUid}, src是否为null={(src == null)}, src.OwnerId={src?.OwnerId}, 目标={tgt?.PlayerTemplate?.CardName}");
@@ -9158,7 +9162,7 @@ public partial class TurnManager : Node
         // 兼容 "AreaSlot_3" 与纯数字 "3"
         var parts = areaDetailId.Split('_');
         string num = parts.Length > 1 ? parts[^1] : areaDetailId;
-        return int.TryParse(num, out var id) ? id : 0;
+        return Script.IO.WebSafeText.TryParseInt(num, out var id) ? id : 0;
     }
 
     /// <summary>

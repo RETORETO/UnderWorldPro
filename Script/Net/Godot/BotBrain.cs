@@ -294,7 +294,7 @@ namespace Script.Net.Godot
                 double score = baseScore - printedCost;
                 var side = shape?.Side ?? TargetSide.Any;
                 bool isTask = category == CardCategory.QuestLand;
-                bool shield = BotTactics.IsCard(card, "JC078") || template?.UID?.StartsWith("JC078_") == true;
+                bool shield = BotTactics.IsCard(card, "JC078") || template?.UID?.StartsWith("JC078_", StringComparison.Ordinal) == true;
                 bool counter = BotTactics.IsCounter(template);
                 if (isTask) score += 15;
 

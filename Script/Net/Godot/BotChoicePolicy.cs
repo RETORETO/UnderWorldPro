@@ -585,7 +585,7 @@ namespace Script.Net.Godot
 
         private static int DrawAmount(EffectAction action, int handCount)
         {
-            int count = int.TryParse(action.Args?.FirstOrDefault(), out int number) ? Math.Max(0, number) : 1;
+            int count = Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int number) ? Math.Max(0, number) : 1;
             return action.Verb == ActionVerb.DrawTo ? Math.Max(0, count - handCount) : count;
         }
 

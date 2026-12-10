@@ -26,9 +26,9 @@ namespace Script.Manager
                 && (IsOnField(target) || target.CurrentZone == CardZone.CouncilZone && target.ControllerId == playerId);
             if (!CanSeal()) return;
 
-            if (!int.TryParse(ArgAt(action, 0, "7"), out int range) || range <= 0
-                || !int.TryParse(ArgAt(action, 1, "1"), out int count) || count <= 0) return;
-            if (WonSecretDuelInThisEffect(source) && int.TryParse(ArgAt(action, 2, "0"), out int bonus))
+            if (!Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "7"), out int range) || range <= 0
+                || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 1, "1"), out int count) || count <= 0) return;
+            if (WonSecretDuelInThisEffect(source) && Script.IO.WebSafeText.TryParseInt(ArgAt(action, 2, "0"), out int bonus))
                 count += System.Math.Clamp(bonus, 0, range);
             var pool = TurnManagerRef.PeekDeckOf(playerId, range);
             int required = System.Math.Min(count, pool.Count);

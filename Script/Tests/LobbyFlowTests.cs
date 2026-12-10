@@ -200,8 +200,15 @@ namespace Script.Tests
         {
             var cards = snapshot.Zones.ConvertAll(card => $"{card.Zone}/{card.ZoneOwnerId}/{card.TemplateUid}");
             var areas = snapshot.AreaCards.ConvertAll(card => card.TemplateUid);
+            var plays = snapshot.View?.PlayTargets?.ConvertAll(play =>
+                $"{play.SourceUid}/{play.NormalPlayBlocked}/{string.Join(",", play.TargetUids)}") ?? new List<string>();
+            var abilities = snapshot.View?.ActivationAbilities?.ConvertAll(ability =>
+                $"{ability.SourceUid}/{ability.EffectId}/{ability.Activatable}") ?? new List<string>();
+            plays.Sort(StringComparer.Ordinal);
+            abilities.Sort(StringComparer.Ordinal);
             return $"{snapshot.TurnCount}/{snapshot.CurrentPhase}/{snapshot.FirstPlayerId}/{snapshot.PriorityPlayerId}/"
-                + $"{snapshot.PendingInput?.RequestKind}/{string.Join(",", cards)}/{string.Join(",", areas)}";
+                + $"{snapshot.PendingInput?.RequestKind}/{string.Join(",", cards)}/{string.Join(",", areas)}/"
+                + $"{string.Join(";", plays)}/{string.Join(";", abilities)}";
         }
 
         // ==================== 流程 1：完整正向流程 ====================

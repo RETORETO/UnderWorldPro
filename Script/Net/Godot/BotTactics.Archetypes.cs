@@ -39,7 +39,7 @@ namespace Script.Net.Godot
             if (!pressure) return default;
             if (damage && !PreventsDamage(target))
                 removal |= effect.Actions.Any(a => a?.Verb == ActionVerb.DealDamage && a.Args?.Count > 0 &&
-                    int.TryParse(a.Args[0], out int amount) && amount >= Math.Max(1, target.CurrentDefense - target.Damage));
+                    Script.IO.WebSafeText.TryParseInt(a.Args[0], out int amount) && amount >= Math.Max(1, target.CurrentDefense - target.Damage));
             double worth = 12 + Math.Max(0, Template(target)?.Cost ?? 0) * 3
                 + Math.Max(0, target.CurrentPower) * 4 + Math.Max(0, target.CurrentStrength) * 2;
             return new ShieldPressure(shields, removal, Math.Max(0, cost) + (removal ? 5 : 0), worth);
@@ -123,7 +123,7 @@ namespace Script.Net.Godot
         }
 
         private int AreaSlot(string uid) =>
-            int.TryParse(_snapshot?.AreaCards?.Find(a => a?.Uid == uid)?.ZoneDetailId, out int slot) ? slot : 0;
+            Script.IO.WebSafeText.TryParseInt(_snapshot?.AreaCards?.Find(a => a?.Uid == uid)?.ZoneDetailId, out int slot) ? slot : 0;
 
         internal double NightPatrolDestination(string moverUid, string area)
         {

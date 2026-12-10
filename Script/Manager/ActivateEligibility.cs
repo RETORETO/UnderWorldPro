@@ -509,7 +509,7 @@ namespace Script.Manager
             {
                 string mark = segs.Length > 1 ? segs[1].Trim() : CouncilMarks.Secret;
                 int need = 1;
-                if (segs.Length > 2 && !int.TryParse(segs[2].Trim(), out need))
+                if (segs.Length > 2 && !Script.IO.WebSafeText.TryParseInt(segs[2].Trim(), out need))
                 {
                     reason = $"『条件式双向发动』数量段不是数字：{ability.BothSidesPrereq}";
                     return false;

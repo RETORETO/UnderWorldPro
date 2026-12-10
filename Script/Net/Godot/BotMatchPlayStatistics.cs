@@ -40,11 +40,17 @@ namespace Script.Net.Godot
         private readonly Dictionary<(int Position, string TemplateUid), AreaPlays> _areas = new();
         private readonly string[] _deckNames;
         private readonly int[] _seatTotals = new int[2];
-        private readonly string _reportPath = $"{ReportDirectory}/{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json";
+        private readonly string _reportPath;
 
         internal BotMatchPlayStatistics(MatchHost match, RoomSession room)
         {
             _match = match;
+            // 保留原文件名格式，避免 Web 运行时调用带文化信息的日期格式化。
+            var now = DateTime.UtcNow;
+            string timestamp = WebSafeText.Int(now.Year).PadLeft(4, '0')
+                + TwoDigits(now.Month) + TwoDigits(now.Day) + "-"
+                + TwoDigits(now.Hour) + TwoDigits(now.Minute) + TwoDigits(now.Second);
+            _reportPath = $"{ReportDirectory}/{timestamp}-{Guid.NewGuid():N}.json";
             var decks = new[] { room.Seat(1)?.Deck, room.Seat(2)?.Deck };
             _deckNames = decks.Select(deck => deck?.DeckName).ToArray();
             foreach (var deck in decks)
@@ -59,6 +65,8 @@ namespace Script.Net.Godot
             _match.Game.AreaManager.OnAreaReplaced += OnAreaReplaced;
             _match.Game.TurnManager.OnCardPlayed += OnCardPlayed;
         }
+
+        private static string TwoDigits(int value) => WebSafeText.Int(value).PadLeft(2, '0');
 
         private void Register(PlayerCardData card)
         {

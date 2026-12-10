@@ -104,7 +104,7 @@ namespace Script.Manager
         {
             int player = EffectController(source);
             if (player <= 0 || TurnManagerRef == null || ZoneManagerRef == null
-                || !int.TryParse(ArgAt(action, 0, "1"), out int rounds) || rounds < 1) return;
+                || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int rounds) || rounds < 1) return;
 
             string effectId = _currentEffectData?.EffectId;
             int generation = SettlementGeneration;

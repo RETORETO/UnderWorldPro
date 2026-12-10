@@ -18,7 +18,7 @@ namespace Script.Manager
 
             int generation = SettlementGeneration;
             int sourceVersion = source.VersionId;
-            int count = int.TryParse(ArgAt(action, 0, "1"), out int amount) && amount > 0 ? amount : 1;
+            int count = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int amount) && amount > 0 ? amount : 1;
             var candidates = ZoneManagerRef.GetGraveyardCards(playerId);
             var selected = candidates.Take(count).Select(card => (Card: card, Version: card.VersionId)).ToList();
             if (HasGateway && candidates.Count >= count)

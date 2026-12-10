@@ -29,7 +29,7 @@ namespace Script.Net.Godot
         }
 
         private static int Amount(EffectAction action, int index) =>
-            int.TryParse(action.Args?.ElementAtOrDefault(index), out int amount) ? Math.Clamp(amount, 0, 20) : 1;
+            Script.IO.WebSafeText.TryParseInt(action.Args?.ElementAtOrDefault(index), out int amount) ? Math.Clamp(amount, 0, 20) : 1;
 
         private int OpponentActionBudget(string excluded)
         {

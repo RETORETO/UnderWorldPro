@@ -183,7 +183,7 @@ namespace Script.Net.Godot
                 effect.Actions is not { Count: 1 } actions || actions[0] is not
                     { Verb: ActionVerb.AdvancePlan, Optional: false, ThenDependent: false } action ||
                 !string.IsNullOrEmpty(action.RequirePredicate) || action.Args?.ElementAtOrDefault(1) == "自身") return 0;
-            return int.TryParse(action.Args?.FirstOrDefault(), out int amount) ? Math.Max(0, amount) : 1;
+            return Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int amount) ? Math.Max(0, amount) : 1;
         }
 
         private double GenesisOpportunityCost(BotBrain.PlannedAction move, GenesisRoute[] routes)
@@ -305,7 +305,7 @@ namespace Script.Net.Godot
             var target = _board.FirstOrDefault(card => card?.Uid == move.Args[2]);
             if (target == null || target.IsHidden || target.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0) return default;
             int damage = action.Verb == ActionVerb.DealDamage && action.Args?.Any(a => a is "自身" or "创伤" or "不可防止") != true &&
-                !_tactics.PreventsDamage(target) && int.TryParse(action.Args?.FirstOrDefault(), out int n) ? n : 0;
+                !_tactics.PreventsDamage(target) && Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int n) ? n : 0;
             bool leaves = action.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Seal or ActionVerb.Latent ||
                 damage > 0 && damage >= target.CurrentDefense - target.Damage - target.Trauma;
             bool eternal = target.GrantedKeywords?.Contains("永恒") == true || !target.PrintedEffectsSuppressed &&

@@ -14,7 +14,7 @@ namespace Script.Manager
             foreach (var part in requirements.Split(';'))
             {
                 var fields = part.Split(new[] { ':', ',' });
-                if (fields.Length != 3 || !int.TryParse(fields[2], out int need) || need < 0) return false;
+                if (fields.Length != 3 || !Script.IO.WebSafeText.TryParseInt(fields[2], out int need) || need < 0) return false;
                 int have;
                 switch (fields[0].Trim())
                 {

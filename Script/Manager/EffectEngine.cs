@@ -630,7 +630,7 @@ namespace Script.Manager
                 }
             }
 
-            GD.Print($"[EffectEngine] 执行动作序列: EffectId={data.EffectId}, Actions数量={effActions?.Count ?? -1}");
+            GD.Print($"[EffectEngine] 执行动作序列: EffectId={data.EffectId}, Actions数量={Script.IO.WebSafeText.Int(effActions?.Count ?? -1)}");
             _priorSegmentFailed = false;   // 【P1】新动作序列开始：清"前段未完整执行"标志
             _currentValue = dynValue;      // 【K1】本次结算的动态值 X（供动作参数 `$X` 替换）
             _hasCurrentValue = valueState == DynamicValueState.Ok;
@@ -2538,7 +2538,7 @@ namespace Script.Manager
                 if (raw != null && raw.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))
                 {
                     GD.Print($"[EffectEngine] ⛔ 动作 {raw.Verb} 跳过：来源卡版本已变" +
-                             $"（入栈 {_currentSourceVersionId} → 现 {source?.VersionId ?? -1}）" +
+                             $"（入栈 {Script.IO.WebSafeText.Int(_currentSourceVersionId)} → 现 {Script.IO.WebSafeText.Int(source?.VersionId ?? -1)}）" +
                              "——来源已离场/翻面/换身份，不得再按旧身份处理它");
                     MarkActionIneffective(raw.Verb.ToString(), "来源卡版本已变");
                     continue;
@@ -3739,7 +3739,7 @@ namespace Script.Manager
                 if (raw != null && raw.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))
                 {
                     GD.Print($"[EffectEngine] ⛔（异步链）动作 {raw.Verb} 跳过：来源卡版本已变" +
-                             $"（入栈 {_currentSourceVersionId} → 现 {source?.VersionId ?? -1}）");
+                             $"（入栈 {Script.IO.WebSafeText.Int(_currentSourceVersionId)} → 现 {Script.IO.WebSafeText.Int(source?.VersionId ?? -1)}）");
                     MarkActionIneffective(raw.Verb.ToString(), "来源卡版本已变");
                     continue;
                 }
@@ -3809,7 +3809,7 @@ namespace Script.Manager
             }
 
             if (action.Verb == ActionVerb.Predict && HasGateway && (action.Args?.Count ?? 0) <= 1
-                && int.TryParse(ArgAt(action, 0, "1"), out int predictionCount))
+                && Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int predictionCount))
             {
                 if (predictionCount > 0)
                     await PredictionRule.ResolveForPlayerAsync(this, EffectController(source), predictionCount);
@@ -3916,7 +3916,7 @@ namespace Script.Manager
             // 会让效果/堆叠先结算完、回包到达时客户端的地区高亮已被快照重建清掉。
             if (action.Verb == ActionVerb.Curb && HasGateway)
             {
-                int curbXAsync = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var cxA)) ? cxA : 1;
+                int curbXAsync = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var cxA)) ? cxA : 1;
                 string curbWhoAsync = (action.Args != null && action.Args.Count > 1) ? action.Args[1] : "对手";
                 if (HasArg(action, "精确"))
                 {
@@ -3957,9 +3957,9 @@ namespace Script.Manager
             // 【K11】可选支付（联机）：经输入网关下发**数值输入框**请求，await 玩家输入的 N 后续算。
             if (action.Verb == ActionVerb.PayOptional && HasGateway)
             {
-                int defAmtA = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var d0a)) ? d0a : 1;
-                int minAmtA = (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out var d1a)) ? d1a : 0;
-                int maxAmtA = (action.Args != null && action.Args.Count > 2 && int.TryParse(action.Args[2], out var d2a)) ? d2a : defAmtA;
+                int defAmtA = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var d0a)) ? d0a : 1;
+                int minAmtA = (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var d1a)) ? d1a : 0;
+                int maxAmtA = (action.Args != null && action.Args.Count > 2 && Script.IO.WebSafeText.TryParseInt(action.Args[2], out var d2a)) ? d2a : defAmtA;
                 int payerA = source?.ControllerId ?? -1;
                 var pmA = TurnManagerRef?.PlayerManagerRef;
                 if (payerA < 0 || pmA == null)
@@ -4003,7 +4003,7 @@ namespace Script.Manager
             if (action.Verb == ActionVerb.PrepareUpkeep && HasGateway)
             {
                 // C/S 挂起点：经输入网关向控制者请求"支付/横置"二选一，await 回包后续算。
-                int payAmount = (action.Args.Count > 0 && int.TryParse(action.Args[0], out var parsedPay)) ? parsedPay : 1;
+                int payAmount = (action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var parsedPay)) ? parsedPay : 1;
                 var paySource = source;
                 var result = await AskAsync(
                     source?.ControllerId ?? 0,
@@ -4046,7 +4046,7 @@ namespace Script.Manager
                     return;
                 }
                 int count = 1;
-                if (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var dc)) count = dc;
+                if (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var dc)) count = dc;
                 if (count <= 0) count = 1;
                 string how = (action.Args != null && action.Args.Count > 2) ? action.Args[2] : "自选";
                 foreach (var pid in ResolvePlayerSide(source, whoA))
@@ -4232,7 +4232,7 @@ namespace Script.Manager
             {
                 var selected = await ChooseOwnCharacterForDamageAsync(source, _currentTargetPlayerId);
                 if (selected != null)
-                    CM?.DealDamageFrom(source, selected, int.TryParse(ArgAt(action, 0, ""), out int amount) ? amount : 1,
+                    CM?.DealDamageFrom(source, selected, Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, ""), out int amount) ? amount : 1,
                         HasArg(action, "创伤"), HasArg(action, "不可防止"));
                 return;
             }
@@ -4613,7 +4613,7 @@ namespace Script.Manager
         {
             // 剥掉前后缀取序号：`"目标2所在地区"` → `"2"`；解析失败 → 不匹配（返回 null，由调用方判"未登记"）。
             string inner = destArg.Substring("目标".Length, destArg.Length - "目标".Length - "所在地区".Length);
-            if (!int.TryParse(inner, out int slotNo) || slotNo < 1) return null;
+            if (!Script.IO.WebSafeText.TryParseInt(inner, out int slotNo) || slotNo < 1) return null;
             if (_currentMultiChoices == null) return null;
 
             // 定位第 slotNo 个**卡槽**（跳过地区槽/玩家槽）——与 `MultiTargetSlots.ChosenCardUids` 同一口径。
@@ -4703,7 +4703,7 @@ namespace Script.Manager
             else
             {
                 int slotNo = 2;
-                if (int.TryParse(destArg, out var parsed) && parsed >= 1) slotNo = parsed;
+                if (Script.IO.WebSafeText.TryParseInt(destArg, out var parsed) && parsed >= 1) slotNo = parsed;
                 to = ResolveSlotCard(slotNo);
             }
             if (to == null) { MarkActionIneffective("MoveAllCounters", "目的卡解析不到（槽未选/实例不存在）"); return; }
@@ -5494,7 +5494,7 @@ namespace Script.Manager
                 case ActionVerb.NextSecretDuelBonus:
                     // 【NP45】Args：[数值] 或 [数值, 筛选]；筛选走 `DeckSearchFilter` 语法（如 `子类别:诅咒`）。
                     // 不带筛选＝旧行为（本方本次对抗总值 +N）。
-                    if (source != null && int.TryParse(ArgAt(action, 0, ""), out int duelBonus))
+                    if (source != null && Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, ""), out int duelBonus))
                         RegisterTimedMod(new TimedMod { Kind = "NextSecretDuelBonus", PlayerId = source.EffectiveControllerId,
                             Amount = duelBonus, Value = ArgAt(action, 1, ""), ExpireTurn = CurrentTurn });
                     else MarkActionIneffective("NextSecretDuelBonus", "缺来源或数值");
@@ -5687,7 +5687,7 @@ namespace Script.Manager
                 //  · **没有角色时也可以选牺牲路线 → 此时什么都不付出**（`SacrificeChoice` 无候选即跳过）。
                 case ActionVerb.BribeOrSacrifice:
                 {
-                    int needMarks = (action.Args.Count > 0 && int.TryParse(action.Args[0], out var bribeN)) ? bribeN : 1;
+                    int needMarks = (action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var bribeN)) ? bribeN : 1;
                     string kind = ArgAt(action, 1, "角色");
                     int targetPlayer = _currentTargetPlayerId > 0 ? _currentTargetPlayerId
                         : (source != null ? (source.ControllerId == 1 ? 2 : 1) : -1);
@@ -5776,7 +5776,7 @@ namespace Script.Manager
                 // **任意步骤结束时清除**（清空点＝`TurnManager.EnterPhase` 的每次阶段流转）。
                 case ActionVerb.GrantTemporaryMana:
                 {
-                    int tempAmt = (action.Args.Count > 0 && int.TryParse(action.Args[0], out var parsedTemp)) ? parsedTemp : 1;
+                    int tempAmt = (action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var parsedTemp)) ? parsedTemp : 1;
                     var pmTemp = TurnManagerRef?.PlayerManagerRef;
                     if (pmTemp != null && source != null && EffectController(source) > 0)
                     {
@@ -5833,7 +5833,7 @@ namespace Script.Manager
                         if (action.Args != null)
                             foreach (var a in action.Args) loseArgs.Add(a);
                         // Args = [属性名, 数量?]：数量缺省 1；显式给出时取负，未给出时补 "-1"。
-                        if (loseArgs.Count >= 2 && int.TryParse(loseArgs[1], out int loseAmt))
+                        if (loseArgs.Count >= 2 && Script.IO.WebSafeText.TryParseInt(loseArgs[1], out int loseAmt))
                             loseArgs[1] = (-System.Math.Abs(loseAmt)).ToString();
                         else if (loseArgs.Count >= 2)
                             loseArgs[1] = "-1";
@@ -5955,7 +5955,7 @@ namespace Script.Manager
                     }
                     bool conditionalDamage = sealing.HasSubCategory(ArgAt(action, 0, ""));
                     SealAndReport(sealing, target, sealing.IsSealedFaceDown);
-                    if (sealing.SealedBy == target && conditionalDamage && int.TryParse(ArgAt(action, 1, ""), out int trauma) && trauma > 0)
+                    if (sealing.SealedBy == target && conditionalDamage && Script.IO.WebSafeText.TryParseInt(ArgAt(action, 1, ""), out int trauma) && trauma > 0)
                         CM?.DealDamageFrom(source, target, trauma, isTrauma: true);
                     break;
                 }
@@ -5970,7 +5970,7 @@ namespace Script.Manager
                 // 每地区上限＝该地区该玩家的标记数。三条决策路径见 `CurbRule`。
                 case ActionVerb.Curb:
                 {
-                    int curbX = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var cx)) ? cx : 1;
+                    int curbX = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var cx)) ? cx : 1;
                     string curbWho = (action.Args != null && action.Args.Count > 1) ? action.Args[1] : "对手";
                     CurbRule.Resolve(this, source, curbX, curbWho, EffectController(source));
                     break;
@@ -6152,7 +6152,7 @@ namespace Script.Manager
                         // 【批K·2026-11-17】**集合落点**：`Args[3]` 可以是一个**地区集合**而非单点
                         // （见 `ResolveTokenPlacementAreas`），此时按集合逐个地区各放一次。
                         var areaUids = ResolveTokenPlacementAreas(action, source, target, targetAreaId);
-                        int amt = (action.Args.Count > 1 && int.TryParse(action.Args[1], out var p)) ? p : 1;
+                        int amt = (action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var p)) ? p : 1;
                         if (areaUids.Count > 0)
                         {
                             // 【去重·广播窗口】桶＝去重标签，键＝同一控制者 + 同一地区；
@@ -6210,7 +6210,7 @@ namespace Script.Manager
                     // `ThenDependent` 的『然后/若你如此做』从属段**（其余动作照常）。
                     // 对应卡文"你可以支付N，若你如此做，则…"（如 JC061/JC100/JC105，现均已改为发动代价）。
                     // ⚠️ P1 限制：当前不做"是否支付"的玩家询问（自动能付则付）；带询问的版本见后续批次。
-                    int payAmt = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var pv)) ? pv : 1;
+                    int payAmt = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var pv)) ? pv : 1;
                     int payer = source?.ControllerId ?? -1;
                     var pm = TurnManagerRef?.PlayerManagerRef;
                     if (payer < 0 || pm == null)
@@ -6233,7 +6233,7 @@ namespace Script.Manager
                 case ActionVerb.Discard:
                 {
                     int count = 1;
-                    if (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var dc)) count = dc;
+                    if (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var dc)) count = dc;
                     string who = (action.Args != null && action.Args.Count > 1) ? action.Args[1] : "自己";
                     string how = (action.Args != null && action.Args.Count > 2) ? action.Args[2] : "自选";
                     // 【地区卡批次2·2026-11·DQ006 纽约 / DQ023 巴塞罗那】`Args[0]="任意"`：
@@ -6307,7 +6307,7 @@ namespace Script.Manager
                     string marker = ArgAt(action, 0, "");
                     if (string.IsNullOrEmpty(marker)) { GD.Print("[EffectEngine] ⚠ PlaceCounter 跳过：未指定标志名"); break; }
                     int cnt = 1;
-                    if (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out var pc)) cnt = pc;
+                    if (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var pc)) cnt = pc;
                     if (cnt <= 0) { GD.Print("[EffectEngine] PlaceCounter 数量<=0，跳过"); break; }
                     // 【地区卡批次·2026-11】对象可写成**秘社集合**：`"所有秘社"`（＝双方秘社，DQ013 埃里伯斯山
                     // 「在所有秘社上各放置一个【隐秘】标志」）/ `"每位玩家的秘社"`（同义，DQ026 杭州）/
@@ -6426,7 +6426,7 @@ namespace Script.Manager
                 case ActionVerb.AdvancePlan:
                 {
                     int advAmount = 1;
-                    if (!int.TryParse(ArgAt(action, 0, "1"), out advAmount)) advAmount = 1;
+                    if (!Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out advAmount)) advAmount = 1;
                     if (advAmount <= 0) { GD.Print("[EffectEngine] AdvancePlan 数量<=0，跳过"); break; }
 
                     var advSubject = ArgAt(action, 1, "目标") == "自身" ? source : target;
@@ -6498,7 +6498,7 @@ namespace Script.Manager
                         break;
                     }
                     int ccCnt = 1;
-                    if (action.Args != null && action.Args.Count > 2 && int.TryParse(action.Args[2], out var ccN)) ccCnt = ccN;
+                    if (action.Args != null && action.Args.Count > 2 && Script.IO.WebSafeText.TryParseInt(action.Args[2], out var ccN)) ccCnt = ccN;
                     if (ccCnt <= 0) { GD.Print("[EffectEngine] CopyCounter 数量<=0，跳过"); break; }
 
                     string ccMarker = ArgAt(action, 1, "");
@@ -6813,7 +6813,7 @@ namespace Script.Manager
 
                 case ActionVerb.RemoveOwnCoreRestMarkers:
                 {
-                    int.TryParse(ArgAt(action, 0, "1"), out int amount);
+                    Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int amount);
                     int removed = ZoneManagerRef?.RemoveCoreRestMarks(EffectController(source), amount) ?? 0;
                     RecordActionOutcome(ActionVerb.RemoveOwnCoreRestMarkers, removed, source);
                     if (removed > 0) UiNotificationBus.Instance?.NotifyVisualDirty();
@@ -6867,7 +6867,7 @@ namespace Script.Manager
                     {
                         string rmAmt0 = ArgAt(action, 1, "全部");
                         int rmAmount = rmAmt0 == "全部" ? int.MaxValue
-                            : (int.TryParse(rmAmt0, out var rmn0) && rmn0 > 0 ? rmn0 : 1);
+                            : (Script.IO.WebSafeText.TryParseInt(rmAmt0, out var rmn0) && rmn0 > 0 ? rmn0 : 1);
                         int removedOnCouncil = RemoveCounterFromCouncilSet(rmMarker, rmAmount, rmSubjectArg0, source);
                         GD.Print($"[EffectEngine] 移除秘社标志：「{rmMarker}」→ {rmSubjectArg0}（实际移除 {removedOnCouncil}）");
                         RecordActionOutcome(ActionVerb.RemoveCounter, removedOnCouncil, source);
@@ -6912,7 +6912,7 @@ namespace Script.Manager
                     }
                     else
                     {
-                        if (!int.TryParse(rmAmtArg, out var rn) || rn < 0)
+                        if (!Script.IO.WebSafeText.TryParseInt(rmAmtArg, out var rn) || rn < 0)
                         {
                             GD.PrintErr($"[EffectEngine] ⚠ RemoveCounter 数量非法（'{rmAmtArg}'）→ 动作无效（不猜）");
                             MarkActionIneffective("RemoveCounter", "数量非法");
@@ -7018,7 +7018,7 @@ namespace Script.Manager
                     }
                     string amtArg = ArgAt(action, 1, "全部");
                     int removed;
-                    if (amtArg == "全部" || !int.TryParse(amtArg, out var n))
+                    if (amtArg == "全部" || !Script.IO.WebSafeText.TryParseInt(amtArg, out var n))
                     {
                         removed = had;
                         CM?.RemoveCounter(rtSubject, CardInstance.TraumaMarkCounter, had);
@@ -7060,7 +7060,7 @@ namespace Script.Manager
                     int current = areaMgr.GetPowerMark(areaUid, who);
                     int amount = current;   // 缺省＝该地区该玩家的全部
                     string amtArg = ArgAt(action, 1, "全部");
-                    if (amtArg != "全部" && int.TryParse(amtArg, out var n))
+                    if (amtArg != "全部" && Script.IO.WebSafeText.TryParseInt(amtArg, out var n))
                         amount = System.Math.Min(System.Math.Max(0, n), current);
                     if (amount <= 0)
                     {
@@ -7142,9 +7142,9 @@ namespace Script.Manager
                 // 与联机 `AskZeroOrOneViaGatewayAsync` 同语义）；只有当 min<max（真的需要选一个数字）时才保留数值输入。
                 case ActionVerb.PayOptional:
                 {
-                    int defAmt = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var d0)) ? d0 : 1;
-                    int minAmt = (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out var d1)) ? d1 : 0;
-                    int maxAmt = (action.Args != null && action.Args.Count > 2 && int.TryParse(action.Args[2], out var d2)) ? d2 : defAmt;
+                    int defAmt = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var d0)) ? d0 : 1;
+                    int minAmt = (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var d1)) ? d1 : 0;
+                    int maxAmt = (action.Args != null && action.Args.Count > 2 && Script.IO.WebSafeText.TryParseInt(action.Args[2], out var d2)) ? d2 : defAmt;
                     int payer2 = source?.ControllerId ?? -1;
                     var pm2 = TurnManagerRef?.PlayerManagerRef;
                     if (payer2 < 0 || pm2 == null)
@@ -7170,7 +7170,7 @@ namespace Script.Manager
                 // Args[0]＝期望的印刷费用（通常写 `$X`，由"玩家选择"型动态值代入）。
                 case ActionVerb.RevealTopAndTakeIfCostIs:
                 {
-                    int want = int.TryParse(ArgAt(action, 0, "0"), out var wantCost) ? wantCost : 0;
+                    int want = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "0"), out var wantCost) ? wantCost : 0;
                     int owner = source?.ControllerId ?? -1;
                     var deck = TurnManagerRef?.GetDeckOf(owner);
                     if (deck == null || deck.Count == 0)
@@ -7336,7 +7336,7 @@ namespace Script.Manager
                 //  · 无 UI → 确定性兜底＝**能付就付**（不替玩家放弃已能支付的代价）。
                 case ActionVerb.PayOrSacrificeSelf:
                 {
-                    int amount = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var amt3))
+                    int amount = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var amt3))
                         ? System.Math.Max(0, amt3) : 1;
                     if (source == null || CM == null) { GD.Print("[EffectEngine] ⚠ PayOrSacrificeSelf 跳过：来源缺失"); break; }
                     int payer3 = source.ControllerId;
@@ -7509,7 +7509,7 @@ namespace Script.Manager
                     // 上限来自 `$X`（已由 `SubstituteValueArgs` 替换成数字）。取不到数 ⇒ **动作无效**：
                     // 绝不能当成"上限 0"去扫场（那会把一批 0 费卡误杀，且卡文语义是"按 X 筛"）。
                     int costCap = (action.Args != null && action.Args.Count > 0
-                                   && int.TryParse(action.Args[0], out var capV)) ? capV : -1;
+                                   && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var capV)) ? capV : -1;
                     if (costCap < 0)
                     {
                         GD.PrintErr("[EffectEngine] ⛔ DestroyAllWithCostAtMost：费用上限不是合法数字（$X 求值失败？）→ 动作无效");
@@ -7649,7 +7649,7 @@ namespace Script.Manager
                 //           XQ038「将**目标玩家**牌库顶的三张牌置于**其**墓地」——"每个玩家磨自己的牌库"。
                 case ActionVerb.MillTopToGraveyard:
                 {
-                    int n = (action.Args != null && action.Args.Count > 0 && int.TryParse(action.Args[0], out var mn)) ? mn : 1;
+                    int n = (action.Args != null && action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var mn)) ? mn : 1;
                     string whoSide = ArgAt(action, 1, "自己");
                     var millers = ResolvePlayerSide(source, whoSide);
                     if (millers.Count == 0)
@@ -8109,7 +8109,7 @@ namespace Script.Manager
                     var pmVictory = TurnManagerRef?.PlayerManagerRef;
                     if (pmVictory == null) { GD.Print("[EffectEngine] ⚠ LowerVictoryThreshold 跳过：PlayerManager 未注入"); break; }
                     int reduce = 0;
-                    if (action.Args != null && action.Args.Count > 0) int.TryParse(action.Args[0], out reduce);
+                    if (action.Args != null && action.Args.Count > 0) Script.IO.WebSafeText.TryParseInt(action.Args[0], out reduce);
                     if (reduce <= 0) { GD.Print("[EffectEngine] LowerVictoryThreshold 减少量<=0，跳过"); break; }
                     int owner = source?.ControllerId ?? -1;
                     if (owner <= 0) { GD.Print("[EffectEngine] ⚠ LowerVictoryThreshold 跳过：来源无有效控制者"); break; }
@@ -8130,7 +8130,7 @@ namespace Script.Manager
                         GD.Print("[EffectEngine] PrepareUpkeep source 为空，跳过");
                         break;
                     }
-                    int payAmount = (action.Args.Count > 0 && int.TryParse(action.Args[0], out var parsedPay)) ? parsedPay : 1;
+                    int payAmount = (action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var parsedPay)) ? parsedPay : 1;
                     // 【5-A】只剩网关通道（`Kind.PayOrTap`，见 `ResolvePrepareUpkeepAsync`）；
                     // 无网关（headless/测试）⇒ 能付则付，否则横置（与网关分支复用同一业务决策）
                     ResolvePrepareUpkeep(source, payAmount, pay: CanPayPrepareUpkeep(source, payAmount));
@@ -8167,7 +8167,7 @@ namespace Script.Manager
                     //  · `Args[2]`：附加常数（DQ020 的 "+2"）
                     // 逐玩家**串行 await**：预测的分配窗若并发下发会互相覆盖（与弃牌历史缺陷同源）。
                     string xArg = ArgAt(action, 0, "1").Trim();
-                    int addConst = int.TryParse(ArgAt(action, 2, "0"), out var addParsed) ? addParsed : 0;
+                    int addConst = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 2, "0"), out var addParsed) ? addParsed : 0;
                     string whoArg = ArgAt(action, 1, "");
                     // 【S03 WM074·2026-11-28】缺省座位（"不写谁"＝本方）按**触发那一刻的控制者**：
                     // 响应期控制权变化会让预测窗开给错误席位（旧写法读实时 `source.ControllerId`）。
@@ -8194,7 +8194,7 @@ namespace Script.Manager
                         if (_currentDeathEvent is { } death && death.CardUid == source?.UID)
                             death.Counters.TryGetValue(markerForX, out baseConst);
                     }
-                    else if (!byIcons && !int.TryParse(xArg, out baseConst)) baseConst = 1;
+                    else if (!byIcons && !Script.IO.WebSafeText.TryParseInt(xArg, out baseConst)) baseConst = 1;
 
                     int XFor(int pid) => (byIcons ? CountPlayerIconIcons(pid, iconList) : baseConst) + addConst;
 
@@ -8230,7 +8230,7 @@ namespace Script.Manager
                     if (HasArg(action, "本地区所有角色"))
                     {
                         DealDamageToCharactersAtSourceArea(source,
-                            int.TryParse(ArgAt(action, 0, "1"), out int areaDamage) ? areaDamage : 1);
+                            Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int areaDamage) ? areaDamage : 1);
                         break;
                     }
                     // 【WM 批N·2026-11-17】`Args` 含 `"自身"` ⇒ **伤害目标改为来源卡自己**（自伤通道）。
@@ -8255,7 +8255,7 @@ namespace Script.Manager
                     }
                     if (damageTarget != null)
                     {
-                        int dmg = (action.Args.Count > 0 && int.TryParse(action.Args[0], out var parsedDmg)) ? parsedDmg : 1;
+                        int dmg = (action.Args.Count > 0 && Script.IO.WebSafeText.TryParseInt(action.Args[0], out var parsedDmg)) ? parsedDmg : 1;
                         // 【P3·K13】`Args[1]`（可选）＝ `"不可防止"`：本次伤害跳过"防止"（JC019 镇魔枪授予的能力）
                         bool unpreventable = action.Args.Count > 1 && ArgAt(action, 1, "") == "不可防止";
                         // 【XQ 批LC·2026-11-07】Args 含 `"创伤"` ⇒ 落地为**创伤**而非伤害（`isTrauma:true`）：
@@ -8502,7 +8502,7 @@ namespace Script.Manager
         {
             int cap = 1;
             if (action?.Args != null && action.Args.Count > 1
-                && int.TryParse(action.Args[1]?.Trim(), out int parsed) && parsed >= 0)
+                && Script.IO.WebSafeText.TryParseInt(action.Args[1]?.Trim(), out int parsed) && parsed >= 0)
                 cap = parsed;
             return cap;
         }
@@ -9084,7 +9084,7 @@ namespace Script.Manager
         {
             string hostSide = ArgAt(action, 1, "目标");
             if (hostSide.Length > 2 && hostSide.StartsWith("目标", System.StringComparison.Ordinal)
-                && int.TryParse(hostSide.Substring(2), out int slotNo))
+                && Script.IO.WebSafeText.TryParseInt(hostSide.Substring(2), out int slotNo))
                 return ResolveSlotCard(slotNo);
             return hostSide == "自身" ? source
                 : hostSide == "本方秘社" ? GetOwnCouncilInstance(source)
@@ -9580,7 +9580,7 @@ namespace Script.Manager
                 return;
             }
             int count = 1;
-            if (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out int parsed) && parsed > 0)
+            if (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out int parsed) && parsed > 0)
                 count = parsed;
 
             // 【JZ016·2026-11-28】**生成归属**沿用触发条目记录的控制者（见 `_currentSourceControllerAtTrigger`）：
@@ -9762,7 +9762,7 @@ namespace Script.Manager
         {
             string tmplUid = ArgAt(action, 0, "");
             int count = 1;
-            if (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out int parsed) && parsed > 0)
+            if (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out int parsed) && parsed > 0)
                 count = parsed;
             int owner = _currentSourceControllerAtTrigger > 0
                 ? _currentSourceControllerAtTrigger
@@ -9856,7 +9856,7 @@ namespace Script.Manager
         {
             string tmplUid = ArgAt(action, 0, "");
             int count = 1;
-            if (action.Args != null && action.Args.Count > 1 && int.TryParse(action.Args[1], out int parsed) && parsed > 0)
+            if (action.Args != null && action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out int parsed) && parsed > 0)
                 count = parsed;
             if (string.IsNullOrEmpty(tmplUid))
             {
@@ -11287,7 +11287,7 @@ namespace Script.Manager
             {
                 raw = raw.Substring(2).Trim();
             }
-            if (!int.TryParse(raw, out int n) || n <= 0)
+            if (!Script.IO.WebSafeText.TryParseInt(raw, out int n) || n <= 0)
             {
                 GD.Print($"[EffectEngine] ⚠ Search 的 Args[6]「{ArgAt(action, 6, "")}」无法解析成数量 → 按 1 张处理");
                 return 1;
@@ -11523,7 +11523,7 @@ namespace Script.Manager
             string basePart = bar >= 0 ? numPart.Substring(0, bar).Trim() : numPart;
             string altPart = bar >= 0 ? numPart.Substring(bar + 1).Trim() : "";
 
-            if (!int.TryParse(basePart, out int baseN) || baseN <= 0)
+            if (!Script.IO.WebSafeText.TryParseInt(basePart, out int baseN) || baseN <= 0)
             {
                 GD.Print($"[EffectEngine] ⚠ Search 范围「{scope}」的牌库顶张数无法解析 → 按整副牌库处理");
                 return false;
@@ -11531,7 +11531,7 @@ namespace Script.Manager
             n = baseN;
             if (condPart.Length == 0) return true;
 
-            if (!int.TryParse(altPart, out int altN) || altN <= 0)
+            if (!Script.IO.WebSafeText.TryParseInt(altPart, out int altN) || altN <= 0)
             {
                 GD.Print($"[EffectEngine] ⚠ Search 范围「{scope}」缺备用张数（应写 N|M:条件）→ 按基础 {baseN} 张");
                 return true;
@@ -12413,7 +12413,7 @@ namespace Script.Manager
             if (subject == null) { GD.Print("[EffectEngine] Gain 主体为空，跳过"); return; }
             if (args == null || args.Count < 1) return;
             string what = args[0];
-            int amt = args.Count >= 2 && int.TryParse(args[1], out var a) ? a : 1;
+            int amt = args.Count >= 2 && Script.IO.WebSafeText.TryParseInt(args[1], out var a) ? a : 1;
             bool timed = durationText.Contains("回合结束");
 
             // 【P1】能力图标名 → 实例属性名的单一映射表（黑=常规 / 白=先手；刀=战力 / 眼=调查 / 星=势力）
@@ -12430,17 +12430,17 @@ namespace Script.Manager
                     // Args 约定：[属性名, 目标值]；`"=1"` 与 `"1"` 等价（本属性只支持"成为"，写 `+1/-1` 视为错误）。
                     int setTo = -1;
                     string rawVal = args.Count >= 2 ? (args[1] ?? "") : "";
-                    if (rawVal.StartsWith("=")) rawVal = rawVal.Substring(1);
-                    // 【拒绝 ± 写法】`int.TryParse("+1")` 会成功解析成 1 —— 但那在语义上是"加 1"，
+                    if (rawVal.StartsWith("=", System.StringComparison.Ordinal)) rawVal = rawVal.Substring(1);
+                    // 【拒绝 ± 写法】`Script.IO.WebSafeText.TryParseInt("+1")` 会成功解析成 1 —— 但那在语义上是"加 1"，
                     // 与本属性"成为"冲突。作者写 `+1` 多半是把它当 `case "防御"` 用，
                     // 静默按"成为 1"执行会把 3 防的角色变成 1 防（口径完全错）⇒ 必须报错不执行。
-                    if (rawVal.StartsWith("+") || rawVal.StartsWith("-"))
+                    if (rawVal.StartsWith("+", System.StringComparison.Ordinal) || rawVal.StartsWith("-", System.StringComparison.Ordinal))
                     {
                         GD.PrintErr($"[EffectEngine] ⚠ Gain「印刷防御力」不接受增减写法（'{args[1]}'）" +
                                     $"——本属性只支持「成为 N」（写 `\"1\"` 或 `\"=1\"`）；增减请用 `Gain{{\"防御\", N}}`");
                         break;
                     }
-                    if (!int.TryParse(rawVal, out setTo) || setTo < 0)
+                    if (!Script.IO.WebSafeText.TryParseInt(rawVal, out setTo) || setTo < 0)
                     {
                         GD.PrintErr($"[EffectEngine] ⚠ Gain「印刷防御力」目标值非法（'{rawVal}'）→ 跳过（不猜一个数）");
                         break;
@@ -13768,8 +13768,8 @@ namespace Script.Manager
         {
             if (string.IsNullOrWhiteSpace(param)) return;
             var parts = param.Split(',');
-            if (parts.Length > 0 && int.TryParse(parts[0].Trim(), out int a)) lo = a;
-            if (parts.Length > 1 && int.TryParse(parts[1].Trim(), out int b)) hi = b;
+            if (parts.Length > 0 && Script.IO.WebSafeText.TryParseInt(parts[0].Trim(), out int a)) lo = a;
+            if (parts.Length > 1 && Script.IO.WebSafeText.TryParseInt(parts[1].Trim(), out int b)) hi = b;
         }
 
         /// <param name="causePlayerId">
@@ -13902,7 +13902,7 @@ namespace Script.Manager
                 case "OwnTaskWinsAtLeast":
                     return triggeringPlayerId > 0
                         && triggeringPlayerId == (effectController > 0 ? effectController : EffectController(source))
-                        && int.TryParse(param, out int requiredTasks) && requiredTasks > 0
+                        && Script.IO.WebSafeText.TryParseInt(param, out int requiredTasks) && requiredTasks > 0
                         && TurnManagerRef?.AreaManagerRef?.GetTaskAreaWinCount(triggeringPlayerId) >= requiredTasks;
                 case "OwnCharacterLeftGraveyardThisTurn":
                     return ZoneManagerRef?.CharacterLeftGraveyardThisTurn(EffectController(source)) == true;
@@ -14015,7 +14015,7 @@ namespace Script.Manager
                     {
                         var tparts = param.Split(',');
                         if (tparts.Length > 0 && !string.IsNullOrWhiteSpace(tparts[0])) tgtMarker = tparts[0].Trim();
-                        if (tparts.Length > 1 && int.TryParse(tparts[1].Trim(), out int tn)) tgtNeed = tn;
+                        if (tparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(tparts[1].Trim(), out int tn)) tgtNeed = tn;
                     }
                     int tgtTotal = Script.Manager.EffectValueResolver.CountMarkersInArea(tgtAreaUid, tgtMarker, CM);
                     bool tgtOk = tgtTotal >= tgtNeed;
@@ -14170,7 +14170,7 @@ namespace Script.Manager
                 {
                     var sealedHost = source ?? target;
                     int need = 1;
-                    if (!string.IsNullOrWhiteSpace(param) && !int.TryParse(param.Trim(), out need)) need = 1;
+                    if (!string.IsNullOrWhiteSpace(param) && !Script.IO.WebSafeText.TryParseInt(param.Trim(), out need)) need = 1;
                     int have = sealedHost?.SealedCards?.Count ?? 0;
                     GD.Print($"[EffectEngine] 条件「封印数至少{need}」：{(sealedHost?.PlayerTemplate?.CardName ?? "（空）")} 上有 {have} 张 → {(have >= need ? "满足" : "不满足")}");
                     return have >= need;
@@ -14203,7 +14203,7 @@ namespace Script.Manager
                 {
                     int who = effectController > 0 ? effectController : ((source ?? target)?.ControllerId ?? -1);
                     int need = 1;
-                    if (!string.IsNullOrWhiteSpace(param) && !int.TryParse(param.Trim(), out need))
+                    if (!string.IsNullOrWhiteSpace(param) && !Script.IO.WebSafeText.TryParseInt(param.Trim(), out need))
                     {
                         GD.PrintErr($"[EffectEngine] 条件「本方势力标志至少」参数不是数字『{param}』→ 不满足（fail-closed）");
                         return false;
@@ -14341,7 +14341,7 @@ namespace Script.Manager
                         string mName = part;
                         int mNeed = 1;
                         int colon = part.LastIndexOf(':');
-                        if (colon > 0 && int.TryParse(part.Substring(colon + 1).Trim(), out int parsedNeed) && parsedNeed > 0)
+                        if (colon > 0 && Script.IO.WebSafeText.TryParseInt(part.Substring(colon + 1).Trim(), out int parsedNeed) && parsedNeed > 0)
                         {
                             mName = part.Substring(0, colon).Trim();
                             mNeed = parsedNeed;
@@ -14698,7 +14698,7 @@ namespace Script.Manager
                     {
                         var parts = param.Split(',');
                         if (parts.Length > 0) domName = parts[0].Trim();
-                        if (parts.Length > 1 && int.TryParse(parts[1].Trim(), out int needParsed)) needL = needParsed;
+                        if (parts.Length > 1 && Script.IO.WebSafeText.TryParseInt(parts[1].Trim(), out int needParsed)) needL = needParsed;
                     }
                     if (!CostModFilter.TryParseDomain(domName, out var wantDom))
                     {
@@ -14731,7 +14731,7 @@ namespace Script.Manager
                     {
                         var parts = param.Split(',');
                         if (parts.Length > 0 && !string.IsNullOrWhiteSpace(parts[0])) markerName = parts[0].Trim();
-                        if (parts.Length > 1 && int.TryParse(parts[1].Trim(), out int parsedNeed)) need = parsedNeed;
+                        if (parts.Length > 1 && Script.IO.WebSafeText.TryParseInt(parts[1].Trim(), out int parsedNeed)) need = parsedNeed;
                     }
                     // 统计走统一实现（与动态值 `计数:地区内卡上标志:…` 同源，避免两处口径分叉）
                     int total = Script.Manager.EffectValueResolver.CountMarkersInArea(areaUid, markerName, CM);
@@ -14759,7 +14759,7 @@ namespace Script.Manager
                     {
                         var bparts = param.Split(',');
                         if (bparts.Length > 0 && !string.IsNullOrWhiteSpace(bparts[0])) boardMarker = bparts[0].Trim();
-                        if (bparts.Length > 1 && int.TryParse(bparts[1].Trim(), out int bn)) boardNeed = bn;
+                        if (bparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(bparts[1].Trim(), out int bn)) boardNeed = bn;
                     }
                     int boardTotal = Script.Manager.EffectValueResolver.CountMarkersOnBoard(boardMarker, CM);
                     bool boardOk = boardTotal >= boardNeed;
@@ -14783,7 +14783,7 @@ namespace Script.Manager
                 {
                     var args = (param ?? "").Split(',');
                     if (source == null || args.Length != 2
-                        || !CouncilMarks.IsCouncilMark(args[0]) || !int.TryParse(args[1], out int n) || n < 0) return false;
+                        || !CouncilMarks.IsCouncilMark(args[0]) || !Script.IO.WebSafeText.TryParseInt(args[1], out int n) || n < 0) return false;
                     int controller = effectController > 0 ? effectController : source.EffectiveControllerId;
                     if (effectController > 0 ? CouncilMarks.GetCouncil(ZoneManagerRef, controller) == null
                         : GetOwnCouncilInstance(source) == null) return false;
@@ -14793,7 +14793,7 @@ namespace Script.Manager
                 {
                     var markerParts = (param ?? "").Split(',');
                     if (source == null || markerParts.Length != 2 || string.IsNullOrWhiteSpace(markerParts[0])
-                        || !int.TryParse(markerParts[1], out int wanted) || wanted < 0) return false;
+                        || !Script.IO.WebSafeText.TryParseInt(markerParts[1], out int wanted) || wanted < 0) return false;
                     int have = source.Counters.TryGetValue(markerParts[0].Trim(), out int count) ? count : 0;
                     return have == wanted;
                 }
@@ -14817,7 +14817,7 @@ namespace Script.Manager
                     {
                         var sparts = param.Split(',');
                         if (sparts.Length > 0 && !string.IsNullOrWhiteSpace(sparts[0])) selfMarker = sparts[0].Trim();
-                        if (sparts.Length > 1 && int.TryParse(sparts[1].Trim(), out int sn)) selfNeed = sn;
+                        if (sparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(sparts[1].Trim(), out int sn)) selfNeed = sn;
                     }
                     int selfHave = source.Counters != null && source.Counters.TryGetValue(selfMarker, out int sh) ? sh : 0;
                     bool selfOk = selfHave >= selfNeed;
@@ -14843,7 +14843,7 @@ namespace Script.Manager
                         return false;
                     }
                     int advNeed = 1;
-                    if (!string.IsNullOrWhiteSpace(param) && int.TryParse(param.Trim(), out int advParsed))
+                    if (!string.IsNullOrWhiteSpace(param) && Script.IO.WebSafeText.TryParseInt(param.Trim(), out int advParsed))
                         advNeed = advParsed;
                     int advHave = ReadAdvanceMarkerCount(source);
                     bool advOk = advHave >= advNeed;
@@ -14890,7 +14890,7 @@ namespace Script.Manager
                         return false;
                     }
                     int sealNeed = 1;
-                    if (!string.IsNullOrWhiteSpace(param) && int.TryParse(param.Trim(), out int sealParsed))
+                    if (!string.IsNullOrWhiteSpace(param) && Script.IO.WebSafeText.TryParseInt(param.Trim(), out int sealParsed))
                         sealNeed = sealParsed;
                     int sealHave = source.SealedCards?.Count ?? 0;
                     bool sealOk = sealHave >= sealNeed;
@@ -14922,7 +14922,7 @@ namespace Script.Manager
                     {
                         var cparts = param.Split(',');
                         if (cparts.Length > 0 && !string.IsNullOrWhiteSpace(cparts[0])) councilMark = cparts[0].Trim();
-                        if (cparts.Length > 1 && int.TryParse(cparts[1].Trim(), out int cn)) councilNeed = cn;
+                        if (cparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(cparts[1].Trim(), out int cn)) councilNeed = cn;
                     }
                     int controller = effectController > 0 ? effectController : source.ControllerId;
                     int councilHave = CouncilMarks.CountFor(ZoneManagerRef, controller, councilMark);
@@ -14953,7 +14953,7 @@ namespace Script.Manager
                     {
                         var bparts = param.Split(',');
                         if (bparts.Length > 0 && !string.IsNullOrWhiteSpace(bparts[0])) belowMark = bparts[0].Trim();
-                        if (bparts.Length > 1 && int.TryParse(bparts[1].Trim(), out int bn)) belowCap = bn;
+                        if (bparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(bparts[1].Trim(), out int bn)) belowCap = bn;
                     }
                     int controller = effectController > 0 ? effectController : source.ControllerId;
                     int belowHave = CouncilMarks.CountFor(ZoneManagerRef, controller, belowMark);
@@ -15083,7 +15083,7 @@ namespace Script.Manager
                     {
                         var aparts = param.Split(',');
                         if (aparts.Length > 0) allySub = aparts[0].Trim();
-                        if (aparts.Length > 1 && int.TryParse(aparts[1].Trim(), out int an2)) allyNeedCount = an2;
+                        if (aparts.Length > 1 && Script.IO.WebSafeText.TryParseInt(aparts[1].Trim(), out int an2)) allyNeedCount = an2;
                     }
                     if (string.IsNullOrEmpty(allySub))
                     {
@@ -15126,7 +15126,7 @@ namespace Script.Manager
                     {
                         var markParts = param.Split(',');
                         if (markParts.Length > 0 && !string.IsNullOrWhiteSpace(markParts[0])) markSide = markParts[0].Trim();
-                        if (markParts.Length > 1 && int.TryParse(markParts[1].Trim(), out int markParsed)) markNeed = markParsed;
+                        if (markParts.Length > 1 && Script.IO.WebSafeText.TryParseInt(markParts[1].Trim(), out int markParsed)) markNeed = markParsed;
                     }
                     int markSelf = source.ControllerId;
                     int markWho = markSide == "对手" ? (markSelf == 1 ? 2 : 1) : markSelf;
@@ -15282,7 +15282,7 @@ namespace Script.Manager
                 case "HandAtLeast":
                 {
                     int needHand = 4;
-                    if (!string.IsNullOrWhiteSpace(param) && int.TryParse(param.Trim(), out int parsedHand)) needHand = parsedHand;
+                    if (!string.IsNullOrWhiteSpace(param) && Script.IO.WebSafeText.TryParseInt(param.Trim(), out int parsedHand)) needHand = parsedHand;
                     int owner = (source ?? target)?.ControllerId ?? -1;
                     if (owner <= 0 || CM == null)
                     {
@@ -15301,7 +15301,7 @@ namespace Script.Manager
                 case "GraveyardAtLeast":
                 {
                     int needGrave = 1;
-                    if (!string.IsNullOrWhiteSpace(param) && int.TryParse(param.Trim(), out int parsedGrave)) needGrave = parsedGrave;
+                    if (!string.IsNullOrWhiteSpace(param) && Script.IO.WebSafeText.TryParseInt(param.Trim(), out int parsedGrave)) needGrave = parsedGrave;
                     int graveOwner = (source ?? target)?.EffectiveControllerId ?? -1;
                     if (graveOwner <= 0 || ZoneManagerRef == null)
                     {
@@ -15380,7 +15380,7 @@ namespace Script.Manager
                     var seg = raw.Split(',');
                     string wantName = seg[0].Trim();
                     int wantCnt = 1;
-                    if (seg.Length > 1 && !int.TryParse(seg[1].Trim(), out wantCnt)) wantCnt = 1;
+                    if (seg.Length > 1 && !Script.IO.WebSafeText.TryParseInt(seg[1].Trim(), out wantCnt)) wantCnt = 1;
                     if (wantName.Length == 0) return false;
                     bool cntOk = ControlsNamedCharacterAtLeast(cntOwner, wantName, wantCnt);
                     GD.Print($"[EffectEngine] 条件「操控同名角色({wantName} ≥ {wantCnt})」：玩家{cntOwner} → {(cntOk ? "满足" : "不满足")}");
@@ -16689,7 +16689,7 @@ namespace Script.Manager
             if (card == null) return;
             if (dispose.StartsWith("创伤:", System.StringComparison.Ordinal))
             {
-                if (int.TryParse(dispose.Substring(3), out int trauma) && trauma > 0)
+                if (Script.IO.WebSafeText.TryParseInt(dispose.Substring(3), out int trauma) && trauma > 0)
                     CM?.DealDamageFrom(source, card, trauma, isTrauma: true);
                 else MarkActionIneffective("EachPlayerPick", "创伤数量非法");
                 TurnManagerRef?.NotifyResolutionSettled();
@@ -16781,7 +16781,7 @@ namespace Script.Manager
             {
                 int n = 1;
                 int colon = dispose.LastIndexOf(':');
-                if (colon > 0 && int.TryParse(dispose.Substring(colon + 1).Trim(), out int parsed) && parsed > 0)
+                if (colon > 0 && Script.IO.WebSafeText.TryParseInt(dispose.Substring(colon + 1).Trim(), out int parsed) && parsed > 0)
                     n = parsed;
                 return $"分配{n}点创伤的";
             }
@@ -17139,7 +17139,7 @@ namespace Script.Manager
             if (c.StartsWith("等于", System.StringComparison.Ordinal))
             {
                 string num = c.Substring("等于".Length).TrimStart(':', '：').Trim();
-                return int.TryParse(num, out var want) && effective == want;
+                return Script.IO.WebSafeText.TryParseInt(num, out var want) && effective == want;
             }
             if (c == "奇数") return (effective % 2) == 1;
             return (effective % 2) == 0;   // 缺省偶数
@@ -17977,7 +17977,7 @@ namespace Script.Manager
                 string rest = slot.Substring(2).Trim();
                 const string cnDigits = "一二三四五六七八九十";
                 if (rest.Length == 1 && cnDigits.IndexOf(rest[0]) >= 0) idx = cnDigits.IndexOf(rest[0]);
-                else if (int.TryParse(rest, out int n)) idx = n - 1;
+                else if (Script.IO.WebSafeText.TryParseInt(rest, out int n)) idx = n - 1;
             }
             if (idx < 0 || idx >= areas.Count)
             {
@@ -20379,7 +20379,7 @@ namespace Script.Manager
                         foreach (var s in e.StaticEffects)
                         {
                             if (s == null || s.Kind != StaticKind.DestroyAreaAtFourTimeMarkers) continue;
-                            int th = (!string.IsNullOrWhiteSpace(s.Param) && int.TryParse(s.Param.Trim(), out int parsed) && parsed > 0)
+                            int th = (!string.IsNullOrWhiteSpace(s.Param) && Script.IO.WebSafeText.TryParseInt(s.Param.Trim(), out int parsed) && parsed > 0)
                                 ? parsed : 4;
                             if (th < minThreshold) minThreshold = th;
                         }
@@ -20734,7 +20734,7 @@ namespace Script.Manager
                 _deployCovertCostPlus.RemoveAll(x => string.Equals(x.CardUid, uid, System.StringComparison.Ordinal));
                 if (!active) continue;
                 int plus = 1;
-                if (!string.IsNullOrWhiteSpace(s.Param) && !int.TryParse(s.Param.Trim(), out plus))
+                if (!string.IsNullOrWhiteSpace(s.Param) && !Script.IO.WebSafeText.TryParseInt(s.Param.Trim(), out plus))
                 {
                     GD.PrintErr($"[EffectEngine] ⚠ DeployCovertCostPlus 的 Param「{s.Param}」不是数字 → 按 +1");
                     plus = 1;
@@ -21998,7 +21998,7 @@ namespace Script.Manager
                         string counter = parts[0].Trim();
                         string side = parts[1].Trim();
                         if (string.IsNullOrEmpty(counter)
-                            || !int.TryParse(parts[2].Trim(), out int sign) || sign == 0)
+                            || !Script.IO.WebSafeText.TryParseInt(parts[2].Trim(), out int sign) || sign == 0)
                         {
                             GD.Print($"[EffectEngine] ⚠ DefensePerMarkerBySide 的 Param 非法「{s.Param}」→ 跳过（fail-closed）");
                             continue;
@@ -24171,7 +24171,7 @@ namespace Script.Manager
                     amt = payingEntry.EventAmount;
                     if (amt <= 0) continue;
                 }
-                else if (!int.TryParse(amount, out amt) || amt == 0)
+                else if (!Script.IO.WebSafeText.TryParseInt(amount, out amt) || amt == 0)
                 {
                     GD.Print($"[SecretDuel] ⚠ 展示加成数值无法解析「{parts[3]}」→ 忽略");
                     continue;
@@ -24693,7 +24693,7 @@ namespace Script.Manager
         private static int ParseDrinkBloodAmount(EffectAction action)
         {
             string raw = ArgAt(action, 0, "1");
-            return int.TryParse(raw, out int n) && n > 0 ? n : 0;
+            return Script.IO.WebSafeText.TryParseInt(raw, out int n) && n > 0 ? n : 0;
         }
 
         private bool IsValidDrinkBloodRecipient(CardInstance card)

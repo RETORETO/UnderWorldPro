@@ -39,7 +39,7 @@ namespace Script.Manager
                 effect.ActivateCondition is { Length: > 0 } condition && condition != "横置本角色") return null;
             if (action.Args?.Any(arg => arg is "自身" or "结附宿主" or "本地区所有角色") == true) return null;
             int damage = 0;
-            if (action.Verb == ActionVerb.DealDamage && (!int.TryParse(action.Args?.FirstOrDefault(), out damage) || damage <= 0))
+            if (action.Verb == ActionVerb.DealDamage && (!Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out damage) || damage <= 0))
                 return null;
             return new QuickResponseSnap(source, effect.EffectId, effect.ActivateCondition == "横置本角色" ? source : null,
                 effect.MaxUsesPerTurn == 1 || effect.MaxUsesPerGame == 1, cost, (int)target.Kind, (int)action.Verb, damage,

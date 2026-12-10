@@ -111,7 +111,7 @@ namespace Script.Net.Godot
             if (DrawBlocked(_seat)) return 0;
             return Template(card)?.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSealed)
                 .Sum(e => e.Actions?.Where(CountsAsDraw).Sum(a =>
-                    int.TryParse(a.Args?.FirstOrDefault(), out int n) ? Math.Max(0, n) : 1) ?? 0) ?? 0;
+                    Script.IO.WebSafeText.TryParseInt(a.Args?.FirstOrDefault(), out int n) ? Math.Max(0, n) : 1) ?? 0) ?? 0;
         }
 
         internal double GiftPayload(ZoneCardRef card, ZoneCardRef host, int budget)

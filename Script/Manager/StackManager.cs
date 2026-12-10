@@ -429,7 +429,7 @@ public partial class StackManager : Node
                 action.Optional || action.PauseForConfirm || action.ThenDependent || action.RequireActualSacrifice ||
                 !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr)) continue;
             string amount = action.Args?.ElementAtOrDefault(0);
-            int count = amount == null ? 1 : int.TryParse(amount, out int parsed) ? System.Math.Clamp(parsed, 0, 100) : 0;
+            int count = amount == null ? 1 : Script.IO.WebSafeText.TryParseInt(amount, out int parsed) ? System.Math.Clamp(parsed, 0, 100) : 0;
             bool bottom = action.Verb == ActionVerb.DrawFromBottom;
             string side = bottom ? "自己" : action.Args?.ElementAtOrDefault(1) ?? "自己";
             int seat = side switch
@@ -466,7 +466,7 @@ public partial class StackManager : Node
             {
                 "全部" => int.MaxValue,
                 null => 1,
-                _ => int.TryParse(amount, out int parsed) ? System.Math.Max(1, parsed) : 0,
+                _ => Script.IO.WebSafeText.TryParseInt(amount, out int parsed) ? System.Math.Max(1, parsed) : 0,
             };
             string side = action.Args?.ElementAtOrDefault(1);
             int seat = side switch { "对手" => 3 - controller, "目标玩家" => entry.TargetPlayerId, _ => controller };
@@ -508,7 +508,7 @@ public partial class StackManager : Node
             if (action.Optional || action.ThenDependent || action.MassInArea || action.TargetSlot > 0 ||
                 !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr) ||
                 action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色" or "本地区所有角色") == true) return default;
-            if (!int.TryParse(action.Args?.FirstOrDefault(), out int amount) || amount < 0) return default;
+            if (!Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int amount) || amount < 0) return default;
             damage ??= 0;
             if (action.Args.Contains("创伤")) trauma += amount;
             else if (action.Args.Contains("不可防止")) unpreventable += amount;

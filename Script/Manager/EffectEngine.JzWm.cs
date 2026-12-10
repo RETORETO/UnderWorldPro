@@ -508,7 +508,7 @@ namespace Script.Manager
             var stack = TurnManagerRef?.StackManagerRef;
             var play = stack?.Resolving?.CausePlay;
             if (play?.IsCard != true || play.SourceCard?.CurrentZone != CardZone.Stack || !stack.Entries.Contains(play)
-                || !int.TryParse(ArgAt(action, 0, ""), out int cost) || cost <= 0) return;
+                || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, ""), out int cost) || cost <= 0) return;
 
             var players = TurnManagerRef?.PlayerManagerRef;
             int payer = play.ControllerId;
@@ -549,7 +549,7 @@ namespace Script.Manager
             var play = TurnManagerRef?.StackManagerRef?.Resolving?.CausePlay;
             int payer = ArgAt(action, 1, "") == "目标玩家" ? _currentTargetPlayerId : play?.ControllerId ?? -1;
             var players = TurnManagerRef?.PlayerManagerRef;
-            if (payer is not (1 or 2) || players == null || !int.TryParse(ArgAt(action, 0, ""), out int cost) || cost <= 0
+            if (payer is not (1 or 2) || players == null || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, ""), out int cost) || cost <= 0
                 || players.GetAvailableMana(payer) < cost) return;
 
             var request = new Script.Net.ChoiceRequest

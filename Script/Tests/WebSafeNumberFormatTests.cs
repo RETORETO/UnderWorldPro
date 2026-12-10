@@ -47,6 +47,16 @@ namespace Script.Tests
             Assert.AreEqual("-2147483648", WebSafeText.Int(int.MinValue), "int.MinValue");
         }
 
+        public void Test安全解析_整数边界与溢出()
+        {
+            Assert.IsTrue(WebSafeText.TryParseInt("-2147483648", out int minimum));
+            Assert.AreEqual(int.MinValue, minimum);
+            Assert.IsTrue(WebSafeText.TryParseInt("+2147483647", out int maximum));
+            Assert.AreEqual(int.MaxValue, maximum);
+            Assert.IsFalse(WebSafeText.TryParseInt("-2147483649", out _));
+            Assert.IsFalse(WebSafeText.TryParseInt("2147483648", out _));
+        }
+
         /// <summary>浮点：正数不能带小数点（这才是原生浮点格式化的差异点），且同样支持负数。</summary>
         public void Test安全写法_浮点不带多余小数点()
         {

@@ -14,7 +14,7 @@ namespace Script.Manager
         private async Task EachPlayerSacrificeAssetBatchAsync(EffectAction action, CardInstance source)
         {
             if (CM == null || ZoneManagerRef == null) return;
-            int maximum = int.TryParse(ArgAt(action, 0, "1"), out int amount) ? Math.Max(0, amount) : 0;
+            int maximum = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "1"), out int amount) ? Math.Max(0, amount) : 0;
             int first = TurnManagerRef?.FirstPlayerId == 2 ? 2 : 1;
             foreach (int player in new[] { first, 3 - first })
             {
