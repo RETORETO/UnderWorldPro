@@ -26816,13 +26816,15 @@
       ],
       "semanticClaims": [
         "卡进场时该能力必须真的被收集并结算：先问「目标玩家」（任意玩家，含自己）。",
-        "回包后由该玩家随机选一张手牌，把那张牌封印在卡迪纳猎杀者自己身上；该玩家手牌数 −1。"
+        "回包后由该玩家随机选一张手牌，把那张牌封印在卡迪纳猎杀者自己身上；该玩家手牌数 −1。",
+        "入堆叠后来源离场时原宿主失效，目标玩家保留全部手牌，结算条目正常清理。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ025_kadinalieshazhe.tres"
       ],
       "requiredScenarios": [
-        "SCN-JZ025-ENTER-REAL-SEAL"
+        "SCN-JZ025-ENTER-REAL-SEAL",
+        "SCN-JZ025-ENTER-SEAL-HOST-LOST"
       ],
       "decisionStatus": "Confirmed"
     },

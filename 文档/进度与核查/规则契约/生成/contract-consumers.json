@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 526,
+    "suites": 527,
     "contracts": 14,
     "consumers": 206,
     "deadFilters": 0
@@ -32,6 +32,7 @@
     "BotDeckCatalogTests",
     "BotPlayProfileTests",
     "BotRosterMatchTests",
+    "BotUpstreamParityTests",
     "BqArmoryTests",
     "BqAssetActionGuiTests",
     "BqBatAttachmentTests",
@@ -1280,6 +1281,7 @@
         "Jz034SacrificeThenDestroyTests"
       ],
       "relatedSuites": [
+        "BotUpstreamParityTests",
         "BqHostDeathAttachmentTests",
         "DeathBatchEntryAuditTests",
         "DeathBatchListenerTests",

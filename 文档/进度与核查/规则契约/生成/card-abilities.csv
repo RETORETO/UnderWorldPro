@@ -2046,7 +2046,7 @@ JZ024@Cards/Cost,JZ024,card,player,,Cost,Cards/Cost,,,,Cost=4,,17dfa5fa18d00ced,
 JZ024@Effects/JZ024_1_UncoverForceSacrificeIfFewHands,JZ024,ability,player,JZ024_1_UncoverForceSacrificeIfFewHands,,Effects/JZ024_1_UncoverForceSacrificeIfFewHands,,UncoverTrigger,SacrificeChoice,,,ce188d1d9d4c0e25,1
 JZ024@Effects/JZ024_1_UncoverForceSacrificeIfFewHands/Actions/0,JZ024,action,player,JZ024_1_UncoverForceSacrificeIfFewHands,,Effects/JZ024_1_UncoverForceSacrificeIfFewHands/Actions/0,JZ024@Effects/JZ024_1_UncoverForceSacrificeIfFewHands,,SacrificeChoice,"Args=角色,对手,本地区",,7f74c9345f76b8c4,1
 JZ025@Cards/Cost,JZ025,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,1
-JZ025@Effects/JZ025_1_RandomSeal,JZ025,ability,player,JZ025_1_RandomSeal,,Effects/JZ025_1_RandomSeal,,EnterTrigger,RandomHandDisposition,Target,TARGET.ELIGIBILITY,957b05d58b7f0739,1
+JZ025@Effects/JZ025_1_RandomSeal,JZ025,ability,player,JZ025_1_RandomSeal,,Effects/JZ025_1_RandomSeal,,EnterTrigger,RandomHandDisposition,Target;RequireSourceVersionUnchanged,IDENTITY.SELECTED_OBJECT;TARGET.ELIGIBILITY,fa5ded0104248b5a,1
 JZ025@Effects/JZ025_1_RandomSeal/Actions/0,JZ025,action,player,JZ025_1_RandomSeal,,Effects/JZ025_1_RandomSeal/Actions/0,JZ025@Effects/JZ025_1_RandomSeal,,RandomHandDisposition,"Args=目标玩家,封印自身",,d18dbf3d5e1bc798,1
 JZ026@Cards/Cost,JZ026,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
 JZ026@Effects/JZ026_1_Stealth,JZ026,ability,player,JZ026_1_Stealth,,Effects/JZ026_1_Stealth,,Continuous,,,,166ade0a95a64a25,1
@@ -2202,7 +2202,7 @@ JZ057@Effects/JZ057_2_SacrificeUndeadMillTwo/Actions/0,JZ057,action,player,JZ057
 JZ057@Effects/JZ057_2_SacrificeUndeadMillTwo/Actions/1,JZ057,action,player,JZ057_2_SacrificeUndeadMillTwo,,Effects/JZ057_2_SacrificeUndeadMillTwo/Actions/1,JZ057@Effects/JZ057_2_SacrificeUndeadMillTwo,,Draw,Args=1;Optional,,c240f07c3c6a3746,1
 JZ058@Cards/Cost,JZ058,card,player,,Cost,Cards/Cost,,,,Cost=0,,17ed3dfa18db9991,1
 JZ058@Effects/JZ058_1_LingTi,JZ058,ability,player,JZ058_1_LingTi,,Effects/JZ058_1_LingTi,,Continuous,,,,3cb35b43dc660b9c,1
-JZ058@Effects/JZ058_2_Curb1,JZ058,ability,player,JZ058_2_Curb1,,Effects/JZ058_2_Curb1,,UncoverTrigger,Curb,,,7672f4cd2b7d176c,1
+JZ058@Effects/JZ058_2_Curb1,JZ058,ability,player,JZ058_2_Curb1,,Effects/JZ058_2_Curb1,,UncoverTrigger,Curb,,,5c9ad05a34946b37,1
 JZ058@Effects/JZ058_2_Curb1/Actions/0,JZ058,action,player,JZ058_2_Curb1,,Effects/JZ058_2_Curb1/Actions/0,JZ058@Effects/JZ058_2_Curb1,,Curb,"Args=1,对手",,3c75e2d57183631f,1
 JZ059@Cards/Cost,JZ059,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,1
 JZ059@Effects/JZ059_1_TraumaOnDeath,JZ059,ability,player,JZ059_1_TraumaOnDeath,,Effects/JZ059_1_TraumaOnDeath,,OnCardDied,DealDamage,Target,EVENT.HISTORICAL_FACT;TARGET.ELIGIBILITY,3c6465b375216b98,1
@@ -2285,7 +2285,7 @@ JZ073@Effects/JZ073_3_DenyBarrier/Actions/0,JZ073,action,player,JZ073_3_DenyBarr
 JZ073@Effects/JZ073_A_Public,JZ073,ability,player,JZ073_A_Public,,Effects/JZ073_A_Public,,Continuous,,,,e3c985965429f4f4,1
 JZ073@Effects/JZ073_B_CannotMove,JZ073,ability,player,JZ073_B_CannotMove,,Effects/JZ073_B_CannotMove,,Continuous,,,,fc66ca426d614d6f,1
 JZ074@Cards/Cost,JZ074,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
-JZ074@Effects/JZ074_1_Curb1ThenDraw,JZ074,ability,player,JZ074_1_Curb1ThenDraw,,Effects/JZ074_1_Curb1ThenDraw,,OnSorceryCast,Curb;Draw,,,fbba6b5efc104d5c,1
+JZ074@Effects/JZ074_1_Curb1ThenDraw,JZ074,ability,player,JZ074_1_Curb1ThenDraw,,Effects/JZ074_1_Curb1ThenDraw,,OnSorceryCast,Curb;Draw,,,c7ff6cda977d02bd,1
 JZ074@Effects/JZ074_1_Curb1ThenDraw/Actions/0,JZ074,action,player,JZ074_1_Curb1ThenDraw,,Effects/JZ074_1_Curb1ThenDraw/Actions/0,JZ074@Effects/JZ074_1_Curb1ThenDraw,,Curb,"Args=1,对手",,3c75e2d57183631f,1
 JZ074@Effects/JZ074_1_Curb1ThenDraw/Actions/1,JZ074,action,player,JZ074_1_Curb1ThenDraw,,Effects/JZ074_1_Curb1ThenDraw/Actions/1,JZ074@Effects/JZ074_1_Curb1ThenDraw,,Draw,,,dce6f3d541a07bc4,1
 JZ075@Cards/Cost,JZ075,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1

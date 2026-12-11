@@ -12,10 +12,9 @@ namespace Cards.Effects.PlayerCards.JZ
     ///
     /// 实现（零新原语）：
     ///  · 「快速行动」＝`OnSorceryCast` ＋ `PlayTiming.Response`；
-    ///  · 「遏制1」＝`Curb{"1","对手"}`（`CurbRule` 唯一实现：先移除对手 1 个势力标志，
-    ///    标志不足则改由对手牺牲一个角色）；
+    ///  · 「遏制1」＝`Curb{"1","对手"}`：移除对手的 1 个势力标志；有多个时由对手分配；
     ///  · 「抓一张牌」＝`Draw`，**不设 `ThenDependent`**：两条动作彼此独立，
-    ///    遏制那边即使"无可移除/无可牺牲"也不该截断抓牌（这正是 FAQ 明写的
+    ///    遏制找不到可移除的标志时仍继续抓牌（这正是 FAQ 明写的
     ///    "仅仅是为了抓一张牌"）。
     /// </summary>
     public static class JZ074_yiwaishigu_Effects
@@ -44,7 +43,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 },
                 Duration = "瞬时",
                 CardText = "快速行动：遏制1。抓一张牌。",
-                FaqNote = "两段独立：对手既无势力标志、又无可牺牲角色时，遏制那段什么都不发生，**抓牌照常**。",
+                FaqNote = "即使对手没有可以移除的势力标志，也可以打出意外事故并照常抓一张牌。",
             });
         }
     }

@@ -12,8 +12,8 @@ namespace Cards.Effects.PlayerCards.JZ
     /// 实现（零新原语）：
     ///  · 「灵体」＝`Continuous` 授予 `Keyword=灵体`（照 LC007 写法）；
     ///  · 「现身触发」＝`UncoverTrigger`（翻面揭示时广播）；
-    ///  · 「遏制1」＝`Curb{"1","对手"}`（`Script/Manager/CurbRule.cs` 唯一实现：
-    ///    移除该玩家 N 个**势力标志**，不足则其牺牲等量角色）。
+    ///  · 「遏制1」＝`Curb{"1","对手"}`：对手的势力标志总数不超过 1 时自动清除；
+    ///    超过 1 时由对手选择从哪个地区移除。
     ///
     /// ⚠ 「遏制」只作用于**势力标志**，与"移除卡上指示物"（`RemoveCounter`）不是同一份数据。
     /// </summary>
@@ -56,7 +56,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 },
                 Duration = "瞬时",
                 CardText = "现身触发：遏制1。",
-                FaqNote = "遏制由**对手**承受：移除对手 1 个势力标志，没有标志则对手牺牲一个角色。",
+                FaqNote = "遏制由对手承受。对手有多个势力标志时选择从哪个地区移除一个，没有势力标志时跳过。",
             });
         }
     }

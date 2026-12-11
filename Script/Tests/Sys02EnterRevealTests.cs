@@ -541,6 +541,31 @@ namespace Script.Tests
                 "★封在该角色上（「封印在卡迪纳猎杀者上」）");
         }
 
+        [Scenario("SCN-JZ025-ENTER-SEAL-HOST-LOST")]
+        public void TestJZ025_封印宿主入栈后离场则保留目标玩家手牌()
+        {
+            var g = Game();
+            var gw = TestGateway.InstallAny(g, new PendingGateway { SuspendPlayer = true });
+            var targetHand = g.CardManager.GetHandCardsByOwner(2).ToArray();
+            Assert.IsTrue(targetHand.Length > 0, "前置：目标玩家至少有一张手牌");
+
+            var src = JzWmFixture.Field(g, JzWmFixture.Load("JZ", "JZ025_kadinalieshazhe"), 1, 0);
+            Pump(g, gw);
+            Assert.IsTrue(gw.PendingCount > 0, "进场后先选目标玩家");
+            Assert.AreEqual(ChoiceRequest.Kind.SelectPlayer, gw.PendingRequestAt(0).RequestKind);
+            gw.AnswerPlayerAt(0, 2);
+            Assert.IsFalse(g.StackManager.IsEmpty, "来源离场之前触发已入栈");
+
+            g.ZoneManager.MoveToGraveyard(src, 1);
+            Pump(g, gw);
+
+            Assert.AreEqual(CardZone.Graveyard, src.CurrentZone);
+            Assert.AreEqual(0, src.SealedCards?.Count ?? 0, "墓地中的来源不能成为这次封印的宿主");
+            Assert.IsTrue(targetHand.All(card => card.CurrentZone == CardZone.Hand),
+                "封印的宿主已失效，目标玩家保留全部手牌");
+            Assert.IsTrue(g.StackManager.IsEmpty, "失效的能力完成清理");
+        }
+
         /// <summary>
         /// JZ041 衰败之环「结附于目标角色　进场触发：预测2」。
         /// 附属进场的唯一出口是 `MoveToAttachedZone`；判据＝进场后必须挂起在「预测」窗上（预测 2 张）。

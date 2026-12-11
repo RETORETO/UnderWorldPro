@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 526,
-    "methods": 5472,
-    "declared": 2252,
-    "distinctScenarios": 2231,
+    "suites": 527,
+    "methods": 5512,
+    "declared": 2253,
+    "distinctScenarios": 2232,
     "sharedScenarios": 17,
     "unboundReferenced": 0
   },
@@ -3792,6 +3792,11 @@
       "scenarioId": "SCN-JZ025-ENTER-REAL-SEAL",
       "suite": "Sys02EnterRevealTests",
       "method": "TestJZ025_\u771F\u5B9E\u8FDB\u573A\u968F\u673A\u5C01\u5370\u76EE\u6807\u73A9\u5BB6\u624B\u724C"
+    },
+    {
+      "scenarioId": "SCN-JZ025-ENTER-SEAL-HOST-LOST",
+      "suite": "Sys02EnterRevealTests",
+      "method": "TestJZ025_\u5C01\u5370\u5BBF\u4E3B\u5165\u6808\u540E\u79BB\u573A\u5219\u4FDD\u7559\u76EE\u6807\u73A9\u5BB6\u624B\u724C"
     },
     {
       "scenarioId": "SCN-JZ026-INSPECT-DESTROY",

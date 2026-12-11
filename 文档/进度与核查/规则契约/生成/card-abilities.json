@@ -43654,12 +43654,14 @@
         "RandomHandDisposition"
       ],
       "fields": [
-        "Target"
+        "Target",
+        "RequireSourceVersionUnchanged"
       ],
       "contractIds": [
+        "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "957b05d58b7f0739",
+      "fingerprint": "fa5ded0104248b5a",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ025_kadinalieshazhe.tres",
       "registered": true,
       "note": null
@@ -47016,7 +47018,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "7672f4cd2b7d176c",
+      "fingerprint": "5c9ad05a34946b37",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ058_emengcanxiang.tres",
       "registered": true,
       "note": null
@@ -48759,7 +48761,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "fbba6b5efc104d5c",
+      "fingerprint": "c7ff6cda977d02bd",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ074_yiwaishigu.tres",
       "registered": true,
       "note": null

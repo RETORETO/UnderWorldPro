@@ -14,6 +14,7 @@ namespace Cards.Effects.PlayerCards.JZ
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "JZ025_1_RandomSeal", Timing = EffectTiming.EnterTrigger,
+                RequireSourceVersionUnchanged = true,
                 Target = new TargetSpec { Kind = TargetKind.Player, NeedsSelection = true },
                 Actions = new Array<EffectAction> { new EffectAction { Verb = ActionVerb.RandomHandDisposition, Args = new Array<string> { "目标玩家", "封印自身" } } },
             });
