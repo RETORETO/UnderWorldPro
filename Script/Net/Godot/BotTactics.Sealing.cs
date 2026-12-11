@@ -30,11 +30,27 @@ namespace Script.Net.Godot
                 int removed = target.IsTapped ? 0 : Stat(target, type);
                 int delta = (target.ControllerId == _seat ? -removed : removed) + PrintedStat(mirrored, type, first);
                 if (type == CombatType.Investigation && DrawBlocked(_seat) && DrawBlocked(3 - _seat)) continue;
-                double swing = type == CombatType.Power ? 9 : type == CombatType.Strength ? 12 : 10;
-                score += (before <= 0 && before + delta > 0 ? swing : before > 0 && before + delta <= 0 ? -swing : 0)
-                    + Math.Clamp(delta, -4, 4);
+                int after = before + delta;
+                double swing = type switch
+                {
+                    CombatType.Investigation => InvestigationStake(_seat, after) - InvestigationStake(_seat, before)
+                        + InvestigationStake(3 - _seat, -before) - InvestigationStake(3 - _seat, -after),
+                    CombatType.Strength => Math.Clamp(ExpectedBattleLoss(area, -before) - ExpectedBattleLoss(area, -after), -24, 24)
+                        + (before <= 0 && after > 0 ? 6 : before > 0 && after <= 0 ? -6 : 0),
+                    _ => ClaimSwing(area, before, after),
+                };
+                score += swing + Math.Clamp(delta, -4, 4);
             }
             return score;
+        }
+
+        private double InvestigationStake(int player, int gap)
+        {
+            if (gap <= 0 || DrawBlocked(player)) return 0;
+            if (DeckSize(player) <= 1) return -25;
+            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == player);
+            int limit = _snapshot.Players?.Find(p => p?.PlayerId == player)?.HandLimit ?? 7;
+            return hand < limit ? 10 : 4;
         }
 
         internal double EntryTactics(PlayerCardData entrant, string area)

@@ -351,7 +351,7 @@ namespace Script.Game.Entities
         // ------------------------------------------------------------
         // 语义：**对"图标集合"整体改写**，且**在层序的最后施加**（层0→7a→7b→7c→7d→7e）
         // ⇒ 改写永远看得见前面各层的全部结果（含光环在改写之后才发的图标）。
-        // 每次重算先撤销上一轮的输出，从失去层之后的七类值开始，按生效顺序应用转换与倍增。
+        // 每次重算先撤销上一轮的输出，从失去层之后的六类能力图标开始，按生效顺序应用转换与倍增。
         // HasIconRaw 只读授予账本，供持续授予的自愈逻辑使用。
         // ============================================================
 
@@ -368,7 +368,7 @@ namespace Script.Game.Entities
 
         internal static readonly IReadOnlyList<string> IconLayerAttributes = Array.AsReadOnly(new[]
         {
-            "调查", "战斗", "势力", "先手调查", "先手战斗", "先手势力", "防御",
+            "调查", "战斗", "势力", "先手调查", "先手战斗", "先手势力",
         });
 
         private readonly List<IconRewriteRecord> _iconRewrites = new();
@@ -382,7 +382,8 @@ namespace Script.Game.Entities
         public void AddIconRewrite(string key, string[] srcIcons, string[] srcAttrs, string dstIcon, string dstAttr,
             long order = 0)
         {
-            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(dstIcon) || string.IsNullOrEmpty(dstAttr)) return;
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(dstIcon) || !IconLayerAttributes.Contains(dstAttr)) return;
+            if (srcAttrs != null && srcAttrs.Any(attr => !IconLayerAttributes.Contains(attr))) return;
             foreach (var r in _iconRewrites) if (r.Key == key) return;
             _iconRewrites.Add(new IconRewriteRecord
             {
@@ -453,12 +454,6 @@ namespace Script.Game.Entities
         /// <summary>读取失去层之后的有符号值，并包含本轮早于当前记录的输出。</summary>
         private int LayerCountOf(string attr)
         {
-            if (attr == "防御")
-            {
-                int defense = DefenseBeforeIconLayer();
-                if (defense < 0 || IsIconLost(attr)) defense = 0;
-                return defense + DeltaOf(attr);
-            }
             int value = PrintedBaseOf(attr) + GetAttributeRaw(attr) + IconMarkDeltaFor(attr);
             if (IsIconLost(attr)) value = Math.Min(value, 0);
             return value + DeltaOf(attr);
@@ -1428,8 +1423,12 @@ namespace Script.Game.Entities
             string attr = Script.Manager.EffectEngine.IconToAttribute(icon);
             if (attr != null && (HasIconRewrite || HasIconLoss || _projectedIconCounts != null))
                 return CurrentIconCount(attr) > 0;
-            return _grantedIcons.Contains(icon) || IconMarkCount(icon) > 0;
+            return _grantedIcons.Contains(icon) || (attr != null && IconMarkCount(icon) > 0);
         }
+
+        private static bool IsDefenseLabel(string value)
+            => value is "防御" or "防御图标" or "防御力" or DefenseMarkCounter;
+
         /// <summary>**账本视图**（不含 7e 改写叠加层）：自愈判定 / 改写计数用（"授予条目还在不在"）。</summary>
         public int GetAttributeRaw(string attr) => _grantedAttributes.TryGetValue(attr, out var v) ? v : 0;
 
@@ -1468,7 +1467,7 @@ namespace Script.Game.Entities
         /// <summary>施加/撤销"失去"层（幂等）。变更后立刻重算派生字段（`Current*`）与 7e 转换。</summary>
         public bool SetIconLoss(string attr, bool on)
         {
-            if (string.IsNullOrEmpty(attr)) return false;
+            if (!IconLayerAttributes.Contains(attr)) return false;
             bool changed = on ? _iconLossAttrs.Add(attr) : _iconLossAttrs.Remove(attr);
             if (!changed) return false;
             RebuildAttributeFields();
@@ -1489,11 +1488,11 @@ namespace Script.Game.Entities
             _iconLossAttrs.Clear();
             if (attrs != null)
                 foreach (var a in attrs)
-                    if (!string.IsNullOrEmpty(a)) _iconLossAttrs.Add(a);
+                    if (IconLayerAttributes.Contains(a)) _iconLossAttrs.Add(a);
             RebuildAttributeFields();
         }
 
-        /// <summary>某属性的**印刷基准**（与"图标名 → 属性"表一一对应；防御走 `PrintedBaseOf("防御")` 单独一路）。</summary>
+        /// <summary>能力图标对应属性的印刷基准。</summary>
         private int PrintedBaseOf(string attr)
         {
             var t = PlayerTemplate;
@@ -1505,7 +1504,6 @@ namespace Script.Game.Entities
                 "先手调查" => t?.FirstStrikeInvestigation ?? 0,
                 "先手战斗" => t?.FirstStrikeStrength ?? 0,
                 "先手势力" => t?.FirstStrikePower ?? 0,
-                "防御" => t != null && t.Defense >= 0 ? t.Defense : 0,
                 _ => 0,
             };
         }
@@ -1518,9 +1516,6 @@ namespace Script.Game.Entities
         private int LossDeltaOf(string attr)
         {
             if (!IsIconLost(attr)) return 0;
-            // 防御单独处理：它的贡献通道除"印刷＋授予"外还有**防御力标志**与创伤削减，
-            // 现算子集算不全 ⇒ 改在 `RebuildAttributeFields` 里对聚合后的 `CurrentDefense` 统一清零。
-            if (attr == "防御") return 0;
             int preLoss = PrintedBaseOf(attr) + GetAttributeRaw(attr) + IconMarkDeltaFor(attr);
             return preLoss > 0 ? -preLoss : 0;
         }
@@ -1533,10 +1528,9 @@ namespace Script.Game.Entities
         /// </summary>
         public int CurrentIconCount(string attr)
         {
-            if (string.IsNullOrEmpty(attr) || PlayerTemplate == null) return 0;
+            if (!IconLayerAttributes.Contains(attr) || PlayerTemplate == null) return 0;
             if (_projectedIconCounts != null && _projectedIconCounts.TryGetValue(attr, out int projected))
                 return projected;
-            if (attr == "防御") return Math.Max(0, CurrentDefense);
             int v = PrintedBaseOf(attr) + GetAttribute(attr) + IconMarkDeltaFor(attr);
             return v > 0 ? v : 0;   // R14：对外逐类取 max(0,…)，内部负值仍在账本里
         }
@@ -1546,17 +1540,17 @@ namespace Script.Game.Entities
         internal void RestoreProjectedIconCounts(Dictionary<string, int> counts)
             => _projectedIconCounts = counts == null ? null : new Dictionary<string, int>(counts);
 
-        private int DefenseBeforeIconLayer()
+        private int CalculateDefense()
         {
             int defense = DynamicDefenseOverride >= 0 ? DynamicDefenseOverride
                 : PrintedDefenseOverride >= 0 ? PrintedDefenseOverride : PlayerTemplate?.Defense ?? -1;
             int granted = GetAttributeRaw("防御");
             if (granted != 0) defense = Math.Max(-1, Math.Max(0, defense) + granted);
-            int marks = IconMarkCount(DefenseMarkCounter);
-            if (marks > 0) defense = Math.Max(0, defense) + marks;
+            if (_counters.TryGetValue(DefenseMarkCounter, out int marks) && marks > 0)
+                defense = Math.Max(0, defense) + marks;
             if (MarkerDefenseDelta != 0 && defense >= 0)
                 defense = Math.Max(0, defense + MarkerDefenseDelta);
-            return defense;
+            return defense >= 0 ? Math.Max(0, defense - Trauma) : defense;
         }
 
         /// <summary>属性**有效值** ＝ 7c 账本 ＋ 7e 改写叠加层（JC106 把 势力/先手势力 改投 战斗）。
@@ -1721,7 +1715,7 @@ namespace Script.Game.Entities
             switch (kind)
             {
                 case "Keyword": _grantedKeywords.Add(value); break;
-                case "Icon": _grantedIcons.Add(value); break;
+                case "Icon" when !IsDefenseLabel(value): _grantedIcons.Add(value); break;
                 case "Attribute":
                     if (!_grantedAttributes.ContainsKey(value)) _grantedAttributes[value] = 0;
                     _grantedAttributes[value] += amount;
@@ -1929,7 +1923,7 @@ namespace Script.Game.Entities
             _grantedIcons.Clear();
             if (grantedIcons != null)
                 foreach (var i in grantedIcons)
-                    if (!string.IsNullOrEmpty(i)) _grantedIcons.Add(i);
+                    if (!string.IsNullOrEmpty(i) && !IsDefenseLabel(i)) _grantedIcons.Add(i);
             _grantedAttributes.Clear();
             if (grantedAttributes != null)
                 foreach (var kv in grantedAttributes)
@@ -2078,13 +2072,7 @@ namespace Script.Game.Entities
                 + GetAttribute("先手调查") + IconMarkDeltaFor("先手调查");
             CurrentFirstStrikeStrength = PlayerTemplate.FirstStrikeStrength;
 
-            // 防御走同一计算层，创伤最后扣。保留没有防御特征的 -1 哨兵。
-            int defense = DefenseBeforeIconLayer();
-            if (defense > 0 && IsIconLost("防御")) defense = 0;
-            int defenseDelta = DeltaOf("防御");
-            if (defense >= 0 || defenseDelta > 0)
-                defense = Math.Max(0, Math.Max(0, defense) + defenseDelta - Trauma);
-            CurrentDefense = defense;
+            CurrentDefense = CalculateDefense();
             // 【P1】白刀/黑星：先手战力与势力同样按"基础 + 授予"重建（保持与 调查/战斗 对称）
             // 【A14】白刀/白星标志同样计入（每个 +1）。
             CurrentFirstStrikeStrength += GetAttribute("先手战斗") + IconMarkDeltaFor("先手战斗");

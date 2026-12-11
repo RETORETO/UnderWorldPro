@@ -19,7 +19,7 @@ namespace Cards.Effects.PlayerCards.JC
     ///    （`EffectEngine.BuildMirroredIconGrants`）：黑刀=战斗 / 黑眼=调查 / 黑星=势力 /
     ///    白刀=先手战斗 / 白眼=先手调查 / 白星=先手势力（沿用 `IconToAttribute` 既有映射）。
     ///    只镜像**角色牌**（非角色封印牌不提供能力图标）；只读**印刷**图标（封印牌已不在场）；
-    ///    **不含魔法领域图标**（领域 ≠ 能力图标）。
+    ///    防御与魔法领域均独立于能力图标。
     ///    授予量随封印牌集合变化：封印落地（`TurnManager.SealCard`）与任意换区（`ZoneManager.FireMoved`）
     ///    都会触发 `ReevaluatePrereqs` → 撤销旧量、按当前封印牌重算（登记键＝卡 UID + 效果 Id）。
     /// </summary>

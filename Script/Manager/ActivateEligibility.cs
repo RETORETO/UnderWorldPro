@@ -49,7 +49,6 @@ namespace Script.Manager
             if (turn.PlayerManagerRef?.IsGameOver == true) { reason = "对局已结束"; return false; }
             if (turn.IsAtomicLocked) { reason = "正在等待结算或选择，不能发动能力"; return false; }
             if (turn.PriorityPlayerId != playerId) { reason = "当前没有优先权"; return false; }
-            if (turn.StackManagerRef?.IsCircuitBroken == true) { reason = "堆叠已熔断"; return false; }
             if (turn.IsStackLockedByNonResponsivePlay()) { reason = "当前堆叠不能被响应"; return false; }
             if (PhaseGateRule.IsExcluded(effect, turn)) { reason = "当前阶段不能发动该能力"; return false; }
             return !NeedsActionWindow(effect.ActivateWindow, emptyMeansAction: true)

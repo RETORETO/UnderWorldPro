@@ -87,7 +87,7 @@ namespace Script.Tests
         private static int ShownBonus(GameInitializer game, CardInstance shown, int playerId)
             => (int)typeof(EffectEngine)
                 .GetMethod("PersistentDuelBonus", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(game.EffectEngine, new object[] { shown, playerId });
+                .Invoke(game.EffectEngine, new object[] { shown, playerId, false });
 
         // ==================== MSWM01 曼纽家族 ====================
 

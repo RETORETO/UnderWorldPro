@@ -401,7 +401,7 @@ public class PlayerActionService
     /// <summary>
     /// 发动角色/附属/秘社激活能力（作为"行动"或"快速"窗口入堆叠）。
     /// 原由 Arena / CardDragController 直接调用 EffectEngine.Instance.ActivateAbility（静态执行体）。
-    /// 此处透传参数，规则门禁（原子锁/优先权/窗口校验/堆叠熔断）仍由 EffectEngine 内部负责。
+    /// 此处透传参数，规则门禁（原子锁/优先权/窗口校验）仍由 EffectEngine 内部负责。
     /// </summary>
     public bool ActivateAbility(CardInstance source, EffectData data, CardInstance target)
         => EE.ActivateAbility(source, data, target);

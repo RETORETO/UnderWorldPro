@@ -511,8 +511,7 @@ namespace Script.Net.Godot
                     return id switch
                     {
                         "BQ006" => CouncilSeals >= 3 ? 82 : End && CouncilSeals >= 2 ? 25 : Hold,
-                        "BQ001" => FaceUp.Any(c => Id(c) == "BQ005" && c.IsTapped) && Hand.Any(c => HasDomain(c, MagicDomain.Star))
-                            ? 68 : End ? 9 : Hold,
+                        "BQ001" => End ? 9 : Hold,
                         _ => 0,
                     };
                 case Radio when RadioEngine(id):

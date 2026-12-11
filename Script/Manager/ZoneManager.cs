@@ -1587,6 +1587,10 @@ public partial class ZoneManager : Node
     {
         if (card == null) return;
         var historyFrom = card.CurrentZone;
+        var deck = historyFrom == CardZone.Deck && card.OwnerId == playerId
+            ? (playerId == 1 ? _deckManager.GetDeckPlayer1() : _deckManager.GetDeckPlayer2())
+            : null;
+        bool switchesEnds = deck?.Count > 1 && ReferenceEquals(card, toTop ? deck[^1] : deck[0]);
         if (VanishTokenIfLeavingPlay(card, CardZone.Deck)) return;   // 【Token 生命周期】离场即消失
         EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.Deck);   // 【P1】回牌库类离场触发（含地区赢取送库底）
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.Deck);   // 若来自牌库，同步从数据层牌库移除
@@ -1602,6 +1606,7 @@ public partial class ZoneManager : Node
         card.ZoneDetailId = null;
         if (playerId == 1) _deckManager.ReturnToDeckPlayer1(card, toTop);
         else _deckManager.ReturnToDeckPlayer2(card, toTop);
+        if (switchesEnds) TurnManagerRef?.RecordDeckReposition(playerId, toTop);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName} 返回玩家{playerId}牌库");
         FireMoved(card, CardZone.Deck, playerId, null);
         TurnManagerRef?.RecordHistoryMovement(card, historyFrom, CardZone.Deck, playerId);
@@ -1972,6 +1977,9 @@ public partial class ZoneManager : Node
         r.PrintedEffectsSuppressed = c.IsPrintedEffectsSuppressed;
         if (c.GrantedKeywords != null)
             foreach (var k in c.GrantedKeywords) r.GrantedKeywords.Add(k);
+        if (zone == CardZone.AreaZone && !c.IsCovert) r.SpiritActive = Script.Manager.DamageRules.IsSpirit(c);
+        if (zone is CardZone.AreaZone or CardZone.AttachedZone && c.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0)
+            r.ShieldTriggerBlocked = Script.Manager.EffectEngine.Instance?.IsAbilityLocked(c, "触发") == true;
         if (c.HasKeyword(ConfusionEntryRule.Keyword) && !r.GrantedKeywords.Contains(ConfusionEntryRule.Keyword))
             r.GrantedKeywords.Add(ConfusionEntryRule.Keyword);
         if (c.GrantedIcons != null)

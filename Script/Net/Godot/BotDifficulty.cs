@@ -20,6 +20,7 @@ namespace Script.Net.Godot
     {
         internal bool BlockedByLoyalty { get; init; }
         internal bool GrantedQuickPlay { get; init; }
+        internal int? DuelPoints { get; init; }
     }
 
     /// <summary>Private information used in local BOT scoring. It never becomes a legal target or a network field.</summary>
@@ -36,10 +37,20 @@ namespace Script.Net.Godot
         internal IReadOnlyList<BotKnownCard> Sealed { get; init; } = Array.Empty<BotKnownCard>();
         internal IReadOnlyList<BotKnownCard> OpponentDeck { get; init; } = Array.Empty<BotKnownCard>();
         internal IReadOnlyList<BotKnownCard> OwnDeck { get; init; } = Array.Empty<BotKnownCard>();
+        internal IReadOnlyDictionary<string, int> OwnHandDuelPoints { get; init; }
         internal bool ControlsOwnLibrary { get; init; }
         internal IReadOnlyList<int> OwnTopCharacterCosts { get; init; }
         internal IReadOnlyList<(string Area, int RevealCost, int Strength, int Investigation, int Power)> CovertCards { get; init; }
             = Array.Empty<(string, int, int, int, int)>();
+
+        internal static int PrintedDuelPoints(PlayerCardData card) => card == null ? 0 : Math.Max(0, card.Cost) + card.SecretValue;
+
+        internal static int TopDuelPoints(IReadOnlyList<BotKnownCard> deck, Func<PlayerCardData, int> bonus = null)
+        {
+            int Score(BotKnownCard card) => (card.DuelPoints ?? PrintedDuelPoints(card.Card)) + (bonus?.Invoke(card.Card) ?? 0);
+            if (deck.FirstOrDefault(card => card.Position == 0) is { } top) return Score(top);
+            return deck.Where(card => card.Position == null).Select(Score).DefaultIfEmpty(0).Max();
+        }
 
         internal static BotOpponentInfo Read(GameInitializer game, GameSnapshot view, int seat, BotDifficulty difficulty)
         {
@@ -52,6 +63,7 @@ namespace Script.Net.Godot
             var zones = game.ZoneManager;
             var library = game.DeckManager.BotLibrary;
             var effects = game.EffectEngine;
+            bool controlsOwnLibrary = library.CanReorder(seat);
             BotKnownCard Describe(Script.Game.Entities.CardInstance instance, int? position = null)
             {
                 var card = instance.PlayerTemplate;
@@ -67,11 +79,16 @@ namespace Script.Net.Godot
                 {
                     BlockedByLoyalty = !turn.CanPayNormalPlayLoyalty(opponent, c.PlayerTemplate),
                     GrantedQuickPlay = turn.HasQuickPlayPermission(c),
+                    DuelPoints = effects.QuoteBotDuelPoints(c, opponent),
                 }).ToArray();
             bool concealOrder = difficulty == BotDifficulty.Hard && library.CanReorder(opponent);
             var deck = zones.GetZoneCards(CardZone.Deck, opponent)
                 .Select((c, position) => (c, position)).Where(x => x.c.PlayerTemplate != null)
-                .Select(x => Describe(x.c, !concealOrder || library.IsObserved(opponent, x.c) ? x.position : null));
+                .Select(x => Describe(x.c, !concealOrder || library.IsObserved(opponent, x.c) ? x.position : null) with
+                {
+                    DuelPoints = x.position == 0 && (!concealOrder || library.IsObserved(opponent, x.c))
+                        ? effects.QuoteBotDuelPoints(x.c, opponent) : null,
+                });
             if (concealOrder)
                 deck = deck.OrderBy(c => c.Card.UID, StringComparer.Ordinal).ThenBy(c => c.Position);
             var ownDeck = zones.GetZoneCards(CardZone.Deck, seat);
@@ -84,7 +101,7 @@ namespace Script.Net.Godot
                 Hand = hand,
                 HandCosts = hand.Where(c => c.Cost >= 0 && !c.Card.CannotBePlayedNormally && c.Cost <= game.PlayerManager.GetAvailableMana(opponent) + 1)
                     .Select(c => c.Card.Cost).ToArray(),
-                EstimatedDuelStrength = hand.Select(c => Math.Max(0, c.Card.Cost) + c.Card.SecretValue)
+                EstimatedDuelStrength = hand.Select(c => c.DuelPoints ?? 0)
                     .DefaultIfEmpty(0).Max(),
                 ChosenDuelStrength = selected?.Score,
                 ChosenDuelCard = selected?.Name,
@@ -93,8 +110,14 @@ namespace Script.Net.Godot
                     .Where(c => c.PlayerTemplate != null && c.OwnerId == opponent).Select(c => Describe(c)).ToArray(),
                 OpponentDeck = deck.ToArray(),
                 OwnDeck = ownDeck.Select((c, i) => (c, i)).Where(x => x.c.PlayerTemplate != null)
-                    .Select(x => Describe(x.c, library.IsObserved(seat, x.c) ? x.i : null)).ToArray(),
-                ControlsOwnLibrary = library.CanReorder(seat),
+                    .Select(x => Describe(x.c, !controlsOwnLibrary || library.IsObserved(seat, x.c) ? x.i : null) with
+                    {
+                        DuelPoints = x.i == 0 && (!controlsOwnLibrary || library.IsObserved(seat, x.c))
+                            ? effects.QuoteBotDuelPoints(x.c, seat) : null,
+                    }).ToArray(),
+                OwnHandDuelPoints = zones.GetZoneCards(CardZone.Hand, seat).Where(c => c.PlayerTemplate != null)
+                    .ToDictionary(c => c.UID, c => effects.QuoteBotDuelPoints(c, seat)),
+                ControlsOwnLibrary = controlsOwnLibrary,
                 OwnTopCharacterCosts = difficulty == BotDifficulty.Hard
                     ? ownDeck.Take(7)
                         .Select(card => card.PlayerTemplate is { } template && template.CategoryFlag.HasFlag(CardCategory.Character)
@@ -120,11 +143,13 @@ namespace Script.Net.Godot
         private readonly BotOpponentInfo _opponent;
         private readonly ILookup<string, ZoneCardRef> _areas;
         private readonly BotTactics.GraveRecovery _graveArrival;
+        private readonly GameSnapshot _snapshot;
 
         internal BotDifficultyPolicy(BotDifficulty difficulty, GameSnapshot snapshot, int seat, BotOpponentInfo opponent,
             BotTactics.GraveRecovery graveArrival = null)
         {
             _difficulty = difficulty;
+            _snapshot = snapshot;
             _seat = seat;
             _opponent = opponent;
             _graveArrival = graveArrival;
@@ -137,7 +162,8 @@ namespace Script.Net.Godot
         {
             if (card == null || area == null) return 0;
             double value = CovertPlacement(area);
-            if (_opponent?.CheapestQuickDisruption <= _opponent?.Mana && cost > 0)
+            bool opponentPassed = (_snapshot.PassedSeatsMask & (1 << (2 - _seat))) != 0;
+            if (!opponentPassed && _opponent?.CheapestQuickDisruption <= _opponent?.Mana && cost > 0)
                 value -= Math.Min(9, cost * (_difficulty == BotDifficulty.Hard ? 2 : 1));
 
             if (_difficulty != BotDifficulty.Hard) return value;
@@ -152,6 +178,18 @@ namespace Script.Net.Godot
                     e != null && e.Cost <= _opponent.Mana && e.Actions?.Any(a => a?.Verb == ActionVerb.UnsealToArea) == true) == true);
             var sealedArrival = canUnseal ? _opponent.Sealed.Where(c => c.Card.CategoryFlag.HasFlag(CardCategory.Character))
                 .OrderByDescending(c => c.Card.Strength + c.Card.Investigation + c.Card.Power).FirstOrDefault()?.Card : null;
+            int enemySeat = 3 - _seat;
+            int enemyAction = (int)(_snapshot.FirstPlayerId == enemySeat ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond);
+            bool actionAvailable = _snapshot.CurrentPhase < enemyAction || _snapshot.CurrentPhase == enemyAction && !opponentPassed;
+            var handArrival = actionAvailable ? _opponent?.Hand.Where(held => !held.BlockedByLoyalty &&
+                    held.Cost >= 0 && held.Cost <= _opponent.Mana && held.Card.ExtraCost == null &&
+                    !held.Card.CannotBePlayedNormally && !held.Card.PlayFromGraveyardOnly &&
+                    held.Card.CategoryFlag.HasFlag(CardCategory.Character) && !held.Card.HasUnconditionalInherentKeyword("迟缓") &&
+                    (string.IsNullOrEmpty(held.Card.UniqueField) || !_areas.SelectMany(group => group).Any(inPlay =>
+                        inPlay.ControllerId == enemySeat && (Script.IO.CardTemplateLookup.ResolveByUid(inPlay.TemplateUid)
+                            as PlayerCardData)?.UniqueField == held.Card.UniqueField)))
+                .Select(held => held.Card)
+                .OrderByDescending(held => held.Strength * 2 + held.Investigation + held.Power * 2).FirstOrDefault() : null;
             // An enemy can spend the same current mana on a reveal, a sealed card, or recovery.
             int RecoveredIcon(int amount) => (int)Math.Round(amount * (_graveArrival?.Confidence ?? 0) *
                 (_graveArrival?.EntersTapped == true ? 0 : 1), MidpointRounding.AwayFromZero);
@@ -159,6 +197,7 @@ namespace Script.Net.Godot
             {
                 (likelyReveal.Strength, likelyReveal.Investigation, likelyReveal.Power),
                 (sealedArrival?.Strength ?? 0, sealedArrival?.Investigation ?? 0, sealedArrival?.Power ?? 0),
+                (handArrival?.Strength ?? 0, handArrival?.Investigation ?? 0, handArrival?.Power ?? 0),
                 (RecoveredIcon(_graveArrival?.Card.Strength ?? 0), RecoveredIcon(_graveArrival?.Card.Investigation ?? 0),
                     RecoveredIcon(_graveArrival?.Card.Power ?? 0)),
             }.OrderByDescending(c => c.Item1 * 2 + c.Item2 + c.Item3 * 2).First();

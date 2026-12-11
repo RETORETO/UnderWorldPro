@@ -47,6 +47,47 @@ namespace Script.Tests
     /// </summary>
     public class ChoiceWindowContractsTests : TestRunner
     {
+        public void Test公开展示提示文字占满卡图右侧()
+        {
+            var toast = new PublicRevealToast();
+            var cards = new NetClientCardManager();
+            GameManager.Instance.AddChild(toast);
+            try
+            {
+                toast.Size = new Vector2(960, 540);
+                toast.Push(new RevealEventSnap
+                {
+                    PlayerId = 1,
+                    Card = new ZoneCardRef
+                    {
+                        Uid = "test_public_reveal_jc001", TemplateUid = "JC001_tonglingmaotouying",
+                        OwnerId = 1, ControllerId = 1,
+                    },
+                    Note = "展示牌库顶的卡，并按结算要求处理。",
+                }, cards);
+
+                const int sort = (int)Container.NotificationSortChildren;
+                var rows = toast.GetNode<VBoxContainer>("Rows");
+                rows.Notification(sort);
+                var panel = rows.GetChild<PanelContainer>(0);
+                panel.Notification(sort);
+                var content = panel.GetChild<HBoxContainer>(0);
+                content.Notification(sort);
+                var art = content.GetChild<TextureRect>(0);
+                var texts = content.GetChild<VBoxContainer>(1);
+                texts.Notification(sort);
+
+                Assert.IsTrue(texts.Position.X >= art.Position.X + art.Size.X, "文字应该在图片右边");
+                Assert.IsTrue(texts.Size.X > 150f, "中文说明应使用整列的宽度");
+                Assert.IsTrue(texts.GetChild<Label>(1).Size.X > 150f, "牌名应有足够的横排空间");
+            }
+            finally
+            {
+                toast.Free();
+                cards.Free();
+            }
+        }
+
         /// <summary>与 `ChoiceLifecycleTests`（18981~18985）等既有套件错开的端口段。</summary>
 
         /// <summary>每个用例都起"内嵌服务端 + 两条真实 WebSocket 会话 + 整套战场 UI"，用例间需排空终结。</summary>

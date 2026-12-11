@@ -164,7 +164,12 @@ namespace Script.UI
                 row.AddChild(art);
             }
 
-            var texts = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var texts = new VBoxContainer
+            {
+                MouseFilter = MouseFilterEnum.Ignore,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                Alignment = BoxContainer.AlignmentMode.Center,
+            };
             texts.AddThemeConstantOverride("separation", 2);
             texts.AddChild(MakeLabel($"{who} 展示了", UITheme.Text, 12, false));
             texts.AddChild(MakeLabel($"「{cardName}」", UITheme.GoldBright, 14, true));

@@ -10,6 +10,7 @@ namespace Script.Net.Godot
 {
     internal sealed partial class BotTactics
     {
+        private readonly Dictionary<int, double> _bakuSearchValues = new();
         private ZoneCardRef BakuCouncil => _cards.FirstOrDefault(c => c.Zone == CardZone.CouncilZone && c.ZoneOwnerId == _seat);
         private IEnumerable<ZoneCardRef> BakuSeals()
         {
@@ -55,32 +56,127 @@ namespace Script.Net.Godot
             if (data == null) return 0;
             var library = BakuSeals().Concat(selected ?? Array.Empty<ZoneCardRef>()).ToArray();
             int copies = library.Count(c => c.TemplateUid == card.TemplateUid);
-            if (IsCard(card, "BQ009")) return 55 + (library.Length < 3 ? 25 : 0) + (BakuLive("BQ001") ? 16 : 0) - 5 * copies;
+            bool doubled = BakuLive("BQ008");
+            int seals = library.Sum(c => IsCard(c, "BQ009") && doubled ? 2 : 1);
+            int contribution = IsCard(card, "BQ009") && doubled ? 2 : 1;
+            double search = Math.Max(0, BakuSearchValue(seals + contribution) - BakuSearchValue(seals)) * 0.35;
+            if (IsCard(card, "BQ009")) return 55 + (library.Length < 3 ? 25 : 0) + (BakuLive("BQ001") ? 16 : 0) - 5 * copies + search;
             double score = data.CategoryFlag.HasFlag(CardCategory.Character) ? copies > 0 ? 4 : BakuEntry(data) * 0.85 : 3;
             if (fromHand) score -= Math.Max(0, data.Cost) + (MeetsLoyalty(data) && data.Cost <= (_player?.AvailableMana ?? 0) ? 22 : 0);
-            return score;
+            return score + search;
         }
 
         internal double BakuSearchValue()
+            => BakuSearchValue(BakuSealCount());
+
+        private double BakuSearchValue(int seals)
         {
+            if (_bakuSearchValues.TryGetValue(seals, out double value)) return value;
             if (DeckSize(_seat) == 0 || LibraryBudget() == 0) return 0;
             var library = OwnLibraryTemplates();
             if (library == null)
                 library = new[] { "BQ005_duozhongmengjingmigong", "BQ070_mowendewujincangshu", "BQ100_wuyingongdian" }
                     .Select(uid => Script.IO.CardTemplateLookup.ResolveByUid(uid) as PlayerCardData).Where(c => c != null);
-            int seals = BakuSealCount();
-            return library.Where(c => c.Cost >= 0 && c.Cost <= seals && c.CategoryFlag.HasFlag(CardCategory.Character) &&
+            return _bakuSearchValues[seals] = library.Where(c => c.Cost >= 0 && c.Cost <= seals && c.CategoryFlag.HasFlag(CardCategory.Character) &&
                     c.SubCategories.Contains("梦境")).Select(BakuEntry).DefaultIfEmpty(0).Max();
+        }
+
+        internal double BakuCouncilTransfer(ZoneCardRef payload)
+        {
+            if (payload == null) return -80;
+            var seals = BakuSeals().ToArray();
+            int lost = IsCard(payload, "BQ009") && BakuLive("BQ008") ? 2 : 1;
+            double loss = Math.Max(0, BakuSearchValue() - BakuSearchValue(BakuSealCount() - lost));
+            if (IsCard(payload, "BQ009"))
+                return -40 - loss - (seals.Count(card => IsCard(card, "BQ009")) <= 1 ? 40 : 0);
+            // A transfer and its later return should not spend the only copy of the next search engine.
+            bool duplicate = seals.Count(card => card.TemplateUid == payload.TemplateUid) > 1;
+            return (duplicate ? 24 : 8) - BakuEntry(payload) * (duplicate ? 0.1 : 0.35) - loss;
+        }
+
+        internal (double Value, string Payload, ActivationPaymentSnap[] Payments) BakuUnsealPlan(
+            ActivationAbilitySnap quote, string area)
+        {
+            var payment = quote?.PaymentOptions?.Find(option => option.Slot == ActivationCostSlot.Cards);
+            if (payment is not { Amount: 2 } || Region(area) == null ||
+                _stack.Any(entry => entry.WonAreaUid == area)) return default;
+            var seals = _cards.Where(card => card.Zone == CardZone.SealedZone && card.SealedByUid == quote.SourceUid).ToArray();
+            int Weight(ZoneCardRef card) => IsCard(card, "BQ009") && BakuLive("BQ008") ? 2 : 1;
+            var best = (Value: 0.0, Payload: (string)null, Payments: (ActivationPaymentSnap[])null);
+            var materials = payment.Candidates.Select(card => (Card: card, Loss: MaterialLoss(card)))
+                .OrderBy(card => card.Loss).ToArray();
+            bool maze = seals.Any(card => IsCard(card, "BQ005")) || _cards.Any(card =>
+                IsCard(card, "BQ005") && card.ControllerId == _seat && ActiveFieldCard(card) && !card.IsTapped);
+            double tap = maze ? _cards.Select(card => BakuTapTarget(card.Uid)).DefaultIfEmpty(0).Max() : 0;
+            foreach (var payload in seals.Where(card => Template(card)?.CategoryFlag.HasFlag(CardCategory.Character) == true))
+            {
+                double entry = BakuEntry(payload);
+                if (entry <= 20) continue;
+                double placement = Landing(area, Template(payload)) * 0.25;
+                var costs = materials.Where(card => card.Card.Uid != payload.Uid).ToArray();
+                for (int i = 0; i < costs.Length; i++)
+                    for (int j = i + 1; j < costs.Length; j++)
+                    {
+                        var first = costs[i];
+                        var second = costs[j];
+                        int remaining = seals.Where(card => card.Uid != payload.Uid &&
+                            card.Uid != first.Card.Uid && card.Uid != second.Card.Uid).Sum(Weight);
+                        double value = entry + placement + Math.Min(25, tap) * 0.35 -
+                            (BakuSearchValue() - BakuSearchValue(remaining)) * 0.2 -
+                            (first.Loss + second.Loss) * 0.5 - 2 * (quote.ManaPayment ?? 4);
+                        if (value > best.Value)
+                            best = (value, payload.Uid, new[] { first.Card, second.Card });
+                    }
+            }
+            return best;
+        }
+
+        internal double BakuFlickerSequence(string uid)
+        {
+            var host = Find(uid);
+            if (host == null || _stack.Any(entry => entry.SourceUid == uid && entry.EffectId == "BQ070_3_QuickShuffleSpiritAnchorAndFlicker"))
+                return 0;
+            double save = PendingLethalTargeting(host) || CanEscapeLowestCostDestruction(host) ? 75 : 0;
+            var seals = BakuSeals().ToArray();
+            int anchors = seals.Count(card => IsCard(card, "BQ009"));
+            if (anchors == 0) return 0;
+            var transferred = _cards.Where(card => card.SealedByUid == uid && card.OwnerId == _seat).ToArray();
+            int eligible = seals.Count(card => !IsCard(card, "BQ009") && BakuCouncilTransfer(card) > 0);
+            int tappedMazes = _cards.Count(card => IsCard(card, "BQ005") && card.ControllerId == _seat &&
+                card.IsTapped && ActiveFieldCard(card));
+            double unlock = Math.Min(tappedMazes, eligible) * 8;
+            double recycle = transferred.Sum(card => Math.Max(0, BakuEntry(card)) * 0.25);
+            double loss = Math.Max(0, BakuSearchValue() - BakuSearchValue(BakuSealCount() - (BakuLive("BQ008") ? 2 : 1)));
+            if (anchors == 1 && save == 0) return 0;
+            double net = save + recycle + unlock - loss * 0.4;
+            return net > 18 ? 35 + net : 0;
         }
 
         internal double BakuTapTarget(string targetUid)
         {
             var target = Find(targetUid);
             if (target == null || target.ControllerId != 3 - _seat || target.IsTapped || target.HasGuard ||
+                target.IsHidden || target.Zone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.AssetZone) ||
                 _stack.Any(e => !IsEnemy(e) && AimsAt(e, targetUid))) return 0;
             double benefit = target.Zone == CardZone.AssetZone ? ManaDenial(target) : PersistentInfluence(target, tapOnly: true);
             if (target.ZoneDetailId == null) return benefit;
             return benefit + Math.Max(0, EntryContestSwing(target.ZoneDetailId, target, null));
+        }
+
+        internal double BakuResetRevealValue()
+        {
+            if (!DrawBlocked(_seat) && LibraryBudget() == 0) return 0;
+            double payload = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
+                Template(c)?.MagicDomains.Contains(MagicDomain.Star) == true)
+                .Select(c => BakuSealValue(c, fromHand: true)).DefaultIfEmpty(double.NegativeInfinity).Max();
+            if (double.IsNegativeInfinity(payload)) return 0;
+            int mazes = _cards.Count(c => c.ControllerId == _seat && IsCard(c, "BQ005") &&
+                ActiveFieldCard(c) && c.IsTapped);
+            double tap = _cards.Select(c => BakuTapTarget(c.Uid)).Where(value => value > 0)
+                .OrderByDescending(value => value).Take(mazes).Sum();
+            double search = Math.Max(0, BakuSearchValue(BakuSealCount() + 1) - BakuSearchValue()) * 0.35;
+            return tap > 0 ? 34 + Math.Min(60, tap) + Math.Clamp(payload * 0.3, -12, 16) + search
+                : Math.Clamp(payload * 0.25, 0, 18) + search;
         }
 
         internal double BakuNymph(string sourceUid, string targetUid)

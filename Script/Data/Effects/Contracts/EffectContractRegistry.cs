@@ -167,7 +167,7 @@ namespace Script.Data.Effects.Contracts
                     "SCN-SYS03-GRANT-PREREQ-TOGGLE", "SCN-SYS03-GRANT-DECLARED",
                     "SCN-WM050-BOUNDARY-39D7485800", "SCN-WM078-BOUNDARY-B882EA80E2", "SCN-WM002-BOUNDARY-BB3EE19AD3",
                     "SCN-WM090-DUEL-PRINTED-AND-LIVE-BONUS",
-                    "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS" },
+                    "SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS" },
                 RelatedSuiteFilters = { "XqAdmissionCoverageTests", "XQCardBatchH2Tests", "DestructionMarkTests",
                     "Jz065SealThreshold" },
                 Consumers =

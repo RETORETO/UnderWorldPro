@@ -168,7 +168,7 @@ namespace Script.Manager
         public static int CountForPlayer(int playerId, string iconList, CardManager cm)
             => TryParseIconList(iconList, out var icons, out _) ? CountForPlayer(playerId, icons, cm) : 0;
 
-        /// <summary>属性名 → 模板印刷值（含防御图标，无防御哨兵按零个印刷图标计）。</summary>
+        /// <summary>能力图标对应属性的模板印刷值。</summary>
         private static int PrintedIconValue(Script.Data.Cards.PlayerCardData tmpl, string attr)
         {
             switch (attr)
@@ -179,7 +179,6 @@ namespace Script.Manager
                 case "先手战斗": return tmpl.FirstStrikeStrength;
                 case "势力": return tmpl.Power;
                 case "先手势力": return tmpl.FirstStrikePower;
-                case "防御": return Math.Max(0, tmpl.Defense);
                 default: return 0;
             }
         }

@@ -24,7 +24,7 @@ namespace Script.Manager
     ///  - 条件判定用 ctx.EffectiveContextCard（ContextCard 缺省回落 SourceCard）；
     ///  - 入栈目标/箭头只用 ctx.ContextCard（不回落，避免误指向引发者自身）；
     ///  - ctx.TriggeringPlayerId 供敌我向条件使用（-1 表示系统事件，如 PreCombat）。
-    /// 【MVC 收口】原 static class → 实例：GetAllInstances/RunTriggerPhase/IsCircuitBroken/
+    /// 【MVC 收口】原 static class → 实例：GetAllInstances/RunTriggerPhase/
     /// PushTriggerForCard 改为实例属性，由 TurnManager 初始化时注入；实例随 Composition Root 创建/释放。
     /// </summary>
     public class TriggerRegistry
@@ -47,13 +47,6 @@ namespace Script.Manager
         // ---- 由 TurnManager 初始化时注入（实例属性，避免静态类直接依赖单例，方便测试） ----
         public Func<List<CardInstance>> GetAllInstances { get; set; }
         public Action<List<StackEffectInstance>> RunTriggerPhase { get; set; }
-
-        /// <summary>
-        /// D-1 熔断查询委托（由 TurnManager 注入 StackManager.IsCircuitBroken）。
-        /// 为 true 时本次事件不收集任何触发，阻断"效果互相触发"的递归链。
-        /// 未注入时默认不熔断（测试环境可不接堆叠）。
-        /// </summary>
-        public Func<bool> IsCircuitBroken { get; set; }
 
         /// <summary>
         /// 进场/现身触发的入栈委托（无排序窗口，直接入堆叠）。
@@ -236,7 +229,7 @@ namespace Script.Manager
             { GameEvent.OnTurnStarted, EffectTiming.OnTurnStarted },  // 触发：回合开始/准备步骤（触点 TurnManager.NextTurn）
             { GameEvent.OnDraw,        EffectTiming.OnDraw },         // 反应：抓牌动作完成时（触点 EffectEngine.Instance.Draw）
             { GameEvent.OnDiscard,     EffectTiming.OnDiscard },      // 触发：手牌弃置时（触点 HandManager/EffectEngine.Instance.Discard）
-            { GameEvent.OnMarkerPlaced,EffectTiming.OnMarkerPlaced }, // 触发：指示物放置时（触点 E4-#1 放置原语；高频须配 D-1 熔断）
+            { GameEvent.OnMarkerPlaced,EffectTiming.OnMarkerPlaced }, // 触发：指示物放置时（触点 E4-#1 放置原语）
             { GameEvent.OnTapped, EffectTiming.OnTapped },
             { GameEvent.OnInspected, EffectTiming.OnInspected },
             { GameEvent.OnDestroyed, EffectTiming.OnDestroyed },
@@ -302,7 +295,7 @@ namespace Script.Manager
 
         internal void CollectShieldTriggers(StackEntry cause, int caster, IEnumerable<CardInstance> targets)
         {
-            if (RunTriggerPhase == null || IsCircuitBroken?.Invoke() == true || caster is not (1 or 2)) return;
+            if (RunTriggerPhase == null || caster is not (1 or 2)) return;
 
             var collected = new List<StackEffectInstance>();
             foreach (var card in targets)
@@ -862,9 +855,8 @@ namespace Script.Manager
         /// 处理流程：
         ///  1. 若未注入 GetAllInstances/RunTriggerPhase（测试/未初始化）则跳过；
         ///  2. 查 EventToTiming 字典：找不到映射的事件直接跳过（保证"未登记即不触发"，不会误伤）；
-        ///  3. D-1 熔断检查：堆叠累计压入达上限（IsCircuitBroken()==true）则本事件不收集任何触发，阻断效果递归；
-        ///  4. 遍历场上 AreaZone 卡，按 ctx.EffectiveContextCard 做条件判定，命中即生成 StackEffectInstance；
-        ///  5. 反应/机动类时机走 RunTriggerPhase 排序窗口；进场/现身类在 DirectPushEvents 中直接入栈。
+        ///  3. 遍历场上 AreaZone 卡，按 ctx.EffectiveContextCard 做条件判定，命中即生成 StackEffectInstance；
+        ///  4. 反应/机动类时机走 RunTriggerPhase 排序窗口；进场/现身类在 DirectPushEvents 中直接入栈。
         /// 注意：本方法只"收集并派发触发"，不负责 Emit 事件本身；事件的 Emit 由各业务点（见 EffectTiming 注释【待接】）完成。
         /// </summary>
         public void HandleEvent(GameEvent evt, TriggerContext ctx)
@@ -879,13 +871,6 @@ namespace Script.Manager
                 GD.Print($"[TriggerRegistry] ⚠ 事件 {evt} 暂无 EffectTiming 映射，跳过");
                 return;
             }
-            // D-1 熔断：堆叠累计压入达上限时不再收集任何触发，阻断效果递归链
-            if (IsCircuitBroken != null && IsCircuitBroken())
-            {
-                GD.PrintErr($"⛔ [TriggerRegistry] 堆叠已熔断，事件 {evt} 不收集触发（防御性阻断，疑似效果递归）");
-                return;
-            }
-
             ctx ??= new TriggerContext();
 
             var collected = new List<StackEffectInstance>();
@@ -1792,12 +1777,6 @@ namespace Script.Manager
         public void EvaluateStateTriggers()
         {
             if (GetAllInstances == null || RunTriggerPhase == null) return;
-            if (IsCircuitBroken != null && IsCircuitBroken())
-            {
-                GD.PrintErr("[StateTrigger] ⛔ 堆叠已熔断，本轮不做状态触发重算（防御性阻断）");
-                return;
-            }
-
             var ctx = new TriggerContext();
             var collected = new List<StackEffectInstance>();
             int scanned = 0;

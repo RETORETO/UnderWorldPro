@@ -480,6 +480,7 @@ namespace Script.Tests
                 new GuiInputSmokeTests(),              // 【GUI 注入】真实鼠标事件驱动（Viewport.PushInput）逼近真机手测的交互回归样板
                 new AutoPassTests(),                   // 【2026-11-04】自动让过（直到某阶段/游戏结束）与智能让过（无可操作内容才过）：规则层 + 按钮栏 UI 切换互斥
                 new BotArchetypePolicyTests(),         // 上游 Bot 卡组的调度、暗藏、失控资源和目标价值。
+                new BotUpstreamParityTests(),
                 new BotBrainTests(),                   // 【对战自动机·路线B】Bot 决策大脑：决策回包形状 + 行动窗口优先级（纯逻辑，不占端口）
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new BotDeckCatalogTests(),

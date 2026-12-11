@@ -9552,7 +9552,7 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "有紫色忠诚且本卡被封印到角色上时，只压制原宿主的印刷文本与七种能力图标至回合结束，宿主版本失效时不执行。"
+        "资产区具有紫色忠诚且本卡被封印到角色上时，压制原宿主的印刷文本与六种能力图标至回合结束。图标压制不移除防御，宿主版本失效时不执行。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM069_rudongdezaihuo.tres"
@@ -16883,7 +16883,7 @@
         "CHOICE.PROTOCOL"
       ],
       "semanticClaims": [
-        "付2横置为无领域本方人类放黑刀或防御图标标志，R19两项均实体标志；贡献需另验"
+        "付2横置后为无领域的本方人类放一个实体标志，所选标志贡献一个黑刀或一点防御。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres 原文及对战FAQ",
@@ -16906,7 +16906,7 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "付2横置为无领域本方人类放黑刀或防御图标标志，R19两项均实体标志；贡献需另验"
+        "付2横置后为无领域的本方人类放一个实体标志，所选标志贡献一个黑刀或一点防御。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres 原文及对战FAQ",
@@ -16928,7 +16928,7 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "付2横置为无领域本方人类放黑刀或防御图标标志，R19两项均实体标志；贡献需另验"
+        "付2横置后为无领域的本方人类放一个实体标志，所选标志贡献一个黑刀或一点防御。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres 原文及对战FAQ",
@@ -16950,7 +16950,7 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "付2横置为无领域本方人类放黑刀或防御图标标志，R19两项均实体标志；贡献需另验"
+        "付2横置后为无领域的本方人类放一个实体标志，所选标志贡献一个黑刀或一点防御。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres 原文及对战FAQ",
@@ -32686,13 +32686,13 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "在水域按最后一层计算七类当前图标，创伤最后扣除。"
+        "在水域按最后一层倍增六种当前能力图标。防御力不参与倍增，创伤照常扣减防御。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG015_wuyonghaiguai.tres"
       ],
       "requiredScenarios": [
-        "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS"
+        "SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS"
       ],
       "decisionStatus": "Confirmed"
     },

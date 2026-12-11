@@ -76,11 +76,15 @@ namespace Script.Tests
             public bool CancelCost;                          // 代价窗取消
             public System.Collections.Generic.Dictionary<string, int> AllocationAnswer; // 逐卡分配回包（null＝用默认 1 张各 1）
             public bool CancelTarget;
+            public System.Func<Script.Net.ChoiceRequest, Script.Net.ChoiceResult> DecideMultiCost;
 
             public System.Threading.Tasks.Task<Script.Net.ChoiceResult> RequestChoice(int playerId,
                 Script.Net.ChoiceRequest req)
             {
                 Requests.Add(req);
+                if (req?.RequestKind == Script.Net.ChoiceRequest.Kind.SelectActivationCost &&
+                    req.ActivationSacrificeCount > 0 && DecideMultiCost != null)
+                    return System.Threading.Tasks.Task.FromResult(DecideMultiCost(req));
                 var r = new Script.Net.ChoiceResult { RequestId = req?.RequestId, Cancelled = false };
                 switch (req?.RequestKind)
                 {
@@ -183,6 +187,42 @@ namespace Script.Tests
         }
 
         // ==================== ② 牺牲代价（K22） ====================
+
+        public void TestOnlineBotPaysAllThreeTk008Sacrifices()
+        {
+            var game = NewGame();
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            var token = Godot.ResourceLoader.Load<PlayerCardData>("res://Cards/Data/PlayerCards/TK/TK008_xiejiaotu.tres");
+            CardEffectFactory.EnsureEffects(token);
+            var source = game.CardManager.CreateCardInstance(token, 1);
+            game.ZoneManager.MoveToArea(source, areas[0], 1);
+            var victimTemplate = Probe("TS_oa_cultist");
+            victimTemplate.SubCategories.Add("邪教徒");
+            var first = game.CardManager.CreateCardInstance(victimTemplate, 1);
+            var second = game.CardManager.CreateCardInstance(victimTemplate, 1);
+            game.ZoneManager.MoveToArea(first, areas[0], 1);
+            game.ZoneManager.MoveToArea(second, areas[1], 1);
+            Ready(game, 1);
+            var quote = LegalityProjection.Build(game.CardManager, game.PlayerManager, game.TurnManager,
+                game.ZoneManager, 1, game.PlayerActionService).ActivationAbilities.Find(row =>
+                    row.SourceUid == source.UID && row.EffectId == "TK008_1_SacrificeThreeDestroyArea");
+            Assert.IsNotNull(quote?.FixedPayment);
+            Assert.AreEqual(3, quote.FixedPayment.Count);
+            Assert.IsTrue(quote.FixedPayment.TrueForAll(payment => payment.Verb == ActionVerb.Sacrifice));
+            var gw = new ActivationGateway
+            {
+                TargetAreaAnswer = areas[1],
+                DecideMultiCost = request => Script.Net.Godot.BotBrain.DecideChoice(request, new Script.Net.GameSnapshot(), 1),
+            };
+            game.TurnManager.InputGateway = gw;
+
+            Assert.IsTrue(game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
+                "TK008_1_SacrificeThreeDestroyArea", null, -1).GetAwaiter().GetResult());
+            Assert.AreEqual(CardZone.Exiled, source.CurrentZone);
+            Assert.AreEqual(CardZone.Graveyard, first.CurrentZone);
+            Assert.AreEqual(CardZone.Graveyard, second.CurrentZone);
+            Assert.IsFalse(game.StackManager.IsEmpty);
+        }
 
         public void TestOnlineActivation_牺牲代价()
         {

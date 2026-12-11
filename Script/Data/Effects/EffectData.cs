@@ -100,7 +100,7 @@ namespace Script.Data.Effects
         /// <summary>触发：当指示物（Token/Marker）被放置到某卡/区域时广播。对应 GameEvent.OnMarkerPlaced。
         /// 覆盖卡文："当指示物被放置""放置触发"（全卡"指示物" ~61 处、"放置" ~286 处）。典型如每放置 1 指示物触发结算。
         /// 【待接】触点：指示物系统放置入口（E4-#1 放置原语）调用 GameEventBus.Emit(OnMarkerPlaced, ctx)。
-        /// 需注意：高频放置场景必须配合 D-1 熔断/自指循环复核，避免"放置触发→再放置"死循环。</summary>
+        /// 需复核放置动作会否重复触发自身，避免"放置触发→再放置"死循环。</summary>
         OnMarkerPlaced,
 
         /// <summary>触发：当一张卡被封印（Seal）时广播。对应 GameEvent.OnSealed。
@@ -2647,7 +2647,7 @@ namespace Script.Data.Effects
         /// <summary>持续能力：敌方正面在场角色实际重置前，其控制者须支付的费用。</summary>
         [Export] public int EnemyCharacterResetTax { get; set; }
 
-        /// <summary>持续能力：按最后一层生效顺序倍乘来源卡的七类图标。0 或 1 不产生修正。</summary>
+        /// <summary>持续能力：按最后一层生效顺序倍乘来源卡的六类能力图标。0 或 1 不产生修正。</summary>
         [Export] public int FinalIconMultiplier { get; set; }
 
         /// <summary>对实际入墓事件的额外匹配条件。</summary>

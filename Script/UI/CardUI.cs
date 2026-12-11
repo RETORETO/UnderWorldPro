@@ -795,8 +795,11 @@ namespace Script.UI
                 goal = _rotCenterGoal + HoverOffset() + FlipOffset()
                        - PivotOffset.Rotated(Mathf.DegToRad(RotationDegrees));
             if (GlobalPosition.DistanceTo(goal) > CardMoveAnim.ArriveEpsilon)
+            {
                 // 【2026-10-21】系数改为帧率无关（60fps 下与旧的固定 0.15 逐帧一致）
-                GlobalPosition = GlobalPosition.Lerp(goal, CardMoveAnim.StepFactor(ReturnSpeed, delta));
+                float speed = MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
+                GlobalPosition = GlobalPosition.Lerp(goal, CardMoveAnim.StepFactor(speed, delta));
+            }
             else
             {
                 GlobalPosition = goal;

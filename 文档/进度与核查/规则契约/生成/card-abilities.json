@@ -57219,7 +57219,7 @@
         "SETTLEMENT.LIFECYCLE",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "fb30c732186acf67",
+      "fingerprint": "a1ef5fba21df10d0",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": null
@@ -57238,10 +57238,10 @@
         "PlaceCounter"
       ],
       "fields": [
-        "Args=\uFF3B\u9ED1\u5200\uFF3D,1,\u76EE\u6807"
+        "Args=\u9ED1\u5200,1,\u76EE\u6807"
       ],
       "contractIds": [],
-      "fingerprint": "4746f5c7464b2bc5",
+      "fingerprint": "7cae7b3f9117d34b",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": null
@@ -57264,7 +57264,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "5de6e65e2fbf20c7",
+      "fingerprint": "08f5cc1feeb5fa89",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": "\u653E\u7F6E\u4E00\u4E2A\uFF3B\u9ED1\u5200\uFF3D\u80FD\u529B\u56FE\u6807\u6807\u5FD7"
@@ -57283,10 +57283,10 @@
         "PlaceCounter"
       ],
       "fields": [
-        "Args=\uFF3B\u9ED1\u5200\uFF3D,1,\u76EE\u6807"
+        "Args=\u9ED1\u5200,1,\u76EE\u6807"
       ],
       "contractIds": [],
-      "fingerprint": "4746f5c7464b2bc5",
+      "fingerprint": "7cae7b3f9117d34b",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": null
@@ -57309,7 +57309,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "caa36ba582f5dd60",
+      "fingerprint": "d27199c9fc6c9cb1",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": "\u653E\u7F6E\u4E00\u4E2A\u002B1\u9632\u5FA1\u529B\u80FD\u529B\u56FE\u6807\u6807\u5FD7"
@@ -57328,10 +57328,10 @@
         "PlaceCounter"
       ],
       "fields": [
-        "Args=\u002B1\u9632\u5FA1\u529B\u80FD\u529B\u56FE\u6807,1,\u76EE\u6807"
+        "Args=\u9632\u5FA1\u529B\u6807\u5FD7,1,\u76EE\u6807"
       ],
       "contractIds": [],
-      "fingerprint": "6cae0274dcc20e97",
+      "fingerprint": "98124e6419c14736",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC06_juminwuzhuang.tres",
       "registered": true,
       "note": null

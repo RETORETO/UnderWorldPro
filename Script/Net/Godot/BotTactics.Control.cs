@@ -14,12 +14,13 @@ namespace Script.Net.Godot
         private static bool TapsSource(EffectData effect) =>
             effect.ActivateCondition?.Contains("横置本", StringComparison.Ordinal) == true;
 
-        private static bool SimpleActivation(ZoneCardRef card, EffectData effect, int seat, bool allowCardCost = false) => effect != null &&
+        private static bool SimpleActivation(ZoneCardRef card, EffectData effect, int seat, bool allowCardCost = false,
+            bool afterReset = false) => effect != null &&
             effect.Timing is EffectTiming.CharacterActivated or EffectTiming.CouncilActivated or EffectTiming.AttachmentActivated &&
             (allowCardCost || effect.CardCost == null) && effect.SacrificeCost == null && effect.SacrificeManyCost == null &&
             effect.CounterCost == null && string.IsNullOrEmpty(effect.TapCharacterCostFilter) &&
-            (!TapsSource(effect) || !card.IsTapped) &&
-            (effect.MaxUsesPerTurn <= 0 || Uses(card.UsedAbilityIds, card.UsedAbilityCounts, effect.TurnUseKey(seat)) < effect.MaxUsesPerTurn) &&
+            (afterReset || !TapsSource(effect) || !card.IsTapped) &&
+            (afterReset || effect.MaxUsesPerTurn <= 0 || Uses(card.UsedAbilityIds, card.UsedAbilityCounts, effect.TurnUseKey(seat)) < effect.MaxUsesPerTurn) &&
             (effect.MaxUsesPerGame <= 0 || Uses(card.UsedAbilityIdsGame, card.UsedAbilityCountsGame, effect.EffectId) < effect.MaxUsesPerGame);
 
         private static int Uses(System.Collections.Generic.List<string> ids, System.Collections.Generic.List<int> counts, string key)
@@ -34,7 +35,8 @@ namespace Script.Net.Godot
         private int OpponentActionBudget(string excluded)
         {
             int enemy = 3 - _seat;
-            int budget = _cards.Count(c => c.Uid != excluded && c.Zone == CardZone.AssetZone &&
+            int budget = Math.Max(0, _snapshot?.Players?.Find(p => p?.PlayerId == enemy)?.TemporaryMana ?? 0)
+                + _cards.Count(c => c.Uid != excluded && c.Zone == CardZone.AssetZone &&
                 c.ZoneOwnerId == enemy && !c.IsTapped);
             if (_snapshot?.Players?.Find(p => p?.PlayerId == enemy)?.EstablishAssetCount != 0 &&
                 (_opponent == null ? EnemyHand > 0 : _opponent.Hand.Any(c => !c.Card.HasUnconditionalInherentKeyword("非资产"))))

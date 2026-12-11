@@ -890,14 +890,21 @@ namespace Script.Tests
         {
             var game = NewGame();
             var areas = Areas(game);
-            GiveMana(game, 1, 8, "c012a");
+            GiveMana(game, 1, 4, "c012a");
             var card = IntoHand(game, "CQ012_shenyuanjuyinggailuonie", 1);
             var v1 = PutCharacter(game, 1, areas[0], "c012_v1");
             var v2 = PutCharacter(game, 1, areas[1], "c012_v2");
             game.TurnManager.PriorityPlayerId = 1;
             game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
             int manaBefore = game.PlayerManager.GetAvailableMana(1);
-            Assert.AreEqual(8, manaBefore, "前置：8 点可用费用（≥ 5）");
+            Assert.AreEqual(4, manaBefore, "前置：可用费用低于印刷费用");
+            var view = LegalityProjection.Build(game.CardManager, game.PlayerManager, game.TurnManager, game.ZoneManager,
+                1, game.PlayerActionService);
+            var offer = view.PlayTargets.Find(row => row.SourceUid == card.UID);
+            Assert.IsNotNull(offer?.SacrificeDiscount, "可通过主动牺牲支付的手牌应获得权威报价");
+            Assert.AreEqual(5, offer.SacrificeDiscount.BaseCost);
+            Assert.AreEqual(1, offer.SacrificeDiscount.PerCard);
+            Assert.IsTrue(offer.SacrificeDiscount.Candidates.Contains(v1.UID) && offer.SacrificeDiscount.Candidates.Contains(v2.UID));
 
             bool ok = game.TurnManager.PlayCard(1, card.UID, areas[0], null, null, -1, null,
                 new List<string> { v1.UID, v2.UID });

@@ -84,11 +84,6 @@ namespace Script.Manager
         // 持续光环（D19-③）需读取区域卡集合，由 GameInitializer 注入 ZoneManager 引用。
         public ZoneManager ZoneManagerRef { get; set; }
 
-        // ==================== D-1 堆叠熔断查询 ====================
-        // 由 TurnManager 注入 StackManager.IsCircuitBroken。
-        // 为 true 时禁止激活新效果，防止效果递归失控。未注入时默认不熔断（测试环境）。
-        public System.Func<bool> IsStackCircuitBroken { get; set; }
-
         // ==================== D-UI 模型脏标记广播 ====================
         // 当结算/激活改动了卡牌模型可见状态（横置等）时通知表现层刷新。
         //【MVC 收口】不再用 static 委托由 Arena 注入；改为 UiNotificationBus（实例单例）广播，
@@ -4768,8 +4763,7 @@ namespace Script.Manager
             if (stack == null || play?.IsCard != true || card?.CurrentZone != CardZone.Stack
                 || !stack.Entries.Contains(play))
                 return false;
-            if (EffectsOf(card).Any(effect => effect?.PreventStackTermination == true)
-                || HasFriendlyStackTerminationProtection(play))
+            if (HasStackTerminationProtection(play))
                 return false;
             if (stack.RemoveWhere(entry => ReferenceEquals(entry, play)).Count == 0)
                 return false;
@@ -4796,7 +4790,7 @@ namespace Script.Manager
         {
             if (entry == null) return false;
             if (entry.IsCard) return TryTerminatePendingPlay(entry, verb);
-            if (entry.EffectDataEffect?.PreventStackTermination == true || HasFriendlyStackTerminationProtection(entry))
+            if (HasStackTerminationProtection(entry))
                 return false;
             var stack = TurnManagerRef?.StackManagerRef;
             if (stack == null || stack.RemoveWhere(candidate => ReferenceEquals(candidate, entry)).Count == 0)
@@ -4805,11 +4799,65 @@ namespace Script.Manager
             return true;
         }
 
+        internal bool HasStackTerminationProtection(StackEntry entry)
+        {
+            return HasIntrinsicStackTerminationProtection(entry) || HasFriendlyStackTerminationProtection(entry);
+        }
+
+        internal static bool HasIntrinsicStackTerminationProtection(StackEntry entry) =>
+            entry.IsCard
+                ? EffectsOf(entry.SourceCard).Any(effect => effect?.PreventStackTermination == true)
+                : entry.EffectDataEffect?.PreventStackTermination == true;
+
         private bool HasFriendlyStackTerminationProtection(StackEntry entry)
+            => StackTerminationProtectors(entry).Any();
+
+        private System.Collections.Generic.IEnumerable<CardInstance> StackTerminationProtectors(StackEntry entry)
         {
             int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
-            return controller > 0 && ActiveDeclarations().Any(x => x.Effect.PreventFriendlyStackTermination
-                && x.Source.EffectiveControllerId == controller);
+            return ActiveDeclarations().Where(x => controller > 0 && x.Effect.PreventFriendlyStackTermination
+                && x.Source.EffectiveControllerId == controller).Select(x => x.Source);
+        }
+
+        internal (bool Intrinsic, System.Collections.Generic.List<string> Sources) ReadStackTerminationProtection(StackEntry entry)
+        {
+            var protectors = StackTerminationProtectors(entry).Distinct().ToArray();
+            bool Visible(CardInstance source) => !source.IsCovert && !source.IsPlanFaceDown &&
+                source.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone or CardZone.AssetZone;
+            var sources = protectors.Where(Visible).Select(source => source.UID).ToList();
+            return (HasIntrinsicStackTerminationProtection(entry) || sources.Count < protectors.Length,
+                sources.Count > 0 ? sources : null);
+        }
+
+        internal System.Collections.Generic.List<Script.Net.StackAuraGrantSnap> ReadVisibleStackAuraGrants()
+        {
+            static bool Visible(CardInstance card) => card != null && !card.IsDying && !card.IsCovert && !card.IsPlanFaceDown &&
+                card.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.AssetZone or CardZone.CouncilZone;
+            var result = new System.Collections.Generic.List<Script.Net.StackAuraGrantSnap>();
+            void Add(string source, string target, System.Collections.Generic.IEnumerable<EffectGrant> grants)
+            {
+                if (!Visible(CM?.GetInstance(target))) return;
+                foreach (var grant in grants)
+                    if (grant.Kind == "Attribute" && grant.Value == "防御" ||
+                        grant.Kind == "Keyword" && grant.Value is "屏障" or "灵体" or "永恒")
+                        result.Add(new Script.Net.StackAuraGrantSnap(source, target, grant.Value, grant.Amount));
+            }
+            foreach (var (key, targets) in _auraGrants)
+            {
+                int separator = key.IndexOf("::", System.StringComparison.Ordinal);
+                string uid = separator >= 0 ? key[..separator] : key;
+                if (!Visible(CM?.GetInstance(uid))) continue;
+                foreach (var (target, grants) in targets) Add(uid, target, grants);
+            }
+            foreach (var (key, record) in _continuousRegistry)
+            {
+                int separator = key.IndexOf('#');
+                if (separator <= 0) continue;
+                string source = key[..separator];
+                if (source != record.TargetUid && Visible(CM?.GetInstance(source)))
+                    Add(source, record.TargetUid, record.Grants);
+            }
+            return result.Count == 0 ? null : result;
         }
 
         private void ResolveTerminateStackPlay(EffectAction action, CardInstance source, CardInstance target)
@@ -8637,6 +8685,7 @@ namespace Script.Manager
                         : "弃掉任意数量的手牌（可以一张都不弃）",
                     ForceChoice = false,          // 允许"一张都不弃"
                     NumberMax = hand.Count,
+                    DiscardDrawsEqual = drawEqual,
                 };
                 foreach (var c in hand)
                 {
@@ -8785,6 +8834,7 @@ namespace Script.Manager
                         : (allowDecline ? $"从玩家{discarderId} 的手牌中指定一张弃掉，或放弃弃牌"
                             : $"请从玩家{discarderId} 的手牌中指定一张弃掉"),
                     ForceChoice = !allowDecline,
+                    CardLoss = Script.Net.ChoiceLossKind.Discard,
                 };
                 foreach (var c in candidates)
                 {
@@ -8879,6 +8929,7 @@ namespace Script.Manager
                 SourceUid = host.UID,
                 Prompt = $"选择一张手牌封印到 {host.PlayerTemplate?.CardName}",
                 ForceChoice = true,
+                CardLoss = Script.Net.ChoiceLossKind.Seal,
             };
             foreach (var c in hand)
             {
@@ -11465,8 +11516,11 @@ namespace Script.Manager
                     string destination = ArgAt(action, 1, "");
                     var purpose = destination is "进场" or "暗藏进场" or "结附"
                         ? Script.Game.BotLibraryPurpose.Placement : Script.Game.BotLibraryPurpose.Search;
+                    int keepBeforeMill = ArgAt(action, 2, "").Contains("余牌置墓", System.StringComparison.Ordinal)
+                        ? System.Math.Min(n, ParseSearchCount(action, out _)) : 0;
                     TurnManagerRef.PrepareBotDeck(searcher, new Script.Game.BotLibraryRequest(purpose, Count: n,
-                        AreaUid: ResolveSearchArea(source, targetAreaId), CovertPlacement: destination == "暗藏进场"), Matches);
+                        AreaUid: ResolveSearchArea(source, targetAreaId), CovertPlacement: destination == "暗藏进场",
+                        KeepBeforeMill: keepBeforeMill), Matches);
                 }
                 pool = TurnManagerRef.PeekDeckOf(searcher, n);   // 只看顶上 N 张（JC032：牌库顶 6 张）
             }
@@ -11491,7 +11545,7 @@ namespace Script.Manager
             return true;
         }
 
-        private bool IsOwnDeckSearchBlocked()
+        internal bool IsOwnDeckSearchBlocked()
             => ActiveScopedRules(StaticKind.BlockOwnDeckSearch, CardZone.AttachedZone).Any();
 
         /// <summary>
@@ -12457,7 +12511,7 @@ namespace Script.Manager
                     break;
                 }
 
-                case "防御": case "防御图标":
+                case "防御": case "防御图标": // 兼容旧版 Gain 的防御力修正写法。
                     // 【2026-09 修复·JC027"属性不可叠加（再次使用效果不会获得更多属性）"】
                     // 防御授予必须走**属性通道**（`Grant/Revoke("Attribute","防御")`，与白眼/黑刀同构）：
                     // `ResetToBaseValues` 重算防御时的基准＝模板防御 + `GetAttribute("防御")`，
@@ -12786,12 +12840,11 @@ namespace Script.Manager
                 case "白刀": case "先手战斗": return "先手战斗";
                 case "黑星": case "势力": return "势力";
                 case "白星": case "先手势力": return "先手势力";
-                case "防御图标": case "防御": return "防御";
                 default: return null;
             }
         }
 
-        /// <summary>属性名 → 七类能力图标名（`IconToAttribute` 的逆映射）。</summary>
+        /// <summary>属性名 → 六类能力图标名（`IconToAttribute` 的逆映射）。</summary>
         public static string AttributeToIcon(string attrOrIcon)
         {
             switch (attrOrIcon)
@@ -12802,7 +12855,6 @@ namespace Script.Manager
                 case "先手战斗": case "白刀": return "白刀";
                 case "势力": case "黑星": return "黑星";
                 case "先手势力": case "白星": return "白星";
-                case "防御": case "防御图标": return "防御图标";
                 default: return null;
             }
         }
@@ -12884,7 +12936,7 @@ namespace Script.Manager
                 AddMirroredIcon(counts, "先手势力", t.FirstStrikePower);
             }
             // 确定性顺序（按固定属性名表输出，避免字典遍历顺序影响日志/测试）
-            foreach (var attr in new[] { "调查", "战斗", "势力", "先手调查", "先手战斗", "先手势力" })
+            foreach (var attr in CardInstance.IconLayerAttributes)
                 if (counts.TryGetValue(attr, out int n) && n > 0)
                     result.Add(new EffectGrant { Kind = "Attribute", Value = attr, Amount = n });
             return result;
@@ -13468,7 +13520,7 @@ namespace Script.Manager
         // 一局结束、重开下一局前调用（由 GameInitializer.ResetMatch 编排，且必须先于 CardManager.Reset 调用）。
         // 作用：清空本引擎全部静态对局状态注册表 + 复位 CurrentTurn。
         // 注意：仅清空"对局状态数据"，绝不清空模板级注册表（CardEffectFactory）与常驻注入引用
-        // （TurnManagerRef/CardManagerRef/ZoneManagerRef/IsStackCircuitBroken/UIHooks）。
+        // （TurnManagerRef/CardManagerRef/ZoneManagerRef/UIHooks）。
         // 采用"直接清空"方案：B2 下第二局会重建全部 CardInstance，旧卡对象整体被抛弃，无需先 Revoke。
         public void ResetAll()
         {
@@ -16299,6 +16351,7 @@ namespace Script.Manager
                     RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget,
                     Prompt = $"{KindName(kind)}：请选择你要牺牲的{KindName(kind)}（{candidates.Count} 个候选）",
                     ForceChoice = true,
+                    CardLoss = Script.Net.ChoiceLossKind.Sacrifice,
                 };
                 foreach (var c in candidates)
                 {
@@ -16576,6 +16629,15 @@ namespace Script.Manager
                     SourceUid = source?.UID,
                     Prompt = $"请选择你要{DisposeName(dispose)}的{zoneLabel}牌（{candidates.Count} 个候选）",
                     ForceChoice = true,
+                    CardLoss = dispose switch
+                    {
+                        "封印" => Script.Net.ChoiceLossKind.Seal,
+                        "消灭" => Script.Net.ChoiceLossKind.Destroy,
+                        _ when dispose?.StartsWith("创伤", System.StringComparison.Ordinal) == true => Script.Net.ChoiceLossKind.Trauma,
+                        _ => Script.Net.ChoiceLossKind.None,
+                    },
+                    CardLossAmount = dispose?.StartsWith("创伤:", System.StringComparison.Ordinal) == true &&
+                        Script.IO.WebSafeText.TryParseInt(dispose.Substring(3), out int trauma) ? System.Math.Max(1, trauma) : 1,
                 };
                 foreach (var c in candidates)
                 {
@@ -18909,8 +18971,7 @@ namespace Script.Manager
                 Kind = "TextBlank", TargetUid = target.UID,
                 ResetSerial = target.StateResetSerial, ExpireTurn = CurrentTurn,
             });
-            foreach (string attribute in new[]
-                { "调查", "先手调查", "战斗", "先手战斗", "势力", "先手势力", "防御" })
+            foreach (string attribute in CardInstance.IconLayerAttributes)
             {
                 _timedModStack.Add(new TimedMod
                 {
@@ -20042,7 +20103,6 @@ namespace Script.Manager
             var tm = TurnManagerRef;
             if (tm == null || CM == null) { reason = "对局未初始化"; return false; }
             if (playerId != 1 && playerId != 2) { reason = $"玩家号非法（{playerId}）"; return false; }
-            if (IsStackCircuitBroken != null && IsStackCircuitBroken()) { reason = "堆叠已熔断"; return false; }
             if (tm.IsAtomicLocked) { reason = "原子操作进行中"; return false; }
             if (tm.PriorityPlayerId != playerId) { reason = "当前没有优先权"; return false; }
             if (tm.IsStackLockedByNonResponsivePlay()) { reason = "当前堆叠不能被响应"; return false; }
@@ -23381,13 +23441,6 @@ namespace Script.Manager
             if (TurnManagerRef != null) CurrentTurn = TurnManagerRef.TurnCount;
             _pendingPaidCounterX = -1;   // 【JC055②】每次激活重置"已付标志代价数量"
             ActivationCardPayment cardPayment = null;
-            // D-1 熔断：堆叠累计压入达上限时禁止激活新效果
-            if (IsStackCircuitBroken != null && IsStackCircuitBroken())
-            {
-                GD.PrintErr($"⛔ [EffectEngine] 堆叠已熔断，拒绝激活能力 {data.EffectId}");
-                return false;
-            }
-
             // ===== D9 激活许可校验 =====
             // 秘社卡 PlayerTemplate==null，改用 CouncilTemplate 作为展示模板（来源卡本身有效即可）
             if (source == null || (source.PlayerTemplate is not PlayerCardData && source.CouncilTemplate is not CouncilCardData))
@@ -24105,13 +24158,20 @@ namespace Script.Manager
 
         private SecretDuelState _pendingSecretDuel;
 
+        internal int QuoteBotDuelPoints(CardInstance card, int playerId)
+        {
+            var active = _pendingSecretDuel;
+            var state = active != null && active.Generation == SettlementGeneration ? active : new SecretDuelState();
+            return ScoreSecretDuelCard(card, playerId, state, log: false)
+                + ReadNextSecretDuelBonus(playerId, card, consume: false);
+        }
+
         internal (string Name, int Score)? KnownBotDuelSelection(int playerId)
         {
             var state = _pendingSecretDuel;
             var shown = playerId == 1 ? state?.Shown1 : state?.Shown2;
             if (shown == null || state.Generation != SettlementGeneration) return null;
-            return (shown.PlayerTemplate?.UID, ScoreSecretDuelCard(shown, playerId, state, log: false)
-                + ReadNextSecretDuelBonus(playerId, shown, consume: false));
+            return (shown.PlayerTemplate?.UID, QuoteBotDuelPoints(shown, playerId));
         }
 
         /// <summary>

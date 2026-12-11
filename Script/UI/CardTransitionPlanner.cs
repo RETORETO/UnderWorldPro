@@ -208,15 +208,6 @@ namespace Script.UI
         /// </summary>
         private static TransitionKind Classify(LedgerEntry p, ZoneCardRef r, string toHost, CardPool pool)
         {
-            // 【2026-11-06·B6】**无 → 无 不产事件**：牌库与堆叠都没有"这张卡"的节点，
-            // 两端口都看不到任何主体 ⇒ 播不了，也看不出少了什么（规划文档 §3 原话）。
-            // 之前"牌库 → 堆叠"会被贴成 `DeckDraw`、"堆叠 → 牌库"被贴成 `DeckReturn`，
-            // 而 `DeckReturn.LeavesField=true` 会让下游去"把旧节点交给飞行层" ——
-            // 靠 `FindUiByKey` 找不到节点才没出事，属于运气而非契约。
-            bool fromNoNode = p.Zone == CardZone.Deck || p.Zone == CardZone.Stack;
-            bool toNoNode = r.Zone == CardZone.Deck || r.Zone == CardZone.Stack;
-            if (fromNoNode && toNoNode) return TransitionKind.None;
-
             // 地区池：牌堆 ↔ 槽位（`Zone == Deck` 在这里指地区牌堆，靠 pool 区分）
             if (pool == CardPool.Area)
             {
@@ -225,6 +216,8 @@ namespace Script.UI
                 return TransitionKind.ZoneChange;
             }
 
+            // 两个端点没有登记卡节点时，由飞行层从锚点生成展示卡。
+            if (p.Zone == CardZone.Deck && r.Zone == CardZone.Stack) return TransitionKind.StackIn;
             if (p.Zone == CardZone.Deck) return TransitionKind.DeckDraw;
             if (r.Zone == CardZone.Deck) return TransitionKind.DeckReturn;
             if (r.Zone == CardZone.Stack) return TransitionKind.StackIn;

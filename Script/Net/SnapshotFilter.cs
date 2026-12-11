@@ -128,9 +128,11 @@ namespace Script.Net
             {
                 TurnCount = full.TurnCount,
                 GraveyardLocked = full.GraveyardLocked,
+                OwnDeckSearchBlocked = full.OwnDeckSearchBlocked,
                 ActionWindowLocked = full.ActionWindowLocked,
                 FirstPlayerId = full.FirstPlayerId,
                 PriorityPlayerId = full.PriorityPlayerId,
+                PassedSeatsMask = full.PassedSeatsMask,
                 CurrentPhase = full.CurrentPhase,
                 CombatAreaNo = full.CombatAreaNo,
                 NextContestHasNoAttributes = full.NextContestHasNoAttributes,
@@ -159,6 +161,7 @@ namespace Script.Net
                     .Where(ev => ev != null).ToList() ?? new List<PublicHistoryEvent>(),
                 PublicZoneMoves = full.PublicZoneMoves ?? new List<PublicZoneMoveSnap>(),
                 CovertShuffles = full.CovertShuffles ?? new List<CovertShuffleSnap>(),
+                DeckRepositions = full.DeckRepositions ?? new List<DeckRepositionSnap>(),
                 // 【P2·合法性投影】服务端算好的候选集合随本查看者的快照下发（客户端只读不算）
                 View = projection,
             };

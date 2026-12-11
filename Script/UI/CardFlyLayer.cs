@@ -40,7 +40,8 @@ namespace Script.UI
         /// 用户自然判定为"没有动画"。这里与 `CardUI.ReturnSpeed` 的感知时长对齐到同一档，
         /// 但仍刻意短一点点：它是一次性动作，玩家已经预期它结束，拖长会显得"卡在飞"。
         /// </summary>
-        public const float DefaultDuration = 0.55f;
+        public const float DefaultDuration = 0.61f;
+        public const float PlayDuration = 0.70f;
 
         /// <summary>
         /// 【2026-11-06·S5】错峰步长（秒）：同一批里**起点重合**的卡依次推迟这么久出发。
@@ -75,6 +76,10 @@ namespace Script.UI
             /// 若仍从 1.0 起算，起飞那一刻会**先被撑大 40%**再缩回去。
             /// </summary>
             public float FromScale = 1f;
+            public bool Settle;
+            public System.Func<Vector2> TrackTarget;
+            public float FromRotation;
+            public float? ToRotation;
 
             /// <summary>
             /// 【2026-11-07·P2a】落地后**保留**节点（预测卡要停在落点等快照校正，不能像离场卡那样自毁）。
@@ -88,6 +93,17 @@ namespace Script.UI
 
         /// <summary>正在飞的张数（诊断/测试用）。</summary>
         public int ActiveCount => _flights.Count;
+
+        internal Control TakeMovingCard(int stableId)
+        {
+            int index = _flights.FindIndex(f => GodotObject.IsInstanceValid(f.Card)
+                && (f.Card is CardUI card && card.Instance?.StableId == stableId
+                    || f.Card is GhostCard ghost && ghost.SourceStableKey == stableId.ToString()));
+            if (index < 0) return null;
+            var moving = _flights[index].Card;
+            _flights.RemoveAt(index);
+            return moving;
+        }
 
         // ============================================================
         // 纯函数（可直接 headless 单测）
@@ -200,6 +216,7 @@ namespace Script.UI
                 if (f.Card == null || !GodotObject.IsInstanceValid(f.Card))
                 {
                     _flights.RemoveAt(i);
+                    f.OnLanded?.Invoke();
                     continue;
                 }
 
@@ -219,8 +236,16 @@ namespace Script.UI
 
                 float t = Mathf.Clamp((f.Age - f.Delay) / Mathf.Max(0.05f, f.Duration), 0f, 1f);
 
-                f.Card.GlobalPosition = f.From.Lerp(f.To, Progress(t))
-                                        - new Vector2(0f, CardFlipAnim.Lift(t));
+                var target = f.TrackTarget?.Invoke() ?? f.To;
+                const float settleAt = 0.71f;
+                var hover = target - new Vector2(0, 28);
+                f.Card.GlobalPosition = !f.Settle
+                    ? f.From.Lerp(target, Progress(t)) - new Vector2(0f, CardFlipAnim.Lift(t))
+                    : t <= settleAt
+                        ? f.From.Lerp(hover, Progress(t / settleAt))
+                        : hover.Lerp(target, Progress((t - settleAt) / (1f - settleAt)));
+                if (f.ToRotation.HasValue)
+                    f.Card.RotationDegrees = Mathf.Lerp(f.FromRotation, f.ToRotation.Value, Progress(t));
 
                 // 翻面与飞行同帧推进：中点换面（与 `CardUI.StepFlip` 同一套曲线，手感一致）
                 // 【2026-11-04·M5】同时按 `ToScale` 收放尺寸：洗回牌库时 140×196 → 100×140，
@@ -231,6 +256,13 @@ namespace Script.UI
                 // 也被播了一次"翻面"，双方都看得到（用户真机：可见性没变的一方不该有翻面）。
                 // 判定与换面同源（都看 `Flips`），不另立条件，避免两处判断漂移。
                 float size = Mathf.Lerp(f.FromScale, f.ToScale, Progress(t));
+                if (f.Settle)
+                {
+                    float lifted = Mathf.Max(f.FromScale, f.ToScale) * 1.08f;
+                    size = t <= settleAt
+                        ? Mathf.Lerp(f.FromScale, lifted, Progress(t / settleAt))
+                        : Mathf.Lerp(lifted, f.ToScale, Progress((t - settleAt) / (1f - settleAt)));
+                }
                 float ft = f.Flips ? FlipPhase(t, f.ToFaceUp, f.Duration) : 0f;   // 换面的视觉相位（见 FlipPhase）
                 float sx = f.Flips ? CardFlipAnim.SquashX(ft) : 1f;
                 float sy = f.Flips ? CardFlipAnim.BulgeY(ft) : 1f;
@@ -271,10 +303,11 @@ namespace Script.UI
         public bool Adopt(Control card, Vector2 from, Vector2 to,
                           bool fromFaceUp, bool toFaceUp, float duration = DefaultDuration,
                           float toScale = 1f, float delay = 0f, bool keepOnLand = false,
-                          System.Action onLanded = null)
+                          System.Action onLanded = null, bool settle = false,
+                          System.Func<Vector2> trackTarget = null, float? toRotation = null)
         {
             if (card == null || !GodotObject.IsInstanceValid(card) || !card.IsInsideTree()) return false;
-            if (!ShouldFly(from, to, fromFaceUp, toFaceUp)) return false;
+            if (!settle && !ShouldFly(from, to, fromFaceUp, toFaceUp)) return false;
 
             Node parent = card.GetParent();
             if (parent == null) return false;
@@ -290,6 +323,7 @@ namespace Script.UI
             card.ZIndex = 0;
             card.MouseFilter = MouseFilterEnum.Ignore;
             card.GlobalPosition = from;
+            if (card is GhostCard ghost) ghost.StopAnticipation();
 
             // 冻结自身的平滑归位，位置改由本层独占写入（否则 `CardUI._Process` 每帧会把卡拉回 TargetPosition）
             if (card is CardUI cui)
@@ -317,6 +351,10 @@ namespace Script.UI
 
                 KeepOnLand = keepOnLand,
                 OnLanded = onLanded,
+                Settle = settle,
+                TrackTarget = trackTarget,
+                FromRotation = card.RotationDegrees,
+                ToRotation = toRotation,
             });
             // 有延迟就先藏起来（`_Process` 到点再显示），避免"在起点排队"被看成三张叠在一起
             if (delay > 0f) card.Visible = false;

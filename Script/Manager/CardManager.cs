@@ -424,7 +424,7 @@ public partial class CardManager : Node
         if (amount > 0 && string.Equals(type, "时间标志", System.StringComparison.Ordinal))
             EE?.CheckContinuousAreaTimeMarkerDestroy();
         // 【P1·触发时机接线】卡上标志/指示物放置 → OnMarkerPlaced（此前无发点）。
-        // 该时机高频，消费方需自行防自指递归（D-1 熔断兜底）。
+        // 该时机高频，消费方需防止自指递归。
         if (amount > 0)
         {
             bool first = instance.NoteFirstMarkerThisTurn(EE?.TurnManagerRef?.TurnCount ?? 1);

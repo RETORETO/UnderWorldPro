@@ -131,8 +131,8 @@ namespace Script.Tests
             }
         }
 
-        [Scenario("SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS")]
-        public void TestXG015_水域倍增七类当前图标并在最后扣创伤()
+        [Scenario("SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS")]
+        public void TestXG015_水域倍增六类当前图标且防御独立计算()
         {
             var game = BtFixture.Game();
             var areas = game.AreaManager.GetOrderedAreaUids();
@@ -158,9 +158,34 @@ namespace Script.Tests
             Assert.AreEqual(4, card.FirstStrikeInvestigationTotal);
             Assert.AreEqual(2, card.FirstStrikeStrengthTotal);
             Assert.AreEqual(4, card.FirstStrikePowerTotal);
-            Assert.AreEqual(11, card.CurrentDefense, "(印刷4+授予1+标志1)×2−创伤1");
-            Assert.AreEqual(card.CurrentDefense, IconCountRule.CountOnCard(card, "防御"));
+            Assert.AreEqual(5, card.CurrentDefense, "防御独立计算：印刷4＋授予1＋标志1−创伤1");
             Assert.AreEqual(1, card.IconMarkCount("黑刀"), "翻倍只参与计算");
+            Assert.AreEqual(8, JzWmFixture.Count(game, card, "计数:图标:黑刀:自身"));
+            Assert.AreEqual(2, JzWmFixture.Count(game, card, "计数:图标:黑刀:自身:印刷"));
+            var context = JzWmFixture.Context(game, card);
+            var iconTarget = new TargetSpec
+            {
+                Kind = TargetKind.Character,
+                Restrictions = new Godot.Collections.Array<TargetRestriction> { TargetRestriction.HasAbilityIcon },
+                Param = "黑刀",
+            };
+            Assert.IsTrue(TargetValidity.Check(null, card, iconTarget).valid);
+            Assert.IsTrue(DeckSearchFilter.Matches("图标:黑刀", card));
+            foreach (string defense in new[] { "防御", "防御图标" })
+            {
+                Assert.IsFalse(IconCountRule.TryParseIconList($"黑刀,{defense}", out _, out string badIcon));
+                Assert.AreEqual(defense, badIcon);
+                Assert.AreEqual(0, IconCountRule.CountOnCard(card, defense));
+                Assert.AreEqual(0, IconCountRule.CountPrintedOnCard(card, defense));
+                Assert.AreEqual(EffectValueResolver.ValueEvalResult.Fail,
+                    EffectValueResolver.Evaluate($"计数:图标:{defense}:自身", in context, out _, out _));
+                Assert.AreEqual(EffectValueResolver.ValueEvalResult.Fail,
+                    EffectValueResolver.Evaluate($"计数:图标:{defense}:自身:印刷", in context, out _, out _));
+                Assert.IsFalse(DeckSearchFilter.Matches($"图标:黑刀,{defense}", card));
+                Assert.IsFalse(DeckSearchFilter.Matches($"!实际图标:{defense}", card));
+                iconTarget.Param = $"黑刀,{defense}";
+                Assert.IsFalse(TargetValidity.Check(null, card, iconTarget).valid);
+            }
             var projection = ZoneManager.ProjectCard(card, CardZone.AreaZone, 1);
             Script.IO.CardTemplateLookup.RegisterTemplate(card.PlayerTemplate);
             using var replicaManager = new Script.Net.Godot.NetClientCardManager();
@@ -168,7 +193,7 @@ namespace Script.Tests
             Assert.IsNotNull(replica);
             Assert.AreEqual(8, IconCountRule.CountOnCard(replica, "黑刀"));
             Assert.AreEqual(4, replica.FirstStrikePowerTotal);
-            Assert.AreEqual(11, IconCountRule.CountOnCard(replica, "防御"));
+            Assert.AreEqual(5, replica.CurrentDefense);
 
             var ritual = BtFixture.Hand(game, "JC106_jiushenmiyi");
             foreach (var requirement in ritual.PlayerTemplate.DomainLoyaltyRequirements)
@@ -182,12 +207,11 @@ namespace Script.Tests
             Assert.AreEqual(14, card.CurrentStrength, "后生效的酒神秘仪读取已翻倍的黑白星");
             Assert.AreEqual(0, card.CurrentPower + card.FirstStrikePowerTotal);
             Assert.IsFalse(DeckSearchFilter.Matches("图标:白星", card), "转走白星后不能退回印刷图标筛选");
-            Assert.IsTrue(DeckSearchFilter.Matches("图标:防御图标", card));
+            Assert.AreEqual(5, card.CurrentDefense);
 
             game.ZoneManager.MoveToArea(card, dry, 1);
             Assert.AreEqual(7, card.CurrentStrength, "失去水域倍增后酒神秘仪仍按未倍增的当前值转化");
             Assert.AreEqual(5, card.CurrentDefense);
-            Assert.AreEqual(4, IconCountRule.CountPrintedOnCard(card, "防御图标"));
 
             var tsunami = ToHand(game, "XG040_haixiao", 1);
             BtFixture.Action(game);

@@ -291,7 +291,7 @@ ArenaOl 拖拽结束（判定落点：目标地区/目标卡）
 |---|---|---|
 | ① 身份 | `IntentHub.HandleIntent` | `intent.PlayerId` 必须等于连接映射（防越权代操作） |
 | ② 参数/目标 | `GodotIntentRouter` | 实例/效果可解析；**激活需目标时**目标非空且 `ActivateEligibility.IsLegalActivateTarget` 通过 |
-| ③ 规则门禁 | `EffectEngine` / `TurnManager` | 原子锁、优先权、行动窗口、激活条件（横置/牺牲）、费用、堆叠熔断 |
+| ③ 规则门禁 | `EffectEngine` / `TurnManager` | 原子锁、优先权、行动窗口、激活条件（横置/牺牲）、费用 |
 
 ### 7.2 缺口与状态（Phase B 后）
 

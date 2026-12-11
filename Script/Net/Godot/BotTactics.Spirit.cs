@@ -12,11 +12,12 @@ namespace Script.Net.Godot
     {
         private static bool IsSpirit(ZoneCardRef card, PlayerCardData template = null) =>
             card != null && !card.IsCovert && !card.IsHidden &&
-            (card.GrantedKeywords?.Contains("灵体") == true || !card.PrintedEffectsSuppressed &&
-                (template ?? Template(card))?.HasUnconditionalInherentKeyword("灵体") == true);
+            (card.SpiritActive ?? (card.GrantedKeywords?.Contains("灵体") == true || !card.PrintedEffectsSuppressed &&
+                (template ?? Template(card))?.HasUnconditionalInherentKeyword("灵体") == true));
 
-        private int DomainBalance(string area, int controller) => _field[area].Sum(c =>
-            (c.ControllerId == controller ? 1 : -1) * (c.MagicDomains?.Count ?? 0));
+        private int DomainBalance(string area, int controller, ISet<string> removed = null) => _cards
+            .Where(c => c.ZoneDetailId == area && c.Zone is CardZone.AreaZone or CardZone.AttachedZone && removed?.Contains(c.Uid) != true)
+            .Sum(c => (c.ControllerId == controller ? 1 : -1) * (c.MagicDomains?.Count ?? 0));
 
         internal bool IncomingSpiritPreventsDamage(string area, PlayerCardData card) => area != null &&
             card.HasUnconditionalInherentKeyword("灵体") && DomainBalance(area, _seat) + card.MagicDomains.Count > 0;

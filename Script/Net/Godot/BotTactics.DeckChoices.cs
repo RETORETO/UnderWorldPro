@@ -32,7 +32,8 @@ namespace Script.Net.Godot
             if (CardTemplateLookup.ResolveByUid("TK005_mengyan") is not PlayerCardData token) return 0;
             int opponentDomains = _field[area].Where(c => c.ControllerId == 3 - _seat).Sum(c => c.MagicDomains?.Count ?? 0);
             int ownDomains = _field[area].Where(c => c.ControllerId == _seat).Sum(c => c.MagicDomains?.Count ?? 0);
-            return Landing(area, token) + (ownDomains + token.MagicDomains.Count > opponentDomains ? 8 : 0) + RadioTokenLanding(area);
+            return Landing(area, token) + (ownDomains + token.MagicDomains.Count > opponentDomains ? 8 : 0) +
+                RadioTokenLanding(area, token.Power + token.FirstStrikePower);
         }
 
         internal double TaskSearch(ZoneCardRef card)
@@ -60,6 +61,8 @@ namespace Script.Net.Godot
             if (Pending(taskUid, CombatType.Strength) &&
                 theirStrength - ownStrength - (mover.IsTapped ? 0 : Stat(mover, CombatType.Strength)) >= RemainingDefense(mover))
                 return false;
+            if (Template(Region(taskUid))?.IsTaskArea == true && CoreDeckRule.IsCoreCharacter(Template(mover)) &&
+                mover.ControllerId == _seat && CoreContactMoveValue(taskUid) >= 150) return true;
             var (originMine, originEnemy) = ClaimMarks(from);
             int originGap = Total(from, _seat, CombatType.Power) - Total(from, 3 - _seat, CombatType.Power);
             bool keepClaim = Claimable(from, originMine + Math.Max(0, originGap), originEnemy + Math.Max(0, -originGap)) &&

@@ -14,6 +14,32 @@ namespace Script.Net.Godot
 {
     internal sealed partial class BotTactics
     {
+        private static bool HasGraveDuelReturn(PlayerCardData template) =>
+            template?.EffectDataList?.Any(e => e?.Scope == ZoneScope.Graveyard &&
+                e.Timing == EffectTiming.OnSecretDuelWon && e.Condition?.Predicate == "WinnerIsSelf" &&
+                e.Actions?.Any(action => action?.Verb == ActionVerb.MoveToZone && action.Args?.FirstOrDefault() == "自身" &&
+                    action.Args.ElementAtOrDefault(1) == "手牌") == true) == true;
+
+        internal double AssetCommitmentPenalty(ZoneCardRef source, int mana, Func<string, int?> price)
+        {
+            var asset = Template(source);
+            if (source.PrintedEffectsSuppressed || !HasGraveDuelReturn(asset)) return 0;
+            double loyalty = 0;
+            bool unlock = false;
+            foreach (var held in _cards.Where(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat &&
+                card.Uid != source.Uid))
+            {
+                var card = Template(held);
+                if (card == null || card.CannotBePlayedNormally || DoomBlocks(card) || card.PlayFromGraveyardOnly ||
+                    !MeetsLoyalty(card, newAsset: asset)) continue;
+                int cost = price?.Invoke(held.Uid) ?? card.Cost;
+                if (cost < 0) continue;
+                if (!MeetsLoyalty(card)) loyalty = Math.Max(loyalty, cost <= mana + 1 ? 55 : 28);
+                unlock |= cost == mana + 1;
+            }
+            return 140 - loyalty - (unlock ? 45 : 0);
+        }
+
         private (double Investigation, double Strength, double Power)? _opposingPrior;
 
         private static (double Investigation, double Strength, double Power) FactionPrior(CardColor color) => color switch
@@ -64,21 +90,25 @@ namespace Script.Net.Godot
             BotKnownCard LeavingHand = null, string TargetUid = null, int? Mode = null, bool DuelOnly = false);
 
         private RecoverySource[] _enemyRecoverySources;
+        private RecoverySource[] _nextEnemyRecoverySources;
 
-        private GraveRecovery EnemyGraveRecovery(ZoneCardRef card, string removedSource = null)
+        private GraveRecovery EnemyGraveRecovery(ZoneCardRef card, string removedSource = null, bool nextWindow = false)
         {
             if (_snapshot.GraveyardLocked || card == null || Template(card) is not { } template) return null;
             int enemy = 3 - _seat;
-            int budget = _opponent?.Mana ?? _snapshot.Players?.Find(state => state?.PlayerId == enemy)?.AvailableMana ?? 0;
-            bool standard = EnemyHasUpcomingAction();
-            bool canCast = template.Cost >= 0 && !template.CannotBePlayedNormally && MeetsLoyalty(template, enemy);
+            int budget = nextWindow ? NextRoundMana(enemy) :
+                _opponent?.Mana ?? _snapshot.Players?.Find(state => state?.PlayerId == enemy)?.AvailableMana ?? 0;
+            bool standard = nextWindow || EnemyHasUpcomingAction();
+            bool canCast = template.Cost >= 0 && !template.CannotBePlayedNormally && MeetsLoyalty(template, enemy) &&
+                (!nextWindow || template.ExtraCost == null);
             bool canPrepareCast = standard || template.CanPlayAsResponse() &&
                 (!template.LimitToActionPhaseOnly || _phase is ActionFirst or ActionSecond);
             if (canCast && canPrepareCast && template.PlayableFromGraveyard && template.Cost <= budget)
                 return new GraveRecovery(template, template.Cost, 1, false);
 
             var view = new CardInstance(template, card.Uid) { OwnerId = enemy, ControllerId = enemy, CurrentZone = CardZone.Graveyard };
-            var sources = _enemyRecoverySources ??= EnemyRecoverySources().SelectMany(RecoveryModes).ToArray();
+            var sources = nextWindow ? _nextEnemyRecoverySources ??= EnemyRecoverySources(true).SelectMany(RecoveryModes).ToArray()
+                : _enemyRecoverySources ??= EnemyRecoverySources().SelectMany(RecoveryModes).ToArray();
             GraveRecovery best = null;
             bool CanRecast(int returnCost) => canCast && canPrepareCast && !template.PlayFromGraveyardOnly && template.Cost <= budget - returnCost;
             void Keep(GraveRecovery candidate)
@@ -86,10 +116,7 @@ namespace Script.Net.Godot
                 if (best == null || candidate.Confidence > best.Confidence ||
                     candidate.Confidence == best.Confidence && candidate.TotalCost < best.TotalCost) best = candidate;
             }
-            bool duelReturn = template.EffectDataList?.Any(e => e?.Scope == ZoneScope.Graveyard &&
-                e.Timing == EffectTiming.OnSecretDuelWon && e.Condition?.Predicate == "WinnerIsSelf" &&
-                e.Actions?.Any(action => action?.Verb == ActionVerb.MoveToZone && action.Args?.FirstOrDefault() == "自身" &&
-                    action.Args.ElementAtOrDefault(1) == "手牌") == true) == true;
+            bool duelReturn = HasGraveDuelReturn(template);
             foreach (var source in sources)
             {
                 if (removedSource != null && source.Uid == removedSource || source.Cost > budget) continue;
@@ -130,13 +157,14 @@ namespace Script.Net.Godot
             yield return source;
         }
 
-        private IEnumerable<RecoverySource> EnemyRecoverySources()
+        private IEnumerable<RecoverySource> EnemyRecoverySources(bool nextWindow = false)
         {
             int enemy = 3 - _seat;
-            bool standard = EnemyHasUpcomingAction();
+            bool standard = nextWindow || EnemyHasUpcomingAction();
             foreach (var card in _cards.Where(card => card.ControllerId == enemy && !card.IsPlanFaceDown &&
                 (ActiveFieldCard(card) || card.Zone == CardZone.CouncilZone && !card.PrintedEffectsSuppressed)))
             {
+                if (nextWindow && !RemainsForNextAction(card)) continue;
                 var effects = CardTemplateLookup.ResolveByUid(card.TemplateUid) switch
                 {
                     PlayerCardData role => role.EffectDataList?.AsEnumerable(),
@@ -145,7 +173,8 @@ namespace Script.Net.Godot
                     _ => null,
                 };
                 if (effects == null) continue;
-                foreach (var effect in effects.Where(e => SimpleActivation(card, e, enemy) &&
+                foreach (var effect in effects.Where(e => SimpleActivation(card, e, enemy, afterReset: nextWindow) &&
+                    (!nextWindow || !TapsSource(e) || ReadyNextAction(card)) &&
                     (standard || e.ActivateWindow?.StartsWith("快速", StringComparison.Ordinal) == true) &&
                     e.RenownCost == 0 && e.RenownAltCost == 0 && (e.Condition?.Predicate is null or "" or "Always")))
                     yield return new RecoverySource(card.Uid, effect, effect.Cost, 1);
@@ -157,8 +186,9 @@ namespace Script.Net.Godot
                     (standard || (c.GrantedQuickPlay || c.Card.CanPlayAsResponse()) &&
                         (!c.Card.LimitToActionPhaseOnly || _phase is ActionFirst or ActionSecond))))
                     foreach (var effect in held.Card.EffectDataList.Where(e => e?.Timing is EffectTiming.EnterTrigger or EffectTiming.OnSorceryCast))
-                        yield return new RecoverySource(null, effect, held.Cost, 1, held);
+                        yield return new RecoverySource(null, effect, nextWindow ? held.Card.Cost : held.Cost, 1, held);
 
+            if (nextWindow) yield break;
             foreach (var entry in _stack.Where(entry => !entry.FaceDown && !entry.PlayFaceDown))
             {
                 if (CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) is not PlayerCardData source) continue;
@@ -193,7 +223,7 @@ namespace Script.Net.Godot
             return (theirs + direction * bonus).CompareTo(ours) switch { > 0 => 0.85, 0 => 0.35, _ => 0.08 };
         }
 
-        private IEnumerable<GraveRoute> GraveRoutes(EffectData effect, int cost, int? selectedMode = null)
+        private IEnumerable<GraveRoute> GraveRoutes(EffectData effect, int cost, int? selectedMode = null, int? payer = null)
         {
             var selected = selectedMode is int index && index >= 0 && index < effect.Modes.Count ? effect.Modes[index] : null;
             var actions = selected?.Actions ?? effect.Actions;
@@ -226,7 +256,7 @@ namespace Script.Net.Godot
                             var parameters = spec.Param?.Split(',');
                             if (parameters?.Length != 3 || !Script.IO.WebSafeText.TryParseInt(parameters[1], out int baseCap) ||
                                 !Script.IO.WebSafeText.TryParseInt(parameters[2], out int bonusCap)) continue;
-                            bool marked = _cards.Any(card => card.Zone == CardZone.CouncilZone && card.ControllerId == 3 - _seat &&
+                            bool marked = _cards.Any(card => card.Zone == CardZone.CouncilZone && card.ControllerId == (payer ?? 3 - _seat) &&
                                 card.Counters?.GetValueOrDefault(parameters[0]) > 0);
                             cap = marked ? bonusCap : baseCap;
                         }

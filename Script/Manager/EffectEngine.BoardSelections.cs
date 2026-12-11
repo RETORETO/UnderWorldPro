@@ -23,7 +23,7 @@ namespace Script.Manager
                 int count = Math.Min(maximum, assets.Count);
                 if (count == 0) continue;
                 var selected = await SelectVisibleBoardCardsAsync(source, player, assets, count,
-                    $"选择要同时牺牲的 {count} 个资产");
+                    $"选择要同时牺牲的 {count} 个资产", ChoiceLossKind.Sacrifice);
                 if (selected == null) return;
                 TurnManagerRef?.BeginTriggerBatch();
                 CM.BeginDeathBatch();
@@ -69,7 +69,7 @@ namespace Script.Manager
 
         // 选项在同一窗锁实例/版本。强制选固定数量，未作答则在原候选中取确定顺序。
         private async Task<List<CardInstance>> SelectVisibleBoardCardsAsync(CardInstance source, int player,
-            List<CardInstance> cards, int exact, string prompt)
+            List<CardInstance> cards, int exact, string prompt, ChoiceLossKind loss = ChoiceLossKind.None)
         {
             var versions = cards.ToDictionary(card => card.UID, card => card.VersionId);
             int generation = SettlementGeneration;
@@ -83,6 +83,7 @@ namespace Script.Manager
                 ForceChoice = exact > 0,
                 NumberMin = exact,
                 NumberMax = exact > 0 ? exact : cards.Count,
+                CardLoss = loss,
             };
             foreach (var card in cards)
             {

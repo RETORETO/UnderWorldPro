@@ -55,9 +55,14 @@ namespace Script.Net.Godot
                 double rumor = card.HasUnconditionalInherentKeyword("传闻") && field.Count > 0 ? 12 : 0;
                 double surplus = request.Count > 1 && (card.PlayableFromGraveyard || rumor > 0) ? 3 : 0;
                 double reserved = GraveLoyaltyReserve(game, seat, instance) ? 48 : 0;
-                double loot = GraveBatchLoot(game, seat, instance, request.Count, field) ? 22 : 0;
+                double loot = GraveBatchLoot(game, seat, instance, request, field);
+                if (code == "XQ002" && !game.ZoneManager.GetZoneCards(CardZone.Hand, seat)
+                    .Concat(game.ZoneManager.GetZoneCards(CardZone.Deck, seat)).Any(other => other != instance &&
+                        other.PlayerTemplate?.UID == card.UID)) reserved += 100;
+                double readyCriminalPayload = archetype == "black-purple-criminals" && code is "WM060" or "BQ086"
+                    ? CriminalPayloadPriority(game, seat, code, field) : 0;
                 return (card.PlayableFromGraveyard ? 24 : 0) + (card.PlayFromGraveyardOnly ? 18 : 0) +
-                    triggers * 9 + payload + rumor + surplus + loot - reserved - body * 0.55 - cost;
+                    triggers * 9 + payload + rumor + surplus + loot + readyCriminalPayload - reserved - body * 0.55 - cost;
             }
 
             var assets = game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat);
@@ -65,6 +70,30 @@ namespace Script.Net.Godot
             var hand = game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
             double value = body + Math.Min(cost, mana) - Math.Max(0, cost - mana) * 3 - (duplicate ? 11 : 0);
             int identical = hand.Count(c => c.PlayerTemplate?.UID == card.UID);
+            if (archetype == "red-monastery" && purpose is BotLibraryPurpose.Draw or BotLibraryPurpose.Investigation or BotLibraryPurpose.Search &&
+                game.ZoneManager.GetZoneCards(CardZone.CouncilZone, seat).Any(c =>
+                    c.CouncilTemplate?.UID?.StartsWith("MSJZ03_", StringComparison.Ordinal) == true))
+            {
+                if (!card.SubCategories.Contains("灾难"))
+                {
+                    bool priestFuel = card.Organization == "鸣钟教派" && !hand.Any(c => c.PlayerTemplate?.Organization == "鸣钟教派") &&
+                        game.ZoneManager.GetZoneCards(CardZone.CouncilZone, seat).Any(c => !c.IsTapped);
+                    return value + (priestFuel ? 25 : -100);
+                }
+                int discount = 0;
+                if (card.ExtraCost?.DiscountExpr?.Split(':') is ["乘算", var step, "计数", "已毁灭地区"] &&
+                    Script.IO.WebSafeText.TryParseInt(step, out int perArea))
+                    discount = perArea * game.TurnManager.AreaManagerRef.CountDestroyedAreas();
+                int payable = Math.Max(0, CurrentPrice(game, seat, instance) - discount);
+                if (payable > mana + 1) value -= 30;
+                else value += code switch
+                {
+                    "BQ047" when game.ZoneManager.GetZoneCards(CardZone.AssetZone, 3 - seat).Count >= 4 => identical == 0 ? 125 : 10,
+                    "XG014" => identical == 0 ? Math.Max(45, 115 - field.Count(c => c.PlayerTemplate?.UID == card.UID) * 25) : 15,
+                    _ => identical == 0 ? 55 : 0,
+                };
+                return value;
+            }
             value -= Math.Min(12, identical * 3);
             if (request.AdditionalCopies > 0)
             {
@@ -80,11 +109,22 @@ namespace Script.Net.Godot
                 value += 3 + (assets.Count < 4 ? card.Colors.Count(color => !assets.Any(a => a.PlayerTemplate?.Colors.Contains(color) == true)) * 3 : 0);
             bool loyalty = game.PlayerManager.CanPayLoyalty(seat, card);
             if (!loyalty) value -= Math.Min(10, 3 + cost);
+            var turnPhase = game.TurnManager.CurrentPhase;
+            var ownAction = game.TurnManager.FirstPlayerId == seat ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+            if (purpose == BotLibraryPurpose.Draw && turnPhase <= ownAction &&
+                loyalty && !card.CannotBePlayedNormally && !card.PlayFromGraveyardOnly && card.Cost >= 0)
+            {
+                int current = game.PlayerManager.GetAvailableMana(seat);
+                int quoted = Math.Max(0, card.Cost - game.EffectEngine.GetCostModification(seat, instance, card.CardName, card.Organization));
+                if (quoted <= current) value += 3 + Math.Min(3, Math.Max(0, cost - quoted));
+            }
             if (card.EffectDataList?.Any(e => e?.Actions?.Any(a => a?.Verb is ActionVerb.Draw or ActionVerb.Search) == true) == true)
                 value += 3;
             if (archetype == "yellow-white-spells" && card.SubCategories.Contains("法术") &&
                 field.Any(c => !c.IsCovert && c.PlayerTemplate?.UID?.StartsWith("XG001_", StringComparison.Ordinal) == true))
-                value += loyalty && cost <= mana ? 7 : 2;
+                value += SilverFuelValue(game, seat, instance, request, hand, loyalty);
+            if (purpose is BotLibraryPurpose.Draw or BotLibraryPurpose.Investigation or BotLibraryPurpose.Search)
+                value += MatchupAnswerValue(game, seat, instance, loyalty, purpose);
             if (archetype == "yellow-white-spells" && code == "XG001" || archetype == "blue-dragon-feast" && code == "BQ030")
             {
                 int active = field.Count(c => !c.IsCovert && c.IsExertingEffects && c.PlayerTemplate?.UID == card.UID);
@@ -114,6 +154,9 @@ namespace Script.Net.Godot
             }
             if (archetype == "shoggoth-locking" && code == "BQ064" &&
                 CouncilMarks.CountFor(game.ZoneManager, seat, CouncilMarks.Runaway) >= 2) value += 14;
+            if (purpose is BotLibraryPurpose.Draw or BotLibraryPurpose.Investigation or BotLibraryPurpose.Search)
+                value += DrawCurve(game, seat, instance, archetype, identical + request.AdditionalCopies,
+                    field, loyalty);
             if (purpose == BotLibraryPurpose.Duel && request.DuelPoints != null)
             {
                 int ours = request.OwnDuelPoints;
@@ -122,6 +165,158 @@ namespace Script.Net.Godot
                 if (ours <= enemy) value += Math.Max(0, strength - ours) * 12 + (strength > enemy ? 140 : 0);
             }
             return value;
+        }
+
+        private static double DrawCurve(GameInitializer game, int seat, CardInstance instance, string archetype, int copies,
+            List<CardInstance> field, bool loyal)
+        {
+            var card = instance.PlayerTemplate;
+            if (game.EffectEngine.IsPlayerDrawBlocked(seat) && game.TurnManager.TurnCount > 3 || copies > 0 ||
+                field.Any(row => row.PlayerTemplate?.UID == card.UID && row.IsExertingEffects)) return 0;
+            int turn = game.TurnManager.TurnCount;
+            string code = card.UID.Split('_', 2)[0];
+            int ordinary = game.PlayerManager.GetAvailableMana(seat);
+            int developed = Math.Max(ordinary, game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat).Count);
+            int price = CurrentPrice(game, seat, instance);
+            var hand = game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
+            if (archetype == "white-anglican")
+            {
+                if (code == "XQ028" && turn <= 2) return 27;
+                if (code == "JC081" && turn >= 2)
+                {
+                    int eligible = hand.Count(row => row.PlayerTemplate is { } held &&
+                        (held.Organization == "圣贤" || held.MagicDomains.Contains(MagicDomain.Divine)));
+                    if (loyal && price - eligible <= developed) return turn >= 3 ? 37 : 18;
+                }
+            }
+            if (archetype == "green-black-renown")
+            {
+                if (code == "BH007" && turn <= 2) return turn == 1 ? 35 : 14;
+                if (code == "JC014" && turn <= 3) return 24;
+                if (code == "BH009" && turn <= 3 && field.Any(row => row.IsExertingEffects &&
+                    row.PlayerTemplate?.HasUnconditionalInherentKeyword("威名") == true)) return 28;
+                if (code == "BH011" && turn >= 3 && loyal && price <= developed + 1) return 31;
+                if (turn == 1 && card.Colors.Contains(CardColor.Green) && code is not ("BH007" or "JC014") &&
+                    game.PlayerManager.GetColorLoyalty(seat).GetValueOrDefault(CardColor.Green) == 0 &&
+                    game.PlayerManager.HasEstablishAssetCharge(seat) && EstablishAssetEligibility.IsEligible(instance) &&
+                    hand.Any(row => row.PlayerTemplate?.UID?.StartsWith("BH007_", StringComparison.Ordinal) == true) &&
+                    !hand.Any(row => row.PlayerTemplate?.Colors.Contains(CardColor.Green) == true &&
+                        row.PlayerTemplate.UID?.StartsWith("BH007_", StringComparison.Ordinal) != true &&
+                        EstablishAssetEligibility.IsEligible(row))) return 30 - price;
+            }
+            if (archetype == "black-purple-criminals")
+            {
+                if (code is "WM060" or "BQ086") return -25;
+                if (code == "BQ082" && loyal && price <= developed && game.ZoneManager.GetGraveyardCards(seat)
+                    .Any(row => row.PlayerTemplate?.UID?.Split('_', 2)[0] is "WM060" or "BQ086")) return 24;
+            }
+            if (archetype == "red-monastery" && code == "XG036" && turn is 2 or 3)
+                return price <= developed + 1 ? 25 : 5;
+            if (archetype == "red-monastery" && code == "JC042" && turn <= 2) return 15;
+            if (archetype == "shoggoth-locking" && code is "BQ058" or "BH029" && turn >= 3 &&
+                !field.Any(row => row.PlayerTemplate?.UID?.StartsWith("BH027_", StringComparison.Ordinal) == true))
+                return loyal && price <= developed + 1 ? 12 : 0;
+            if (archetype == "purple-matriarch" && code == "JZ064" && loyal && price <= developed + 1 &&
+                hand.Any(row =>
+                    row.PlayerTemplate?.HasUnconditionalInherentKeyword("灵体") == true &&
+                    CurrentPrice(game, seat, row) <= developed + 1 - price)) return 18;
+            return 0;
+        }
+
+        private static double CriminalPayloadPriority(GameInitializer game, int seat, string code, List<CardInstance> field)
+        {
+            if (game.ZoneManager.GetGraveyardCards(seat).Any(row => row.PlayerTemplate?.UID?.StartsWith(
+                code + "_", StringComparison.Ordinal) == true)) return -12;
+            bool ready = field.Concat(game.ZoneManager.GetZoneCards(CardZone.Hand, seat)).Any(row =>
+                row.PlayerTemplate is { } template && template.UID?.StartsWith("BQ082_", StringComparison.Ordinal) == true &&
+                (row.CurrentZone == CardZone.AreaZone && row.IsExertingEffects ||
+                 !template.CannotBePlayedNormally && game.TurnManager.CanPayNormalPlayLoyalty(seat, template) &&
+                 CurrentPrice(game, seat, row) <= game.PlayerManager.GetAvailableMana(seat)));
+            if (!ready) return 0;
+            bool threat = game.ZoneManager.GetZoneCards(CardZone.AreaZone, 3 - seat)
+                .Any(row => !row.IsCovert && row.IsExertingEffects && row.CurrentPower >= 2);
+            return code == "BQ086" ? threat ? 24 : 10 : threat ? 14 : 24;
+        }
+
+        private static int CurrentPrice(GameInitializer game, int seat, CardInstance card)
+        {
+            var template = card.PlayerTemplate;
+            return Math.Max(0, template.Cost - game.EffectEngine.GetCostModification(seat, card,
+                template.CardName, template.Organization));
+        }
+
+        private static double SilverFuelValue(GameInitializer game, int seat, CardInstance instance, BotLibraryRequest request,
+            IEnumerable<CardInstance> hand, bool loyal)
+        {
+            var card = instance.PlayerTemplate;
+            if (!loyal || card.CannotBePlayedNormally || card.ExtraCost != null || card.Cost < 0) return 0;
+            if (game.EffectEngine.IsPlayerDrawBlocked(seat)) return 0;
+            var turn = game.TurnManager;
+            var ownAction = turn.FirstPlayerId == seat ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+            int available = game.PlayerManager.GetAvailableMana(seat);
+            int cost = CurrentPrice(game, seat, instance);
+            if (turn.CurrentPhase > ownAction || cost > available) return 2;
+            int fuel = hand.Count(held => held.PlayerTemplate is { } next && next.Cost >= 0 &&
+                !next.CannotBePlayedNormally && next.ExtraCost == null && next.SubCategories.Contains("法术") &&
+                next.CategoryFlag.HasFlag(CardCategory.Sorcery) && game.PlayerManager.CanPayLoyalty(seat, next) &&
+                CurrentPrice(game, seat, held) <= available - cost);
+            return 7 + (fuel == 0 ? 9 : fuel == 1 ? 4 : 0) + (cost == 0 ? 4 : 0) -
+                Math.Min(12, request.AdditionalCopies * Math.Max(1, cost * 3));
+        }
+
+        private static double MatchupAnswerValue(GameInitializer game, int seat, CardInstance instance, bool loyal,
+            BotLibraryPurpose purpose)
+        {
+            var card = instance.PlayerTemplate;
+            if (!loyal || card.Cost < 0 || card.CannotBePlayedNormally || card.ExtraCost != null ||
+                !card.CanPlayAsResponse()) return 0;
+            int ownMana = purpose == BotLibraryPurpose.Investigation
+                ? game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat).Count
+                : game.PlayerManager.GetAvailableMana(seat);
+            if (CurrentPrice(game, seat, instance) > ownMana) return 0;
+            var effect = BotTactics.CastEffect(card);
+            if (effect?.Actions is not [ { Optional: false, ThenDependent: false } action ] ||
+                !string.IsNullOrEmpty(action.RequirePredicate)) return 0;
+            int enemy = 3 - seat;
+            if (action.Verb is ActionVerb.TerminateStackPlay or ActionVerb.TerminateSelectedStackEntry)
+            {
+                int funds = purpose == BotLibraryPurpose.Investigation
+                    ? game.ZoneManager.GetZoneCards(CardZone.AssetZone, enemy).Count
+                    : game.PlayerManager.GetAvailableMana(enemy);
+                int cards = game.ZoneManager.GetZoneCards(CardZone.Hand, enemy).Count;
+                return funds >= 3 && cards >= 2 ? Math.Min(14, funds + cards * 2) : 0;
+            }
+            if (action.Verb is not (ActionVerb.Destroy or ActionVerb.Bounce)) return 0;
+            double immediate = game.ZoneManager.GetZoneCards(CardZone.AreaZone, enemy)
+                .Where(target => target != null && !target.IsCovert && !target.IsDying && !target.HasGuard &&
+                    target.EffectiveControllerId == enemy && target.PlayerTemplate != null &&
+                    game.CardManager.IsLegalPlayTarget(instance, target))
+                .Select(target => Math.Min(12, target.CurrentPower * 2 + target.CurrentStrength +
+                    (target.IsExertingEffects && target.PlayerTemplate.EffectDataList.Any(e => e?.Timing is
+                        EffectTiming.CharacterActivated or EffectTiming.OnTurnStarted or EffectTiming.Continuous) ? 3 : 0)))
+                .DefaultIfEmpty(0).Max();
+            var rule = effect.Target;
+            if (rule == null || rule.Kind != TargetKind.Character || rule.IsLocalZone ||
+                rule.StructuredFilter || !string.IsNullOrEmpty(rule.Filter) || rule.SpecAlt != null ||
+                rule.Restrictions.Any(condition => condition is not (TargetRestriction.None or TargetRestriction.Enemy)))
+                return immediate;
+            var cardsInDeck = game.ZoneManager.GetZoneCards(CardZone.Deck, enemy);
+            var library = game.DeckManager.BotLibrary;
+            int enemyFunds = purpose == BotLibraryPurpose.Investigation
+                ? game.ZoneManager.GetZoneCards(CardZone.AssetZone, enemy).Count
+                : game.PlayerManager.GetAvailableMana(enemy);
+            bool window = game.TurnManager.CurrentPhase <= (game.TurnManager.FirstPlayerId == enemy
+                ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond);
+            if (!window && purpose != BotLibraryPurpose.Investigation) return immediate;
+            double followup = cardsInDeck.Take(1).Concat(cardsInDeck.TakeLast(1)).Distinct()
+                .Where(row => !library.CanReorder(enemy) || library.IsObserved(enemy, row))
+                .Where(row => row.PlayerTemplate is { Cost: >= 0, ExtraCost: null,
+                    CannotBePlayedNormally: false, PlayFromGraveyardOnly: false } body &&
+                    body.CategoryFlag.HasFlag(CardCategory.Character) && !body.HasUnconditionalInherentKeyword("屏障") &&
+                    game.TurnManager.CanPayNormalPlayLoyalty(enemy, body) && CurrentPrice(game, enemy, row) <= enemyFunds)
+                .Select(row => Math.Min(6, row.PlayerTemplate.Power + row.PlayerTemplate.Strength * 0.5))
+                .DefaultIfEmpty(0).Max();
+            return immediate + followup;
         }
 
         private static bool GraveLoyaltyReserve(GameInitializer game, int seat, CardInstance candidate)
@@ -171,22 +366,39 @@ namespace Script.Net.Godot
             return value;
         }
 
-        private static bool GraveBatchLoot(GameInitializer game, int seat, CardInstance candidate, int count,
+        private static double GraveBatchLoot(GameInitializer game, int seat, CardInstance candidate, BotLibraryRequest request,
             IEnumerable<CardInstance> field)
         {
-            bool Character(CardInstance row) => row?.PlayerTemplate?.CategoryFlag.HasFlag(CardCategory.Character) == true;
-            if (!Character(candidate) || game.EffectEngine.IsPlayerDrawBlocked(seat) ||
-                !field.Any(row => !row.IsCovert && row.IsExertingEffects &&
-                    row.PlayerTemplate?.UID?.StartsWith("CQ026_", StringComparison.Ordinal) == true) ||
-                game.ZoneManager.GetZoneCards(CardZone.Hand, seat).Count == 0) return false;
+            if (game.EffectEngine.IsPlayerDrawBlocked(seat)) return 0;
+            int hand = game.ZoneManager.GetZoneCards(CardZone.Hand, seat).Count;
             var deck = game.ZoneManager.GetZoneCards(CardZone.Deck, seat);
-            if (deck.Count <= count + 2) return false;
+            if (deck.Count <= request.Count + 2) return 0;
             var library = game.DeckManager.BotLibrary;
-            if (deck.Take(count).Any(row => library.IsObserved(seat, row) && Character(row))) return false;
-            var target = deck.Where(row => Character(row) && !library.IsObserved(seat, row))
-                .OrderByDescending(row => row.PlayerTemplate.PlayableFromGraveyard || row.PlayerTemplate.HasUnconditionalInherentKeyword("传闻"))
-                .ThenBy(row => row.PlayerTemplate.Cost).ThenBy(row => row.UID, StringComparer.Ordinal).FirstOrDefault();
-            return candidate == target;
+            if (library.IsObserved(seat, candidate)) return 0;
+            var fixedCards = (request.FromBottom ? deck.TakeLast(request.Count) : deck.Take(request.Count))
+                .Where(card => library.IsObserved(seat, card)).ToArray();
+            double value = 0;
+            foreach (var trigger in field.Concat(game.ZoneManager.GetZoneCards(CardZone.AttachedZone, seat))
+                .Where(card => !card.IsCovert && card.IsExertingEffects)
+                .SelectMany(card => card.PlayerTemplate?.EffectDataList?.Where(effect =>
+                    effect?.Timing == EffectTiming.OnDeckCardsEnteredGraveyard &&
+                    effect.EventCardRelation is "本方" or "" or null &&
+                    effect.Condition?.Predicate is "Always" or "" or null &&
+                    effect.OptionalPayCost <= 0 && !effect.HasModes &&
+                    effect.Actions.Any(action => action?.Verb == ActionVerb.Draw) &&
+                    (hand > 0 || !effect.Actions.Any(action => action?.Verb == ActionVerb.Discard))) ??
+                    Enumerable.Empty<EffectData>()))
+            {
+                bool Matches(CardInstance card) => card.PlayerTemplate != null &&
+                    (string.IsNullOrEmpty(trigger.EventCardFilter) || DeckSearchFilter.Matches(trigger.EventCardFilter, card));
+                if (!Matches(candidate) || fixedCards.Any(Matches)) continue;
+                var preferred = deck.Where(card => !library.IsObserved(seat, card) && Matches(card))
+                    .OrderByDescending(card => card.PlayerTemplate.PlayableFromGraveyard ||
+                        card.PlayerTemplate.HasUnconditionalInherentKeyword("传闻"))
+                    .ThenBy(card => card.PlayerTemplate.Cost).ThenBy(card => card.UID, StringComparer.Ordinal).FirstOrDefault();
+                if (candidate == preferred) value += hand < 4 ? 28 : 10;
+            }
+            return value;
         }
     }
 }

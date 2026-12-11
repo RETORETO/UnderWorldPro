@@ -135,6 +135,7 @@ namespace Script.Tests
                 return TransitionKind.ZoneChange;
             }
 
+            if (from.Zone == CardZone.Deck && to.Zone == CardZone.Stack) return TransitionKind.StackIn;
             if (from.Zone == CardZone.Deck) return TransitionKind.DeckDraw;
             if (to.Zone == CardZone.Deck) return TransitionKind.DeckReturn;
             if (to.Zone == CardZone.Stack) return TransitionKind.StackIn;
@@ -163,15 +164,6 @@ namespace Script.Tests
                     var plan = PlanPair(from, to, CardPool.Player);
                     string cell = $"{from.Name} → {to.Name}";
 
-                    // 无 → 无（牌库/堆叠之间）：两端都没有这张卡的节点，没有可看的位移 ⇒ **不得产事件**。
-                    // 产了就会被下游当成"要飞"，而飞行层拿不到节点，全靠兜底才没出事。
-                    if (from.NoNode && to.NoNode)
-                    {
-                        if (plan.Count != 0)
-                            failures.Add($"{cell}：无 → 无不得产迁移（实得 {plan.Count} 条）");
-                        continue;
-                    }
-
                     if (plan.Count != 1)
                     {
                         failures.Add($"{cell}：应恰好 1 条迁移，实得 {plan.Count} 条");
@@ -183,10 +175,8 @@ namespace Script.Tests
                     if (t.Kind != expectKind)
                         failures.Add($"{cell}：类别应为 {expectKind}，实得 {t.Kind}");
 
-                    // 方向：只有"**源端有节点、目标端没有**"才该把旧节点交给飞行层。
-                    // 用桶的 NoNode 判定而不是 `To == Deck/Stack`：牌库 → 堆叠是"无 → 无"，
-                    // 两端都没有卡节点，交给飞行层等于把一张本来就不该飞的卡飞走。
-                    bool expectLeaves = !from.NoNode && to.NoNode;
+                    // 目标端没有登记节点时，飞行层使用旧节点或从锚点生成展示卡。
+                    bool expectLeaves = to.NoNode;
                     if (t.LeavesField != expectLeaves)
                         failures.Add($"{cell}：LeavesField 应为 {expectLeaves}，实得 {t.LeavesField}");
 

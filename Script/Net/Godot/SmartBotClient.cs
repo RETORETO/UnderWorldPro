@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Script.Data.Cards;
 using Script.Data.Effects;
@@ -56,7 +57,7 @@ namespace Script.Net.Godot
         private string _lastPlayRetryKey;
         private ZoneCardRef _lastPlayCard;
         private GameSnapshot _playChoiceSnapshot;
-        private (int Turn, int Phase, int Area, int Priority, bool Locked)? _windowKey;
+        private (int Turn, int Phase, int Area, int Priority)? _windowKey;
         /// <summary>最近一次已回答的决策请求 id（事件/快照兜底两条路去重）。</summary>
         private string _answeredRequestId;
         private string _declinedTriggerContext;
@@ -76,6 +77,7 @@ namespace Script.Net.Godot
         internal Func<GameSnapshot, BotOpponentInfo> ReadOpponent { get; init; }
         internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ReadOwnLibrary { get; init; }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
+        internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal bool CalibrationRules { get; init; }
 
         public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
@@ -189,6 +191,8 @@ namespace Script.Net.Godot
             _declinedTriggerContext = null;
             _mulliganSent = false;
             ClearPlayAttempt();
+            _plannedActivation = null;
+            _plannedUnseal = null;
             _activationTurn = int.MinValue;
             if (mv == null) return;
             mv.OnClientSnapshot += OnSnapshot;
@@ -283,7 +287,8 @@ namespace Script.Net.Godot
             if ((TurnManager.TurnPhase)snap.CurrentPhase != TurnManager.TurnPhase.Mulligan) _mulliganSent = false;
 
             // 窗口变化（回合/阶段/优先权）→ 清空本轮黑名单（新窗口重新尝试）。
-            var win = (snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, snap.PriorityPlayerId, snap.ActionWindowLocked);
+            // A choice can lock and unlock the same opportunity after an unsuccessful play.
+            var win = (snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, snap.PriorityPlayerId);
             if (win != _windowKey)
             {
                 _windowKey = win;
@@ -318,8 +323,18 @@ namespace Script.Net.Godot
             }
             var archetype = new BotArchetypePolicy(snap, MySeat, Archetype);
             var opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap);
-            var result = BotBrain.DecideChoice(req, snap, MySeat, CostOf, ChoiceTemplate, FindAbility,
-                archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
+            int? ChoiceCost(string uid) => uid == req.SourceUid && req.RequestKind == ChoiceRequest.Kind.SelectTarget &&
+                PlayerTemplateOf(uid)?.UID?.StartsWith("XQ050_", StringComparison.Ordinal) == true
+                    ? EffectivePlayCost(uid) : CostOf(uid);
+            var result = req is { RequestKind: ChoiceRequest.Kind.NumberInput, CoreRestTotal: > 0 } &&
+                req.SourceUid == _lastPlaySource && _plannedCoreRenown is int renown &&
+                renown >= req.NumberMin && renown <= req.NumberMax
+                ? new ChoiceResult { RequestId = req.RequestId, SelectedAmounts = { renown } }
+                : PlannedActivationAnswer(req, _plannedUnseal) ??
+                PlannedActivationAnswer(req, _plannedActivation) ??
+                PlannedSacrificeAnswer(req, _lastPlaySource, _plannedSacrifice) ??
+                BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
+                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
                 if (!req.ForceChoice && _declinedTriggerContext != null && req.OrderContextId == _declinedTriggerContext)
@@ -334,6 +349,7 @@ namespace Script.Net.Godot
                         ? req.OrderContextId : null;
                 }
             }
+            ObserveChoice?.Invoke(snap, req, result);
             _session.SendChoiceResult(result);
             ChoicesAnswered++;
             Log($"决策 {req.RequestKind} → {DescribeChoice(result)}");
@@ -349,6 +365,7 @@ namespace Script.Net.Godot
                 _blacklist.Add(key);
                 _keyById.Remove(res.IntentId);
                 if (key == _lastPlayIntentKey) ClearPlayAttempt();
+                if (key == _plannedUnseal?.Key) _plannedUnseal = null;
                 if (key == "mulligan") _mulliganSent = false;
             }
             // 允许在同一局面上重试（用更新后的黑名单挑下一条）。
@@ -358,12 +375,18 @@ namespace Script.Net.Godot
 
         private void SendAction(BotBrain.PlannedAction a)
         {
+            _plannedActivation = a.Kind == PlayerIntent.Kind.ActivateAbility && a.ActivationMaterials != null ? a : null;
+            if (a.ActivationPayload != null) _plannedUnseal = a;
+            else if (_plannedUnseal is { } unseal && LastSnapshot?.Stack?.Any(entry => entry != null &&
+                entry.SourceUid == unseal.Args[0] && entry.EffectId == unseal.Args[1]) != true) _plannedUnseal = null;
             string id = _session.SendMatchIntent(a.Kind, a.Args);
             if (string.IsNullOrEmpty(id)) return;
             _keyById[id] = a.Key;
             if (a.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert)
             {
                 _lastPlaySource = a.Args[0];
+                _plannedSacrifice = a.SacrificeUids;
+                _plannedCoreRenown = a.CoreRenown;
                 _lastPlayIntentKey = a.Key;
                 _lastPlayRetryKey = a.Kind == PlayerIntent.Kind.PlayCard ? "play:" + _lastPlaySource : a.Key;
                 _playChoiceSnapshot = LastSnapshot;
@@ -390,6 +413,60 @@ namespace Script.Net.Godot
             _lastPlayIntentKey = null;
             _lastPlayRetryKey = null;
             _lastPlayCard = null;
+            _plannedSacrifice = null;
+            _plannedCoreRenown = null;
+        }
+
+        private string[] _plannedSacrifice;
+        private BotBrain.PlannedAction? _plannedActivation;
+        private BotBrain.PlannedAction? _plannedUnseal;
+        private int? _plannedCoreRenown;
+
+        internal static ChoiceResult PlannedActivationAnswer(ChoiceRequest request, BotBrain.PlannedAction? plan)
+        {
+            if (plan is not { } action || action.Args.Length < 2 || request.SourceUid != action.Args[0] ||
+                request.SourceEffectId != action.Args[1]) return null;
+            if (request.ActivationCost == ActivationCostSlot.None)
+            {
+                string uid = request.RequestKind switch
+                {
+                    ChoiceRequest.Kind.SelectTarget => action.ActivationArea,
+                    ChoiceRequest.Kind.SelectZoneCard => action.ActivationPayload,
+                    _ => null,
+                };
+                return uid != null && request.OptionUids?.Contains(uid) == true
+                    ? new ChoiceResult { RequestId = request.RequestId, SelectedUid = uid } : null;
+            }
+            var answer = new ChoiceResult { RequestId = request.RequestId };
+            if (request.ActivationCost == ActivationCostSlot.VariableMana)
+            {
+                if (action.VariableMana is not int mana || mana < request.NumberMin || mana > request.NumberMax)
+                    return null;
+                answer.SelectedAmounts.Add(mana);
+                return answer;
+            }
+            if (action.ActivationMaterials == null || !action.ActivationMaterials.TryGetValue(request.ActivationCost, out var materials) ||
+                materials.Any(card => request.OptionUids?.Contains(card.Uid) != true)) return null;
+            if (request.OptionMaxAmounts?.Count > 0)
+            {
+                if (materials.Sum(card => card.Count) != request.NumberMax || materials.Any(card =>
+                    card.Count > request.OptionMaxAmounts[request.OptionUids.IndexOf(card.Uid)])) return null;
+                answer.SelectedAmounts.AddRange(materials.Select(card => card.Count));
+            }
+            answer.SelectedUids.AddRange(materials.Select(card => card.Uid));
+            if (materials.Length == 1) answer.SelectedUid = materials[0].Uid;
+            return answer;
+        }
+
+        internal static ChoiceResult PlannedSacrificeAnswer(ChoiceRequest request, string source, string[] victims)
+        {
+            if (victims == null || request.SourceUid != source || request.RequestKind != ChoiceRequest.Kind.SelectHandCards ||
+                request.HandCardsPurpose != ChoiceRequest.HandCardsPurposes.PlaySacrifice) return null;
+            bool valid = victims.Length >= request.NumberMin && victims.Length <= request.NumberMax &&
+                victims.Distinct(StringComparer.Ordinal).Count() == victims.Length &&
+                victims.All(uid => request.OptionUids?.Contains(uid) == true);
+            return new ChoiceResult { RequestId = request.RequestId, Cancelled = !valid,
+                SelectedUids = valid ? victims.ToList() : new List<string>() };
         }
 
         /// <summary>
@@ -523,7 +600,9 @@ namespace Script.Net.Godot
 
         /// <summary>该效果是否**不**以卡/标志为代价（牺牲角色、牌作代价、移除标志 一律算"有代价"）。</summary>
         private static bool HasNoCardCost(Script.Data.Effects.EffectData e)
-            => e.SacrificeCost == null && e.CardCost == null && string.IsNullOrEmpty(e.TapCharacterCostFilter) && e.CounterCost == null;
+            => e.SacrificeCost == null && e.SacrificeManyCost == null && e.CardCost == null &&
+                e.ActivateCondition?.Contains("牺牲本", StringComparison.Ordinal) != true &&
+                string.IsNullOrEmpty(e.TapCharacterCostFilter) && e.CounterCost == null;
 
         /// <summary>
         /// 手牌 UID → 该卡的**势力值**（`Power` ＋ 先手时的 `FirstStrikePower`）。
@@ -536,6 +615,21 @@ namespace Script.Net.Godot
             if (t == null) return 1;
             bool isFirst = _session.MatchView?.LastSnapshot?.FirstPlayerId == MySeat;
             return Math.Max(1, t.GetTotalPower(isFirst));
+        }
+
+        private static void HashBoardChange(ref HashCode hash, StackBoardChangeSnap change)
+        {
+            if (change?.Sweep is not { } sweep)
+            {
+                hash.Add(change);
+                return;
+            }
+            hash.Add(change with { Sweep = null });
+            hash.Add(sweep with { Restrictions = null, Actions = null });
+            if (sweep.Restrictions != null)
+                foreach (var restriction in sweep.Restrictions) hash.Add(restriction);
+            if (sweep.Actions != null)
+                foreach (var action in sweep.Actions) hash.Add(action);
         }
 
         private static int CountMyHand(GameSnapshot snap)
@@ -551,10 +645,11 @@ namespace Script.Net.Godot
         {
             var hash = new HashCode();
             hash.Add((snap.TurnCount, snap.CurrentPhase, snap.PriorityPlayerId, snap.CombatAreaNo, snap.PendingInput?.RequestId));
+            hash.Add(snap.PassedSeatsMask);
             // A cancelled trigger can return priority to the same board in the same contest.
             // Public history advances on the authoritative actions that produced the new window.
             hash.Add(snap.PublicHistory is { Count: > 0 } history ? history[^1]?.Seq : null);
-            hash.Add((snap.GraveyardLocked, snap.ActionWindowLocked));
+            hash.Add((snap.GraveyardLocked, snap.OwnDeckSearchBlocked, snap.ActionWindowLocked));
             if (snap.Players != null)
                 foreach (var p in snap.Players)
                     if (p != null)
@@ -572,14 +667,30 @@ namespace Script.Net.Godot
                     if (entry == null) continue;
                     hash.Add((entry.SourceUid, entry.Kind, entry.OwnerId, entry.ControllerId, entry.Impact, entry.Resolving));
                     hash.Add(entry.EffectId);
+                    hash.Add((entry.BoardForecastOpaque, entry.BoardArrival, entry.IntrinsicTerminationProtection));
+                    HashBoardChange(ref hash, entry.BoardChange);
+                    if (entry.TerminationProtectors != null)
+                        foreach (var protector in entry.TerminationProtectors) hash.Add(protector);
+                    if (entry.BoardSteps != null)
+                        foreach (var step in entry.BoardSteps)
+                        {
+                            hash.Add((step.Group, step.DependsOnPrior, step.Damage, step.Trauma, step.Unpreventable,
+                                step.RequiresFacingChange));
+                            HashBoardChange(ref hash, step.Change);
+                        }
                     hash.Add((entry.FixedTargetDamage, entry.FixedTargetTrauma, entry.FixedTargetUnpreventableDamage));
+                    hash.Add(entry.LowestCostDestructionAreaUid);
                     hash.Add(entry.SelectedModeIndex);
                     hash.Add((entry.P1PendingDiscard, entry.P2PendingDiscard));
                     hash.Add((entry.WonAreaUid, entry.P1PendingDraw, entry.P2PendingDraw, entry.P1PendingTake, entry.P2PendingTake));
+                    if (entry.OrderedLibraryAccess != null)
+                        foreach (var access in entry.OrderedLibraryAccess) hash.Add(access);
                     if (entry.Targets != null)
                         foreach (var target in entry.Targets)
                             if (target != null) hash.Add((target.Kind, target.CardUid, target.AreaUid, target.PlayerId));
                 }
+            if (snap.View?.StackAuraGrants != null)
+                foreach (var grant in snap.View.StackAuraGrants) hash.Add(grant);
             if (snap.AreaMarks != null)
                 foreach (var area in snap.AreaMarks)
                     if (area != null) hash.Add((area.AreaUid, area.P1, area.P2, area.P1ForClaim, area.P2ForClaim));
@@ -587,16 +698,49 @@ namespace Script.Net.Godot
                 foreach (var skipped in snap.SkippedAreaContests) hash.Add((skipped.Key, skipped.Value));
             if (snap.View?.ActivationAbilities != null)
                 foreach (var ability in snap.View.ActivationAbilities)
-                    if (ability != null) hash.Add((ability.SourceUid, ability.EffectId, ability.Activatable));
+                {
+                    if (ability == null) continue;
+                    hash.Add((ability.SourceUid, ability.EffectId, ability.Activatable));
+                    if (ability.FixedPayment != null)
+                        foreach (var payment in ability.FixedPayment) hash.Add(payment);
+                    hash.Add(ability.ManaPayment);
+                    hash.Add(ability.RenownPayment);
+                    if (ability.LegalAreaUids != null)
+                        foreach (var uid in ability.LegalAreaUids) hash.Add(uid);
+                    if (ability.PaymentOptions != null)
+                        foreach (var group in ability.PaymentOptions)
+                        {
+                            hash.Add(group.Slot);
+                            hash.Add(group.Amount);
+                            if (group.Candidates != null)
+                                foreach (var option in group.Candidates) hash.Add(option);
+                        }
+                }
             hash.Add(snap.View?.PlayLockedByStack);
             if (snap.View?.PaidRevealBlockedUids != null)
                 foreach (var uid in snap.View.PaidRevealBlockedUids) hash.Add(uid);
             if (snap.View?.OpponentQuickResponses != null)
                 foreach (var response in snap.View.OpponentQuickResponses)
-                    hash.Add((response.SourceUid, response.EffectId, response.Cost, response.LocalArea));
+                {
+                    hash.Add((response.SourceUid, response.EffectId, response.Cost, response.LocalArea, response.TapSourceUid,
+                        response.ExpendsEffect, response.TargetKind, response.Verb));
+                    hash.Add((response.Damage, response.Unpreventable, response.Trauma, response.Uncounterable,
+                        response.Filter, response.Parameter));
+                    foreach (int rule in response.Restrictions ?? Array.Empty<int>()) hash.Add(rule);
+                }
             if (snap.View?.PlayTargets != null)
                 foreach (var play in snap.View.PlayTargets)
+                {
                     if (play?.NormalPlayBlocked == true) hash.Add(play.SourceUid);
+                    if (play?.CorePayment != null) hash.Add((play.SourceUid, play.CorePayment));
+                    if (play?.TargetCosts != null)
+                        foreach (var (target, price) in play.TargetCosts) hash.Add((play.SourceUid, target, price));
+                    if (play?.SacrificeDiscount is { } discount)
+                    {
+                        hash.Add((play.SourceUid, discount.BaseCost, discount.PerCard));
+                        foreach (var victim in discount.Candidates) hash.Add(victim);
+                    }
+                }
             if (snap.View?.BasicPaidRevealQuotes != null)
                 foreach (var quote in snap.View.BasicPaidRevealQuotes) hash.Add((quote.Key, quote.Value));
             if (snap.View?.AreaAbilities != null)

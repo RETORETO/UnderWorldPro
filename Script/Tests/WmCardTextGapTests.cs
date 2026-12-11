@@ -880,7 +880,7 @@ namespace Script.Tests
         public void TestWM069_封印角色后只压制当次宿主且到期恢复()
         {
             const string icons = "黑眼,白眼,黑刀,白刀,黑星,白星";
-            foreach (string branch in new[] { "无防御宿主", "第七种图标", "无紫", "非角色宿主", "宿主换版" })
+            foreach (string branch in new[] { "无防御宿主", "有防御宿主", "无紫", "非角色宿主", "宿主换版" })
             {
                 var game = GameWithAreas(1);
                 string area = JzWmFixture.Area(game);
@@ -893,7 +893,9 @@ namespace Script.Tests
                 var role = JzWmFixture.Field(game, template, 2);
                 var bystander = JzWmFixture.Field(game, JzWmFixture.Probe("wm069_bystander"), 1);
                 game.CardManager.AddCounter(role, "黑刀", 1);
+                if (branch == "有防御宿主") game.CardManager.AddCounter(role, GameMarkers.Defense, 1);
                 int originalIcons = IconCountRule.CountOnCard(role, icons);
+                int originalDefense = role.CurrentDefense;
                 Assert.AreEqual(7, originalIcons, "包含六类图标及黑刀标志");
                 var host = branch == "非角色宿主" ? CouncilMarks.GetCouncil(game.ZoneManager, 2) : role;
                 Assert.IsTrue(game.TurnManager.SealCard(source, host));
@@ -905,20 +907,26 @@ namespace Script.Tests
                 }
                 JzWmFixture.Settle(game);
                 Assert.IsFalse(game.EffectEngine.IsTextBlank(bystander), branch);
-                if (branch == "第七种图标")
+                bool suppressed = branch is "无防御宿主" or "有防御宿主";
+                Assert.AreEqual(suppressed, game.EffectEngine.IsTextBlank(role), branch);
+                if (!suppressed)
                 {
-                    Assert.AreEqual(CardZone.Graveyard, role.CurrentZone, "第七种图标归零后按现行防御判据死亡");
+                    int expectedIcons = branch == "宿主换版" ? originalIcons - 1 : originalIcons;
+                    Assert.AreEqual(expectedIcons, IconCountRule.CountOnCard(role, icons), branch);
                     continue;
                 }
-                Assert.AreEqual(branch == "无防御宿主", game.EffectEngine.IsTextBlank(role), branch);
-                if (branch != "无防御宿主") continue;
+                Assert.AreEqual(CardZone.AreaZone, role.CurrentZone, branch);
+                Assert.AreEqual(originalDefense, role.CurrentDefense, branch);
                 Assert.AreEqual(0, IconCountRule.CountOnCard(role, icons));
                 Assert.AreEqual(1, role.Counters["黑刀"]);
+                if (branch == "有防御宿主") Assert.AreEqual(1, role.Counters[GameMarkers.Defense]);
                 game.EffectEngine.ReapplySuppressions();
                 Assert.IsTrue(game.EffectEngine.IsTextBlank(role), "重算仍保留当回合效果");
+                Assert.AreEqual(originalDefense, role.CurrentDefense, branch);
                 game.EffectEngine.ExpireTurnEndEffects(game.EffectEngine.CurrentTurn);
                 Assert.IsFalse(game.EffectEngine.IsTextBlank(role));
                 Assert.AreEqual(originalIcons, IconCountRule.CountOnCard(role, icons));
+                Assert.AreEqual(originalDefense, role.CurrentDefense, branch);
             }
         }
 

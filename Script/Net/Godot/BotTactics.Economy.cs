@@ -62,7 +62,16 @@ namespace Script.Net.Godot
             int existing = _cards.Where(c => c.ControllerId == _seat && ActiveFieldCard(c))
                 .Sum(c => RefillStrength(Template(c), blocked));
             int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
-            double stocked = Math.Clamp((hand - 1 + Math.Min(2, existing) - Math.Max(3, (_player?.HandLimit ?? 7) - 2)) / 3.0, 0, 1);
+            int projectedHand = Math.Max(0, hand - 1);
+            foreach (var entry in _stack.Reverse())
+            {
+                int draws = _seat == 1 ? entry.P1PendingDraw : entry.P2PendingDraw;
+                int takes = _seat == 1 ? entry.P1PendingTake : entry.P2PendingTake;
+                int discards = _seat == 1 ? entry.P1PendingDiscard : entry.P2PendingDiscard;
+                if (_player?.EnemyEffectDiscardBlocked == true && IsEnemy(entry)) discards = 0;
+                projectedHand = Math.Max(0, projectedHand + (blocked ? 0 : draws) + takes - discards);
+            }
+            double stocked = Math.Clamp((projectedHand + Math.Min(2, existing) - Math.Max(3, (_player?.HandLimit ?? 7) - 2)) / 3.0, 0, 1);
             return Math.Min(24, stocked * (5 + Math.Min(2, existing) * 5) * Math.Min(1.5, available) +
                 (LibraryBudget() <= 1 ? 8 : 0));
         }
@@ -71,8 +80,7 @@ namespace Script.Net.Godot
         {
             var target = Find(targetUid);
             if (target == null || target.ControllerId != _seat || !Character(target)) return 0;
-            bool threatened = _stack.Any(e => IsEnemy(e) && AimsAt(e, targetUid) &&
-                (e.Impact.HasFlag(StackImpact.Removal) || e.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(target)));
+            bool threatened = PendingLethalTargeting(target);
             if (!threatened && (!ownStep || _stack.Length != 0)) return 0;
             if (_stack.Any(e => !IsEnemy(e) && AimsAt(e, targetUid) &&
                 CardTemplateLookup.ResolveByUid(e.SourceTemplateUid) is PlayerCardData pending &&
@@ -115,13 +123,23 @@ namespace Script.Net.Godot
             return threatened ? Math.Max(0, 65 + net) : net > 1 ? 30 + net * 3 : 0;
         }
 
+        internal bool HoldSilverFlicker(string sourceUid, int spendable, Func<string, int?> quote)
+        {
+            if (_archetype != "yellow-white-spells" || _snapshot.FirstPlayerId != _seat ||
+                _phase != TurnManager.TurnPhase.ActionFirst || EnemyHand == 0 || !Silver ||
+                (_snapshot.Players?.Find(p => p?.PlayerId == 3 - _seat)?.AvailableMana ?? 0) <= 0) return false;
+            return !_cards.Any(c => c.Uid != sourceUid && c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
+                Template(c) is { } next && (quote?.Invoke(c.Uid) ?? next.Cost) is var cost && cost >= 0 && cost <= spendable &&
+                MeetsLoyalty(next) && (IsCard(c, "JZ005") || IsCard(c, "WM008") || IsCard(c, "XQ004")));
+        }
+
         internal double PaidProtectionCycle(PlayerCardData spell, string sourceUid, string targetUid, int price,
             int spendable, Func<string, int?> quote, bool flicker = false)
         {
             var target = Find(targetUid);
-            if (spell?.SubCategories?.Contains("法术") != true || DrawBlocked(_seat) || target == null ||
+            if (spell == null || target == null || price < 0 ||
                 target.ControllerId != _seat || !Character(target) || PreventsDamage(target) || spendable - price < 1) return 0;
-            int engines = _cards.Count(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001"));
+            int engines = CastDrawIncome(spell, sourceUid, _seat);
             int wheelAllowance = WheelRecoveryAllowance(spendable - price);
             if (engines == 0 || engines > Math.Max(LibraryBudget(), wheelAllowance)) return 0;
             if (flicker && (_cards.Any(c => c.AttachedToUid == targetUid || c.SealedByUid == targetUid) ||
@@ -137,12 +155,12 @@ namespace Script.Net.Godot
             bool Playable(PlayerCardData next) => next.Cost >= 0 && next.Cost <= remaining &&
                 !next.CannotBePlayedNormally && !next.PlayFromGraveyardOnly && MeetsLoyalty(next) &&
                 (next.CategoryFlag.HasFlag(CardCategory.Character) || IsUsefulSpell(next, remaining, next.Cost));
-            bool access = _opponent?.OwnTopCharacterCosts == null ||
-                UpcomingLibraryCards(_seat, engines, c => Playable(c) ? 1 : 0).Any(Playable);
-            if (!usefulFollowup && !access && wheelAllowance == 0) return 0;
+            double access = EstimateLibrary(_seat, Enumerable.Range(0, engines), c => Playable(c) ? 1 : 0,
+                Playable, canArrange: true)?.HitChance ?? 0.5;
+            if (!usefulFollowup && access < 0.2 && wheelAllowance == 0) return 0;
             int space = Math.Max(0, (_player?.HandLimit ?? 7) - hand + 1);
             double gain = engines * (space > 0 ? 4 : 1) + Math.Min(3, Math.Max(0, 5 - hand)) +
-                (access ? 4 : 0) + (usefulFollowup ? 0 : 2) + (wheelAllowance > 0 ? 6 : 0) - price * 3;
+                access * 4 + (usefulFollowup ? 0 : 2) + (wheelAllowance > 0 ? 6 : 0) - price * 3;
             return gain > 1 ? 26 + gain * 2 + Math.Min(4, TraumaBoardValue(target) * 0.2) + (flicker ? 0 : 4) : 0;
         }
 

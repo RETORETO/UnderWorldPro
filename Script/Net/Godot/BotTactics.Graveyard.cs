@@ -77,7 +77,10 @@ namespace Script.Net.Godot
                 int fuel = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
                     Template(c) is { } card && card.CategoryFlag.HasFlag(CardCategory.Sorcery) &&
                     card.SubCategories.Contains("法术") && card.Cost <= (card.MagicDomains.Contains(MagicDomain.Mind) ? MindRelics : 0));
-                if (copies >= 2 || !DrawBlocked(_seat) && deck > 2 && deck <= 8 && fuel >= 2)
+                bool refillAfterDisruption = grave > 0 && (copies >= 2 ||
+                    !DrawBlocked(_seat) && deck > 2 && deck <= 8 && LibraryBudget() > 0 &&
+                    fuel >= 2 && OwnLibraryCount("XQ002") is > 0);
+                if (refillAfterDisruption)
                     return (enemy, 142 + Math.Min(28, threat * 0.5) - cost * 2);
             }
             if (needsRefill) return (_seat, afterDisruption ? 145 : deck <= 3 ? 130 : 82);
@@ -141,16 +144,18 @@ namespace Script.Net.Godot
             return !own && recoverable ? 48 - cost * 3 : own && deck <= 5 ? 30 - cost * 3 : 0;
         }
 
-        internal double RotateRelic(string targetUid, int cost, int spendable)
+        internal double RotateRelic(string targetUid, int cost, int spendable, Func<string, int?> playCost = null)
         {
             if (_archetype != "yellow-white-spells" || RelicDomain() != nameof(MagicDomain.Star) ||
                 MindRelics < 3 || WheelAlreadyTargeted(_seat) || DeckSize(_seat) > 10 || Grave(_seat).Length < 2 ||
                 Find(targetUid) is not { IsTapped: false, RememberedMagicDomain: MagicDomain.Mind } target ||
                 target.ControllerId != _seat || !IsCard(target, "XG006")) return 0;
             var hand = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat).ToArray();
-            var replacement = hand.FirstOrDefault(c => IsCard(c, "XG006") && MeetsLoyalty(Template(c)));
-            return replacement != null && hand.Any(c => IsCard(c, "XQ002")) &&
-                spendable >= cost + (Template(replacement)?.Cost ?? 1) + 2 ? 116 : 0;
+            int replacement = hand.Where(c => IsCard(c, "XG006") && Template(c) is { Cost: >= 0 } card && MeetsLoyalty(card))
+                .Select(c => Math.Max(0, playCost?.Invoke(c.Uid) ?? Template(c).Cost)).DefaultIfEmpty(int.MaxValue).Min();
+            if (replacement == int.MaxValue || !hand.Any(c => IsCard(c, "XQ002") && MeetsLoyalty(Template(c)))) return 0;
+            int wheelAfterRotation = Math.Max(0, 3 - (StarRelics + 1));
+            return spendable - cost >= replacement + wheelAfterRotation ? 116 : 0;
         }
 
         internal double GateMode(int mode, IReadOnlyCollection<int> priorModes = null, IReadOnlyCollection<string> priorTargets = null)

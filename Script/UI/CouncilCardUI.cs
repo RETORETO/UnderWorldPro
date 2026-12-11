@@ -174,7 +174,10 @@ namespace Script.UI
 
             UpdateHoverVisual((float)delta);
             if (GlobalPosition.DistanceTo(_targetPosition) > CardMoveAnim.ArriveEpsilon)
-                GlobalPosition = GlobalPosition.Lerp(_targetPosition, CardMoveAnim.StepFactor(ReturnSpeed, delta));
+            {
+                float speed = MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
+                GlobalPosition = GlobalPosition.Lerp(_targetPosition, CardMoveAnim.StepFactor(speed, delta));
+            }
             else
             {
                 GlobalPosition = _targetPosition;

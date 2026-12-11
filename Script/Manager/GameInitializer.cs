@@ -346,7 +346,7 @@ private System.Action<int> _turnStartAuraHandler;
         AddChild(TurnManager);
         TurnManager.Initialize(DeckManager, PlayerManager, CardManager);
         TurnManager.SetZoneManager(ZoneManager);   // 基础行动收口需驱动 ZoneManager 移动
-        TurnManager.EffectEngineRef = effectEngine;   // 静态单例治理：必须在 SetTriggerSystem 之前注入（其内部 EE.IsStackCircuitBroken）
+        TurnManager.EffectEngineRef = effectEngine;   // 静态单例治理：在 SetTriggerSystem 之前注入
         ZoneManager.TurnManagerRef = TurnManager;     // 静态单例治理：替代 ZoneManager 内 TurnManager.Instance
         TurnManager.SetTriggerSystem(triggerRegistry, triggerEmitPoints, eventBus);   //【MVC 收口】注入触发系统三实例
         TurnManager.SetRandomSource(RandomSource);   //【P2】随机弃牌等需要可复现随机源
@@ -999,7 +999,7 @@ private System.Action<int> _turnStartAuraHandler;
     ///
     /// 【不覆盖什么·已知边界，不是缺陷】`GameSnapshot` 里没有的引擎内部临时量还原不了：
     /// `EffectEngine` 的持续效果注册表与挂起链、临时费用池 `_temporaryMana`、玩家每回合行动次数、
-    /// 堆叠熔断计数 `_sequenceCount`、`_allInstances` 中"快照之后才创建"的残留实例。
+    /// 以及 `_allInstances` 中"快照之后才创建"的残留实例。
     /// 手动调试场景无影响（目的是把棋盘摆回去继续试，不是回溯整局）。
     /// </summary>
     public bool RestoreFromSnapshot(Script.Net.GameSnapshot snap)

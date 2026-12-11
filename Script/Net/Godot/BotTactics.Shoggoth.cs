@@ -51,13 +51,31 @@ namespace Script.Net.Godot
             bool protectedThere = core.HasDamageShield || IsSpirit(core) && DomainBalance(area, _seat) + gainedDomains > 0;
             if (Pending(area, CombatType.Strength) && danger >= RemainingDefense(core) &&
                 (!protectedThere || EnemyTrauma(area) >= RemainingDefense(core))) return -25;
+            bool task = Template(Region(area))?.IsTaskArea == true;
+            double contact = from != area && task ? CoreContactMoveValue(area) : 0;
+            if (contact >= 150) return contact;
             if (from != area && Template(Region(from))?.IsTaskArea == true && !core.IsTapped &&
-                Template(Region(area))?.IsTaskArea == true && !MoveCoreToTask(core.Uid, area)) return -25;
-            if (from != area && Template(Region(from))?.IsTaskArea == true && Template(Region(area))?.IsTaskArea != true &&
+                task && !MoveCoreToTask(core.Uid, area) && contact <= 0) return -25;
+            if (from != area && Template(Region(from))?.IsTaskArea == true && !task &&
                 ProjectedClaimant(from) == _seat && !core.IsTapped) return -20;
-            return (core.IsTapped ? 24 : 0) + (from == area ? 0 : Landing(area, Template(core))) +
-                (Template(Region(area))?.IsTaskArea == true ? 10 : 0) + MovementSpirit(core.Uid, area);
+            return (core.IsTapped ? 24 : 0) + (from == area ? 0 : Landing(area, Template(core), includeClaim: false)) +
+                MovementClaimSwing(core, area, untap: true) +
+                (task ? 10 : 0) + MovementSpirit(core.Uid, area) + contact;
         }
+
+        private double CoreContactMoveValue(string area)
+        {
+            int contacts = _cards.Count(c => c.ControllerId == _seat && c.Zone == CardZone.AttachedZone &&
+                c.IsAttached && ActiveFieldCard(c) && IsCard(c, "BQ066"));
+            if (contacts == 0) return 0;
+            var (ours, theirs) = ClaimMarks(area);
+            double sacrifice = 9 * contacts;
+            if (_stack.Any(entry => entry.WonAreaUid == area) || Claimable(area, ours, theirs))
+                return -sacrifice;
+            if (!Claimable(area, ours + contacts, theirs)) return 3 * contacts - sacrifice;
+            return IsWinningClaim(area, _seat) ? 190 : 45 + ClaimPrize(area, _seat) - sacrifice;
+        }
+
 
         internal double BasicCommandMode(int index)
         {
@@ -125,7 +143,43 @@ namespace Script.Net.Godot
             if (card == null || card.ControllerId != 3 - _seat || card.HasGuard ||
                 card.Counters?.GetValueOrDefault(GameMarkers.Lock) > 0) return -25;
             return TraumaBoardValue(card) + (card.IsCovert ? 12 : 0) +
-                (_cards.Any(c => IsCard(c, "TK010") && c.ControllerId == _seat && !c.IsTapped && Character(c)) ? 7 : 0);
+                LockConversion(card);
         }
+
+        private double LockConversion(ZoneCardRef victim)
+        {
+            if (HasBattleImmunity(victim)) return 0;
+            int funds = _player?.AvailableMana ?? 0;
+            double payment = TentaclePayment();
+            if (double.IsPositiveInfinity(payment)) return 0;
+            bool hunter = _cards.Any(card => IsCard(card, "BQ045") && card.ControllerId == _seat && ActiveFieldCard(card) &&
+                !_stack.Any(entry => entry.SourceUid == card.Uid));
+            return hunter && funds >= 2 ? Math.Max(0, Math.Min(26, 7 + TraumaBoardValue(victim)) - payment) : 3;
+        }
+
+        internal double LockedExecution(string uid)
+        {
+            var victim = Find(uid);
+            if (victim?.ControllerId != 3 - _seat || victim.HasGuard || HasBattleImmunity(victim)) return 0;
+            var core = _cards.FirstOrDefault(card => card.Zone == CardZone.CoreZone && card.ControllerId == _seat);
+            bool renownUnlocksCore = core != null && _snapshot.View?.CorePlayUids?.Contains(core.Uid) != true &&
+                (_player?.AvailableMana ?? 0) >= (Template(core)?.Cost ?? int.MaxValue);
+            bool claim = victim.ZoneDetailId != null && Pending(victim.ZoneDetailId, CombatType.Power) &&
+                EntryContestSwing(victim.ZoneDetailId, victim, null) > 15;
+            double payment = TentaclePayment();
+            double net = 8 + victim.CurrentPower * 2 + (renownUnlocksCore ? 12 : 0) + (claim ? 16 : 0) - payment;
+            return net > 0 ? 30 + net : 0;
+        }
+
+        private double TentaclePayment() => _cards.Where(card => IsCard(card, "TK010") &&
+                card.ControllerId == _seat && !card.IsTapped && Character(card))
+            .Select(card =>
+            {
+                string area = card.ZoneDetailId;
+                int power = Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
+                double claim = Pending(area, CombatType.Power)
+                    ? Math.Max(0, -ClaimSwing(area, power, power - Stat(card, CombatType.Power))) : 0;
+                return claim + Math.Max(0, Stat(card, CombatType.Strength) - 1) * 2;
+            }).DefaultIfEmpty(double.PositiveInfinity).Min();
     }
 }

@@ -2106,6 +2106,25 @@
       "status": "Confirmed",
       "confirmedAt": "2026-12-10",
       "supersedes": []
+    },
+    {
+      "rulingId": "R101",
+      "decision": "修改能力图标的裁定，把防御图标移除出能力图标范围，只有6种能力图标",
+      "decisionNormalized": "能力图标只有黑眼、白眼、黑刀、白刀、黑星、白星。防御力独立计算，泛指能力图标的查询、失去、复制、转换和倍增均不涉及防御。明确增减防御或操作防御标志的效果仍按防御规则处理。",
+      "scope": {
+        "kind": "Global",
+        "branch": "六种能力图标与独立防御力",
+        "affectedCards": ["WM069", "XG015", "JC066", "JC028", "XQ030", "BQ079", "MSLC06"],
+        "forbiddenChanges": [
+          "不得将防御计入泛指能力图标的计算或作用范围",
+          "不得改变明确的防御效果、实体防御标志、创伤与死亡判据"
+        ]
+      },
+      "sourceDocument": "制作指南/当前图标计算与层序契约.md",
+      "sourceAnchor": "§2 六种能力图标（R101）",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-11",
+      "supersedes": ["R16"]
     }
   ]
 }

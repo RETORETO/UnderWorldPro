@@ -234,6 +234,12 @@ namespace Script.Tests
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => HoverOverlayOf(rig.Arena)?.IsShowing == true, 3000),
                         "没有行动权时也应能悬浮预览修格斯");
                     Assert.AreEqual(core.UID, HoverOverlayOf(rig.Arena).CurrentInstanceForTest?.UID);
+
+                    MoveMouseTo(rig.Arena, region.GetGlobalRect().GetCenter());
+                    Assert.IsTrue(PumpUntilArena(rig.Arena,
+                        () => ReferenceEquals(HoverOverlayOf(rig.Arena)?.CurrentOwner, region), 3000),
+                        "同一套悬浮预览也应能查看核心区规则卡");
+                    Assert.IsTrue(HoverOverlayOf(rig.Arena).IsShowing);
                 }
                 finally
                 {

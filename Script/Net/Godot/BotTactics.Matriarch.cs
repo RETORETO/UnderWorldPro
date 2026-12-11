@@ -15,6 +15,37 @@ namespace Script.Net.Godot
 
         private bool PurpleLive(string id) => _cards.Any(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, id));
 
+        private bool EntersAsSpirit(ZoneCardRef card) =>
+            Template(card)?.HasUnconditionalInherentKeyword("灵体") == true ||
+            IsCard(card, "WM066") && AlreadySecret;
+
+        internal int MotherLibraryAllowance()
+        {
+            int budget = LibraryBudget();
+            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
+            if (hand < Math.Max(4, (_player?.HandLimit ?? 7) - 1)) return budget;
+            int nextInvestigations = DrawBlocked(_seat) ? 0 : _snapshot.AreaCards.Count(area => area?.Uid != null);
+            return Math.Max(0, budget - 1 - nextInvestigations);
+        }
+
+        internal double MotherPairValue(ZoneCardRef candidate, int manaAfter, Func<string, int?> quote = null)
+        {
+            int safeTakes = MotherLibraryAllowance();
+            if (safeTakes == 0 || candidate == null) return 0;
+            int liveWhales = _cards.Count(c => c.Uid != candidate.Uid && IsCard(c, "JZ064") &&
+                c.ControllerId == _seat && ActiveFieldCard(c));
+            double value = EntersAsSpirit(candidate) ? Math.Min(safeTakes, liveWhales) * 15 : 0;
+            if (!IsCard(candidate, "JZ064") || manaAfter < 0) return value;
+            bool canFollow = _cards.Any(c => c.Uid != candidate.Uid && EntersAsSpirit(c) &&
+                (c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat || c.Zone == CardZone.AreaZone &&
+                    c.IsCovert && c.ControllerId == _seat) &&
+                Template(c) is { } spirit && spirit.CategoryFlag.HasFlag(CardCategory.Character) && MeetsLoyalty(spirit) &&
+                !spirit.CannotBePlayedNormally && !spirit.PlayFromGraveyardOnly && !DoomBlocks(spirit) &&
+                (quote?.Invoke(c.Uid) ?? spirit.Cost) is int price && price >= 0 && price <= manaAfter &&
+                _snapshot.View?.PlayTargets?.Any(play => play.SourceUid == c.Uid && play.NormalPlayBlocked) != true);
+            return value + (canFollow ? 14 : 0);
+        }
+
         internal double MotherFreeValue(ZoneCardRef candidate)
         {
             var card = Template(candidate);
@@ -41,9 +72,13 @@ namespace Script.Net.Godot
                 bool lethal = Pending(area, CombatType.Strength) && card.Defense > 0 && deficit >= card.Defense &&
                     !(card.HasUnconditionalInherentKeyword("灵体") && DomainBalance(area, _seat) + card.MagicDomains.Count > 0 &&
                         EnemyTrauma(area) < card.Defense);
-                return lethal ? -60 : Landing(area, card) + EntryTactics(card, area);
+                if (lethal) return -60;
+                bool engineCanStay = PurpleEngineCard(candidate) && ProjectedClaimant(area) == 0;
+                return Landing(area, card) + EntryTactics(card, area) +
+                    (engineCanStay && NextRoundClaimMargin(area, Math.Max(0, card.Power)) >= 0 ? 8 : 0);
             }).DefaultIfEmpty(-60).Max();
-            return Math.Max(0, 9 + card.Cost * 3 + best + (PurpleEngineCard(candidate) ? 16 : 0) - (candidate.IsCovert ? 3 : 0));
+            return Math.Max(0, 9 + card.Cost * 3 + best + (PurpleEngineCard(candidate) ? 16 : 0) -
+                (candidate.IsCovert ? 3 : 0) + MotherPairValue(candidate, _player?.AvailableMana ?? 0));
         }
 
         internal double MotherCouncil(string sourceUid, string effect)
@@ -76,7 +111,7 @@ namespace Script.Net.Godot
                 return IsCard(payload, "WM069") && !host.HasGuard && !host.PrintedEffectsSuppressed
                     ? 12 + TraumaBoardValue(host) : -20;
             if (IsCard(payload, "WM069")) return -35;
-            double benefit = IsCard(host, "WM068") ? 25 : 4;
+            double benefit = (IsCard(host, "WM068") ? 25 : 4) + NextWindowReattachValue(host);
             if (IsCard(host, "WM068") && host.ZoneDetailId != null)
             {
                 var (oursMark, enemyMark) = ClaimMarks(host.ZoneDetailId);
@@ -85,6 +120,10 @@ namespace Script.Net.Godot
             }
             if (Pending(host.ZoneDetailId, CombatType.Strength) && !PreventsDamage(host) && BattleLoss(host) >= RemainingDefense(host))
                 benefit -= IsCard(payload, "XQ041") ? 3 : 9;
+            if (payload != null && !IsCard(payload, "XQ041") && Template(payload)?.EffectDataList?.Any(effect =>
+                    effect?.Scope == ZoneScope.SealedZone && effect.Timing is EffectTiming.OnTurnStarted or EffectTiming.OnTurnEnded) == true &&
+                ProjectedClaimant(host.ZoneDetailId) != 0)
+                benefit -= 12;
             return benefit;
         }
 

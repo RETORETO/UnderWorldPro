@@ -26,7 +26,7 @@ namespace Script.Tests
                 "前置条件：双方不调度，服务端和两个客户端都应进入第一回合并处理完开局决策");
         }
 
-        internal static CardInstance PrepareHandCard(MatchHost host, CardInstance except = null)
+        internal static CardInstance PrepareHandCard(MatchHost host, CardInstance except = null, int seat = 1)
         {
             var zones = host.Game.ZoneManager;
             // 用没有自动触发的角色，避免造区动作开启无关的触发排序窗口，挡住待验证的快照。
@@ -35,12 +35,12 @@ namespace Script.Tests
                 && card.EffectiveEffects.TrueForAll(effect => effect == null
                     || effect.Timing is EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated);
 
-            var card = zones.GetZoneCards(CardZone.Hand, 1).Find(CanUse);
+            var card = zones.GetZoneCards(CardZone.Hand, seat).Find(CanUse);
             if (card != null) return card;
 
-            card = zones.GetZoneCards(CardZone.Deck, 1).Find(CanUse);
-            Assert.IsNotNull(card, "前置条件：卡组应有可作动画载荷的无自动触发角色");
-            zones.MoveToHand(card, 1);
+            card = zones.GetZoneCards(CardZone.Deck, seat).Find(CanUse);
+            Assert.IsNotNull(card, $"前置条件：座位 {seat} 的卡组应有无自动触发的角色");
+            zones.MoveToHand(card, seat);
             return card;
         }
     }

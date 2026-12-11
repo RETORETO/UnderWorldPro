@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Script.Enums;
+using Script.Data.Effects;
 
 namespace Script.Net
 {
@@ -20,6 +21,7 @@ namespace Script.Net
         public int TurnCount;
         public int FirstPlayerId;
         public int PriorityPlayerId;
+        public int PassedSeatsMask;
         public int CurrentPhase;   // 对应 TurnManager.TurnPhase（全局枚举），用 int 承载
         /// <summary>对抗步骤的当前地区序号（1-based；0＝非对抗步骤）。客户端没有权威地区游标
         /// （`TurnManager._combatAreaUids` / `AreaManager` 均为服务端构造），故由服务端算出随快照下行，
@@ -28,6 +30,7 @@ namespace Script.Net
         /// <summary>空堆叠连续让过后，实际进入的对抗是否双方对应属性均为零。</summary>
         public bool NextContestHasNoAttributes;
         public bool GraveyardLocked;
+        public bool OwnDeckSearchBlocked;
         /// <summary>当前结算持有服务端原子锁，玩家应继续回答选择，但不能提交行动或让过。</summary>
         public bool ActionWindowLocked;
         public List<PlayerSnapshot> Players = new List<PlayerSnapshot>();
@@ -102,6 +105,7 @@ namespace Script.Net
         /// <summary>同一结算内的公开换区。初次同步只建立水位。</summary>
         public List<PublicZoneMoveSnap> PublicZoneMoves = new List<PublicZoneMoveSnap>();
         public List<CovertShuffleSnap> CovertShuffles = new List<CovertShuffleSnap>();
+        public List<DeckRepositionSnap> DeckRepositions = new List<DeckRepositionSnap>();
 
 
         /// <summary>
@@ -148,6 +152,12 @@ namespace Script.Net
     {
         public string SourceUid;
         public List<string> TargetUids = new List<string>();
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, int> TargetCosts;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public SacrificeDiscountSnap SacrificeDiscount;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public CorePaymentSnap CorePayment;
         /// <summary>该来源牌的打出流程仍在等待选择或完成费用校验。</summary>
         public bool ChoicePending;
         /// <summary>服务端常规打出前置门禁的结果，与具体目标和费用无关。</summary>
@@ -155,19 +165,43 @@ namespace Script.Net
         public bool NormalPlayBlocked;
     }
 
+    public sealed record SacrificeDiscountSnap(int BaseCost, int PerCard, List<string> Candidates);
+    public sealed record CorePaymentSnap(int OrdinaryMana, int RestTotal, int MinRenown, int MaxRenown);
+
     /// <summary>Publicly visible quick effect that could answer a future play.</summary>
     public sealed record QuickResponseSnap(string SourceUid, string EffectId, string TapSourceUid, bool ExpendsEffect,
-        int Cost, int TargetKind, int Verb, int Damage, bool Unpreventable, string LocalArea, int[] Restrictions, string Filter, string Parameter);
+        int Cost, int TargetKind, int Verb, int Damage, bool Unpreventable, string LocalArea, int[] Restrictions, string Filter, string Parameter)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Trauma { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Uncounterable { get; init; }
+    }
 
     /// <summary>【2026-09】来源卡当前的一条**激活能力**（模板 ∪ 运行期授予）。
     /// 必要性：客户端的 `ActivateEligibility.GetAllActivateAbilities` 依赖服务端才有的
     /// "运行期授予"表（JC019 授予宿主的能力）⇒ 纯客户端看不到该能力，
     /// 表现为"宿主拿到效果却无法拖拽/双击无菜单"。故由服务端把能力清单与
     /// **可否用拖拽表达**（`ActivateEligibility.CanDragActivate`）一并投影下来，客户端只读不算。</summary>
+    public sealed record ActivationPaymentSnap(string Uid, ActionVerb Verb, string Marker = null, int Count = 0);
+    public enum ActivationCostSlot { None, Sacrifice, SacrificeMany, Markers, TapCharacter, Cards, VariableMana }
+    public sealed record ActivationCostOptions(ActivationCostSlot Slot, int Amount, bool Split,
+        bool ExcludesTarget, List<ActivationPaymentSnap> Candidates);
+
     public class ActivationAbilitySnap
     {
         public string SourceUid;
         public string EffectId;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<ActivationPaymentSnap> FixedPayment;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<ActivationCostOptions> PaymentOptions;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<string> LegalAreaUids;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? ManaPayment;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public int RenownPayment;
         /// <summary>服务端结论：该能力**可用拖拽表达**（恰好 1 条能力 ＋ 需选场上卡目标）。</summary>
         public bool Draggable;
         /// <summary>展示名（服务端取 `FaqNote`，缺省回退 EffectId）——供客户端"效果选择窗"显示。</summary>
@@ -209,6 +243,14 @@ namespace Script.Net
         public int Count;
     }
 
+    /// <summary>牌库内端点换位的公开表现，只携带座位和方向。</summary>
+    public class DeckRepositionSnap
+    {
+        public long Seq;
+        public int Seat;
+        public bool ToTop;
+    }
+
     /// <summary>展示用的真实公开目的地区位。</summary>
     public class PublicZoneMoveSnap
     {
@@ -232,6 +274,8 @@ namespace Script.Net
         public List<string> QuickPlayUids = new List<string>();
 
         public List<QuickResponseSnap> OpponentQuickResponses;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<StackAuraGrantSnap> StackAuraGrants;
 
         /// <summary>堆叠含不能被响应的条目，暂停打出牌。</summary>
         public bool PlayLockedByStack;
@@ -480,6 +524,8 @@ namespace Script.Net
         public bool PrintedEffectsSuppressed;
         /// <summary>运行时授予的关键字（如持续效果授予的【公开】）。消费点：`HasKeyword` / `HasPublicKeyword`。</summary>
         public List<string> GrantedKeywords = new List<string>();
+        public bool? SpiritActive;
+        public bool ShieldTriggerBlocked;
         /// <summary>运行时授予的图标。消费点：`HasIcon` 与卡面图标显示。</summary>
         public List<string> GrantedIcons = new List<string>();
         /// <summary>运行时授予的属性计数（"先手调查"/"调查"/"战斗"等）。
@@ -506,7 +552,7 @@ namespace Script.Net
         /// </summary>
         public List<string> IconLossAttrs;
 
-        /// <summary>改写层生效时的七类最终数量，由权威端算好后投影给客户端。</summary>
+        /// <summary>改写层生效时的六类能力图标最终数量，由权威端算好后投影给客户端。</summary>
         public Dictionary<string, int> FinalIconCounts;
 
         // ---- 规则深化字段（M3）：用于门禁/结算判定 ----
@@ -579,18 +625,65 @@ namespace Script.Net
     [System.Flags]
     public enum StackImpact { None = 0, Damage = 1, Removal = 2, Shield = 4 }
 
+    public sealed record LibraryAccessSnap(int Seat, int Count, bool CountsAsDraw);
+
+    /// <summary>A deterministic public action bound to a card or an entry in this same stack snapshot.</summary>
+    public sealed record StackBoardChangeSnap(ActionVerb Verb, string CardUid, int? CounterIndex,
+        bool RequiresSource, bool AlreadyInvalid)
+    {
+        public string Attribute { get; init; }
+        public int Amount { get; init; }
+        public string HostUid { get; init; }
+        public int AssetSacrificeSeats { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public StackSweepSnap Sweep { get; init; }
+    }
+    public sealed record StackSweepSnap(string AreaUid, TargetKind Kind, TargetKind KindAlt, int Side,
+        bool IncludeCovert, bool IncludeSource, string MinimumMarker, int MinimumCount)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string Filter { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public TargetRestriction[] Restrictions { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string Parameter { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<StackSweepActionSnap> Actions { get; init; }
+    }
+    public sealed record StackSweepActionSnap(ActionVerb Verb, int Damage, int Trauma, int Unpreventable, bool DependsOnPrior);
+    public sealed record StackArrivalSnap(string AreaUid, string HostUid, bool Attachment, bool AlreadyInvalid);
+    public sealed record StackAuraGrantSnap(string SourceUid, string TargetUid, string Attribute, int Amount);
+    public sealed record StackBoardStepSnap(StackBoardChangeSnap Change, int Group, bool DependsOnPrior,
+        int Damage = 0, int Trauma = 0, int Unpreventable = 0, bool RequiresFacingChange = false);
+
     public class StackEntrySnap
     {
         public int OwnerId;
         public bool NonResponsiveCoreEntry;
         public StackImpact Impact;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public StackBoardChangeSnap BoardChange;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<StackBoardStepSnap> BoardSteps;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public StackArrivalSnap BoardArrival;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<string> TerminationProtectors;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IntrinsicTerminationProtection;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool BoardForecastOpaque;
         public int? FixedTargetDamage;
         public int FixedTargetTrauma;
         public int FixedTargetUnpreventableDamage;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string LowestCostDestructionAreaUid;
         public int P1PendingDraw;
         public int P2PendingDraw;
         public int P1PendingTake;
         public int P2PendingTake;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<LibraryAccessSnap> OrderedLibraryAccess;
         public int P1PendingDiscard;
         public int P2PendingDiscard;
         public string EffectText;

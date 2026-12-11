@@ -12,11 +12,13 @@ namespace Script.Tests
         private static readonly HashSet<string> Tracked = new(StringComparer.Ordinal)
         {
             "BQ030", "JC034", "BQ039", "BQ031", "BQ036", "WM066", "JZ064", "JZ066",
+            "BQ005", "BQ034", "BQ059", "WM004", "WM058", "BH003", "BH009", "TK008", "XG001", "BH024",
         };
 
         internal sealed record Event(int Turn, string Phase, int Slot, string Kind, string SourceCode, string SourceUid,
             int Controller, string EffectId, string Choice, string SubjectUid, string From, string To,
-            int[] DrawnToHand = null, int[] LeftHand = null, int Nightmares = 0);
+            int[] DrawnToHand = null, int[] LeftHand = null, int Nightmares = 0,
+            string[] TargetUids = null, int? PaidMana = null);
         internal sealed record InPlay(string Uid, string Code, string Area, bool Hidden, bool Tapped, string AttachedTo);
         internal sealed record Seat(int Player, int Deck, int Mana, int Assets, string[] Hand, InPlay[] Field);
         internal sealed record Sample(int Turn, string Phase, int Slot, int Priority, Seat[] Players, string ObservedAt);
@@ -81,10 +83,11 @@ namespace Script.Tests
                     if (code == "XG001" && entry.Kind == ResolveKind.AmbushReveal)
                         metrics.SilverRevealTurns.Add(turn.TurnCount);
                 }
-                if (entry.IsCard || entry.FromActivation || !Tracked.Contains(code) || !_observed.Add(entry)) continue;
-                Events.Add(new Event(turn.TurnCount, turn.CurrentPhase.ToString(), turn.CurrentCombatAreaNo, "Enqueued",
+                if (!Tracked.Contains(code) || !_observed.Add(entry)) continue;
+                string kind = entry.IsCard ? "PlayEnqueued" : entry.FromActivation ? "ActivationEnqueued" : "Enqueued";
+                Events.Add(new Event(turn.TurnCount, turn.CurrentPhase.ToString(), turn.CurrentCombatAreaNo, kind,
                     code, source.UID, entry.ControllerId, entry.EffectDataEffect?.EffectId ?? entry.StackEffect?.EffectDataRef?.EffectId,
-                    null, entry.TargetCardUid, null, null));
+                    null, entry.TargetCardUid, null, null, TargetUids: entry.TargetCardUids?.ToArray(), PaidMana: entry.HistoryPaidMana));
             }
         }
 

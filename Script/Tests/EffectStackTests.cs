@@ -63,6 +63,53 @@ namespace Script.Tests
             Assert.AreEqual("ACT1", sm.Top.EffectDataEffect.EffectId);
         }
 
+        public void TestLongStackAllowsPlayActivationAndTrigger()
+        {
+            var game = JzWmFixture.Game();
+            var turn = game.TurnManager;
+            var stack = game.StackManager;
+            var baseEntry = new StackEntry(1, "最先入栈");
+            Assert.IsTrue(stack.Push(baseEntry));
+            for (int i = 0; i < 24; i++)
+            {
+                var response = new StackEntry(2, $"逐次响应 {i}");
+                Assert.IsTrue(stack.Push(response), $"累计第 {i + 2} 次入栈");
+                Assert.AreEqual(response, stack.ResolveTop(), "后入先出");
+                stack.MarkResolutionFinished();
+            }
+            Assert.AreEqual(baseEntry, stack.Top);
+
+            for (int i = 0; i < 24; i++)
+                Assert.IsTrue(stack.Push(new StackEntry(1, $"待结算效果 {i}")), $"堆叠深度可达 {i + 2}");
+            Assert.AreEqual(25, stack.ToSnapshot().Count, "快照应投影全部条目");
+
+            var spell = JzWmFixture.Probe("long-stack-spell");
+            spell.CategoryFlag = CardCategory.Sorcery;
+            spell.Cost = 0;
+            spell.EffectDataList.Add(new EffectData { Timing = EffectTiming.OnSorceryCast, PlayTiming = PlayTiming.Response,
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false } });
+            var hand = game.CardManager.CreateCardInstance(spell, 1);
+            game.ZoneManager.MoveToHand(hand, 1);
+            turn.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            turn.PriorityPlayerId = 1;
+            Assert.IsTrue(turn.PlayCard(1, hand.UID), "超过原上限后仍可打出快速牌");
+            Assert.AreEqual(hand.UID, stack.Top.SourceCardUid);
+
+            var template = JzWmFixture.Probe("long-stack-activator");
+            var ability = new EffectData { EffectId = "long-stack-activation", Timing = EffectTiming.CharacterActivated,
+                ActivateWindow = "快速", Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false } };
+            template.EffectDataList.Add(ability);
+            var source = JzWmFixture.Field(game, template, 2);
+            turn.PriorityPlayerId = 2;
+            Assert.IsTrue(game.PlayerActionService.ResolveActivationActivator(2, source, ability, out _, out _));
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(source, ability, null), "仍可发动快速能力");
+            Assert.AreEqual(ability.EffectId, stack.Top.EffectDataEffect?.EffectId);
+
+            var entrant = JzWmFixture.Field(game, new CharCard { UID = "long-stack-entrant", _effectsInjected = true, Defense = 5 });
+            Assert.AreEqual(entrant.UID, stack.Top.SourceCardUid, "仍会收集并入栈实际进场触发");
+            Assert.AreEqual(28, stack.Entries.Count);
+        }
+
         public void TestNewTriggerBypassesD4WindowRedline()
         {
             var redline = new List<string>();

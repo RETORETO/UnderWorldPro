@@ -177,7 +177,7 @@ namespace Script.Tests
             var mi = typeof(EffectEngine).GetMethod("ConditionalSecretOf",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(mi, "EffectEngine 应存在 ConditionalSecretOf");
-            return (int)mi.Invoke(g.EffectEngine, new object[] { shown });
+            return (int)mi.Invoke(g.EffectEngine, new object[] { shown, false });
         }
 
         // ==================== 1. 引擎缺陷修复 1：GetValidTargetUidsForTrigger ====================

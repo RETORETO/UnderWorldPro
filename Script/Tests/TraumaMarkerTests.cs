@@ -369,19 +369,19 @@ namespace Script.Tests
                 "死亡判据必须是单读上限：`伤害 ≥ 上限`（上限已在重算里扣过创伤）");
             Assert.IsFalse(src.Contains("Damage + Trauma"),
                 "★判据里不得出现 `Damage + Trauma`：上限已含创伤，再加一次就是重复计数（会提前判死）");
-            // 【2026-12-05】折减字面随实现演进（原先是独立的 `CurrentDefense -= traumaMarks;`，
-            // 现在内联进防御那一行的一次求值里）⇒ 断言改成**真实字面 + 位置**：
-            // 既要减的是 `Trauma`，又要落在 `RebuildAttributeFields` 段内
-            //（卡面/承伤/比较类效果共用的唯一读数），防"挪到伤害结算时一次性扣"这类退化。
-            const string reduction = "defense = Math.Max(0, Math.Max(0, defense) + defenseDelta - Trauma);";
-            int at = src.IndexOf(reduction, System.StringComparison.Ordinal);
-            Assert.IsTrue(at >= 0, "★上限折减必须仍在属性重算里扣 `Trauma`（找不到了 ⇒ 折减被挪走/改名）");
+            // 防御独立计算，卡面、承伤和比较效果均使用重算时写入的防御上限。
+            int calculateAt = src.IndexOf("private int CalculateDefense()", System.StringComparison.Ordinal);
+            int reductionAt = src.IndexOf("Math.Max(0, defense - Trauma)", System.StringComparison.Ordinal);
+            int nextAt = src.IndexOf("public int GetAttribute(string attr)", System.StringComparison.Ordinal);
+            Assert.IsTrue(calculateAt >= 0 && reductionAt > calculateAt && reductionAt < nextAt,
+                "计算防御上限时应扣除创伤");
+            int assignAt = src.IndexOf("CurrentDefense = CalculateDefense();", System.StringComparison.Ordinal);
             int rebuildAt = src.IndexOf("internal void RebuildAttributeFields()", System.StringComparison.Ordinal);
             int domainsAt = src.IndexOf("private void RebuildDomains(", System.StringComparison.Ordinal);
             Assert.IsTrue(rebuildAt >= 0 && domainsAt > rebuildAt,
                 "前置：`RebuildAttributeFields` 与 `RebuildDomains` 的边界应可定位");
-            Assert.IsTrue(at > rebuildAt && at < domainsAt,
-                "★上限折减必须落在 `RebuildAttributeFields`（卡面/承伤/比较类效果共用的唯一读数）");
+            Assert.IsTrue(assignAt > rebuildAt && assignAt < domainsAt,
+                "属性重算应写入已扣除创伤的防御上限");
         }
 
         private static string Read(string rel)

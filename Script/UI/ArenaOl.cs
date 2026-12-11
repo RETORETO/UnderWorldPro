@@ -768,7 +768,8 @@ namespace Script.UI
             _scoreContainer2 = GetNodeOrNull<Control>("Player2Area/ScoreZone/CardContainer");
             _councilContainer1 = GetNodeOrNull<Control>("Player1Area/CouncilContainer");
             _councilContainer2 = GetNodeOrNull<Control>("Player2Area/CouncilContainer");
-            _stackContainer = GetNodeOrNull<Control>("StackPanel/StackScroll/StackContainer");
+            _stackScroll = GetNodeOrNull<ScrollContainer>("StackPanel/StackScroll");
+            _stackContainer = _stackScroll?.GetNodeOrNull<Control>("StackContainer");
             // 【2026-10-20·用户口径】堆叠区标题与卡面封/附角标统一风格（金色 + 黑描边）
             CardBadgeStyle.ApplyZoneHeaderLabel(GetNodeOrNull<Label>("StackPanel/StackHeader"));
             _resultLabel = GetNodeOrNull<Label>("CenterArea/ResultLabel");
@@ -1065,6 +1066,7 @@ namespace Script.UI
             _inspectUplinkIntentId = null;   // 【2026-11-15】换视角/换局：作废上一局那条悬浮检视回执的比对
             _snapshotQueue.Reset();   // 换局/换视角：清空基准快照与待应用队列
             _covertShuffles.Clear();
+            ClearMovementPlayback();
             _snapshotCooldownFrames = 0;   // 冷却也必须清：否则新视角首帧会被上一局残留的冷却拖住
             // 【2026-11-06·A3】账本必须一起清：换视角/重连首帧若还拿着"上一局的屏幕坐标"当起点，
             // 会从画面任意位置飞一堆卡过来（首帧本就不该有迁移）。
@@ -1325,6 +1327,7 @@ namespace Script.UI
             _snapshotQueue.Reset();
             _choicesAwaitingPresentation.Clear();
             _covertShuffles.Clear();
+            ClearMovementPlayback();
             // 【7-1】离开战场：分区历史必须作废（下一局是从零装配，容器里可能残留上一局的节点）。
             _revealBaselineInitialized = false;
             _lastRevealSeq = 0;
@@ -7317,7 +7320,7 @@ namespace Script.UI
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             council.AddChild(strip);
-            var region = CoreAreaImage(CardArtPath.ForPlayer("TK011_xiugesidehexinqu"), "修格斯的核心区");
+            var region = CreateCoreAreaCard();
             strip.AddChild(region);
             region.Size = cardSize;
             if (restMarks > 0)
@@ -7388,17 +7391,28 @@ namespace Script.UI
             if (!string.IsNullOrEmpty(areaUid)) SendPlayIntent(ui, dropCenter, PlayerIntent.Kind.PlayCard, core.UID, areaUid, "");
         }
 
-        private static TextureRect CoreAreaImage(string path, string name)
+        private static TextureRect CreateCoreAreaCard()
         {
+            const string templateUid = "TK011_xiugesidehexinqu";
             var image = new TextureRect
             {
+                Name = "CoreAreaCard",
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(CouncilCardUI.CARD_WIDTH, CouncilCardUI.CARD_HEIGHT),
-                TooltipText = name,
                 MouseFilter = MouseFilterEnum.Pass,
             };
-            CardArtStore.Bind(image, path);
+            CardArtStore.Bind(image, CardArtPath.ForPlayer(templateUid));
+            var template = Script.IO.CardTemplateLookup.ResolveByUid(templateUid);
+            if (template != null)
+            {
+                image.MouseEntered += () => CardPreviewBus.RequestHover(image, template, image.GetGlobalRect(), PreviewSide.Right);
+                image.MouseExited += () => CardPreviewBus.EndHover(image);
+                image.TreeExiting += () =>
+                {
+                    if (ReferenceEquals(CardPreviewBus.Overlay?.CurrentOwner, image)) CardPreviewBus.HideAll();
+                };
+            }
             return image;
         }
 
@@ -7793,31 +7807,6 @@ namespace Script.UI
         }
 
         /// <summary>
-        /// 【2026-11-30·秘密计划堆叠脱敏】这个 uid 是否是"对本客户端隐藏牌面"的堆叠条目
-        /// （＝服务端按座位脱敏过的秘密打出条目，`StackEntry.FaceDown`）。
-        ///
-        /// 用途只有一处：决定"手牌 → 堆叠"的飞行动画落地朝向。隐藏条目的落点节点是一张占位卡背，
-        /// 强行翻正面会得到一张白卡，故这条迁移必须保持卡背。
-        /// </summary>
-        private bool IsFaceDownStackUid(string uid)
-        {
-            if (string.IsNullOrEmpty(uid)) return false;
-            var stack = _matchClient?.ClientStackManager;
-            if (stack == null) return false;
-            var entries = stack.Entries;
-            if (entries != null)
-            {
-                foreach (var e in entries)
-                    if (e != null && e.FaceDown
-                        && string.Equals(e.SourceCardUid, uid, System.StringComparison.Ordinal))
-                        return true;
-            }
-            var resolving = stack.Resolving;
-            return resolving != null && resolving.FaceDown
-                && string.Equals(resolving.SourceCardUid, uid, System.StringComparison.Ordinal);
-        }
-
-        /// <summary>
         /// 【2026-11-07·S7】堆叠条目的身份签名：**相邻两份快照之间必须稳定**，内容一改就变。
         ///
         /// 只取身份字段（控制者 / 类别 / 来源 / 卡文），**不含 `Targets`**：
@@ -7864,6 +7853,9 @@ namespace Script.UI
             var display = new List<Script.Game.Entities.StackEntry>();
             if (entries != null) foreach (var e in entries) display.Add(e);
             if (stack?.Resolving != null) display.Add(stack.Resolving);
+            var snaps = _matchClient?.ClientStackSnapshot;
+            int followIndex = FindNewestStackAddition(_lastStackForScroll, snaps);
+            _lastStackForScroll = snaps;
 
             var remaining = _stackContainer.GetChildren().OfType<StackEntryUI>().ToList();
             var retained = new StackEntryUI[display.Count];
@@ -7880,7 +7872,6 @@ namespace Script.UI
             ClearStackArrows();
             if (stack == null || _stackEntryScene == null) return;
 
-            var snaps = _matchClient?.ClientStackSnapshot;
             for (int i = 0; i < display.Count; i++)
             {
                 var entry = display[i];
@@ -7892,6 +7883,7 @@ namespace Script.UI
                     ui.UpdateProjectedEntry(entry);
                     _stackContainer.MoveChild(ui, i);
                     _stackEntryUIMap[ui] = entry;
+                    if (i == followIndex) FollowStackEntry(ui);
                     continue;
                 }
 
@@ -7899,6 +7891,8 @@ namespace Script.UI
                 _stackContainer.AddChild(ui);
                 _stackContainer.MoveChild(ui, i);
                 ui.Setup(entry, null);
+                if (entry.IsCard && entry.SourceCard != null && _stackInFlights.Contains(entry.SourceCard.StableId))
+                    ui.ShownCard?.Hide();
                 StartFadeIn(ui);
 
                 // 效果型：客户端没有 StackEffect 实例，用快照下发的来源卡信息补来源卡图
@@ -7947,6 +7941,7 @@ namespace Script.UI
                 }
 
                 _stackEntryUIMap[ui] = entry;
+                if (i == followIndex) FollowStackEntry(ui);
             }
 
             RedrawStackArrows();
@@ -8240,6 +8235,7 @@ namespace Script.UI
         /// <summary>反引号 ` 切换 PM 命令输入框可见性（与单机 Arena 的按键一致，Key 96）。</summary>
         public override void _Input(InputEvent @event)
         {
+            CancelStackFollowOnScrollInput(@event);
             if (PhaseInputLocked)
             {
                 if (!AllowsPhasePassInput(@event)) GetViewport().SetInputAsHandled();
@@ -10805,6 +10801,9 @@ namespace Script.UI
             bool probeTrace = global::WebPerfParams.CovertProbe
                               && Time.GetTicksMsec() < _covertProbeTraceUntilMs;
             if (probeTrace) Script.IO.WebTrace.Mark("T clock");
+            TickTaskRegionShift((float)delta);
+            TickStackFollow((float)delta);
+            TickLocalPlayWait((float)delta);
             TickSnapshotAndChoices(delta);
             if (probeTrace) Script.IO.WebTrace.Mark("T snapshot");
             TickCovertProbe();             // 【诊断·2026-11-12】`--wp-covert` 自动派遣暗藏（默认关）
@@ -11361,6 +11360,7 @@ namespace Script.UI
             public int StableId;
             public GhostCard Ghost;
             public CardUI HandCard;   // 旧节点，仅用于"同一帧内"的恢复；跨快照一律按 StableId 重新找
+            public float? PlayWait;
         }
 
         private readonly List<LocalPresentation> _localPresentations = new List<LocalPresentation>();
@@ -11411,6 +11411,8 @@ namespace Script.UI
             var size = new Vector2(CardLayoutHelper.CARD_WIDTH, CardLayoutHelper.CARD_HEIGHT);
             layer.AddChild(ghost);
             ghost.GlobalPosition = dropCenter - size / 2f;   // 让"卡心"对准松手点
+            if (tmpl?.IsTaskArea == true) ghost.UseTaskArt(artPath);
+            if (kind == PlayerIntent.Kind.PlayCard) ghost.AnticipatePlay();
 
             handCard.Visible = false;   // 手牌原位留空（布局仍占位），快照到达后整排重排
 
@@ -11420,6 +11422,7 @@ namespace Script.UI
                 StableId = inst.StableId,
                 Ghost = ghost,
                 HandCard = handCard,
+                PlayWait = kind == PlayerIntent.Kind.PlayCard ? 0f : null,
             });
             GD.Print($"[P2] 松手即播：{tmpl?.CardName}（{kind}，intent={intentId ?? "?"}）");
         }
@@ -11615,7 +11618,7 @@ namespace Script.UI
                 if (string.IsNullOrEmpty(t.FromNodeKey)) continue;
 
                 Control ui = FindUiByKey(t.FromNodeKey);
-                if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
+                if (ui != null && !GodotObject.IsInstanceValid(ui)) ui = null;
 
                 // 🔴【P6】被"松手即播"隐藏的手牌：`Visible=false` 只是预测的遮蔽，**不是**"折叠成角标"。
                 // 旧判据 `!ui.IsVisibleInTree() ⇒ continue` 会把它一律当成看不见 ⇒ 真机表现是
@@ -11624,23 +11627,26 @@ namespace Script.UI
                 // 而不是"从手牌再起飞一次"（那会让卡先跳回手牌，读作动作倒流）。
                 Control fly = ui;
                 LocalPresentation pending = null;
-                if (!ui.IsVisibleInTree())
+                if (ui == null || !ui.IsVisibleInTree())
                 {
                     pending = FindLocalPresentationByNode(ui);
-                    if (pending?.Ghost == null || !GodotObject.IsInstanceValid(pending.Ghost)) continue;
-                    fly = pending.Ghost;
+                    fly = pending?.Ghost;
+                    if (fly != null && !IsInstanceValid(fly)) fly = null;
                 }
+                bool anchorFlight = fly == null;
+                if (anchorFlight && !t.HasFromPose) continue;
                 if (fly == ui && ui is CardUI dragging && (dragging.IsDragging || dragging.FreezeSmoothMove))
                     continue;                              // 拖拽中/窗口内的卡位置不归排版管，抢过来会打架
 
-                Vector2 from = fly.GlobalPosition;
+                Vector2 from = fly?.GlobalPosition ?? t.FromPose.Pos;
+                var size = fly?.Size ?? new Vector2(CardLayoutHelper.CARD_WIDTH, CardLayoutHelper.CARD_HEIGHT);
                 Vector2 to;
                 bool shrinkToThumb = false;
                 float toScale = 1f;
 
                 if (t.Kind == TransitionKind.StackIn)
                 {
-                    to = StackAnchorFor(fly.Size);
+                    to = StackAnchorFor(size);
                 }
                 else if (t.Pool == CardPool.Area)
                 {
@@ -11669,7 +11675,17 @@ namespace Script.UI
                 // 【2026-11-30·秘密计划堆叠脱敏】入堆叠的条目若是「秘密打出」且对手视角牌面隐藏，
                 // 落地**仍是卡背**：这张卡的落点节点本身是一张占位卡背（快照里没有模板/卡图），
                 // 若按"堆叠＝公开区"翻成正面，玩家看到的就是"卡背飞过去变成一张白卡"。
-                if (toFace && IsFaceDownStackUid(t.ToUid)) toFace = false;
+                var stackCard = toFace
+                    ? next.Zones?.Find(card => card.StableId == t.StableId)
+                    : null;
+                if (toFace && (stackCard?.IsHidden == true || next.Stack?.Any(entry =>
+                    entry.IsCard && entry.SourceUid == t.ToUid && entry.FaceDown) == true)) toFace = false;
+
+                if (anchorFlight)
+                {
+                    fly = MakePileFlightCard(prev, t, toFace ? stackCard : null);
+                    from = fly.GlobalPosition;
+                }
 
                 bool fromFace = fly is CardUI f1 ? f1.IsFaceUp
                               : fly is CouncilCardUI f2 ? f2.IsFaceUp
@@ -11683,7 +11699,7 @@ namespace Script.UI
                 // 这张卡此刻已进入公开区（堆叠），新快照里就有真实例 ⇒ 起飞前把卡面补上，
                 // 换面仍交给飞行层的相位（起飞那一刻还必须是卡背）。
                 if (!fromFace && toFace && fly is CardUI revealCard)
-                    RevealFaceBeforeFlight(revealCard, t.ToUid);
+                    RevealFaceBeforeFlight(revealCard, stackCard);
 
                 // 从四张登记表全部摘掉：随后 `ClearAllUI` 与 `ApplyAll` 都不该再碰它
                 _cardUIMap.Remove(t.FromNodeKey);
@@ -11692,19 +11708,19 @@ namespace Script.UI
                 _areaCardUIMap.Remove(t.FromNodeKey);
 
                 float delay = CardFlyLayer.StaggerDelay(batchStarts, from);
-                bool adopted;
-                if (shrinkToThumb)
-                    adopted = EnsureFlyLayer().Adopt(fly, from, to, fromFace, toFace,
-                        CardFlyLayer.DefaultDuration, toScale, delay);
-                else
-                    adopted = EnsureFlyLayer().Adopt(fly, from, to, fromFace, toFace,
-                        CardFlyLayer.DefaultDuration, 1f, delay);
+                bool stackIn = t.Kind == TransitionKind.StackIn;
+                bool adopted = EnsureFlyLayer().Adopt(fly, from, to, fromFace, toFace,
+                    stackIn ? CardFlyLayer.PlayDuration : CardFlyLayer.DefaultDuration,
+                    shrinkToThumb ? toScale : 1f, delay,
+                    onLanded: stackIn ? () => FinishStackInFlight(t.StableId) : null, settle: stackIn,
+                    trackTarget: stackIn ? () => StackLandingTarget(t.StableId, size, to) : null);
                 if (adopted)
                 {
+                    if (stackIn) _stackInFlights.Add(t.StableId);
                     batchStarts.Add(from);
                     if (fromFace != toFace) _lastAdoptFlips++;   // 测试观测：本次真的翻面了几张
                 }
-                else if (pending != null && GodotObject.IsInstanceValid(fly))
+                else if ((pending != null || anchorFlight) && GodotObject.IsInstanceValid(fly))
                 {
                     // 飞行层拒收（例如位移小于阈值）：预测卡已不在 `_localPresentations` 里，
                     // 没有别人会释放它 —— 必须自己收掉，否则会永远停在落点变成"多出来的一张"。
@@ -11742,15 +11758,13 @@ namespace Script.UI
         /// 三条守卫：已有卡图不动（本方打出 / 已公开过的卡）、拿不到实例不动（宁可不翻也不翻白卡）、
         /// 补完仍然 `SetFace(false)`（起飞那一刻必须是卡背，换面时机由飞行层的相位决定）。
         /// </summary>
-        private void RevealFaceBeforeFlight(CardUI card, string uid)
+        private void RevealFaceBeforeFlight(CardUI card, ZoneCardRef projected)
         {
             if (card == null || !GodotObject.IsInstanceValid(card)) return;
             if (card.HasFrontArt) return;
-            if (string.IsNullOrEmpty(uid)) return;
-
-            var inst = _matchClient?.ClientCardManager?.GetInstance(uid) ?? FindInstanceInAllZones(uid);
-            if (inst == null) return;
-            if (inst.PlayerTemplate == null) return;   // 秘社/地区走各自的 UI 类，不在本条通道上
+            if (projected == null || projected.IsHidden) return;
+            var inst = _matchClient?.ClientCardManager?.GetInstance(projected.Uid);
+            if (inst?.PlayerTemplate == null || inst.Template?.UID != projected.TemplateUid) return;
 
             card.Setup(inst);        // 补卡图 + 数值角标（这一帧仍是背面，看不到差别）
             card.SetFace(false);     // 明确复位：`Setup` 不保证面，起飞时必须是卡背
@@ -11883,6 +11897,13 @@ namespace Script.UI
         private void RetireStackEntry(StackEntryUI old)
         {
             if (old == null || !GodotObject.IsInstanceValid(old)) return;
+            if (old.Entry?.SourceCard is { } card && _stackFlightDepartures.Contains(card.StableId))
+            {
+                old.Hide();
+                old.GetParent()?.RemoveChild(old);
+                old.QueueFree();
+                return;
+            }
             Vector2 gp = old.GlobalPosition;
             Vector2 sz = old.Size;
             float alphaFrom = old.Modulate.A;
@@ -11974,6 +11995,7 @@ namespace Script.UI
 
         private void TickSnapshotAndChoices(double delta)
         {
+            if (_taskRegionFlightCount > 0) return;
             if (_covertShuffles.Count > 0)
             {
                 if (HasChoicePresentationInProgress()) return;
@@ -12208,6 +12230,8 @@ namespace Script.UI
             // 首份快照没有本视角的前态。不能从切换前仍在界面上的节点捕获动作起点。
             bool animate = prev != null && (structural || visualChanged);
             var publicMoves = CapturePublicMoves(prev, next);
+            var taskArrivals = CaptureTaskArrivals(prev, next);
+            var deckRepositions = NewDeckRepositions(prev, next);
             if (prev != null && next.CovertShuffles != null)
             {
                 long previousShuffle = prev.CovertShuffles?.LastOrDefault()?.Seq ?? 0;
@@ -12229,6 +12253,7 @@ namespace Script.UI
                 }
             }
             var movedUids = publicMoves.Select(p => p.Uid).ToHashSet();
+            foreach (var task in taskArrivals) movedUids.Add(task.SourceUid);
 
             // 【2026-11-06·A1】内容**零变化**（diff 为空）⇒ 不重建卡片层，只刷外观。
             // 原实现每份快照都 `ClearAllUI` 整桌重建；而服务端每个意图推一份快照、结算收尾再推一份，
@@ -12278,18 +12303,27 @@ namespace Script.UI
                 //     立刻正常 —— 这正是"纯客户端表现层残留"的典型指纹。
                 // 对账本身是幂等的、且只在 `_localPresentations` 非空时做事，零变化路径上不产生任何重建。
                 SyncLocalPresentations();
+                PlayDeckRepositions(deckRepositions);
                 _snapshotQueue.MarkApplied(next);
                 return;
             }
 
             if (animate) AdoptFlyOutCards(prev, next, movedUids);
+            if (animate) PlayRemovedCards(prev, next);
             var poses = animate ? CaptureSnapshotPositions() : null;
             AddOriginPoses(poses, prev, next);
             if (poses != null)
+            {
                 foreach (string uid in movedUids) poses.Remove(uid);
+                foreach (var task in taskArrivals) poses.Remove(task.AreaUid);
+            }
             var flips = prev == null ? null : CaptureActiveFlips();
 
+            var priorSlots = taskArrivals.Count == 0 ? null : CaptureAreaRects();
             ApplySnapshot(next, poses);
+            _stackFlightDepartures.Clear();
+            PlayTaskArrivals(taskArrivals, priorSlots);
+            PlayDeckRepositions(deckRepositions);
             ForceNextRebuildForTest = false;   // 【7-1】一次性钩子，用掉即清
             RestoreRebuiltFlips(next, flips);
             // 【闪烁·2026-11-22】"翻面再翻面"必须在这里起步：它**不换面**（净朝向不变），
@@ -12901,13 +12935,15 @@ namespace Script.UI
         {
             const float gap = 12f;
             if (count <= 0) return (0f, width);
-            float slotWidth = Mathf.Clamp((width - (count - 1) * gap) / count, 340f, 480f);
+            float slotWidth = Mathf.Clamp((width - (count - 1) * gap) / count,
+                Mathf.Min(width, 340f), 480f);
             return (slotWidth, Mathf.Max(width, slotWidth * count + (count - 1) * gap));
         }
 
         private void ArrangeAreas()
         {
             if (_areasContainer?.GetParent() is not Control center || _areaScroll == null) return;
+            if (_taskRegionShift != null) TickTaskRegionShift(1f);
             const float margin = 12f;
             const float gap = 12f;
             const float scrollHeight = 16f;

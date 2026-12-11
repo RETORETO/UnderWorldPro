@@ -9,7 +9,7 @@ namespace Script.Game
 
     internal readonly record struct BotLibraryRequest(BotLibraryPurpose Purpose, CardInstance Host = null,
         int Count = 1, Func<CardInstance, int> DuelPoints = null, int OwnDuelPoints = 0, int OpposingDuelPoints = 0,
-        int AdditionalCopies = 0, string AreaUid = null, bool CovertPlacement = false);
+        int AdditionalCopies = 0, string AreaUid = null, bool CovertPlacement = false, int KeepBeforeMill = 0, bool FromBottom = false);
 
     /// <summary>Match-owned hard BOT deck policy. Cards whose positions were exposed stay in place.</summary>
     internal sealed class BotLibraryControl
@@ -53,6 +53,12 @@ namespace Script.Game
             var positions = Enumerable.Range(0, deck.Count).Where(i => !_known[seat].Contains(deck[i])).ToArray();
             if (positions.Length < 2) return;
             var pool = positions.Select(i => deck[i]).ToArray();
+            if (!bottom && request.KeepBeforeMill > 0)
+            {
+                if (PrepareSearchWithGraveyardRemainder(seat, deck, request, eligible, score, positions, pool))
+                    _reorders[seat]++;
+                return;
+            }
             var ranks = new Dictionary<CardInstance, int>();
             if (request.Count > 1 && request.Purpose is BotLibraryPurpose.Draw or BotLibraryPurpose.Investigation)
             {
@@ -66,7 +72,7 @@ namespace Script.Game
                 }
             }
             var candidates = pool.OrderByDescending(card => eligible?.Invoke(card) ?? true)
-                .ThenByDescending(card => score(card, request with { AdditionalCopies = ranks.GetValueOrDefault(card) })).ToArray();
+                .ThenByDescending(card => score(card, request with { AdditionalCopies = ranks.GetValueOrDefault(card), FromBottom = bottom })).ToArray();
             bool changed = false;
             for (int i = 0; i < positions.Length; i++)
             {
@@ -75,6 +81,32 @@ namespace Script.Game
                 deck[positions[i]] = candidate;
             }
             if (changed) _reorders[seat]++;
+        }
+
+        private bool PrepareSearchWithGraveyardRemainder(int seat, List<CardInstance> deck, BotLibraryRequest request,
+            Func<CardInstance, bool> eligible, Func<CardInstance, BotLibraryRequest, double> score,
+            int[] positions, CardInstance[] pool)
+        {
+            int available = positions.Count(index => index < request.Count);
+            if (available == 0) return false;
+            var pinned = deck.Take(request.Count).Where(card => _known[seat].Contains(card));
+            var keep = pinned.Concat(pool).Where(card => eligible?.Invoke(card) != false)
+                .OrderByDescending(card => score(card, request)).Take(Math.Min(request.KeepBeforeMill, available +
+                    pinned.Count(card => eligible?.Invoke(card) != false)))
+                .Where(card => !_known[seat].Contains(card)).Take(available).ToArray();
+            var kept = keep.ToHashSet();
+            var graveRequest = request with { Purpose = BotLibraryPurpose.Graveyard, Count = Math.Max(1, request.Count - request.KeepBeforeMill) };
+            var mill = pool.Where(card => !kept.Contains(card))
+                .OrderByDescending(card => score(card, graveRequest)).Take(available - keep.Length).ToArray();
+            var moved = keep.Concat(mill).ToHashSet();
+            var ordered = keep.Concat(mill).Concat(pool.Where(card => !moved.Contains(card))).ToArray();
+            bool changed = false;
+            for (int i = 0; i < positions.Length; i++)
+            {
+                changed |= !ReferenceEquals(deck[positions[i]], ordered[i]);
+                deck[positions[i]] = ordered[i];
+            }
+            return changed;
         }
     }
 }

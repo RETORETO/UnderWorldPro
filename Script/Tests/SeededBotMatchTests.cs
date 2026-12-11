@@ -32,7 +32,15 @@ namespace Script.Tests
         // 原冒烟覆盖 WebSocket。这里两条真实 ClientSession 通过有序回环收发相同协议：
         // 每次只递交一个上行，双方收完这一批下行再递交下一个上行，避免套接字到达时序影响调度顺序。
         private sealed record ActionDecision(int Seat, int Turn, int Phase, int AreaSlot, string SelectedKey,
-            string SelectedKind, string[] SelectedArguments, BotBrain.CandidateTrace[] Candidates);
+            string SelectedKind, string[] SelectedArguments, BotBrain.CandidateTrace[] Candidates,
+            IReadOnlyDictionary<ActivationCostSlot, ActivationPaymentSnap[]> ActivationMaterials, int? VariableMana);
+        private sealed record ChoiceDecision(int Seat, int? Turn, int? Phase, int? AreaSlot, string RequestId,
+            string Kind, string Source, string Effect, string[] Options, string[] AreaOptions, int[] PlayerOptions,
+            int[] ModeOptions, string[] Labels, int SlotIndex, int SlotCount, bool SlotOptional, ChoiceReply Result,
+            ActivationCostSlot ActivationCost, int[] OptionMaxAmounts, int NumberMin, int NumberMax);
+        private sealed record ChoiceReply(bool Cancelled, bool Confirmed, bool Pay, string SelectedUid, int SelectedPlayerId,
+            string[] SelectedUids, string[] SelectedAreaUids, string[] BottomUids, int[] SelectedIndices,
+            int[] SelectedAmounts, int[] SelectedTraumaAmounts);
 
         private sealed class Endpoint : INetTransport
         {
@@ -92,6 +100,7 @@ namespace Script.Tests
             public string Detail { get; set; }
             public List<string> Actions { get; } = new();
             public List<ActionDecision> ActionDecisions { get; } = new();
+            public List<ChoiceDecision> ChoiceDecisions { get; } = new();
             public string ActionsSha256 => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", Actions))));
             public int Rejections { get; set; }
             public int AcknowledgedNoOps { get; set; }
@@ -396,7 +405,18 @@ namespace Script.Tests
                         ReadOwnLibrary = snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat),
                         ObserveDecision = (snap, decision, candidates) => run.ActionDecisions.Add(new ActionDecision(seat,
                             snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, decision.Key, decision.Kind.ToString(),
-                            decision.Args, candidates)),
+                            decision.Args, candidates, decision.ActivationMaterials, decision.VariableMana)),
+                        ObserveChoice = (snap, request, result) => run.ChoiceDecisions.Add(new ChoiceDecision(seat,
+                            snap?.TurnCount, snap?.CurrentPhase, snap?.CombatAreaNo, request.RequestId,
+                            request.RequestKind.ToString(), request.SourceUid, request.SourceEffectId,
+                            request.OptionUids?.ToArray(), request.OptionAreaUids?.ToArray(), request.OptionPlayerIds?.ToArray(),
+                            request.ModeOptionIndices?.ToArray(), request.OptionLabels?.ToArray(),
+                            request.SlotIndex, request.SlotCount, request.SlotOptional,
+                            new ChoiceReply(result.Cancelled, result.Confirmed, result.Pay, result.SelectedUid,
+                                result.SelectedPlayerId, result.SelectedUids?.ToArray(), result.SelectedAreaUids?.ToArray(),
+                                result.BottomUids?.ToArray(), result.SelectedIndices?.ToArray(),
+                                result.SelectedAmounts?.ToArray(), result.SelectedTraumaAmounts?.ToArray()),
+                            request.ActivationCost, request.OptionMaxAmounts?.ToArray(), request.NumberMin, request.NumberMax)),
                     };
                     if (verifyShoggoth && seat == 1) bots[i].Archetype = "shoggoth-locking";
                 }
@@ -534,6 +554,13 @@ namespace Script.Tests
                                 || match.Game.StackManager.Top != previousTop || Pending(match) != previousRequests || match.IsOver;
                         if (accepted && intentKind == PlayerIntent.Kind.MulliganReport)
                             effective = previousPhase == TurnManager.TurnPhase.Mulligan && mulliganSeats.Add(next.Seat);
+                        if (effective && intentKind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert or
+                            PlayerIntent.Kind.ActivateAbility && (previousPriority != next.Seat || previousLock))
+                        {
+                            run.Outcome = "invariant-failed";
+                            run.Detail = $"接受了无优先权或结算锁内的操作：P{next.Seat} {actionKind}，阶段 {previousPhase}，优先权 P{previousPriority}，结算锁 {previousLock}";
+                            break;
+                        }
                         if (effective && intentKind is PlayerIntent.Kind.DeployCovert or PlayerIntent.Kind.EstablishAsset or PlayerIntent.Kind.AdvancePlan)
                         {
                             var expected = next.Seat == previousFirst ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
@@ -667,6 +694,12 @@ namespace Script.Tests
             if (priority is < 0 or > 2) return $"行动权座位无效：{priority}";
             var gateway = match.Gateway;
             if (gateway == null) return null;
+            var one = gateway.PeekPendingRequest(1);
+            var two = gateway.PeekPendingRequest(2);
+            if (one != null && one.PlayerId != 1 || two != null && two.PlayerId != 2)
+                return "待决请求的座位与网关队列不一致";
+            if (one != null && two != null && one.RequestId == two.RequestId)
+                return $"两个座位共享了同一个待决请求 {one.RequestId}";
             int unreachable = gateway.PendingCount() - gateway.PendingCount(1) - gateway.PendingCount(2);
             if (unreachable == 0) return null;
             var request = gateway.PeekPendingRequest(0);

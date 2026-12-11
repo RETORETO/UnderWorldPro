@@ -176,7 +176,7 @@ namespace Script.Tests
         private static int ShownBonus(GameInitializer g, CardInstance shown, int playerId)
             => (int)typeof(EffectEngine)
                 .GetMethod("PersistentDuelBonus", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(g.EffectEngine, new object[] { shown, playerId });
+                .Invoke(g.EffectEngine, new object[] { shown, playerId, false });
 
         private static CardInstance PutCouncil(GameInitializer g, CouncilCardData tmpl, int pid)
         {

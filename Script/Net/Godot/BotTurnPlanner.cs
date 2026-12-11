@@ -15,6 +15,7 @@ namespace Script.Net.Godot
         private readonly int _mana;
         private readonly List<ZoneCardRef> _hand;
         private readonly PlayerCardData[] _assets;
+        private readonly string[] _readyAssets;
         private readonly BotTactics _tactics;
         private readonly IReadOnlyList<ZoneCardRef> _board;
         private readonly GameSnapshot _snapshot;
@@ -40,11 +41,40 @@ namespace Script.Net.Godot
             _advanceable = snapshot.View?.AdvancePlanUids ?? new List<string>();
             _assets = snapshot.Zones?.Where(c => c?.Zone == CardZone.AssetZone && c.ZoneOwnerId == seat)
                 .Select(c => context.TemplateOf(c.Uid)).Where(c => c != null).ToArray() ?? Array.Empty<PlayerCardData>();
+            _readyAssets = _board.Where(c => c?.Zone == CardZone.AssetZone && c.ZoneOwnerId == seat && !c.IsTapped)
+                .Select(c => c.Uid).OfType<string>().ToArray();
         }
 
         internal void Add(BotBrain.PlannedAction move, double score)
         {
-            if (score > 0 && move.Args.Length > 0) _moves.Add((move, score));
+            if (score <= 0 || move.Args.Length == 0) return;
+            if (move.CoreRenown is int preferred && CoreQuote(move) is { } core)
+            {
+                _moves.Add((move, score));
+                for (int renown = core.MinRenown; renown <= core.MaxRenown; renown++)
+                {
+                    if (renown == preferred) continue;
+                    var variant = move;
+                    variant.CoreRenown = renown;
+                    _moves.Add((variant, score - Math.Abs(renown - preferred) * 2));
+                }
+                return;
+            }
+            if (move.ActivationMaterials != null || PaymentQuote(move)?.PaymentOptions is not { Count: > 0 } options)
+            {
+                _moves.Add((move, score));
+                return;
+            }
+            var plans = _tactics.ActivationPlans(Source(move), move.Args[1], move.Args.ElementAtOrDefault(2), options).ToArray();
+            if (plans.Length == 0) { _moves.Add((move, score)); return; }
+            double minimum = plans.Min(plan => plan.Loss);
+            foreach (var plan in plans)
+            {
+                var action = move;
+                action.ActivationMaterials = plan.Materials;
+                action.VariableMana = plan.Variable;
+                _moves.Add((action, score - (plan.Loss - minimum) * 0.35));
+            }
         }
 
         internal void AddShield(BotBrain.PlannedAction move, string target, double score, BotTactics.ShieldPressure pressure)
@@ -54,14 +84,30 @@ namespace Script.Net.Godot
 
         internal void ConsiderGenesisFinish(BotBrain.PlannedAction finish, bool mayAdvance) => _genesis.Add((finish, mayAdvance));
 
-        internal BotBrain.PlannedAction? Select(BotBrain.PlannedAction? fallback, double score)
+        internal BotBrain.PlannedAction? Select(BotBrain.PlannedAction? fallback, double score,
+            Dictionary<string, BotBrain.PlanTrace> trace = null)
         {
             var moves = _moves.OrderByDescending(m => m.Score)
-                .DistinctBy(m => (m.Action.Kind, Source(m.Action))).Take(24).ToArray();
+                .GroupBy(m => (m.Action.Kind, Source(m.Action)))
+                .SelectMany(group => group.Take(group.First().Action.ActivationMaterials != null ||
+                    group.First().Action.CoreRenown.HasValue ? 4 : 2))
+                .OrderByDescending(m => m.Score).Take(24).ToArray();
             var branches = _context.Difficulty == BotDifficulty.Hard ? moves.Take(10).ToArray() : Array.Empty<(BotBrain.PlannedAction Action, double Score)>();
             var genesis = GenesisRoutes();
             double OpportunityCost(BotBrain.PlannedAction move) => GenesisOpportunityCost(move, genesis);
+            if (fallback is { } original)
+            {
+                var quoted = moves.FirstOrDefault(row => row.Action.Key == original.Key && row.Action.ActivationMaterials != null);
+                if (quoted.Action.ActivationMaterials != null) fallback = quoted.Action;
+            }
             double best = score - (fallback is { } initial ? OpportunityCost(initial) : 0);
+            if (trace != null && fallback is { Key: not null } firstOffer)
+                trace[firstOffer.Key] = new BotBrain.PlanTrace(best, null);
+            void RecordPlan(BotBrain.PlannedAction move, double value)
+            {
+                if (trace != null && move.Key != null && value >= (trace.GetValueOrDefault(move.Key)?.PlanScore ?? double.NegativeInfinity))
+                    trace[move.Key] = new BotBrain.PlanTrace(value, null);
+            }
             foreach (var move in moves)
             {
                 double lookAhead = moves.Where(next => Compatible(move.Action, next.Action))
@@ -74,6 +120,7 @@ namespace Script.Net.Godot
                 double route = genesis.Where(line => line.First.Key == move.Action.Key).Select(line => line.Value)
                     .DefaultIfEmpty(0).Max();
                 double value = Math.Max(move.Score + lookAhead - OpportunityCost(move.Action), route);
+                RecordPlan(move.Action, value);
                 if (value <= best) continue;
                 fallback = move.Action;
                 best = value;
@@ -83,35 +130,49 @@ namespace Script.Net.Godot
                 var cheapest = options.OrderBy(move => move.Pressure.Expense).ToArray();
                 foreach (var finish in options.Where(move => move.Pressure.Removal))
                 {
-                    int remaining = finish.Pressure.Counters;
-                    int expense = finish.Pressure.Expense;
-                    int spend = Spend(finish.Action);
-                    var used = new HashSet<string> { Source(finish.Action) };
-                    BotBrain.PlannedAction? first = null;
-                    foreach (var breaker in cheapest)
+                    int count = finish.Pressure.Counters;
+                    int budget = _mana - Spend(finish.Action);
+                    var available = cheapest.Where(move => Source(move.Action) != Source(finish.Action))
+                        .GroupBy(move => Source(move.Action)).ToArray();
+                    if (count > available.Length || budget < 0) continue;
+                    var routes = new Dictionary<(int Count, int Cost), (int Expense, BotBrain.PlannedAction? First)>
                     {
-                        int cost = Spend(breaker.Action);
-                        if (spend + cost > _mana || !used.Add(Source(breaker.Action))) continue;
-                        first ??= breaker.Action;
-                        spend += cost;
-                        expense += breaker.Pressure.Expense;
-                        if (--remaining == 0) break;
+                        [(0, 0)] = (finish.Pressure.Expense, null),
+                    };
+                    foreach (var source in available)
+                    {
+                        foreach (var (paid, route) in routes.Where(pair => pair.Key.Count < count).ToArray())
+                            foreach (var breaker in source)
+                            {
+                                var key = (paid.Count + 1, paid.Cost + Spend(breaker.Action));
+                                int expense = route.Expense + breaker.Pressure.Expense;
+                                if (key.Item2 > budget || routes.TryGetValue(key, out var existing) && existing.Expense <= expense)
+                                    continue;
+                                routes[key] = (expense, route.First ?? breaker.Action);
+                            }
                     }
-                    double payoff = finish.Pressure.Worth - expense;
+                    var chosen = routes.Where(pair => pair.Key.Count == count).OrderBy(pair => pair.Value.Expense)
+                        .ThenBy(pair => pair.Key.Cost).Select(pair => pair.Value).FirstOrDefault();
+                    if (chosen.First is not { } first) continue;
+                    double payoff = finish.Pressure.Worth - chosen.Expense;
                     double value = Math.Min(finish.Score + 12, 35 + payoff) -
-                        (first is { } opening ? OpportunityCost(opening) : 0);
-                    if (remaining != 0 || payoff <= 0 || value <= best) continue;
+                        OpportunityCost(first);
+                    if (payoff <= 0) continue;
+                    RecordPlan(first, value);
+                    if (value <= best) continue;
                     best = value;
                     fallback = first;
                 }
             }
             foreach (var line in genesis)
             {
+                RecordPlan(line.First, line.Value);
                 if (line.Value <= best) continue;
                 fallback = line.First;
                 best = line.Value;
             }
-            return SequenceThreats(fallback, moves);
+            var selected = SequenceThreats(fallback, moves, trace);
+            return selected?.Key == fallback?.Key ? SequenceDeployment(selected, best, moves, trace) : selected;
         }
 
         private sealed record GenesisRoute(BotBrain.PlannedAction First, double Value, double Utility, int Payment,
@@ -143,9 +204,9 @@ namespace Script.Net.Godot
                     .Where(m => m.Amount > 0).OrderBy(m => m.Loss / m.Amount).ThenByDescending(m => m.Amount)
                     .DistinctBy(m => Source(m.Action)).Take(7).ToArray();
                 var options = new List<GenesisRoute>();
-                for (int used = 0; used <= helpers.Length; used++)
+                for (int mask = 0; mask < (1 << helpers.Length); mask++)
                 {
-                    var selected = helpers.Take(used).ToArray();
+                    var selected = helpers.Where((_, index) => (mask & (1 << index)) != 0).ToArray();
                     double tapExpense = selected.Sum(m => m.Loss);
                     int start = progress + selected.Sum(m => m.Amount);
                     string[] sources = selected.Select(m => Source(m.Action)).Prepend(plan).ToArray();
@@ -155,7 +216,7 @@ namespace Script.Net.Godot
                         int cost = activation + paid;
                         double payoff = Value(start + paid) - tapExpense - cost * 3;
                         if (payoff < 34) continue;
-                        var first = used != 0 ? selected[0].Action : paid != 0 ? advanceAction : finish;
+                        var first = selected.Length != 0 ? selected[0].Action : paid != 0 ? advanceAction : finish;
                         if (cost <= _mana)
                         {
                             options.Add(new GenesisRoute(first, payoff + 42, payoff, cost, 0, sources));
@@ -196,8 +257,14 @@ namespace Script.Net.Godot
             var opening = Project(move);
             int mana = _mana - Spend(move);
             bool builds = move.Kind == PlayerIntent.Kind.EstablishAsset;
+            var ability = Ability(move);
+            bool usesSource = move.Kind != PlayerIntent.Kind.ActivateAbility || ability == null ||
+                ability.ActivateCondition?.Contains("横置本", StringComparison.Ordinal) == true ||
+                ability.ActivateCondition?.Contains("牺牲本", StringComparison.Ordinal) == true ||
+                ability.Actions?.Any(action => action?.Args?.FirstOrDefault() == "自身" &&
+                    action.Verb is ActionVerb.Bounce or ActionVerb.Destroy or ActionVerb.Latent or ActionVerb.MoveToZone) == true;
             retained = routes.Where(r => r.Payment <= mana + (builds ? 0 : r.Funding) &&
-                    (!builds || r.Funding == 0) && !r.Sources.Contains(Source(move)) &&
+                    (!builds || r.Funding == 0) && (!usesSource || !r.Sources.Contains(Source(move))) &&
                     (opening.Target == null || !r.Sources.Contains(opening.Target.Uid) ||
                         !opening.Removes && opening.Verb != ActionVerb.Tap))
                 .Select(r => r.Utility).DefaultIfEmpty(0).Max();
@@ -213,6 +280,7 @@ namespace Script.Net.Godot
         private int Spend(BotBrain.PlannedAction move)
         {
             if (move.Key == null) return ReadCost(move);
+            if (move.VariableMana.HasValue || move.CoreRenown.HasValue) return ReadCost(move);
             if (_costs.TryGetValue(move.Key, out int amount)) return amount;
             return _costs[move.Key] = ReadCost(move);
         }
@@ -220,35 +288,45 @@ namespace Script.Net.Godot
         private int ReadCost(BotBrain.PlannedAction move) => move.Kind switch
         {
             PlayerIntent.Kind.EstablishAsset => -1,
-            PlayerIntent.Kind.PlayCard => PlayCost(Source(move)),
+            PlayerIntent.Kind.PlayCard when move.SacrificeUids != null => move.SacrificePrice,
+            PlayerIntent.Kind.PlayCard when move.CoreRenown is int renown && CoreQuote(move) is { } core =>
+                core.OrdinaryMana + core.RestTotal - renown,
+            PlayerIntent.Kind.PlayCard => TargetPayment(move) ?? PlayCost(Source(move)),
             PlayerIntent.Kind.RevealCovert => _context.RevealCost?.Invoke(Source(move)) ?? PlayCost(Source(move)),
             PlayerIntent.Kind.DeployCovert or PlayerIntent.Kind.AdvancePlan => 1,
             PlayerIntent.Kind.ActivateAbility when move.Args.Length > 1 =>
-                Math.Max(0, _context.AbilityCost?.Invoke(Source(move), move.Args[1]) ?? 0),
+                (PaymentQuote(move)?.ManaPayment ?? Math.Max(0, _context.AbilityCost?.Invoke(Source(move), move.Args[1]) ?? 0))
+                + (move.VariableMana ?? 0),
             _ => _mana + 1,
         };
 
         private bool Compatible(BotBrain.PlannedAction first, BotBrain.PlannedAction next)
         {
-            if (Spend(first) > _mana || Spend(first) + Spend(next) > _mana) return false;
-            return Independent(first, next);
+            if (!ManaRemains(first, next) ||
+                !CanForecastPayment(first) || !CanForecastPayment(next)) return false;
+            return Independent(first, next) && CountersRemain(first, next);
         }
 
         private bool Compatible(BotBrain.PlannedAction first, BotBrain.PlannedAction middle, BotBrain.PlannedAction last)
         {
-            if (Spend(first) + Spend(middle) + Spend(last) > _mana ||
-                !Independent(first, last) || !Independent(middle, last)) return false;
+            if (!ManaRemains(first, middle, last) ||
+                !CanForecastPayment(last) || !Independent(first, last) || !Independent(middle, last) ||
+                !CountersRemain(first, middle, last)) return false;
             var one = Project(first);
             var two = Project(middle);
             if (one.Target == null || one.Target != two.Target || one.Damage <= 0 || two.Damage <= 0) return true;
             var three = Project(last);
             return one.Target != three.Target && one.Target.Uid != Source(last) ||
-                one.Damage + two.Damage < one.Target.CurrentDefense - one.Target.Damage - one.Target.Trauma;
+                one.Damage + two.Damage < one.Target.CurrentDefense - one.Target.Damage;
         }
 
         private bool Independent(BotBrain.PlannedAction first, BotBrain.PlannedAction next)
         {
             if (Source(first) == Source(next)) return false;
+            if (first.SacrificeUids?.Any(uid => uid == Source(next) || next.Args.Skip(1).Contains(uid) ||
+                next.SacrificeUids?.Contains(uid) == true) == true ||
+                next.SacrificeUids?.Any(uid => uid == Source(first) && first.Kind == PlayerIntent.Kind.EstablishAsset) == true)
+                return false;
             if (first.Kind == next.Kind && first.Kind is PlayerIntent.Kind.EstablishAsset or PlayerIntent.Kind.DeployCovert)
                 return false;
             // Do not use a card as a resource for one action and as a declared target for another.
@@ -256,12 +334,104 @@ namespace Script.Net.Godot
                 next.Kind == PlayerIntent.Kind.EstablishAsset && first.Args.Skip(1).Contains(Source(next))) return false;
             var opening = Project(first);
             var follow = Project(next);
+            var firstPayments = FixedPayments(first);
+            var nextPayments = FixedPayments(next);
+            if (firstPayments != null && firstPayments.Any(payment => payment.Verb != ActionVerb.RemoveCounter &&
+                (payment.Uid == Source(next) || (payment.Verb != ActionVerb.Tap && next.Args.Skip(1).Contains(payment.Uid)) ||
+                 nextPayments?.Any(p => p.Uid == payment.Uid) == true))) return false;
+            if (nextPayments != null && nextPayments.Any(payment =>
+                first.Kind == PlayerIntent.Kind.EstablishAsset && payment.Uid == Source(first) ||
+                opening.Target?.Uid == payment.Uid && (opening.Removes || opening.Verb == ActionVerb.Tap && payment.Verb == ActionVerb.Tap)))
+                return false;
             if (opening.Target == null) return true;
             if (opening.Removes && (opening.Target.Uid == Source(next) || opening.Target == follow.Target)) return false;
             if (opening.Verb == ActionVerb.Tap && (opening.Target == follow.Target && follow.Verb == ActionVerb.Tap ||
                 opening.Target.Uid == Source(next) && Ability(next)?.ActivateCondition?.Contains("横置本", StringComparison.Ordinal) == true))
                 return false;
             return opening.Target != follow.Target || opening.Verb != ActionVerb.PreventDamage || follow.Verb != ActionVerb.PreventDamage;
+        }
+
+        private bool CanForecastPayment(BotBrain.PlannedAction move)
+        {
+            if (move.SacrificeUids != null) return true;
+            if (move.CoreRenown.HasValue) return true;
+            if (move.Kind == PlayerIntent.Kind.PlayCard && _snapshot.View?.PlayTargets?.Any(row =>
+                row?.SourceUid == Source(move) && row.CorePayment?.RestTotal > 0) == true) return false;
+            if (move.Kind == PlayerIntent.Kind.PlayCard && TargetPayment(move).HasValue) return true;
+            if (move.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert)
+                return Template(move)?.ExtraCost == null;
+            if (move.ActivationMaterials != null) return true;
+            var ability = Ability(move);
+            if (FixedPayments(move) != null) return true;
+            return ability == null || (!ability.VariableManaCost &&
+                (ability.RenownCost == 0 && ability.RenownAltCost == 0 || PaymentQuote(move) != null) &&
+                ability.ActivateCondition?.Contains("牺牲本", StringComparison.Ordinal) != true &&
+                ability.CardCost == null && ability.SacrificeCost == null &&
+                ability.SacrificeManyCost == null && ability.CounterCost == null &&
+                string.IsNullOrEmpty(ability.TapCharacterCostFilter));
+        }
+
+        private List<ActivationPaymentSnap> FixedPayments(BotBrain.PlannedAction move) =>
+            move.SacrificeUids != null ? move.SacrificeUids.Select(uid => new ActivationPaymentSnap(uid, ActionVerb.Sacrifice)).ToList() :
+            move.ActivationMaterials != null ? move.ActivationMaterials.Values.SelectMany(cards => cards).ToList() :
+            move.Kind == PlayerIntent.Kind.ActivateAbility && move.Args.Length > 1
+                ? PaymentQuote(move)?.FixedPayment
+                : null;
+
+        private ActivationAbilitySnap PaymentQuote(BotBrain.PlannedAction move) =>
+            move.Kind == PlayerIntent.Kind.ActivateAbility && move.Args.Length > 1
+                ? _snapshot.View?.ActivationAbilities?.Find(row => row.SourceUid == Source(move) && row.EffectId == move.Args[1])
+                : null;
+
+        private CorePaymentSnap CoreQuote(BotBrain.PlannedAction move) =>
+            _snapshot.View?.PlayTargets?.Find(row => row.SourceUid == Source(move))?.CorePayment;
+
+        private bool CountersRemain(params BotBrain.PlannedAction[] moves)
+        {
+            int renown = 0;
+            int available = _board.Where(card => card?.Zone == CardZone.CouncilZone && card.ControllerId == _tactics.Seat)
+                .Sum(card => card.Counters?.GetValueOrDefault(EffectEngine.RenownMarker) ?? 0);
+            foreach (var move in moves)
+            {
+                var quote = PaymentQuote(move);
+                renown += (quote?.RenownPayment ?? 0) + (move.CoreRenown ?? 0);
+                if (renown > available) return false;
+            }
+            var payments = moves.SelectMany(move => (IEnumerable<ActivationPaymentSnap>)FixedPayments(move) ?? Array.Empty<ActivationPaymentSnap>());
+            return payments.Where(payment => payment.Verb == ActionVerb.RemoveCounter)
+                .GroupBy(payment => (payment.Uid, payment.Marker)).All(group =>
+                    group.Sum(payment => payment.Count) <= (_board.FirstOrDefault(card => card?.Uid == group.Key.Uid)
+                        ?.Counters?.GetValueOrDefault(group.Key.Marker) ?? 0));
+        }
+
+        private bool ManaRemains(params BotBrain.PlannedAction[] moves)
+        {
+            if (Spend(moves[0]) > _mana || moves.Sum(Spend) > _mana) return false;
+            if (_readyAssets.Length == 0 || !moves.Any(move => FixedPayments(move)?.Any(payment =>
+                payment.Verb != ActionVerb.RemoveCounter && _readyAssets.Contains(payment.Uid)) == true)) return true;
+            var ready = _readyAssets.ToList();
+            int temporary = _snapshot.Players?.Find(p => p?.PlayerId == _tactics.Seat)?.TemporaryMana ?? 0;
+            int reserved = Math.Max(0, ready.Count + temporary - _mana);
+            foreach (var move in moves)
+            {
+                if (move.Kind == PlayerIntent.Kind.EstablishAsset) { ready.Add(Source(move)); continue; }
+                int cost = Spend(move);
+                if (cost > temporary + ready.Count - reserved) return false;
+                int fromPool = Math.Min(cost, temporary);
+                temporary -= fromPool;
+                ready.RemoveRange(0, cost - fromPool);
+                if (FixedPayments(move) is { } payments)
+                    foreach (var payment in payments.Where(payment => payment.Verb != ActionVerb.RemoveCounter))
+                        ready.Remove(payment.Uid);
+            }
+            return true;
+        }
+
+        private int? TargetPayment(BotBrain.PlannedAction move)
+        {
+            if (move.Args.Length < 3 || move.Args[2] == null) return null;
+            var costs = _snapshot.View?.PlayTargets?.Find(entry => entry.SourceUid == Source(move))?.TargetCosts;
+            return costs?.TryGetValue(move.Args[2], out int cost) == true ? cost : null;
         }
 
         private double Continuation(BotBrain.PlannedAction first, BotBrain.PlannedAction next, double score)
@@ -276,7 +446,7 @@ namespace Script.Net.Godot
             var follow = Project(next);
             if (opening.Target != null && opening.Target == follow.Target && opening.Damage > 0 && follow.Damage > 0)
             {
-                int health = Math.Max(1, opening.Target.CurrentDefense - opening.Target.Damage - opening.Target.Trauma);
+                int health = Math.Max(1, opening.Target.CurrentDefense - opening.Target.Damage);
                 if (opening.Damage < health && follow.Damage < health && opening.Damage + follow.Damage >= health)
                     value += Math.Min(20, 8 + opening.Target.CurrentPower * 2 + opening.Target.CurrentStrength);
             }
@@ -303,11 +473,14 @@ namespace Script.Net.Godot
                 actions[0] is not { Optional: false, ThenDependent: false, MassInArea: false } action ||
                 !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr)) return default;
             var target = _board.FirstOrDefault(card => card?.Uid == move.Args[2]);
-            if (target == null || target.IsHidden || target.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0) return default;
-            int damage = action.Verb == ActionVerb.DealDamage && action.Args?.Any(a => a is "自身" or "创伤" or "不可防止") != true &&
-                !_tactics.PreventsDamage(target) && Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int n) ? n : 0;
+            if (target == null || target.IsHidden || !target.ShieldTriggerBlocked && target.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0)
+                return default;
+            bool trauma = action.Args?.Contains("创伤") == true;
+            int damage = action.Verb == ActionVerb.DealDamage && action.Args?.Any(a => a is "自身" or "结附宿主") != true &&
+                (trauma ? !_tactics.PreventsTrauma(target) : action.Args?.Contains("不可防止") == true || !_tactics.PreventsDamage(target)) &&
+                Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int n) ? n : 0;
             bool leaves = action.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Seal or ActionVerb.Latent ||
-                damage > 0 && damage >= target.CurrentDefense - target.Damage - target.Trauma;
+                damage > 0 && damage >= target.CurrentDefense - target.Damage;
             bool eternal = target.GrantedKeywords?.Contains("永恒") == true || !target.PrintedEffectsSuppressed &&
                 _context.TemplateOf(target.Uid)?.HasUnconditionalInherentKeyword("永恒") == true;
             return new Step(target, action.Verb, damage, leaves && !eternal);
@@ -345,10 +518,13 @@ namespace Script.Net.Godot
             var hand = _context.Opponent?.Hand.Select((card, index) => (card, index))
                 .Where(x => x.card.Cost >= 0 && x.card.Cost <= enemyMana && !x.card.BlockedByLoyalty &&
                     (x.card.Card.CanPlayAsResponse() || x.card.GrantedQuickPlay) && !x.card.Card.CannotBePlayedNormally &&
-                    x.card.Card.ExtraCost == null)
-                .Select(x => QuickResponseForecast.Describe(BotTactics.CastEffect(x.card.Card), x.card.Cost, "hand:" + x.index))
-                .Where(answer => answer != null).Select(answer => answer with { ExpendsEffect = true });
-            return (hand == null ? field : field.Concat(hand)).ToArray();
+                    x.card.Card.ExtraCost == null &&
+                    (!x.card.Card.LimitToActionPhaseOnly || _snapshot.CurrentPhase is
+                        (int)TurnManager.TurnPhase.ActionFirst or (int)TurnManager.TurnPhase.ActionSecond))
+                .SelectMany(x => x.card.Card.EffectDataList.Where(effect => effect?.Timing == EffectTiming.OnSorceryCast)
+                    .SelectMany(effect => QuickResponseForecast.Describe(effect, x.card.Cost, "hand:" + x.index)))
+                .Select(answer => answer with { ExpendsEffect = true });
+            return (hand == null ? field : field.Concat(hand)).Where(answer => answer.Cost <= enemyMana).ToArray();
         }
 
         private sealed record Commitment(BotBrain.PlannedAction Action, PlayerCardData Card, int Cost, string Area, double Value);
@@ -356,19 +532,24 @@ namespace Script.Net.Godot
         private Commitment Describe(BotBrain.PlannedAction action)
         {
             if (action.Kind is not (PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert) ||
-                Template(action) is not { } card) return null;
+                Template(action) is not { } card || card.ExtraCost != null) return null;
             string area = action.Kind == PlayerIntent.Kind.RevealCovert
                 ? _board.FirstOrDefault(c => c?.Uid == Source(action))?.ZoneDetailId : action.Args.ElementAtOrDefault(1);
             int cost = Spend(action);
             double value = 5 + cost * 2 + card.Strength * 2 + card.Power * 3 + card.Investigation * 2;
-            var actions = card.EffectDataList?.Where(effect => effect?.Actions != null).SelectMany(effect => effect.Actions);
-            if (actions != null)
-                value += actions.Sum(effect => effect?.Verb switch
+            var effects = card.EffectDataList?.Where(effect => effect != null);
+            if (effects != null)
+                value += effects.Sum(effect => BotTactics.CardActions(effect).Any(action => action != null) ?
+                    effect.Modes?.Count > 0 ? effect.Modes.Select((_, index) =>
+                        effect.ActionsFor(index).Sum(ActionValue)).DefaultIfEmpty(0).Max()
+                    : effect.Actions.Sum(ActionValue) : 0);
+            int ActionValue(EffectAction effect) => effect?.Verb switch
                 {
-                    ActionVerb.Draw or ActionVerb.Search => 4,
+                    ActionVerb.Draw when !_tactics.DrawBlocked(_tactics.Seat) => _hand.Count < 4 ? 4 : 2,
+                    ActionVerb.Search => _hand.Count < 4 ? 4 : 2,
                     ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.TerminateStackPlay => 5,
                     _ => 0,
-                });
+                };
             if (Project(action) is { Removes: true, Target: { } removed })
                 value += removed.CurrentStrength + removed.CurrentPower * 2;
             return new Commitment(action, card, cost, area, value);
@@ -386,6 +567,7 @@ namespace Script.Net.Godot
             if (response.Filter is "类别:角色" && !character || response.Filter is "类别:附属" && !attachment ||
                 response.Filter is "类别:事务" && !spell) return 0;
             bool stackCard = (TargetKind)response.TargetKind == TargetKind.StackCard;
+            if (stackCard && card.EffectDataList?.Any(effect => effect?.PreventStackTermination == true) == true) return 0;
             if (!stackCard && ((TargetKind)response.TargetKind == TargetKind.Character && !character ||
                 (TargetKind)response.TargetKind == TargetKind.Attachment && !attachment ||
                 card.HasUnconditionalInherentKeyword("屏障") || card.HasUnconditionalInherentKeyword("永恒"))) return 0;
@@ -401,16 +583,41 @@ namespace Script.Net.Godot
                     return 0;
             }
             if (stackCard) return move.Action.Kind == PlayerIntent.Kind.PlayCard ? move.Value : 0;
-            if ((ActionVerb)response.Verb == ActionVerb.DealDamage && (response.Damage < card.Defense ||
-                !response.Unpreventable && _tactics.IncomingSpiritPreventsDamage(move.Area, card))) return 0;
+            var revealed = move.Action.Kind == PlayerIntent.Kind.RevealCovert
+                ? _board.FirstOrDefault(c => c?.Uid == Source(move.Action)) : null;
+            if (!response.Uncounterable && revealed is { ShieldTriggerBlocked: false } &&
+                revealed.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0) return 0;
+            if ((ActionVerb)response.Verb == ActionVerb.DealDamage)
+            {
+                if (response.Damage < Math.Max(1, card.Defense - (revealed?.Trauma ?? 0) - (revealed?.Damage ?? 0))) return 0;
+                if (response.Trauma ? _tactics.PreventsTrauma(revealed)
+                    : !response.Unpreventable && (revealed?.HasDamageShield == true ||
+                        _tactics.IncomingSpiritPreventsDamage(move.Area, card))) return 0;
+            }
             double retained = (ActionVerb)response.Verb == ActionVerb.Bounce ? 4 : 0;
             if (card.EffectDataList?.Any(effect => effect?.Timing is EffectTiming.EnterTrigger or EffectTiming.UncoverTrigger) == true)
                 retained += 4;
             return Math.Max(0, move.Value - retained);
         }
 
+        private BotBrain.PlannedAction? SequenceDeployment(BotBrain.PlannedAction? selected, double score,
+            (BotBrain.PlannedAction Action, double Score)[] ranked, Dictionary<string, BotBrain.PlanTrace> trace)
+        {
+            if (score >= 95 || selected is not { Kind: PlayerIntent.Kind.PlayCard } play ||
+                !_hand.Any(card => card.Uid == Source(play)) || Template(play) is not { } card)
+                return selected;
+            double improvement = _tactics.DeploymentDelayValue(card, play.Args.ElementAtOrDefault(1));
+            if (improvement <= 4) return selected;
+            var other = ranked.Where(row => !row.Action.Args.Contains(Source(play))).Select(row => (BotBrain.PlannedAction?)row.Action)
+                .FirstOrDefault() ?? new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.Pass, Key = "pass", Args = Array.Empty<string>() };
+            if (trace != null && other.Key != null)
+                trace[other.Key] = new BotBrain.PlanTrace(trace.GetValueOrDefault(other.Key)?.PlanScore, null,
+                    "retain-for-next-action", DirectUtility: null, FollowUpUtility: improvement);
+            return other;
+        }
+
         private BotBrain.PlannedAction? SequenceThreats(BotBrain.PlannedAction? selected,
-            (BotBrain.PlannedAction Action, double Score)[] ranked)
+            (BotBrain.PlannedAction Action, double Score)[] ranked, Dictionary<string, BotBrain.PlanTrace> trace)
         {
             if (selected is not { } direct || Describe(direct) is not { } core) return selected;
             int budget = _context.Opponent?.Mana ?? _snapshot.Players?.Find(p => p?.PlayerId == _opponentSeat)?.AvailableMana ?? 0;
@@ -426,7 +633,8 @@ namespace Script.Net.Godot
 
             bool StillReady(QuickResponseSnap answer, QuickResponseSnap spent) => spent == null ||
                 (answer.TapSourceUid == null || answer.TapSourceUid != spent.TapSourceUid) &&
-                !(spent.ExpendsEffect && answer.SourceUid == spent.SourceUid && answer.EffectId == spent.EffectId);
+                !(spent.ExpendsEffect && answer.SourceUid == spent.SourceUid &&
+                    (answer.EffectId == spent.EffectId || spent.SourceUid.StartsWith("hand:", StringComparison.Ordinal)));
             double Baseline(Commitment move) => move.Value - move.Cost * 2;
             double AfterAnswer(Commitment move, QuickResponseSnap reply) => Baseline(move) -
                 Math.Max(0, Loss(move, reply) - reply.Cost * 1.6 - (reply.SourceUid.StartsWith("hand:", StringComparison.Ordinal) ? 3 : 1));
@@ -448,7 +656,15 @@ namespace Script.Net.Godot
                 .Where(reply => reply.Cost <= budget && Loss(first, reply) > 0)
                 .Select(reply => AfterAnswer(first, reply) + Outcome(second, budget - reply.Cost, reply))
                 .Append(Baseline(first) + Math.Max(Retain(second), Outcome(second, budget, resolved: first))).Min();
-            double bestAdvantage = 2;
+            double directUtility = Outcome(core, budget);
+            double bestUtility = directUtility;
+            void Record(BotBrain.PlannedAction move, string decision, double? advantage, double? utility)
+            {
+                if (trace == null || move.Key == null) return;
+                double? plan = trace.GetValueOrDefault(move.Key)?.PlanScore;
+                trace[move.Key] = new BotBrain.PlanTrace(plan, advantage, decision, directUtility, utility);
+            }
+            Record(direct, "direct", null, null);
             foreach (var row in ranked)
             {
                 var alternative = Describe(row.Action);
@@ -456,17 +672,26 @@ namespace Script.Net.Godot
                     !replies.Any(reply => Loss(alternative, reply) > 0 || Disrupted(reply, alternative))) continue;
                 double value = Sequence(alternative, core);
                 double advantage = value - Sequence(core, alternative) + Math.Min(3, Math.Max(0, core.Value - alternative.Value) * 0.08);
-                if (advantage <= bestAdvantage || value <= Outcome(core, budget) + 2) continue;
+                Record(row.Action, "other-threat-first", advantage, value);
+                if (advantage <= 2 || value <= bestUtility + 2) continue;
                 selected = row.Action;
-                bestAdvantage = advantage;
+                bestUtility = value;
             }
             if (selected?.Key == direct.Key && Retain(core) > Outcome(core, budget) + 3 &&
                 !_hand.Any(card => card.Uid != Source(direct) && _context.TemplateOf(card.Uid)?.UID == core.Card.UID))
             {
                 foreach (var row in ranked)
-                    if (Source(row.Action) != Source(direct) && Describe(row.Action) is { } safer && Outcome(safer, budget) > 3)
+                    if (!row.Action.Args.Contains(Source(direct)) &&
+                        (Describe(row.Action) is { } safer && Outcome(safer, budget) > 3 ||
+                            row.Action.Kind is PlayerIntent.Kind.EstablishAsset or PlayerIntent.Kind.AdvancePlan &&
+                            Spend(row.Action) <= _mana))
+                    {
+                        Record(row.Action, "retain-core", null, Retain(core));
                         return row.Action;
-                return new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.Pass, Key = "pass", Args = Array.Empty<string>() };
+                    }
+                var pass = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.Pass, Key = "pass", Args = Array.Empty<string>() };
+                Record(pass, "retain-core", null, Retain(core));
+                return pass;
             }
             return selected;
         }

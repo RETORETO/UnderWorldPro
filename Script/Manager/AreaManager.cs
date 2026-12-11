@@ -936,7 +936,7 @@ public partial class AreaManager : Node
         OnMarksChanged?.Invoke(areaUid, m.p1, m.p2);
 
         // 【P1·触发时机接线】标志放置触发（OnMarkerPlaced）：势力标志放置后广播。
-        // 该时机高频（对抗结算/威名/效果放置都会走），消费方需自行防自指递归（D-1 熔断兜底）。
+        // 该时机高频（对抗结算/威名/效果放置都会走），消费方需防止自指递归。
         // 【BH 批4·BH-R01】透传放置来源标签（如 威名 / 声望 / 智谋；普通/额外放置为空串）。
         _triggerEmitPoints?.OnMarkerPlaced("势力标志", amount, playerId, areaUid, placementSourceTag: sourceTag);
 

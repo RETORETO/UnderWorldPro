@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 525,
-    "methods": 5338,
+    "suites": 526,
+    "methods": 5472,
     "declared": 2252,
     "distinctScenarios": 2231,
     "sharedScenarios": 17,
@@ -9415,9 +9415,9 @@
       "method": "TestXG015_\u4E24\u6761\u73B0\u8EAB\u901A\u9053\u90FD\u53EA\u6BC1\u706D\u6700\u7EC8\u6240\u5728\u5730\u533A"
     },
     {
-      "scenarioId": "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS",
+      "scenarioId": "SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS",
       "suite": "XgStackAndResetTests",
-      "method": "TestXG015_\u6C34\u57DF\u500D\u589E\u4E03\u7C7B\u5F53\u524D\u56FE\u6807\u5E76\u5728\u6700\u540E\u6263\u521B\u4F24"
+      "method": "TestXG015_\u6C34\u57DF\u500D\u589E\u516D\u7C7B\u5F53\u524D\u56FE\u6807\u4E14\u9632\u5FA1\u72EC\u7ACB\u8BA1\u7B97"
     },
     {
       "scenarioId": "SCN-XG016-DEF-PER-MARKER",
@@ -11384,7 +11384,7 @@
         "SCN-WM078-BOUNDARY-B882EA80E2",
         "SCN-WM002-BOUNDARY-BB3EE19AD3",
         "SCN-WM090-DUEL-PRINTED-AND-LIVE-BONUS",
-        "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS"
+        "SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS"
       ]
     },
     {

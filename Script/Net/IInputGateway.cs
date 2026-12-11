@@ -33,6 +33,8 @@ namespace Script.Net
         Task<ChoiceResult> RequestChoice(int playerId, ChoiceRequest req);
     }
 
+    public enum ChoiceLossKind { None, Discard, Sacrifice, Seal, Trauma, Destroy }
+
     public class ChoiceRequest
     {
         public enum Kind
@@ -255,6 +257,8 @@ namespace Script.Net
         /// 仍走各自的既有窗口与选数规则。
         /// </summary>
         public bool PickIsSacrifice;
+        public ChoiceLossKind CardLoss;
+        public int CardLossAmount;
 
         // ---- 对抗类请求的补充上下文（客户端复用单机对抗窗口所需；2026-09-05）----
         /// <summary>对抗所属地区 UID（CombatStrength/CombatInvestigation/TieBreak 用）。</summary>
@@ -382,10 +386,15 @@ namespace Script.Net
         /// 最坏情况只是文案少了"手牌上限"字样，绝不会凭空把一张牌从手牌视觉上摘掉。
         /// </summary>
         public int HandCardsPurpose;
+        public bool DiscardDrawsEqual;
+        public int ActivationSacrificeCount;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public ActivationCostSlot ActivationCost;
 
         /// <summary>`ChoiceRequest.HandCardsPurpose` 的取值常量（避免各处散落魔术数字）。</summary>
         public static class HandCardsPurposes
         {
+            public const int PlaySacrifice = 2;
             public const int Unspecified = 0;
             /// <summary>恢复步骤·手牌上限弃牌（唯一消费者：`TurnManager.DiscardToHandLimitCoreAsync`）。</summary>
             public const int HandLimitDiscard = 1;

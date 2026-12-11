@@ -1,7 +1,7 @@
 extends ColorRect
 
 const MAIN_MENU = "res://Scenes/MainMenu.tscn"
-const FACTION_ICONS = "res://Assets/Icons/Faction/"
+const FACTION_ICONS = "res://Assets/Icons/Faction/Inline/"
 const HOLD_SECONDS = 5.0
 const GAP_SECONDS = 1.0
 const FADE_SECONDS = 0.35
@@ -14,15 +14,10 @@ var _last_badge := ""
 
 
 static func badge_paths() -> Array[String]:
-	var by_name := {}
-	# Prefer the badge artwork. Some factions only have an inline symbol.
-	for folder in ["Inline/", "Badge/"]:
-		var directory: String = FACTION_ICONS + folder
-		for file in ResourceLoader.list_directory(directory):
-			if file.ends_with(".webp"):
-				by_name[file] = directory + file
 	var paths: Array[String] = []
-	paths.assign(by_name.values())
+	for file in ResourceLoader.list_directory(FACTION_ICONS):
+		if file.ends_with(".webp"):
+			paths.append(FACTION_ICONS + file)
 	paths.sort()
 	return paths
 

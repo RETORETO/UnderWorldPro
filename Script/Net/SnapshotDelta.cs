@@ -179,6 +179,8 @@ namespace Script.Net
             h = MixStr(h, c.CardNameOverride);
             h = MixBool(h, c.PrintedEffectsSuppressed);
             h = MixStrList(h, c.GrantedKeywords);
+            h = MixInt(h, c.SpiritActive.HasValue ? c.SpiritActive.Value ? 2 : 1 : 0);
+            h = MixBool(h, c.ShieldTriggerBlocked);
             h = MixStrList(h, c.GrantedIcons);
             h = MixIntMap(h, c.GrantedAttributes);
             h = MixInt(h, c.CurrentFirstStrikeInvestigation);

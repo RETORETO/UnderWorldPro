@@ -25,6 +25,8 @@ namespace Script.UI
 
         private TextureRect _front;
         private TextureRect _back;
+        private Tween _anticipation;
+        private Label _waitLabel;
 
         /// <summary>当前朝上的是否正面。</summary>
         public bool IsFaceUp { get; private set; } = true;
@@ -47,6 +49,7 @@ namespace Script.UI
                 SourceStableKey = sourceStableKey,
             };
 
+            ghost.PivotOffset = ghost.Size / 2f;
             ghost._front = MakeLayer("Frontface", faceTexture);
             ghost._back = MakeLayer("Backface", LoadBackTexture());
             ghost.AddChild(ghost._front);
@@ -55,12 +58,64 @@ namespace Script.UI
             return ghost;
         }
 
+        public void AnticipatePlay()
+        {
+            _anticipation = CreateTween().SetParallel()
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            _anticipation.TweenProperty(this, "position", Position - new Vector2(0, 22), 0.15f);
+            _anticipation.TweenProperty(this, "scale", Vector2.One * 1.08f, 0.15f);
+        }
+
+        public void StopAnticipation()
+        {
+            _anticipation?.Kill();
+            _anticipation = null;
+            _waitLabel?.Hide();
+        }
+
+        public void SetWaitingForPlayConfirmation(bool waiting)
+        {
+            if (_waitLabel == null && waiting)
+            {
+                _waitLabel = new Label
+                {
+                    Text = Tr("等待服务器确认…"),
+                    Position = new Vector2(-30f, -28f),
+                    Size = new Vector2(Size.X + 60f, 26f),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                UITheme.ApplyBody(_waitLabel);
+                _waitLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
+                _waitLabel.AddThemeConstantOverride("outline_size", 5);
+                AddChild(_waitLabel);
+            }
+            if (_waitLabel != null) _waitLabel.Visible = waiting;
+        }
+
+        public void UseTaskArt(string artPath)
+        {
+            TaskCardPresentation.SetOrientation(_front, false);
+            LoadArt(artPath);
+        }
+
+        public void LoadArt(string artPath)
+        {
+            if (string.IsNullOrEmpty(artPath)) return;
+            CardArtStore.Request(artPath, texture =>
+            {
+                if (texture == null || !IsInstanceValid(this)) return;
+                TaskCardPresentation.SetTexture(_front, texture);
+                SetFace(IsFaceUp);
+            });
+        }
+
         /// <summary>切面（只切可见性，不做动画；动画由 `CardFlyLayer` 的 `Flips` 驱动 `Scale`）。</summary>
         public void SetFace(bool faceUp)
         {
             IsFaceUp = faceUp;
             if (_front != null) _front.Visible = faceUp && _front.Texture != null;
-            if (_back != null) _back.Visible = !faceUp;
+            if (_back != null) _back.Visible = !faceUp || _front?.Texture == null;
         }
 
         private static TextureRect MakeLayer(string name, Texture2D tex)

@@ -123,6 +123,7 @@ namespace Script.Tests
         {
             if (t == typeof(string)) return "probe";
             if (t == typeof(int)) return 7;
+            if (t == typeof(bool)) return true;
             if (t.IsEnum) return Enum.ToObject(t, 1);
             throw new AssertFailedException("列表元素类型 " + t.Name + " 未纳入改值方案");
         }
@@ -520,6 +521,7 @@ namespace Script.Tests
                 // 固定上限的公开移动事件，与 RevealLog 一样随非 Zones 部门传输。
                 "PublicZoneMoves",
                 "CovertShuffles", // 少量公开动画事实，有限长度事件表随完整快照头发送。
+                "DeckRepositions", // 最多 32 条匿名方向事件，随快照头发送。
             };
 
             var unknown = new List<string>();

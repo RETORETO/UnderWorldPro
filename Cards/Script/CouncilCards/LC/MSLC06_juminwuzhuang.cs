@@ -32,10 +32,10 @@ namespace Cards.Script.CouncilCards.LC
     public partial class MSLC06_juminwuzhuang : CouncilCardData
     {
         /// <summary>［黑刀］能力图标标志的名称（放在角色卡上的指示物）。</summary>
-        public const string BlackBladeMarker = "［黑刀］";
+        public const string BlackBladeMarker = GameMarkers.IconBlade;
 
-        /// <summary>+1 防御力能力图标标志的名称。</summary>
-        public const string DefenseIconMarker = "+1防御力能力图标";
+        /// <summary>卡文中的 +1 防御力标志，每枚提供 +1 防御力。</summary>
+        public const string DefenseMarker = GameMarkers.Defense;
 
         public MSLC06_juminwuzhuang()
         {
@@ -112,7 +112,7 @@ namespace Cards.Script.CouncilCards.LC
                             new EffectAction
                             {
                                 Verb = ActionVerb.PlaceCounter,
-                                Args = new Array<string> { DefenseIconMarker, "1", "目标" },
+                                Args = new Array<string> { DefenseMarker, "1", "目标" },
                             },
                         },
                     },

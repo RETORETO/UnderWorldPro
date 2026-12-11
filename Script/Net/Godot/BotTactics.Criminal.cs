@@ -42,8 +42,13 @@ namespace Script.Net.Godot
                 .Select(CriminalPayment).DefaultIfEmpty(double.PositiveInfinity).Min();
             if (double.IsPositiveInfinity(cost)) return 0;
             if (kind == CardCategory.Sorcery)
-                return spendable >= 3 && !DrawBlocked(_seat) && LibraryBudget() > 0 &&
-                    hand.Length >= 3 && cost <= 0 ? 39 : 0;
+            {
+                if (spendable < 2 || DrawBlocked(_seat) || LibraryBudget() <= 1 || hand.Length < 3) return 0;
+                bool spare = hand.Any(c => Template(c)?.CategoryFlag.HasFlag(kind) == true &&
+                    CriminalPayment(c) <= cost && (cost <= 0 || _snapshot.View?.PlayTargets?.Any(play =>
+                        play.SourceUid == c.Uid && play.NormalPlayBlocked) == true));
+                return spare ? 39 - Math.Max(0, cost) : 0;
+            }
 
             if (kind == CardCategory.Attachment)
             {
@@ -77,16 +82,18 @@ namespace Script.Net.Godot
         {
             var card = Find(uid);
             if (card == null || Template(card) is not { } template || !template.CategoryFlag.HasFlag(CardCategory.Character)) return 0;
+            int power = Math.Max(0, template.Power);
+            bool futureClaim = power > 0 && (_snapshot.AreaCards ?? new()).Any(area => area?.Uid != null &&
+                NextRoundClaimMargin(area.Uid) < 0 && NextRoundClaimMargin(area.Uid, power) >= 0);
             return Math.Max(0, template.Cost) * 3 + template.Power * 4 + template.Strength * 2 + template.Investigation * 2
-                + (CriminalRevivalPayload(card) ? 12 : 0);
+                + (CriminalRevivalPayload(card) ? 12 : 0) + (futureClaim ? 8 : 0);
         }
 
         internal bool CriminalAcceptsRevivalDuel(string sourceUid)
         {
             if (_snapshot.GraveyardLocked || !Grave(_seat).Any(c => CriminalRevival(c.Uid) >= 14)) return false;
-            int own = _cards.Where(c => c.Uid != sourceUid && c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat)
-                .Select(c => Template(c) is { } data ? Math.Max(0, data.Cost) + data.SecretValue + 2 : 0).DefaultIfEmpty(0).Max();
-            int enemy = _opponent?.EstimatedDuelStrength ?? 5;
+            int own = OwnDuelForecast(sourceUid, _ => 2);
+            int enemy = EnemyDuelForecast();
             return own >= 6 && own > enemy;
         }
     }

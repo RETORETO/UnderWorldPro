@@ -305,7 +305,7 @@ namespace Script.Manager
                     return false;
                 // 【秘社批次·MSJC016②】`领域:死亡` —— 筛选**魔法领域**（如"你墓地中的目标【死】领域的角色牌"）。
                 // 口径与 `CouncilRestriction.HasMagicDomain` 一致：无领域卡的哨兵值 `[-1]` 不算任何领域。
-                // 两种声明都读七类当前图标。只看印刷必须明确使用印刷查询。
+                // 两种声明都读六类当前能力图标。只看印刷必须明确使用印刷查询。
                 case "图标":
                 case "实际图标":
                     if (!IconCountRule.TryParseIconList(seg.Substring(colon + 1).Trim(), out var icons, out _)) return false;

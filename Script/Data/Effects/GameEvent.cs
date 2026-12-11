@@ -50,7 +50,7 @@ namespace Script.Data.Effects
 
         /// <summary>指示物放置事件发生。映射到 EffectTiming.OnMarkerPlaced。
         /// 触发语义：任意指示物被放置到卡/区域时广播，供"当指示物被放置"类卡响应。
-        /// 高频场景须配合 D-1 熔断与触发链死循环复核。</summary>
+        /// 高频场景须复核触发链是否可能重复产生同一事件。</summary>
         OnMarkerPlaced,
 
         /// <summary>封印施加事件发生。映射到 EffectTiming.OnSealed。

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
@@ -34,6 +35,8 @@ namespace Script.Manager
                 ViewerPlayerId = viewerPlayerId,
                 PlayLockedByStack = tm.IsStackLockedByNonResponsivePlay(),
             };
+            if (tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked && tm.StackManagerRef?.IsEmpty == false)
+                view.StackAuraGrants = (tm.EffectEngineRef ?? EffectEngine.Instance)?.ReadVisibleStackAuraGrants();
 
             // 候选池：争夺区 + 附属区 + 秘社 + **资产区** + **墓地**。
             // 与单机 `Arena.BeginSorceryTargetSelection` / 联机事务卡选目标窗口的候选范围一致，
@@ -62,15 +65,18 @@ namespace Script.Manager
                 int opponent = 3 - viewerPlayerId;
                 foreach (var source in candidates)
                 {
-                    if (source == null || source.ControllerId != opponent || source.IsCovert || source.IsPlanFaceDown ||
-                        source.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone)) continue;
+                    if (source == null || source.ControllerId != opponent || source.IsHidden || source.IsCovert || source.IsPlanFaceDown ||
+                        source.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone
+                            or CardZone.AssetZone or CardZone.Graveyard)) continue;
                     foreach (var effect in EnumerateActivationEffects(source))
                     {
                         if (effect.ActivateWindow?.StartsWith("快速", System.StringComparison.Ordinal) != true) continue;
-                        var response = QuickResponseForecast.Describe(effect, effect.Cost, source.UID,
-                            source.AttachedTo?.ZoneDetailId ?? source.ZoneDetailId);
-                        if (response != null && ActivateEligibility.CanForecastQuickResponse(source, effect, tm, pm, cm, opponent))
+                        if (source.CurrentZone == CardZone.AssetZone && effect.Scope != ZoneScope.AssetZone ||
+                            source.CurrentZone == CardZone.Graveyard && effect.Scope != ZoneScope.Graveyard) continue;
+                        foreach (var response in QuickResponseForecast.Describe(effect, effect.Cost, source.UID,
+                            source.AttachedTo?.ZoneDetailId ?? source.ZoneDetailId))
                         {
+                            if (!ActivateEligibility.CanForecastQuickResponse(source, effect, tm, pm, cm, opponent)) break;
                             bool lastUse = response.ExpendsEffect ||
                                 source.IsAbilityLimitReached(effect.TurnUseKey(opponent), effect.MaxUsesPerTurn - 1) ||
                                 source.IsGameAbilityLimitReached(effect.EffectId, effect.MaxUsesPerGame - 1);
@@ -86,7 +92,7 @@ namespace Script.Manager
             var playSources = new List<CardInstance>();
             playSources.AddRange(zm.GetZoneCards(CardZone.Hand, viewerPlayerId));
             var core = zm.GetCoreCharacter(viewerPlayerId);
-            if (tm.TryQuoteCorePlayForProjection(viewerPlayerId, core, out _))
+            if (tm.TryQuoteCorePlayForProjection(viewerPlayerId, core, out var coreQuote))
             {
                 view.CorePlayUids.Add(core.UID);
                 playSources.Add(core);
@@ -141,15 +147,23 @@ namespace Script.Manager
                 {
                     SourceUid = hand.UID,
                     ChoicePending = playerActions?.IsPlayFlowPending(hand.UID) == true,
-                    NormalPlayBlocked = quoteNormalPlay && !tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID),
+                    NormalPlayBlocked = quoteNormalPlay && (!tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID) ||
+                        !tm.HasAvailableProjectedPlayMode(hand)),
                 };
+                if (quoteNormalPlay && !entry.NormalPlayBlocked) entry.SacrificeDiscount = tm.QuoteSacrificeDiscount(viewerPlayerId, hand);
+                if (hand == core && view.CorePlayUids.Contains(hand.UID))
+                    entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
                 foreach (var t in candidates)
                 {
                     if (t == null || t == hand) continue;
                     if (t.IsDying) continue;   // 【触发语义】正在死亡的卡不再是合法目标（与 GetLocalZoneTargets 同判据）
                     if (cm.IsLegalPlayTarget(hand, t,
                             hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1))
+                    {
                         entry.TargetUids.Add(t.UID);
+                        if (quoteNormalPlay && !entry.NormalPlayBlocked && tm.QuoteTargetPayment(viewerPlayerId, hand, t) is int amount)
+                            (entry.TargetCosts ??= new Dictionary<string, int>())[t.UID] = amount;
+                    }
                 }
                 view.PlayTargets.Add(entry);
             }
@@ -199,10 +213,22 @@ namespace Script.Manager
                         card, e, tm, pm, cm, out string blockReason, viewerPlayerId);
                     if (!effectActivatable)
                         Godot.GD.Print($"[LegalityProjection] 能力不可发动（置灰）：{card.PlayerTemplate?.CardName ?? card.CouncilTemplate?.CardName} {e.EffectId} → {blockReason}");
+                    var engine = tm.EffectEngineRef ?? EffectEngine.Instance;
+                    int payer = ActivateEligibility.IsBothSidesActivatable(e) ? viewerPlayerId : card.ControllerId;
+                    bool useRenown = effectActivatable && e.RenownAltCost > 0 &&
+                        engine?.HasRenown(payer, e.RenownCost + e.RenownAltCost) == true;
+                    var fixedPayment = effectActivatable ? FixedActivationPayment(engine, card, e, payer) : null;
                     view.ActivationAbilities.Add(new ActivationAbilitySnap
                     {
                         SourceUid = card.UID,
                         EffectId = e.EffectId,
+                        FixedPayment = fixedPayment,
+                        LegalAreaUids = effectActivatable && e.NeedsAreaTarget && e.Target?.NeedsSelection != true
+                            ? engine?.GetLegalAreaTargets(card, e, null) : null,
+                        PaymentOptions = effectActivatable && payer == viewerPlayerId && fixedPayment == null && engine != null
+                            ? ActivationMaterialOptions(engine, card, e, payer, pm.GetAvailableMana(payer)) : null,
+                        ManaPayment = effectActivatable && e.RenownAltCost > 0 ? useRenown ? 0 : e.Cost : null,
+                        RenownPayment = effectActivatable ? e.RenownCost + (useRenown ? e.RenownAltCost : 0) : 0,
                         Draggable = canDrag && ReferenceEquals(dragAbility, e),
                         Label = string.IsNullOrEmpty(e.FaqNote) ? e.EffectId : e.FaqNote,
                         Activatable = effectActivatable,
@@ -259,6 +285,111 @@ namespace Script.Manager
             }
 
             return view;
+        }
+
+        private static List<ActivationCostOptions> ActivationMaterialOptions(EffectEngine engine, CardInstance source,
+            EffectData effect, int seat, int mana)
+        {
+            var options = new List<ActivationCostOptions>();
+            bool Add(ActivationCostSlot slot, IEnumerable<CardInstance> cards, ActionVerb verb, int amount,
+                bool excludesTarget = false, bool split = false, string marker = null)
+            {
+                var candidates = cards.Where(card => card != null && (!card.IsCovert || card.ControllerId == seat) &&
+                    !SnapshotFilter.IsHiddenFor(global::ZoneManager.ProjectCard(card, card.CurrentZone, card.OwnerId), seat))
+                    .Select(card => new ActivationPaymentSnap(card.UID, verb, marker,
+                    split ? engine.GetMarkerCountOnCard(card, effect.CounterCost) : marker == null ? 0 : amount)).ToList();
+                if ((split ? candidates.Sum(card => card.Count) : candidates.Count) < (marker != null && !split ? 1 : amount))
+                    return false;
+                options.Add(new ActivationCostOptions(slot, amount, split, excludesTarget, candidates));
+                return true;
+            }
+
+            if (effect.SacrificeCost is { } sacrifice && !Add(ActivationCostSlot.Sacrifice,
+                engine.GetSacrificeCandidates(source, sacrifice), ActionVerb.Sacrifice, 1)) return null;
+            if (effect.SacrificeManyCost is { } many && !Add(ActivationCostSlot.SacrificeMany,
+                engine.GetSacrificeCandidates(source, many.Detail ?? new SacrificeCostSpec()), ActionVerb.Sacrifice,
+                System.Math.Max(1, many.Count))) return null;
+            if (!string.IsNullOrEmpty(effect.TapCharacterCostFilter) && !Add(ActivationCostSlot.TapCharacter,
+                engine.GetTapCharacterCostCandidates(source, effect, seat), ActionVerb.Tap, 1)) return null;
+            if (effect.CardCost is { } cost)
+            {
+                var verb = cost.AsDiscard ? ActionVerb.Discard : cost.CostAction?.Verb;
+                if (!cost.Mandatory || verb is not (ActionVerb.Tap or ActionVerb.Discard or ActionVerb.MoveToZone or
+                    ActionVerb.Seal or ActionVerb.Sacrifice) || !Add(ActivationCostSlot.Cards,
+                    engine.GetCardCostCandidates(source, cost, null, seat), verb.Value,
+                    System.Math.Max(1, cost.Count), cost.ExcludeTargetCard)) return null;
+            }
+            if (effect.CounterCost is { } counter && (counter.Markers?.Count != 1 || counter.Amount <= 0 ||
+                !string.IsNullOrEmpty(counter.MoveSourceToZone) || counter.RequiresAllocation && !counter.SplitAmountAcrossCards ||
+                !Add(ActivationCostSlot.Markers, engine.GetCounterCostCandidates(source, counter), ActionVerb.RemoveCounter,
+                    counter.Amount, split: counter.SplitAmountAcrossCards, marker: counter.Markers[0]))) return null;
+            if (effect.VariableManaCost)
+                options.Add(new ActivationCostOptions(ActivationCostSlot.VariableMana, System.Math.Max(0, mana - effect.Cost),
+                    false, false, null));
+            return options.Count > 0 ? options : null;
+        }
+
+        private static List<ActivationPaymentSnap> FixedActivationPayment(EffectEngine engine, CardInstance source,
+            EffectData effect, int seat)
+        {
+            if (engine == null || effect.VariableManaCost || effect.RenownAltCost > 0 || effect.RenownCost > 0) return null;
+            var payments = new List<ActivationPaymentSnap>();
+            bool VisibleToPayer(CardInstance card) => card != null &&
+                (card.CurrentZone == CardZone.Hand && card.OwnerId == seat ||
+                 card.CurrentZone is CardZone.CouncilZone or CardZone.AssetZone or CardZone.AreaZone or CardZone.AttachedZone &&
+                 (!card.IsCovert && !card.IsPlanFaceDown || card.ControllerId == seat));
+            if (effect.SacrificeCost is { } sacrifice)
+            {
+                var targets = engine.GetSacrificeCandidates(source, sacrifice);
+                if (targets.Count != 1 || !VisibleToPayer(targets[0])) return null;
+                payments.Add(new ActivationPaymentSnap(targets[0].UID, ActionVerb.Sacrifice));
+            }
+            if (effect.SacrificeManyCost is { } many)
+            {
+                var targets = engine.GetSacrificeCandidates(source, many.Detail ?? new SacrificeCostSpec());
+                if (targets.Count != System.Math.Max(1, many.Count) || targets.Any(card => !VisibleToPayer(card))) return null;
+                payments.AddRange(targets.Select(card => new ActivationPaymentSnap(card.UID, ActionVerb.Sacrifice)));
+            }
+            if (!string.IsNullOrEmpty(effect.TapCharacterCostFilter))
+            {
+                int payer = ActivateEligibility.IsBothSidesActivatable(effect) ? seat : source.ControllerId;
+                var targets = engine.GetTapCharacterCostCandidates(source, effect, payer);
+                if (targets.Count != 1 || !VisibleToPayer(targets[0])) return null;
+                payments.Add(new ActivationPaymentSnap(targets[0].UID, ActionVerb.Tap));
+            }
+            if (effect.CardCost is { } cards)
+            {
+                if (!cards.Mandatory || cards.ExcludeTargetCard) return null;
+                var verb = cards.AsDiscard ? ActionVerb.Discard : cards.CostAction?.Verb;
+                if (verb is not (ActionVerb.Tap or ActionVerb.Discard or ActionVerb.MoveToZone or ActionVerb.Seal or ActionVerb.Sacrifice)) return null;
+                var targets = engine.GetCardCostCandidates(source, cards, null, seat);
+                if (targets.Count != System.Math.Max(1, cards.Count) || targets.Any(card => !VisibleToPayer(card))) return null;
+                payments.AddRange(targets.Select(card => new ActivationPaymentSnap(card.UID, verb.Value)));
+            }
+            if (effect.CounterCost is { } counters)
+            {
+                if (counters.Markers?.Count != 1 || counters.Amount <= 0 ||
+                    !string.IsNullOrEmpty(counters.MoveSourceToZone)) return null;
+                var targets = engine.GetCounterCostCandidates(source, counters);
+                if (counters.SplitAmountAcrossCards)
+                {
+                    if (targets.Any(card => !VisibleToPayer(card))) return null;
+                    var amounts = targets.Select(card => (card.UID, Amount: engine.GetMarkerCountOnCard(card, counters))).ToArray();
+                    if (amounts.Length > 1 && amounts.Sum(row => row.Amount) != counters.Amount) return null;
+                    if (amounts.Sum(row => row.Amount) < counters.Amount) return null;
+                    payments.AddRange(amounts.Select(row => new ActivationPaymentSnap(row.UID, ActionVerb.RemoveCounter,
+                        counters.Markers[0], System.Math.Min(counters.Amount, row.Amount))));
+                }
+                else
+                {
+                    if (counters.RequiresAllocation) return null;
+                    if (targets.Count != 1 || !VisibleToPayer(targets[0])) return null;
+                    payments.Add(new ActivationPaymentSnap(targets[0].UID, ActionVerb.RemoveCounter, counters.Markers[0], counters.Amount));
+                }
+            }
+            if (payments.GroupBy(payment => payment.Uid)
+                .Any(group => group.Count() > 1 && group.Any(payment => payment.Verb != ActionVerb.RemoveCounter))) return null;
+            return payments.Count > 0 ? payments : null;
         }
 
         /// <summary>

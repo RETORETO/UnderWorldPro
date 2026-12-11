@@ -101,6 +101,7 @@ namespace Script.UI
     {
         /// <summary>小于该距离不播（排版抖动，例如一排 6 张手牌各挪 3px）。</summary>
         public const float MinDistance = 12f;
+        public const float ZoneTravelSpeedFactor = 0.90f;
 
         /// <summary>动画期间的相对抬升量（相对卡牌层 `CardBase`，不是绝对层号）。
         /// `CardBase(300) + 布局序号(≤39) + 45 ≤ 384 < CardDragging(400)` ⇒ 拖拽中的卡永远最上。</summary>

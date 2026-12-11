@@ -30,16 +30,30 @@ namespace Script.Net.Godot
         {
             var target = Find(uid);
             int shields = target?.Counters?.GetValueOrDefault(GameMarkers.Shield) ?? 0;
-            if (shields <= 0 || target.ControllerId != 3 - _seat || target.IsPlanFaceDown ||
+            if (shields <= 0 || target.ShieldTriggerBlocked || target.ControllerId != 3 - _seat || target.IsPlanFaceDown ||
                 target.Zone is not (CardZone.AreaZone or CardZone.AttachedZone) ||
-                effect?.Actions == null || effect.PreventStackTermination) return default;
-            bool removal = effect.Actions.Any(a => a?.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.GainControl);
-            bool damage = effect.Actions.Any(a => a?.Verb == ActionVerb.DealDamage);
-            bool pressure = removal || damage || effect.Actions.Any(a => a?.Verb == ActionVerb.Tap);
+                effect?.Actions is not { Count: 1 } actions || effect.PreventStackTermination || effect.NeedsAreaTarget ||
+                effect.Modes?.Count > 0 || MultiTargetSlots.IsMultiTarget(effect) ||
+                effect.SacrificeCost != null || effect.SacrificeManyCost != null || effect.CardCost != null ||
+                effect.CounterCost != null || !string.IsNullOrEmpty(effect.TapCharacterCostFilter) ||
+                effect.RenownCost > 0 || effect.RenownAltCost > 0 ||
+                effect.ActivateCondition is not (null or "" or "横置本角色" or "横置本附属") ||
+                actions[0]?.RequireActualSacrifice == true || !SimpleSpiritAction(actions[0])) return default;
+            var action = actions[0];
+            bool removal = action.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.GainControl or ActionVerb.PutCardOnDeckTop;
+            bool damage = action.Verb == ActionVerb.DealDamage;
+            bool pressure = removal || damage || action.Verb == ActionVerb.Tap;
             if (!pressure) return default;
-            if (damage && !PreventsDamage(target))
-                removal |= effect.Actions.Any(a => a?.Verb == ActionVerb.DealDamage && a.Args?.Count > 0 &&
-                    Script.IO.WebSafeText.TryParseInt(a.Args[0], out int amount) && amount >= Math.Max(1, target.CurrentDefense - target.Damage));
+            if (damage)
+            {
+                if (action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色") == true) return default;
+                bool trauma = action.Args?.Contains("创伤") == true;
+                bool protectedFromHit = trauma ? PreventsTrauma(target)
+                    : action.Args?.Contains("不可防止") != true && PreventsDamage(target);
+                removal = !protectedFromHit && WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int amount) &&
+                    amount >= RemainingDefense(target);
+            }
+            removal &= !HasBattleImmunity(target);
             double worth = 12 + Math.Max(0, Template(target)?.Cost ?? 0) * 3
                 + Math.Max(0, target.CurrentPower) * 4 + Math.Max(0, target.CurrentStrength) * 2;
             return new ShieldPressure(shields, removal, Math.Max(0, cost) + (removal ? 5 : 0), worth);
@@ -136,9 +150,10 @@ namespace Script.Net.Godot
                 MeetsLoyalty(Template(mover))) return 88;
 
             bool claiming = _stack.Any(e => e.WonAreaUid == origin);
-            if (!Pending(area, CombatType.Power) || mover.IsTapped || mover.CovertPowerSuppressed ||
-                !claiming && Pending(origin, CombatType.Power)) return 0;
-            return 37 + (claiming ? 12 : 0) + Landing(area, 0, 0, 1);
+            if (!Pending(area, CombatType.Power) || mover.IsTapped || mover.CovertPowerSuppressed) return 0;
+            double claim = MovementClaimSwing(mover, area);
+            if (!claiming && Pending(origin, CombatType.Power)) return claim >= 25 ? 20 + claim : 0;
+            return 37 + (claiming ? 12 : 0) + Math.Max(claim, Landing(area, 0, 0, 1));
         }
 
         private int Secrecy(int seat)
@@ -229,12 +244,11 @@ namespace Script.Net.Godot
             if (source == null || !Character(source) || HasBattleImmunity(source) ||
                 !_cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "BQ040")) ||
                 _stack.Any(e => !IsEnemy(e) && e.SourceUid == sourceUid)) return 0;
-            bool hostile = _stack.Any(entry => IsEnemy(entry) && AimsAt(entry, sourceUid) &&
-                (entry.FixedTargetDamage is int normal ? (PreventsDamage(source) ? 0 : normal) +
-                    entry.FixedTargetUnpreventableDamage + (PreventsTrauma(source) ? 0 : entry.FixedTargetTrauma) >= RemainingDefense(source)
-                    : entry.Impact.HasFlag(StackImpact.Removal) && !OnlyConceals(entry) ||
-                        entry.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(source)));
-            if (!hostile) return 0;
+            bool targeted = PendingLethalTargeting(source);
+            if (!targeted && !_stack.Where(entry => IsEnemy(entry) && !ProjectedStack.Skipped.Contains(entry))
+                .Select(LowestCostDestructionVictims).Any(victims => victims.Any(card => card.Uid == sourceUid) &&
+                    !victims.Any(card => card.Uid != sourceUid && card.ControllerId == _seat &&
+                        TraumaBoardValue(card) >= TraumaBoardValue(source) - 3))) return 0;
             double losses = -FollowingAttachments(new[] { sourceUid }).Sum(card => AttachmentDepartureValue(card, throughHost: true));
             losses += 4 + (Pending(source.ZoneDetailId, CombatType.Power) && source.CurrentPower > 1 ? 2 : 0);
             double saved = TraumaBoardValue(source) + 3 - losses + SealReturn(sourceUid);
@@ -248,6 +262,24 @@ namespace Script.Net.Godot
                 : entry.EffectId != null ? e.EffectId == entry.EffectId : e.CardText == entry.EffectCardText))
                 .SelectMany(e => e.ActionsFor(entry.SelectedModeIndex ?? -1)).ToArray();
             return effects.Length > 0 && effects.All(a => a?.Verb == ActionVerb.Latent);
+        }
+
+        internal bool HoldMeditation(string sourceUid, int mana, Func<string, int?> quote)
+        {
+            if (_archetype != "white-anglican" || _player == null || DrawBlocked(_seat) ||
+                _player.ScoreTotal + 1 >= _player.VictoryThreshold || PendingLethalTargeting(Find(sourceUid)) ||
+                _cards.Any(card => card.ControllerId == _seat && ActiveFieldCard(card) && IsCard(card, "JC080"))) return false;
+            if (_stack.Any(entry => !IsEnemy(entry) && entry.IsCard && entry.SourceTemplateUid?.StartsWith("JC080_", StringComparison.Ordinal) == true))
+                return true;
+            if (_phase > (_snapshot.FirstPlayerId == _seat ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond))
+                return false;
+            return _cards.Any(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat && IsCard(card, "JC080") &&
+                Template(card) is { } professor && MeetsLoyalty(professor) &&
+                (quote?.Invoke(card.Uid) ?? professor.Cost) is var cost && cost >= 0 && cost <= mana &&
+                (_snapshot.AreaCards ?? new()).Any(area => area?.Uid != null &&
+                    (!Pending(area.Uid, CombatType.Strength) || Total(area.Uid, 3 - _seat, CombatType.Strength)
+                        - Total(area.Uid, _seat, CombatType.Strength) - PrintedStat(professor, CombatType.Strength,
+                            _snapshot.FirstPlayerId == _seat) < professor.Defense)));
         }
 
         internal double BlueAttachment(ZoneCardRef source, string uid)
@@ -302,12 +334,38 @@ namespace Script.Net.Godot
             return cost;
         }
 
+        internal double BloodServantReturn(string uid, string targetUid, bool ownOpenAction)
+        {
+            var source = Find(uid);
+            var host = Find(targetUid);
+            if (source == null || host == null || host.Uid == uid || host.ControllerId != _seat ||
+                !Character(host) || Template(source)?.HasUnconditionalInherentKeyword("永恒") == true || source.GrantedKeywords?.Contains("永恒") == true || !ActiveFieldCard(host)) return 0;
+            string area = source.ZoneDetailId;
+            bool emergency = PendingLethalTargeting(source) || CanEscapeLowestCostDestruction(source) ||
+                Pending(area, CombatType.Strength) && BattleLoss(source) >= RemainingDefense(source);
+            int discarders = _cards.Count(card => card.ControllerId == _seat && ActiveFieldCard(card) &&
+                IsCard(card, "BQ039") && Find(card.AttachedToUid) is { IsTapped: false } bearer &&
+                Pending(bearer.ZoneDetailId, CombatType.Strength));
+            bool deny = discarders > 0 && EnemyHand > 0 && _stack.Length == 0 &&
+                (_phase == TurnManager.TurnPhase.StartDraw || ownOpenAction);
+            int income = DrawBlocked(_seat) ? 0 : _cards.Count(card => card.ControllerId == _seat &&
+                card.Uid != uid && ActiveFieldCard(card) && IsCard(card, "BQ030"));
+            bool refill = income > 0 && LibraryBudget() >= income && discarders == 0 &&
+                (ownOpenAction || _phase >= TurnManager.TurnPhase.EndRecover) &&
+                _cards.Count(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat) < (_player?.HandLimit ?? 7);
+            if (!emergency && !deny && !refill) return 0;
+            if (!emergency && !source.IsTapped &&
+                (Pending(area, CombatType.Power) && source.CurrentPower > 0 ||
+                 Pending(area, CombatType.Strength) && Total(area, _seat, CombatType.Strength) -
+                     Total(area, 3 - _seat, CombatType.Strength) is var lead && lead > 0 &&
+                     lead <= source.CurrentStrength - (host.ZoneDetailId == area && !host.IsTapped ? 1 : 0))) return 0;
+            return (emergency || deny ? 65 : 36) + Math.Min(15, TraumaBoardValue(host)) + income * 4;
+        }
+
         internal double PhoenixDuel()
         {
-            int strength = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat)
-                .Select(c => Template(c) is { } card ? Math.Max(0, card.Cost) + card.SecretValue : -2)
-                .DefaultIfEmpty(-2).Max() + 2;
-            if (strength < Math.Max(6, _opponent?.EstimatedDuelStrength ?? 0) || LibraryBudget() == 0) return 0;
+            int strength = OwnDuelForecast(bonus: _ => 2);
+            if (strength < Math.Max(6, EnemyDuelForecast()) || LibraryBudget() == 0) return 0;
             double payment = _cards.Where(c => c.Zone == CardZone.AttachedZone && c.ControllerId == _seat &&
                     Find(c.AttachedToUid) is { } host && host.ControllerId == _seat && Character(host) &&
                     Template(c)?.CategoryFlag.HasFlag(CardCategory.Attachment) == true)

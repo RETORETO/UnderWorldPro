@@ -28,11 +28,15 @@ namespace Script.Net.Godot
         private bool HasUsefulSpellTarget(string uid, PlayerCardData card)
         {
             var shape = BotPlayProfile.Describe(card);
+            var effect = CastEffect(card);
+            if (card.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSorceryCast) is { } effects &&
+                effects.Any() && effects.All(BlockedDrawOnly)) return false;
             if (shape?.RequiresTarget != true || shape?.ServerDriven == true) return true;
             if (shape?.AllowsArea == true && _snapshot?.AreaCards?.Count > 0 && shape?.RequiresAreaAndCard != true) return true;
             return _snapshot?.View?.PlayTargets?.Find(p => p?.SourceUid == uid)?.TargetUids?.Any(target =>
-                shape.Value.Side == BotBrain.TargetSide.Any ||
-                Find(target) is { } candidate && (candidate.ControllerId == _seat) == (shape.Value.Side == BotBrain.TargetSide.Own)) == true;
+                !DamageWastedBySpirit(target, effect) && AgainstShield(target, effect, 0).Counters == 0 &&
+                (shape.Value.Side == BotBrain.TargetSide.Any || Find(target) is { } candidate &&
+                    (candidate.ControllerId == _seat) == (shape.Value.Side == BotBrain.TargetSide.Own))) == true;
         }
 
         private static bool IsUsefulSpell(PlayerCardData card, int mana, int? price = null)
@@ -40,21 +44,23 @@ namespace Script.Net.Godot
             int cost = price ?? card.Cost;
             if (cost < 0 || cost > mana || card.CannotBePlayedNormally || card.PlayFromGraveyardOnly ||
                 !card.CategoryFlag.HasFlag(CardCategory.Sorcery) || IsCounter(card)) return false;
-            return card.EffectDataList?.Any(e => e?.Timing == EffectTiming.OnSorceryCast && e.Actions?.Any(a =>
+            return card.EffectDataList?.Any(e => e?.Timing == EffectTiming.OnSorceryCast && CardActions(e).Any(a =>
                 a?.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.DealDamage or ActionVerb.Draw or
-                    ActionVerb.Search or ActionVerb.UnsealToArea or ActionVerb.GainControl) == true) == true;
+                    ActionVerb.Search or ActionVerb.UnsealToArea or ActionVerb.GainControl or ActionVerb.PutCardOnDeckTop)) == true;
         }
 
         internal double OpenSorceryWindow(string source, int payment, int mana, Func<string, int?> quote = null)
         {
             if (Find(source) is not { } blocker || !ActiveSorceryLock(blocker)) return 0;
             var locks = _cards.Where(ActiveSorceryLock).ToArray();
+            if (locks.Any(c => _stack.Any(entry => !entry.IsCard && entry.SourceUid == c.Uid &&
+                entry.EffectId == "XQ022_2_TapOrUntapSelfBothSides"))) return 0;
             if (locks.Any(c => c.Uid != source && _snapshot.View?.ActivationAbilities?.Any(a =>
                 a?.SourceUid == c.Uid && a.Activatable && a.EffectId == "XQ022_2_TapOrUntapSelfBothSides") != true)) return 0;
             int ownOptions = OwnSpellOptions(mana - payment * locks.Length, quote);
             if (ownOptions == 0) return 0;
-            int opposing = _opponent?.Hand.Count(c => c.Card.CanPlayAsResponse() && IsUsefulSpell(c.Card, _opponent.Mana, c.Cost) &&
-                MeetsLoyalty(c.Card, 3 - _seat)) ?? 0;
+            int opposing = _opponent?.Hand.Count(c => !c.BlockedByLoyalty && (c.GrantedQuickPlay || c.Card.CanPlayAsResponse()) &&
+                IsUsefulSpell(c.Card, _opponent.Mana, c.Cost)) ?? 0;
             return Math.Max(0, 44 + Math.Min(24, ownOptions * 9) - Math.Min(48, opposing * 16));
         }
 
@@ -62,8 +68,7 @@ namespace Script.Net.Godot
         {
             if (_opponent == null || SorceryLocked || Find(source) is not { IsTapped: true } blocker ||
                 !ActiveFieldCard(blocker) || mana < payment || OwnSpellOptions(mana, quote) > 0) return 0;
-            int threats = _opponent.Hand.Count(c => IsUsefulSpell(c.Card, _opponent.Mana, c.Cost) &&
-                MeetsLoyalty(c.Card, 3 - _seat));
+            int threats = _opponent.Hand.Count(c => !c.BlockedByLoyalty && IsUsefulSpell(c.Card, _opponent.Mana, c.Cost));
             return threats > 0 ? 25 + Math.Min(4, threats) * 5 : 0;
         }
 
@@ -104,6 +109,30 @@ namespace Script.Net.Godot
         }
 
         internal double AttachmentRemovalValue(ZoneCardRef card) => AttachmentDepartureValue(card, throughHost: false);
+
+        internal double StormAssetValue(ZoneCardRef asset, PlayerCardData storm, int price)
+        {
+            if (asset is not { Zone: CardZone.AssetZone } || asset.ZoneOwnerId != _seat ||
+                Template(asset) is not { Cost: >= 0 } material || storm == null) return double.NegativeInfinity;
+            int mana = _player?.AvailableMana ?? 0;
+            if (mana < price || !MeetsLoyalty(storm))
+                return double.NegativeInfinity;
+            int manaLost = !asset.IsTapped && mana > price ? 1 : 0;
+            var victims = _cards.Where(card => (card.Zone == CardZone.AttachedZone ||
+                    card.Zone == CardZone.AreaZone && card.IsAttached) && Template(card) is { } attachment &&
+                    attachment.Cost <= material.Cost && !HasBattleImmunity(card)).ToArray();
+            var direct = victims.Select(card => card.Uid).ToHashSet(StringComparer.Ordinal);
+            double sweep = victims.Sum(AttachmentRemovalValue) + FollowingAttachments(direct)
+                .Where(card => !direct.Contains(card.Uid)).Sum(card => AttachmentDepartureValue(card, throughHost: true));
+            return sweep - 7 - manaLost * 2 - price * 2;
+        }
+
+        internal double StormPlay(PlayerCardData storm, int price)
+        {
+            double net = _cards.Where(card => card.Zone == CardZone.AssetZone && card.ZoneOwnerId == _seat)
+                .Select(card => StormAssetValue(card, storm, price)).DefaultIfEmpty(0).Max();
+            return net > 2 ? 35 + Math.Min(55, net * 2) : 0;
+        }
 
         private double AttachmentDepartureValue(ZoneCardRef card, bool throughHost)
         {
@@ -176,8 +205,13 @@ namespace Script.Net.Godot
             foreach (var seal in _cards.Where(c => c.Zone == CardZone.SealedZone && c.SealedByUid == uid && c.OwnerId > 0))
                 value += seal.OwnerId == _seat ? 5 : -5;
             if (target.OwnerId == 3 - _seat && effect.Actions.Any(action => action?.Verb == ActionVerb.Destroy &&
-                string.IsNullOrEmpty(action.RequirePredicate)) && EnemyGraveRecovery(target, removedSource: uid) is { } recovery)
-                value -= recovery.Confidence * (recovery.EntersTapped ? 4 : 10);
+                string.IsNullOrEmpty(action.RequirePredicate)))
+            {
+                var recovery = EnemyGraveRecovery(target, removedSource: uid);
+                if (recovery != null) value -= recovery.Confidence * (recovery.EntersTapped ? 4 : 10);
+                else if (EnemyGraveRecovery(target, removedSource: uid, nextWindow: true) is { } next)
+                    value -= next.Confidence * (next.EntersTapped ? 2 : NextFirstSeat == 3 - _seat ? 6 : 4);
+            }
             return Math.Clamp(value + OpenSorceryWindow(uid, cost, _player?.AvailableMana ?? 0), -30, 45);
         }
     }

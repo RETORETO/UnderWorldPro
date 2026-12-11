@@ -43,6 +43,7 @@ namespace Script.Net.Godot
             double value = claimant == 3 - _seat ? 4 : 11;
             if (discountsDoom && claimant == 0) value += 18;
             if (claimant == _seat && HasDoomCouncil(_seat)) value += 32;
+            if (claimant == 0 && (discountsDoom || HasDoomCouncil(_seat)) && NextRoundClaimMargin(area) >= 0) value += 16;
             return value;
         }
 
@@ -62,8 +63,8 @@ namespace Script.Net.Godot
             int captured = CapturedDestruction(_seat);
             if (captured >= 3 || captured == 2 && _snapshot.AreaCards.Any(area => area?.Uid != null &&
                 DestructionMarks(area.Uid) > 0 && ProjectedClaimant(area.Uid) == _seat)) return 150;
-            int retained = _snapshot.AreaCards.Count(area => area?.Uid != null &&
-                DestructionMarks(area.Uid) > 0 && ProjectedClaimant(area.Uid) == 0);
+            int retained = _snapshot.AreaCards.Count(area => area?.Uid != null && DestructionMarks(area.Uid) > 0 &&
+                (ProjectedClaimant(area.Uid) == _seat || NextRoundClaimMargin(area.Uid) >= 0));
             int locked = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
                 Template(c) is { } card && card.CategoryFlag.HasFlag(CardCategory.Character) && !card.SubCategories.Contains("灾难"));
             return retained + captured >= 2 || payable <= 3 && mana - payable >= 2
@@ -76,7 +77,8 @@ namespace Script.Net.Godot
             string area = Region(targetUid)?.Uid ?? target?.ZoneDetailId;
             if (string.IsNullOrEmpty(area)) return 0;
             int mark = Region(area)?.Counters?.GetValueOrDefault(GameMarkers.Time) ?? 0;
-            int stored = mark + _field[area].Sum(c => c.Counters?.GetValueOrDefault(GameMarkers.Time) ?? 0);
+            int stored = mark + _cards.Where(c => c.Uid != area && c.ZoneDetailId == area && !c.IsHidden)
+                .Sum(c => c.Counters?.GetValueOrDefault(GameMarkers.Time) ?? 0);
             double value = DestructionMarks(area) > 0 ? 0 : stored >= 3 ? RuinPlacement(area) + 24 : 10 + stored * 4;
             if (target != null && target.ControllerId == _seat && !target.IsTapped &&
                 (IsCard(target, "JC045") || IsCard(target, "TK009")))
@@ -98,7 +100,10 @@ namespace Script.Net.Godot
             int fuel = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
                 Template(c) is { Organization: "鸣钟教派" } card && !card.SubCategories.Contains("灾难"));
             if (fuel == 0 || LibraryBudget() == 0 && priest.Investigation > 0 && Pending(area, CombatType.Investigation)) return 0;
-            return 35 + Landing(area, priest) + (_field[area].Count(c => c.ControllerId == _seat && Character(c)) == 0 ? 10 : 0);
+            double nextClaim = DestructionMarks(area) > 0 && NextRoundClaimMargin(area) < 0 &&
+                NextRoundClaimMargin(area, Math.Max(0, priest.Power)) >= 0 ? 16 : 0;
+            return 35 + Landing(area, priest) + nextClaim +
+                (_field[area].Count(c => c.ControllerId == _seat && Character(c)) == 0 ? 10 : 0);
         }
 
         internal double DestroyedAreaDamage(string placement, PlayerCardData entrant)
@@ -162,13 +167,98 @@ namespace Script.Net.Godot
         {
             var target = Find(timeRecipient);
             if (target == null) return 0;
-            int own = _cards.Where(c => c.Uid != uid && c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat)
-                .Select(c => Template(c) is { } card ? Math.Max(0, card.Cost) + card.SecretValue +
-                    (card.Colors.Contains(CardColor.Red) ? 3 : 0) : 0).DefaultIfEmpty(0).Max();
-            int enemy = _opponent?.EstimatedDuelStrength ?? (EnemyHand == 0 ? 0 : 5);
+            int own = OwnDuelForecast(uid, card => card.Colors.Contains(CardColor.Red) ? 3 : 0);
+            int enemy = EnemyDuelForecast();
             double ruin = own > enemy ? RuinPlacement(area) : 0;
             double markers = target.ControllerId == _seat ? TimeMarkerValue(timeRecipient) : -10;
-            return ruin + markers > price * 3 + 6 ? 35 + ruin + markers - price * 3 : 0;
+            double followUp = own > enemy && DestructionMarks(area) == 0 && ProjectedClaimant(area) == 0
+                ? DoomDiscountFollowUp(uid, (_player?.AvailableMana ?? 0) - price) : 0;
+            return ruin + markers + followUp > price * 3 + 6 ? 35 + ruin + markers + followUp - price * 3 : 0;
+        }
+
+        internal bool PreserveDoomDuelBid(string uid, int bid, int bestBid)
+        {
+            var held = Find(uid);
+            var card = Template(held);
+            if (_archetype != "red-monastery" || held?.Zone != CardZone.Hand || held.ZoneOwnerId != _seat ||
+                card?.ExtraCost?.DiscountExpr?.Split(':') is not [ "乘算", var step, "计数", "已毁灭地区" ] ||
+                !WebSafeText.TryParseInt(step, out int discount) || discount <= 0 || DoomBlocks(card) ||
+                card.CannotBePlayedNormally || card.PlayFromGraveyardOnly) return false;
+            int destroyed = (_snapshot.AreaCards ?? new()).Count(area => area?.Uid != null && DestructionMarks(area.Uid) > 0);
+            return bestBid >= bid - 1 && Math.Max(0, card.Cost - (destroyed + 1) * discount) <= (_player?.AvailableMana ?? 0);
+        }
+
+        private double DoomDiscountFollowUp(string source, int remaining)
+        {
+            if (remaining < 0) return 0;
+            int time = SpendableTimeCards().Sum(card => card.Counters.GetValueOrDefault(GameMarkers.Time));
+            int destroyed = _snapshot.AreaCards.Count(region => region?.Uid != null && DestructionMarks(region.Uid) > 0);
+            double value = 0;
+            foreach (var held in _cards.Where(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat && card.Uid != source))
+            {
+                var card = Template(held);
+                if (card?.ExtraCost?.DiscountExpr?.Split(':') is not [ "乘算", var step, "计数", "已毁灭地区" ] ||
+                    !WebSafeText.TryParseInt(step, out int discount) || discount <= 0 ||
+                    card.CannotBePlayedNormally || DoomBlocks(card) || !MeetsLoyalty(card)) continue;
+                bool doom = IsCard(held, "JZ042");
+                int before = Math.Max(0, card.Cost - discount * destroyed - (doom ? time : 0));
+                if (before <= remaining || before - discount > remaining) continue;
+                double bonus = doom ? destroyed + CapturedDestruction(_seat) >= 2 ? 54 : 27 :
+                    Math.Min(30, 12 + card.Strength * 2 + card.Power * 3 + card.Investigation);
+                bool anotherDuel = card.EffectDataList.Any(effect => effect?.Actions?.Any(action =>
+                    action?.Verb == ActionVerb.SecretDuel) == true) || _cards.Any(other => other.Uid != source &&
+                    other.Uid != held.Uid && other.Zone == CardZone.Hand && other.ZoneOwnerId == _seat && IsCard(other, "BH024"));
+                if (anotherDuel)
+                {
+                    // The card committed to the first contest and the follow-up itself cannot serve as its bid.
+                    var bids = _cards.Where(other => other.Uid != source && other.Uid != held.Uid &&
+                            other.Zone == CardZone.Hand && other.ZoneOwnerId == _seat && !IsCard(other, "BH024") &&
+                            Template(other) != null)
+                        .Select(other => (_opponent?.OwnHandDuelPoints?.GetValueOrDefault(other.Uid) ??
+                            BotOpponentInfo.PrintedDuelPoints(Template(other))) +
+                            (Template(other).Colors.Contains(CardColor.Red) ? 3 : 0))
+                        .OrderByDescending(points => points).ToArray();
+                    bonus += bids.Length >= 2 && bids[1] > EnemyDuelForecast() ? 10 : -12;
+                }
+                value = Math.Max(value, bonus);
+            }
+            return value;
+        }
+
+        internal double CultistDiscountSequence(string uid, Func<string, int?> quote)
+        {
+            var cultist = Find(uid);
+            if (cultist == null || _stack.Length > 0) return 0;
+            int mana = _player?.AvailableMana ?? 0;
+            if (Pending(cultist.ZoneDetailId, CombatType.Power) && ClaimSwing(cultist.ZoneDetailId,
+                Total(cultist.ZoneDetailId, _seat, CombatType.Power) - Total(cultist.ZoneDetailId, 3 - _seat, CombatType.Power),
+                Total(cultist.ZoneDetailId, _seat, CombatType.Power) - Total(cultist.ZoneDetailId, 3 - _seat, CombatType.Power) -
+                    (cultist.IsTapped ? 0 : Stat(cultist, CombatType.Power))) < -15) return 0;
+            var flow = _cards.FirstOrDefault(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat &&
+                IsCard(card, "BH024") && Template(card) is { } template && MeetsLoyalty(template));
+            if (flow == null || OwnDuelForecast(flow.Uid, card => card.Colors.Contains(CardColor.Red) ? 3 : 0) <= EnemyDuelForecast())
+                return 0;
+            var destination = _snapshot.AreaCards.Where(area => area?.Uid != null && DestructionMarks(area.Uid) == 0)
+                .OrderByDescending(area => RuinPlacement(area.Uid)).FirstOrDefault();
+            if (destination == null) return 0;
+            int cost = quote?.Invoke(flow.Uid) ?? Template(flow).Cost;
+            if (cost < 2 || cost - 2 > mana) return 0;
+            double sequel = ProjectedClaimant(destination.Uid) == 0 ? DoomDiscountFollowUp(flow.Uid, mana - cost + 2) : 0;
+            double ruin = RuinPlacement(destination.Uid);
+            return sequel > 0 || cost > mana && ruin >= 16 ? 68 + sequel + ruin * 0.35 - CultistSacrificeLoss(cultist) : 0;
+        }
+
+        internal double CultistSacrificeLoss(ZoneCardRef card)
+        {
+            if (card == null) return 0;
+            string area = card.ZoneDetailId;
+            double value = TraumaBoardValue(card) + AttachmentImportance(card) + (card.IsTapped ? -3 : 0);
+            if (area == null || card.IsTapped) return value;
+            int power = Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
+            if (Pending(area, CombatType.Power))
+                value -= Math.Min(0, ClaimSwing(area, power, power - Stat(card, CombatType.Power)));
+            if (Pending(area, CombatType.Strength)) value += Stat(card, CombatType.Strength) * 1.5;
+            return value;
         }
     }
 }

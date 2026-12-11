@@ -1,5 +1,6 @@
 using Godot;
 using Script.Data.Effects;
+using Script.Enums;
 using Script.Game.Entities;
 using Script.Net;
 using System.Collections.Generic;
@@ -26,29 +27,6 @@ public partial class StackManager : Node
     /// <summary>注入卡牌管理器，供 Push 时自动登记目标版本号（D16 统一收口）。</summary>
     public void SetCardManager(CardManager cm) => _cardManager = cm;
 
-    // ─────────────────────────────────────────────────────────────
-    // 【D-1 防御性熔断】堆叠累计计数器
-    // 目的：防止效果互相触发导致无限递归（如 A 死亡触发 B、B 又致 A 死亡）。
-    // 语义：统计"本次堆叠序列"累计压入的条目数，而非当前堆叠深度——
-    //       递归爆炸时条目会边压边结算，深度可能始终很浅，只有累计值能反映失控。
-    // 归零：堆叠清空时（ResolveTop 结算至空 / Clear），一个完整序列结束即重置。
-    // 现状：正常对局远达不到 20，触发即视为逻辑缺陷，仅作防御，不做常规流程依赖。
-    // ─────────────────────────────────────────────────────────────
-
-    /// <summary>单次堆叠序列的累计压入上限，达到即熔断。</summary>
-    public const int MaxStackSequence = 20;
-
-    private int _sequenceCount = 0;
-
-    /// <summary>本次堆叠序列累计压入的条目数（堆叠清空时归零）。</summary>
-    public int SequenceCount => _sequenceCount;
-
-    /// <summary>
-    /// 是否已熔断。为 true 时禁止：任何效果触发、打出新卡、激活新效果。
-    /// 调用方应在入栈/出牌/激活前检查此标志。
-    /// </summary>
-    public bool IsCircuitBroken => _sequenceCount >= MaxStackSequence;
-
     /// <summary>当前堆叠是否为空</summary>
     public bool IsEmpty => _stack.Count == 0;
 
@@ -66,7 +44,7 @@ public partial class StackManager : Node
 
     /// <summary>
     /// 清空所有未结算堆叠效果（游戏结束即时结算时调用，不经过堆叠）。
-    /// 同时重置熔断序列计数（一个完整序列结束），并广播 OnStackChanged 让 UI 刷新。
+    /// 广播 OnStackChanged 让 UI 刷新。
     /// **先逐条通知归位再清空**：卡片型条目的卡本体仍在 Stack 区，必须由订阅方带走。
     /// </summary>
     public void ClearAll()
@@ -85,7 +63,6 @@ public partial class StackManager : Node
         _stack.Clear();
         // 【XQ044】换局/清空：结算中条目一并丢弃，否则新局第一份快照会带出上一局的幽灵条目。
         _resolving = null;
-        _sequenceCount = 0;
         OnStackChanged?.Invoke();
     }
 
@@ -108,7 +85,7 @@ public partial class StackManager : Node
     // 真正收尾（效果链跑完、卡送墓）才是它该从堆叠区消失的时刻。
     //
     // 实现纪律（不碰行为，只补展示）：
-    //  · `_resolving` 不进 `_stack` ⇒ `IsEmpty`/`Top`/`Entries`/`RemoveWhere`/熔断计数**全部不变**；
+    //  · `_resolving` 不进 `_stack`，不影响 `IsEmpty`/`Top`/`Entries`/`RemoveWhere`；
     //  · 只有 `ToSnapshot()`（C/S 唯一展示出口）会把它**按原栈顶位置追加在末尾**；
     //  · 收尾由 `TurnManager` 的两个终态出口显式调用 `MarkResolutionFinished()`
     //    （同步段尾 + `OnEngineChainSettled`），换局/清空时无条件丢弃。
@@ -134,21 +111,13 @@ public partial class StackManager : Node
 
     /// <summary>
     /// 将条目压入堆叠顶部。卡片或效果均通过 StackEntry 构造。
-    /// 已熔断（累计达 MaxStackSequence）时拒绝压入并返回 false。
+    /// 堆叠深度和累计入栈次数均无规则上限。空条目返回 false。
     /// </summary>
     public bool Push(StackEntry entry)
     {
         if (entry == null) return false;
 
-        // D-1 熔断：达到上限后拒绝一切新条目，避免递归失控
-        if (IsCircuitBroken)
-        {
-            GD.PrintErr($"⛔ [Stack] 已熔断（累计 {_sequenceCount}/{MaxStackSequence}），拒绝压入: {entry.EffectText}");
-            return false;
-        }
-
         _stack.Add(entry);   // 末尾为顶
-        _sequenceCount++;
 
         // D16 统一收口：入栈时自动登记目标状态版本号（供结算 D16 比对；无 CardManager 注入则跳过）。
         //
@@ -178,13 +147,6 @@ public partial class StackManager : Node
                 entry.TargetVersionIds.Add(t?.VersionId ?? -1);
             }
         }
-
-
-        if (_sequenceCount >= MaxStackSequence)
-            GD.PrintErr($"⛔ [Stack] 累计压入达上限 {MaxStackSequence}，触发熔断：后续禁止触发效果／打出卡牌／激活能力，直至堆叠清空");
-        else if (_sequenceCount >= MaxStackSequence - 5)
-            GD.PrintErr($"⚠️ [Stack] 累计压入 {_sequenceCount}/{MaxStackSequence}，接近熔断阈值（疑似效果递归）");
-
         OnEntryPushed?.Invoke(entry);
         OnStackChanged?.Invoke();
         return true;
@@ -223,9 +185,6 @@ public partial class StackManager : Node
         _resolving = top;
         GD.Print($"[Stack] 结算顶部: {(top.IsCard ? "卡片 " + top.EffectText : "效果 " + top.EffectText)} (剩{_stack.Count})");
 
-        // 堆叠清空 = 本次序列结束，计数归零
-        if (_stack.Count == 0) ResetSequence("堆叠结算至空");
-
         OnStackChanged?.Invoke();
         return top;
     }
@@ -235,16 +194,7 @@ public partial class StackManager : Node
     {
         _stack.Clear();
         _resolving = null;   // 【XQ044】清空堆叠＝这一批不再展示
-        ResetSequence("堆叠清空");
         OnStackChanged?.Invoke();
-    }
-
-    /// <summary>累计计数归零（堆叠清空时调用）。</summary>
-    private void ResetSequence(string reason)
-    {
-        if (_sequenceCount == 0) return;
-        GD.Print($"[Stack] 累计计数归零（{reason}，原值 {_sequenceCount}）");
-        _sequenceCount = 0;
     }
 
     /// <summary>占位兼容旧调用</summary>
@@ -263,7 +213,6 @@ public partial class StackManager : Node
         // 【XQ044】服务端快照里"结算中"的那条已经**包含在 entries 末尾**（见 `ToSnapshot`），
         // 客户端投影把它当普通条目重建即可 ⇒ 本地这个展示槽位必须清掉，否则会重复显示。
         _resolving = null;
-        _sequenceCount = 0;
         if (entries != null)
         {
             foreach (var s in entries)
@@ -351,6 +300,11 @@ public partial class StackManager : Node
         var pending = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDraws(e, actions);
         var fixedHit = hideCovertShieldFace || e.PlayFaceDown ? default : ReadFixedHit(e, actions);
         var discard = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDiscard(e, actions);
+        bool publicFace = !hideCovertShieldFace && !e.PlayFaceDown;
+        var boardChange = publicFace ? ReadBoardChange(e, actions, fixedHit.Damage.HasValue) : null;
+        var boardSteps = publicFace && boardChange == null ? ReadBoardSteps(e) : null;
+        var protection = publicFace && _stack.Count > 1 ?
+            Script.Manager.EffectEngine.Instance?.ReadStackTerminationProtection(e) : null;
         return new Script.Net.StackEntrySnap
         {
             OwnerId = e.OwnerId,
@@ -359,15 +313,34 @@ public partial class StackManager : Node
             EffectId = hideCovertShieldFace || e.PlayFaceDown ? null : e.EffectDataEffect?.EffectId ?? e.StackEffect?.EffectDataRef?.EffectId,
             SelectedModeIndex = !hideCovertShieldFace && !e.PlayFaceDown && e.ModeIndex >= 0 ? e.ModeIndex : null,
             Impact = hideCovertShieldFace ? StackImpact.None : ReadImpact(actions),
+            BoardChange = boardChange,
+            BoardSteps = boardSteps,
+            BoardArrival = publicFace ? ReadBoardArrival(e) : null,
+            IntrinsicTerminationProtection = protection?.Intrinsic == true ||
+                publicFace && Script.Manager.EffectEngine.HasIntrinsicStackTerminationProtection(e),
+            TerminationProtectors = protection?.Sources,
+            BoardForecastOpaque = publicFace && boardChange == null && (boardSteps == null ||
+                boardSteps.Any(step => step.Change == null)) && actions.Any(a => a?.Verb is
+                ActionVerb.Tap or ActionVerb.Untap or ActionVerb.DealDamage or ActionVerb.PreventDamage or
+                ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Latent or ActionVerb.Seal or
+                ActionVerb.TerminateStackPlay or ActionVerb.TerminateSelectedStackEntry or ActionVerb.SpendShieldToTerminateCause or
+                ActionVerb.Gain or ActionVerb.Lose or ActionVerb.SuppressPrintedTextAndIcons),
             FixedTargetDamage = fixedHit.Damage,
             P1PendingDiscard = discard.P1,
             P2PendingDiscard = discard.P2,
             FixedTargetTrauma = fixedHit.Trauma,
             FixedTargetUnpreventableDamage = fixedHit.Unpreventable,
+            LowestCostDestructionAreaUid = !hideCovertShieldFace && !e.PlayFaceDown &&
+                actions is [ { Verb: ActionVerb.DestroyLowestCostCharacter, Optional: false, ThenDependent: false,
+                    PauseForConfirm: false, RequireActualSacrifice: false } destruction ] &&
+                string.IsNullOrEmpty(destruction.RequirePredicate)
+                    ? (string.IsNullOrEmpty(e.TargetAreaId) ? (e.StackEffect?.Source ?? e.SourceCard)?.ZoneDetailId : e.TargetAreaId)
+                    : null,
             P1PendingDraw = pending.P1Draw,
             P2PendingDraw = pending.P2Draw,
             P1PendingTake = pending.P1Take,
             P2PendingTake = pending.P2Take,
+            OrderedLibraryAccess = pending.Order,
             // 【2026-11·堆叠区精确卡文】分支 → 单条 → 来源卡整段 → 空（客户端回退 EffectText）
             EffectCardText = BuildEffectCardText(e),
             IsCard = e.IsCard,
@@ -416,12 +389,296 @@ public partial class StackManager : Node
         return actions ?? Enumerable.Empty<EffectAction>();
     }
 
-    private static (int P1Draw, int P2Draw, int P1Take, int P2Take) ReadPendingDraws(StackEntry entry,
+    private StackBoardChangeSnap ReadBoardChange(StackEntry entry, EffectAction[] actions, bool fixedDamage)
+    {
+        if (actions is not [ { } action ] || entry.ModePicks?.Count > 0 || action.Optional || action.ThenDependent ||
+            action.PauseForConfirm || action.RequireActualSacrifice || action.MassInArea || action.TargetSlot > 0 ||
+            !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr))
+            return null;
+        var effect = entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef;
+        if (effect == null && entry.Kind == ResolveKind.EventToGraveyard &&
+            entry.SourceCard?.PlayerTemplate?.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSorceryCast)
+                .Take(2).ToArray() is [ { } single ])
+            effect = single;
+        if (effect?.TargetFor(entry.ModeIndex)?.MassMode == MassMode.AllInArea ||
+            !string.IsNullOrEmpty(effect?.Condition?.BranchPredicate)) return null;
+        string uid = string.IsNullOrEmpty(entry.TargetCardUid) ? entry.Targets?.FirstOrDefault()?.CardUid : entry.TargetCardUid;
+        if (entry.Targets?.Count > 1) return null;
+        return BindBoardChange(entry, action, effect, uid, entry.TargetVersionId, fixedDamage);
+    }
+
+    private StackBoardChangeSnap BindBoardChange(StackEntry entry, EffectAction action, EffectData effect,
+        string uid, int version, bool fixedDamage)
+    {
+        var source = entry.StackEffect?.Source ?? entry.SourceCard;
+        bool requiresSource = effect?.RequireSourceVersionUnchanged == true || action.RequireSourceVersionUnchanged;
+        bool staleSource = requiresSource && entry.SourceVersionId >= 0 && source?.VersionId != entry.SourceVersionId;
+        string subject = action.Args?.FirstOrDefault();
+
+        if (action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch ||
+            action.Verb == ActionVerb.SacrificeChoice && subject == "资产" &&
+            action.Args?.ElementAtOrDefault(2) is null or "" or "任意")
+        {
+            int actor = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
+            if (actor is not (1 or 2)) return null;
+            int seats = action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch ? 3 :
+                action.Args?.ElementAtOrDefault(1) switch
+                {
+                    null or "" or "每位玩家" => 3,
+                    "自己" => 1 << (actor - 1),
+                    "对手" => 1 << (2 - actor),
+                    _ => 0,
+                };
+            if (seats == 0 || action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch &&
+                (!Script.IO.WebSafeText.TryParseInt(subject, out int count) || count <= 0)) return null;
+            return new StackBoardChangeSnap(action.Verb, null, null, requiresSource, staleSource)
+            {
+                AssetSacrificeSeats = seats,
+                Attribute = action.RequirePredicate == "秘社是" ? action.RequireParam : null,
+            };
+        }
+
+        if (action.Verb is ActionVerb.TerminateStackPlay or ActionVerb.TerminateSelectedStackEntry or
+            ActionVerb.SpendShieldToTerminateCause)
+        {
+            var victim = action.Verb switch
+            {
+                ActionVerb.TerminateSelectedStackEntry => entry.ChosenStackEntry,
+                ActionVerb.SpendShieldToTerminateCause => entry.CausePlay,
+                _ => _stack.LastOrDefault(candidate => candidate.IsCard && !string.IsNullOrEmpty(candidate.SourceCardUid) &&
+                    candidate.SourceCardUid == (subject == "自身" ? entry.SourceCardUid : entry.TargetCardUid)),
+            };
+            int index = _stack.IndexOf(victim);
+            string payer = action.Verb == ActionVerb.SpendShieldToTerminateCause ? source?.UID : null;
+            if (payer != null)
+            {
+                // A visible shield spends its marker even when the cause was already countered.
+                bool canCounter = index >= 0 && !victim.PlayFaceDown &&
+                    !Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(victim);
+                return new StackBoardChangeSnap(action.Verb, payer, canCounter ? index : null, true, staleSource);
+            }
+            if (index < 0 || victim.PlayFaceDown || Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(victim))
+                return null;
+            return new StackBoardChangeSnap(action.Verb, null, index, requiresSource, staleSource);
+        }
+
+        string attribute = null, host = null;
+        int amount = 0;
+        if (action.Verb is ActionVerb.Gain or ActionVerb.Lose)
+        {
+            attribute = subject;
+            if (attribute is not ("防御" or "防御图标" or "战力" or "战力图标" or "屏障" or "灵体" or "永恒")) return null;
+            string quantity = action.Args?.ElementAtOrDefault(1);
+            if (string.IsNullOrEmpty(quantity)) amount = 1;
+            else if (!Script.IO.WebSafeText.TryParseInt(quantity, out amount) || amount is < -100 or > 100) return null;
+            if (action.Verb == ActionVerb.Lose) amount = -System.Math.Abs(amount);
+            subject = action.Args?.ElementAtOrDefault(2);
+            if (subject is not (null or "" or "目标" or "自身")) return null;
+        }
+        if (action.Verb == ActionVerb.SuppressPrintedTextAndIcons)
+        {
+            if (subject is "封印宿主" or "事件封印宿主" && entry.SealedHostLock is { IsLocked: true } seal)
+            {
+                uid = seal.Uid;
+                version = seal.Version;
+                subject = "目标";
+            }
+            if (subject is not ("目标" or "自身")) return null;
+        }
+        if (action.Verb == ActionVerb.Seal)
+        {
+            var destination = action.Args?.ElementAtOrDefault(1);
+            if (subject == "目标" && destination == "自身") host = source?.UID;
+            else if (subject == "自身" && destination is null or "" or "目标")
+            {
+                host = uid;
+                requiresSource = true;
+                staleSource = entry.SourceVersionId >= 0 && source?.VersionId != entry.SourceVersionId;
+            }
+            if (string.IsNullOrEmpty(host)) return null;
+        }
+        bool supported = action.Verb switch
+        {
+            ActionVerb.DealDamage => fixedDamage,
+            ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.Gain or ActionVerb.Lose or
+                ActionVerb.SuppressPrintedTextAndIcons or ActionVerb.Seal => true,
+            ActionVerb.Tap or ActionVerb.Untap or ActionVerb.PreventDamage => subject is null or "" or "目标" or "自身",
+            ActionVerb.PutCardOnDeckTop or ActionVerb.GainControl => subject is null or "" or "目标" or "自身",
+            ActionVerb.ShuffleIntoDeck => subject == "目标" && string.IsNullOrEmpty(action.Args?.ElementAtOrDefault(1)),
+            ActionVerb.MoveToZone => subject == "目标" &&
+                action.Args?.ElementAtOrDefault(1) is "手牌" or "牌库顶" or "牌库底" or "墓地",
+            _ => false,
+        };
+        if (!supported) return null;
+        if (subject == "自身") uid = source?.UID;
+        if (action.Verb is ActionVerb.PutCardOnDeckTop or ActionVerb.ShuffleIntoDeck or ActionVerb.MoveToZone or ActionVerb.GainControl &&
+            (string.IsNullOrEmpty(uid) || _cardManager?.GetInstance(uid)?.CurrentZone != CardZone.AssetZone)) return null;
+        bool staleTarget = string.IsNullOrEmpty(uid) || subject != "自身" && version >= 0 && _cardManager != null &&
+            _cardManager.GetInstance(uid)?.VersionId != version;
+        return new StackBoardChangeSnap(action.Verb, uid, null, requiresSource, staleSource || staleTarget)
+        {
+            Attribute = attribute, Amount = amount, HostUid = host,
+        };
+    }
+
+    private StackArrivalSnap ReadBoardArrival(StackEntry entry)
+    {
+        if (!entry.IsCard || entry.Kind is not (ResolveKind.PlayToArea or ResolveKind.Attachment) ||
+            entry.SourceCard?.PlayerTemplate == null) return null;
+        bool attachment = entry.Kind == ResolveKind.Attachment;
+        string hostUid = attachment ? entry.TargetCardUid : null;
+        if (string.IsNullOrEmpty(entry.TargetAreaId) && string.IsNullOrEmpty(hostUid)) return null;
+        var host = string.IsNullOrEmpty(hostUid) ? null : _cardManager?.GetInstance(hostUid);
+        bool invalid = hostUid != null && _cardManager != null && (host == null ||
+            entry.TargetVersionId >= 0 && host.VersionId != entry.TargetVersionId ||
+            Script.Manager.EffectEngine.IsAttachmentBlocked(entry.SourceCard, host));
+        return new StackArrivalSnap(entry.TargetAreaId, hostUid, attachment, invalid);
+    }
+
+    private List<StackBoardStepSnap> ReadBoardSteps(StackEntry entry)
+    {
+        var source = entry.StackEffect?.Source ?? entry.SourceCard;
+        var effect = entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef;
+        if (effect == null && entry.Kind == ResolveKind.EventToGraveyard)
+        {
+            var effects = source?.PlayerTemplate?.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSorceryCast).ToArray();
+            if (effects is [ { } single ]) effect = single;
+        }
+        if (effect == null) return null;
+
+        var steps = new List<StackBoardStepSnap>();
+        void AddGroup(EffectData selected, int mode, int group, System.Func<int, (string Uid, int Version)> binding,
+            IEnumerable<EffectAction> chosenActions = null)
+        {
+            if (selected == null) return;
+            var condition = selected.Condition?.BranchPredicate;
+            if (!string.IsNullOrEmpty(condition) && condition != "已支付额外费用") return;
+            var actions = condition == "已支付额外费用" && source?.ExtraCostPaid != true
+                ? selected.Condition.ElseBranch : chosenActions ?? selected.ActionsFor(mode);
+            if (actions == null) return;
+            if (selected.TargetFor(mode) is { MassMode: MassMode.AllInArea } sweep)
+            {
+                if (ReadStackSweep(entry, source, selected, sweep, actions) is { } change)
+                    steps.Add(new StackBoardStepSnap(change, group, false));
+                return;
+            }
+            foreach (var action in actions)
+            {
+                if (action == null) continue;
+                bool fixedDamage = TryBoardDamage(action, out int normal, out int trauma, out int unstoppable);
+                bool doomAssetBatch = action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch &&
+                    action.RequirePredicate == "秘社是" && action.RequireParam == "末日钟";
+                bool deterministic = !action.Optional && !action.PauseForConfirm && !action.MassInArea &&
+                    !action.RequireActualSacrifice && string.IsNullOrEmpty(action.PerTargetValueExpr) &&
+                    (string.IsNullOrEmpty(action.RequirePredicate) || action.RequirePredicate == "已支付额外费用" || doomAssetBatch);
+                if (deterministic && action.RequirePredicate == "已支付额外费用" && source?.ExtraCostPaid != true) continue;
+                var (uid, version) = binding(action.TargetSlot);
+                var change = deterministic ? BindBoardChange(entry, action, selected, uid, version, fixedDamage) : null;
+                steps.Add(new StackBoardStepSnap(change, group, action.ThenDependent, normal, trauma, unstoppable,
+                    action.Verb == ActionVerb.Tap && action.Args?.ElementAtOrDefault(1) == "须改变朝向"));
+            }
+        }
+
+        if (entry.ModePicks?.Count > 0)
+        {
+            for (int i = 0; i < entry.ModePicks.Count; i++)
+            {
+                var pick = entry.ModePicks[i];
+                var selected = pick == null ? null : effect.ModeAt(pick.ModeIndex)?.Effect;
+                AddGroup(selected, -1, i, slot =>
+                {
+                    var choices = pick.Choices;
+                    if (choices == null) return (null, -1);
+                    int index = slot > 0 ? slot - 1 : choices.FindIndex(c => !c.IsEmpty && !c.IsPlayer && !c.IsArea);
+                    if (index < 0 || index >= choices.Count || choices[index].IsArea || choices[index].IsPlayer) return (null, -1);
+                    return (choices[index].Uid, index < (pick.SelectedCardVersions?.Count ?? 0) ? pick.SelectedCardVersions[index] : -1);
+                });
+            }
+        }
+        else
+        {
+            if (effect.TargetSlots?.Count > 0 && (!effect.SequentialSlots || !effect.ContinueWithoutLostTarget)) return null;
+            AddGroup(effect, entry.ModeIndex, 0, slot =>
+            {
+                if (slot <= 0) return (entry.TargetCardUid, entry.TargetVersionId);
+                int index = slot - 1;
+                return index < (entry.TargetCardUids?.Count ?? 0)
+                    ? (entry.TargetCardUids[index], index < (entry.TargetVersionIds?.Count ?? 0) ? entry.TargetVersionIds[index] : -1)
+                    : (null, -1);
+            }, entry.OrderedActivationModes?.SelectMany(mode => mode.Actions));
+        }
+        return steps.Any(step => step.Change != null) ? steps : null;
+    }
+
+    private static StackBoardChangeSnap ReadStackSweep(StackEntry entry, Script.Game.Entities.CardInstance source,
+        EffectData effect, TargetSpec rule, IEnumerable<EffectAction> actions)
+    {
+        if (source == null || rule.SpecAlt != null || rule.AreaMustBeDestroyed || rule.VersionSkipsSelf ||
+            rule.Restrictions.Any(restriction => restriction is not
+                (TargetRestriction.None or TargetRestriction.Friendly or TargetRestriction.Enemy or TargetRestriction.Tapped or
+                 TargetRestriction.CurrentSubCategory or TargetRestriction.StaticSubCategory or TargetRestriction.HasMagicDomainIcon or
+                 TargetRestriction.CostAtLeast or TargetRestriction.CostAtMost))) return null;
+        var projected = new List<StackSweepActionSnap>();
+        bool requiresSource = effect.RequireSourceVersionUnchanged;
+        foreach (var action in actions)
+        {
+            if (action == null || action.Optional || action.PauseForConfirm || action.RequireActualSacrifice ||
+                !string.IsNullOrEmpty(action.PerTargetValueExpr) || !string.IsNullOrEmpty(action.RequirePredicate) ||
+                action.Args?.Any(arg => arg is "自身" or "结附宿主" or "须改变朝向") == true ||
+                action.Verb is not (ActionVerb.Destroy or ActionVerb.Tap or ActionVerb.Untap or ActionVerb.DealDamage)) return null;
+            bool damage = TryBoardDamage(action, out int normal, out int trauma, out int unstoppable);
+            if (action.Verb == ActionVerb.DealDamage && !damage) return null;
+            projected.Add(new StackSweepActionSnap(action.Verb, normal, trauma, unstoppable, action.ThenDependent));
+            requiresSource |= action.RequireSourceVersionUnchanged;
+        }
+        if (projected.Count == 0) return null;
+        string area = rule.AllAreas ? null : entry.TargetAreaId ?? source.ZoneDetailId ?? source.LastDeathAreaUid;
+        if (!rule.AllAreas && string.IsNullOrEmpty(area)) return null;
+        string marker = null;
+        int count = 0;
+        if (!string.IsNullOrEmpty(rule.MinCounters))
+        {
+            var minimum = rule.MinCounters.Split(':');
+            if (minimum.Length != 2 || !Script.IO.WebSafeText.TryParseInt(minimum[1], out count) || count <= 0) return null;
+            marker = minimum[0];
+        }
+        bool friendly = rule.Restrictions.Contains(TargetRestriction.Friendly);
+        bool enemy = rule.Restrictions.Contains(TargetRestriction.Enemy);
+        if (friendly && enemy) return null;
+        return new StackBoardChangeSnap(projected[0].Verb, null, null, requiresSource,
+            requiresSource && entry.SourceVersionId >= 0 && source.VersionId != entry.SourceVersionId)
+        {
+            Sweep = new StackSweepSnap(area, rule.Kind, rule.KindAlt, friendly ? 1 : enemy ? -1 : 0,
+                rule.IncludeCovert, rule.CanTargetSelf, marker, count)
+            {
+                Filter = string.IsNullOrEmpty(rule.Filter) ? null : rule.Filter,
+                Restrictions = rule.Restrictions.Where(r => r is not (TargetRestriction.None or
+                    TargetRestriction.Friendly or TargetRestriction.Enemy)).ToArray(),
+                Parameter = string.IsNullOrEmpty(rule.Param) ? null : rule.Param,
+                Actions = projected,
+            },
+        };
+    }
+
+    private static bool TryBoardDamage(EffectAction action, out int normal, out int trauma, out int unstoppable)
+    {
+        normal = trauma = unstoppable = 0;
+        if (action.Verb != ActionVerb.DealDamage ||
+            !Script.IO.WebSafeText.TryParseInt(action.Args?.FirstOrDefault(), out int amount) || amount < 0 ||
+            action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色" or "本地区所有角色") == true) return false;
+        if (action.Args.Contains("创伤")) trauma = amount;
+        else if (action.Args.Contains("不可防止")) unstoppable = amount;
+        else normal = amount;
+        return true;
+    }
+
+    private static (int P1Draw, int P2Draw, int P1Take, int P2Take, List<LibraryAccessSnap> Order) ReadPendingDraws(StackEntry entry,
         IEnumerable<EffectAction> actions)
     {
-        var budget = (P1Draw: 0, P2Draw: 0, P1Take: 0, P2Take: 0);
+        var budget = (P1Draw: 0, P2Draw: 0, P1Take: 0, P2Take: 0, Order: (List<LibraryAccessSnap>)null);
         int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
         if (controller is not (1 or 2)) return budget;
+        List<LibraryAccessSnap> order = null;
 
         foreach (var action in actions)
         {
@@ -443,11 +700,22 @@ public partial class StackManager : Node
             {
                 if (seat == 1) budget.P1Take += count;
                 if (seat == 2) budget.P2Take += count;
+                if (count > 0 && seat is 1 or 2) (order ??= new()).Add(new LibraryAccessSnap(seat, count, false));
                 continue;
             }
-            if (seat == 1 || side is "双方" or "每位玩家") budget.P1Draw += count;
-            if (seat == 2 || side is "双方" or "每位玩家") budget.P2Draw += count;
+            if (seat == 1 || side is "双方" or "每位玩家")
+            {
+                budget.P1Draw += count;
+                if (count > 0) (order ??= new()).Add(new LibraryAccessSnap(1, count, true));
+            }
+            if (seat == 2 || side is "双方" or "每位玩家")
+            {
+                budget.P2Draw += count;
+                if (count > 0) (order ??= new()).Add(new LibraryAccessSnap(2, count, true));
+            }
         }
+        if (budget.P1Draw > 0 && budget.P1Take > 0 || budget.P2Draw > 0 && budget.P2Take > 0)
+            budget.Order = order;
         return budget;
     }
 

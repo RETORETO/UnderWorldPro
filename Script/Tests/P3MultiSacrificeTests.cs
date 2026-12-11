@@ -73,6 +73,7 @@ namespace Script.Tests
         {
             public readonly List<int> AskedPlayers = new List<int>();
             public readonly List<int> AskedCounts = new List<int>();
+            public Script.Net.ChoiceLossKind LastCardLoss;
             /// <summary>最近一次"取目标"请求下发的候选 UID（断言"地区/种类限定"用）。</summary>
             public List<string> LastCandidateUids = new List<string>();
             public string PickUid;
@@ -88,6 +89,7 @@ namespace Script.Tests
                     case Script.Net.ChoiceRequest.Kind.SelectTarget:
                         AskedPlayers.Add(req.PlayerId);
                         AskedCounts.Add(req.OptionUids?.Count ?? 0);
+                        LastCardLoss = req.CardLoss;
                         LastCandidateUids = new List<string>(req.OptionUids ?? new List<string>());
                         string pick = null;
                         if (!string.IsNullOrEmpty(PickUid) && req.OptionUids != null && req.OptionUids.Contains(PickUid))
@@ -235,6 +237,7 @@ namespace Script.Tests
             Assert.AreEqual(2, stub.AskedPlayers.Count, "两位玩家都被问");
             Assert.AreEqual(2, stub.AskedPlayers[0], "先问先手玩家（本轮先手＝P2）");
             Assert.AreEqual(1, stub.AskedPlayers[1], "再问后手玩家（P1）");
+            Assert.AreEqual(Script.Net.ChoiceLossKind.Sacrifice, stub.LastCardLoss, "权威候选明确声明为牺牲");
             Assert.IsFalse(a1.CurrentZone == CardZone.AssetZone, "P1 的资产被牺牲（离开资产区）");
             Assert.IsFalse(a2.CurrentZone == CardZone.AssetZone, "P2 的资产被牺牲（离开资产区）");
         }

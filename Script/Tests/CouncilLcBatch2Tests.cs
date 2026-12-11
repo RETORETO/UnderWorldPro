@@ -377,7 +377,7 @@ namespace Script.Tests
             Assert.IsTrue(e2.HasModes, "★『［黑刀］**或**+1防御力』＝二选一");
             Assert.AreEqual(2, e2.Modes.Count);
             Assert.AreEqual(MSLC06_juminwuzhuang.BlackBladeMarker, e2.ModeAt(0).Actions[0].Args[0]);
-            Assert.AreEqual(MSLC06_juminwuzhuang.DefenseIconMarker, e2.ModeAt(1).Actions[0].Args[0]);
+            Assert.AreEqual(MSLC06_juminwuzhuang.DefenseMarker, e2.ModeAt(1).Actions[0].Args[0]);
             foreach (var m in new[] { e2.ModeAt(0), e2.ModeAt(1) })
                 Assert.AreEqual(ActionVerb.PlaceCounter, m.Actions[0].Verb,
                     "★『放置…**标志**』＝PlaceCounter（不是 Gain 授予属性/图标）");
@@ -443,6 +443,8 @@ namespace Script.Tests
                 GiveAssets(game, 1, 3);
                 string area = FirstArea(game);
                 var human = AddCharacter(game, area, 1, "lc-no-domain", "人类");
+                int baseStrength = human.CurrentStrength;
+                int baseDefense = human.CurrentDefense;
                 var mage = AddCharacter(game, area, 1, "lc-has-domain", "人类");
                 mage.Grant("MagicDomain", "Mind", 1);
                 var nonHuman = AddCharacter(game, area, 1, "lc-nonhuman", "仙灵");
@@ -469,10 +471,18 @@ namespace Script.Tests
                 Assert.AreEqual(version, human.VersionId);
                 JzWmFixture.Settle(game);
                 Assert.IsTrue(game.StackManager.IsEmpty);
-                Assert.AreEqual(!gainDomainInResponse && mode == 0,
-                    human.Counters.ContainsKey(MSLC06_juminwuzhuang.BlackBladeMarker));
-                Assert.AreEqual(!gainDomainInResponse && mode == 1,
-                    human.Counters.ContainsKey(MSLC06_juminwuzhuang.DefenseIconMarker));
+                int blades = !gainDomainInResponse && mode == 0 ? 1 : 0;
+                int defenseMarks = !gainDomainInResponse && mode == 1 ? 1 : 0;
+                Assert.AreEqual(blades, human.Counters.GetValueOrDefault(GameMarkers.IconBlade));
+                Assert.AreEqual(defenseMarks, human.Counters.GetValueOrDefault(GameMarkers.Defense));
+                Assert.AreEqual(baseStrength + blades, human.CurrentStrength);
+                Assert.AreEqual(baseDefense + defenseMarks, human.CurrentDefense);
+                Assert.AreEqual(blades, IconCountRule.CountOnCard(human, "黑刀"));
+                if (defenseMarks > 0)
+                {
+                    game.CardManager.RemoveCounter(human, GameMarkers.Defense, 1);
+                    Assert.AreEqual(baseDefense, human.CurrentDefense);
+                }
             }
         }
 

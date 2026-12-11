@@ -40,8 +40,19 @@ namespace Script.Net.Godot
             _archetype = archetype;
         }
 
-        private EffectData Effect => string.IsNullOrEmpty(_request.SourceUid) || string.IsNullOrEmpty(_request.SourceEffectId)
-            ? null : _effectOf?.Invoke(_request.SourceUid, _request.SourceEffectId);
+        private EffectData FindEffect(string uid, string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            var effect = uid == null ? null : _effectOf?.Invoke(uid, id);
+            if (effect != null) return effect;
+            var area = _snapshot?.AreaCards?.Find(card => card?.Uid != null && (card.Uid == uid || card.Uid == _request.AreaUid));
+            var templateUid = area?.TemplateUid ?? _snapshot?.Stack?.LastOrDefault(entry => entry != null &&
+                !entry.FaceDown && entry.WonAreaUid != null && (entry.SourceUid == uid || entry.EffectId == id))?.SourceTemplateUid;
+            return (Script.IO.CardTemplateLookup.ResolveByUid(templateUid) as AreaCardData)?.EffectDataList
+                ?.FirstOrDefault(entry => entry?.EffectId == id);
+        }
+
+        private EffectData Effect => FindEffect(_request.SourceUid, _request.SourceEffectId);
 
         private PlayerSnapshot Player => _snapshot?.Players?.Find(p => p?.PlayerId == _seat);
 
@@ -69,17 +80,23 @@ namespace Script.Net.Godot
                 if (template.CanPlayAsResponse() && playCost <= Math.Max(2, mana)) value += 3;
                 if (template.CannotBePlayedNormally) value -= 4;
             }
-            if ((template.CategoryFlag & CardCategory.Character) != 0) value += 2;
+            if ((template.CategoryFlag & CardCategory.Character) != 0)
+                value += 2 + _tactics.BattlefieldOpportunity(template, playCost);
             value += (template.Investigation + template.Strength + template.Power) * 0.5;
-            if (template.EffectDataList?.Any(effect => effect?.Actions?.Any(action => action?.Verb == ActionVerb.Draw) == true) == true)
-                value += 2;
+            var actions = template.EffectDataList?.SelectMany(BotTactics.CardActions).ToArray() ?? Array.Empty<EffectAction>();
+            if (actions.Any(action => BotTactics.CountsAsDraw(action)) && !_tactics.DrawBlocked(_seat)) value += 2;
+            if (actions.Any(action => action.Verb == ActionVerb.Search || action.Verb == ActionVerb.DrawFromBottom &&
+                !BotTactics.CountsAsDraw(action))) value += 1.5;
             if (!string.IsNullOrEmpty(template.UniqueField) && _snapshot?.Zones?.Any(permanent => permanent != null
                 && permanent.Uid != uid && permanent.ControllerId == _seat && permanent.TemplateUid == template.UID
                 && permanent.Zone == CardZone.AreaZone) == true)
                 value -= 6;
             var card = Card(uid);
             if (card != null && !card.IsHidden && (card.ZoneOwnerId <= 0 || card.ZoneOwnerId == _seat))
+            {
                 value += (_acquisitionBonus?.Invoke(card) ?? 0) / 2.0;
+                value += _tactics.NextWindowReactionValue(card, template) * 0.5;
+            }
             return value;
         }
 
@@ -122,28 +139,58 @@ namespace Script.Net.Godot
         internal IEnumerable<string> OrderForBottom(IEnumerable<string> cards) => cards.OrderBy(BoardValue);
 
         internal IEnumerable<string> OrderHand(IEnumerable<string> cards, bool discard)
-            => discard ? cards.OrderBy(HandValue) : cards.OrderByDescending(HandValue);
+            => _request.CardLoss != ChoiceLossKind.None ? OrderTargets(cards)
+                : discard ? cards.OrderBy(HandValue) : cards.OrderByDescending(HandValue);
+
+        internal void RedrawRegionHand(ChoiceResult result)
+        {
+            if (!_tactics.DrawBlocked(_seat))
+            {
+                int count = Math.Min(_request.NumberMax, LibraryBudget());
+                var future = _tactics.EndHandForecast(_seat);
+                double threshold = future.Projected >= future.Limit ? 2.5 : 4.5;
+                result.SelectedUids.AddRange((_request.OptionUids ?? new List<string>()).Distinct()
+                    .Select(uid => (Uid: uid, Value: HandValue(uid))).Where(entry => entry.Value < threshold)
+                    .OrderBy(entry => entry.Value).Take(Math.Max(0, count)).Select(entry => entry.Uid));
+            }
+            result.Confirmed = true;
+        }
 
         internal string SecretDuelCard()
         {
             if (_request.OptionUids == null) return null;
             var options = _request.OptionUids.Zip(_request.SecretDuelScores, (uid, score) => (uid, score)).ToArray();
+            int best = options.Select(c => c.score).DefaultIfEmpty(0).Max();
+            bool timeFlow = _request.SourceEffectId == "BH024_2_DuelTimeMarkersAndDestroyArea";
+            bool Reserve(string uid, int score) => timeFlow && _tactics.PreserveDoomDuelBid(uid, score, best);
             if (_opponent == null)
-                return options.OrderByDescending(c => c.score).ThenBy(c => HandValue(c.uid)).Select(c => c.uid).FirstOrDefault();
+                return options.OrderByDescending(c => c.score - (Reserve(c.uid, c.score) ? 2 : 0))
+                    .ThenBy(c => HandValue(c.uid)).Select(c => c.uid).FirstOrDefault();
             int enemy = _opponent.ChosenDuelStrength ?? _opponent.EstimatedDuelStrength;
-            return options.OrderByDescending(c => c.score.CompareTo(enemy)).ThenBy(c => HandValue(c.uid))
-                .ThenByDescending(c => c.score).Select(c => c.uid).FirstOrDefault();
+            return options.OrderByDescending(c => c.score.CompareTo(enemy)).ThenBy(c => Reserve(c.uid, c.score))
+                .ThenBy(c => HandValue(c.uid)).ThenByDescending(c => c.score).Select(c => c.uid).FirstOrDefault();
         }
 
         internal string SecretDuelReward(string archetype)
         {
             int Marks(int seat, string name) => _snapshot?.Zones?.FirstOrDefault(c => c?.ControllerId == seat
                 && c.Zone == CardZone.CouncilZone)?.Counters?.TryGetValue(name, out int marks) == true ? marks : 0;
-            int opposingSecret = Marks(3 - _seat, Script.Manager.CouncilMarks.Secret);
-            bool expose = archetype == "grey-white-exposure" || opposingSecret > 0
-                && Marks(_seat, Script.Manager.CouncilMarks.Exposed) == 0
-                && Marks(_seat, Script.Manager.CouncilMarks.Secret) >= 2;
-            return expose ? Script.Manager.SecretDuelRule.ExposeOpponentOption : Script.Manager.SecretDuelRule.OwnSecretOption;
+            int secret = Marks(_seat, Script.Manager.CouncilMarks.Secret);
+            var forecast = _tactics.EndHandForecast(_seat);
+            var foe = _tactics.EndHandForecast(3 - _seat);
+            double hidden = 0.6 + 6 * Math.Clamp(forecast.Projected - forecast.Limit, 0, 3);
+            hidden += Marks(_seat, Script.Manager.CouncilMarks.Exposed) > 0 ? 4 : 0;
+            hidden += secret > 0 ? archetype == "blue-dragon-feast" ? 3 : 0 : archetype switch
+            {
+                "blue-dragon-feast" => 12,
+                "yellow-white-spells" or "purple-matriarch" or "yellow-purple-baku" => 9,
+                "black-purple-criminals" => 8,
+                "white-anglican" or "shoggoth-locking" or "red-monastery" => 7,
+                _ => 0,
+            };
+            double exposed = 1.5 + (Marks(3 - _seat, Script.Manager.CouncilMarks.Secret) > 0 ? 5 : 0) +
+                (foe.Current >= foe.Limit ? 3 : 0);
+            return hidden >= exposed ? Script.Manager.SecretDuelRule.OwnSecretOption : Script.Manager.SecretDuelRule.ExposeOpponentOption;
         }
 
         internal void RevealForDiscount(ChoiceResult result)
@@ -237,6 +284,14 @@ namespace Script.Net.Godot
         {
             var actions = Effect?.Actions;
             var card = Card(uid);
+            if (_request.SourceEffectId == "TK008_1_SacrificeThreeDestroyArea")
+                return _request.RequestKind == ChoiceRequest.Kind.SelectActivationCost
+                    ? -_tactics.CultistSacrificeLoss(card) : _tactics.RuinPlacement(uid);
+            if (SequentialTargetScore(card) is double sequential) return sequential;
+            if (_request.RequestKind == ChoiceRequest.Kind.SelectTarget && card?.Zone == CardZone.AssetZone &&
+                _templateOf?.Invoke(_request.SourceUid) is { } storm &&
+                storm.UID?.StartsWith("XQ050_", StringComparison.Ordinal) == true)
+                return _tactics.StormAssetValue(card, storm, Math.Max(0, _costOf?.Invoke(_request.SourceUid) ?? storm.Cost));
             if (_request.FreePlayTarget && _snapshot?.AreaCards?.Any(area => area?.Uid == uid) == true)
                 return _tactics.Landing(uid, _templateOf?.Invoke(_request.SourceUid));
             if (_request.SourceEffectId == "MSWM04_4_FreePlayOrUncover") return _tactics.MotherFreeValue(card);
@@ -277,10 +332,10 @@ namespace Script.Net.Godot
                     _request.SourceEffectId == "BQ006_2_UncoverSearchDreamToArea" && _request.RequestKind == ChoiceRequest.Kind.SelectDeckCard)
                     return _tactics.BakuEntry(card);
                 if (_request.SourceEffectId == "BQ070_2_EnterTransferFriendlyCouncilSeal")
-                    return BotTactics.IsCard(card, "BQ009") ? -80 : _tactics.BakuEntry(card) * 0.4;
+                    return _tactics.BakuCouncilTransfer(card);
             }
             if (_request.PickIsSacrifice || _request.RequestKind == ChoiceRequest.Kind.SelectActivationCost)
-                return -BoardValue(uid);
+                return card?.Zone == CardZone.Hand ? -HandValue(uid) : -BoardValue(uid);
             if (_request.SourceEffectId is "BQ108_1_EachSacrificeAttachmentAndCurb1" or "JC113_A_EnterEachPlayerSacrificesAttachment" &&
                 _request.RequestKind == ChoiceRequest.Kind.SelectTarget) return _tactics.AttachmentRemovalValue(card);
             if (_request.SourceEffectId == "JC043_1_DestroyAttachmentOnCouncilOrArea" &&
@@ -319,16 +374,14 @@ namespace Script.Net.Godot
                 return _tactics.CarmenTarget(card) + BoardValue(uid) * 0.1;
             if (_request.SourceEffectId == "MSLC04_2_TapMonkThenMark" && _request.RequestKind == ChoiceRequest.Kind.SelectTarget)
                 return _tactics.AnglicanMonk(uid);
+            if (_archetype is "black-purple-criminals" or "rumor-radio" &&
+                _request.SourceEffectId == "CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare")
+                return _request.RequestKind == ChoiceRequest.Kind.SelectZoneCard
+                    ? _tactics.RigolettoSealValue(Card(_request.SourceUid), card) : _tactics.RigolettoHost(card);
             if (_archetype == "rumor-radio")
             {
                 if (_request.SourceEffectId == "WM004_3_QuickDiscardReturnSelf" && _request.RequestKind == ChoiceRequest.Kind.SelectZoneCard)
                     return _tactics.RadioDiscard(uid);
-                if (_request.SourceEffectId == "CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare" && card?.Zone == CardZone.Graveyard)
-                {
-                    var template = _templateOf?.Invoke(uid)
-                        ?? Script.IO.CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
-                    return (template?.SubCategories?.Contains("梦魇") == true ? 100 : 0) - HandValue(uid);
-                }
             }
             if (_archetype == "blue-dragon-feast")
             {
@@ -338,6 +391,19 @@ namespace Script.Net.Godot
                 if (_request.SourceEffectId == "BQ026_4_AttachToLocalVampire") return _tactics.BloodHost(uid, bladeGain: 0);
                 if (_request.SourceEffectId == "BQ027_2_AfterSecretDuelDrinkBlood" &&
                     _request.RequestKind == ChoiceRequest.Kind.SelectTarget) return _tactics.BloodHost(uid);
+            }
+            if (_request.CardLoss != ChoiceLossKind.None)
+            {
+                bool ours = card == null || (card.Zone == CardZone.Hand ? card.ZoneOwnerId :
+                    card.ControllerId > 0 ? card.ControllerId : card.ZoneOwnerId) == _seat;
+                double loss = _request.CardLoss switch
+                {
+                    ChoiceLossKind.Discard => HandValue(uid),
+                    ChoiceLossKind.Seal when card?.Zone == CardZone.Hand => HandValue(uid),
+                    ChoiceLossKind.Trauma => _tactics.ChoiceTraumaLoss(card, _request.CardLossAmount),
+                    _ => BoardValue(uid) + _tactics.ChoiceBoardLoss(card),
+                };
+                return ours ? -loss : loss;
             }
             if (_request.RequestKind == ChoiceRequest.Kind.SelectDeckCard)
             {
@@ -376,6 +442,25 @@ namespace Script.Net.Godot
                 + _tactics.RemovalSwing(uid, Effect) + _tactics.ControlGain(uid, Effect);
         }
 
+        private double? SequentialTargetScore(ZoneCardRef card)
+        {
+            if (card == null || _request.RequestKind != ChoiceRequest.Kind.MultiTargetSlot ||
+                Effect is not { SequentialSlots: true } effect || _request.SlotIndex < 0 ||
+                _request.SlotIndex >= effect.TargetSlots.Count) return null;
+            var actions = effect.Actions.Where(action => action?.TargetSlot == _request.SlotIndex + 1).ToArray();
+            if (actions is not [ { Optional: false, ThenDependent: false, PauseForConfirm: false,
+                RequireActualSacrifice: false } action ] || !string.IsNullOrEmpty(action.RequirePredicate)) return null;
+            return action.Verb switch
+            {
+                ActionVerb.Destroy when card.IsAttached || card.Zone == CardZone.AttachedZone => _tactics.AttachmentRemovalValue(card),
+                ActionVerb.Bounce => (card.ControllerId == _seat ? -1 : 1) * BoardValue(card.Uid),
+                _ => null,
+            };
+        }
+
+        internal bool SkipIndependentSlot(string uid) => _request.SlotOptional &&
+            Effect is { ContinueWithoutLostTarget: true, MinChosenSlots: <= 0 } && SequentialTargetScore(Card(uid)) is < 0;
+
         private bool IsCocoonSearch => _archetype == "rumor-radio" &&
             _request.RequestKind == ChoiceRequest.Kind.SelectDeckCard &&
             _request.SourceEffectId == "JZ062_2_EnterSearchPurpleNonHumanSealSelf";
@@ -386,6 +471,8 @@ namespace Script.Net.Godot
 
         internal bool DeclineTarget(string uid) => !_request.ForceChoice &&
             (IsCocoonSearch && AvoidShepherd(uid) || _request.SourceEffectId == "MSWM04_4_FreePlayOrUncover" && TargetScore(uid) <= 0 ||
+             _archetype == "yellow-purple-baku" && _request.SourceEffectId == "BQ070_2_EnterTransferFriendlyCouncilSeal" && TargetScore(uid) <= 0 ||
+             _request.SourceEffectId == "DQ010_A_WinTriggerOptionalSearchAttachment" && LibraryBudget() == 0 ||
              _request.SourceEffectId == "CQ026_3_DiscardThenDrawOnDeckCharToGrave" &&
                  (_tactics.DrawBlocked(_seat) || LibraryBudget() < 1 || TargetScore(uid) < -4.5));
 
@@ -449,7 +536,8 @@ namespace Script.Net.Godot
                 if (_archetype == "shoggoth-locking" && _request.SourceEffectId == "BQ109_1_CoreCommandModes")
                     return _tactics.BasicCommandMode(index);
                 var mode = effect?.ModeAt(index);
-                return ModeScore(mode?.Effect?.Actions ?? mode?.Actions);
+                var actions = mode?.Effect?.Actions ?? mode?.Actions;
+                return effect?.Timing == EffectTiming.AreaWinTrigger ? _tactics.RegionReward(actions) : ModeScore(actions);
             }
             return Enumerable.Range(0, _request.OptionLabels?.Count ?? 0)
                 .Where(index => _request.OptionDisabled == null || index >= _request.OptionDisabled.Count
@@ -483,6 +571,8 @@ namespace Script.Net.Godot
             int min = _request.NumberMin;
             int max = Math.Max(min, _request.NumberMax);
             int fallback = Math.Clamp(_request.NumberDefault, min, max);
+            if (_request.CoreRestTotal > 0 && _archetype == "shoggoth-locking")
+                return _tactics.CoreRenownPayment(_request.CoreRegularMana, _request.CoreRestTotal, min, max);
             if (_request.SourceEffectId == "BQ059_4_RecruitByPrintedCost" && _archetype == "grey-white-exposure")
                 return _tactics.ClusterRecruit(_request.SourceUid, max, min).Cost;
             if (_request.SourceEffectId == "JC083_A_GuessTopDeckCost")
@@ -556,8 +646,43 @@ namespace Script.Net.Godot
         {
             if (actions == null) return 0;
             double value = 0;
+            int ownDraw = 0;
+            int foeDraw = 0;
+            int takenFromDeck = 0;
+            int topUsed = 0, bottomUsed = 0;
+            bool shuffled = false;
             foreach (var action in actions)
             {
+                if (action?.Verb is ActionVerb.Shuffle or ActionVerb.ShuffleIntoDeck) shuffled = true;
+                if (_tactics.SearchToHandValue(action, ownDraw + takenFromDeck, shuffled) is double search)
+                {
+                    value += search;
+                    if (action.Args?.ElementAtOrDefault(3)?.Contains("墓地", StringComparison.Ordinal) != true)
+                    {
+                        shuffled = true;
+                        if (search > -3) takenFromDeck++;
+                    }
+                    continue;
+                }
+                if (DrawAction(action) && !action.Optional && !action.ThenDependent &&
+                    string.IsNullOrEmpty(action.RequirePredicate))
+                {
+                    var (own, enemy) = DrawRecipients(action);
+                    bool countsAsDraw = BotTactics.CountsAsDraw(action);
+                    if (own && (!countsAsDraw || !_tactics.DrawBlocked(_seat)))
+                    {
+                        int count = Math.Min(20, DrawAmount(action, HandCount() + ownDraw));
+                        bool bottom = action.Verb == ActionVerb.DrawFromBottom;
+                        value += _tactics.DrawQuality(Enumerable.Range(bottom ? bottomUsed : topUsed, count),
+                            Player?.AvailableMana ?? 0, bottom, shuffled);
+                        if (bottom) bottomUsed += count;
+                        else topUsed += count;
+                        ownDraw += count;
+                    }
+                    if (enemy && (!countsAsDraw || !_tactics.DrawBlocked(3 - _seat)))
+                        foeDraw += DrawAmount(action, OpponentHandCount() + foeDraw);
+                    continue;
+                }
                 value += action?.Verb switch
                 {
                     ActionVerb.Destroy => 7,
@@ -567,12 +692,15 @@ namespace Script.Net.Godot
                     _ => 0,
                 };
             }
-            return value;
+            return value + (ownDraw + takenFromDeck > LibraryBudget() ? -12 : DrawUtility(ownDraw, foeDraw));
         }
 
         private int LibraryBudget() => _tactics.LibraryBudget();
 
         private int HandCount() => _snapshot?.Zones?.Count(c => c?.Zone == CardZone.Hand && c.ZoneOwnerId == _seat) ?? 0;
+
+        private int OpponentHandCount() =>
+            _snapshot?.Zones?.Count(c => c?.Zone == CardZone.Hand && c.ZoneOwnerId == 3 - _seat) ?? 3;
 
         private static bool DrawAction(EffectAction action) =>
             action?.Verb is ActionVerb.Draw or ActionVerb.DrawTo or ActionVerb.DrawFromBottom;
@@ -605,16 +733,19 @@ namespace Script.Net.Godot
                 enemy &= !_tactics.DrawBlocked(3 - _seat);
                 if (!own && !enemy) return -4;
             }
-            int myHand = HandCount();
-            int foeHand = _snapshot?.Zones?.Count(c => c?.Zone == CardZone.Hand && c.ZoneOwnerId == 3 - _seat) ?? 3;
-            static double Marginal(int hand) => hand < 2 ? 8 : hand < 4 ? 5 : hand < 7 ? 3 : 1;
-            int draw = own ? DrawAmount(action, myHand) : 0;
+            return DrawUtility(own ? DrawAmount(action, HandCount()) : 0,
+                enemy ? DrawAmount(action, OpponentHandCount()) : 0);
+        }
+
+        private double DrawUtility(int draw, int opponentDraw)
+        {
             if (draw > LibraryBudget()) return -12;
-            int opponentDraw = enemy ? DrawAmount(action, foeHand) : 0;
             bool knownDeck = _snapshot?.View?.ViewerPlayerId == _seat;
             int foeLibrary = _snapshot?.Zones?.Count(c => c?.Zone == CardZone.Deck && c.ZoneOwnerId == 3 - _seat) ?? 0;
             if (knownDeck && opponentDraw > foeLibrary) return 20;
-            return draw * Marginal(myHand) - opponentDraw * Marginal(foeHand) * 0.95;
+            static double Cards(int count, int held) => count + Math.Min(count, Math.Max(0, 2 - held)) * 3.0
+                + Math.Min(count, Math.Max(0, 4 - held)) * 2.0 + Math.Min(count, Math.Max(0, 7 - held)) * 2.0;
+            return Cards(draw, HandCount()) - Cards(opponentDraw, OpponentHandCount()) * 0.95;
         }
 
         private bool GivesOpponentMoreCards(EffectData effect) => effect?.Actions is { Count: > 0 } actions &&
@@ -624,21 +755,39 @@ namespace Script.Net.Godot
         {
             var effect = Effect;
             if (effect == null) return true;
+            if (effect.Timing == EffectTiming.AreaWinTrigger)
+            {
+                int cost = effect.OptionalPayUsesRenown ? 0 : effect.OptionalPayCost;
+                int mana = Player?.AvailableMana ?? 0;
+                if (mana < cost) return false;
+                if (cost == 0) return _tactics.RegionReward(effect.Actions) > 0.5;
+                var hand = (_snapshot?.Zones ?? new()).Where(card => card?.Zone == CardZone.Hand && card.ZoneOwnerId == _seat);
+                var alternatives = _tactics.ResponseWindows(_tactics.ReactionOptions(hand, _templateOf, _costOf, _effectOf))
+                    .Concat(_tactics.LaterTieWindows()).ToArray();
+                int uses = Player?.RemainingTieBreaks ?? 0;
+                double lost = BotTactics.PlanWindowBudget(alternatives, mana, uses, _tactics.RenownBudget).Value -
+                    BotTactics.PlanWindowBudget(alternatives, mana - cost, uses, _tactics.RenownBudget).Value;
+                return _tactics.RegionReward(effect.Actions, cost) > 0.5 + lost * 0.25;
+            }
             if (_tactics.BlockedDrawOnly(effect)) return false;
             int draw = DrawCount(effect);
             if (draw > LibraryBudget() || GivesOpponentMoreCards(effect)) return false;
+            if (!effect.OptionalPayUsesRenown && effect.OptionalPayCost > 0 &&
+                effect.Actions is [ { Verb: ActionVerb.Search } search ] &&
+                _tactics.SearchToHandValue(search) is <= 0) return false;
             return effect.OptionalPayUsesRenown || effect.OptionalPayCost == 0 || Player == null ||
                 Player.AvailableMana >= effect.OptionalPayCost + (draw > 0 && HandCount() >= 3 ? 1 : 0);
         }
 
         internal void OrderTriggers(ChoiceResult result)
         {
-            int budget = LibraryBudget();
+            bool matriarch = _archetype == "purple-matriarch";
+            int budget = matriarch ? _tactics.MotherLibraryAllowance() : LibraryBudget();
             int wheelBudget = _tactics.WheelRecoveryAllowance(Player?.AvailableMana ?? 0);
             var pending = Enumerable.Range(0, _request.OptionUids?.Count ?? 0).Select(index =>
             {
                 string id = _request.OptionEffectIds?.ElementAtOrDefault(index);
-                var effect = !string.IsNullOrEmpty(id) ? _effectOf?.Invoke(_request.OptionUids[index], id) : null;
+                var effect = FindEffect(_request.OptionUids[index], id);
                 bool decline = (_archetype is "rumor-radio" or "purple-matriarch" or "black-purple-criminals") &&
                     id == "WM069_2_BlankSealedHost" &&
                     (_request.OptionSealedHostControllers?.ElementAtOrDefault(index) == _seat ||
@@ -663,20 +812,30 @@ namespace Script.Net.Godot
                         HandValue(card.Uid) - Math.Max(0, _tactics.RadioDiscard(card.Uid)) * 0.3 <= 4.5) != true;
                 if (_archetype == "black-purple-criminals" && id == "BQ082_2_EnterDuelPlusTwoThenReviveIfWon")
                     decline |= !_tactics.CriminalAcceptsRevivalDuel(_request.OptionUids[index]);
-                if (_archetype == "purple-matriarch" && id == "BH046_2_UncoverSealDeckTopOnSelf")
-                    decline |= budget <= 0;
                 if (_archetype == "yellow-purple-baku" && id == "BQ006_2_UncoverSearchDreamToArea")
                     decline |= _tactics.BakuSearchValue() <= 0;
                 decline |= GivesOpponentMoreCards(effect);
                 decline |= _tactics.BlockedDrawOnly(effect);
-                return (Index: index, Effect: effect, Draw: DrawCount(effect), Decline: decline,
+                if (effect?.Timing == EffectTiming.AreaWinTrigger)
+                {
+                    double value = effect.Modes?.Count > 0
+                        ? effect.Modes.Max(mode => _tactics.RegionReward(mode?.Effect?.Actions ?? mode?.Actions))
+                        : _tactics.RegionReward(effect.Actions);
+                    decline = value <= 0.5;
+                }
+                int takesBySealing = matriarch ? effect?.Actions?.Count(action => action?.Verb == ActionVerb.Seal &&
+                    action.Args?.FirstOrDefault() == "牌库顶") ?? 0 : 0;
+                return (Index: index, Id: id, Effect: effect, Draw: DrawCount(effect) + takesBySealing, Decline: decline,
                     WheelDraw: id == "XG001_1_DrawOnSorcery",
                     Forced: _request.OptionForced?.ElementAtOrDefault(index) == true);
             }).ToArray();
             int forcedDraw = pending.Where(trigger => trigger.Forced).Sum(trigger => trigger.Draw);
             budget -= forcedDraw;
             wheelBudget -= forcedDraw;
-            foreach (var trigger in pending.OrderBy(trigger => ModeScore(trigger.Effect?.Actions)))
+            var triggerIds = pending.Select(trigger => trigger.Id).ToArray();
+            foreach (var trigger in pending.OrderBy(trigger => _tactics.DeckTriggerOrder(trigger.Id,
+                _request.OptionUids[trigger.Index], trigger.Effect, triggerIds))
+                .ThenBy(trigger => ModeScore(trigger.Effect?.Actions)))
             {
                 int available = trigger.WheelDraw ? Math.Max(budget, wheelBudget) : budget;
                 if (!trigger.Forced && (trigger.Decline || trigger.Draw > 0 && trigger.Draw > available)) continue;

@@ -28,6 +28,93 @@ namespace Script.Net.Godot
         private IEnumerable<PlayerCardData> OwnLibraryTemplates() => _ownLibrary?.Keys.Select(uid =>
             CardTemplateLookup.ResolveByUid(uid)).OfType<PlayerCardData>() ?? _opponent?.OwnDeck.Select(card => card.Card);
 
+        internal readonly record struct LibraryEstimate(double ExpectedValue, double HitChance);
+
+        internal LibraryEstimate? EstimateLibrary(int seat, IEnumerable<int> positions,
+            Func<PlayerCardData, double> value, Func<PlayerCardData, bool> wanted,
+            bool canArrange = false, bool afterShuffle = false)
+        {
+            var known = seat == _seat ? _opponent?.OwnDeck : _opponent?.OpponentDeck;
+            // The inventory is a multiset. Position-less entries carry no ordering information.
+            var stock = known?.Where(c => c.Card != null).ToArray();
+            if (stock is not { Length: > 0 } && seat == _seat && _ownLibrary != null)
+                stock = _ownLibrary.SelectMany(item => Enumerable.Repeat(CardTemplateLookup.ResolveByUid(item.Key) as PlayerCardData,
+                        Math.Max(0, item.Value))).OfType<PlayerCardData>()
+                    .Select(card => new BotKnownCard(card, CardZone.Deck, null, card.Cost, null)).ToArray();
+            if (stock is not { Length: > 0 }) return null;
+            int size = Math.Max(DeckSize(seat), stock.Length);
+            var slots = positions.Where(slot => slot >= 0 && slot < size).Distinct().ToArray();
+            if (slots.Length == 0) return default(LibraryEstimate);
+            var fixedCards = afterShuffle ? Array.Empty<BotKnownCard>() : stock.Where(c => c.Position.HasValue).ToArray();
+            var inWindow = fixedCards.Where(c => slots.Contains(c.Position.Value)).ToArray();
+            var candidates = (afterShuffle ? stock : stock.Where(c => !c.Position.HasValue)).Select(c => c.Card).ToArray();
+            int unknown = slots.Length - inWindow.Length;
+            double expectedValue = inWindow.Sum(c => value(c.Card));
+            bool fixedHit = inWindow.Any(c => wanted(c.Card));
+            if (unknown <= 0) return new LibraryEstimate(expectedValue, fixedHit ? 1 : 0);
+            if (canArrange && !afterShuffle && seat == _seat && _opponent?.ControlsOwnLibrary == true && candidates.Length >= unknown)
+            {
+                var selected = candidates.OrderByDescending(value).ThenBy(card => card.UID, StringComparer.Ordinal).Take(unknown).ToArray();
+                return new LibraryEstimate(expectedValue + selected.Sum(value), fixedHit || selected.Any(wanted) ? 1 : 0);
+            }
+            // Extra slots with no inventory information provide no evidence of a hit.
+            int pool = Math.Max(candidates.Length, size - fixedCards.Length);
+            if (pool == 0) return new LibraryEstimate(expectedValue, fixedHit ? 1 : 0);
+            int draws = Math.Min(unknown, pool), hits = candidates.Count(wanted);
+            double noHit = 1;
+            for (int i = 0; i < draws; i++) noHit *= Math.Max(0, pool - hits - i) / (double)(pool - i);
+            return new LibraryEstimate(expectedValue + candidates.Sum(value) * draws / pool, fixedHit ? 1 : 1 - noHit);
+        }
+
+        internal double DrawQuality(IEnumerable<int> slots, int mana, bool bottom = false, bool afterShuffle = false)
+        {
+            int size = DeckSize(_seat);
+            if (size == 0) return 0;
+            if (bottom) slots = slots.Select(offset => size - 1 - offset);
+            bool Ready(PlayerCardData card) => card.Cost >= 0 && card.Cost <= mana && !card.CannotBePlayedNormally &&
+                !card.PlayFromGraveyardOnly && MeetsLoyalty(card) &&
+                (card.CategoryFlag.HasFlag(CardCategory.Character) || IsUsefulSpell(card, mana, card.Cost));
+            double Value(PlayerCardData card) => Ready(card) ? 1.0 + Math.Min(1.5, (card.Power + card.Strength) * 0.2) : 0;
+            var estimate = EstimateLibrary(_seat, slots, Value, Ready, canArrange: true, afterShuffle: afterShuffle);
+            return estimate is { } result ? Math.Min(5, result.ExpectedValue + result.HitChance * 1.5) : 0;
+        }
+
+        internal double? SearchToHandValue(EffectAction action, int alreadyTaken = 0, bool afterShuffle = false)
+        {
+            if (action is not { Verb: ActionVerb.Search, ChooseSearchDestination: false, ThenDependent: false } ||
+                !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr) ||
+                action.Args?.ElementAtOrDefault(1) is not (null or "" or "手牌") ||
+                action.Args?.ElementAtOrDefault(2) is not (null or "" or "展示") ||
+                action.Args?.ElementAtOrDefault(4) is not (null or "" or "自己") ||
+                !string.IsNullOrEmpty(action.Args?.ElementAtOrDefault(6))) return null;
+            string scope = action.Args?.ElementAtOrDefault(3)?.Trim();
+            bool fromGrave = scope is "墓地" or "本方墓地" or "己方墓地" or "自己墓地";
+            int top = 0;
+            if (!fromGrave && scope is not (null or "" or "牌库") &&
+                (scope?.StartsWith("牌库顶:", StringComparison.Ordinal) != true ||
+                    !WebSafeText.TryParseInt(scope["牌库顶:".Length..], out top) || top <= 0)) return null;
+            if (!fromGrave && _snapshot?.OwnDeckSearchBlocked == true) return -3;
+            if (!fromGrave && LibraryBudget() <= alreadyTaken) return -12;
+            string filter = action.Args?.FirstOrDefault() ?? "";
+            if (filter.Length > 0 && (!filter.StartsWith("类别:", StringComparison.Ordinal) &&
+                    !filter.StartsWith("名称:", StringComparison.Ordinal) && !filter.StartsWith("子类别:", StringComparison.Ordinal) ||
+                    filter.IndexOfAny(new[] { ',', '|', ';', '&', '，', '；', '$' }) >= 0)) return null;
+            bool Matches(PlayerCardData card) => DeckSearchFilter.Matches(filter, new Script.Game.Entities.CardInstance(card, ""));
+            if (top > 0)
+            {
+                var estimate = EstimateLibrary(_seat, Enumerable.Range(alreadyTaken,
+                    Math.Min(top, Math.Max(0, DeckSize(_seat) - alreadyTaken))), card => Matches(card) ? 1 : 0,
+                    Matches, canArrange: true, afterShuffle: afterShuffle);
+                return estimate is { } result ? -3 + 9 * result.HitChance : null;
+            }
+            var available = fromGrave ? Grave(_seat).Select(Template).OfType<PlayerCardData>()
+                : OwnLibraryTemplates();
+            return available?.Where(Matches)
+                .Select(card => 5 + (card.Cost >= 0 && card.Cost <= (_player?.AvailableMana ?? 0) &&
+                    !card.CannotBePlayedNormally && !card.PlayFromGraveyardOnly && MeetsLoyalty(card) ? 2 : 0))
+                .DefaultIfEmpty(-3).Max();
+        }
+
         private static bool ReturnsToLibrary(ZoneCardRef card)
         {
             var template = Template(card);
@@ -52,10 +139,23 @@ namespace Script.Net.Godot
             for (int i = _stack.Length - 1; i >= 0; i--)
             {
                 var entry = _stack[i];
-                int draw = _seat == 1 ? entry.P1PendingDraw : entry.P2PendingDraw;
-                int take = _seat == 1 ? entry.P1PendingTake : entry.P2PendingTake;
-                if (take > 0) deck = Math.Max(0, deck - take);
-                if (draw > 0 && !blocked) margin = Math.Min(margin, deck -= draw);
+                if (entry.OrderedLibraryAccess is { Count: > 0 } ordered)
+                {
+                    foreach (var access in ordered)
+                    {
+                        if (access.Seat != _seat) continue;
+                        if (!access.CountsAsDraw) deck = Math.Max(0, deck - access.Count);
+                        else if (!blocked) margin = Math.Min(margin, deck -= access.Count);
+                        if (margin < 0) return margin;
+                    }
+                }
+                else
+                {
+                    int draw = _seat == 1 ? entry.P1PendingDraw : entry.P2PendingDraw;
+                    int take = _seat == 1 ? entry.P1PendingTake : entry.P2PendingTake;
+                    if (take > 0) deck = Math.Max(0, deck - take);
+                    if (draw > 0 && !blocked) margin = Math.Min(margin, deck -= draw);
+                }
                 if (string.IsNullOrEmpty(entry.WonAreaUid) || !claimed.Add(entry.WonAreaUid)) continue;
                 int winner = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
                 if (IsWinningClaim(entry.WonAreaUid, winner)) return margin;
@@ -164,14 +264,37 @@ namespace Script.Net.Godot
         internal double MillValue(EffectData effect, int playerTarget = 0)
         {
             if (!HasMill(effect)) return 0;
-            int own = 0, enemy = 0;
-            foreach (var action in effect.Actions.Where(a => a?.Verb == ActionVerb.MillTopToGraveyard &&
-                !a.ThenDependent && string.IsNullOrEmpty(a.RequirePredicate)))
+            int own = 0, enemy = 0, ownFromTop = 0, enemyFromTop = 0;
+            var ownMilledSlots = new List<int>();
+            var enemyMilledSlots = new List<int>();
+            bool predictable = true;
+            foreach (var action in effect.Actions)
             {
+                if (action == null || action.Optional || action.ThenDependent || !string.IsNullOrEmpty(action.RequirePredicate)) continue;
                 int count = Amount(action, 0);
                 string side = action.Args?.ElementAtOrDefault(1) ?? "自己";
-                if (side is "自己" or "双方" or "每位玩家" || side == "目标玩家" && playerTarget == _seat) own += count;
-                if (side is "对手" or "双方" or "每位玩家" || side == "目标玩家" && playerTarget == 3 - _seat) enemy += count;
+                bool ownTarget = side is "自己" or "双方" or "每位玩家" || side == "目标玩家" && playerTarget == _seat;
+                bool enemyTarget = side is "对手" or "双方" or "每位玩家" || side == "目标玩家" && playerTarget == 3 - _seat;
+                if (action.Verb == ActionVerb.Draw)
+                {
+                    if (ownTarget && !DrawBlocked(_seat)) ownFromTop += count;
+                    if (enemyTarget && !DrawBlocked(3 - _seat)) enemyFromTop += count;
+                }
+                if (action.Verb is ActionVerb.Shuffle or ActionVerb.ShuffleIntoDeck or ActionVerb.Search or
+                    ActionVerb.DrawTo or ActionVerb.Predict or ActionVerb.PutCardOnDeckTop) predictable = false;
+                if (action.Verb != ActionVerb.MillTopToGraveyard) continue;
+                if (ownTarget)
+                {
+                    own += count;
+                    ownMilledSlots.AddRange(Enumerable.Range(ownFromTop, count));
+                    ownFromTop += count;
+                }
+                if (enemyTarget)
+                {
+                    enemy += count;
+                    enemyMilledSlots.AddRange(Enumerable.Range(enemyFromTop, count));
+                    enemyFromTop += count;
+                }
             }
             if (_snapshot.HeadquartersPlayers?.Contains(3 - _seat) == true) enemy = 0;
             double Utility(int seat, int count)
@@ -187,10 +310,18 @@ namespace Script.Net.Godot
                 int engines = _cards.Count(c => c.ControllerId == seat && ActiveFieldCard(c) &&
                     (IsCard(c, "CQ026") || IsCard(c, "BQ091") || IsCard(c, "BQ075")));
                 double infrastructure = engines * (filled * filled - stocked * stocked) * (DrawBlocked(seat) ? 0.16 : 0.30);
-                if (_opponent?.OwnTopCharacterCosts == null || _snapshot.GraveyardLocked) return infrastructure - pressure;
+                if (_snapshot.GraveyardLocked) return infrastructure - pressure;
                 double GraveUse(PlayerCardData card) => (card.PlayableFromGraveyard || card.PlayFromGraveyardOnly ? 8 : 0) +
                     (card.EffectDataList?.Count(e => e?.Scope == ZoneScope.Graveyard) ?? 0) * 4 - Math.Max(0, card.Cost);
-                return UpcomingLibraryCards(seat, moved, GraveUse).Sum(GraveUse) + infrastructure - pressure;
+                var slots = seat == _seat ? ownMilledSlots : enemyMilledSlots;
+                var estimate = EstimateLibrary(seat, slots.Take(moved), GraveUse, c => c.CategoryFlag.HasFlag(CardCategory.Character),
+                    canArrange: predictable && slots.SequenceEqual(Enumerable.Range(0, moved)), afterShuffle: !predictable);
+                if (estimate == null) return infrastructure - pressure;
+                bool hasLootTrigger = !DrawBlocked(seat) && deck - moved > 2 && _cards.Any(card =>
+                    card.Zone == CardZone.Hand && card.ZoneOwnerId == seat) &&
+                    _cards.Any(card => card.ControllerId == seat && ActiveFieldCard(card) && IsCard(card, "CQ026"));
+                double loot = hasLootTrigger ? 6 * estimate.Value.HitChance : 0;
+                return estimate.Value.ExpectedValue + loot + infrastructure - pressure;
             }
             return Utility(_seat, own) - Utility(3 - _seat, enemy);
         }

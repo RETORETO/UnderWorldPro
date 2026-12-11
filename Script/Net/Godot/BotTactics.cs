@@ -46,6 +46,23 @@ namespace Script.Net.Godot
         internal static bool IsCard(ZoneCardRef card, string id) =>
             card?.TemplateUid?.StartsWith(id + "_", StringComparison.Ordinal) == true;
 
+        internal static IEnumerable<EffectAction> CardActions(EffectData effect)
+        {
+            if (effect == null) yield break;
+            if (effect.Modes?.Count is > 0)
+            {
+                foreach (var mode in effect.Modes)
+                {
+                    if (mode == null) continue;
+                    foreach (var action in mode.Effect == null ? mode.Actions.AsEnumerable() : CardActions(mode.Effect))
+                        if (action != null) yield return action;
+                }
+                yield break;
+            }
+            foreach (var action in effect.Actions ?? new())
+                if (action != null) yield return action;
+        }
+
         private bool IsEnemy(StackEntrySnap entry) => (entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId) == 3 - _seat;
         private static bool AimsAt(StackEntrySnap entry, string uid) => entry.Targets?.Any(t => t?.CardUid == uid) == true;
         private ZoneCardRef Find(string uid) => uid == null ? null : _cards.FirstOrDefault(c => c.Uid == uid);
@@ -100,7 +117,7 @@ namespace Script.Net.Godot
             };
         }
 
-        internal double Landing(string area, PlayerCardData card, bool covert = false)
+        internal double Landing(string area, PlayerCardData card, bool covert = false, bool includeClaim = true)
         {
             if (area == null || (!covert && card == null)) return 0;
             bool first = _snapshot.FirstPlayerId == _seat;
@@ -110,41 +127,46 @@ namespace Script.Net.Godot
             double loss = !covert && card.Defense > 0 && Pending(area, CombatType.Strength)
                 && Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength) - blade >= card.Defense
                 ? Math.Min(15, 5 + Math.Max(0, card.Cost) * 2) : 0;
-            return Landing(area, eye, blade, star) - loss + LibraryClaimPlacement(area, card, star);
+            return Landing(area, eye, blade, star, includeClaim) - loss +
+                (includeClaim ? LibraryClaimPlacement(area, card, star) : 0);
         }
 
         internal double GenesisLanding(string area) => Landing(area, 1, 1, 1);
 
-        private double Landing(string area, int eye, int blade, int star)
+        internal double BattlefieldOpportunity(PlayerCardData card, int cost)
         {
-            int Opposing(CombatType type) => Total(area, 3 - _seat, type);
+            var action = _snapshot?.FirstPlayerId == _seat ? ActionFirst : ActionSecond;
+            if (card == null || !card.CategoryFlag.HasFlag(CardCategory.Character) ||
+                card.CannotBePlayedNormally || card.PlayFromGraveyardOnly || card.ExtraCost != null ||
+                _phase > action || _player == null || cost < 0 ||
+                cost > _player.AvailableMana || !MeetsLoyalty(card) ||
+                (!string.IsNullOrEmpty(card.UniqueField) && _cards.Any(c => c.ControllerId == _seat &&
+                    Character(c) && Template(c)?.UniqueField == card.UniqueField))) return 0;
+            return Math.Clamp((_snapshot.AreaCards ?? new()).Where(area => area?.Uid != null &&
+                    !_stack.Any(entry => entry.WonAreaUid == area.Uid))
+                .Select(area => Landing(area.Uid, card) + EntryTactics(card, area.Uid))
+                .DefaultIfEmpty(0).Max() * 0.25, 0, 15);
+        }
+
+        private double Landing(string area, int eye, int blade, int star, bool includeClaim = true, ISet<string> removed = null)
+        {
+            int LiveTotal(int seat, CombatType type) => removed == null ? Total(area, seat, type) :
+                _field[area].Where(card => card.ControllerId == seat && !card.IsTapped && !removed.Contains(card.Uid))
+                    .Sum(card => Stat(card, type));
+            int Opposing(CombatType type) => LiveTotal(3 - _seat, type);
             double Swing(CombatType type, int gain, int weight)
             {
                 if (gain <= 0 || !Pending(area, type)) return 0;
-                int gap = Opposing(type) - Total(area, _seat, type);
+                int gap = Opposing(type) - LiveTotal(_seat, type);
                 return gap < 0 ? -Math.Min(3, -gap - 1)
                     : gain > gap ? weight : gain == gap ? weight * 0.4 : gain * 0.35;
             }
-            var (threshold, _) = Prize(area);
-            var (mine, enemy) = ClaimMarks(area);
-            double claim = 0;
-            if (threshold > 0 && Pending(area, CombatType.Power))
-            {
-                int ours = Total(area, _seat, CombatType.Power);
-                int opponent = Opposing(CombatType.Power);
-                int before = mine + Math.Max(0, ours - opponent);
-                int theirBefore = enemy + Math.Max(0, opponent - ours);
-                int after = mine + Math.Max(0, ours + star - opponent);
-                int theirAfter = enemy + Math.Max(0, opponent - ours - star);
-                if (!Claimable(area, before, theirBefore) && Claimable(area, after, theirAfter))
-                    claim += ClaimPrize(area, _seat);
-                if (Claimable(area, theirBefore, before) && !Claimable(area, theirAfter, after))
-                    claim += ClaimPrize(area, 3 - _seat) * 0.65;
-            }
+            int powerGap = LiveTotal(_seat, CombatType.Power) - Opposing(CombatType.Power);
+            double claim = includeClaim && Pending(area, CombatType.Power) ? ClaimSwing(area, powerGap, powerGap + star) : 0;
             var prior = OpposingPrior();
             return claim + Swing(CombatType.Investigation, eye, LibraryBudget() > 0 && !DrawBlocked(_seat) ? 8 : 0)
                 * prior.Investigation + Swing(CombatType.Strength, blade, 6) * prior.Strength
-                + Swing(CombatType.Power, star, 7) * prior.Power;
+                + Swing(CombatType.Power, star, 7) * prior.Power - DistrictConcession(area);
         }
 
         private int BattleLoss(ZoneCardRef target)
@@ -162,30 +184,25 @@ namespace Script.Net.Godot
         internal double Shield(string uid)
         {
             var target = Find(uid);
-            if (target == null || target.ControllerId != _seat || target.IsCovert || PreventsDamage(target)) return 0;
-            int health = RemainingDefense(target);
-            int certainNormal = 0, unstoppable = 0;
-            bool covered = false, uncertainNormal = false;
-            for (int i = _stack.Length - 1; i >= 0; i--)
+            if (target == null || target.ControllerId != _seat || target.IsCovert || target.HasDamageShield) return 0;
+            if (_stack.Length > 0 && ProjectedStack.Cards.TryGetValue(uid, out var after))
             {
-                var entry = _stack[i];
-                if (!AimsAt(entry, uid)) continue;
-                if (entry.Impact.HasFlag(StackImpact.Shield)) covered = true;
-                if (!IsEnemy(entry)) continue;
-                if (entry.FixedTargetDamage is int fixedDamage)
-                {
-                    if (!covered) certainNormal += fixedDamage;
-                    unstoppable += entry.FixedTargetUnpreventableDamage + (PreventsTrauma(target) ? 0 : entry.FixedTargetTrauma);
-                }
-                else if (!covered && entry.Impact.HasFlag(StackImpact.Damage)) uncertainNormal = true;
+                var withShield = ProjectStack(shieldTarget: uid);
+                var shielded = withShield.Cards[uid];
+                if (shielded.Departure != null) return 0;
+                if (after.Departure != null) return 82;
+                int prevented = ProjectedHealth(shielded, withShield) - ProjectedHealth(after, ProjectedStack);
+                if (!ProjectedDamageProtection(after, ProjectedStack) &&
+                    HasUnprojectedThreat(uid, ProjectedStack, StackImpact.Damage)) return 82;
+                int battle = ProjectedBattleLoss(target, ProjectedStack);
+                if (!ProjectedDamageProtection(after, ProjectedStack) && battle > 0 &&
+                    (_phase == PreCombat || battle >= ProjectedHealth(after, ProjectedStack))) return 55 + Math.Min(battle, 8);
+                return prevented > 0 && prevented * 2 >= ProjectedHealth(shielded, withShield) ? 28 + Math.Min(14, prevented * 3) : 0;
             }
-            if (unstoppable >= health) return 0;
-            if (uncertainNormal || certainNormal + unstoppable >= health) return 82;
+            if (PreventsDamage(target)) return 0;
+            int health = RemainingDefense(target);
             int loss = BattleLoss(target);
-            if (!covered && loss > 0 && (_phase == PreCombat || loss + certainNormal + unstoppable >= health))
-                return 55 + Math.Min(loss, 8);
-            if (certainNormal > 0 && certainNormal * 2 >= health) return 28 + Math.Min(14, certainNormal * 3);
-            return 0;
+            return loss > 0 && (_phase == PreCombat || loss >= health) ? 55 + Math.Min(loss, 8) : 0;
         }
 
         internal static bool IsCounter(PlayerCardData card) =>
@@ -196,9 +213,34 @@ namespace Script.Net.Godot
             Func<string, PlayerCardData> templateOf, Func<string, int?> playCost)
         {
             var entry = _stack.FirstOrDefault(e => e.SourceUid == uid && IsEnemy(e));
-            if (entry == null) return 0;
-            double threatened = entry.Targets?.Select(t => Find(t?.CardUid)).Where(t => t?.ControllerId == _seat)
-                .Sum(t => CounterTargetThreat(entry, t)) ?? 0;
+            if (entry == null || ProjectedStack.Skipped.Contains(entry) ||
+                entry.IntrinsicTerminationProtection || entry.TerminationProtectors?.Count > 0) return 0;
+            double threatened = 0;
+            if (entry.BoardArrival != null || entry.BoardChange != null || entry.BoardSteps != null ||
+                !entry.BoardForecastOpaque && entry.FixedTargetDamage.HasValue)
+            {
+                var without = ProjectStack(ignored: entry);
+                foreach (var (cardUid, before) in ProjectedStack.Cards)
+                {
+                    var card = before.Card;
+                    if (card.ControllerId != _seat || !Character(card)) continue;
+                    if (!without.Cards.TryGetValue(cardUid, out var after) || after.Departure != null) continue;
+                    if (before.Departure != null || (ProjectedHealth(before, ProjectedStack) <= ProjectedBattleLoss(card, ProjectedStack) &&
+                        !ProjectedDamageProtection(before, ProjectedStack) &&
+                        (ProjectedHealth(after, without) > ProjectedBattleLoss(card, without) || ProjectedDamageProtection(after, without))))
+                        threatened += TraumaBoardValue(card);
+                    else if (before.Tapped && !after.Tapped && !card.IsTapped && Pending(card.ZoneDetailId, CombatType.Power))
+                        threatened += Math.Min(18, card.CurrentPower * 3);
+                }
+            }
+            else
+                threatened = entry.Targets?.Select(t => Find(t?.CardUid)).Where(t => t?.ControllerId == _seat)
+                    .Sum(target => entry.Impact.HasFlag(StackImpact.Removal) ||
+                        entry.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(target)
+                        ? 8 + Math.Max(0, target.CurrentDefense) + target.CurrentStrength + target.CurrentPower : 0) ?? 0;
+            threatened = Math.Max(threatened, LowestCostDestructionVictims(entry)
+                .Where(card => card.ControllerId == _seat && !HasBattleImmunity(card))
+                .Select(TraumaBoardValue).DefaultIfEmpty(0).Max());
             if (threatened > 0) return 70 + threatened;
             var current = Template(Find(uid)) ?? CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) as PlayerCardData;
             if (entry.IsCard && current?.CategoryFlag.HasFlag(CardCategory.Character) == true)
@@ -213,33 +255,6 @@ namespace Script.Net.Godot
             if (draw + take >= 2 && draw <= Math.Max(0, deck - take) && EnemyHand < 5)
                 return 38 + Math.Min(21, (draw + take) * 5) - price * 2;
             return 0;
-        }
-
-        private double CounterTargetThreat(StackEntrySnap entry, ZoneCardRef target)
-        {
-            if (entry.FixedTargetDamage.HasValue)
-            {
-                bool CanSurviveWithout(StackEntrySnap removed)
-                {
-                    int remaining = RemainingDefense(target);
-                    bool shield = PreventsDamage(target);
-                    bool avoidsTrauma = PreventsTrauma(target);
-                    for (int i = _stack.Length - 1; i >= 0; i--)
-                    {
-                        var pending = _stack[i];
-                        if (pending == removed || !AimsAt(pending, target.Uid)) continue;
-                        if (pending.Impact.HasFlag(StackImpact.Shield)) shield = true;
-                        if (!IsEnemy(pending) || pending.FixedTargetDamage is not int normal) continue;
-                        remaining -= (shield ? 0 : normal) + pending.FixedTargetUnpreventableDamage +
-                            (avoidsTrauma ? 0 : pending.FixedTargetTrauma);
-                        if (remaining <= 0) return false;
-                    }
-                    return shield || remaining > BattleLoss(target);
-                }
-                return !CanSurviveWithout(null) && CanSurviveWithout(entry) ? TraumaBoardValue(target) : 0;
-            }
-            return entry.Impact.HasFlag(StackImpact.Removal) || entry.Impact.HasFlag(StackImpact.Damage) && !PreventsDamage(target)
-                ? 8 + Math.Max(0, target.CurrentDefense) + target.CurrentStrength + target.CurrentPower : 0;
         }
 
         private bool ReserveCounterForFollowUp(StackEntrySnap entry, PlayerCardData current, string answerUid,
@@ -280,12 +295,8 @@ namespace Script.Net.Godot
                 (playCost?.Invoke(c.Uid) ?? counter.Cost) is int cost && cost >= 0 && cost <= spare);
         }
 
-        internal int ReactionReserve(IEnumerable<ZoneCardRef> hand, Func<string, PlayerCardData> templateOf,
-            Func<string, int?> costOf)
-            => ReactionOptions(hand, templateOf, costOf).OrderByDescending(option => option.Value)
-                .ThenBy(option => option.Cost).FirstOrDefault().Cost;
-
-        internal readonly record struct ReactionOption(string Uid, string EffectId, int Cost, double Value);
+        internal readonly record struct ReactionOption(string Uid, string EffectId, int Cost, double Value, string Window,
+            IReadOnlyList<ActivationPaymentSnap> Materials = null, int Renown = 0);
 
         internal IEnumerable<ReactionOption> ReactionOptions(IEnumerable<ZoneCardRef> hand,
             Func<string, PlayerCardData> templateOf, Func<string, int?> costOf,
@@ -293,15 +304,18 @@ namespace Script.Net.Godot
         {
             int mana = _player?.AvailableMana ?? 0;
             if (mana == 0 || _phase > CombatPower) yield break;
-            double battleRisk = _cards.Where(c => c.ControllerId == _seat && Character(c) && !PreventsDamage(c) &&
-                    BattleLoss(c) >= RemainingDefense(c)).Select(TraumaBoardValue).DefaultIfEmpty(0).Max();
+            var endangered = _cards.Where(c => c.ControllerId == _seat && Character(c) && !PreventsDamage(c) &&
+                BattleLoss(c) >= RemainingDefense(c)).OrderByDescending(TraumaBoardValue).FirstOrDefault();
+            double battleRisk = endangered == null ? 0 : TraumaBoardValue(endangered);
             bool facingMana = _snapshot?.Players?.Any(p => p?.PlayerId == 3 - _seat && p.AvailableMana >= 2) == true;
             bool enemyMayRespond = facingMana && (EnemyHand > 0 || _snapshot.View?.ViewerPlayerId != _seat);
 
-            double Removal(EffectData effect, int cost, IEnumerable<string> candidates)
+            (double Value, string Area, string Target) Removal(EffectData effect, int cost, IEnumerable<string> candidates)
             {
                 double result = 0;
-                if (candidates == null) return 0;
+                string area = null;
+                string picked = null;
+                if (candidates == null) return (0, null, null);
                 foreach (var targetUid in candidates)
                 {
                     var target = Find(targetUid);
@@ -317,9 +331,13 @@ namespace Script.Net.Godot
                         swing = Math.Max(swing, TraumaBoardValue(target));
                     if (target.ZoneDetailId != null)
                         swing += Math.Max(0, EntryContestSwing(target.ZoneDetailId, target, null));
-                    result = Math.Max(result, swing - cost * 3 - 6);
+                    double value = swing - cost * 3 - 6;
+                    if (value <= result) continue;
+                    result = value;
+                    area = target.ZoneDetailId;
+                    picked = targetUid;
                 }
-                return result;
+                return (result, area, picked);
             }
 
             if (!SorceryLocked && templateOf != null)
@@ -330,42 +348,53 @@ namespace Script.Net.Godot
                     var card = templateOf(held.Uid);
                     int cost = costOf?.Invoke(held.Uid) ?? card?.Cost ?? 0;
                     if (card == null || cost <= 0 || cost > mana || !MeetsLoyalty(card) || !card.CanPlayAsResponse()) continue;
-                    double value = IsCard(held, "JC078") ? battleRisk * 2
-                        : IsCounter(card) ? enemyMayRespond ? 36 : 0
-                        : CastEffect(card) is { } effect && effect.Actions.Any(a => a?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Bounce)
-                            ? Removal(effect, cost, play?.TargetUids) : 0;
-                    if (value > 0) yield return new ReactionOption(held.Uid, null, cost, value);
+                    if (IsCard(held, "JC078"))
+                    {
+                        if (battleRisk > 0) yield return new ReactionOption(held.Uid, null, cost,
+                            battleRisk * 2, "battle:" + endangered.ZoneDetailId);
+                    }
+                    else if (IsCounter(card))
+                    {
+                        if (enemyMayRespond) yield return new ReactionOption(held.Uid, null, cost, 36, "stack:counter");
+                    }
+                    else if (CastEffect(card) is { } effect && effect.Actions?.Any(action =>
+                        action?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Bounce) == true)
+                    {
+                        var (value, area, _) = Removal(effect, cost, play?.TargetUids);
+                        if (value > 0) yield return new ReactionOption(held.Uid, null, cost, value, "battle:" + area);
+                    }
                 }
 
             if (abilityOf == null || _snapshot.View?.AbilityTargets == null) yield break;
             foreach (var projected in _snapshot.View.AbilityTargets)
             {
-                if (projected == null || _snapshot.View.ActivationAbilities?.Any(row => row.SourceUid == projected.SourceUid &&
-                    row.EffectId == projected.EffectId && row.Activatable) != true) continue;
+                if (projected == null) continue;
+                var quote = _snapshot.View.ActivationAbilities?.Find(row => row.SourceUid == projected.SourceUid &&
+                    row.EffectId == projected.EffectId && row.Activatable);
+                if (quote == null) continue;
                 var ability = abilityOf(projected.SourceUid, projected.EffectId);
-                int cost = abilityCost?.Invoke(projected.SourceUid, projected.EffectId) ?? ability?.Cost ?? 0;
-                if (cost <= 0 || cost > mana || ability?.ActivateWindow?.StartsWith("快速", StringComparison.Ordinal) != true ||
+                int cost = quote.ManaPayment ?? abilityCost?.Invoke(projected.SourceUid, projected.EffectId) ?? ability?.Cost ?? 0;
+                if (cost < 0 || cost > mana || ability?.ActivateWindow?.StartsWith("快速", StringComparison.Ordinal) != true ||
                     ability.Actions?.Any(a => a?.Verb is ActionVerb.DealDamage or ActionVerb.Destroy or ActionVerb.Bounce) != true) continue;
-                double value = Removal(ability, cost, projected.TargetUids);
-                if (value > 0) yield return new ReactionOption(projected.SourceUid, projected.EffectId, cost, value);
+                foreach (var group in projected.TargetUids.GroupBy(uid => Find(uid)?.ZoneDetailId))
+                {
+                    var (value, area, target) = Removal(ability, cost, group);
+                    if (value <= 0) continue;
+                    if (quote.PaymentOptions is not { Count: > 0 } options)
+                    {
+                        double net = value - (quote.FixedPayment?.Sum(MaterialLoss) ?? 0) - quote.RenownPayment * 2;
+                        if (net > 0) yield return new ReactionOption(projected.SourceUid, projected.EffectId, cost, net,
+                            "battle:" + area, quote.FixedPayment, quote.RenownPayment);
+                        continue;
+                    }
+                    foreach (var plan in ActivationPlans(projected.SourceUid, projected.EffectId, target, options))
+                    {
+                        double net = value - plan.Loss - quote.RenownPayment * 2;
+                        if (net > 0) yield return new ReactionOption(projected.SourceUid, projected.EffectId, cost + (plan.Variable ?? 0),
+                            net, "battle:" + area, plan.Materials.Values.SelectMany(cards => cards).ToArray(), quote.RenownPayment);
+                    }
+                }
             }
-        }
-
-        internal bool UseTieBreak(ChoiceRequest request, int reserve)
-        {
-            if (string.IsNullOrEmpty(request.AreaUid) || _player == null) return true;
-            if (_player.AvailableMana <= reserve || SavePrivilegeForLater(request)) return false;
-            string area = request.AreaUid;
-            return (CombatType)request.CombatTypeValue switch
-            {
-                CombatType.Investigation => LibraryBudget() > 0,
-                CombatType.Strength => _field[area].Any(c => c.ControllerId == 3 - _seat && Character(c)
-                    && !PreventsDamage(c))
-                    || _field[area].Any(c => c.ControllerId == _seat && !c.IsTapped && Character(c)
-                        && (c.GrantedKeywords?.Contains("威名") == true || Template(c)?.HasInherentKeyword("威名") == true)),
-                CombatType.Power => PowerTieUseful(area),
-                _ => false,
-            };
         }
 
         private bool PowerTieUseful(string area)

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 525,
+    "suites": 526,
     "contracts": 14,
     "consumers": 206,
     "deadFilters": 0
@@ -149,6 +149,7 @@
     "FamousKeywordTests",
     "FontSubsetTests",
     "GuiInputSmokeTests",
+    "HardBotParityMatchTests",
     "HostSubCategoryPrereqTests",
     "IconCountAndBothSidesTests",
     "InherentKeywordRuleTests",
@@ -1007,7 +1008,7 @@
         "SCN-WM078-BOUNDARY-B882EA80E2",
         "SCN-WM002-BOUNDARY-BB3EE19AD3",
         "SCN-WM090-DUEL-PRINTED-AND-LIVE-BONUS",
-        "SCN-XG015-WATER-FINAL-LAYER-SEVEN-ICONS"
+        "SCN-XG015-WATER-FINAL-LAYER-SIX-ICONS"
       ],
       "relatedSuiteFilters": [
         "XqAdmissionCoverageTests",
@@ -1544,6 +1545,7 @@
         "Suppress"
       ],
       "relatedSuites": [
+        "BotBrainTests",
         "P3DomainSuppressionTests",
         "P3IconSuppressionTests"
       ],

@@ -641,9 +641,6 @@ public partial class TurnManager : Node
         // 进场/现身触发统一走 RunTriggerPhase 排序窗口（先收集→玩家排序窗口→确认→入栈）；
         // 需选目标的触发在 RunTriggerPhase→PushOrderedTriggers→EnsureTargetThenPush 中弹选（含跨争夺区候选），
         // 不再走"直接入栈"快捷路径。原 PushTriggerForCard 委托已废弃，保留字段兼容。
-        // D-1 熔断查询：堆叠累计压入达上限后，TriggerRegistry 不再收集任何触发、EffectEngine 拒绝激活
-        registry.IsCircuitBroken = () => _stackManager != null && _stackManager.IsCircuitBroken;
-        EE.IsStackCircuitBroken = () => _stackManager != null && _stackManager.IsCircuitBroken;
         // 【2026-09 修复·JC043】"**没有合法目标的效果不得加入触发排序窗口**"：
         // 收集阶段即用**与实际取目标同一套候选枚举**（`GetValidTargetUidsForTrigger` /
         // `PlayerTargetPool.Collect`）判定；空 ⇒ 不收集（于是排序窗里不会再出现"点了也没法选目标"的条目）。
@@ -1268,6 +1265,7 @@ public partial class TurnManager : Node
         ResetPublicHistory();
         _publicZoneMoves.Clear();
         _covertShuffles.Clear();
+        _deckRepositions.Clear();
         _resolveDeferred = false;
         _stateTriggerPending = false;   // 【JZ065】换局：上一局的"待评估"不得带到新局
         // 【XQ044·2026-11-16】换局卫生：上一局"结算中"的展示条目一并丢弃，
@@ -2109,6 +2107,7 @@ public partial class TurnManager : Node
                 var selected = await AskAsync(playerId, new Script.Net.ChoiceRequest
                 {
                     PlayerId = playerId, SourceUid = source.UID, RequestKind = Script.Net.ChoiceRequest.Kind.NumberInput,
+                    ActivationCost = Script.Net.ActivationCostSlot.VariableMana,
                     Prompt = "选择要支付的费用 X", NumberMin = 0, NumberMax = maximum, NumberDefault = 0,
                 }, ability.EffectId);
                 if (source.VersionId != version || selected == null || selected.Cancelled || selected.SelectedAmounts.Count != 1)
@@ -2344,6 +2343,7 @@ public partial class TurnManager : Node
                     PlayerId = playerId,
                     RequestKind = Script.Net.ChoiceRequest.Kind.SelectActivationCost,
                     SourceUid = source.UID,
+                    ActivationCost = Script.Net.ActivationCostSlot.Sacrifice,
                     Prompt = ability.SacrificeCost.RequireAsset ? "选择要牺牲的资产" : "选择要牺牲的角色",
                     ForceChoice = true,
                     Amount = 1,   // 语义：从候选里选 1 张（**单张模式**；逐卡分配模式以 `OptionMaxAmounts` 非空区分）
@@ -2388,7 +2388,9 @@ public partial class TurnManager : Node
                     RequestKind = Script.Net.ChoiceRequest.Kind.SelectActivationCost,
                     SourceUid = source.UID,
                     Prompt = $"选择要牺牲的 {need} 个角色",
+                    ActivationCost = Script.Net.ActivationCostSlot.SacrificeMany,
                     ForceChoice = true,
+                    ActivationSacrificeCount = need,
                     // `Amount > 1` ＝多选模式的唯一信号（客户端 `OpenOnlineActivationCostWindow`：
                     // 单选＝`Amount <= 1` 且 `OptionMaxAmounts` 为空；逐卡分配＝`OptionMaxAmounts` 非空）。
                     Amount = need,
@@ -2451,6 +2453,7 @@ public partial class TurnManager : Node
                     Prompt = exact > 0 ? $"从本方卡牌上移除恰好 {exact} 个标志"
                         : byChoice ? "选择要移除标志的卡（每张可多次点击累加，至少 1 个）" : "选择要移除标志的卡",
                     ForceChoice = true,
+                    ActivationCost = Script.Net.ActivationCostSlot.Markers,
                     Amount = exact > 0 ? exact : byChoice ? 1 : ability.CounterCost.Amount,
                     NumberMax = exact,
                 };
@@ -2557,6 +2560,7 @@ public partial class TurnManager : Node
                     RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget,
                     SourceUid = source.UID,
                     Prompt = "选择一个本方角色横置作为发动代价",
+                    ActivationCost = Script.Net.ActivationCostSlot.TapCharacter,
                     ForceChoice = true,
                 };
                 var versions = new System.Collections.Generic.Dictionary<string, int>();
@@ -2619,6 +2623,7 @@ public partial class TurnManager : Node
                         SourceUid = source.UID,
                         Prompt = $"选择 {need} 张牌作为发动代价",
                         ForceChoice = true,
+                        ActivationCost = Script.Net.ActivationCostSlot.Cards,
                         MultiCardLabel = $"代价候选（需恰好 {need} 张）",
                         MultiMaxCards = need,
                         MultiMinCards = need,
@@ -2660,6 +2665,7 @@ public partial class TurnManager : Node
                         SourceUid = source.UID,
                         Prompt = $"选择 {need} 张牌作为发动代价（{ability.CardCost.FromZone}，需选满 {need} 张）",
                         ForceChoice = true,
+                        ActivationCost = Script.Net.ActivationCostSlot.Cards,
                         SelectCount = need,
                     };
                     foreach (var c in cands)
@@ -6277,6 +6283,7 @@ public partial class TurnManager : Node
                             : $"额外费用：选择要为「{tmpl.CardName}」展示给对手的手牌",
                         ForceChoice = discardKind,   // 弃牌是费用：不提供"跳过"（仍可整次取消＝不打出）
                         NumberMin = discardKind ? 1 : required,
+                        HandCardsPurpose = manyKind ? Script.Net.ChoiceRequest.HandCardsPurposes.PlaySacrifice : 0,
                         NumberMax = discardKind ? 1 : (tapOneKind ? 1 : (required > 0 ? required : cands.Count)),
                         OptionUids = UidList(cands),
                     };
@@ -6540,6 +6547,15 @@ public partial class TurnManager : Node
                 : GetTargetUidsForSpec(spec, instance, null).Count > 0));
         }
         return list;
+    }
+
+    internal bool HasAvailableProjectedPlayMode(CardInstance instance)
+    {
+        var template = instance?.PlayerTemplate;
+        if (template == null) return false;
+        var effect = MultiTargetSlots.FindModeEffect(template, EffectTiming.OnSorceryCast)
+            ?? MultiTargetSlots.PlayChoiceEffect(template);
+        return effect == null || effect.HasMultiModePick || GetModeAvailability(effect, instance).Any(available => available);
     }
 
     /// <summary>
@@ -7363,7 +7379,7 @@ public partial class TurnManager : Node
     private bool TryResolveExtraCost(PlayerCardData tmpl, CardInstance instance, int playerId, string targetCardUid,
         string extraSacrificeUid, System.Collections.Generic.IList<string> extraRevealUids,
         out CardInstance extraSacrifice, out System.Collections.Generic.List<CardInstance> extraRevealCards,
-        out int extraMana, out int extraDiscount, out string failReason)
+        out int extraMana, out int extraDiscount, out string failReason, bool log = true)
     {
         extraSacrifice = null;
         extraRevealCards = new System.Collections.Generic.List<CardInstance>();
@@ -7501,7 +7517,7 @@ public partial class TurnManager : Node
                     return false;
                 }
                 extraMana = Math.Max(0, payTarget.PlayerTemplate?.Cost ?? 0);
-                GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：X＝目标 {payTarget.PlayerTemplate?.CardName} 的印刷费用 {extraMana}");
+                if (log) GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：X＝目标 {payTarget.PlayerTemplate?.CardName} 的印刷费用 {extraMana}");
                 return true;
             }
             case ExtraCostKind.RevealHandCards:
@@ -7587,20 +7603,20 @@ public partial class TurnManager : Node
                         _ => EE.ControlsSubCategoryCharacter(playerId, param, 1),
                     };
                     extraDiscount = condHit ? Math.Max(0, extraSpec.DiscountAmount) : 0;
-                    GD.Print($"[TurnManager] 【K10 额外费用·NP06-B】{tmpl.CardName}：条件（{param}）" +
+                    if (log) GD.Print($"[TurnManager] 【K10 额外费用·NP06-B】{tmpl.CardName}：条件（{param}）" +
                              $"{(condHit ? "满足" : "不满足")} → 减费 {extraDiscount}");
                     return true;
                 }
                 var condTarget = string.IsNullOrEmpty(targetCardUid) ? null : _cardManager?.GetInstance(targetCardUid);
                 if (condTarget == null)
                 {
-                    GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：条件减费未命中（无目标）→ 全额支付");
+                    if (log) GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：条件减费未命中（无目标）→ 全额支付");
                     return true;
                 }
                 string wantSub = extraSpec.ConditionSubCategory ?? "";
                 bool hit = string.IsNullOrEmpty(wantSub) || condTarget.HasSubCategory(wantSub);
                 extraDiscount = hit ? Math.Max(0, extraSpec.DiscountAmount) : 0;
-                GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：目标「{condTarget.PlayerTemplate?.CardName}」" +
+                if (log) GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：目标「{condTarget.PlayerTemplate?.CardName}」" +
                          $"{(hit ? "满足" : "不满足")}条件（子类别 '{wantSub}'）→ 减费 {extraDiscount}");
                 return true;
             }
@@ -7847,7 +7863,7 @@ public partial class TurnManager : Node
     /// `true`（服务端）：判全部条件。
     /// `false`（客户端投影预检）：**只判绝不会因客户端数据不全而误判的三类**——
     ///   对局结束 / 行动权 / 时机门禁（堆叠空、行动步骤、`CannotBePlayedNormally`、费用可打出、隐匿）。
-    /// 刻意跳过：熔断与原子锁（客户端锁状态可能残留）、来源区与持续效果封锁（客户端无 `EffectEngine`）、
+    /// 刻意跳过：原子锁（客户端锁状态可能残留）、来源区与持续效果封锁（客户端无 `EffectEngine`）、
     /// 忠诚（客户端拿不到忠诚替代许可 ⇒ 判了会误拦"有替代"的卡；此项由服务端的入口检查兜住）。
     /// </param>
     /// </summary>
@@ -7875,27 +7891,18 @@ public partial class TurnManager : Node
             stage = PlayDenyStage.Gate;
             return false;
         }
-        // 行动权的拒绝优先于锁、熔断和忠诚。
+        // 行动权的拒绝优先于锁和忠诚。
         if (PriorityPlayerId != playerId)
         {
             reason = $"现在没有行动权（当前行动权在玩家{PriorityPlayerId}）";
             stage = PlayDenyStage.ActionRight;
             return false;
         }
-        if (fullAuthority)
+        if (fullAuthority && _atomicLock && !(freePlay && asIfQuick))
         {
-            if (_atomicLock && !(freePlay && asIfQuick))
-            {
-                reason = "正在结算其它操作（响应窗口或触发窗口尚未关闭），请稍候再出牌";
-                stage = PlayDenyStage.Gate;
-                return false;
-            }
-            if (_stackManager != null && _stackManager.IsCircuitBroken)
-            {
-                reason = "堆叠已熔断（连续压入过多），本次不能出牌";
-                stage = PlayDenyStage.Gate;
-                return false;
-            }
+            reason = "正在结算其它操作（响应窗口或触发窗口尚未关闭），请稍候再出牌";
+            stage = PlayDenyStage.Gate;
+            return false;
         }
 
         // ③ 卡牌本体
@@ -8239,7 +8246,7 @@ public partial class TurnManager : Node
         // 【2026-09·原子操作期间的玩家选择】"**打出卡牌**"整段都是原子操作（核心需求 7.1/7.3）：
         // 从原子序的**第一步（确认忠诚）**起持锁，覆盖 选目标/额外费用/付费/入堆叠，
         // 确保打出过程中（含任何"要玩家选择"的前置窗）都不给响应权、也不会有新的行动/触发效果入堆叠。
-        // 注意：**入站门禁**（游戏结束/熔断/原子锁拒绝/优先权/来源区/时机/阶段/费用可打出/隐匿/戒严）
+        // 注意：**入站门禁**（游戏结束/原子锁拒绝/优先权/来源区/时机/阶段/费用可打出/隐匿/戒严）
         // 必须留在 EnterAtomic **之前**——否则会被自己的锁拒绝（自锁）。
         // 用 try/finally 收口，保证本段内所有早退分支都释放锁。
         BeginAtomicSection();
@@ -8930,7 +8937,7 @@ public partial class TurnManager : Node
         => CanEnterPaidRevealWindow(playerId, instance) && PaidRevealBlockReason(instance) == null;
 
     private bool CanEnterPaidRevealWindow(int playerId, CardInstance instance)
-        => _playerManager?.IsGameOver != true && _stackManager?.IsCircuitBroken != true
+        => _playerManager?.IsGameOver != true
             && !IsAtomicLocked && PriorityPlayerId == playerId && instance?.ControllerId == playerId
             && CardManager.IsCovertOnFieldForPaidReveal(instance);
 
@@ -9621,6 +9628,34 @@ public partial class TurnManager : Node
         costModApplied = freePlay ? 0 : EE.GetCostModification(playerId, card, template.CardName,
             template.Organization, attachmentHost: target);
         return freePlay ? 0 : System.Math.Max(0, template.Cost - costModApplied - extraDiscount);
+    }
+
+    internal int? QuoteTargetPayment(int playerId, CardInstance card, CardInstance target)
+    {
+        var template = card?.PlayerTemplate;
+        if (template?.ExtraCost?.CounterDiscount != null || template?.ExtraCost?.Kind is not
+            (ExtraCostKind.PayTargetCost or ExtraCostKind.ConditionalDiscount)) return null;
+        if (!TryResolveExtraCost(template, card, playerId, target?.UID, null, null,
+                out _, out _, out int added, out int reduction, out _, log: false)) return null;
+        bool free = Script.Manager.SorceryFreeCastRule.IsFreeCast(playerId, template, _cardManager);
+        return free ? 0 : QuotePlayCost(playerId, card, target, false, reduction, out _) + added;
+    }
+
+    internal Script.Net.SacrificeDiscountSnap QuoteSacrificeDiscount(int playerId, CardInstance card)
+    {
+        var template = card?.PlayerTemplate;
+        if (card?.CurrentZone != CardZone.Hand || template?.CategoryFlag != CardCategory.Character ||
+            template.ExtraCost is not { Kind: ExtraCostKind.SacrificeMany, SacrificeCount: 0, CounterDiscount: null } spec ||
+            !ExtraCostAppliesNow(spec, card)) return null;
+        int discount = spec.DiscountPerSacrifice > 0 ? spec.DiscountPerSacrifice : spec.DiscountEqualsSacrificeCount ? 1 : 0;
+        if (discount <= 0) return null;
+        int price = QuotePlayCost(playerId, card, null, false, 0, out _);
+        if (price <= _playerManager.GetAvailableMana(playerId)) return null;
+        var candidates = EE.GetSacrificeCandidates(card, spec.Sacrifice ?? new SacrificeCostSpec())
+            .Where(victim => victim.ControllerId == playerId &&
+                (CardManager.IsFaceUpAreaCharacter(victim) || victim.CurrentZone == CardZone.AttachedZone && !victim.IsCovert))
+            .Select(victim => victim.UID).ToList();
+        return candidates.Count == 0 ? null : new Script.Net.SacrificeDiscountSnap(price, discount, candidates);
     }
 
     /// <summary>资产区打出预检。未横置资产已计入可用费用，预先横置只把它的 1 点移到临时池。</summary>
@@ -10864,6 +10899,17 @@ public partial class TurnManager : Node
     private long _publicZoneMoveSeq;
     private readonly List<Script.Net.CovertShuffleSnap> _covertShuffles = new();
     private long _covertShuffleSeq;
+    private readonly List<Script.Net.DeckRepositionSnap> _deckRepositions = new();
+    private long _deckRepositionSeq;
+
+    internal void RecordDeckReposition(int seat, bool toTop)
+    {
+        _deckRepositions.Add(new Script.Net.DeckRepositionSnap
+        {
+            Seq = ++_deckRepositionSeq, Seat = seat, ToTop = toTop,
+        });
+        if (_deckRepositions.Count > 32) _deckRepositions.RemoveAt(0);
+    }
 
     internal void RecordCovertShuffle(string areaUid, int controllerId, int count)
     {
@@ -10925,11 +10971,13 @@ public partial class TurnManager : Node
             TurnCount = TurnCount,
             FirstPlayerId = FirstPlayerId,
             PriorityPlayerId = PriorityPlayerId,
+            PassedSeatsMask = (_passedPlayers.Contains(1) ? 1 : 0) | (_passedPlayers.Contains(2) ? 2 : 0),
             CurrentPhase = (int)CurrentPhase,
             // 【联机】对抗步骤的地区序号随快照下行（客户端没有权威地区游标，否则联机只显示"调查对抗步骤"）。
             CombatAreaNo = IsCombatPhase(CurrentPhase) ? CurrentCombatAreaNo : 0,
             NextContestHasNoAttributes = NextContestHasNoAttributes(),
             GraveyardLocked = EE?.IsGraveyardLocked() == true,
+            OwnDeckSearchBlocked = EE?.IsOwnDeckSearchBlocked() == true,
             ActionWindowLocked = IsAtomicLocked,
             Zones = _zoneManager?.ToSnapshot() ?? new System.Collections.Generic.List<Script.Net.ZoneCardRef>(),
             Stack = StackManagerRef?.ToSnapshot() ?? new System.Collections.Generic.List<Script.Net.StackEntrySnap>(),
@@ -10939,6 +10987,7 @@ public partial class TurnManager : Node
             PublicHistory = new List<Script.Net.PublicHistoryEvent>(_publicHistory),
             PublicZoneMoves = new List<Script.Net.PublicZoneMoveSnap>(_publicZoneMoves),
             CovertShuffles = new List<Script.Net.CovertShuffleSnap>(_covertShuffles),
+            DeckRepositions = new List<Script.Net.DeckRepositionSnap>(_deckRepositions),
         };
         // 玩家快照（可用法力等运行时状态）
         var pm = PlayerManagerRef;

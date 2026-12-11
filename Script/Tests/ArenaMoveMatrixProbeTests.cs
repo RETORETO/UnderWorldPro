@@ -42,7 +42,7 @@ namespace Script.Tests
         protected override bool CollectBetweenCases => true;
 
 
-        private sealed class Rig
+        private sealed class Rig : IDisposable
         {
             public LocalMatchLauncher Launcher;
             public ArenaOl Arena;
@@ -115,18 +115,17 @@ namespace Script.Tests
         private sealed class Bucket
         {
             public string Name;
-            public bool NoNode;      // 目标端没有这张卡的节点 ⇒ 只能看飞行层
         }
 
         private static readonly Bucket[] Buckets =
         {
             new Bucket { Name = "手牌" },
-            new Bucket { Name = "牌库",   NoNode = true },
+            new Bucket { Name = "牌库" },
             new Bucket { Name = "墓地" },
             new Bucket { Name = "争夺区" },
             new Bucket { Name = "资产区" },
             new Bucket { Name = "分数区" },
-            new Bucket { Name = "堆叠",   NoNode = true },
+            new Bucket { Name = "堆叠" },
         };
 
         /// <summary>只做服务端移动 + 推快照，**不泵帧**（泵帧由调用方控制，采样时机在这里）。</summary>
@@ -167,7 +166,7 @@ namespace Script.Tests
         // ==================== 用例 ====================
 
         /// <summary>
-        /// 7 个通用桶 × 7（同桶跳过、无→无不判）= 47 格，逐格断言"对应那条通道被走到"。
+        /// 7 个通用桶的 42 个跨区方向，逐格断言对应通道被走到。
         ///
         /// 每格的期望通道直接从桶名推出（与 `CardTransitionPlanner.Classify` 独立写一遍）：
         ///  · 源是牌库 → `DeckDraw`（新节点从牌堆锚点起飞）；
@@ -202,13 +201,6 @@ namespace Script.Tests
                     {
                         if (ReferenceEquals(from, to)) continue;
                         string cell = $"{from.Name} → {to.Name}";
-
-                        // 无 → 无：两端都没有这张卡的节点，看不到任何主体 ⇒ 设计上就不播。
-                        if (from.NoNode && to.NoNode)
-                        {
-                            skipped.Add($"{cell}（无→无，设计上不播）");
-                            continue;
-                        }
 
                         // 归位：先回到手牌并让上一格残留动画走完，保证每格起点干净
                         Apply(rig, card, "手牌", areaUid);
@@ -252,7 +244,7 @@ namespace Script.Tests
                 Assert.IsTrue(failures.Count == 0,
                     $"端到端区域矩阵 {checkedCount} 格有 {failures.Count} 格不达标：\n  "
                     + string.Join("\n  ", failures));
-                Assert.IsTrue(checkedCount >= 40,
+                Assert.AreEqual(42, checkedCount,
                     $"矩阵覆盖过少（实得 {checkedCount} 格）—— 多半是某个桶造不出来了，先看跳过的原因");
             }
             finally
@@ -264,9 +256,9 @@ namespace Script.Tests
         /// <summary>该格应当走哪条通道（与 `CardTransitionPlanner.Classify` 独立写一遍）。</summary>
         private static string ExpectChannel(Bucket from, Bucket to)
         {
+            if (to.Name == "堆叠") return "StackIn";
             if (from.Name == "牌库") return "DeckDraw";
             if (to.Name == "牌库") return "DeckReturn";
-            if (to.Name == "堆叠") return "StackIn";
             if (from.Name == "堆叠") return "StackOut";
             return "ZoneChange";
         }
@@ -280,6 +272,117 @@ namespace Script.Tests
                 case "StackIn": return arena.LastStackInsForTest;
                 case "StackOut": return arena.LastStackOutsForTest;
                 default: return arena.LastZoneChangesForTest;
+            }
+        }
+
+        public void TestStackFollow_只跟随新入栈的卡或效果()
+        {
+            var card = new Script.Net.StackEntrySnap { IsCard = true, SourceStableId = 10 };
+            var effect = new Script.Net.StackEntrySnap { SourceStableId = 11, EffectId = "test-effect" };
+            var resolving = new Script.Net.StackEntrySnap
+                { SourceStableId = 11, EffectId = "test-effect", Resolving = true };
+            Assert.AreEqual(0, ArenaOl.FindNewestStackAddition(null, new[] { card }));
+            Assert.AreEqual(1, ArenaOl.FindNewestStackAddition(new[] { card }, new[] { card, effect }));
+            Assert.AreEqual(-1, ArenaOl.FindNewestStackAddition(new[] { card, effect }, new[] { card, resolving }));
+            Assert.AreEqual(1, ArenaOl.FindNewestStackAddition(new[] { card, effect }, new[] { card, effect, resolving }));
+            Assert.AreEqual(-1, ArenaOl.FindNewestStackAddition(new[] { card, effect }, new[] { card, effect }));
+            Assert.AreEqual(160f, ArenaOl.RevealRegionScroll(0f, 460f, 200f, 500f));
+            Assert.AreEqual(160f, ArenaOl.RevealRegionScroll(160f, 460f, 200f, 500f));
+        }
+
+        public void TestDeckRepositions_两端互换只广播匿名牌背动作()
+        {
+            using var rig = StartRig(finishMulligan: true);
+            var game = rig.Host.Game;
+            var deck = game.DeckManager.GetDeckPlayer1();
+            var card = deck[0];
+            var before = game.BuildSnapshotFor(2);
+
+            game.ZoneManager.MoveToDeckBottom(card, 1);
+            Assert.AreEqual(card, deck[^1]);
+            var afterBottom = game.BuildSnapshotFor(2);
+            var bottom = System.Linq.Enumerable.Single(ArenaOl.NewDeckRepositions(before, afterBottom));
+            Assert.AreEqual(1, bottom.Seat);
+            Assert.IsFalse(bottom.ToTop);
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                rig.Arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer")?.ActiveCount == 1, 2500),
+                "只有牌库顺序变化时也应产生动画");
+            rig.Host.PushSnapshot();
+            PumpArena(rig.Arena, 50);
+            Assert.AreEqual(1, rig.Arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer").ActiveCount,
+                "重复快照不应重播换位动画");
+
+            game.ZoneManager.MoveToDeckTop(card, 1);
+            Assert.AreEqual(card, deck[0]);
+            var afterTop = game.BuildSnapshotFor(2);
+            var top = System.Linq.Enumerable.Single(ArenaOl.NewDeckRepositions(afterBottom, afterTop));
+            Assert.IsTrue(top.ToTop);
+            Assert.IsTrue(top.Seq > bottom.Seq);
+
+            game.ZoneManager.MoveToDeckTop(card, 1);
+            Assert.AreEqual(0, System.Linq.Enumerable.Count(
+                ArenaOl.NewDeckRepositions(afterTop, game.BuildSnapshotFor(2))));
+            Assert.AreEqual(0, System.Linq.Enumerable.Count(ArenaOl.NewDeckRepositions(null, afterTop)));
+        }
+
+        public void TestTaskArrival_手牌牌库堆叠接到同一地区槽并完整滚入()
+        {
+            using var rig = StartRig(finishMulligan: true);
+            var game = rig.Host.Game;
+            foreach (string from in new[] { "手牌", "牌库", "堆叠" })
+            {
+                var template = JzWmFixture.Load("BH", "BH059_peideluodecangshenchu");
+                if (from != "堆叠")
+                {
+                    // 前两段只造换区，最后一段保留真实进场触发以检查窗口时序。
+                    template = (Script.Data.Cards.PlayerCardData)template.Duplicate();
+                }
+                var task = game.CardManager.CreateCardInstance(template, 1);
+                if (from != "堆叠") template.EffectDataList = new();
+                Apply(rig, task, from, null);
+                PumpArena(rig.Arena, 150);
+                for (int i = 0; i < 24; i++)
+                    ChoiceLifecycleTests.AdvancePresentation(rig.Arena, 0.05);
+                CardFlyLayer layer = null;
+
+                Assert.IsTrue(game.ZoneManager.PlaceTaskArea(task, 1), from);
+                rig.Host.PushSnapshot();
+                GhostCard flying = null;
+                AreaCardUI landing = null;
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                {
+                    layer = rig.Arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer");
+                    landing = rig.Arena.AnyCardUIForTest(task.UID) as AreaCardUI;
+                    if (layer != null)
+                        foreach (Node child in layer.GetChildren())
+                            if (child is GhostCard ghost && ghost.SourceStableKey == task.StableId.ToString()) flying = ghost;
+                    if (flying != null && landing != null) return true;
+                    ChoiceLifecycleTests.AdvancePresentation(rig.Arena, 0.05);
+                    return false;
+                }, 2500), $"任务牌应从{from}接到地区槽");
+                Assert.IsFalse(landing.Visible, "飞行中只显示展示用卡");
+                if (from == "牌库") Assert.IsFalse(flying.IsFaceUp, "牌库起飞时应显示卡背");
+                if (from == "堆叠")
+                    Assert.IsTrue(rig.Arena.AwaitingChoicePresentationCountForTest > 0,
+                        "真实进场触发应等待任务牌落位");
+                var start = flying.GlobalPosition;
+                for (int i = 0; i < 20 && !landing.Visible; i++)
+                {
+                    rig.Arena._Process(0.05);
+                    layer._Process(0.05);
+                }
+                Assert.IsTrue(landing.Visible, "飞行结束时显示地区卡");
+                Assert.IsTrue(start.DistanceTo(flying.GlobalPosition) > 12f, "展示卡必须发生实际位移");
+                Assert.AreEqual(90f, flying.RotationDegrees);
+
+                var slot = landing.GetParent()?.GetParent() as AreaSlot;
+                var viewport = slot?.GetParent()?.GetParent() as Control;
+                Assert.IsNotNull(viewport, "地区槽应位于可滚动视口");
+                var outer = viewport.GetGlobalRect();
+                var inner = slot.GetGlobalRect();
+                Assert.IsTrue(inner.Position.X >= outer.Position.X - 1 && inner.End.X <= outer.End.X + 1,
+                    "新地区槽应完整滚入视口");
             }
         }
 
@@ -475,110 +578,42 @@ namespace Script.Tests
             Rig rig = null;
             try
             {
-                rig = StartRig();
+                // 调度和进场触发会打开选项并借用视角。先结束开局，再选无自动触发的角色。
+                rig = StartRig(finishMulligan: true);
                 var areas = rig.Host.Game.AreaManager?.GetOrderedAreaUids();
                 Assert.IsTrue(areas != null && areas.Count > 0, "前置条件：应至少有一个地区");
                 string areaUid = areas[0];
 
-                var card = FirstHandCard(rig);
-                Assert.IsNotNull(card, "前置条件：座位 1 应有手牌");
-                string uid = card.UID;
+                var card1 = ArenaAnimationTestSetup.PrepareHandCard(rig.Host, seat: 1);
+                var card2 = ArenaAnimationTestSetup.PrepareHandCard(rig.Host, seat: 2);
+                var zones = rig.Host.Game.ZoneManager;
+                zones.MoveToArea(card1, areaUid, 1);
+                zones.MoveToArea(card2, areaUid, 2);
+                rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
+                rig.Host.PushSnapshot();
+                Assert.AreEqual(CardZone.AreaZone, card1.CurrentZone, "服务端：座位 1 的卡应在争夺区");
+                Assert.AreEqual(CardZone.AreaZone, card2.CurrentZone, "服务端：座位 2 的卡应在争夺区");
 
-                // 归位：与矩阵用例同一套起手（先回手牌并让开局残留的原子动作退出）
-                Apply(rig, card, "手牌", areaUid);
-                PumpArena(rig.Arena, 300);
-
-                // 卡进座位 1 的争夺区
-                Apply(rig, card, "争夺区", areaUid);
-                // 【2026-11-08 修复·墙钟预算假红】原为"固定泵 400ms"，满负载全量跑时新快照尚未应用完
-                // ⇒ `CardUIForTest` 读到**旧的 Player1Area 手牌节点**（同 ④ 的坑）。按测试硬规则改成
-                // **目标驱动 ＋ 卡死判定**：泵到"新节点确实挂在该半边"，超时才判失败（真错仍然是错）。
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                void AssertLayout(int viewSeat, CardInstance ownCard, CardInstance opponentCard)
                 {
-                    var s0 = rig.Arena.AreaSlotForTest(areaUid);
-                    var n0 = rig.Arena.CardUIForTest(uid);
-                    return s0 != null && n0 != null && IsUnder(n0, s0.Player1Area);
-                }, 15000), "★座位1的卡在 15s 内仍未落到 Player1Area（目标驱动超时 ⇒ 卡死判定）");
-                Assert.AreEqual(CardZone.AreaZone, card.CurrentZone,
-                    $"服务端：这张卡应已在争夺区（实际 {card.CurrentZone}）—— 否则后面测的是手牌布局");
-
-                // 组合①：座位 1 ∈ 视角 1 ⇒ 我方 ⇒ Player1Area（下半）
-                var slot1 = rig.Arena.AreaSlotForTest(areaUid);
-                Assert.IsNotNull(slot1, "应能取到地区槽位");
-                var ui1 = rig.Arena.CardUIForTest(uid);
-                Assert.IsNotNull(ui1, "争夺区的卡必须有节点");
-                Assert.IsTrue(IsUnder(ui1, slot1.Player1Area),
-                    $"组合①（座位1·视角1）：我方卡必须画在 Player1Area（下半）；实际父链＝{PathOf(ui1)}，"
-                    + $"P1Area={PathOf(slot1.Player1Area)}、P2Area={PathOf(slot1.Player2Area)}");
-
-                // 组合②：座位 1 ∈ 视角 2 ⇒ 对手 ⇒ Player2Area（上半）
-                Assert.IsTrue(rig.Arena.SwitchViewSeat(2), "应能切到座位 2 视角（本地对局两条会话都在）");
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.ViewSeatForTest == 2, 15000),
-                    "视角座位应变为 2");
-
-                // 【2026-11-08】切视角后的重建同样要"目标驱动"，不能切完立刻读节点
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                {
-                    var sA = rig.Arena.AreaSlotForTest(areaUid);
-                    var nA = rig.Arena.CardUIForTest(uid);
-                    return sA != null && nA != null && IsUnder(nA, sA.Player2Area);
-                }, 15000), "★视角2下这张卡在 15s 内仍未落到 Player2Area（目标驱动超时 ⇒ 卡死判定）");
-
-                var slot2 = rig.Arena.AreaSlotForTest(areaUid);
-                Assert.IsNotNull(slot2, "切视角后仍应取到地区槽位");
-                var ui2 = rig.Arena.CardUIForTest(uid);
-                Assert.IsNotNull(ui2, "切视角后这张卡仍必须有节点");
-                Assert.IsTrue(IsUnder(ui2, slot2.Player2Area),
-                    "组合②（座位1·视角2）：对手卡必须画到 Player2Area（上半）"
-                    + " —— 否则视角 2 下换区动画会飞错半边");
-
-                // 组合③：切回视角 1，必须回到 Player1Area（防"只镜像一次"）
-                Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回视角 1");
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.ViewSeatForTest == 1, 15000),
-                    "视角座位应回到 1");
-
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                {
-                    var sB = rig.Arena.AreaSlotForTest(areaUid);
-                    var nB = rig.Arena.CardUIForTest(uid);
-                    return sB != null && nB != null && IsUnder(nB, sB.Player1Area);
-                }, 15000), "★切回视角1后这张卡在 15s 内仍未回到 Player1Area（目标驱动超时 ⇒ 卡死判定）");
-
-                var slot3 = rig.Arena.AreaSlotForTest(areaUid);
-                Assert.IsNotNull(slot3, "切回后仍应取到地区槽位");
-                var ui3 = rig.Arena.CardUIForTest(uid);
-                Assert.IsNotNull(ui3, "切回后这张卡仍必须有节点");
-                Assert.IsTrue(IsUnder(ui3, slot3.Player1Area),
-                    "组合③（座位1·视角1·复归）：必须回到 Player1Area（下半）");
-
-                // 组合④：座位 2 的卡在视角 1 下位于上半 —— 与组合②互为镜像
-                var card2 = FirstHandCard(rig);
-                if (card2 != null && card2.UID != uid)
-                {
-                    // 先回视角 2 造"座位 2 的争夺区卡"不方便，直接在视角 1 下把座位 2 的卡放进争夺区：
-                    // 断言它落在 Player2Area（上半）—— 即"对手永远在上半"。
-                    rig.Host.Game.ZoneManager.MoveToArea(card2, areaUid, 2);
-                    rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
-                    rig.Host.PushSnapshot();
-                    // 🔴 不能等"节点存在"：旧节点还在 `_cardUIMap` 里，第一帧就命中（同 `inst_x`→`hidden_x` 那个坑）。
-                    // 【2026-11-08 修复·墙钟预算假红】原为"固定泵 600ms"，满负载全量跑时新快照没应用完
-                    // ⇒ 读到**旧的 Player1Area 手牌节点**，在 272 套房的全量里稳定假红（单独跑却绿）。
-                    // 按测试硬规则改成**目标驱动 ＋ 卡死判定**：泵到"新节点挂到 Player2Area"，超时才判失败。
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                    bool landed = PumpUntilArena(rig.Arena, () =>
                     {
-                        var sC = rig.Arena.AreaSlotForTest(areaUid);
-                        var nC = rig.Arena.CardUIForTest(card2.UID);
-                        return sC != null && nC != null && IsUnder(nC, sC.Player2Area);
-                    }, 15000), "★座位2的卡在 15s 内仍未落到 Player2Area（目标驱动超时 ⇒ 卡死判定）");
-                    Assert.AreEqual(CardZone.AreaZone, card2.CurrentZone,
-                        $"服务端：座位 2 的卡应已在争夺区（实际 {card2.CurrentZone}）");
-
-                    var slot4 = rig.Arena.AreaSlotForTest(areaUid);
-                    var ui4 = rig.Arena.CardUIForTest(card2.UID);
-                    Assert.IsTrue(IsUnder(ui4, slot4.Player2Area),
-                        $"组合④（座位2·视角1）：对手卡必须画在 Player2Area（上半）；实际父链＝{PathOf(ui4)}，"
-                        + $"P1Area={PathOf(slot4.Player1Area)}、P2Area={PathOf(slot4.Player2Area)}");
+                        var slot = rig.Arena.AreaSlotForTest(areaUid);
+                        return rig.Arena.ViewSeatForTest == viewSeat && slot != null
+                            && IsUnder(rig.Arena.CardUIForTest(ownCard.UID), slot.Player1Area)
+                            && IsUnder(rig.Arena.CardUIForTest(opponentCard.UID), slot.Player2Area);
+                    }, 15000);
+                    Assert.IsTrue(landed,
+                        $"视角 P{viewSeat} 下双方的卡应在 15s 内落到对应半边。实际视角 P{rig.Arena.ViewSeatForTest}，"
+                        + $"我方（应在 Player1Area）={PathOf(rig.Arena.CardUIForTest(ownCard.UID))}，"
+                        + $"对手（应在 Player2Area）={PathOf(rig.Arena.CardUIForTest(opponentCard.UID))}");
                 }
+
+                AssertLayout(1, card1, card2);
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(2), "应能切到座位 2 视角");
+                AssertLayout(2, card2, card1);
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回座位 1 视角");
+                AssertLayout(1, card1, card2);
             }
             finally
             {
