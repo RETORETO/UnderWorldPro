@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Script.Game.Entities;
 
 namespace Script.UI
@@ -47,6 +48,11 @@ namespace Script.UI
         /// 只放宽"确认"的门槛；上限仍是 `PickCount`（再多点会被忽略）。
         /// </summary>
         public int MinPick = -1;
+
+        public bool DistinctCardNames;
+        public bool RightClickDeselect;
+        public bool PrivateChoice;
+        public Action<int> OnSeatShortcut;
 
         /// <summary>多选模式下的确认回调（与 <see cref="OnPicked"/> 二选一；列表有序＝点击顺序）。</summary>
         public Action<System.Collections.Generic.List<CardInstance>> OnPickedMany;
@@ -117,6 +123,9 @@ namespace Script.UI
         /// <summary>当前是否已有选中项（供外部查询，勿直接读私有字段）。</summary>
         public bool HasSelection => !string.IsNullOrEmpty(_selectedUid) || _selectedUids.Count > 0
                                     || !string.IsNullOrEmpty(_selectedAreaUid);
+
+        internal string[] CopySelectedCardUids() => MultiMode ? _selectedUids.ToArray()
+            : string.IsNullOrEmpty(_selectedUid) ? Array.Empty<string>() : new[] { _selectedUid };
 
         /// <summary>构建窗口内容（**必须在 `AddChild` 之后**调用，见类注释②）。</summary>
         public void Init(CardPickRequest req)
@@ -344,6 +353,14 @@ namespace Script.UI
             // 期望"等效窗口内选中同一张卡"（`SelectByUid`），而旧实现订阅 `FocusExited` 会在鼠标点到主视口
             // 时把选卡窗取消掉 ⇒ 点 hover 面板的卡变成了"取消"。故不再订阅 FocusExited，取消只走显式按钮。
             CloseRequested += OnCloseRequested;
+            if (_req.OnSeatShortcut != null) WindowInput += OnSeatShortcut;
+        }
+
+        private void OnSeatShortcut(InputEvent ev)
+        {
+            if (_done || ev is not InputEventKey { Pressed: true, Echo: false } key) return;
+            if (key.Keycode == Key.F1) _req.OnSeatShortcut(1);
+            else if (key.Keycode == Key.F2) _req.OnSeatShortcut(2);
         }
 
         private void OnCloseRequested()
@@ -356,11 +373,11 @@ namespace Script.UI
 
         private void OnCardGuiInput(InputEvent ev, CardUI ui)
         {
-            if (ev is not InputEventMouseButton mb) return;
-            if (mb.ButtonIndex != MouseButton.Left || !mb.Pressed) return;
-            if (ui?.Instance == null) return;
-            Select(ui.Instance.UID);
-            ui.AcceptEvent();   // 左键被本窗消费，避免继续冒泡给容器/滚动条
+            if (_done || ev is not InputEventMouseButton { Pressed: true } mb || ui?.Instance == null) return;
+            if (mb.ButtonIndex == MouseButton.Left) Select(ui.Instance.UID);
+            else if (mb.ButtonIndex == MouseButton.Right && MultiMode && _req.RightClickDeselect) DeselectMulti(ui);
+            else return;
+            ui.AcceptEvent();
         }
 
         /// <summary>该 uid 是否属于本次候选（供 P3b 角标展开面板判断"点了有没有用"）。</summary>
@@ -390,24 +407,22 @@ namespace Script.UI
             if (MultiMode)
             {
                 if (!_cardUis.TryGetValue(uid, out var mui) || mui == null || !GodotObject.IsInstanceValid(mui)) return;
-                int idx = _selectedUids.IndexOf(uid);
-                if (idx >= 0)
+                if (_selectedUids.Contains(uid))
                 {
-                    _selectedUids.RemoveAt(idx);
-                    mui.SetPickedHighlight(false);
+                    if (!_req.RightClickDeselect) DeselectMulti(mui);
+                    return;
                 }
-                else
+                if (_selectedUids.Count >= NeedCount)
                 {
-                    if (_selectedUids.Count >= NeedCount)
-                    {
-                        // 选满后再点别的卡：不做"顶掉第一张"（会让玩家以为点错了），只提示先取消一张。
-                        GD.Print($"[CardPickWindow] 已选满 {NeedCount} 张，需先取消一张才能改选（忽略 {uid}）");
-                        return;
-                    }
-                    _selectedUids.Add(uid);
-                    mui.SetPickedHighlight(true);
-                    _scroll?.EnsureControlVisible(mui);
+                    GD.Print($"[CardPickWindow] 已选满 {NeedCount} 张，需先取消一张才能改选（忽略 {uid}）");
+                    return;
                 }
+                if (_req.DistinctCardNames && _selectedUids.Any(selected => string.Equals(
+                    _cardUis[selected].Instance?.PlayerTemplate?.CardName,
+                    mui.Instance?.PlayerTemplate?.CardName, StringComparison.Ordinal))) return;
+                _selectedUids.Add(uid);
+                mui.SetPickedHighlight(true);
+                _scroll?.EnsureControlVisible(mui);
                 UpdateMultiConfirmState();
                 return;
             }
@@ -429,6 +444,13 @@ namespace Script.UI
                 _scroll?.EnsureControlVisible(ui);   // 长列表时滚到该项
             }
             if (_confirmBtn != null) _confirmBtn.Disabled = false;
+        }
+
+        private void DeselectMulti(CardUI ui)
+        {
+            if (!_selectedUids.Remove(ui.Instance.UID)) return;
+            ui.SetPickedHighlight(false);
+            UpdateMultiConfirmState();
         }
 
         /// <summary>
@@ -489,6 +511,8 @@ namespace Script.UI
         /// </summary>
         private string MultiHint(int got)
         {
+            if (_req.RightClickDeselect && _req.DistinctCardNames)
+                return $"已选 {got}/{NeedCount} 张（每个名称限一张）。左键选牌，右键取消选中，点击「确认」提交。";
             if (NeedMin < NeedCount)
             {
                 string tail = NeedMin <= 0 ? "也可以一张都不选" : $"至少选 {NeedMin} 张才能确认";
@@ -518,8 +542,7 @@ namespace Script.UI
                 foreach (var uid in _selectedUids)
                     if (_cardUis.TryGetValue(uid, out var u) && u?.Instance != null) picked.Add(u.Instance);
                 if (picked.Count < NeedMin) return;
-                _done = true;
-                PopupTransition.Close(this, free: true);
+                CloseSilently();
                 _req?.OnPickedMany?.Invoke(picked);
                 return;
             }
@@ -528,8 +551,7 @@ namespace Script.UI
             if (!string.IsNullOrEmpty(_selectedAreaUid))
             {
                 var areaUid = _selectedAreaUid;
-                _done = true;
-                PopupTransition.Close(this, free: true);
+                CloseSilently();
                 _req?.OnPickedArea?.Invoke(areaUid);
                 return;
             }
@@ -538,18 +560,16 @@ namespace Script.UI
             if (!_cardUis.TryGetValue(_selectedUid, out var ui) || ui?.Instance == null) return;
             var one = ui.Instance;
 
-            _done = true;
             // 先关窗、再回调：回调里常会立刻打开下一个窗口，本窗仍是可见模态时会把新窗吞掉
             // （同 `ActivationChoiceWindow.Dismiss` 的既有教训）。
-            PopupTransition.Close(this, free: true);
+            CloseSilently();
             _req?.OnPicked?.Invoke(one);
         }
 
         private void Cancel()
         {
             if (_done) return;
-            _done = true;
-            PopupTransition.Close(this, free: true);
+            CloseSilently();
             _req?.OnCancelled?.Invoke();
         }
 
@@ -561,7 +581,7 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
-            PopupTransition.Close(this, free: true);
+            PopupTransition.Close(this, free: true, animate: _req?.PrivateChoice != true);
         }
     }
 }

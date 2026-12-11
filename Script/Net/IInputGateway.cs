@@ -253,7 +253,7 @@ namespace Script.Net
         /// 混有折叠/不可直接点选的候选（资产区、结附于卡的附属…）⇒ CAT2（卡面网格窗）。
         ///
         /// **可回包形状完全不变**（`SelectedUid` / `Cancelled`），服务端权威复检逐字复用，无需分叉。
-        /// 不置位的 `SelectActivationCost`（标志代价固定数量／逐卡分配、多选 N 张、资产入口）
+        /// 不置位的 `SelectActivationCost`（标志代价固定数量／逐卡分配、多选 N 张）
         /// 仍走各自的既有窗口与选数规则。
         /// </summary>
         public bool PickIsSacrifice;
@@ -367,6 +367,9 @@ namespace Script.Net
         /// 服务端仍按同一下限**权威复检**回包（低于下限 ⇒ 该动作不生效，fail-closed）。
         /// </summary>
         public int SelectMin = -1;
+
+        /// <summary>多选时同一印刷名称只可选一张，候选中仍展示所有可选的实体牌。</summary>
+        public bool SelectDistinctCardNames;
 
         /// <summary>
         /// 【2026-11-03】**`Kind.SelectHandCards` 的用途**（服务端自报，客户端只读；0＝未指定）。

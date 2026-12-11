@@ -10540,16 +10540,19 @@
       "nodePath": "Effects/JZ027_1_ControlHumanUntilLeave",
       "effectId": "JZ027_1_ControlHumanUntilLeave",
       "contractIds": [
-        "CONTINUOUS.LIFECYCLE"
+        "CONTINUOUS.LIFECYCLE",
+        "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "取得本地区目标人类的操控权并追加奴仆，来源离场时同时撤销。"
+        "取得本地区目标人类的操控权并追加奴仆，来源离场时同时撤销。",
+        "入栈后、结算前来源换版时，旧触发不得夺控或授予奴仆（R103）。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ027_hadashaaifuluode.tres"
       ],
       "requiredScenarios": [
-        "SCN-JZ027-SOURCE-BOUND-CONTROL"
+        "SCN-JZ027-SOURCE-BOUND-CONTROL",
+        "SCN-JZ027-SOURCE-VERSION-BEFORE-CONTROL"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10945,7 +10948,7 @@
         "VISIBILITY.AUTHORIZATION"
       ],
       "semanticClaims": [
-        "先支付两费并牺牲一个选定的本方资产，再检索指定副名。"
+        "使用 CAT2 卡面网格选择牺牲的本方资产，宣告时支付费用并牺牲所选资产，结算再检索指定副名。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/JZ/MSJZ01_mengqinzhanshuxiaozu.tres"
@@ -11114,18 +11117,22 @@
       "nodePath": "Cards/BeforeOpeningHandSearch",
       "cardRuleKey": "BeforeOpeningHandSearch",
       "contractIds": [
-        "VISIBILITY.AUTHORIZATION"
+        "VISIBILITY.AUTHORIZATION",
+        "CHOICE.PROTOCOL"
       ],
       "semanticClaims": [
-        "发起始手牌前由所属玩家私下选择最多五张不同名梦魇角色封印，随后洗牌并发牌。",
-        "真实开局确认五个不同名梦魇后停止检索；不在合法候选中的回包不封印。"
+        "发起始手牌前仅所属玩家在一个 CAT2 窗内私下选择零至五张不同名梦魇角色。少于五种时仍能选择可用牌，确认后才一起封印，再洗牌、发牌。",
+        "选择上限、不同名、候选范围和提交时仍在本方牌库均由权威入口复检。",
+        "本地双席切换时，他方视角不能看到私有选择。返回答者视角后，同一待答请求可以继续。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/JZ/MSJZ04_pojianzhejiaotuan.tres"
       ],
       "requiredScenarios": [
         "SCN-MSJZ04-BEFORE-HAND-AND-HOST-DEATH",
-        "SCN-MSJZ04-OPENING-SEARCH-LIMIT"
+        "SCN-MSJZ04-OPENING-SEARCH-LIMIT",
+        "SCN-MSJZ04-OPENING-CAT2-BATCH",
+        "SCN-MSJZ04-OPENING-HOTSEAT-RESUME"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -28136,17 +28143,17 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "敌方秘密检视后按**蓝色资产数＋本地区最低印刷费用**结算；缺蓝色资产时**不**消灭。",
-        "消灭按**事件地区快照**处理，不得消灭外地区角色（事件后移动不改变已锁定的地区）。",
-        "按事件操控席位和地区，从正面角色资格集合比较印刷费用。"
+        "敌方消灭处于暗藏者状态的本卡时，本方资产区达到双蓝才收集触发，结算时不重复检查蓝忠诚（R102）。",
+        "结算按触发事件的控制席位和地区，从该地区的敌方正面角色中比较印刷费用。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ026_xiuzhongduwu.tres",
-        "卡文：敌方秘密检视：消灭本地区印刷费用最低的角色（至少需要一张蓝色资产）"
+        "规则/裁定记录.json#R102"
       ],
       "requiredScenarios": [
         "SCN-JZ026-INSPECT-DESTROY",
-        "SCN-JZ026-LOWEST-COST-DUAL-ROLE"
+        "SCN-JZ026-LOWEST-COST-DUAL-ROLE",
+        "SCN-JZ026-BLUE-AT-TRIGGER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -28160,15 +28167,16 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "同费用并列时按**最低费同费随机**取一，不得跨地区或取高费用角色。",
-        "检视到结算之间来源状态变化不得改变已选定的对象（身份锁定）。"
+        "敌方检视处于暗藏者状态的本卡时，本方资产区达到双蓝才收集触发，结算时不重复检查蓝忠诚（R102）。",
+        "按检视事件的地区与席位寻找敌方正面角色，按最低印刷费用取一，同费时随机。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ026_xiuzhongduwu.tres",
-        "卡文：敌方秘密检视：消灭本地区印刷费用最低的角色"
+        "规则/裁定记录.json#R102"
       ],
       "requiredScenarios": [
-        "SCN-JZ026-INSPECT-DESTROY"
+        "SCN-JZ026-INSPECT-DESTROY",
+        "SCN-JZ026-BLUE-AT-TRIGGER"
       ],
       "decisionStatus": "Confirmed"
     },

@@ -28,10 +28,15 @@ namespace Script.UI
             window.VisibilityChanged += transition.OnVisibilityChanged;
         }
 
-        internal static void Close(Window window, bool free = false)
+        internal static void Close(Window window, bool free = false, bool animate = true)
         {
             if (!GodotObject.IsInstanceValid(window) || window.IsQueuedForDeletion()) return;
-            Find(window)?.CaptureExplicitClose();
+            var transition = Find(window);
+            if (transition != null && window.Visible)
+            {
+                transition._explicitClose = true;
+                if (animate) transition.CreateOutgoing();
+            }
             window.Hide();
             if (free) window.QueueFree();
         }
@@ -135,13 +140,6 @@ namespace Script.UI
             _opening = null;
             ApplyOpacity(1);
             _openingItems.Clear();
-        }
-
-        private void CaptureExplicitClose()
-        {
-            if (!_window.Visible) return;
-            _explicitClose = true;
-            CreateOutgoing();
         }
 
         private void CreateOutgoing()

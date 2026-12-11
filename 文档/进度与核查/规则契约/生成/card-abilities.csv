@@ -2051,9 +2051,9 @@ JZ025@Effects/JZ025_1_RandomSeal/Actions/0,JZ025,action,player,JZ025_1_RandomSea
 JZ026@Cards/Cost,JZ026,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
 JZ026@Effects/JZ026_1_Stealth,JZ026,ability,player,JZ026_1_Stealth,,Effects/JZ026_1_Stealth,,Continuous,,,,166ade0a95a64a25,1
 JZ026@Effects/JZ026_2_CannotBeAttached,JZ026,ability,player,JZ026_2_CannotBeAttached,,Effects/JZ026_2_CannotBeAttached,,Static,,,,2f1a255f356c1b57,1
-JZ026@Effects/JZ026_3_Destroyed,JZ026,ability,player,JZ026_3_Destroyed,,Effects/JZ026_3_Destroyed,,OnDestroyed,RandomDestroyLowestCost,,,297894d4252f6cdc,1
+JZ026@Effects/JZ026_3_Destroyed,JZ026,ability,player,JZ026_3_Destroyed,,Effects/JZ026_3_Destroyed,,OnDestroyed,RandomDestroyLowestCost,,,c28c0f80bf43b8d6,1
 JZ026@Effects/JZ026_3_Destroyed/Actions/0,JZ026,action,player,JZ026_3_Destroyed,,Effects/JZ026_3_Destroyed/Actions/0,JZ026@Effects/JZ026_3_Destroyed,,RandomDestroyLowestCost,,,f83f108cc8a95544,1
-JZ026@Effects/JZ026_3_Inspected,JZ026,ability,player,JZ026_3_Inspected,,Effects/JZ026_3_Inspected,,OnInspected,RandomDestroyLowestCost,,,ffc3507106020372,1
+JZ026@Effects/JZ026_3_Inspected,JZ026,ability,player,JZ026_3_Inspected,,Effects/JZ026_3_Inspected,,OnInspected,RandomDestroyLowestCost,,,38d4221f555ee73c,1
 JZ026@Effects/JZ026_3_Inspected/Actions/0,JZ026,action,player,JZ026_3_Inspected,,Effects/JZ026_3_Inspected/Actions/0,JZ026@Effects/JZ026_3_Inspected,,RandomDestroyLowestCost,,,f83f108cc8a95544,1
 JZ027@Cards/Cost,JZ027,card,player,,Cost,Cards/Cost,,,,Cost=6,,17d8d9fa18ca469b,1
 JZ027@Cards/UniqueField,JZ027,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=哈达莎,,aa9670615e75b4a8,1

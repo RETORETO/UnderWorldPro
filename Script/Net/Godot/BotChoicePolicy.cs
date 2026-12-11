@@ -478,6 +478,11 @@ namespace Script.Net.Godot
 
         internal IEnumerable<string> OrderMultiChoice(IEnumerable<string> offered, int count)
         {
+            if (_request.SelectDistinctCardNames)
+            {
+                var names = _request.OptionUids.Zip(_request.OptionLabels).ToDictionary(pair => pair.First, pair => pair.Second);
+                return OrderTargets(offered).DistinctBy(uid => names.GetValueOrDefault(uid) ?? uid).Take(count);
+            }
             bool baku = _archetype == "yellow-purple-baku" && _request.SourceEffectId is
                 "BQ011_1_SearchDeckSealOnCouncil" or "BQ096_2_ActionTapSealTwoGraveDeal1";
             bool acquire = SearchesToHand;

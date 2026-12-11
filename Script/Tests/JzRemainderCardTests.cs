@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Script.Data.Effects;
@@ -504,9 +505,8 @@ namespace Script.Tests
             Assert.AreEqual(0, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
             Assert.IsTrue(gateway.PendingRequestAt(0).BeforeOpeningHand);
             var first = game.CardManager.GetInstance(gateway.PendingRequestAt(0).OptionUids.First(uid => uid != other.UID));
-            gateway.AnswerAt(0, first.UID);
-            Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.SequenceEqual(new[] { other.UID }));
-            gateway.AnswerAt(0, null);
+            Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.Contains(other.UID));
+            gateway.AnswerManyAt(0, first.UID);
             Assert.IsTrue(deal.IsCompletedSuccessfully);
             Assert.AreEqual(6, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
             var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
@@ -541,7 +541,7 @@ namespace Script.Tests
         [Scenario("SCN-MSJZ04-OPENING-SEARCH-LIMIT")]
         public void TestMSJZ04_真实开局检索最多五张且拒绝越权回包()
         {
-            foreach (bool forgeSelection in new[] { false, true })
+            foreach (string selection in new[] { "five", "zero", "unconfirmed", "not-a-candidate", "same-card", "same-name", "six", "stale", "bot" })
             {
                 var deck = new Script.IO.DeckList();
                 deck.Councils.Add(new Script.IO.DeckList.DeckEntry
@@ -563,26 +563,44 @@ namespace Script.Tests
                 }).ToArray();
                 var disallowed = game.CardManager.CreateCardInstance(JzWmFixture.Probe("not-a-nightmare"), 1);
                 game.ZoneManager.MoveToDeckTop(disallowed, 1);
+                var duplicate = game.CardManager.CreateCardInstance(different[0].PlayerTemplate, 1);
+                game.ZoneManager.MoveToDeckTop(duplicate, 1);
                 var deal = game.DealOpeningHandsAsync();
-                for (int i = 0; i < 5 && !forgeSelection; i++)
+                Assert.IsFalse(deal.IsCompleted);
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(1, request.PlayerId);
+                Assert.IsTrue(request.BeforeOpeningHand && request.SelectDistinctCardNames);
+                Assert.AreEqual(0, request.SelectMin);
+                Assert.AreEqual(5, request.SelectCount);
+                Assert.IsTrue(different.All(card => request.OptionUids.Contains(card.UID)));
+                Assert.IsTrue(request.OptionUids.Contains(duplicate.UID));
+                Assert.IsFalse(request.OptionUids.Contains(disallowed.UID));
+                if (selection == "stale") game.ZoneManager.MoveToHand(different[1], 1);
+                var bot = selection == "bot" ? Script.Net.Godot.BotBrain.DecideChoice(request, game.BuildSnapshotFor(1), 1) : null;
+                if (bot != null) Assert.IsTrue(bot.Confirmed && !bot.Cancelled);
+                var answer = selection switch
                 {
-                    Assert.IsFalse(deal.IsCompleted);
-                    Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.Contains(different[i].UID));
-                    gateway.AnswerAt(0, different[i].UID);
-                }
-                if (forgeSelection)
-                {
-                    Assert.IsFalse(gateway.PendingRequestAt(0).OptionUids.Contains(disallowed.UID));
-                    gateway.AnswerAt(0, disallowed.UID);
-                }
-                Assert.IsTrue(deal.IsCompletedSuccessfully);
+                    "five" => different.Take(5).Select(card => card.UID).ToArray(),
+                    "not-a-candidate" => new[] { different[0].UID, disallowed.UID },
+                    "same-card" => new[] { different[0].UID, different[0].UID },
+                    "same-name" => new[] { different[0].UID, duplicate.UID },
+                    "six" => different.Select(card => card.UID).ToArray(),
+                    "stale" => new[] { different[0].UID, different[1].UID },
+                    "bot" => bot.SelectedUids.ToArray(),
+                    _ => Array.Empty<string>(),
+                };
+                if (selection == "unconfirmed") gateway.AnswerAt(0, different[0].UID);
+                else gateway.AnswerManyAt(0, answer);
+                Assert.IsTrue(deal.IsCompletedSuccessfully, selection);
                 var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
                 Assert.AreEqual("MSJZ04_pojianzhejiaotuan", council.CouncilTemplate.UID);
-                Assert.AreEqual(0, gateway.PendingCount, "五张后没有第六个请求，越权回包不提交");
-                Assert.AreEqual(forgeSelection ? 0 : 5, council.SealedCards.Count);
+                Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard), selection);
+                Assert.AreEqual(0, gateway.PendingCount, selection);
+                Assert.AreEqual(selection is "five" or "bot" ? 5 : 0, council.SealedCards.Count, selection);
+                Assert.AreEqual(council.SealedCards.Count, council.SealedCards.Select(card => card.PlayerTemplate.CardName).Distinct().Count());
                 Assert.IsFalse(council.SealedCards.Contains(disallowed));
-                Assert.IsFalse(council.SealedCards.Contains(different[5]));
-                Assert.AreEqual(6, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
+                if (selection == "five") Assert.IsTrue(council.SealedCards.Select(card => card.UID).SequenceEqual(answer));
+                Assert.AreEqual(selection == "stale" ? 7 : 6, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count);
             }
         }
 
@@ -648,14 +666,20 @@ namespace Script.Tests
             var game = BtFixture.Game();
             var council = InstallSummerCouncil(game);
             var ability = council.CouncilTemplate.ActivationOptions[0].EffectDataList[0];
+            string area = JzWmFixture.Area(game, 1);
             int mana = game.PlayerManager.GetAvailableMana(1);
             game.TurnManager.FirstPlayerId = 2;
+            game.PlayerManager.SetFirstPlayer(game.TurnManager.FirstPlayerId);
+            game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
             Assert.IsFalse(ActivateEligibility.CanActivateEffect(council, ability, game.TurnManager,
                 game.PlayerManager, game.CardManager, 1));
+            Assert.IsFalse(game.EffectEngine.ActivateAbility(council, ability, null, -1, null, area));
             Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+            Assert.IsFalse(council.IsTapped);
+            Assert.IsTrue(game.StackManager.IsEmpty);
             BtFixture.Action(game);
+            game.PlayerManager.SetFirstPlayer(game.TurnManager.FirstPlayerId);
             var gateway = TestGateway.InstallAny(game, new PendingGateway());
-            string area = JzWmFixture.Area(game, 1);
             Assert.IsTrue(game.PlayerActionService.TryBeginActivationChoiceOnline(1, council.UID, ability.EffectId, null, -1));
             Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.Contains(area));
             gateway.AnswerAt(0, area);
@@ -744,6 +768,38 @@ namespace Script.Tests
             game.ZoneManager.MoveToHand(source, 1);
             Assert.AreEqual(2, local.ControllerId);
             Assert.IsFalse(local.HasSubCategory("奴仆"));
+        }
+
+        [Scenario("SCN-JZ027-SOURCE-VERSION-BEFORE-CONTROL")]
+        public void TestJZ027_现身夺控入栈后来源潜伏则不夺控或授予奴仆()
+        {
+            var game = BtFixture.Game();
+            var victim = JzWmFixture.Field(game, JzWmFixture.Probe("local-human", "人类"), 2);
+            var source = game.CardManager.CreateCardInstance(Load("JZ027"), 1);
+            source.SetCovert(true);
+            game.ZoneManager.MoveToArea(source, victim.ZoneDetailId, 1);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+
+            game.CardManager.RevealCard(source);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAt(0, victim.UID);
+            var entry = game.StackManager.Top;
+            Assert.AreEqual(source.UID, entry?.SourceCardUid);
+            Assert.AreEqual(source.VersionId, entry.SourceVersionId);
+
+            var pursuit = BtFixture.Hand(game, "JC063_jingchezhuibu", 2);
+            game.PlayerManager.GrantTemporaryMana(2, 10);
+            game.TurnManager.PriorityPlayerId = 2;
+            Assert.IsTrue(game.TurnManager.PlayCard(2, pursuit.UID, targetCardUid: source.UID, modeIndex: 0));
+            Top(game);
+            Assert.IsTrue(source.IsCovert);
+            Assert.IsTrue(source.VersionId != entry.SourceVersionId);
+            Assert.AreEqual(victim.UID, game.StackManager.Top.TargetCardUid);
+
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AreaZone, victim.CurrentZone);
+            Assert.AreEqual(2, victim.ControllerId);
+            Assert.IsFalse(victim.HasSubCategory("奴仆"));
         }
 
         [Scenario("SCN-JZ036-SINGLE-CARD-OR-AREA")]

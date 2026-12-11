@@ -19,13 +19,33 @@ namespace Cards.Effects.PlayerCards.JZ
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "JZ026_3_Inspected", Timing = EffectTiming.OnInspected,
-                TriggerCovertMode = CovertTriggerMode.Either, EventCardMustBeSelf = true, EventFaceDownOnly = true, EventCausedByEnemy = true, Condition = new EffectCondition { Predicate = "AssetLoyaltyAtLeast", Param = "颜色:蓝,2" }, Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                TriggerCovertMode = CovertTriggerMode.Either,
+                EventCardMustBeSelf = true,
+                EventFaceDownOnly = true,
+                EventCausedByEnemy = true,
+                Condition = new EffectCondition
+                {
+                    Predicate = "AssetLoyaltyAtLeast",
+                    Param = "颜色:蓝,2",
+                    PredicateAtTriggerOnly = true,
+                },
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction> { new EffectAction { Verb = ActionVerb.RandomDestroyLowestCost } },
             });
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "JZ026_3_Destroyed", Timing = EffectTiming.OnDestroyed,
-                TriggerCovertMode = CovertTriggerMode.Either, EventCardMustBeSelf = true, EventFaceDownOnly = true, EventCausedByEnemy = true, Condition = new EffectCondition { Predicate = "AssetLoyaltyAtLeast", Param = "颜色:蓝,2" }, Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
+                TriggerCovertMode = CovertTriggerMode.Either,
+                EventCardMustBeSelf = true,
+                EventFaceDownOnly = true,
+                EventCausedByEnemy = true,
+                Condition = new EffectCondition
+                {
+                    Predicate = "AssetLoyaltyAtLeast",
+                    Param = "颜色:蓝,2",
+                    PredicateAtTriggerOnly = true,
+                },
+                Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction> { new EffectAction { Verb = ActionVerb.RandomDestroyLowestCost } },
             });
 

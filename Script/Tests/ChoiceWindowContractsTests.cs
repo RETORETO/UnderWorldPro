@@ -792,10 +792,40 @@ namespace Script.Tests
                         Assert.IsTrue(game.EffectEngine.ReplaceCouncil(1, template));
                         source = CouncilMarks.GetCouncil(game.ZoneManager, 1);
                         candidate = PutOnTop(game, "JZ010");
-                        var asset = JzWmFixture.Asset(game, 1, CardColor.Red);
+                        var asset = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ009"), 1);
+                        game.ZoneManager.MoveToAsset(asset, 1);
                         game.PlayerManager.GrantTemporaryMana(1, 8);
-                        Assert.IsTrue(game.PlayerActionService.ActivateAbility(source,
-                            template.ActivationOptions[0].EffectDataList[0], null, -1, asset.UID));
+                        rig.Host.PushSnapshot();
+                        CouncilCardUI councilUi = null;
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                        {
+                            councilUi = Descendants<CouncilCardUI>(rig.Arena)
+                                .FirstOrDefault(ui => ui.Instance?.UID == source.UID && ui.CouncilTemplate?.UID == template.UID);
+                            return councilUi != null;
+                        }, 10000), "猛禽战术小组应出现在本方秘社位");
+                        councilUi.EmitSignal(CouncilCardUI.SignalName.CouncilDoubleClicked, councilUi);
+                        var abilityWindow = FindWindow<OnlineActivationChoiceWindow>(rig.Arena);
+                        Assert.IsTrue(abilityWindow?.Visible == true, "双击秘社应打开能力菜单");
+                        var recruit = ButtonsOf(abilityWindow).Single(b => b.Text.Contains("寻找猛禽牌"));
+                        Assert.IsFalse(recruit.Disabled, "有可牺牲的资产时可以发动寻找猛禽牌");
+                        recruit.EmitSignal(BaseButton.SignalName.Pressed);
+
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Host.Gateway.PendingCount(1) == 1
+                            && (FindWindow<CardPickWindow>(rig.Arena)?.Visible == true
+                                || rig.Arena.GetChildren().OfType<OnlineActivationChoiceWindow>().Any(w => w.Visible)), 10000),
+                            "选择寻找猛禽牌后，服务端应询问发动代价");
+                        var sacrificeWindow = FindWindow<CardPickWindow>(rig.Arena);
+                        Assert.IsTrue(sacrificeWindow?.Visible == true, "牺牲资产的发动代价必须用 CAT2 卡面网格窗");
+                        Assert.AreEqual("选择要牺牲的资产", sacrificeWindow.Title);
+                        Assert.AreEqual(PickPresentation.CardGridWindow, rig.Arena.LastPickPresentation);
+                        var expectedAssets = game.ZoneManager.GetZoneCards(CardZone.AssetZone, 1).Select(c => c.UID);
+                        var displayedAssets = Descendants<CardUI>(sacrificeWindow).Select(c => c.Instance.UID);
+                        Assert.IsTrue(new HashSet<string>(expectedAssets).SetEquals(displayedAssets), "候选应恰为本方资产");
+                        Assert.AreEqual(CardZone.AssetZone, asset.CurrentZone, "确认前资产仍在原区");
+                        Assert.IsTrue(game.StackManager.IsEmpty, "确认代价前能力不可入栈");
+                        SelectCardAndConfirm(rig, asset.UID);
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => asset.CurrentZone == CardZone.Graveyard, 10000),
+                            "选择卡面并确认后，服务端应牺牲选中的资产");
                     }
                     else
                     {
@@ -963,7 +993,155 @@ namespace Script.Tests
                 Assert.IsTrue(game.StackManager.Entries.Any(e => e.SourceCardUid == titania.UID));
             }
 
-            public void TestMSJZ04_真起手前私有选牌同名排除并提前结束()
+            public void TestMSJZ04_真起手前私有选一张也可确认()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var game = rig.Host.Game;
+                    var opening = FindWindow<CardPickWindow>(rig.Arena);
+                    var choices = OpeningCards(opening);
+                    var copies = choices.Where(c => c.Instance.PlayerTemplate?.CardName == "噩梦残像").ToArray();
+                    Assert.AreEqual(2, copies.Length);
+                    Assert.AreEqual(3, choices.Length);
+                    Assert.AreEqual(0, game.TurnManager.GetHandOf(1).Count);
+                    Assert.AreEqual(0, game.TurnManager.GetHandOf(2).Count);
+                    Assert.AreEqual(0, rig.Host.Gateway.PendingCount(2));
+                    SelectCardAndConfirm(rig, copies[0].Instance.UID);
+                    AssertOpeningFinished(rig, 1);
+                });
+            }
+
+            [Scenario("SCN-MSJZ04-OPENING-CAT2-BATCH")]
+            public void TestMSJZ04_两种梦魇同窗确认才封印并拒选同名副本()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var opening = FindWindow<CardPickWindow>(rig.Arena);
+                    var choices = OpeningCards(opening);
+                    var copies = choices.Where(c => c.Instance.PlayerTemplate?.CardName == "噩梦残像").ToArray();
+                    var other = choices.Single(c => c.Instance.PlayerTemplate?.CardName != "噩梦残像");
+                    var game = rig.Host.Game;
+                    var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                    string firstUid = copies[0].Instance.UID;
+                    string otherUid = other.Instance.UID;
+                    var offeredUids = choices.Select(c => c.Instance.UID).ToHashSet();
+                    var opponentView = rig.Launcher.Seat2.MatchView.LastSnapshot;
+                    Assert.IsFalse(opponentView.Zones.Any(card => offeredUids.Contains(card.Uid)), "对手快照不含私有检索的候选身份");
+                    Assert.IsFalse(opponentView.PendingInput?.BeforeOpeningHand == true);
+                    ClickOpeningCard(copies[0], MouseButton.Left);
+                    ClickOpeningCard(copies[1], MouseButton.Left);
+                    ClickOpeningCard(other, MouseButton.Left);
+                    Assert.AreEqual(0, council.SealedCards.Count, "点击候选仅记录选择");
+                    Assert.AreEqual(0, game.TurnManager.GetHandOf(1).Count);
+                    ButtonsOf(opening).Single(b => b.Text == "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertOpeningFinished(rig, 2);
+                    Assert.IsTrue(council.SealedCards.Select(c => c.UID).ToHashSet().SetEquals(new[] { firstUid, otherUid }));
+                });
+            }
+
+            public void TestMSJZ04_右键取消单张选择后确认其余牌()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var opening = FindWindow<CardPickWindow>(rig.Arena);
+                    var choices = OpeningCards(opening);
+                    var first = choices.First(c => c.Instance.PlayerTemplate?.CardName == "噩梦残像");
+                    var other = choices.Single(c => c.Instance.PlayerTemplate?.CardName != "噩梦残像");
+                    string expectedUid = first.Instance.UID;
+                    ClickOpeningCard(first, MouseButton.Left);
+                    ClickOpeningCard(other, MouseButton.Left);
+                    Assert.IsTrue(opening.HasSelection);
+                    ClickOpeningCard(other, MouseButton.Right);
+                    ButtonsOf(opening).Single(b => b.Text == "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertOpeningFinished(rig, 1);
+                    Assert.AreEqual(expectedUid, CouncilMarks.GetCouncil(rig.Host.Game.ZoneManager, 1).SealedCards[0].UID);
+                });
+            }
+
+            public void TestMSJZ04_可直接确认零张并抓起手()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var confirm = ButtonsOf(FindWindow<CardPickWindow>(rig.Arena)).Single(b => b.Text == "确认");
+                    Assert.IsFalse(confirm.Disabled);
+                    confirm.EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertOpeningFinished(rig, 0);
+                });
+            }
+
+            [Scenario("SCN-MSJZ04-OPENING-HOTSEAT-RESUME")]
+            public void TestMSJZ04_热座切到无决策席再切回仍可确认私有选卡()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var opening = FindWindow<CardPickWindow>(rig.Arena);
+                    var game = rig.Host.Game;
+                    string requestId = rig.Host.Gateway.PeekPendingRequest(1).RequestId;
+                    string selectedUid = OpeningCards(opening)[0].Instance.UID;
+                    ClickOpeningCard(OpeningCards(opening)[0], MouseButton.Left);
+
+                    Assert.AreEqual(1, rig.Arena.ViewSeatForTest);
+                    opening.EmitSignal(Window.SignalName.WindowInput, new InputEventKey { Keycode = Key.F2, Pressed = true });
+                    PumpArena(rig.Arena, 250);
+                    Assert.AreEqual(2, rig.Arena.ViewSeatForTest);
+                    Assert.IsNull(FindWindow<CardPickWindow>(rig.Arena), "对手视角不可显示私有候选");
+                    Assert.AreEqual(requestId, rig.Host.Gateway.PeekPendingRequest(1)?.RequestId);
+                    Assert.AreEqual(0, rig.Host.Gateway.PendingCount(2));
+                    Assert.AreEqual(1, rig.Host.Gateway.ResendPendingToSeat(1));
+                    PumpArena(rig.Arena, 250);
+                    Assert.AreEqual(2, rig.Arena.ViewSeatForTest, "重发已有请求不抢占对手视角");
+                    Assert.IsNull(FindWindow<CardPickWindow>(rig.Arena));
+
+                    rig.Arena._UnhandledKeyInput(new InputEventKey { Keycode = Key.F1, Pressed = true });
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 4000),
+                        "切回应恢复同一个待答请求的选卡窗");
+                    var restored = FindWindow<CardPickWindow>(rig.Arena);
+                    Assert.AreEqual(1, rig.Arena.ViewSeatForTest);
+                    Assert.AreEqual(requestId, rig.Host.Gateway.PeekPendingRequest(1)?.RequestId);
+                    Assert.IsTrue(restored.HasSelection, "切视角应保留尚未确认的选卡");
+                    ButtonsOf(restored).Single(b => b.Text == "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                    AssertOpeningFinished(rig, 1);
+                    Assert.AreEqual(selectedUid, CouncilMarks.GetCouncil(game.ZoneManager, 1).SealedCards[0].UID);
+                });
+            }
+
+            public void TestMSJZ04_仅第二席检索也会显示并可切回续选()
+            {
+                WithOpeningNightmares(rig =>
+                {
+                    var opening = FindWindow<CardPickWindow>(rig.Arena);
+                    Assert.AreEqual(2, rig.Arena.ViewSeatForTest);
+                    Assert.AreEqual(0, rig.Host.Gateway.PendingCount(1));
+                    Assert.AreEqual(1, rig.Host.Gateway.PendingCount(2));
+                    opening.EmitSignal(Window.SignalName.WindowInput, new InputEventKey { Keycode = Key.F1, Pressed = true });
+                    PumpArena(rig.Arena, 250);
+                    Assert.AreEqual(1, rig.Arena.ViewSeatForTest);
+                    Assert.IsNull(FindWindow<CardPickWindow>(rig.Arena));
+                    rig.Arena._UnhandledKeyInput(new InputEventKey { Keycode = Key.F2, Pressed = true });
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 4000));
+                    var restored = FindWindow<CardPickWindow>(rig.Arena);
+                    SelectCardAndConfirm(rig, OpeningCards(restored)[0].Instance.UID);
+                    AssertOpeningFinished(rig, 1, seat: 2);
+                }, seat: 2);
+            }
+
+            private static CardUI[] OpeningCards(CardPickWindow opening)
+                => Descendants<CardUI>(opening).Where(c => c.Instance != null).ToArray();
+
+            private static void ClickOpeningCard(CardUI card, MouseButton button)
+                => card.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = button, Pressed = true });
+
+            private static void AssertOpeningFinished(Rig rig, int sealedCount, int seat = 1)
+            {
+                var game = rig.Host.Game;
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+                    game.TurnManager.GetHandOf(1).Count == 6 && game.TurnManager.GetHandOf(2).Count == 6, 4000),
+                    "一次提交后应继续抓取起始手牌");
+                Assert.AreEqual(sealedCount, CouncilMarks.GetCouncil(game.ZoneManager, seat).SealedCards.Count);
+                Assert.AreEqual(0, rig.Host.Gateway.PendingCount());
+            }
+
+            private static void WithOpeningNightmares(Action<Rig> verify, int seat = 1)
             {
                 const string first = "res://Cards/Data/PlayerCards/JZ/JZ058_emengcanxiang.tres";
                 const string second = "res://Cards/Data/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.tres";
@@ -994,31 +1172,9 @@ namespace Script.Tests
                 try
                 {
                     Assert.IsTrue(DeckListLoader.Save(deck, path));
-                    using var rig = StartRig(path, settleStartup: false);
-                    var game = rig.Host.Game;
+                    using var rig = StartRig(seat == 1 ? path : null, settleStartup: false, secondDeckOverride: seat == 2 ? path : null);
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 10000));
-                    var opening = FindWindow<CardPickWindow>(rig.Arena);
-                    var choices = Descendants<CardUI>(opening).Select(c => c.Instance).Where(c => c != null).ToArray();
-                    var copies = choices.Where(c => c.PlayerTemplate?.CardName == "噩梦残像").ToArray();
-                    Assert.AreEqual(2, copies.Length);
-                    Assert.AreEqual(3, choices.Length);
-                    Assert.AreEqual(0, game.TurnManager.GetHandOf(1).Count);
-                    Assert.AreEqual(0, game.TurnManager.GetHandOf(2).Count);
-                    Assert.AreEqual(0, rig.Host.Gateway.PendingCount(2));
-                    SelectCardAndConfirm(rig, copies[0].UID);
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                    {
-                        var next = FindWindow<CardPickWindow>(rig.Arena);
-                        return next?.Visible == true && !ReferenceEquals(next, opening);
-                    }, 10000));
-                    var remaining = FindWindow<CardPickWindow>(rig.Arena);
-                    Assert.AreEqual(1, Descendants<CardUI>(remaining).Count(c => c.Instance != null));
-                    Assert.IsFalse(Descendants<CardUI>(remaining).Any(c => c.Instance?.UID == copies[1].UID));
-                    Assert.AreEqual(0, game.TurnManager.GetHandOf(1).Count);
-                    ButtonsOf(remaining).Single(b => b.Text == "取消").EmitSignal(BaseButton.SignalName.Pressed);
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                        game.TurnManager.GetHandOf(1).Count == 6 && game.TurnManager.GetHandOf(2).Count == 6, 10000));
-                    Assert.AreEqual(1, CouncilMarks.GetCouncil(game.ZoneManager, 1).SealedCards.Count);
+                    verify(rig);
                 }
                 finally { System.IO.File.Delete(path); }
             }
@@ -2042,7 +2198,7 @@ namespace Script.Tests
             }
         }
 
-        private static Rig StartRig(string firstDeckOverride = null, bool settleStartup = true)
+        private static Rig StartRig(string firstDeckOverride = null, bool settleStartup = true, string secondDeckOverride = null)
         {
             var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
@@ -2059,12 +2215,13 @@ namespace Script.Tests
                 string deck = DeckSelection.ResolveDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(deck), "应能解析出一份默认卡组");
                 string firstDeck = firstDeckOverride ?? deck;
+                string secondDeck = secondDeckOverride ?? deck;
                 Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(1, firstDeck, out var e1), $"座位1 提交卡组应成功：{e1}");
                 PumpUntil(() => rig.Launcher.DeckStateOfSeat(1)?.DeckValid == true, 15000);
-                Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, deck, out var e2), $"座位2 提交卡组应成功：{e2}");
+                Assert.IsTrue(rig.Launcher.SubmitDeckForSeat(2, secondDeck, out var e2), $"座位2 提交卡组应成功：{e2}");
                 Assert.IsTrue(PumpUntil(() => rig.Launcher.BothDecksReady, 15000), "两侧卡组都通过校验后 BothDecksReady 应为 true");
 
-                Assert.IsTrue(rig.Launcher.BeginMatch(firstDeck, deck, out var beginError), $"应可开始对局：{beginError}");
+                Assert.IsTrue(rig.Launcher.BeginMatch(firstDeck, secondDeck, out var beginError), $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                     $"应进入对局（当前：{DescribeStage(rig.Launcher)}）");
 

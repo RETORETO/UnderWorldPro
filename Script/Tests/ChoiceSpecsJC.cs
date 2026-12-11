@@ -443,7 +443,7 @@ namespace Script.Tests
                 E("MSJZ03_2_PendulumPriest", EffectTiming.CouncilActivated, ChoiceRequest.Kind.SelectTarget, false, "先指定生成钟摆祭司的地区"),
                 E("MSJZ03_2_PendulumPriest", EffectTiming.CouncilActivated, ChoiceRequest.Kind.SelectZoneCard, true, "再选择作为弃置代价的鸣钟教派手牌"));
             yield return S("MSJZ04", null, null,
-                E(null, null, ChoiceRequest.Kind.SelectDeckCard, true, "起手前逐次选择不重名梦魇，最多五张，可以提前结束"),
+                E(null, null, ChoiceRequest.Kind.SelectDeckCard, true, "起手前在同一个私有窗口确认零至五张不同名梦魇"),
                 E("MSJZ04_2_ConcealNightmare", EffectTiming.OnCardDied, ChoiceRequest.Kind.ForceChoice, true, "本方宿主死亡时询问是否支付1"),
                 E("MSJZ04_2_ConcealNightmare", EffectTiming.OnCardDied, ChoiceRequest.Kind.SelectZoneCard, false, "结算时选择封印在本秘社上的梦魇"));
             // 卡文必须与 `JZ006_shikonglangchao.tres` 的 `Effects` 拼接串逐字一致（`ChoiceSpecTextSource.Drift` 比对）

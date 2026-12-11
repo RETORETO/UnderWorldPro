@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Data.Effects.Contracts;
 using Script.Enums;
 using Script.Game.Entities;
+using Script.Net;
 
 namespace Script.Manager
 {
@@ -37,28 +39,27 @@ namespace Script.Manager
         {
             if (action?.Verb != ActionVerb.Search || council == null || TurnManagerRef == null) return;
             int playerId = council.ControllerId;
-            int maximum = ParseSearchCount(action, out _);
-            // 【秘社·2026-11-30】「名称不能相同」是**个别秘社**的要求（MSJZ04「至多五张…且他们的名称不能相同」），
-            // 不是这条通道的通用规则：旧实现无条件按卡名去重，导致 MSWM03「寻找**一张**黑市」这类
-            // 单张检索被套上"不同名"限制（多张同名候选会被过滤成一张）。
-            // 现在去重由声明方显式写 `Args[7]="不同名"` 打开，缺省不去重。
+            int maximum = ParseSearchCount(action, out bool allowFewer);
             bool distinctNames = ArgAt(action, 7, "") == "不同名";
-            var chosenNames = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
             string dest = ArgAt(action, 1, "");
             string destVerb = dest == "封印" ? "封印" : dest == "结附" ? "结附" : "置于手中";
-            while (HasGateway && chosenNames.Count < maximum)
+            var candidates = HasGateway
+                ? CollectSearchMatches(action, playerId, council).Where(c => c.PlayerTemplate != null).ToList()
+                : new List<CardInstance>();
+            if (candidates.Count > 0)
             {
-                var candidates = CollectSearchMatches(action, playerId, council)
-                    .Where(c => c.PlayerTemplate != null && (!distinctNames || !chosenNames.Contains(c.PlayerTemplate.CardName)))
-                    .ToList();
-                if (candidates.Count == 0) break;
-                var request = new Script.Net.ChoiceRequest
+                bool multi = maximum > 1;
+                if (maximum == int.MaxValue) maximum = Math.Max(2, candidates.Count);
+                var request = new ChoiceRequest
                 {
                     PlayerId = playerId, BeforeOpeningHand = true, SourceUid = council.UID,
-                    RequestKind = Script.Net.ChoiceRequest.Kind.SelectDeckCard,
-                    Prompt = maximum > 1
-                        ? $"选择要{destVerb}的{(distinctNames ? "不同名角色" : "牌")}（{chosenNames.Count}/{maximum}，可提前结束）"
+                    RequestKind = ChoiceRequest.Kind.SelectDeckCard,
+                    Prompt = multi
+                        ? $"选择要{destVerb}的{(distinctNames ? "不同名角色" : "牌")}"
                         : $"选择要{destVerb}的牌",
+                    SelectCount = maximum,
+                    SelectMin = multi ? (allowFewer ? 0 : maximum) : -1,
+                    SelectDistinctCardNames = distinctNames,
                 };
                 foreach (var card in candidates)
                 {
@@ -66,20 +67,44 @@ namespace Script.Manager
                     request.OptionLabels.Add(card.PlayerTemplate.CardName);
                     request.OptionCardRefs.Add(global::ZoneManager.ProjectCard(card, CardZone.Deck, playerId));
                 }
+                var offered = candidates.ToDictionary(card => card.UID, card => (Card: card, card.VersionId), StringComparer.Ordinal);
                 var result = await AskAsync(playerId, request);
                 if (CM == null || !Godot.GodotObject.IsInstanceValid(CM)) return;
                 if (ZoneManagerRef?.GetZoneCards(CardZone.CouncilZone, playerId).Contains(council) != true) return;
-                if (result == null || result.Cancelled) break;
-                var picked = candidates.Find(c => c.UID == result.SelectedUid && c.CurrentZone == CardZone.Deck);
-                if (picked == null) break;
-                // 「展示该牌后置于你的手中」（MSWM03）：展示必须**先于**迁区，与主检索通道 `LandSearchPicks` 同序。
-                if (HasArg(action, "展示")) RevealCardPublicly(picked, playerId);
-                TurnManagerRef.RemoveCardFromDeckOf(playerId, picked);
-                ApplySearchDestination(picked, ArgAt(action, 1, ""), ArgAt(action, 2, ""), council, null, null,
-                    sourceAreaAtTrigger: null);
-                chosenNames.Add(picked.PlayerTemplate.CardName);
+                foreach (var card in ValidateOpeningSearchPicks(playerId, request, result, offered))
+                {
+                    if (HasArg(action, "展示")) RevealCardPublicly(card, playerId);
+                    TurnManagerRef.RemoveCardFromDeckOf(playerId, card);
+                    ApplySearchDestination(card, dest, ArgAt(action, 2, ""), council, null, null, sourceAreaAtTrigger: null);
+                }
             }
             TurnManagerRef.ShuffleDeckOf(playerId);
+        }
+
+        private IReadOnlyList<CardInstance> ValidateOpeningSearchPicks(int playerId, ChoiceRequest request, ChoiceResult result,
+            Dictionary<string, (CardInstance Card, int VersionId)> offered)
+        {
+            if (result == null || result.Cancelled) return Array.Empty<CardInstance>();
+            bool multi = request.SelectCount > 1;
+            if (multi && !result.Confirmed) return Array.Empty<CardInstance>();
+            var picks = multi ? result.SelectedUids : new List<string> { result.SelectedUid };
+            if (picks == null || picks.Count < (multi ? request.SelectMin : 1) || picks.Count > request.SelectCount)
+                return Array.Empty<CardInstance>();
+
+            var deck = TurnManagerRef.GetDeckOf(playerId).ToHashSet();
+            var selected = new List<CardInstance>();
+            var uids = new HashSet<string>(StringComparer.Ordinal);
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string uid in picks)
+            {
+                if (string.IsNullOrEmpty(uid) || !offered.TryGetValue(uid, out var entry)
+                    || entry.Card.CurrentZone != CardZone.Deck || !deck.Contains(entry.Card)
+                    || entry.VersionId != entry.Card.VersionId || !uids.Add(uid)
+                    || (request.SelectDistinctCardNames && !names.Add(entry.Card.PlayerTemplate.CardName)))
+                    return Array.Empty<CardInstance>();
+                selected.Add(entry.Card);
+            }
+            return selected;
         }
 
         public bool ReplaceCouncil(int playerId, Script.Data.Cards.CouncilCardData nextTemplate)

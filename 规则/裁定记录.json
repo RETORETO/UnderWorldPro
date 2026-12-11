@@ -2125,6 +2125,38 @@
       "status": "Confirmed",
       "confirmedAt": "2026-12-11",
       "supersedes": ["R16"]
+    },
+    {
+      "rulingId": "R102",
+      "decision": "效果发动时就需要资产区有双蓝色，其他和你的预期一致",
+      "decisionNormalized": "JZ026 在收集检视或消灭触发时要求本方资产区达到双蓝忠诚。入栈后不因忠诚变化重新判定。朝向、敌方致因、地区和所属席位使用触发事件事实。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ026",
+        "branch": "暗藏者被敌方检视或消灭时的双蓝触发门禁",
+        "affectedCards": ["JZ026"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "A6 · JZ026 袖中毒物",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-11",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R103",
+      "decision": "如果是这个问题，效果结算时JZ027版本号已经变化则不处理效果",
+      "decisionNormalized": "JZ027 夺控触发结算时须使用入栈时锁定的来源版本。来源已变版则不执行夺控和奴仆授予。",
+      "scope": {
+        "kind": "Card",
+        "cardUid": "JZ027",
+        "branch": "夺控触发结算前的来源版本",
+        "affectedCards": ["JZ027"]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "B1 · JZ027 哈达莎·爱弗罗德",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-11",
+      "supersedes": []
     }
   ]
 }

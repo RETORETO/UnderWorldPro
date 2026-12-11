@@ -1013,6 +1013,8 @@ namespace Script.UI
             int start = viewSeat == 2 && seat2Client != null ? 2 : 1;
             var startClient = start == 2 ? seat2Client : seat1Client;
             if (startClient != null) SwitchViewTo(startClient, start);
+            // 开局检索可能在战场挂载前已发给另一席。两条会话都已订阅，可以安全重放。
+            (start == 2 ? seat1Client : seat2Client)?.ReplayHeldChoiceRequest();
         }
 
         /// <summary>
@@ -1319,6 +1321,7 @@ namespace Script.UI
             // 【2026-11-08·6-1】拆装战场：按请求登记的座位与未回包计数一并清（会话已摘，
             // 留着只会让"待答座位"永远非 0 ⇒ 菜单一直被禁、切视角一直被安全阀拦住）。
             // 🔴 只在拆装/离开战场清，`SwitchViewTo`（切视角）**不得**清：座位是请求的属性，不随视角变。
+            ForgetOpeningPick();
             _choiceSeatByRequestId.Clear();
             _unansweredChoiceBySeat.Clear();
             _actingSeat = _viewSeat;
@@ -1378,9 +1381,13 @@ namespace Script.UI
                 return false;
             }
 
+            if (GodotObject.IsInstanceValid(_openingPickWindow))
+                _openingPickDraft = _openingPickWindow.CopySelectedCardUids();
+            CloseOpeningPickWindow();
             ResetViewStateForSeatSwitch();    // ① 先清旧视角残留的窗口与标志
             SwitchViewTo(client, seat);       // ② 换快照订阅 + 用 LastSnapshot 补帧全量重建
             ResetViewStateForSeatSwitch();    // ③ 再清一次：补帧重建过程可能又挂上新状态
+            if (_openingPickRequest?.PlayerId == seat) QueueChoiceForPresentation(_openingPickRequest);
 
             GD.Print($"[ArenaOl] 视角切换 → P{seat}（空格仍按行动权玩家让过）");
             return true;
@@ -2556,6 +2563,8 @@ namespace Script.UI
         private void OnSnapshotReceived(GameSnapshot snap)
         {
             if (snap == null) return;
+            if (snap.CurrentPhase == (int)TurnManager.TurnPhase.Mulligan || snap.TurnCount > 0)
+                ForgetOpeningPick();
             ObservePhase(snap);
             _historyDrawer?.ObserveBaseline(snap, _viewSeat);
             if (!_hasPublicToastBaseline)
@@ -3249,9 +3258,48 @@ namespace Script.UI
             if (request == null) return;
             if (IsBotSeat(request.PlayerId)) return;   // 人机对战：Bot 座位的问题由 Bot 自己回（见 IsBotSeat）
 
+            if (request.BeforeOpeningHand)
+            {
+                if (_openingPickRequest != null && _openingPickRequest.RequestId == request.RequestId) return;
+                // 起手前检索逐席结算。新的请求到达时，前一席的开局请求已结清。
+                ForgetOpeningPick();
+                _openingPickRequest = request;
+            }
+            QueueChoiceForPresentation(request);
+        }
+
+        private void QueueChoiceForPresentation(ChoiceRequest request)
+        {
             if (!string.IsNullOrEmpty(request.RequestId) && _choicesAwaitingPresentation.Any(
                 queued => queued.PlayerId == request.PlayerId && queued.RequestId == request.RequestId)) return;
             _choicesAwaitingPresentation.Enqueue(request);
+        }
+
+        private void ForgetOpeningPick()
+        {
+            if (_openingPickRequest == null) return;
+            var request = _openingPickRequest;
+            _openingPickRequest = null;
+            _openingPickDraft = Array.Empty<string>();
+            for (int left = _choicesAwaitingPresentation.Count; left > 0; --left)
+            {
+                var queued = _choicesAwaitingPresentation.Dequeue();
+                if (queued != request) _choicesAwaitingPresentation.Enqueue(queued);
+            }
+            if (_choiceSeatByRequestId.ContainsKey(request.RequestId)) SettleChoiceAnswer(request.RequestId, request.PlayerId);
+            CloseOpeningPickWindow();
+        }
+
+        private void CloseOpeningPickWindow()
+        {
+            if (_openingPickWindow == null) return;
+            if (GodotObject.IsInstanceValid(_openingPickWindow)) _openingPickWindow.CloseSilently();
+            if (_onlinePickWindow == _openingPickWindow)
+            {
+                _onlinePickWindow = null;
+                _activationSelectionBusy = false;
+            }
+            _openingPickWindow = null;
         }
 
         private bool PrepareChoiceSeat(ChoiceRequest request)
@@ -3437,6 +3485,9 @@ namespace Script.UI
         private InspectWindow _onlineInspectWindow;
         /// <summary>【2026-10-19·选卡方案 5.4】联机"从区域选一张牌"的卡面选择窗（与单机同款）。</summary>
         private CardPickWindow _onlinePickWindow;
+        private ChoiceRequest _openingPickRequest;
+        private CardPickWindow _openingPickWindow;
+        private string[] _openingPickDraft = Array.Empty<string>();
         private bool _onlineCombatWindowOpen;
 
         /// <summary>
@@ -3471,12 +3522,7 @@ namespace Script.UI
                 case Script.Net.ChoiceRequest.Kind.SelectTarget:
                     return OpenOnlineTargetSelectionWindow(req);
                 case Script.Net.ChoiceRequest.Kind.SelectActivationCost:
-                    // 【P2·联机】激活代价选择：与单机 `Arena.BeginActivateWithSacrifice` /
-                    // `BeginActivateWithCounterCostChoice` / `BeginActivateWithCounterCostAllocation`
-                    // **1:1 同款按钮窗**（同一 `ActivationChoiceItem` 列表、同样文案与"至少 1 个/重置/取消"口径）。
-                    // 【JZ021·2026-11-27】例外＝**单角色牺牲代价**（服务端已用 `PickIsSacrifice` 结构化标记）：
-                    // 候选都是场上/可展示的**卡**，必须走统一候选分流（CAT1 场上高亮 / CAT2 卡面网格），
-                    // 而不是一列文字按钮（用户实测："牺牲仙灵"只能看文字列表，选不中也看不到卡）。
+                    // 单卡牺牲按卡牌候选分流，标志代价和多张牺牲使用各自的代价窗。
                     if (req.PickIsSacrifice && OpenSacrificePickViaChannel(req)) return true;
                     return OpenOnlineActivationCostWindow(req);
                 case Script.Net.ChoiceRequest.Kind.MultiTargetSlot:
@@ -3560,7 +3606,7 @@ namespace Script.UI
         /// 客户端只收集、不重算规则。
         /// </summary>
         /// <summary>
-        /// 【JZ021·2026-11-27】**单角色牺牲代价**的候选呈现：不再拼"一列文字按钮"，改走统一分流
+        /// **单卡牺牲代价**的候选呈现走统一分流
         /// （`CardPickChannel.Decide` ⇒ `PresentPick`）。
         ///
         /// 为什么：牺牲候选是**卡**，玩家需要看到卡面、点场上那张卡；旧实现只给一行行
@@ -3626,10 +3672,11 @@ namespace Script.UI
                 GD.Print("[ArenaOl] 牺牲代价取消（不发动）→ 回包 Cancelled");
             }
 
+            var prompt = string.IsNullOrEmpty(req.Prompt) ? "选择要牺牲的卡" : req.Prompt;
             return PresentPick(kind, new PickCall
             {
-                Title = string.IsNullOrEmpty(req.Prompt) ? "选择要牺牲的角色" : req.Prompt,
-                Hint = "选择要牺牲的角色（取消＝不发动）",
+                Title = prompt,
+                Hint = $"{prompt}（取消＝不发动）",
                 ChooserId = chooserId,
                 Cards = cards,
                 CardUids = new List<string>(req.OptionUids ?? new List<string>()),
@@ -4289,6 +4336,10 @@ namespace Script.UI
                 // 【XQ 批G·2026-11-03】`SelectMin >= 0` ⇒ 「至多 N 张」：确认门槛降到该下限（可 0）。
                 // 服务端不传（-1）时保持旧口径（必须恰好选满）。
                 MinPick = req.SelectMin,
+                DistinctCardNames = req.SelectDistinctCardNames,
+                RightClickDeselect = req.BeforeOpeningHand && selectCount > 1,
+                PrivateChoice = req.BeforeOpeningHand,
+                OnSeatShortcut = req.BeforeOpeningHand && !_viewSeatLocked ? seat => SwitchViewSeat(seat) : null,
                 OnPickedMany = selectCount > 1
                     ? picked =>
                     {
@@ -4338,6 +4389,11 @@ namespace Script.UI
             // **先入树、再 Init**（`CardUI._Ready()` 的 `SetFace(false)` 会盖掉 Init 里翻好的正面）
             AddChild(win);
             win.Init(pickReq);
+            if (ReferenceEquals(req, _openingPickRequest))
+            {
+                _openingPickWindow = win;
+                foreach (string uid in _openingPickDraft) win.SelectByUid(uid);
+            }
             WindowCenter.PopupCentered(win);   // 【2026-10-20·用户口径】弹窗居中唯一实现
 
             _onlinePickWindow = win;
@@ -13957,10 +14013,10 @@ namespace Script.UI
             => ResolveReplySeatCore(result, _choiceSeatByRequestId, _pendingChoiceSeat, _viewSeat);
 
         /// <summary>回包落地后结清登记：清 `RequestId` 映射、该座位未回包计数 -1；全清才释放"待答座位"。</summary>
-        private void SettleChoiceAnswer(Script.Net.ChoiceResult result, int seat)
+        private void SettleChoiceAnswer(string requestId, int seat)
         {
             bool allSettled = SettleChoiceSeatCore(_choiceSeatByRequestId, _unansweredChoiceBySeat,
-                result?.RequestId, seat);
+                requestId, seat);
             if (allSettled && _awaitingAnswerSeat == seat)
                 _awaitingAnswerSeat = 0;   // 该座位**全部**请求都已交付
         }
@@ -13998,7 +14054,8 @@ namespace Script.UI
                 _awaitingChoiceAck.Add(result.RequestId);
             }
             client.SendChoiceResult(result);
-            SettleChoiceAnswer(result, seat);   // 结清登记；该座位**全部**请求结清后才允许再次自动切视角
+            SettleChoiceAnswer(result.RequestId, seat);   // 结清登记；该座位**全部**请求结清后才允许再次自动切视角
+            if (_openingPickRequest != null && _openingPickRequest.RequestId == result.RequestId) ForgetOpeningPick();
 
             // 【2026-10-30·自动切视角的退场】这条决策是"借视角"过来答的 ⇒ 答完把视角还给原来那一方。
             // 不还的后果（本地热座）：开局两个座位的调度窗各自动切一次，答完停在后答的 P2 视角，

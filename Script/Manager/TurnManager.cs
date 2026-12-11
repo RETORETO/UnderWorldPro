@@ -2328,7 +2328,7 @@ public partial class TurnManager : Node
                 slotCardUids = slotPicksBuffer;   // 交给入堆叠（`StackEntry.TargetCardUids`，与槽序对齐）
             }
 
-            // ---------- ② 牺牲代价（单机 `Arena.BeginActivateWithSacrifice`：按钮列表选一个）----------
+            // ---------- ② 牺牲代价（从合法候选选择一张牌）----------
             if (ability.SacrificeCost != null)
             {
                 var cands = EE.GetSacrificeCandidates(source, ability.SacrificeCost)
@@ -2347,16 +2347,15 @@ public partial class TurnManager : Node
                     Prompt = ability.SacrificeCost.RequireAsset ? "选择要牺牲的资产" : "选择要牺牲的角色",
                     ForceChoice = true,
                     Amount = 1,   // 语义：从候选里选 1 张（**单张模式**；逐卡分配模式以 `OptionMaxAmounts` 非空区分）
-                    // 【JZ021·2026-11-27】角色牺牲代价＝"选一张**场上的卡**"，交给客户端统一分流
-                    // （CAT1 场上高亮 / CAT2 卡面网格）。资产牺牲（`RequireAsset`）仍走原有文本按钮窗
-                    // —— 资产区一律 cat-2，且它的文案/回包规则已单独定过（资产入口保留各自规则）。
-                    PickIsSacrifice = !ability.SacrificeCost.RequireAsset,
+                    PickIsSacrifice = true,   // 统一按候选所在区分流，资产区走 CAT2。
                 };
                 foreach (var c in cands)
                 {
                     if (c == null) continue;
                     req.OptionUids.Add(c.UID);
                     req.OptionLabels.Add($"牺牲 {c.PlayerTemplate?.CardName ?? c.UID}");
+                    if (ability.SacrificeCost.RequireAsset)
+                        req.OptionCardRefs.Add(ZoneManager.ProjectCard(c, CardZone.AssetZone, playerId));
                 }
                 var res = await AskAsync(playerId, req, ability.EffectId);
                 if (res == null || res.Cancelled || string.IsNullOrEmpty(res.SelectedUid)

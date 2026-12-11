@@ -222,6 +222,65 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, cheap.CurrentZone);
             Assert.AreEqual(CardZone.AreaZone, other.CurrentZone);
         }
+
+        [Scenario("SCN-JZ026-BLUE-AT-TRIGGER")]
+        public void TestJZ026_真实检视和消灭均只在发动时要求双蓝()
+        {
+            foreach (bool inspected in new[] { true, false })
+            foreach (bool doubleBlue in new[] { true, false })
+            {
+                var game = JzWmFixture.Game();
+                var poison = JzWmFixture.Field(game, Load("JZ026"));
+                poison.SetCovert(true);
+                var blue = JzWmFixture.Asset(game, 1, CardColor.Blue);
+                if (doubleBlue) JzWmFixture.Asset(game, 1, CardColor.Blue);
+                var local = JzWmFixture.Field(game, JzWmFixture.Probe("local"), 2);
+                var remote = JzWmFixture.Field(game, JzWmFixture.Probe("remote"), 2, 1);
+                game.TurnManager.FirstPlayerId = 2;
+                game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+                game.TurnManager.PriorityPlayerId = 2;
+
+                if (inspected)
+                {
+                    var reader = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ046"), 2);
+                    game.ZoneManager.AttachAndRegister(reader, null, poison.ZoneDetailId);
+                    Assert.IsTrue(game.EffectEngine.ActivateAbility(reader, reader.EffectiveEffects.Single(), poison));
+                }
+                else
+                {
+                    var torture = BtFixture.Hand(game, "LC028_xingxun", 2);
+                    game.PlayerManager.GrantTemporaryMana(2, 10);
+                    Assert.IsTrue(game.TurnManager.PlayCard(2, torture.UID, targetCardUid: poison.UID));
+                }
+                JzWmFixture.Invoke(game, "ResolveStackTop");
+
+                if (doubleBlue)
+                {
+                    string effectId = inspected ? "JZ026_3_Inspected" : "JZ026_3_Destroyed";
+                    Assert.AreEqual(poison.UID, game.StackManager.Top?.SourceCardUid);
+                    Assert.AreEqual(effectId, game.StackManager.Top?.EffectDataEffect?.EffectId);
+                    var clerk = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("XQ023"), 1, 1);
+                    game.PlayerManager.GrantTemporaryMana(1, 10);
+                    game.TurnManager.PriorityPlayerId = 1;
+                    Assert.IsTrue(game.EffectEngine.ActivateAbility(clerk, clerk.EffectiveEffects.Single(e =>
+                        e.EffectId == "XQ023_1_BounceFriendlyAssetThenBecomeAsset"), blue));
+                    JzWmFixture.Invoke(game, "ResolveStackTop");
+                    Assert.AreEqual(CardZone.Hand, blue.CurrentZone, "响应令蓝色资产回手");
+                    Assert.IsFalse(JzWmFixture.Condition(game, poison, "AssetLoyaltyAtLeast", "颜色:蓝,2"));
+                }
+                else
+                {
+                    Assert.IsTrue(game.StackManager.IsEmpty, "事发时只有一蓝没有触发");
+                    JzWmFixture.Asset(game, 1, CardColor.Blue);
+                }
+
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(doubleBlue ? CardZone.Graveyard : CardZone.AreaZone, local.CurrentZone,
+                    inspected ? "检视触发" : "消灭触发");
+                Assert.AreEqual(CardZone.AreaZone, remote.CurrentZone, "只消灭事件地区内的角色");
+            }
+        }
+
         public void TestJZ026_缺蓝色资产不消灭且敌方消灭入口也有接线()
         {
             var g=JzWmFixture.Game();var source=JzWmFixture.Field(g,Load("JZ026"));source.SetCovert(true);

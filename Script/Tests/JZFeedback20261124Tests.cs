@@ -951,7 +951,7 @@ namespace Script.Tests
         /// 混入折叠形态（结附于卡的附属、资产…）⇒ CAT2（`CardGridWindow` 卡面网格）。
         /// 回包形状与旧窗一致（`SelectedUid` / `Cancelled`），服务端权威复检不需要分叉。
         ///
-        /// 判别力：删掉 `PickIsSacrifice = !RequireAsset` 那一行 ⇒ 本用例第一段红；
+        /// 判别力：删掉 `PickIsSacrifice` 的赋值 ⇒ 本用例第一段红；
         /// 候选不过滤 ⇒ 非仙灵/敌方/暗藏 三段红。
         /// </summary>
         [Scenario("SCN-JZ021-SACRIFICE-CAT-SPLIT")]
