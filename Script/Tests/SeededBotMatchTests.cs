@@ -37,10 +37,30 @@ namespace Script.Tests
         private sealed record ChoiceDecision(int Seat, int? Turn, int? Phase, int? AreaSlot, string RequestId,
             string Kind, string Source, string Effect, string[] Options, string[] AreaOptions, int[] PlayerOptions,
             int[] ModeOptions, string[] Labels, int SlotIndex, int SlotCount, bool SlotOptional, ChoiceReply Result,
-            ActivationCostSlot ActivationCost, int[] OptionMaxAmounts, int NumberMin, int NumberMax);
+            ActivationCostSlot ActivationCost, int[] OptionMaxAmounts, int NumberMin, int NumberMax,
+            bool ForceChoice, int SelectCount, bool[] OptionDisabled);
         private sealed record ChoiceReply(bool Cancelled, bool Confirmed, bool Pay, string SelectedUid, int SelectedPlayerId,
             string[] SelectedUids, string[] SelectedAreaUids, string[] BottomUids, int[] SelectedIndices,
             int[] SelectedAmounts, int[] SelectedTraumaAmounts);
+        private sealed record Opportunity(int DecisionIndex, int Seat, string Kind, string Key, string[] Args,
+            string[] SacrificeUids, int SacrificePrice, int? Mana, int? CoreRenown,
+            IReadOnlyDictionary<ActivationCostSlot, ActivationPaymentSnap[]> Materials, string Area, string Payload);
+        private sealed record Timing(int Seat, int Count, double TotalMs, double P95Ms, double[] SamplesMs)
+        {
+            internal static Timing Measure(int seat, List<double> samples)
+            {
+                samples.Sort();
+                return new Timing(seat, samples.Count, samples.Sum(),
+                    samples.Count == 0 ? 0 : samples[(int)Math.Ceiling(samples.Count * 0.95) - 1], samples.ToArray());
+            }
+        }
+
+        internal static readonly Lazy<string> BinaryHash = new(() =>
+        {
+            string path = typeof(SeededBotMatchTests).Assembly.Location;
+            if (!File.Exists(path)) path = ProjectSettings.GlobalizePath("res://.godot/mono/temp/bin/Debug/UWPro.dll");
+            return File.Exists(path) ? BotExperiment.Hash(File.ReadAllBytes(path)) : null;
+        });
 
         private sealed class Endpoint : INetTransport
         {
@@ -82,6 +102,14 @@ namespace Script.Tests
             public string Case { get; init; }
             public string Transport => "LoopbackTransport / ClientSession / SmartBotClient";
             public string Assembly => typeof(SeededBotMatchTests).Assembly.ManifestModule.ModuleVersionId.ToString();
+            public string AssemblySha256 => BinaryHash.Value;
+            public BotExperiment Experiment { get; init; }
+            public Dictionary<string, string> BuiltinDeckPaths => Experiment == null ? null :
+                BotDeckCatalog.Profiles.ToDictionary(profile => profile.Id, profile => profile.DeckPath);
+            public string ExperimentSha256 => Experiment?.SourceSha256;
+            public string Purpose => Experiment?.Purpose ?? (EvaluationPolicy == "exploration-only" ? "exploration" : "regression");
+            public Timing[] DecisionTiming { get; set; }
+            public List<Opportunity> Opportunities { get; init; }
             public int Seed { get; init; }
             public string[] Decks { get; init; }
             public string[] Difficulties { get; init; }
@@ -90,7 +118,7 @@ namespace Script.Tests
             public int[] HardDeckReorders { get; set; }
             public string[] DeckSha256 { get; } = new string[2];
             public int InitialAreas => 3;
-            public string FirstPlayerPolicy => "production seeded roll after both mulligan reports";
+            public string FirstPlayerPolicy => RequestedFirstPlayer.HasValue ? "fixed after mulligan" : "production seeded roll after both mulligan reports";
             public int FirstPlayer { get; set; }
             public int Limit { get; init; }
             public int StallTimeoutMs => StallMs;
@@ -100,14 +128,21 @@ namespace Script.Tests
             public string Detail { get; set; }
             public List<string> Actions { get; } = new();
             public List<ActionDecision> ActionDecisions { get; } = new();
+            public List<BotBrain.ScoreTrace> ScoreTraces { get; init; }
             public List<ChoiceDecision> ChoiceDecisions { get; } = new();
+            public string DecisionsSha256 => BotExperiment.Hash(JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                Actions = ActionDecisions.Select(d => new { d.Seat, d.Turn, d.Phase, d.AreaSlot, d.SelectedKey,
+                    d.SelectedKind, d.SelectedArguments, d.ActivationMaterials, d.VariableMana }),
+                Choices = ChoiceDecisions.Select(c => c with { RequestId = null }),
+            }));
             public string ActionsSha256 => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", Actions))));
             public int Rejections { get; set; }
             public int AcknowledgedNoOps { get; set; }
             public string LastRejection { get; set; }
             public Dictionary<string, int> RejectionsByReason { get; } = new(StringComparer.Ordinal);
             public Dictionary<string, int> ActionsByKind { get; } = new(StringComparer.Ordinal);
-            public string ReproduceArgs { get; init; }
+            public string ReproduceArgs { get; set; }
             public string FailureAuthoritySnapshotPath { get; set; }
             internal GameSnapshot AuthoritySnapshot { get; set; }
             public PublicResult Result { get; set; }
@@ -131,6 +166,14 @@ namespace Script.Tests
             public void Save()
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
+                if (Experiment != null)
+                {
+                    string inputs = Path.Combine(Path.GetDirectoryName(ReportPath), "inputs");
+                    Directory.CreateDirectory(inputs);
+                    string file = Path.Combine(inputs, Path.GetFileName(ReportPath));
+                    File.WriteAllText(file, JsonSerializer.Serialize(Experiment.Frozen(), ReportJson));
+                    ReproduceArgs = $"--only=BotBugScreenTests \"--bot-experiment={file}\"";
+                }
                 if (Outcome is not ("terminal" or "checkpoint"))
                 {
                     if (AuthoritySnapshot != null)
@@ -334,21 +377,45 @@ namespace Script.Tests
             return null;
         }
 
+        internal static string RunExperiment(BotExperiment experiment)
+        {
+            var a = experiment.Seats[0];
+            var b = experiment.Seats[1];
+            string code = experiment.ExploreCard;
+            string name = code == null ? $"{experiment.Purpose}-{a.Id}-{b.Id}" :
+                $"explore-{code}-p{experiment.ExploreSeat}-{a.Id}-{b.Id}";
+            int limit = experiment.Full ? ActionLimit : code != null ? 420 : ScreeningActionLimit;
+            var run = Play(name, a.DeckPath ?? a.Id, b.DeckPath ?? b.Id, limit,
+                screenPair: $"{a.Id},{b.Id}", screenToEnd: experiment.Full,
+                difficulties: new[] { a.Difficulty, b.Difficulty }, openingFirstPlayer: experiment.FirstPlayer,
+                exploreCode: code, exploreSeat: experiment.ExploreSeat, experiment: experiment);
+            if (run.Outcome == "terminal" && CoverageMismatch(run) is string mismatch)
+                return $"{mismatch} {run.ReportPath}";
+            if ((run.Outcome != "terminal" && (experiment.Full || run.Outcome != "checkpoint")) ||
+                run.Rejections != 0 || run.AcknowledgedNoOps != 0 || run.FirstPlayer != experiment.FirstPlayer ||
+                code != null && (run.Exploration == null || run.Exploration.FirstDifference != null))
+                return $"{run.Outcome} {run.Detail} {run.LastRejection} {run.Exploration?.FirstDifference} {run.ReportPath}";
+            return null;
+        }
+
         private static Run Play(string name, string deck1, string deck2, int limit, bool areaWinCheckpoint = false,
             bool verifyShoggoth = false, bool rosterCheckpoint = false, string screenPair = null, bool screenToEnd = false,
             BotDifficulty[] difficulties = null, bool calibration = false, int? openingFirstPlayer = null,
-            string exploreCode = null, int exploreSeat = 1)
+            string exploreCode = null, int exploreSeat = 1, BotExperiment experiment = null)
         {
-            int seed = SeededRandomSource.SeedOverride ?? DefaultSeed;
+            int seed = experiment?.Seed ?? SeededRandomSource.SeedOverride ?? DefaultSeed;
             bool parityFixture = name == "hard-vs-medium";
             string botArgs = difficulties == null ? "" : $" --bot-difficulty={string.Join(",", difficulties).ToLowerInvariant()}";
             if (openingFirstPlayer.HasValue) botArgs += $" --bot-first-player={openingFirstPlayer}";
             bool exploring = exploreCode != null;
             if (exploring) botArgs += $" --bot-explore={exploreCode} --bot-explore-seat={exploreSeat}";
-            var subject = exploring ? new BotExplorationPolicy(exploreCode, true) : null;
-            var support = exploring ? new BotExplorationPolicy(exploreCode, false) : null;
+            var subject = exploring ? new BotExplorationPolicy(exploreCode, true, experiment?.ExploreEffect,
+                experiment?.ExploreZone, experiment?.ExploreBranch) : null;
+            var support = exploring ? new BotExplorationPolicy(exploreCode, false, experiment?.ExploreEffect,
+                experiment?.ExploreZone, experiment?.ExploreBranch) : null;
             BotExplorationAudit audit = null;
-            string reportFolder = exploring ? "bot-exploration" : "bot-matches";
+            string reportFolder = exploring ? "bot-exploration" : experiment != null ? "bot-experiments" : "bot-matches";
+            var timings = new[] { new List<double>(), new List<double>() };
             var run = new Run
             {
                 Suite = verifyShoggoth ? nameof(SeededBotShoggothMatchTests)
@@ -357,6 +424,9 @@ namespace Script.Tests
                     : screenPair != null ? nameof(BotBugScreenTests)
                     : areaWinCheckpoint ? nameof(SeededBotAreaWinRegressionTests) : nameof(SeededBotMatchTests),
                 Case = name, Decks = new[] { deck1, deck2 }, Seed = seed, Limit = limit,
+                Experiment = experiment,
+                ScoreTraces = experiment?.Purpose is "training" or "evaluation" or "regression" ? new() : null,
+                Opportunities = experiment != null || exploring ? new() : null,
                 Difficulties = exploring ? new[] { "Normal", "Normal" } : difficulties?.Select(difficulty => difficulty.ToString()).ToArray(),
                 EvaluationPolicy = exploring ? "exploration-only" : calibration ? "disable-new-anglican-action" : null,
                 RequestedFirstPlayer = openingFirstPlayer,
@@ -384,7 +454,8 @@ namespace Script.Tests
                 if (difficulties != null)
                     for (int seat = 1; seat <= 2; seat++)
                         if (difficulties[seat - 1] == BotDifficulty.Hard)
-                            HardBotLibraryPolicy.Attach(match.Game, seat, BotDeckCatalog.ProfileIdOf(run.Decks[seat - 1]));
+                            HardBotLibraryPolicy.Attach(match.Game, seat, experiment?.Seats[seat - 1].Archetype ??
+                                BotDeckCatalog.ProfileIdOf(run.Decks[seat - 1]));
                 playStatistics = new BotMatchPlayStatistics(match, room);
                 if (exploring) audit = new BotExplorationAudit(match, exploreCode, exploreSeat, subject, support);
                 match.Game.TurnManager.OnPriorityChanged += _ => priorityChanges++;
@@ -428,7 +499,10 @@ namespace Script.Tests
                 for (int i = 0; i < 2; i++)
                 {
                     int seat = i + 1;
-                    run.DeckSha256[i] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(ProjectSettings.GlobalizePath(run.Decks[i]))));
+                    var profile = experiment?.Seats[i];
+                    run.DeckSha256[i] = BotExperiment.Hash(profile == null
+                        ? File.ReadAllBytes(ProjectSettings.GlobalizePath(run.Decks[i]))
+                        : System.Text.Encoding.UTF8.GetBytes(profile.DeckJson));
                     var endpoint = new Endpoint(bus, $"p{seat}", msg => uplinks.Enqueue((seat, msg)), reply =>
                     {
                         if (activeId == null || !NetEnvelope.TryUnwrap(reply, out var kind, out var payload)) return;
@@ -448,6 +522,17 @@ namespace Script.Tests
                     bots[i] = new SmartBotClient(sessions[i], isHost: seat == 1, deckPath: run.Decks[i])
                     {
                         Difficulty = difficulty,
+                        DeckJson = profile?.DeckJson,
+                        Archetype = profile?.Archetype ?? BotDeckCatalog.ProfileIdOf(run.Decks[i]),
+                        Parameters = profile?.Parameters,
+                        ObserveScore = run.ScoreTraces == null ? null :
+                            trace => run.ScoreTraces.Add(trace with { DecisionIndex = run.ActionDecisions.Count }),
+                        ObserveDecisionMs = timings[i].Add,
+                        ObserveOpportunity = run.Opportunities == null ? null : action =>
+                            run.Opportunities.Add(new Opportunity(run.ActionDecisions.Count, seat,
+                                action.Kind.ToString(), action.Key, action.Args, action.SacrificeUids, action.SacrificePrice,
+                                action.VariableMana, action.CoreRenown, action.ActivationMaterials, action.ActivationArea,
+                                action.ActivationPayload)),
                         CalibrationRules = calibration,
                         ReadStatistics = () => playStatistics?.Decisions,
                         Exploration = seat == exploreSeat ? subject : support,
@@ -466,7 +551,8 @@ namespace Script.Tests
                                 result.SelectedPlayerId, result.SelectedUids?.ToArray(), result.SelectedAreaUids?.ToArray(),
                                 result.BottomUids?.ToArray(), result.SelectedIndices?.ToArray(),
                                 result.SelectedAmounts?.ToArray(), result.SelectedTraumaAmounts?.ToArray()),
-                            request.ActivationCost, request.OptionMaxAmounts?.ToArray(), request.NumberMin, request.NumberMax)),
+                            request.ActivationCost, request.OptionMaxAmounts?.ToArray(), request.NumberMin, request.NumberMax,
+                            request.ForceChoice, request.SelectCount, request.OptionDisabled?.ToArray())),
                     };
                     if (verifyShoggoth && seat == 1) bots[i].Archetype = "shoggoth-locking";
                 }
@@ -594,6 +680,7 @@ namespace Script.Tests
                             var answer = ChoiceSerializer.DeserializeResult(payload);
                             activeId = answer.RequestId;
                             var req = choiceRequest = match.Gateway.PeekPendingRequest(next.Seat);
+                            audit?.BeforeChoice(next.Seat, req, answer);
                             actionKind = "Choice/" + req?.RequestKind;
                             areaReturnAnswered = req?.RequestKind == ChoiceRequest.Kind.DeckBottomOrder &&
                                 req.OptionUids.Count > 1 && !answer.Cancelled && answer.SelectedUids.Count == req.OptionUids.Count;
@@ -693,6 +780,7 @@ namespace Script.Tests
                 run.EvaluationMetrics = engineAudit?.Metrics;
                 engineAudit?.Dispose();
                 run.ElapsedMs = clock.ElapsedMilliseconds;
+                run.DecisionTiming = timings.Select((samples, index) => Timing.Measure(index + 1, samples)).ToArray();
                 for (int i = 0; i < sessions.Length; i++)
                 {
                     var s = sessions[i]?.MatchView?.LastSnapshot;
@@ -703,8 +791,10 @@ namespace Script.Tests
                 try { run.Save(); }
                 finally
                 {
+                    var room = match == null ? null : lobby.GetRoom(match.MatchId);
                     host.Stop();
                     foreach (var session in sessions) session?.Dispose();
+                    factory.Destroy(room);
                 }
             }
             return run;
@@ -865,10 +955,12 @@ namespace Script.Tests
         private int? _openingFirstPlayer;
         private string _exploreCard;
         private int _exploreSeat;
+        private string _experimentPath;
 
         internal void Configure(string[] pair, bool full, bool calibration, BotDifficulty[] difficulties, int? openingFirstPlayer,
-            string exploreCard = null, int exploreSeat = 1)
+            string exploreCard = null, int exploreSeat = 1, string experimentPath = null)
         {
+            _experimentPath = experimentPath;
             _exploreCard = exploreCard;
             _exploreSeat = exploreSeat;
             _pair = pair;
@@ -880,6 +972,22 @@ namespace Script.Tests
 
         public void TestBotMatchesForStallsAndAuthorityErrors()
         {
+            if (_experimentPath != null)
+            {
+                var input = BotExperiment.Load(_experimentPath);
+                var previous = SeededRandomSource.SeedOverride;
+                try
+                {
+                    SeededRandomSource.SeedOverride = input.Seed;
+                    var error = SeededBotMatchTests.RunExperiment(input);
+                    Assert.IsTrue(error == null, error);
+                }
+                finally { SeededRandomSource.SeedOverride = previous; }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GD.Print($"[BotExperiment] after disposal: objects={Performance.GetMonitor(Performance.Monitor.ObjectCount)} managedBytes={GC.GetTotalMemory(false)}");
+                return;
+            }
             var profiles = BotDeckCatalog.Profiles;
             if (_pair != null)
             {

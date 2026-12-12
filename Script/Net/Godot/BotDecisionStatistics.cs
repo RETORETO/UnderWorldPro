@@ -214,6 +214,7 @@ namespace Script.Net.Godot
         private Readiness PlayReadiness(PlayTargetSnap play, CardInstance card, int mana, bool area)
         {
             if (play.NormalPlayBlocked || play.ChoicePending) return Readiness.Blocked;
+            if (play.LegalAreaUids is { Count: 0 } && !play.OptionalArea) return Readiness.NoTarget;
             var template = card.PlayerTemplate;
             var shape = BotPlayProfile.Describe(template);
             var turn = _game.TurnManager;
@@ -226,7 +227,7 @@ namespace Script.Net.Godot
                 unresolved = players == null;
             }
             bool character = (template.CategoryFlag & CardCategory.Character) != 0;
-            bool hasArea = shape?.AllowsArea == true && area;
+            bool hasArea = shape?.AllowsArea == true && (area || play.OptionalArea);
             if ((character || shape?.RequiresAreaAndCard == true) && !area ||
                 shape?.RequiresTarget == true && (!hasArea || shape?.RequiresAreaAndCard == true) && play.TargetUids.Count == 0)
                 return Readiness.NoTarget;

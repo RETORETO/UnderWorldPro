@@ -1065,7 +1065,7 @@ namespace Script.UI
             {
                 if (_cachedBackTexture == null)
                 {
-                    string backPath = "res://Assets/CardBacks/card_back.jpg";
+                    string backPath = CardArtPath.CardBack;
                     _cachedBackTexture = ResourceLoader.Load<Texture2D>(backPath);
                     if (_cachedBackTexture == null)
                         GD.PrintErr($"[CardUI] 卡背加载失败: {backPath}");
@@ -1835,6 +1835,7 @@ namespace Script.UI
         /// </summary>
         public static string ResolveCardImagePath(string uid)
         {
+            if (uid == CardArtPath.PublicCovertUid) return CardArtPath.CardBack;
             if (string.IsNullOrEmpty(uid))
                 return "res://Cards/Image/PlayerCards/JC/unknown" + CardArtPath.Ext;
 

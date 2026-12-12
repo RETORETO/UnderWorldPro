@@ -2674,6 +2674,25 @@ namespace Script.Tests
             Assert.AreEqual(2, BotBrain.DecideChoice(pick, snap, 1).SelectedIndices.Single());
         }
 
+        public void TestJz019DoesNotSpendWithOnlyAnAreaAndNoCharacter()
+        {
+            var snap = Snap();
+            snap.Players[0].EstablishAssetCount = 0;
+            AddArea(snap, "area1");
+            var spell = JzWmFixture.Load("JZ", "JZ019_akadiyazhiqiao");
+            HandCard(snap, "spell").TemplateUid = spell.UID;
+            var quote = new PlayTargetSnap { SourceUid = "spell" };
+            snap.View.PlayTargets.Add(quote);
+            var shape = BotPlayProfile.Describe(spell);
+            Assert.IsTrue(shape?.RequiresAreaAndCard == true);
+            BotBrain.PlannedAction Decide() => BotBrain.DecideAction(snap, 1, playTargetOf: _ => shape,
+                context: new BotBrain.ActionContext { TemplateOf = _ => spell, PlayCost = _ => 1 }).Value;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind);
+            FieldCardOf(snap, "host", 1);
+            quote.TargetUids.Add("host");
+            Assert.IsTrue(Decide().Args.SequenceEqual(new[] { "spell", "area1", "host" }));
+        }
+
         public void TestHugoSpellSuppliesBothLegalTargets()
         {
             var snap = Snap();

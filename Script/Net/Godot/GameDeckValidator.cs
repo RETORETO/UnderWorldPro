@@ -62,6 +62,11 @@ namespace Script.Net.Godot
             }
 
             // ② 条目非空
+            if (deck.ExcludedTemplatePath != null)
+            {
+                error = $"指示物或转变面不能独立加入卡组：{deck.ExcludedTemplatePath}";
+                return false;
+            }
             if (deck.Cards == null || deck.Cards.Count == 0) { error = "卡组没有任何卡牌"; return false; }
 
             // ③ 模板存在性（基础校验：坏路径/不存在的卡直接判违规）+ 收集展开后的玩家卡模板
@@ -80,6 +85,11 @@ namespace Script.Net.Godot
                 if (tmpl == null)
                 {
                     error = $"卡牌模板不存在：{entry.TemplatePath}";
+                    return false;
+                }
+                if (Script.Manager.TokenLifecycleRule.IsTokenTemplate(tmpl))
+                {
+                    error = $"指示物不能加入主牌组：{tmpl.CardName}";
                     return false;
                 }
                 // 按份数展开（构筑限制按"实际张数"统计，必须展开）

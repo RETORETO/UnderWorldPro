@@ -298,13 +298,17 @@ namespace Script.Net.Godot
             if (session == null) return;
             if ((seat == 1 ? Seat1Bot : Bot) != null) return;
             var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
+            var path = seat == 1 ? _seat1DeckPath : _seat2DeckPath;
+            var release = BotRelease.Resolve(path, difficulty);
 
             var bot = new SmartBotClient(session, isHost: seat == 1, deckPath: null, autoLobby: false, autoPoll: false)
             {
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
                 ReadStatistics = () => _playStatistics?.Decisions,
-                Archetype = BotDeckCatalog.ProfileIdOf(seat == 1 ? _seat1DeckPath : _seat2DeckPath),
+                Archetype = BotDeckCatalog.ProfileIdOf(path),
+                Parameters = release.Parameters,
+                Release = release,
                 Difficulty = difficulty,
                 ReadOpponent = snap =>
                 {
@@ -315,6 +319,7 @@ namespace Script.Net.Godot
                     (_host?.Lobby?.GetRoom(_roomId)?.Match as MatchHost)?.Game, snap, seat),
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
+            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"}");
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
             GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");

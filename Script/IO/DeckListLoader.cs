@@ -75,6 +75,7 @@ public static class DeckListLoader
         {
             string corePath = root["coreCharacterPath"].AsString();
             if (!IsIgnoredPlayerCardPath(corePath)) deck.CoreCharacterPath = corePath;
+            else deck.ExcludedTemplatePath = corePath;
         }
 
         if (root.ContainsKey("cards") && root["cards"].VariantType == Variant.Type.Array)
@@ -82,7 +83,9 @@ public static class DeckListLoader
             foreach (var item in root["cards"].As<Godot.Collections.Array>())
             {
                 var e = ParseEntry(item);
-                if (e != null && !IsIgnoredPlayerCardPath(e.TemplatePath)) deck.Cards.Add(e);
+                if (e == null) continue;
+                if (IsIgnoredPlayerCardPath(e.TemplatePath)) deck.ExcludedTemplatePath ??= e.TemplatePath;
+                else deck.Cards.Add(e);
             }
         }
 

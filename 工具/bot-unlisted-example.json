@@ -1,0 +1,19 @@
+{
+  "Purpose": "regression",
+  "Seed": 71,
+  "FirstPlayer": 1,
+  "Full": true,
+  "Seats": [
+    {
+      "Id": "neutral-test",
+      "Name": "中立测试卡组",
+      "DeckPath": "res://Decks/中立卡全量测试.json",
+      "Archetype": "generic",
+      "Difficulty": "Normal",
+      "StrategyVersion": "baseline",
+      "ParameterVersion": "reference",
+      "Parameters": { "AssetBias": 0 }
+    },
+    { "Id": "green-black-renown" }
+  ]
+}

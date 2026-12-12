@@ -34,6 +34,8 @@ namespace Script.UI
         /// 拼路径一律引用本常量，禁止再写字面量 `.jpg`（写死的字面量正是这次要清理的东西）。
         /// </summary>
         public const string Ext = ".webp";
+        public const string CardBack = "res://Assets/CardBacks/card_back.jpg";
+        public const string PublicCovertUid = "__public_covert";
 
         /// <summary>玩家卡图根目录（目录名 = UID 的开头连续 ASCII 字母）。</summary>
         public const string PlayerRoot = "res://Cards/Image/PlayerCards/";
@@ -54,6 +56,8 @@ namespace Script.UI
         public static string ForPlayer(string uid)
         {
             if (string.IsNullOrEmpty(uid)) return null;
+            // 对手公开视图里的暗藏占位符没有正面图，不能向 Web 图库请求模板。
+            if (uid == PublicCovertUid) return CardBack;
             return PlayerRoot + PlayerFolder(uid) + "/" + uid + Ext;
         }
 

@@ -544,9 +544,7 @@ namespace Script.Net.Godot
                 var actions = mode?.Effect?.Actions ?? mode?.Actions;
                 return effect?.Timing == EffectTiming.AreaWinTrigger ? _tactics.RegionReward(actions) : ModeScore(actions);
             }
-            return Enumerable.Range(0, _request.OptionLabels?.Count ?? 0)
-                .Where(index => _request.OptionDisabled == null || index >= _request.OptionDisabled.Count
-                    || _request.OptionDisabled[index])
+            return BotBrain.AvailableModes(_request)
                 .OrderByDescending(Score)
                 .DefaultIfEmpty(-1).First();
         }

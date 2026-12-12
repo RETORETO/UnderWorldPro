@@ -1,0 +1,26 @@
+{
+  "Subject": { "Id": "white-anglican" },
+  "Unlisted": {
+    "Id": "neutral-test",
+    "Name": "中立测试卡组",
+    "Archetype": "generic",
+    "DeckPath": "res://Decks/中立卡全量测试.json"
+  },
+  "SharedWeights": {
+    "AssetBias": 0, "DrawBias": 0, "InvestigationBias": 0,
+    "StrengthBias": 0, "PowerBias": 0, "ResponseBias": 0
+  },
+  "DeckOffsets": {},
+  "SearchSeed": 20261214,
+  "Step": {
+    "AssetBias": 10, "DrawBias": 5, "InvestigationBias": 5,
+    "StrengthBias": 5, "PowerBias": 5, "ResponseBias": 5
+  },
+  "Opponents": ["green-black-renown", "shoggoth-locking"],
+  "Seeds": [1741, 1742],
+  "Holdout": { "Opponents": ["blue-dragon-feast", "black-purple-criminals"], "Seeds": [2701, 2702] },
+  "UnlistedSeedOffset": 5000,
+  "FirstPlayers": [1],
+  "MaxP95Ratio": 1.75,
+  "P95ToleranceMs": 5
+}

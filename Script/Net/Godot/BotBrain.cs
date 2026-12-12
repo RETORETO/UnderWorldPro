@@ -21,7 +21,7 @@ namespace Script.Net.Godot
     ///
     /// 纪律：本类**绝不修改任何状态**，只读参数并返回决策；同样的输入必须得到同样的输出（便于单测）。
     /// </summary>
-    public static class BotBrain
+    public static partial class BotBrain
     {
         /// <summary>一条计划中的意图。`Key` 用于上层做"被拒绝就拉黑本轮别再试"的去重键。</summary>
         public struct PlannedAction
@@ -42,7 +42,7 @@ namespace Script.Net.Godot
         internal interface IExploration
         {
             string[] Mulligan(IReadOnlyList<ZoneCardRef> hand, string[] normal);
-            bool IncludeCounter(GameSnapshot snapshot, int seat, ZoneCardRef source, string target);
+            ChoiceResult SelectChoice(GameSnapshot snapshot, int seat, ChoiceRequest request, ChoiceResult normal);
             PlannedAction Select(GameSnapshot snapshot, int seat, PlannedAction normal,
                 IReadOnlyList<(PlannedAction Action, double Score)> offers);
         }
@@ -126,7 +126,11 @@ namespace Script.Net.Godot
             public string Archetype { get; init; }
             public BotDifficulty Difficulty { get; init; }
             internal bool CalibrationRules { get; init; }
+            internal double AssetBias { get; init; }
+            internal BotParameters Parameters { get; init; }
+            internal Action<ScoreTrace> ObserveScore { get; init; }
             internal Action<PlannedAction, CandidateTrace[]> Trace { get; init; }
+            internal Action<PlannedAction> ObserveOpportunity { get; init; }
             internal Action<PlannedAction> ObserveCandidate { get; init; }
             internal IExploration Exploration { get; init; }
             internal BotOpponentInfo Opponent { get; init; }
@@ -135,6 +139,7 @@ namespace Script.Net.Godot
             public Func<string, bool> CanDeploy { get; init; }
             public Func<string, bool> IsRevealSource { get; init; }
             public Func<string, bool> CanEstablish { get; init; }
+            internal Func<string, bool> CanTapForMana { get; init; }
             public Func<string, string, TargetSide> AbilitySide { get; init; }
             public Func<string, string, int?> AbilityCost { get; init; }
             public Func<string, string, EffectData> AbilityOf { get; init; }
@@ -149,7 +154,7 @@ namespace Script.Net.Godot
             Func<string, int> powerOf = null, Func<string, PlayTargetInfo?> playTargetOf = null,
             ActionContext context = null)
         {
-            if (!CanPlanAction(snap, seat)) return null;
+            if (!CanPlanAction(snap, seat) || context?.Exploration != null && snap.View?.ViewerPlayerId != seat) return null;
             var player = snap.Players?.Find(p => p?.PlayerId == seat);
 
             var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
@@ -167,6 +172,7 @@ namespace Script.Net.Godot
                 };
                 if (context?.Exploration != null && excluded?.Contains("mulligan") != true)
                     mulligan.Args = context.Exploration.Mulligan(hand, mulligan.Args);
+                context?.ObserveOpportunity?.Invoke(mulligan);
                 context?.ObserveCandidate?.Invoke(mulligan);
                 context?.Trace?.Invoke(mulligan, Array.Empty<CandidateTrace>());
                 return mulligan;
@@ -233,6 +239,8 @@ namespace Script.Net.Godot
                 return PaymentPenalty(move, price + (move.VariableMana ?? 0), quote, spent);
             }
             var areas = AreaUids(snap);
+            int DeployCost(string area) => view?.DeployCosts?.GetValueOrDefault(area, 1) ?? 1;
+            bool canFundDeploy = areas.Any(area => mana >= DeployCost(area));
             var playTargets = CollectPlayTargets(snap);
             var blockedPlays = view?.PlayTargets?.Where(play => play?.NormalPlayBlocked == true)
                 .Select(play => play.SourceUid).ToHashSet();
@@ -249,15 +257,28 @@ namespace Script.Net.Godot
             var turnPlanner = ownStep && stackEmpty && context?.TemplateOf != null
                 ? new BotTurnPlanner(snap, seat, spendable, hand, context, tactics) : null;
             bool Excluded(string key) => excluded?.Contains(key) == true;
-            void OfferPlan(PlannedAction action, double score)
+            var opportunities = (context?.ObserveOpportunity != null || context?.Exploration != null) &&
+                view?.ViewerPlayerId == seat ? new OpportunitySet(snap, context, mana, areas, excluded, tactics) : null;
+            var parameters = context?.Parameters ?? (context?.AssetBias is double bias && bias != 0
+                ? new BotParameters(AssetBias: bias) : BotParameters.Default);
+            Func<PlannedAction, double, double, double> adjust = context?.ObserveScore == null && parameters == BotParameters.Default
+                ? null : new CandidateScoring(context, tactics, parameters).Apply;
+            void OfferPlan(PlannedAction action, double score, double reserved = 0)
             {
                 if (Excluded(action.Key)) return;
                 bool variant = action.SacrificeUids != null || action.CoreRenown.HasValue ||
                     action.Kind == PlayerIntent.Kind.ActivateAbility;
-                if (turnPlanner != null)
-                    (action, score) = turnPlanner.Add(action, score, variant ? VariantPenalty : null);
-                else if (variant && ownStep && stackEmpty)
-                    score -= VariantPenalty(action);
+                if (turnPlanner != null && action.Args.Length > 0)
+                    (action, score) = turnPlanner.Add(action, score, variant ? VariantPenalty : null, adjust, reserved);
+                else
+                {
+                    if (variant && ownStep && stackEmpty)
+                    {
+                        reserved = VariantPenalty(action);
+                        score -= reserved;
+                    }
+                    if (adjust != null) score = adjust(action, score, reserved);
+                }
                 if (!double.IsFinite(score)) return;
                 context?.ObserveCandidate?.Invoke(action);
                 tracedOffers?.Add((action, score));
@@ -267,9 +288,11 @@ namespace Script.Net.Godot
             }
             void Offer(PlayerIntent.Kind kind, string key, double score, params string[] args) =>
                 OfferPlan(new PlannedAction { Kind = kind, Key = key, Args = args }, score);
+            void OfferReserved(PlayerIntent.Kind kind, string key, double score, double reserved, params string[] args) =>
+                OfferPlan(new PlannedAction { Kind = kind, Key = key, Args = args }, score, reserved);
 
             void OfferTargeted(PlayerIntent.Kind kind, string key, double score, string target,
-                EffectData effect, int cost, string[] args)
+                EffectData effect, int cost, string[] args, double reserved = 0)
             {
                 if (Excluded(key)) return;
                 if (kind == PlayerIntent.Kind.ActivateAbility && tactics.HasMill(effect))
@@ -322,7 +345,7 @@ namespace Script.Net.Godot
                     move.VariableMana = plan.Variable;
                     score -= Math.Max(0, plan.Loss);
                 }
-                OfferPlan(move, pressure.Limit(score));
+                OfferPlan(move, pressure.Limit(score), reserved);
             }
 
             int Control(string uid)
@@ -374,10 +397,14 @@ namespace Script.Net.Godot
                     coreRenown = renown;
                 }
                 var targetPrices = projectedPlay?.TargetCosts;
+                if (opportunities != null && projectedPlay != null && !(template?.Cost < 0))
+                    opportunities.Play(card, projectedPlay, category, playTargetOf?.Invoke(uid) ?? BotPlayProfile.Describe(template),
+                        cost, core, ownStep && stackEmpty);
                 if (!core && ownStep && stackEmpty && template != null &&
                     projectedPlay?.SacrificeDiscount is { } sacrifice && !tactics.PreferConcealMatuta(card))
                 {
-                    foreach (var route in tactics.SacrificeDiscountRoutes(template, sacrifice, spendable))
+                    foreach (var route in tactics.SacrificeDiscountRoutes(template, sacrifice, spendable)
+                                 .Where(route => projectedPlay.AllowsArea(route.Area)))
                         OfferPlan(new PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = key + "@" + route.Area,
                             Args = new[] { uid, route.Area }, SacrificeUids = route.Victims, SacrificePrice = route.Price },
                             42 + route.Value + policy.PlayBonus(card, route.Area, null));
@@ -385,7 +412,7 @@ namespace Script.Net.Godot
                 if (!core && (template?.Cost < 0 || cost > mana && targetPrices?.Values.Any(price => price <= mana) != true)) return;
 
                 var shape = playTargetOf?.Invoke(uid);
-                if (ownStep && stackEmpty && mana >= 1 && player?.DeployCovertBlocked != true && player?.DeployCovertCount != 0 &&
+                if (ownStep && stackEmpty && canFundDeploy && player?.DeployCovertBlocked != true && player?.DeployCovertCount != 0 &&
                     context?.CanDeploy?.Invoke(uid) == true && tactics.PreferConcealMatuta(card)) return;
                 if (shape?.Effectless == true) return;
                 var effects = template?.EffectDataList?.Where(e => e?.Timing == EffectTiming.OnSorceryCast).ToArray();
@@ -401,6 +428,7 @@ namespace Script.Net.Godot
 
                 void Candidate(double adjustment, string area, string target = null)
                 {
+                    if (projectedPlay?.AllowsArea(area) == false) return;
                     var variant = area != null && target != null ? area + "@" + target : area ?? target;
                     string variantKey = variant == null ? key : key + "@" + variant;
                     if (Excluded(variantKey)) return;
@@ -462,15 +490,16 @@ namespace Script.Net.Godot
                     }
                     if (category.HasFlag(CardCategory.Attachment) && area != null && target == null)
                         bonus -= tactics.DistrictAttachmentTenure(area);
-                    if (ownStep && stackEmpty && !shield && !counter && !coreRenown.HasValue)
-                        bonus -= ReservePenalty(targetPrice, uid);
+                    double reserved = ownStep && stackEmpty && !shield && !counter && !coreRenown.HasValue
+                        ? ReservePenalty(targetPrice, uid) : 0;
+                    bonus -= reserved;
                     if (ownStep && stackEmpty && targetPrice > 0 && targetPrice <= spendable && score + adjustment + bonus >= 30)
                         hasPaidAction = true;
                     if (card.Zone == CardZone.AssetZone && !card.IsTapped)
                     {
                         if (view?.AssetPlayBlockReasons?.ContainsKey(uid) != true)
-                            Offer(PlayerIntent.Kind.TapForMana, "asset-play:" + uid,
-                                score + adjustment + bonus, uid, PlayerIntent.AssetPlayPreparation);
+                            OfferReserved(PlayerIntent.Kind.TapForMana, "asset-play:" + uid,
+                                score + adjustment + bonus, reserved, uid, PlayerIntent.AssetPlayPreparation);
                         return;
                     }
                     string[] args = target != null ? new[] { uid, area, target }
@@ -480,7 +509,7 @@ namespace Script.Net.Godot
                         OfferPlan(new PlannedAction { Kind = PlayerIntent.Kind.PlayCard, Key = variantKey,
                             Args = args, CoreRenown = coreRenown }, value);
                     else
-                        OfferTargeted(PlayerIntent.Kind.PlayCard, variantKey, value, target, cast, targetPrice, args);
+                        OfferTargeted(PlayerIntent.Kind.PlayCard, variantKey, value, target, cast, targetPrice, args, reserved);
                 }
 
                 if (BotTactics.IsCard(card, "XQ002") || template?.UID?.StartsWith("XQ002_", StringComparison.Ordinal) == true)
@@ -602,7 +631,7 @@ namespace Script.Net.Godot
                             if (shield && ownStep && stackEmpty)
                                 utility = Math.Max(utility, tactics.PaidProtectionCycle(template, uid, target,
                                     printedCost, spendable, context?.PlayCost ?? costOf));
-                            if (utility > 0 || counter && context?.Exploration?.IncludeCounter(snap, seat, card, target) == true)
+                            if (utility > 0)
                                 Candidate(utility - score, null, target);
                         }
                     return;
@@ -648,6 +677,7 @@ namespace Script.Net.Godot
                 {
                     foreach (var area in OrderAreasForLanding(snap, seat, uid, areas, powerOf, side == TargetSide.Enemy))
                         if (area != uid) Candidate(3, area);
+                    if (projectedPlay?.OptionalArea == true) Candidate(0, null);
                     return;
                 }
 
@@ -677,6 +707,7 @@ namespace Script.Net.Godot
                     string key = "act:" + ab.Uid + ":" + ab.EffectId + (ab.Target != null ? "@" + ab.Target : "");
                     if (Excluded(key)) continue;
                     var ability = context?.AbilityOf?.Invoke(ab.Uid, ab.EffectId);
+                    opportunities?.Ability(ab, key, ability);
                     if (tactics.BlockedDrawOnly(ability)) continue;
                     if (ab.EffectId == "XQ032_2_RemoveFourToScoreAndDrawThree" &&
                         tactics.HoldMeditation(ab.Uid, spendable, context?.PlayCost ?? costOf)) continue;
@@ -865,7 +896,9 @@ namespace Script.Net.Godot
                 if (ownStep && stackEmpty && view.AdvancePlanUids != null)
                     foreach (var uid in view.AdvancePlanUids)
                     {
-                        if (uid == null || spendable <= 0) continue;
+                        if (uid == null) continue;
+                        if (mana > 0) opportunities?.Record(PlayerIntent.Kind.AdvancePlan, "advance:" + uid, uid);
+                        if (spendable <= 0) continue;
                         int value = BotTactics.IsCard(cards[uid].FirstOrDefault(), "BH032") ? tactics.GenesisAdvance(uid, spendable) : 23;
                         if (value > 0)
                         {
@@ -876,18 +909,28 @@ namespace Script.Net.Godot
                 if (view.AreaAbilities != null)
                     foreach (var ability in view.AreaAbilities)
                         if (ability?.Activatable == true && ability.AreaUid != null)
+                        {
+                            if (opportunities != null && areas.Contains(ability.AreaUid))
+                                opportunities.Record(PlayerIntent.Kind.ActivateAreaAbility, "area:" + ability.AreaUid,
+                                    ability.AreaUid, ability.EffectId);
                             Offer(PlayerIntent.Kind.ActivateAreaAbility, "area:" + ability.AreaUid, 20,
                                 ability.AreaUid, ability.EffectId);
+                        }
             }
 
             foreach (var card in cards.Select(group => group.First()))
             {
+                if (opportunities != null && card.ControllerId == seat && !card.IsTapped &&
+                    (card.Zone == CardZone.AssetZone || card.Zone == CardZone.AttachedZone &&
+                        context.CanTapForMana?.Invoke(card.Uid) == true))
+                    opportunities.Record(PlayerIntent.Kind.TapForMana, "save-mana:" + card.Uid, card.Uid);
                 if (card.ControllerId != seat || !card.IsCovert ||
                     !(context?.IsRevealSource?.Invoke(card.Uid) ?? card.Zone == CardZone.AreaZone) ||
                     view?.PaidRevealBlockedUids?.Contains(card.Uid) == true) continue;
                 var template = context?.TemplateOf?.Invoke(card.Uid);
                 if ((context?.RevealCost?.Invoke(card.Uid) ?? costOf?.Invoke(card.Uid)) is not int cost || cost < 0 || cost > mana ||
                     template?.CannotBePlayedNormally == true || tactics.DoomBlocks(template) || tactics.RunawayBlocks(template)) continue;
+                opportunities?.Record(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, card.Uid);
                 if (tactics.WaitForAmbush(card) || tactics.WaitForEmployee(card, template) ||
                     !Threatened(card.Uid) && tactics.PreferConcealMatuta(card)) continue;
                 if (!Threatened(card.Uid) && !tactics.RadioCanStart(card, mana, context?.RevealCost ?? costOf)) continue;
@@ -908,7 +951,8 @@ namespace Script.Net.Godot
                 double timing = tactics.PaidRevealTiming(card, template, ownStep, Threatened(card.Uid));
                 if (ownStep && stackEmpty && cost > 0 && cost <= spendable && timing + bonus - cost >= 30)
                     hasPaidAction = true;
-                Offer(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost
+                double revealReserve = Threatened(card.Uid) ? 0 : ReservePenalty(cost, card.Uid, PlayerIntent.Kind.RevealCovert);
+                OfferReserved(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost
                     + (advanced?.CharacterPlay(template, card.ZoneDetailId, cost) ?? 0)
                     + tactics.PlacementPrivilege(card.ZoneDetailId, template, cost, reserve, replacingUid: card.Uid)
                     + tactics.DrawLockDeployment(template, card.Uid, cost, context?.PlayCost ?? costOf)
@@ -917,7 +961,7 @@ namespace Script.Net.Godot
                         ownStep ? spendable - cost : -1, card.Uid, context?.PlayCost ?? costOf)
                     + (context?.Archetype == "purple-matriarch" ? tactics.MotherPairValue(card,
                         ownStep ? spendable - cost : -1, context?.PlayCost ?? costOf) : 0)
-                    - (Threatened(card.Uid) ? 0 : ReservePenalty(cost, card.Uid, PlayerIntent.Kind.RevealCovert)), card.Uid);
+                    - revealReserve, revealReserve, card.Uid);
             }
 
             if (!stackEmpty)
@@ -928,7 +972,7 @@ namespace Script.Net.Godot
             if (ownStep && stackEmpty)
             {
                 bool deploy = context?.CanDeploy != null && player?.DeployCovertBlocked != true
-                    && player?.DeployCovertCount != 0 && mana >= 1;
+                    && player?.DeployCovertCount != 0 && canFundDeploy;
                 int assets = cards.Count(group => group.Any(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == seat));
                 foreach (var card in hand)
                 {
@@ -936,18 +980,23 @@ namespace Script.Net.Godot
                     if (deploy && context.CanDeploy(uid))
                         foreach (var area in OrderAreasForLanding(snap, seat, uid, areas, _ => 1))
                         {
+                            int price = DeployCost(area);
+                            if (price > mana) continue;
+                            opportunities?.Record(PlayerIntent.Kind.DeployCovert, "deploy:" + uid + "@" + area, uid, area);
                             double bonus = policy.ConcealBonus(card, area);
                             if (bonus <= BotArchetypePolicy.Hold || Excluded("deploy:" + uid + "@" + area)) continue;
                             bonus += tactics.GreenEmployeeSetup(card, area, spendable, context?.PlayCost ?? costOf);
                             if (tactics.PreferConcealMatuta(card)) bonus += 48;
+                            double deployReserve = ReservePenalty(price, uid, PlayerIntent.Kind.DeployCovert);
                             double value = 26 + bonus + tactics.Landing(area, null, covert: true)
-                                + tactics.PlacementPrivilege(area, null, 1, reserve, covert: true)
-                                + (advanced?.CovertPlacement(area) ?? 0) - ReservePenalty(1, uid, PlayerIntent.Kind.DeployCovert);
+                                + tactics.PlacementPrivilege(area, null, price, reserve, covert: true)
+                                + (advanced?.CovertPlacement(area) ?? 0) - deployReserve;
                             hasPaidAction |= spendable > 0 && value >= 30;
-                            Offer(PlayerIntent.Kind.DeployCovert, "deploy:" + uid + "@" + area, value, uid, area);
+                            OfferReserved(PlayerIntent.Kind.DeployCovert, "deploy:" + uid + "@" + area, value, deployReserve, uid, area);
                         }
 
                     if (player?.EstablishAssetCount == 0 || context?.CanEstablish?.Invoke(uid) == false) continue;
+                    opportunities?.Record(PlayerIntent.Kind.EstablishAsset, "asset:" + uid, uid);
                     if (categoryOf?.Invoke(uid) == (int)CardCategory.QuestLand && !Excluded("play:" + uid)) continue;
                     double assetBonus = policy.AssetBonus(card);
                     if (assetBonus <= BotArchetypePolicy.Hold) continue;
@@ -957,10 +1006,11 @@ namespace Script.Net.Godot
                     if (spendable == 0 && cards.Select(group => group.First()).Any(c => c.ControllerId == seat
                         && c.Zone == CardZone.AttachedZone && BotTactics.IsCard(c, "BH032") && tactics.GenesisAdvance(c.Uid) > 0))
                         economy += 30;
-                    Offer(PlayerIntent.Kind.EstablishAsset, "asset:" + uid,
-                        14 + economy + expensive + expendable + assetBonus - ReservePenalty(0, uid, PlayerIntent.Kind.EstablishAsset) -
+                    double assetReserve = ReservePenalty(0, uid, PlayerIntent.Kind.EstablishAsset);
+                    OfferReserved(PlayerIntent.Kind.EstablishAsset, "asset:" + uid,
+                        14 + economy + expensive + expendable + assetBonus - assetReserve -
                         tactics.NextWindowReactionValue(card, context?.TemplateOf?.Invoke(uid)) -
-                        tactics.AssetCommitmentPenalty(card, mana, context?.PlayCost ?? costOf), uid);
+                        tactics.AssetCommitmentPenalty(card, mana, context?.PlayCost ?? costOf), assetReserve, uid);
                 }
             }
 
@@ -972,12 +1022,25 @@ namespace Script.Net.Godot
                         Offer(PlayerIntent.Kind.ActivateAbility, $"act:{monk.Source}:{monk.Effect}",
                             36 + monk.Score - cost, monk.Source, monk.Effect);
                 }
+            opportunities?.Record(PlayerIntent.Kind.Pass, "pass");
             Offer(PlayerIntent.Kind.Pass, "pass", 0);
             var plans = tracedOffers == null ? null : new Dictionary<string, PlanTrace>();
             var selected = turnPlanner?.Select(best, bestScore, plans) ?? best;
-            if (context?.Exploration != null && selected is { } normal)
-                selected = context.Exploration.Select(snap, seat, normal, tracedOffers);
-            if (tracedOffers != null && selected is { } decision)
+            if (opportunities != null && context.Exploration != null && selected is { } normal)
+            {
+                var options = opportunities.Rank(tracedOffers);
+                if (!opportunities.Includes(normal))
+                {
+                    normal = options.Where(o => double.IsFinite(o.Score)).OrderByDescending(o => o.Score)
+                        .Select(o => o.Action).FirstOrDefault();
+                    if (normal.Key == null) return null;
+                }
+                selected = context.Exploration.Select(snap, seat, normal, options);
+                if (!opportunities.Includes(selected.Value)) selected = normal;
+                if (!tracedOffers.Any(offer => offer.Action.Key == selected.Value.Key))
+                    context.ObserveCandidate?.Invoke(selected.Value);
+            }
+            if (context?.Trace != null && selected is { } decision)
             {
                 var candidates = tracedOffers.OrderByDescending(offer => offer.Action.Key == decision.Key)
                     .ThenByDescending(offer => plans.GetValueOrDefault(offer.Action.Key)?.PlanScore ?? offer.Score)
@@ -1401,7 +1464,9 @@ namespace Script.Net.Godot
 
         internal static bool CanPlanAction(GameSnapshot snap, int seat)
         {
-            if (snap == null || seat <= 0 || snap.PendingInput != null || snap.ActionWindowLocked ||
+            if (snap == null || seat is not (1 or 2) ||
+                snap.View?.ViewerPlayerId is > 0 and var viewer && viewer != seat ||
+                snap.PendingInput != null || snap.ActionWindowLocked ||
                 snap.Players?.Exists(p => p?.IsGameOver == true) == true) return false;
             var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
             if (phase == TurnManager.TurnPhase.Mulligan) return true;

@@ -58,8 +58,8 @@ namespace Script.Net.Godot
         private ZoneCardRef _lastPlayCard;
         private GameSnapshot _playChoiceSnapshot;
         private (int Turn, int Phase, int Area, int Priority)? _windowKey;
-        /// <summary>最近一次已回答的决策请求 id（事件/快照兜底两条路去重）。</summary>
-        private string _answeredRequestId;
+        // A delayed snapshot may repeat an older request after a newer one was answered.
+        private readonly HashSet<string> _answeredRequests = new(StringComparer.Ordinal);
         private string _declinedTriggerContext;
         /// <summary>本回合已发动能力的次数（防"零费可无限发动"的能力把一回合烧穿）。</summary>
         private int _activationTurn = int.MinValue;
@@ -80,6 +80,15 @@ namespace Script.Net.Godot
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
         internal BotBrain.IExploration Exploration { get; init; }
+        internal string DeckJson { get; init; }
+        internal double AssetBias { get; init; }
+        internal BotParameters Parameters { get; init; }
+        internal BotRelease.Selection Release { get; init; }
+        internal int FrozenDecisions { get; private set; }
+        internal Action<BotBrain.ScoreTrace> ObserveScore { get; init; }
+        internal Action<BotBrain.PlannedAction> ObserveOpportunity { get; init; }
+        internal Action<double> ObserveDecisionMs { get; set; }
+        internal Action<GameSnapshot, PlayerIntent.Kind> ObserveSubmission { get; set; }
         internal bool CalibrationRules { get; init; }
 
         public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
@@ -190,7 +199,7 @@ namespace Script.Net.Godot
             _keyById.Clear();
             _windowKey = null;
             _actedSignature = null;
-            _answeredRequestId = null;
+            _answeredRequests.Clear();
             _declinedTriggerContext = null;
             _mulliganSent = false;
             ClearPlayAttempt();
@@ -211,18 +220,16 @@ namespace Script.Net.Godot
         {
             var mv = _session.MatchView;
             var snap = mv?.LastSnapshot;
-            if (snap == null) return;
+            if (snap == null || snap.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat) return;
 
             // 【快照兜底回答】`GameSnapshot.PendingInput` 就是完整的 `ChoiceRequest`。
             // 事件可能因为"订阅晚了一帧"或"断线重连"而漏掉，但快照每帧都在——靠它把待决问题补答掉，
             // 对局才不会卡在"等某个座位回答"上（ArenaOl 的调度窗也是同一思路：快照驱动、可再生）。
             var pending = snap.PendingInput;
-            if (pending != null && pending.PlayerId == MySeat
-                && !string.IsNullOrEmpty(pending.RequestId)
-                && pending.RequestId != _answeredRequestId)
+            if (pending != null)
             {
-                Log($"快照补答待决请求 {pending.RequestKind}（{pending.RequestId}）");
                 Answer(pending, snap);
+                return;
             }
 
             if (_playChoiceSnapshot != null)
@@ -258,15 +265,22 @@ namespace Script.Net.Godot
                 ? (u, e) => false
                 : AbilityIsSafe;
 
+            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             var stats = ReadStatistics?.Invoke();
             stats?.BeginDecision(snap, MySeat);
+            if (Release != null && ReferenceEquals(Release.Parameters, Parameters)) FrozenDecisions++;
             var action = BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
+                    AssetBias = AssetBias,
+                    Parameters = Parameters,
+                    ObserveScore = ObserveScore,
                     Difficulty = Difficulty,
                     CalibrationRules = CalibrationRules,
                     Exploration = Exploration,
+                    ObserveOpportunity = ObserveOpportunity,
+                    CanTapForMana = uid => ActivateEligibility.GetTapTemporaryManaAmount(InstanceOf(uid)) > 0,
                     ObserveCandidate = stats == null ? null : stats.Candidate,
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
                     Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
@@ -284,7 +298,9 @@ namespace Script.Net.Godot
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
             if (action == null) return;
+            ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             stats?.Selected(action.Value);
+            ObserveSubmission?.Invoke(snap, action.Value.Kind);
             if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
             SendAction(action.Value);
         }
@@ -310,16 +326,18 @@ namespace Script.Net.Godot
 
         private void OnChoiceRequest(ChoiceRequest req)
         {
-            if (_room?.Phase == RoomPhase.Finished || req == null || string.IsNullOrEmpty(req.RequestId)) return;
-            if (req.RequestId == _answeredRequestId) return;   // 事件与快照兜底两条路都会到 ⇒ 只答一次
-            if (req.PlayerId > 0 && req.PlayerId != MySeat) return;   // 不是问本座位（快照里也能看到对方待决）
             Answer(req, _session.MatchView?.LastSnapshot);
         }
+
+        internal static bool ClaimChoice(ChoiceRequest req, int seat, HashSet<string> answered) =>
+            seat is 1 or 2 && req?.PlayerId == seat && !string.IsNullOrEmpty(req.RequestId) && answered.Add(req.RequestId);
 
         /// <summary>回一个决策（统一入口：事件驱动与快照补答都走这里，避免同一请求答两次）。</summary>
         private void Answer(ChoiceRequest req, GameSnapshot snap)
         {
-            _answeredRequestId = req.RequestId;
+            if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
+                !ClaimChoice(req, MySeat, _answeredRequests)) return;
+            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             if (_lastPlaySource != null && req.SourceUid == _lastPlaySource && snap != null)
                 _playChoiceSnapshot = snap;
             PlayerCardData ChoiceTemplate(string uid)
@@ -343,6 +361,7 @@ namespace Script.Net.Godot
                 PlannedSacrificeAnswer(req, _lastPlaySource, _plannedSacrifice) ??
                 BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
                     archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
+            if (Exploration != null) result = Exploration.SelectChoice(snap, MySeat, req, result);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
                 if (!req.ForceChoice && _declinedTriggerContext != null && req.OrderContextId == _declinedTriggerContext)
@@ -357,6 +376,7 @@ namespace Script.Net.Godot
                         ? req.OrderContextId : null;
                 }
             }
+            ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             ObserveChoice?.Invoke(snap, req, result);
             ReadStatistics?.Invoke()?.Choice(MySeat, req, result);
             _session.SendChoiceResult(result);
@@ -741,6 +761,11 @@ namespace Script.Net.Godot
                 foreach (var play in snap.View.PlayTargets)
                 {
                     if (play?.NormalPlayBlocked == true) hash.Add(play.SourceUid);
+                    if (play?.LegalAreaUids != null)
+                    {
+                        hash.Add((play.SourceUid, play.OptionalArea, play.LegalAreaUids.Count));
+                        foreach (var areaUid in play.LegalAreaUids) hash.Add(areaUid);
+                    }
                     if (play?.CorePayment != null) hash.Add((play.SourceUid, play.CorePayment));
                     if (play?.TargetCosts != null)
                         foreach (var (target, price) in play.TargetCosts) hash.Add((play.SourceUid, target, price));
@@ -752,6 +777,8 @@ namespace Script.Net.Godot
                 }
             if (snap.View?.BasicPaidRevealQuotes != null)
                 foreach (var quote in snap.View.BasicPaidRevealQuotes) hash.Add((quote.Key, quote.Value));
+            if (snap.View?.DeployCosts != null)
+                foreach (var quote in snap.View.DeployCosts) hash.Add((quote.Key, quote.Value));
             if (snap.View?.AreaAbilities != null)
                 foreach (var ability in snap.View.AreaAbilities)
                     if (ability != null) hash.Add((ability.AreaUid, ability.Activatable, ability.UsesThisTurn));
@@ -790,7 +817,8 @@ namespace Script.Net.Godot
         {
             _deckSentRoom = _roomId;
             LastStage = "select-deck";
-            var deck = Script.IO.DeckListLoader.Load(_deckPath);
+            var deck = DeckJson == null ? Script.IO.DeckListLoader.Load(_deckPath) :
+                Script.IO.DeckListLoader.LoadFromText(DeckJson, "experiment");
             if (deck == null)
             {
                 LogErr($"卡组加载失败：{_deckPath}，提交空 JSON（预期被服务端判违规）");

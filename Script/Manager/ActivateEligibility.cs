@@ -228,6 +228,8 @@ namespace Script.Manager
             if (!forecastResponse && e.Target != null && e.Target.Kind != TargetKind.None && e.Target.NeedsSelection
                 && !e.Target.Optional
                 && !HasLegalTarget(card, e, cm, pmRef, tm.AreaManagerRef)) return (false, "没有合法的卡目标");
+            if (!forecastResponse && !tm.CanFillActivationCardSlots(e, card, manaPayerId))
+                return (false, "没有足够的合法目标填满必选卡槽");
             // 【秘社批次】牌作代价：候选不足 N 张且强制 ⇒ 不可发动
             if (!string.IsNullOrEmpty(e.TapCharacterCostFilter)
                 && (EffectEngine.Instance?.GetTapCharacterCostCandidates(card, e, manaPayerId).Count ?? 0) == 0)

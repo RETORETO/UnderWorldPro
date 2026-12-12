@@ -1,0 +1,11 @@
+{
+  "Purpose": "training",
+  "Subject": { "Id": "white-anglican", "ParameterVersion": "reference" },
+  "Candidate": { "ParameterVersion": "same-values", "Parameters": { "AssetBias": 0 } },
+  "Seeds": [71],
+  "Opponents": [{ "Id": "green-black-renown" }],
+  "Holdout": {
+    "Seeds": [1071],
+    "Opponents": [{ "Id": "red-monastery" }]
+  }
+}

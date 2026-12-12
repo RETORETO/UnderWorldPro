@@ -140,6 +140,7 @@ namespace Script.Manager
                 }
 
             bool quoteNormalPlay = tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked;
+            var playAreas = tm.AreaManagerRef?.GetOrderedAreaUids();
             foreach (var hand in playSources)
             {
                 if (hand?.PlayerTemplate == null) continue;
@@ -149,8 +150,26 @@ namespace Script.Manager
                     SourceUid = hand.UID,
                     ChoicePending = playerActions?.IsPlayFlowPending(hand.UID) == true,
                     NormalPlayBlocked = quoteNormalPlay && (!tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID) ||
-                        !tm.HasAvailableProjectedPlayMode(hand)),
+                        !tm.HasAvailableProjectedPlayMode(hand) ||
+                        tm.AnnouncedHandPlacementCandidates(viewerPlayerId, hand, out _) is { Count: 0 } ||
+                        (hand.PlayerTemplate.ExtraCost is { CounterDiscount: { } counters, CounterDiscountOptional: false } cost &&
+                         TurnManager.ExtraCostAppliesNow(cost, hand) &&
+                         tm.EffectEngineRef?.GetCounterCostCandidates(hand, counters).Count == 0)),
                 };
+                // 与 TurnManager.PlayCard 的 4.2、4.3 共用判据。只约束正面打出，不限制秘密派遣。
+                if (playAreas != null && tm.EffectEngineRef is { } engine)
+                {
+                    var template = hand.PlayerTemplate;
+                    bool limited = template.EffectDataList.Any(e => !string.IsNullOrWhiteSpace(e?.PlayAreaSubCategory));
+                    bool character = (template.CategoryFlag & CardCategory.Character) != 0;
+                    if (limited || character)
+                    {
+                        var legal = playAreas.Where(area => (!limited || engine.IsLegalPlayAreaTarget(area, template)) &&
+                            (!character || !engine.IsEntryBlockedByOrgRule(hand, area))).ToList();
+                        if (limited || legal.Count != playAreas.Count) entry.LegalAreaUids = legal;
+                        entry.OptionalArea = limited && !character && engine.IsLegalPlayAreaTarget(null, template);
+                    }
+                }
                 if (quoteNormalPlay && !entry.NormalPlayBlocked) entry.SacrificeDiscount = tm.QuoteSacrificeDiscount(viewerPlayerId, hand);
                 if (hand == core && view.CorePlayUids.Contains(hand.UID))
                     entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
@@ -268,6 +287,8 @@ namespace Script.Manager
                     foreach (var areaUid in areaUids)
                     {
                         if (string.IsNullOrEmpty(areaUid)) continue;
+                        int surcharge = ee.DeployCovertExtraCost(viewerPlayerId, areaUid);
+                        if (surcharge != 0) (view.DeployCosts ??= new())[areaUid] = System.Math.Max(0, 1 + surcharge);
                         var declared = ee.GetAreaActivatedEffect(areaUid);   // 该地区是否声明了「行动」能力
                         if (declared == null) continue;
                         var ok = ee.GetAreaActivatableEffect(areaUid, viewerPlayerId, out string blockReason);

@@ -223,8 +223,14 @@ public partial class MainMenu : Control
         return false;
     }
 
+    private BotMemoryDiagnostic _botCheck;
     public override void _Process(double delta)
     {
+        if (_botCheck != null)
+        {
+            if (_botCheck.Tick()) _botCheck = null;
+            return;
+        }
         // 【账号 · 2026-11-13】首页同样要驱动大厅会话，理由与组卡器一致：
         //   会话保活 + 心跳，才能让"登录态"跨场景延续到组卡界面（`ClientSession.Poll()` 每帧只能驱动一次，
         //   而大厅页此时已释放）。没有这一行，玩家从大厅返回首页再进组卡器时服务端已按空闲超时断开。
@@ -324,6 +330,11 @@ public partial class MainMenu : Control
         //（会走 .NET 全球化/ICU 路径，见 WebSafeText 的类头说明）。
         // 改用纯序数比较 StringComparison.OrdinalIgnoreCase（不需要 ICU 数据）。
         string target = WebPerfParams.AutoEnter;
+        if (target == "botcheck")
+        {
+            _botCheck = new BotMemoryDiagnostic();
+            return;
+        }
 
         // 【联机排查】非场景动作：与点按钮走**同一个**处理函数，保证实验测的就是真实路径。
         if (string.Equals(target, "host", System.StringComparison.OrdinalIgnoreCase))

@@ -1,0 +1,18 @@
+{
+  "Purpose": "training",
+  "Subject": { "Id": "white-anglican", "Difficulty": "Normal", "ParameterVersion": "reference" },
+  "Opponents": [{ "Id": "green-black-renown", "Difficulty": "Normal" }],
+  "Holdout": { "Opponents": [{ "Id": "red-monastery" }], "Seeds": [1071] },
+  "SearchSeed": 20261213,
+  "CandidateCount": 3,
+  "Ranges": {
+    "AssetBias": [-12, 12],
+    "DrawBias": [-6, 6],
+    "InvestigationBias": [-6, 6],
+    "StrengthBias": [-6, 6],
+    "PowerBias": [-6, 6],
+    "ResponseBias": [-6, 6]
+  },
+  "Screen": { "Seeds": [71], "FirstPlayers": [1] },
+  "Confirm": { "Seeds": [72, 73], "FirstPlayers": [1, 2] }
+}

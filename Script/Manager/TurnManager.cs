@@ -2332,10 +2332,7 @@ public partial class TurnManager : Node
                         slotPicksBuffer.Add("");    // 地区/玩家槽由各自分支处理，这里只记占位保序
                         continue;
                     }
-                    var candsSlot = slot.SealedOnSource || slot.Spec.MayOmitTargetWhenEmpty
-                        ? MultiTargetSlots.CollectCards(ability, si, playerId, null, _zoneManager, _cardManager,
-                            _playerManager, source, _areaManager).Select(card => card.UID).ToList()
-                        : GetTargetUidsForSpec(slot.Spec, source, source.ZoneDetailId, sorceryCaster: -1);
+                    var candsSlot = ActivationSlotCandidates(ability, si, source, playerId);
                     candsSlot.RemoveAll(u => slotPicksBuffer.Contains(u));   // 两张槽不能选同一张卡
                     if (candsSlot.Count == 0)
                     {
@@ -7320,7 +7317,8 @@ public partial class TurnManager : Node
     /// </summary>
     public static bool ExtraCostAppliesNow(ExtraCostSpec spec, CardInstance instance)
     {
-        if (spec == null || spec.Kind == ExtraCostKind.None) return false;
+        // XG041 只有标志支付，没有其他额外费用种类。仍须走宣告时的分配窗口。
+        if (spec == null || (spec.Kind == ExtraCostKind.None && spec.CounterDiscount == null)) return false;
         if (string.IsNullOrEmpty(spec.OnlyWhenSourceZone)) return true;
         if (instance == null) return true;
         return string.Equals(ZoneNameOf(instance.CurrentZone), spec.OnlyWhenSourceZone,
@@ -7944,8 +7942,59 @@ public partial class TurnManager : Node
         return EvaluatePlayCardGate(playerId, cardUid, out reason, out stage, freePlay, asIfQuick, fullAuthority);
     }
 
+    private List<string> ActivationSlotCandidates(EffectData ability, int index, CardInstance source, int playerId)
+    {
+        var slot = ability.TargetSlots[index];
+        return slot.SealedOnSource || slot.Spec.MayOmitTargetWhenEmpty
+            ? MultiTargetSlots.CollectCards(ability, index, playerId, null, _zoneManager, _cardManager,
+                _playerManager, source, _areaManager).Select(card => card.UID).ToList()
+            : GetTargetUidsForSpec(slot.Spec, source, source.ZoneDetailId, sorceryCaster: -1);
+    }
+
+    // 与发动选择窗口共用候选。所有必选卡槽都必须能分到不同的目标。
+    internal bool CanFillActivationCardSlots(EffectData ability, CardInstance source, int playerId)
+    {
+        if (!MultiTargetSlots.IsMultiTarget(ability)) return true;
+        var slots = new List<List<string>>();
+        var owners = new Dictionary<string, int>();
+        bool Assign(int index, HashSet<string> seen)
+        {
+            foreach (var uid in slots[index])
+            {
+                if (!seen.Add(uid)) continue;
+                if (owners.TryGetValue(uid, out int previous) && !Assign(previous, seen)) continue;
+                owners[uid] = index;
+                return true;
+            }
+            return false;
+        }
+        for (int i = 0; i < ability.TargetSlots.Count; i++)
+        {
+            var slot = ability.TargetSlots[i];
+            if (slot?.Spec == null || slot.Optional || slot.Spec.MayOmitTargetWhenEmpty ||
+                MultiTargetSlots.IsAreaSlot(slot) || MultiTargetSlots.IsPlayerSlot(slot)) continue;
+            slots.Add(ActivationSlotCandidates(ability, i, source, playerId));
+            if (!Assign(slots.Count - 1, new HashSet<string>())) return false;
+        }
+        return true;
+    }
+
     internal bool CanOfferNormalPlayForProjection(int playerId, string cardUid) =>
         EvaluatePlayCardGate(playerId, cardUid, out _, out _, false, false, true);
+
+    // null 表示没有宣告时选择手牌的要求，空列表则表示当前不能打出。投影只使用是否为空。
+    internal List<CardInstance> AnnouncedHandPlacementCandidates(int playerId, CardInstance source,
+        out EffectData placement)
+    {
+        placement = source?.PlayerTemplate?.EffectDataList?.FirstOrDefault(effect =>
+            effect?.Timing == EffectTiming.OnSorceryCast &&
+            effect.Actions?.Any(EffectEngine.IsAnnouncedHandPlacement) == true);
+        if (placement == null) return null;
+        var action = placement.Actions.First(EffectEngine.IsAnnouncedHandPlacement);
+        var candidates = EffectEngine.CollectPlaceHandCandidates(action, source, GetHandOf(playerId));
+        candidates.Remove(source);
+        return candidates;
+    }
 
     private bool EvaluatePlayCardGate(int playerId, string cardUid, out string reason, out PlayDenyStage stage,
         bool freePlay, bool asIfQuick, bool fullAuthority)
@@ -8293,13 +8342,10 @@ public partial class TurnManager : Node
             return PlayDeny(PlayDenyStage.Target,
                 $"目标地区不满足「{tmpl.CardName}」要求的地区类别（{_areaManager?.GetAreaInstance(targetUid)?.AreaTemplate?.CardName ?? targetUid}）");
 
-        var handPlacement = tmpl?.EffectDataList?.FirstOrDefault(effect => effect?.Timing == EffectTiming.OnSorceryCast
-            && effect.Actions?.Any(EffectEngine.IsAnnouncedHandPlacement) == true);
+        var placementCandidates = AnnouncedHandPlacementCandidates(playerId, instance, out var handPlacement);
         if (handPlacement != null)
         {
-            var placementAction = handPlacement.Actions.First(EffectEngine.IsAnnouncedHandPlacement);
-            var candidates = EffectEngine.CollectPlaceHandCandidates(placementAction, instance, GetHandOf(playerId));
-            candidates.Remove(instance);
+            var candidates = placementCandidates;
             if (candidates.Count == 0)
                 return PlayDeny(PlayDenyStage.Target, $"「{tmpl.CardName}」需要选择一张符合条件的手牌");
             if (handPlacementChoice == null && HasGateway)

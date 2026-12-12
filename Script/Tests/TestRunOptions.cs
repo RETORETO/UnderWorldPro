@@ -30,6 +30,9 @@ namespace Script.Tests
         public bool ListOnly;
         public int Repeat = 1;
         public string[] BotPair;
+        public string BotExperimentPath;
+        public string BotPoolPath;
+        public string BotGatePath;
         public string ExploreCard;
         public int? ExploreSeat;
         public bool BotFull;
@@ -146,6 +149,30 @@ namespace Script.Tests
                         o.Seeds = seeds;
                         break;
 
+                    case "bot-gate":
+                        if (string.IsNullOrWhiteSpace(val) || o.BotGatePath != null)
+                        {
+                            o.Error = "--bot-gate 需要一份训练候选配置";
+                            return o;
+                        }
+                        o.BotGatePath = val;
+                        break;
+                    case "bot-pool":
+                        if (string.IsNullOrWhiteSpace(val) || o.BotPoolPath != null)
+                        {
+                            o.Error = "--bot-pool 需要一个导出路径";
+                            return o;
+                        }
+                        o.BotPoolPath = val;
+                        break;
+                    case "bot-experiment":
+                        if (string.IsNullOrWhiteSpace(val) || o.BotExperimentPath != null)
+                        {
+                            o.Error = "--bot-experiment 需要一份 JSON 配置文件路径";
+                            return o;
+                        }
+                        o.BotExperimentPath = val;
+                        break;
                     case "bot-pair":
                         var pair = val?.Split(',', StringSplitOptions.TrimEntries);
                         if (pair?.Length != 2 || pair.Any(id => !Script.IO.BotDeckCatalog.Profiles.Any(profile => profile.Id == id)))
@@ -222,10 +249,22 @@ namespace Script.Tests
                         break;
 
                     default:
-                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier= / --bot-pair= / --bot-full / --bot-calibration / --bot-difficulty= / --bot-first-player=）";
+                        o.Error = $"未知参数：{a}（支持 --only= / --report= / --list / --repeat= / --seed= / --seeds= / --shard= / --tier= / --bot-pool= / --bot-experiment= / --bot-pair= / --bot-full / --bot-calibration / --bot-difficulty= / --bot-first-player=）";
                         return o;
                 }
             }
+            if ((o.BotPoolPath != null || o.BotGatePath != null) && (o.Only.Count != 1 ||
+                o.BotPoolPath != null && (o.BotGatePath != null || o.Only[0] != nameof(BotPoolTests)) ||
+                o.BotGatePath != null && o.Only[0] != nameof(BotTrainingGateTests) ||
+                o.BotExperimentPath != null || o.BotPair != null || o.BotFull || o.BotCalibration ||
+                o.BotDifficulties != null || o.BotFirstPlayer.HasValue || o.ExploreCard != null ||
+                o.ExploreSeat.HasValue || o.Seeds.Count != 0 || o.Tier != null || o.ShardCount != 1 ||
+                o.Repeat != 1 || o.ListOnly))
+                o.Error = "--bot-pool 或 --bot-gate 只允许单次运行各自的专用套件";
+            if (o.BotExperimentPath != null && (o.BotPair != null || o.BotFull || o.BotCalibration ||
+                o.BotDifficulties != null || o.BotFirstPlayer.HasValue || o.ExploreCard != null ||
+                o.ExploreSeat.HasValue || o.Seeds.Count != 0 || o.Tier != null || o.ShardCount != 1))
+                o.Error = "--bot-experiment 的卡组、种子、规则与双方策略由配置文件统一指定";
             if (o.ExploreSeat != null && o.ExploreCard == null)
                 o.Error = "--bot-explore-seat 需要 --bot-explore";
             if (o.ExploreCard != null && (o.BotPair == null || o.BotCalibration || o.BotDifficulties != null))

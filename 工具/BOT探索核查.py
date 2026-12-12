@@ -196,7 +196,10 @@ def inspect_match(path, sha, data, expectations):
             or not all(data.get(k) for k in ("Case", "Assembly", "ReproduceArgs", "ActionsSha256"))
             or not isinstance(deck, list) or len(deck) != 2 or not all(deck)):
         problems.append("复现信息不完整")
+    profiles = (data.get("Experiment") or {}).get("Seats") or []
+    opponent = profiles[2 - e["Seat"]].get("Id") if len(profiles) == 2 and e.get("Seat") in (1, 2) else None
     return {**{k: data.get(k) for k in ("Case", "Seed", "Assembly", "DeckSha256", "ReproduceArgs", "Outcome")},
+            "opponent": opponent,
             "path": str(path), "sha256": sha, "seat": e.get("Seat"), "status": status, "branch": branch,
             "effectId": effect, "checks": checks, "asserted": status == "asserted" and not problems,
             "detail": e, "firstPlayer": data.get("FirstPlayer"), "actionsSha256": data.get("ActionsSha256"),
@@ -255,7 +258,7 @@ def markdown(report):
         for run in row["runs"]:
             e = run["detail"]
             pair = (re.search(r"--bot-pair=([^ ]+)", run.get("ReproduceArgs") or "") or [None, ""])[1].split(",")
-            opponent = pair[2 - run["seat"]] if len(pair) == 2 and run["seat"] in (1, 2) else "—"
+            opponent = run.get("opponent") or (pair[2 - run["seat"]] if len(pair) == 2 and run["seat"] in (1, 2) else "—")
             label = "断言通过" if run["asserted"] else "证据异常" if run["issues"] else "未命中"
             detail = run["firstDifference"] or e.get("Reason", run["status"])
             if run["asserted"]:

@@ -500,6 +500,12 @@ namespace Script.Tests
                 new BotBrainTests(),                   // 【对战自动机·路线B】Bot 决策大脑：决策回包形状 + 行动窗口优先级（纯逻辑，不占端口）
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new BotDeckCatalogTests(),
+                new BotExperimentTests(),
+                new BotScoringTests(),
+                new BotTrainingGateTests(),
+                new BotReleaseTests(),
+                new BotAutoDeckTests(),
+                new BotPoolTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),
                 new HardBotParityMatchTests(),
@@ -586,14 +592,17 @@ namespace Script.Tests
                 GD.PrintErr($"[test] 参数错误：{options.Error}");
                 GD.Print("[test] 用法：-- --only=JC021,JC0 --report=<绝对路径> --list --repeat=3 --seeds=1-8");
                 GD.Print("[test] 探索：--only=BotBugScreenTests --bot-pair=yellow-white-spells,white-anglican --bot-explore=WM008 --bot-explore-seat=1 --seed=72");
+                GD.Print("[test] 单局配置 --only=BotBugScreenTests --bot-experiment=<JSON 路径>");
                 GetTree().Quit(ExitCodes.Config);
                 return;
             }
 
             var runners = BuildRunners();
+            foreach (var pool in runners.OfType<BotPoolTests>()) pool.OutputPath = options.BotPoolPath;
+            foreach (var candidateGate in runners.OfType<BotTrainingGateTests>()) candidateGate.InputPath = options.BotGatePath;
             foreach (var screen in runners.OfType<BotBugScreenTests>())
                 screen.Configure(options.BotPair, options.BotFull, options.BotCalibration, options.BotDifficulties, options.BotFirstPlayer,
-                    options.ExploreCard, options.ExploreSeat ?? 1);
+                    options.ExploreCard, options.ExploreSeat ?? 1, options.BotExperimentPath);
 
             // ================= 测试宿主（可自动化改造）=================
             var report = new TestReport
@@ -610,9 +619,10 @@ namespace Script.Tests
             {
                 if (options.Matches(r.GetType().Name, CaseNamesOf(r))) selected.Add(r);
             }
-            if (options.ExploreCard != null && (selected.Count != 1 || selected[0] is not BotBugScreenTests))
+            if ((options.ExploreCard != null || options.BotExperimentPath != null) &&
+                (selected.Count != 1 || selected[0] is not BotBugScreenTests))
             {
-                GD.PrintErr("[test] 探索对局仅允许 --only=BotBugScreenTests");
+                GD.PrintErr("[test] 探索或配置对局仅允许 --only=BotBugScreenTests");
                 GetTree().Quit(ExitCodes.Config);
                 return;
             }

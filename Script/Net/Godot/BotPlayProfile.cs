@@ -90,8 +90,10 @@ namespace Script.Net.Godot
                 // 混有卡类目标时不给（让 ① 先按卡目标准，② 再按地区兜底）。
                 AreaOnly = allowsArea && !hasCardKind,
                 AllowsArea = allowsArea,
+                // JZ019 同时需要角色与地区。旧模板也可声明必选角色，不能仅凭结构化筛选开关判断。
                 RequiresAreaAndCard = isSorcery && tmpl.EffectDataList.Any(e => e?.Timing == EffectTiming.OnSorceryCast &&
-                    e.NeedsAreaTarget && e.Target?.StructuredFilter == true),
+                    e.NeedsAreaTarget && (e.Target?.StructuredFilter == true ||
+                        e.Target is { NeedsSelection: true, Kind: TargetKind.Character or TargetKind.Attachment })),
                 // 打哪一边：增益 → 本方、去除 → 敌方（见 `InferTargetSide`）。
                 Side = InferTargetSide(tmpl, isSorcery),
             };

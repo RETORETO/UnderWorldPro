@@ -8,6 +8,8 @@ namespace Script.IO
 /// </summary>
 public class DeckList
 {
+    // Remember exclusions for room validation without putting them back into a loaded/saved deck.
+    internal string ExcludedTemplatePath;
     /// <summary>卡组显示名（存盘用，便于识别）。</summary>
     public string DeckName = "未命名卡组";
 

@@ -1,0 +1,11 @@
+[
+  {"Key":"BH004|BH004_1_TerminateStackAttachmentAndPredict2|Hand|play","Opponent":"auto-WM098"},
+  {"Key":"CQ031|CQ031_3_PutIntoPlayFromGraveOnDuelWon|Graveyard|trigger","Opponent":"white-anglican"},
+  {"Key":"WM089||Hand|forbidden","Opponent":"green-black-renown"},
+  {"Key":"WM089|Keyword_传闻|Graveyard|trigger","Opponent":"white-anglican"},
+  {"Key":"LC002||Hand|deploy","Opponent":"green-black-renown"},
+  {"Key":"LC002||AreaZone|reveal","Opponent":"white-anglican"},
+  {"Key":"LC002|LC002_4_FreeRevealOnBigEnemyEnter|AreaZone|trigger","Opponent":"auto-WM031"},
+  {"Key":"WM008|WM008_2_TerminateStackSorcery|Hand|play","Opponent":"yellow-white-spells"},
+  {"Key":"XQ033|XQ033_1_ShuffleBladeCharactersInTargetArea|Hand|play","Opponent":"green-black-renown"}
+]

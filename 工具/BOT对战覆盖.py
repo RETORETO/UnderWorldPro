@@ -1,31 +1,53 @@
-"""汇总 BOT 实际对战的 Coverage v1。只读取完整对局，不依赖 Godot 或第三方库。"""
+"""按用途汇总 BOT 实际对战的 Coverage v1。默认常规终局，探索另列且可含检查点。"""
 
 import argparse
 import csv
-import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from bot_batch import PURPOSES, encode, load, manifest_data, sha, verify_receipt
 
-def reports(paths):
-    seen = set()
+
+def sources(paths):
     for source in paths:
         if not source.exists():
             raise FileNotFoundError(source)
+        if source.is_dir() and (source / "manifest.json").exists():
+            source /= "manifest.json"
         for path in sorted(source.glob("*.json")) if source.is_dir() else [source]:
-            path = path.resolve()
-            if path in seen:
-                continue
-            seen.add(path)
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-            if (not isinstance(data, dict) or data.get("Exploration") or data.get("EvaluationPolicy") == "exploration-only"
-                    or not data.get("Coverage")
-                    or (data.get("Outcome") != "terminal" and data.get("Status") != "finished")):
-                if not source.is_dir():
-                    raise ValueError(f"{path} 缺少完整对局的 Coverage")
-                continue
-            if data["Coverage"]["Version"] != 1:
-                raise ValueError(f"{path} 的覆盖格式版本不受支持")
+            if path.name == "manifest.json":
+                manifest = manifest_data(path)
+                jobs = {j["Id"]: j for j in manifest["Jobs"]}
+                for row in manifest["Rows"]:
+                    if row["OK"]:
+                        yield verify_receipt(path.parent, jobs[row["Id"]], manifest, row)
+            else:
+                data = load(path)
+                if isinstance(data, dict) and data.get("Coverage"):
+                    yield data
+                elif not source.is_dir():
+                    raise ValueError(f"{path} 缺少对局的 Coverage")
+
+
+def reports(paths, purpose="regression"):
+    seen = set()
+    for data in sources(paths):
+        exploring = purpose == "exploration"
+        if (data.get("Purpose", "exploration" if data.get("Exploration") else "regression") != purpose
+                or bool(data.get("Exploration")) != exploring
+                or data.get("EvaluationPolicy") != ("exploration-only" if exploring else None)
+                or data.get("Rejections") or data.get("AcknowledgedNoOps")
+                or (data.get("Outcome") != "terminal" and data.get("Status") != "finished"
+                    and not (exploring and data.get("Outcome") == "checkpoint"))):
+            continue
+        if data["Coverage"]["Version"] != 1:
+            raise ValueError("覆盖格式版本不受支持")
+        key = data.get("ExperimentSha256")
+        if not key and "Seed" in data and "DeckSha256" in data:
+            key = sha(encode([data.get(k) for k in ("Case", "Seed", "FirstPlayer", "Difficulties", "DeckSha256")]))
+        key = (data.get("Assembly"), key or sha(encode(data)))
+        if key not in seen:
+            seen.add(key)
             yield data
 
 
@@ -90,7 +112,8 @@ def aggregate(matches, out):
                    Opportunities="初筛可打窗口", NoTarget="无目标", Unaffordable="费用不足", Blocked="受限",
                    NeedsValidation="待验证", CandidateWindows="出牌候选窗口", CandidateVariants="出牌候选方案",
                    UnofferedOpportunities="初筛可打未入选窗口", Selected="出牌提交", Accepted="出牌受理",
-                   Rejected="出牌拒绝", Plays="实际打出", Replies="选择回包", Triggered="触发派发", Enqueued="入栈",
+                   Rejected="出牌拒绝", Unacknowledged="未回执", Plays="实际打出", Replies="选择回包",
+                   Triggered="触发派发", Enqueued="入栈",
                    Suspended="挂起", Completed="结算完成", Skipped="跳过", Incomplete="未完成", Terminated="终止",
                    Cleared="清除", Pending="待收尾", Dispatched="动作派发")
     write_table(out / "卡牌总览.csv", ["牌号", "牌名", *columns.values(), "模板"],
@@ -109,10 +132,11 @@ def aggregate(matches, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="+", type=Path, help="单局 JSON 或包含 JSON 的目录，目录只读第一层")
+    parser.add_argument("paths", nargs="+", type=Path, help="批次目录、清单、单局 JSON 或包含对局的目录")
+    parser.add_argument("--purpose", choices=PURPOSES, default="regression")
     parser.add_argument("-o", "--out", required=True, type=Path, help="输出 CSV 的目录")
     args = parser.parse_args()
     try:
-        aggregate(reports(args.paths), args.out)
+        aggregate(reports(args.paths, args.purpose), args.out)
     except (OSError, KeyError, ValueError) as error:
         parser.error(str(error))

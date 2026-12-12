@@ -12,7 +12,7 @@
  *
  * 用法：
  *   node Web运行自检.mjs [--url http://127.0.0.1:8080/index.html]
- *                        [--port 9222] [--wait 90] [--shot out.png]
+ *                        [--port 9222] [--wait 90] [--shot out.png] [--until "[BotCheck] PASS"]
  */
 
 const args = process.argv.slice(2);
@@ -27,6 +27,7 @@ const WAIT_S = parseInt(arg('wait', '90'), 10);
 const SHOT = arg('shot', 'web_shot.png');
 // 只打印包含该子串的控制台行（仍会统计全部日志/异常）。例：--grep "[PERF]"
 const GREP = arg('grep', '');
+const UNTIL = arg('until', '');
 
 const CDP = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -94,7 +95,8 @@ function main() {
         errors.push(d.exception && d.exception.description ? d.exception.description : (d.text || '未知异常'));
       } else if (m.method === 'Log.entryAdded') {
         const e = m.params.entry;
-        logs.push({ level: e.level, text: `[${e.source}] ${e.text}` });
+        const resource = e.source === 'network' && e.url ? ' ' + e.url.split('?')[0] : '';
+        logs.push({ level: e.level, text: `[${e.source}] ${e.text}${resource}` });
       }
     };
 
@@ -116,6 +118,9 @@ function main() {
 
       // 主动重新加载：确保测的是磁盘上最新的导出产物，而不是浏览器里缓存的旧包
       // （pck 有 250MB+，很容易被浏览器缓存，不重载会验到上一次构建）
+      // Runtime.enable 会先回放旧页面的日志，不能用于本次验收。
+      await send('Page.navigate', { url: 'about:blank' });
+      logs.length = errors.length = 0;
       await send('Page.navigate', { url: URL_ });
       console.log(`已挂上 CDP 并重新加载 ${URL_}，持续采集 ${WAIT_S} 秒 …`);
       const step = 10;
@@ -138,6 +143,7 @@ function main() {
         let info = {};
         try { info = JSON.parse(st.result.result.value); } catch (_) {}
         console.log(`  [${t + step}s] title=${info.title || '-'} canvas=${info.canvasW}x${info.canvasH} status="${info.status || ''}" progress=${info.progress || '-'}  logs=${logs.length} errs=${errors.length}`);
+        if (UNTIL && (logs.some(l => l.text.includes(UNTIL)) || errors.length)) break;
       }
 
       const shot = await send('Page.captureScreenshot', { format: 'png' });
@@ -160,6 +166,10 @@ function main() {
       for (const e of errors) console.log(e);
 
       ws.close();
+      if (UNTIL && (errors.length || !logs.some(l => l.text.includes(UNTIL)))) {
+        reject(new Error('未在无异常的情况下取得验收标记 ' + UNTIL));
+        return;
+      }
       resolve();
     };
   }));

@@ -81,6 +81,12 @@ namespace Script.Tests
             deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = "res://Cards/Data/PlayerCards/TK/TK001_xingshi.tres", Copies = 30 });
             deck.Cards.Add(new DeckList.DeckEntry { TemplatePath = "res://Cards/Data/PlayerCards/BH/ZHBH005_jihuaxunidaoshi.tres", Copies = 30 });
             var validator = new GameDeckValidator();
+            // 提交原始牌表时拒绝指示物和转变面。旧牌表经导入、重新保存后才可提交。
+            var raw = DeckListLoader.ToJsonText(deck);
+            Assert.IsFalse(validator.Validate(raw, null, out _, out _, out _, out var invalid));
+            Assert.IsTrue(invalid.Contains("TK001"), invalid);
+            deck = DeckListLoader.LoadFromText(raw);
+            Assert.IsTrue(deck.Cards.All(c => !DeckListLoader.IsIgnoredPlayerCardPath(c.TemplatePath)));
             Assert.IsTrue(validator.Validate(DeckListLoader.ToJsonText(deck), null,
                 out var valid, out _, out int count, out var error), error);
             Assert.AreEqual(50, count);
@@ -89,7 +95,7 @@ namespace Script.Tests
             Assert.AreEqual(CouncilPath, valid.Councils[0].TemplatePath);
             Assert.AreEqual(CorePath, valid.CoreCharacterPath);
 
-            deck.Cards[deck.Cards.Count - 3].Copies = 2;
+            deck.Cards.Single(c => c.TemplatePath == CorePath).Copies = 2;
             Assert.IsFalse(validator.Validate(DeckListLoader.ToJsonText(deck), null, out _, out _, out count, out error));
             Assert.AreEqual(50, count);
             Assert.IsTrue(error.Contains("当前 2 张"), error);

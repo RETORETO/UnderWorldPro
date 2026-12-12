@@ -152,6 +152,13 @@ namespace Script.Net
     {
         public string SourceUid;
         public List<string> TargetUids = new List<string>();
+        /// <summary>正面打出的地区白名单。null 代表无限制，空表代表没有合法落点。仅可选目标允许不指定地区。</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<string> LegalAreaUids;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool OptionalArea;
+        public bool AllowsArea(string uid) => LegalAreaUids == null ||
+            (string.IsNullOrEmpty(uid) ? OptionalArea : LegalAreaUids.Contains(uid));
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, int> TargetCosts;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -287,6 +294,9 @@ namespace Script.Net
         /// <summary>该座位控制的暗藏者中，受规则限制暂不能付费现身的卡。</summary>
         public List<string> PaidRevealBlockedUids = new List<string>();
         public Dictionary<string, int> BasicPaidRevealQuotes = new Dictionary<string, int>();
+        /// <summary>仅下发与基础费用 1 不同的秘密派遣落点（含减至 0）。</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, int> DeployCosts;
 
         /// <summary>激活类效果各自的可选目标（来源卡 UID + EffectId → 目标卡 UID 集合）。
         /// 只包含"至少有一个合法目标"的条目。</summary>

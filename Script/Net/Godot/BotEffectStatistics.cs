@@ -59,7 +59,7 @@ namespace Script.Net.Godot
             Count(seat, trigger.Source, trigger.EffectDataRef?.EffectId, nameof(ResolveKind.Trigger)).Triggered++;
         }
 
-        private static string EffectId(StackEntry entry, CardInstance source)
+        internal static string EffectId(StackEntry entry, CardInstance source)
         {
             var id = entry.EffectDataEffect?.EffectId ?? entry.StackEffect?.EffectDataRef?.EffectId;
             if (id != null || entry.Kind is not (ResolveKind.EventToGraveyard or ResolveKind.SpellCopyEffect)
@@ -83,13 +83,19 @@ namespace Script.Net.Godot
             var count = Count(seat, source, EffectId(entry, source), entry.FromActivation ? "Activation" : entry.Kind.ToString());
             _pending[entry] = count;
             count.Enqueued++;
+            var modes = ModeIndices(entry);
+            if (modes != null) count.Modes[modes] = count.Modes.GetValueOrDefault(modes) + 1;
+        }
+
+        internal static string ModeIndices(StackEntry entry)
+        {
             string modes = null;
             if (entry.ModePicks is { Count: > 0 })
                 modes = string.Join(",", entry.ModePicks.Select(pick => WebSafeText.Int(pick?.ModeIndex ?? -1)));
             else if (entry.OrderedActivationModes is { Count: > 0 } && entry.EffectDataEffect?.Modes is { } choices)
                 modes = string.Join(",", entry.OrderedActivationModes.Select(mode => WebSafeText.Int(choices.IndexOf(mode))));
             else if (entry.ModeIndex >= 0) modes = WebSafeText.Int(entry.ModeIndex);
-            if (modes != null) count.Modes[modes] = count.Modes.GetValueOrDefault(modes) + 1;
+            return modes;
         }
 
         private void Dispatch(EffectData effect, ActionVerb verb)

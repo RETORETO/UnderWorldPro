@@ -46,13 +46,16 @@ namespace Script.Net.Godot
         }
 
         internal (BotBrain.PlannedAction Action, double Score) Add(BotBrain.PlannedAction move, double score,
-            Func<BotBrain.PlannedAction, double> reserve = null)
+            Func<BotBrain.PlannedAction, double> reserve = null,
+            Func<BotBrain.PlannedAction, double, double, double> adjust = null, double reserved = 0)
         {
             if (move.Args.Length == 0) return (move, score);
             var best = (Action: move, Score: double.NegativeInfinity);
             void Register(BotBrain.PlannedAction action, double value)
             {
-                value -= reserve?.Invoke(action) ?? 0;
+                double variantReserve = reserve?.Invoke(action) ?? 0;
+                value -= variantReserve;
+                if (adjust != null) value = adjust(action, value, reserved + variantReserve);
                 if (value > best.Score) best = (action, value);
                 if (value > 0) _moves.Add((action, value));
             }

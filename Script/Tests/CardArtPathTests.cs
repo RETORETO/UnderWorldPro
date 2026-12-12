@@ -22,6 +22,13 @@ namespace Script.Tests
         private const string CouncilTres = "res://Cards/Data/CouncilCards/JC/MSJC016_songwangzhe.tres";
         private const string CouncilImg = "res://Cards/Image/CouncilCards/JC/MSJC016_songwangzhe.webp";
 
+        public void TestPublicCovertUsesPackagedBackOnly()
+        {
+            Assert.IsTrue(ResourceLoader.Exists(CardArtPath.CardBack));
+            Assert.AreEqual(CardArtPath.CardBack, CardArtPath.ForPlayer("__public_covert"));
+            Assert.AreEqual(CardArtPath.CardBack, CardUI.ResolveCardImagePath("__public_covert"));
+        }
+
         /// <summary>有模板对象时，秘社卡图必须取卡表里写死的 `CardImagePath`（唯一真源）。</summary>
         public void TestCouncilUsesCardImagePath()
         {
