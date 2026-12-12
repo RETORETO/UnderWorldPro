@@ -41,6 +41,7 @@ namespace Script.Net.Godot
             // 早于对局初始化 ⇒ 若此时效果构建器还没注册，模板会被误判"注入过"，开局后全库卡牌效果消失
             // （实测表现：已经测试通过的卡双击报「无可激活能力」）。与 `NetClientCardManager` 同一纪律：
             // 任何可能触发 EnsureEffects 的入口，自己先保证构建器已就位（幂等、几十微秒）。
+            WebDiagnostics.Mark("deck.validate");
             Cards.Effects.AllEffects.RegisterAll();
 
             // ① 取卡组（客户端内联 JSON 优先；否则服务端本地路径）
@@ -141,6 +142,7 @@ namespace Script.Net.Godot
             }
 
             // ⑦ 构筑规则 b：初始秘社的限制
+            WebDiagnostics.Mark("deck.council", "uid=" + councilTemplate.UID + " count=" + cardCount);
             var failures = councilTemplate.ValidateDeckDetailed(expanded);
             if (failures.Count > 0)
             {
@@ -150,6 +152,7 @@ namespace Script.Net.Godot
             }
 
             CoreDeckRule.MoveListedCoreToSlot(deck, councilTemplate);
+            WebDiagnostics.Mark("deck.accepted");
             deckName = string.IsNullOrWhiteSpace(deck.DeckName) ? "未命名卡组" : deck.DeckName;
             GD.Print($"[GameDeckValidator] 卡组通过（{deckName}，卡 {cardCount} 张 / 秘社 {deck.TotalCouncilCount} 张）");
             return true;

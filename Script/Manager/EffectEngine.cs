@@ -9934,8 +9934,7 @@ namespace Script.Manager
             string folder = Script.IO.WebSafeText.LeadingAsciiLetters(uid, "");
             if (string.IsNullOrEmpty(folder)) return null;
             string path = $"res://Cards/Data/PlayerCards/{folder}/{uid}.tres";
-            if (!ResourceLoader.Exists(path)) return null;
-            return ResourceLoader.Load<PlayerCardData>(path);
+            return Script.IO.CardTemplateLookup.LoadPlayerByPath(path);
         }
 
         /// <summary>

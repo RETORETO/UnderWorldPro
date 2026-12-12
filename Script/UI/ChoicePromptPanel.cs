@@ -922,7 +922,7 @@ namespace Script.UI
             if (request.CoreRestTotal > 0) row.AddChild(new Label { Text = "名誉点" });
             var input = new LineEdit
             {
-                Text = def.ToString(),
+                Text = Script.IO.WebSafeText.Int(def),
                 Alignment = HorizontalAlignment.Center,
                 CustomMinimumSize = new Vector2(90, 0),
             };
@@ -930,7 +930,7 @@ namespace Script.UI
             _buttonBox.AddChild(row);
 
             int CurrentAmount()
-                => int.TryParse(input.Text?.Trim(), out var parsed) ? System.Math.Clamp(parsed, min, max) : def;
+                => Script.IO.WebSafeText.TryParseInt(input.Text?.Trim(), out var parsed) ? System.Math.Clamp(parsed, min, max) : def;
 
             if (request.CoreRestTotal > 0)
             {
@@ -1053,12 +1053,12 @@ namespace Script.UI
             void Refresh(string text)
             {
                 if (suppress) return;
-                string q = (text ?? "").Trim();
+                string q = Script.IO.WebSafeText.ToLowerAscii((text ?? "").Trim());
                 list.Clear();
                 foreach (var name in all)
                 {
                     if (string.IsNullOrWhiteSpace(name)) continue;
-                    if (q.Length > 0 && name.IndexOf(q, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (q.Length > 0 && !Script.IO.WebSafeText.ToLowerAscii(name).Contains(q, System.StringComparison.Ordinal)) continue;
                     list.AddItem(name);
                 }
             }

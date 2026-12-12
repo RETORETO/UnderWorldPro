@@ -130,6 +130,15 @@ namespace Script.Tests
             Assert.IsFalse(src.Contains("modeIndex={modeIndex}"), "未选模式时编号为 -1");
         }
 
+        public void Test契约_触发入栈前目标版本未登记也能输出日志()
+        {
+            string src = StripCommentLines(Read("res://Script/Manager/TurnManager.cs"));
+            string body = Slice(src, "private void CaptureTargetSnapshot(", "public void SetTriggerView(");
+            Assert.IsTrue(body.Length > 0);
+            Assert.IsFalse(body.Contains("{entry.TargetVersionId}"), "XG006 结附秘社后进场触发，入栈前版本为 -1");
+            Assert.IsFalse(body.Contains("{entry.SourceControllerSnapshot}"), "无来源时控制者为 -1");
+        }
+
         public void Test契约_逐卡签名费用修正必须走安全写法()
         {
             string src = StripCommentLines(Read("res://Script/UI/ArenaOl.cs"));

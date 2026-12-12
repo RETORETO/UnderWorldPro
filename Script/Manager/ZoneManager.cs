@@ -1527,7 +1527,7 @@ public partial class ZoneManager : Node
         if (_coreAreaEffectSources.TryGetValue(playerId, out var source)) return source;
 
         const string path = "res://Cards/Data/PlayerCards/TK/TK011_xiugesidehexinqu.tres";
-        var template = GD.Load<Script.Data.Cards.PlayerCardData>(path);
+        var template = Script.IO.CardTemplateLookup.LoadPlayerByPath(path);
         if (template == null) return null;
         CardEffectFactory.EnsureEffects(template);
         source = new CardInstance(template, $"core_area_{playerId}") { OwnerId = playerId, ControllerId = playerId };

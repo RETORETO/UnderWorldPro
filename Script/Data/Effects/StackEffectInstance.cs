@@ -16,12 +16,22 @@ namespace Script.Data.Effects
     /// </summary>
     public class StackEffectInstance
     {
+#if GODOT_WEB
+        // Web 模板连续两次 Guid.NewGuid() 会返回同值。仅在本页内分配触发实例编号，
+        // 保持原有 32 位十六进制形式，不用作身份凭据。
+        private static long _webTriggerSequence = System.DateTime.UtcNow.Ticks;
+        internal static string NewTriggerUid()
+            => System.Threading.Interlocked.Increment(ref _webTriggerSequence).ToString("x32");
+#else
+        internal static string NewTriggerUid() => System.Guid.NewGuid().ToString("N");
+#endif
+
         internal SecretDuelReturn DuelShownReturn { get; set; }
         internal CoreAbilityTargetDeclaration CoreTargetDeclaration { get; set; }
         public StackEffectInstance CopyForAdditionalTrigger()
         {
             var copy = (StackEffectInstance)MemberwiseClone();
-            copy.UID = System.Guid.NewGuid().ToString("N");
+            copy.UID = NewTriggerUid();
             // 后续入栈选择会 Clear/Add，不能改动另一份触发的选择容器。
             copy.FreePlaceChoices = FreePlaceChoices == null
                 ? new System.Collections.Generic.List<StackFreePlace>()

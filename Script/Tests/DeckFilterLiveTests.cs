@@ -509,8 +509,7 @@ namespace Script.Tests
             try
             {
                 Call(b, "EnsureIndexForStructured");
-                // 索引刚就绪时还没按索引重筛过（首屏是"按文件扫描"的全量）⇒ 先走一次完整链路，
-                // 否则下面的基线会是 671（含索引里没有的 ZH 转变面），与任何一次按索引过滤的结果对不上。
+                // 索引就绪后先做一次完整筛选，确保基线与后续费用筛选走同一路径。
                 Call(b, "ApplyFilterFromUi");
                 var bar = (HBoxContainer)Fld(b, "_costBar");
                 Assert.IsTrue(bar != null, "高级筛选里应有费用档位行（原提示文字的位置）");

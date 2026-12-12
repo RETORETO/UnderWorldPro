@@ -1090,7 +1090,11 @@ namespace Script.Tests
             Assert.AreEqual(1, Quote(match));
             Assert.AreEqual(0, Quote(wrongDomain));
             Assert.AreEqual(0, Quote(match, "现身"));
-            Assert.IsTrue(game.EffectEngine.GetActiveCostMods().Any(mod => mod.FilterText.Contains("领域:Mind")));
+            var snapshot = game.EffectEngine.GetActiveCostMods().Single(mod => mod.FilterText.Contains("领域:Mind"));
+            bool ClientMatches(CardInstance card) => CostModFilter.Matches(snapshot.FilterText, card,
+                card.PlayerTemplate.CardName, card.PlayerTemplate.Organization);
+            Assert.IsTrue(ClientMatches(match), "客户端应能识别快照中的心灵领域减费");
+            Assert.IsFalse(ClientMatches(wrongDomain), "客户端不得减免其他领域法术");
             artifact.SetTapped(true);
             Assert.AreEqual(0, Quote(match));
             artifact.SetTapped(false);

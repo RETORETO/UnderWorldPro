@@ -28,6 +28,33 @@ function events(store) {
     return Object.keys(store).filter(k => /\.(tail|history)$/.test(k)).flatMap(k => JSON.parse(store[k]));
 }
 
+test("刷新后跳过仅打开过的页面，当前发生中止时优先选择本页", () => {
+    const store = storage();
+    const previous = boot(store, 100000);
+    previous.trace("room.local.submit", "seat=2");
+    previous.fire.error({message:"Aborted()"});
+    boot(store, 100001);
+    const game = boot(store, 100002);
+    const nodes = [];
+    game.doc.body = {append() {}};
+    game.doc.createElement = tag => {
+        const node = {tag, style:{}, append() {}, addEventListener() {}, replaceChildren() {}, showModal() {}};
+        nodes.push(node);
+        return node;
+    };
+    game.fire.DOMContentLoaded();
+    const open = nodes.find(n => n.textContent === "诊断").onclick;
+    const select = nodes.find(n => n.tag === "select");
+    open();
+    assert.match(select.value, /\.100000-/);
+    assert.match(nodes.find(n => n.tag === "pre").textContent, /room.local.submit seat=2/);
+    game.trace("trigger.push", "version=-1");
+    game.fire.error({message:"unreachable"});
+    open();
+    assert.match(select.value, /\.100002-/);
+    assert.match(nodes.find(n => n.tag === "pre").textContent, /trigger.push version=-1/);
+});
+
 test("上次页面无关闭事件也能恢复尾部，独立查看页不创建或覆盖记录", () => {
     const store = storage();
     const game = boot(store, 100000);

@@ -731,9 +731,11 @@ public partial class TurnManager : Node
                 : src.ControllerId;
             entry.HasSourceZoneSnapshot = true;
         }
+        // 进场触发的上下文目标要到 StackManager.Push 才登记版本。此时 -1 是合法值，
+        // Web 上直接插值负数会请求运行时缺失的文化数据，导致整个 WASM 中止。
         GD.Print($"🎯 [目标锁定] 条目 {entry.SourceCardUid ?? entry.SourceCard?.UID} 取目标卡 {entry.TargetCardUid}" +
                  $"（名称={target.PlayerTemplate?.CardName}, 当前区={target.ZoneDetailId}, 控制者={target.ControllerId}），" +
-                 $"记录入栈快照：版本号={entry.TargetVersionId}，来源地区={entry.SourceZoneDetailSnapshot}，来源控制者={entry.SourceControllerSnapshot}");
+                 $"记录入栈快照：版本号={Script.IO.WebSafeText.Int(entry.TargetVersionId)}，来源地区={entry.SourceZoneDetailSnapshot}，来源控制者={Script.IO.WebSafeText.Int(entry.SourceControllerSnapshot)}");
     }
 
     /// <summary>注入 Arena 引用（用于打开触发排序窗口 / 选目标窗口）。</summary>
@@ -4734,6 +4736,7 @@ public partial class TurnManager : Node
         }
 
         // 记录目标入栈快照（控制者+子类别），供"结算前变化"类丢失判定比对待入栈时状态（过程记忆）
+        WebDiagnostics.Mark("trigger.push", $"source={entry.SourceCardUid} target={entry.TargetCardUid} version={Script.IO.WebSafeText.Int(entry.TargetVersionId)}");
         CaptureTargetSnapshot(entry);
 
         entry.ApplyCoreTargetDeclaration(t.CoreTargetDeclaration);
@@ -4744,6 +4747,7 @@ public partial class TurnManager : Node
             if (effect.SameNameOncePerTurn)
                 EE?.TryClaimSameNameOnce(effect, t.Source, entry.ControllerId);
         }
+        WebDiagnostics.Mark("trigger.pushed", $"source={entry.SourceCardUid} version={Script.IO.WebSafeText.Int(entry.TargetVersionId)}");
     }
 
     /// <summary>
@@ -5952,7 +5956,7 @@ public partial class TurnManager : Node
             if (e == null || e.Timing != EffectTiming.AreaWinTrigger) continue;
             collected.Add(new Script.Data.Effects.StackEffectInstance
             {
-                UID = System.Guid.NewGuid().ToString("N"),
+                UID = Script.Data.Effects.StackEffectInstance.NewTriggerUid(),
                 Source = wonInst,
                 OwnerPlayerId = entry.WinnerId,
                 ControllerId = entry.WinnerId,

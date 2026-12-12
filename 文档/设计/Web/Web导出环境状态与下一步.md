@@ -616,9 +616,14 @@ Web 版联机**能进战场并正常渲染**：`战场已挂载（座位 2）` �
 > **判据：比较的任意一侧可能含非 ASCII（卡组名/卡名/昵称/用户输入），就必须换成 ASCII 折叠版。**
 > 中文没有大小写，所以对非 ASCII 串，ASCII 折叠版与 `OrdinalIgnoreCase` 结果**完全一致**，桌面行为不变。
 
-> ⚠️ **`InvariantGlobalization` 不管用**：`AppBundle/UWPro.runtimeconfig.json` 里
-> `System.Globalization.Invariant: true`、`Hybrid: false`、`PredefinedCulturesOnly: true` **本来就都有**，照样崩。
-> 所以只能在代码层绕开。
+> **2026-12-12 Web 回归**　仅靠 `InvariantGlobalization` 写入 runtimeconfig.json 仍会中止。
+> Web 构建通过 `WebPerfParams.InitializeWebCulture` 在程序集初始化时设置
+> `AppContext.SetSwitch("System.Globalization.Invariant", true)`。桌面构建不执行该步骤。
+> 更换模板或升级 .NET 后，可在导出目录复制一份 index.html，将副本中 `GODOT_CONFIG.args`
+> 设为 `["--wp-runtimecheck"]`，用 Web 预览服务器打开副本。控制台应先后输出
+> `[WebRuntime] culture PASS` 和 `[WebRuntime] PASS`，覆盖负数解析、数字格式化、中文比较和
+> 连续 128 个触发实例编号。再用 `["--wp-auto=local","--wp-loop=2"]` 检查重开局。
+> 发布页保留空参数，正常游玩跳过自检。
 >
 > ⚠️ **"正整数看着没事"是最容易踩的陷阱**：曾经有一版 banner 能正常打印，是因为它的值全是 `const`、
 > 被编译器**常量折叠成了字面量**，运行期一次格式化调用都没有；改成 `static` 字段后立刻崩。

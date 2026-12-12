@@ -144,6 +144,8 @@ namespace Script.UI
 
         private void CreateOutgoing()
         {
+            // Web 下拉菜单自行关闭后，视口纹理已失效。显式 Close 仍在 Hide 前取图。
+            if (OS.HasFeature("web") && IsInstanceValid(_window) && !_window.Visible) return;
             if (DisplayServer.GetName() == "headless" || Engine.GetProcessFrames() <= _openedFrame ||
                 !IsInsideTree() || !IsInstanceValid(_window)) return;
             if (_window.ForceNative || _window.GetParent()?.GetViewport() is not Viewport embedder ||

@@ -109,7 +109,7 @@ namespace Script.Manager
                     if (e == null || e.Timing != timing) continue;
                     collected.Add(new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = council,
                         OwnerPlayerId = council.ControllerId,
                         ControllerId = council.ControllerId,
@@ -170,7 +170,7 @@ namespace Script.Manager
                             ctx?.TargetAreaId, e.Condition.Param) != true) continue;
                     collected.Add(new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = council,
                         OwnerPlayerId = council.ControllerId,
                         ControllerId = council.ControllerId,
@@ -314,7 +314,7 @@ namespace Script.Manager
 
                 collected.Add(new StackEffectInstance
                 {
-                    UID = Guid.NewGuid().ToString("N"),
+                    UID = StackEffectInstance.NewTriggerUid(),
                     Source = card,
                     OwnerPlayerId = card.EffectiveControllerId,
                     ControllerId = card.EffectiveControllerId,
@@ -784,7 +784,7 @@ namespace Script.Manager
                 var synth = CloneKeywordTemplate(template, $"Keyword_{kv.Key}");
                 collected.Add(new StackEffectInstance
                 {
-                    UID = Guid.NewGuid().ToString("N"),
+                    UID = StackEffectInstance.NewTriggerUid(),
                     Source = card,
                     OwnerPlayerId = card.EffectiveControllerId,
                     ControllerId = card.EffectiveControllerId,
@@ -1412,7 +1412,7 @@ namespace Script.Manager
                     // 规则2：归属来源卡控制者（D32 修正：ControllerId 为窗口分组依据）
                     var inst = new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = card,
                         OwnerPlayerId = listenerControllerId,
                         ControllerId = listenerControllerId,
@@ -1491,7 +1491,7 @@ namespace Script.Manager
                         grantedData.EffectId = $"Keyword_袭击_授予{gi}";
                         collected.Add(new StackEffectInstance
                         {
-                            UID = Guid.NewGuid().ToString("N"),
+                            UID = StackEffectInstance.NewTriggerUid(),
                             Source = card,
                             OwnerPlayerId = card.EffectiveControllerId,
                             ControllerId = card.EffectiveControllerId,
@@ -1549,7 +1549,7 @@ namespace Script.Manager
                     var synth = CloneKeywordTemplate(template, $"Keyword_{kv.Key}");
                     var grantedTrigger = new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = card,
                         OwnerPlayerId = listenerControllerId,
                         ControllerId = listenerControllerId,
@@ -1621,7 +1621,7 @@ namespace Script.Manager
                     };
                     collected.Add(new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = rec.Source,
                         OwnerPlayerId = rec.ControllerId,
                         ControllerId = rec.ControllerId,
@@ -1665,7 +1665,7 @@ namespace Script.Manager
                             System.StringComparison.Ordinal)) continue;
                     duplicated.Add(new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = t.Source,
                         OwnerPlayerId = t.OwnerPlayerId,
                         ControllerId = t.ControllerId,
@@ -1766,7 +1766,7 @@ namespace Script.Manager
                 if (effect?.Timing != timing) continue;
                 collected.Add(new StackEffectInstance
                 {
-                    UID = Guid.NewGuid().ToString("N"), Source = source, EffectDataRef = effect,
+                    UID = StackEffectInstance.NewTriggerUid(), Source = source, EffectDataRef = effect,
                     OwnerPlayerId = seat, ControllerId = seat, WinnerId = seat, TargetAreaId = ctx.TargetAreaId,
                 });
             }
@@ -1857,7 +1857,7 @@ namespace Script.Manager
                     scanned++;
                     collected.Add(new StackEffectInstance
                     {
-                        UID = Guid.NewGuid().ToString("N"),
+                        UID = StackEffectInstance.NewTriggerUid(),
                         Source = card,
                         OwnerPlayerId = card.EffectiveControllerId,
                         ControllerId = card.EffectiveControllerId,

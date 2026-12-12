@@ -20,10 +20,9 @@ namespace Script.IO
     /// 机理：.NET 里正整数格式化走纯算术（Int32ToDecStr），**负数才需要
     /// NumberFormatInfo.NegativeSign -> CultureInfo.CurrentCulture.NumberFormat**，
     /// 而后者会落到全球化/ICU 实现上 -> abort。
-    /// 打开 csproj 的 InvariantGlobalization 之后**依然必崩**
-    ///（已实测 runtimeconfig.json 里 `System.Globalization.Invariant: true` 与
-    ///  `Hybrid: false`、`PredefinedCulturesOnly: true` 都在，照样崩），
-    /// 所以不能指望运行时开关，必须在代码层面绕开 —— 数字一律走本类的 Int() / Float()。
+    /// 仅在 csproj 打开 InvariantGlobalization 无效。现在 WebPerfParams.InitializeWebCulture
+    /// 在模块初始化阶段显式设置 AppContext 开关。更换导出模板时用 --wp-runtimecheck 复验。
+    /// 协议、日志及输入解析仍优先用本类，避免依赖初始化顺序和运行环境。
     ///
     /// 已实测确认「安全」的等价写法（见 MainMenu 里的探针 [P] 序列）：
     ///     s.StartsWith(x, StringComparison.Ordinal / OrdinalIgnoreCase)

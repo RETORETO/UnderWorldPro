@@ -43,8 +43,7 @@ namespace Script.Tools
                 //   ② 这些面没有独立卡图 ⇒ `TestPlayerCardArtAllExistAsWebp` 报缺图。
                 // 转变的换面走 `CardTemplateLookup.ResolveAlternateForm`（`AlternateFormPath`/`AlternateFormUid`），
                 // **不经本索引** ⇒ 排除不影响转变。
-                if (System.IO.Path.GetFileNameWithoutExtension(path)
-                        .StartsWith("ZH", System.StringComparison.Ordinal)) continue;
+                if (Script.IO.CardSearchIndex.IsAlternateFace(path)) continue;
 
                 var p = ResourceLoader.Load<PlayerCardData>(path);
                 // UID 为空的资源（含被误放进目录的非卡资源）一律跳过，与 CardTresToJson 同口径

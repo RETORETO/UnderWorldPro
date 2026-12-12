@@ -19,6 +19,18 @@ namespace Script.Tests
         private const string Msjc001Path = "res://Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres";
         private const string YellowColorName = "黄色";
 
+        public void Test修格斯按完整子类别统计命令并兼容英文大小写()
+        {
+            using var rule = new CouncilRestriction { FilterBySubCategory = true, TargetSubCategory = "命令", RequiredCount = 12 };
+            using var command = Probe(CardColor.Gray, subCategories: new[] { "人类", " 命令 ", "Command" });
+            using var other = Probe(CardColor.Red, subCategories: new[] { "命运", "非命令" });
+            var cards = new List<PlayerCardData>(System.Linq.Enumerable.Repeat(command, 11)) { other };
+            Assert.IsFalse(rule.IsSatisfiedBy(cards));
+            cards.Add(command);
+            Assert.IsTrue(rule.IsSatisfiedBy(cards));
+            Assert.IsTrue(CouncilRestriction.HasSubCategory(command, " command "));
+        }
+
         public void Test任选一色允许纯中立并逐颜色统计多色牌与并列最少()
         {
             using var restriction = new CouncilRestriction { LimitToOneNonNeutralColor = true };

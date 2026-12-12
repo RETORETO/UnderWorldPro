@@ -18,6 +18,14 @@ using Godot;
 /// </summary>
 public static class WebPerfParams
 {
+#if GODOT_WEB
+    // 自定义 Godot 导出模板直接加载程序集，未应用 runtimeconfig.json 的全球化设置。
+    // 必须早于首次托管文本/数字操作，在模块加载时设置，不能等场景 _Ready。
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void InitializeWebCulture()
+        => System.AppContext.SetSwitch("System.Globalization.Invariant", true);
+#endif
+
     private static bool _parsed;
     private static string[] _args = System.Array.Empty<string>();
 
@@ -149,6 +157,9 @@ public static class WebPerfParams
                 case "perf":     _enabled = true; break;
                 case "noperf":   _enabled = false; break;
                 case "probe":    _frameProbe = true; break;
+#if GODOT_WEB
+                case "runtimecheck": CheckWebRuntime(); break;
+#endif
                 case "noprobe":  _frameProbe = false; break;
                 case "notex":    _skipTextures = true; break;   // E2：完全不加载卡图
                 case "sync":     _forceSync = true; break;      // 回到旧的同步加载路径
@@ -185,6 +196,29 @@ public static class WebPerfParams
             }
         }
     }
+
+#if GODOT_WEB
+    // 仅供导出包冒烟测试。故意使用曾使 WASM 中止的 API，数值在运行时生成，防止常量折叠。
+    private static void CheckWebRuntime()
+    {
+        GD.Print("[WebRuntime] begin");
+        int n = -1 - (int)(Time.GetTicksMsec() % 100);
+        string expected = Script.IO.WebSafeText.Int(n);
+        string text = "命令X" + expected;
+        bool ok = int.TryParse(expected, out int parsed) && parsed == n
+            && $"{n}" == expected && (n - 0.5f).ToString("F2") == expected + ".50"
+            && text.StartsWith("命令") && text.Equals(text.ToLower(), System.StringComparison.OrdinalIgnoreCase);
+        GD.Print("[WebRuntime] culture " + (ok ? "PASS" : "FAIL"));
+        var ids = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+        for (int i = 0; i < 128; ++i)
+        {
+            string uid = Script.Data.Effects.StackEffectInstance.NewTriggerUid();
+            ok &= uid.Length == 32 && ids.Add(uid);
+        }
+        if (ok) GD.Print("[WebRuntime] PASS");
+        else GD.PrintErr("[WebRuntime] FAIL");
+    }
+#endif
 
     private static int ParseInt(string s, int def)
     {

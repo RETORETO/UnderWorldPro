@@ -345,16 +345,16 @@ namespace Script.Manager
         private static bool TryParseColor(string name, out CardColor color)
             => CardColorNames.TryParse(name, out color);
 
-        /// <summary>中文领域名 → `MagicDomain`（未登记 ⇒ false；调用方 fail-closed 跳过）。</summary>
+        /// <summary>兼容卡文的中文领域名和 XG006 费用快照里的枚举名。未知值仍不命中。</summary>
         private static bool TryParseDomain(string name, out MagicDomain domain)
         {
             switch (name)
             {
-                case "心灵": domain = MagicDomain.Mind; return true;
-                case "神圣": domain = MagicDomain.Divine; return true;
-                case "星空": domain = MagicDomain.Star; return true;
-                case "死亡": domain = MagicDomain.Death; return true;
-                case "鲜血": domain = MagicDomain.Blood; return true;
+                case "心灵" or nameof(MagicDomain.Mind): domain = MagicDomain.Mind; return true;
+                case "神圣" or nameof(MagicDomain.Divine): domain = MagicDomain.Divine; return true;
+                case "星空" or nameof(MagicDomain.Star): domain = MagicDomain.Star; return true;
+                case "死亡" or nameof(MagicDomain.Death): domain = MagicDomain.Death; return true;
+                case "鲜血" or nameof(MagicDomain.Blood): domain = MagicDomain.Blood; return true;
                 default:
                     Godot.GD.Print($"[DeckSearchFilter] ⚠ 未登记的领域名「{name}」");
                     domain = MagicDomain.Mind;

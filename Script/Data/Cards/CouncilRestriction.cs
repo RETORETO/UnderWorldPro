@@ -253,8 +253,9 @@ namespace Script.Data.Cards
         {
             if (card?.SubCategories == null || string.IsNullOrWhiteSpace(sub)) return false;
             string want = sub.Trim();
+            // Web 运行时缺少 ICU。比较「命令」等中文子类别时，OrdinalIgnoreCase 会中止整个 WASM。
             foreach (var s in card.SubCategories)
-                if (string.Equals((s ?? "").Trim(), want, System.StringComparison.OrdinalIgnoreCase)) return true;
+                if (Script.IO.WebSafeText.EqualsIgnoreCaseAscii(s?.Trim(), want)) return true;
             return false;
         }
 

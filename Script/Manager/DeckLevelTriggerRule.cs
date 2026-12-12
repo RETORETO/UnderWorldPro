@@ -124,7 +124,7 @@ namespace Script.Manager
 
                 result.Add(new StackEffectInstance
                 {
-                    UID = System.Guid.NewGuid().ToString("N"),
+                    UID = StackEffectInstance.NewTriggerUid(),
                     Source = src,                       // ⇒ 堆叠条目用**登记的这张牌**的卡图（JC124）
                     OwnerPlayerId = reg.PlayerId,
                     ControllerId = reg.PlayerId,

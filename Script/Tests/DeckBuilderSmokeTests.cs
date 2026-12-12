@@ -396,6 +396,7 @@ namespace Script.Tests
             try
             {
                 var all = (List<string>)Field(builder, "_allPoolPaths");
+                Assert.IsFalse(all.Exists(Script.IO.CardSearchIndex.IsAlternateFace), "首屏卡池不应多出转变面");
                 Assert.IsTrue(all.Contains(BannerPath) && all.Contains(ShoggothCorePath),
                     "前置：两张排除卡确实存在于卡池全量里（排除发生在过滤阶段，不是删资源）");
 

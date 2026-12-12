@@ -29,8 +29,7 @@ public class CardTemplateLookupTests : TestRunner
     // ==================== 1) 行为：登记后按 UID 查询不得再触碰 ResourceLoader ====================
 
     /// <summary>
-    /// 🔴 必须**照生产的顺序**来构造，否则用例没有约束力：
-    /// `EnsureTemplateIndex` 是用 `ResourceLoader.Load` 直接加载的，**不经过** `CardTemplateLookup.LoadByPath`，
+    /// 单独验证批量登记对 UID 查询的作用，故意从外部加载样本，绕过路径缓存，
     /// 所以 `_cache`（键是路径）里根本没有这批模板。若先跑一遍 `ResolveByUid`，路径已被缓存，
     /// 之后删掉登记逻辑也照样命中 —— 那样的用例永远是绿的，等于没测。
     /// </summary>
@@ -39,7 +38,7 @@ public class CardTemplateLookupTests : TestRunner
         Script.IO.CardTemplateLookup.ClearCache();
         Script.IO.CardTemplateLookup.ResetLoadCallCountForTest();
 
-        // 模拟"整库加载"：直接 Load，不经过查表（与 NetClientCardManager.EnsureTemplateIndex 一致）
+        // 模拟外部模板源，避免路径缓存掩盖登记表缺失。
         var direct = ResourceLoader.Load<BaseCardData>(SamplePath);
         Assert.IsTrue(direct != null, "前置条件：示例模板 " + SamplePath + " 应能加载（卡表/路径变了要同步改本用例）");
         Assert.IsTrue(direct.UID == SampleUid, "前置条件：模板 UID 应为 " + SampleUid + "，实际 " + (direct.UID ?? "null"));
@@ -74,6 +73,28 @@ public class CardTemplateLookupTests : TestRunner
             "同一路径第二次解析不得重复加载");
 
         Script.IO.CardTemplateLookup.ClearCache();   // 收尾：别把状态留给别的用例
+    }
+
+    public void Test双端建库及核心区取模板不重复加载()
+    {
+        const string corePath = "res://Cards/Data/PlayerCards/TK/TK011_xiugesidehexinqu.tres";
+        Script.IO.CardTemplateLookup.ClearCache();
+        var first = new Script.Net.Godot.NetClientCardManager();
+        var second = new Script.Net.Godot.NetClientCardManager();
+        try
+        {
+            first.EnsureTemplateIndex();
+            Script.IO.CardTemplateLookup.ResetLoadCallCountForTest();
+            second.EnsureTemplateIndex();
+            Assert.IsNotNull(Script.IO.CardTemplateLookup.LoadPlayerByPath(corePath));
+            Assert.AreEqual(0, Script.IO.CardTemplateLookup.LoadCallCountForTest);
+        }
+        finally
+        {
+            second.Free();
+            first.Free();
+            Script.IO.CardTemplateLookup.ClearCache();
+        }
     }
 
     // ==================== 3) 契约：客户端建完模板库必须登记 ====================
@@ -138,8 +159,7 @@ public class CardTemplateLookupTests : TestRunner
     /// 在 browser-wasm 上却是 `Aborted()`（整个进程死、try/catch 兜不住、headless 复现不了）。
     /// 所以运行期一律走 `CardTemplateLookup.Load*ByPath`（路径在进程内最多 Load 一次＋顺带按 UID 登记）。
     ///
-    /// 白名单只有一个：`EffectEngine.LoadPlayerTemplateByUid`（指示物模板）—— 用户 2026-11-12 决定
-    /// 「指示物卡开始制作之前不上」，届时**必须**一并改成 `LoadPlayerByPath`（本用例会提醒）。
+    /// 客户端建库、修格斯核心区、效果生成指示物也必须复用同一路径缓存。
     /// </summary>
     public void Test契约_运行期模板加载必须走统一入口()
     {
@@ -147,6 +167,9 @@ public class CardTemplateLookupTests : TestRunner
         {
             "res://Script/UI/DeckBuilder.cs",
             "res://Script/Manager/DeckManager.cs",
+            "res://Script/Manager/ZoneManager.cs",
+            "res://Script/Manager/EffectEngine.cs",
+            "res://Script/Net/Godot/NetClientCardManager.cs",
             "res://Script/Manager/GameInitializer.cs",
             "res://Script/Manager/LocalWorldDeckProvider.cs",
             "res://Script/Net/Godot/GameDeckValidator.cs",
@@ -159,15 +182,6 @@ public class CardTemplateLookupTests : TestRunner
                 f + " 里仍有裸模板加载：`" + (hit ?? "") + "`。改走 `Script.IO.CardTemplateLookup.Load*ByPath`；"
                 + "browser-wasm 上同一资源二次 Load 会直接 Aborted()（桌面端看不出来）");
         }
-
-        // EffectEngine：只允许指示物模板那一条（用户已决定随指示物卡制作一起改）
-        string ee = StripCommentLines(Read("res://Script/Manager/EffectEngine.cs"));
-        int n = CountRawTemplateLoads(ee);
-        Assert.IsTrue(n == 1,
-            "`EffectEngine` 里裸模板加载应只剩 1 处（指示物模板 `LoadPlayerTemplateByUid`），实测 " + n
-            + " 处。指示物卡开始制作时，这一处必须改成 `CardTemplateLookup.LoadPlayerByPath` 再删掉本白名单");
-        Assert.IsTrue(ee.Contains("return ResourceLoader.Load<PlayerCardData>(path);"),
-            "仅存的那处应是 `LoadPlayerTemplateByUid` 的 `return ResourceLoader.Load<PlayerCardData>(path);`");
     }
 
     private static readonly string[] RawTemplateLoadPatterns =
@@ -177,6 +191,11 @@ public class CardTemplateLookupTests : TestRunner
         "ResourceLoader.Load<AreaCardData>",
         "ResourceLoader.Load<BaseCardData>",
         "ResourceLoader.Load<Script.Data.Cards.",
+        "GD.Load<Script.Data.Cards.",
+        "GD.Load<PlayerCardData>",
+        "GD.Load<CouncilCardData>",
+        "GD.Load<AreaCardData>",
+        "GD.Load<BaseCardData>",
     };
 
     private static string FindRawTemplateLoad(string src)
@@ -184,14 +203,6 @@ public class CardTemplateLookupTests : TestRunner
         foreach (var p in RawTemplateLoadPatterns)
             if (src.Contains(p, StringComparison.Ordinal)) return p;
         return null;
-    }
-
-    private static int CountRawTemplateLoads(string src)
-    {
-        int n = 0;
-        foreach (var line in src.Split('\n'))
-            if (FindRawTemplateLoad(line) != null) n++;
-        return n;
     }
 
     // ==================== 助手 ====================

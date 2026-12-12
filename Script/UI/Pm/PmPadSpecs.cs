@@ -661,7 +661,7 @@ namespace Script.UI.Pm
         {
             error = null;
             if (raw == null) { error = $"缺「{label}」"; return false; }
-            if (!int.TryParse(raw, out int n) || n <= 0) { error = $"「{label}」必须是正整数（收到「{raw}」）"; return false; }
+            if (!Script.IO.WebSafeText.TryParseInt(raw, out int n) || n <= 0) { error = $"「{label}」必须是正整数（收到「{raw}」）"; return false; }
             return true;
         }
 
@@ -670,7 +670,7 @@ namespace Script.UI.Pm
         {
             error = null;
             if (raw == null) { error = $"缺「{label}」"; return false; }
-            if (!int.TryParse(raw, out int n) || n == 0)
+            if (!Script.IO.WebSafeText.TryParseInt(raw, out int n) || n == 0)
             {
                 error = $"「{label}」必须是非零整数（负数＝扣减，收到「{raw}」）";
                 return false;
@@ -701,7 +701,7 @@ namespace Script.UI.Pm
             if (t.StartsWith(prefix, StringComparison.Ordinal))
                 t = t.Substring(prefix.Length).Trim();
             if (t.Length == 0) return false;
-            if (!int.TryParse(t, out int n) || n < 1) return false;
+            if (!Script.IO.WebSafeText.TryParseInt(t, out int n) || n < 1) return false;
             areaNo = n;
             return true;
         }
@@ -711,7 +711,7 @@ namespace Script.UI.Pm
             error = null;
             areaNo = 0;
             if (raw == null) { error = "缺「地区」"; return false; }
-            if (!int.TryParse(raw, out areaNo) || areaNo < 1) { error = $"地区必须是 1 起的整数（收到「{raw}」）"; return false; }
+            if (!Script.IO.WebSafeText.TryParseInt(raw, out areaNo) || areaNo < 1) { error = $"地区必须是 1 起的整数（收到「{raw}」）"; return false; }
             return true;
         }
 

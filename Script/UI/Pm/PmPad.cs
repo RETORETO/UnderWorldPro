@@ -827,7 +827,7 @@ namespace Script.UI.Pm
         private void Step(LineEdit edit, int delta, bool signed = false)
         {
             if (edit == null) return;
-            if (!int.TryParse(edit.Text, out int cur)) cur = 1;
+            if (!Script.IO.WebSafeText.TryParseInt(edit.Text, out int cur)) cur = 1;
             if (!signed && cur < 1) cur = 1;
 
             int next = cur + delta;
@@ -838,7 +838,7 @@ namespace Script.UI.Pm
                 if (next > 99) next = 99;
             }
             else if (next < 1) next = 1;
-            edit.Text = next.ToString();
+            edit.Text = Script.IO.WebSafeText.Int(next);
         }
 
         /// <summary>

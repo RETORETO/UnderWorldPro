@@ -175,11 +175,20 @@
             hint.textContent = persistent ? "仅保存在本机浏览器，保留最近 6 次打开的记录。刷新后请选卡死前的时间，导出后发给排查人员。"
                 : "浏览器存储不可用或空间不足，当前记录可能无法保留，请立即导出。";
             select.replaceChildren();
+            let previousGame, currentGame, currentCrash;
             for (const key of keys) {
-                const when = (key === id ? meta : read(key, {})).started;
-                element(select, "option", (key === id ? "当前页面　" : "历史记录　") + time(when)).value = key;
+                const {started, events} = report(key);
+                const crash = events.findLast(row => /^(wasm\.|memory|stack\.overflow|webgl\.lost)/.test(row.event));
+                const last = crash || events.findLast(row => !/^(page|browser)\./.test(row.event));
+                if (key === id) {
+                    if (crash) currentCrash = key;
+                    if (last) currentGame = key;
+                } else if (last && !previousGame) previousGame = key;
+                const label = (key === id ? "当前页面　" : "历史记录　") + time(started);
+                element(select, "option", label + "　" + (last?.event || "仅打开页面")).value = key;
             }
-            select.value = keys.includes(preferred) ? preferred : keys.find(k => k !== id) || id;
+            select.value = keys.includes(preferred) ? preferred :
+                currentCrash || previousGame || currentGame || keys.find(k => k !== id) || id;
             show();
         }
         select.onchange = show;

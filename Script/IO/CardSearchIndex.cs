@@ -20,6 +20,10 @@ namespace Script.IO
     {
         public const string IndexPath = "res://Cards/card_index.json";
 
+        // 转变面只是同一张牌的另一面。构建索引和编辑器回退扫描须使用同一判据。
+        internal static bool IsAlternateFace(string path)
+            => System.IO.Path.GetFileNameWithoutExtension(path).StartsWith("ZH", System.StringComparison.Ordinal);
+
         private static List<DeckSearchIndexEntry> _cards;
         private static DeckIndexRoot _root;
         private static bool _tried;

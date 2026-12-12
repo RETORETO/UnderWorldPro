@@ -647,6 +647,7 @@ public partial class DeckBuilder : Control
         _allPoolPaths.Clear();
         // 导出安全的递归扫描（导出包内 .tres 会变成 "xxx.tres.remap"，见 Script/IO/ResourceDirScan.cs）
         Script.IO.ResourceDirScan.TresRecursiveInto(PlayerCardsDir, _allPoolPaths);
+        _allPoolPaths.RemoveAll(CardSearchIndex.IsAlternateFace);
         // 【2026-10-12】显式 StringComparer.Ordinal：无参 List<T>.Sort() 用文化敏感比较器（走 ICU），
         // Web 版运行时没有 ICU，会 abort。卡池路径是 ASCII，序数排序与原先结果一致。
         _allPoolPaths.Sort(System.StringComparer.Ordinal);

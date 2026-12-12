@@ -59,7 +59,7 @@ namespace Script.Net.Godot
             foreach (var dir in TemplateDirs)
                 foreach (var path in Script.IO.ResourceDirScan.TresRecursive(dir))
                 {
-                    var template = ResourceLoader.Load<BaseCardData>(path);
+                    var template = Script.IO.CardTemplateLookup.LoadByPath(path);
                     if (template == null || string.IsNullOrEmpty(template.UID)) continue;
                     // 1) 玩家卡：按 UID 构建 EffectDataList / TargetRules（与单机/服务端同一份构建器，保证 EffectId 一致）。
                     if (template is PlayerCardData playerTmpl)
@@ -73,12 +73,7 @@ namespace Script.Net.Godot
                     if ((++scanned & 63) == 0) Script.IO.RefCountedFinalizerGuard.Drain();
                 }
             GD.Print($"[NetClientCardManager] 客户端模板库就绪：{_templates.Count} 张卡（效果构建器已注册并注入）");
-            // 【Web「进对局就卡死」· 2026-11-11 根因修复】把刚加载完的整库登记给 CardTemplateLookup。
-            // 不登记的话，紧接着 `RebuildFromRef` 会按 UID 去查"印刷面模板"（`r.BaseTemplateUid`），
-            // 而 `CardTemplateLookup._cache` 的键是**资源路径**、不是 UID ⇒ 必然 miss ⇒ 对**同一资源**
-            // 再做一次 `ResourceLoader.Load`。桌面端只是复用缓存，browser-wasm 上却会打到已释放的
-            // gchandle ⇒ `Aborted()` + `RuntimeError: unreachable`，整个 wasm 死掉，表现为"进对局完全卡死"。
-            // 实测崩点：723 张模板加载完 → 第一张具名卡（hidden 占位在更早的 if 里已返回，碰不到这里）。
+            // 路径缓存跨客户端复用。按本次建库的最终 UID 映射同步登记表，供快照还原使用。
             Script.IO.CardTemplateLookup.RegisterTemplates(_templates.Values);
         }
 

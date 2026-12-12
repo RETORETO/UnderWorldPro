@@ -79,6 +79,7 @@ namespace Script.UI.Online
 
         public override void _Ready()
         {
+            WebDiagnostics.Mark("room.local.enter");
             _roomLabel = GetNodeOrNull<Label>("Panel/RoomLabel");
             _seat1StatusLabel = GetNodeOrNull<Label>("Panel/Seat1Panel/Seat1StatusLabel");
             _seat2StatusLabel = GetNodeOrNull<Label>("Panel/Seat2Panel/Seat2StatusLabel");
@@ -393,6 +394,7 @@ namespace Script.UI.Online
                 if (error != null && error.Length > 0) GD.Print($"[LocalRoomOl] {SeatName(seat)} 暂不能提交卡组：{error}");
                 return false;
             }
+            WebDiagnostics.Mark("room.local.submit", "seat=" + seat);
             SetStatus($"{SeatName(seat)} 已提交卡组「{DeckCatalog.DisplayName(path)}」，等待服务端校验…");
             return true;
         }
@@ -468,6 +470,7 @@ namespace Script.UI.Online
             if (canBegin && !_readyNotified)
             {
                 _readyNotified = true;
+                WebDiagnostics.Mark("room.local.ready");
                 SetStatus("两侧卡组均通过校验，可以开始对战。");
             }
             else if (!canBegin && !_begun)
