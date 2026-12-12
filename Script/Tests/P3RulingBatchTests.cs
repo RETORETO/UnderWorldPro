@@ -209,6 +209,7 @@ namespace Script.Tests
             Assert.AreEqual("直到回合结束", e.Duration, "期限＝直到回合结束");
         }
 
+        [Scenario("SCN-JC-ADMIT-074-GRANT")]
         public void TestBatch_JC074黑眼二连与声望_回合结束还原()
         {
             var game = NewGame();
@@ -246,6 +247,7 @@ namespace Script.Tests
             Assert.AreEqual("锁定标记,锁定标志", e.StaticEffects[0].Param, "标志名两写法都认");
         }
 
+        [Scenario("SCN-JC122-BLOCK")]
         public void TestBatch_JC122锁定暗藏者不能现身_来源离场后放行()
         {
             var game = NewGame();
@@ -276,6 +278,7 @@ namespace Script.Tests
 
         /// <summary>卡文写的是"**不能翻面**"，不是"不能现身"⇒ 带锁定标记的**正面角色**同样不能被效果潜伏
         /// （`ActionVerb.Latent`）。2026-10-30 用户实测："被放置了锁定标记的角色不能潜伏，现在可以被效果翻面"。</summary>
+        [Scenario("SCN-JC122-BLOCK")]
         public void TestBatch_JC122锁定角色不能被效果潜伏()
         {
             var game = NewGame();
@@ -311,6 +314,7 @@ namespace Script.Tests
 
         /// <summary>反向：暗藏者带锁定标记时，**效果驱动**的现身（`ActionVerb.Uncover`）同样被拦
         /// （玩家入口 `TurnManager.RevealCovert` 的门禁见上一条用例）。</summary>
+        [Scenario("SCN-JC122-BLOCK")]
         public void TestBatch_JC122锁定暗藏者的效果现身也被拦()
         {
             var game = NewGame();

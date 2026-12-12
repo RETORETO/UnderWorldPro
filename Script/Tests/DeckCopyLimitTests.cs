@@ -94,6 +94,7 @@ namespace Script.Tests
                 "豁免是**卡名级**：同名的其他编号牌一并豁免");
         }
 
+        [Scenario("SCN-JC125-UNLIMITED-COPIES")]
         public void TestJC125真实卡_数据回填且可投任意张()
         {
             var tmpl = ResourceLoader.Load<PlayerCardData>(Jc125Path);
@@ -156,6 +157,7 @@ namespace Script.Tests
                 $"错误文案应点明同名超限，实际：{badError}");
         }
 
+        [Scenario("SCN-JC125-UNLIMITED-COPIES")]
         public void Test服务端校验_JC125不限张数通过()
         {
             var validator = new GameDeckValidator();
@@ -287,10 +289,23 @@ namespace Script.Tests
             return false;
         }
 
-        /// <summary>
-        /// 「数量没有限制」但**回填不了**的卡（前提性豁免）：卡文带"若本方秘社为X，则…"这类前提，
-        /// 而 `UnlimitedDeckCopies` 是**静态卡数据**、表达不了条件 ⇒ 属未实现的构筑级缺口，显式登记而不是放宽判据。
-        /// </summary>
+        [Scenario("SCN-XG032-DREAM-MOTHER-COPY-LIMIT")]
+        public void TestXG032_仅梦魇主母允许四张贝兰丹娜的抚触()
+        {
+            const string root = "res://Cards/Data/CouncilCards/WM/";
+            var mother = ResourceLoader.Load<CouncilCardData>(root + "MSWM04_mengyanzhumu.tres");
+            var other = ResourceLoader.Load<CouncilCardData>(root + "MSWM03_lengshanbang.tres");
+            Assert.IsNotNull(mother);
+            Assert.IsNotNull(other);
+            var cards = Deck(("res://Cards/Data/PlayerCards/XG/XG032_beilandannadefuchu.tres", 4));
+            Assert.AreEqual(1, DeckCopyLimit.Describe(cards).Count);
+            Assert.AreEqual(1, DeckCopyLimit.Describe(cards, new[] { other }).Count);
+            Assert.AreEqual(0, DeckCopyLimit.Describe(cards, new[] { mother }).Count);
+            var namesake = Deck((Probe("dcl_belladonna", "贝兰丹娜"), 4));
+            Assert.AreEqual(1, DeckCopyLimit.Describe(namesake, new[] { mother }).Count, "只豁免完整同名");
+        }
+
+        /// <summary>仅在指定秘社下不限张，由秘社名单处理。静态字段不可无条件放开。</summary>
         private static readonly Dictionary<string, string> UnlimitedPrereqExempt = new Dictionary<string, string>
         {
             { "BQ009_jingshenmaodian", "『若本方秘社为貘组，则名为精神锚点的牌…数量没有限制』——**有条件**的构筑豁免，静态字段表达不了" },

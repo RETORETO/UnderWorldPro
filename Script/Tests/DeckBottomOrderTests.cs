@@ -573,15 +573,11 @@ namespace Script.Tests
         /// <summary>
         /// 【用户口径 2026-11-08】归位顺序**不做在线超时兜底**：
         /// "一直不选顺序存在返回卡组顺序自动选择的情况，暂时不需要这个兜底。"
-        /// 超时值必须 ≥ `NoTimeoutSeconds`（网关见到该哨兵就不起定时器）。
+        /// 独立决策窗不做超时代选。统一行动时限到点直接判负，未回答的归位请求不能续算。
         /// </summary>
         public void Test归位顺序不设在线超时兜底()
         {
-            int sec = Script.Net.NetworkInputGateway.TimeoutSecondsFor(
-                Script.Net.ChoiceRequest.Kind.DeckBottomOrder);
-            Assert.IsTrue(sec >= Script.Net.NetworkInputGateway.NoTimeoutSeconds,
-                $"🔴 归位顺序不得有在线超时（实际 {sec}s）：到点自动按原序回包＝玩家没选也被结算，"
-                + "用户明确不需要这个兜底");
+            NetPhaseBTests.AssertDecisionDeadline(Script.Net.ChoiceRequest.Kind.DeckBottomOrder);
         }
 
         /// <summary>
@@ -705,9 +701,11 @@ namespace Script.Tests
         {
             const string path = "Script/UI/ArenaOl.cs";
             string arrival = MethodBody(path, "private void OnClientChoiceRequest(");
+            string queue = MethodBody(path, "private void QueueChoiceForPresentation(");
             string dispatch = MethodBody(path, "private void TickSnapshotAndChoices(");
             string body = MethodBody(path, "private void OpenClientChoiceRequest(");
-            Assert.IsTrue(arrival.Contains("_choicesAwaitingPresentation.Enqueue(request)"));
+            Assert.IsTrue(arrival.Contains("QueueChoiceForPresentation(request)"));
+            Assert.IsTrue(queue.Contains("_choicesAwaitingPresentation.Enqueue(request)"));
             Assert.IsTrue(dispatch.Contains("OpenClientChoiceRequest(request)"));
             Assert.IsTrue(body.Contains("TrackChoiceAnsweredSeat(request)", System.StringComparison.Ordinal),
                 "🔴 请求到达时必须登记 `RequestId`→座位，回包才能按请求寻址");

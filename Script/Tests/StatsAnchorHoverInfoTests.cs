@@ -27,6 +27,63 @@ namespace Script.Tests
         private const string AreaSlotScene = "res://Scenes/UI/AreaSlot.tscn";
         private const string PlayerCardTres = "res://Cards/Data/PlayerCards/BH/BH001_xunilangyouzhe.tres";
 
+        public void TestBattlePlate_费用标志翻面与悬浮隔离()
+        {
+            var scene = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
+            var card = scene.Instantiate<CardUI>();
+            var host = AttachForTest(card);
+            var preview = scene.Instantiate<CardUI>();
+            var previewHost = AttachForTest(preview);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var inst = new Script.Game.Entities.CardInstance(data, "plate_test") { ControllerId = 1 };
+                inst.AddCounter("时间标志", 3);
+                inst.AddCounter("锁定标志", 1);
+                inst.AddCounter("休整标志", 2);
+                card.Setup(inst);
+                card.SetExternalCostMod(1);
+                var plate = card.GetNode<BattleCardPlate>("BattleCardPlate");
+                Assert.IsTrue(plate.HasStats, "能力行应显示");
+                Assert.AreEqual("2", plate.GetNode<Label>("TaskPlayCost").Text, "3 费减 1");
+                var rows = card.GetNode<BattleCounters>("__CardCounters");
+                Assert.IsTrue(rows.ClipContents, "标志应裁剪在卡框内");
+                Assert.AreEqual(3, rows.GetChildCount(), "保留全部标志");
+                using var wheel = new InputEventMouseButton
+                {
+                    ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = rows.GetRect().GetCenter()
+                };
+                Assert.IsTrue(rows.HandleInput(wheel), "溢出时接收滚轮");
+                Assert.IsTrue(rows.GetChild<Label>(0).Position.Y < 0, "滚动只移动标志");
+                wheel.ButtonIndex = MouseButton.Left;
+                Assert.IsTrue(rows.HandleInput(wheel), "标志列表接管拖动");
+                using var motion = new InputEventMouseMotion { Relative = new Vector2(0, 18) };
+                Assert.IsTrue(rows.HandleInput(motion), "可向下拉回列表顶部");
+                Assert.AreEqual(0f, rows.GetChild<Label>(0).Position.Y);
+                wheel.Pressed = false;
+                Assert.IsTrue(rows.HandleInput(wheel), "拖动结束不触发出牌");
+                card.SetFace(false);
+                Assert.IsFalse(plate.Visible || rows.Visible, "背面不可泄露费用、能力和标志");
+                preview.KeepPrintedFace = true;
+                preview.Setup(inst);
+                Assert.IsNull(preview.GetNodeOrNull<Control>("BattleCardPlate"), "悬浮镜像沿用原图");
+            }
+            finally
+            {
+                DetachForTest(host, card);
+                DetachForTest(previewHost, preview);
+            }
+        }
+
+        public void TestBattlePlate_天空的教诲只裁战场副本()
+        {
+            var art = GD.Load<Texture2D>("res://Cards/Image/PlayerCards/JC/JC074_tiankongdejiaohui.webp");
+            var fitted = BattleCardPlate.FitArt(art);
+            Assert.IsTrue(fitted is AtlasTexture atlas && atlas.Atlas == art, "裁切只引用原图");
+            Assert.AreEqual(new Vector2(434, 600), fitted.GetSize());
+            Assert.AreEqual(new Vector2(470, 640), art.GetSize(), "悬浮与构筑共用的原图保持不变");
+        }
+
         private static Node AttachForTest(Node node)
         {
             if (node == null) return null;

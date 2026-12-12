@@ -36,6 +36,14 @@ namespace Script.Net.Godot
         private sealed record AreaPlays(string Name, Dictionary<string, CardCount> Characters);
 
         private readonly MatchHost _match;
+        internal BotDecisionStatistics Decisions { get; }
+        private readonly BotEffectStatistics _effects;
+
+        internal sealed record CoverageReport(int Version, BotDecisionStatistics.CardUsage[] Cards,
+            BotDecisionStatistics.ActionUsage[] Actions, BotDecisionStatistics.ChoiceUsage[] Choices,
+            BotEffectStatistics.EffectCount[] Effects);
+
+        internal CoverageReport Coverage() => new(1, Decisions.Cards(), Decisions.Actions(), Decisions.Choices(), _effects.Snapshot());
         private readonly Dictionary<string, CardCount> _cards = new(StringComparer.Ordinal);
         private readonly Dictionary<(int Position, string TemplateUid), AreaPlays> _areas = new();
         private readonly string[] _deckNames;
@@ -45,6 +53,8 @@ namespace Script.Net.Godot
         internal BotMatchPlayStatistics(MatchHost match, RoomSession room)
         {
             _match = match;
+            Decisions = new BotDecisionStatistics(match);
+            _effects = new BotEffectStatistics(match.Game);
             // 保留原文件名格式，避免 Web 运行时调用带文化信息的日期格式化。
             var now = DateTime.UtcNow;
             string timestamp = WebSafeText.Int(now.Year).PadLeft(4, '0')
@@ -53,13 +63,22 @@ namespace Script.Net.Godot
             _reportPath = $"{ReportDirectory}/{timestamp}-{Guid.NewGuid():N}.json";
             var decks = new[] { room.Seat(1)?.Deck, room.Seat(2)?.Deck };
             _deckNames = decks.Select(deck => deck?.DeckName).ToArray();
-            foreach (var deck in decks)
+            for (int i = 0; i < decks.Length; i++)
             {
+                var deck = decks[i];
                 if (deck == null) continue;
                 foreach (var entry in deck.Cards)
-                    Register(CardTemplateLookup.LoadPlayerByPath(entry.TemplatePath));
+                {
+                    var template = CardTemplateLookup.LoadPlayerByPath(entry.TemplatePath);
+                    Register(template);
+                    Decisions.Register(i + 1, template, entry.Copies);
+                }
                 if (!string.IsNullOrEmpty(deck.CoreCharacterPath))
-                    Register(CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath));
+                {
+                    var core = CardTemplateLookup.LoadPlayerByPath(deck.CoreCharacterPath);
+                    Register(core);
+                    Decisions.Register(i + 1, core, 1);
+                }
             }
             CaptureAreas();
             _match.Game.AreaManager.OnAreaReplaced += OnAreaReplaced;
@@ -161,6 +180,7 @@ namespace Script.Net.Godot
                 Seat1Total = TotalForSeat(1),
                 Seat2Total = TotalForSeat(2),
                 Cards = cards,
+                Coverage = Coverage(),
                 CharacterPlaysByArea = areas,
                 CharacterPlaysByPosition = areas.GroupBy(area => area.Position)
                     .Select(group => new PositionCount(group.Key, group.Sum(area => area.Seat1), group.Sum(area => area.Seat2)))
@@ -172,6 +192,8 @@ namespace Script.Net.Godot
 
         public void Dispose()
         {
+            Decisions.Dispose();
+            _effects.Dispose();
             _match.Game.TurnManager.OnCardPlayed -= OnCardPlayed;
             _match.Game.AreaManager.OnAreaReplaced -= OnAreaReplaced;
         }

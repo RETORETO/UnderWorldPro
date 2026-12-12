@@ -18,7 +18,7 @@ namespace Cards.Effects.PlayerCards.LC
     ///    ＋ `ContinuousGrants{ Attribute:防御, 1 }`。
     ///    ⚠ 不开 `AuraIncludesSelf`：本卡是**地区附属**，不是角色，永不满足"僧侣角色"。
     ///  · 「横置一个**本地区的**本方僧侣角色」＝ **牌作代价**（`CardCostSpec`）：
-    ///    `FromZone="场上争夺区"`（该控制者的角色）＋ `Filter="子类别:僧侣"` ＋ `UntapOnly`（不能重复横置同一张）
+    ///    `FromZone="本方正面角色"`（含地区附属角色）＋ `Filter="子类别:僧侣"` ＋ `UntappedOnly`
     ///    ＋ **`LocalZoneOnly = true`（本批新增字段）** —— 缺省的候选是"该控制者全部地区"，
     ///    卡文写死了"本地区"，必须收窄（否则会拿别的地区的僧侣当代价）。
     ///    `CostAction = Tap{"目标"}`（"横置"）；`Count=1`（"一个"）。
@@ -48,6 +48,7 @@ namespace Cards.Effects.PlayerCards.LC
                 IsAura = true,
                 AuraLocalZoneOnly = true,
                 AuraFilterSubCategory = "僧侣",
+                AuraTargetsFaceUpAreaCharacters = true,
                 AuraIncludesSelf = false,          // 附属不是角色，永不满足"僧侣角色"
                 Duration = "常驻",
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
@@ -71,7 +72,7 @@ namespace Cards.Effects.PlayerCards.LC
                 Forced = false,
                 CardCost = new CardCostSpec
                 {
-                    FromZone = "场上争夺区",
+                    FromZone = "本方正面角色",
                     HostSelf = false,                // 取来源控制者的场上角色，不是"本卡自身上封印的牌"
                     Count = 1,
                     Mandatory = true,

@@ -19,9 +19,7 @@ namespace Script.Tests
     /// 新实现：按**签名多重集**逐条比对（`ArenaOl.StackEntrySignature`）——
     ///   沿用条目连 `Modulate` 都不动；只有新增那条淡入、只有消失那条淡出。
     ///
-    /// 高度不变是机制保证：过渡分支只写 `Modulate`（退场另外写 `GlobalPosition` 做上浮），
-    /// 不碰 `Scale` / `Size` ⇒ `VBoxContainer` 的布局与 `ScrollContainer` 滚动位都不受影响。
-    ///
+    /// 列表内淡入只改透明度，退场搬到飞行层后才允许效果条目放大。
     /// 【S7b】退场单独一档（`StackRetire`，0.28s + 18px 上浮）：0.14s 的纯透明度真机读作"条目忽然没了"。
     /// </summary>
     public class StackEntryDiffTests : TestRunner
@@ -29,7 +27,7 @@ namespace Script.Tests
         private const string ArenaScenePath = "res://Scenes/Net/ArenaOl.tscn";
 
         /// <summary>只供给堆叠投影的桩客户端：其余投影一律 null（本套件不碰它们）。</summary>
-        private sealed class StackStub : IMatchClientView
+        private sealed class StackStub : IMatchClientView, IDisposable
         {
             public readonly global::StackManager Stack = new global::StackManager();
             public List<StackEntrySnap> Snaps = new List<StackEntrySnap>();
@@ -58,6 +56,7 @@ namespace Script.Tests
             public string SendIntentAs(int seat, PlayerIntent.Kind kind, params string[] args) => null;
             public void SendChoiceResult(ChoiceResult result) { }
             public void ReplayHeldChoiceRequest() { }
+            public void Dispose() => Stack.Free();
         }
 
         private static ArenaOl MakeArena(out Node host)
@@ -150,7 +149,7 @@ namespace Script.Tests
         public void TestStackDiff_内容不变不播任何过渡()
         {
             var arena = MakeArena(out var host);
-            var stub = new StackStub();
+            using var stub = new StackStub();
             try
             {
                 InjectClient(arena, stub);
@@ -180,7 +179,7 @@ namespace Script.Tests
         public void TestStackDiff_推进一条只淡入新增那条()
         {
             var arena = MakeArena(out var host);
-            var stub = new StackStub();
+            using var stub = new StackStub();
             try
             {
                 InjectClient(arena, stub);
@@ -211,7 +210,7 @@ namespace Script.Tests
         public void TestStackDiff_条数不变但内容替换也要播()
         {
             var arena = MakeArena(out var host);
-            var stub = new StackStub();
+            using var stub = new StackStub();
             try
             {
                 InjectClient(arena, stub);
@@ -237,7 +236,7 @@ namespace Script.Tests
         }
 
         // ============================================================
-        // ④ 高度不变：淡入/淡出只改透明度，不碰尺寸（否则 ScrollContainer 滚动位会跳）
+        // ④ 列表内的淡入与脱离列表后的退场都不改变布局尺寸
         // ============================================================
 
         public void TestStackDiff_淡入只改透明度不改尺寸()
@@ -260,16 +259,10 @@ namespace Script.Tests
             Assert.IsTrue(fin >= 0 && fout > fin && retire > fout && dflt > retire,
                 "必须能定位 FadeIn / FadeOutFree / StackRetire 三个分支（退场单独一档，见 S7b）");
 
-            foreach (var (a, b, name) in new[]
-                     { (fin, fout, "淡入"), (retire, dflt, "堆叠退场") })
-            {
-                string branch = StripCommentLines(ol.Substring(a, b - a));
-                Assert.IsFalse(branch.Contains("Size") || branch.Contains("Scale"),
-                    $"{name}分支只能写 Modulate（退场可另外写 GlobalPosition）—— 一旦动尺寸，"
-                    + "条目高度变化会带着 ScrollContainer 滚动位一起跳");
-            }
-
+            string fadeIn = StripCommentLines(ol.Substring(fin, fout - fin));
+            Assert.IsFalse(fadeIn.Contains("Size") || fadeIn.Contains("Scale"), "列表内的淡入不能改变大小");
             string ret = StripCommentLines(ol.Substring(retire, dflt - retire));
+            Assert.IsFalse(ret.Contains(".Size ="), "退场只改视觉缩放，不能重排条目");
             Assert.IsTrue(ret.Contains("StackRetireDrift") && ret.Contains("PosFrom"),
                 "退场必须有位移（只淡透明度在真机上读作\"条目忽然没了\"，用户报过没效果）");
             Assert.IsTrue(ret.Contains("AlphaFrom"),
@@ -280,10 +273,34 @@ namespace Script.Tests
         // ⑤ 结算退场：必须真的看得见（0.28s + 上浮），而不是"啪一下没了"
         // ============================================================
 
+        public void TestStackDiff_效果刚入栈立即结算也能看清且只有一个退场动画()
+        {
+            var arena = MakeArena(out var host);
+            using var stub = new StackStub();
+            try
+            {
+                InjectClient(arena, stub);
+                Feed(stub, "A");
+                CallRefreshStack(arena);
+                var entry = Entries(Container(arena))[0];
+                Feed(stub);
+                CallRefreshStack(arena);
+                Assert.AreEqual(1, Fades(arena).Count, "未完成的淡入不能覆盖退场");
+                TickFades(arena, 0.07f);
+                float early = entry.Modulate.A;
+                Assert.IsTrue(early > 0.5f && entry.Scale.X > 1f, "快速结算也要看得到放大");
+                TickFades(arena, 0.14f);
+                Assert.IsTrue(entry.Modulate.A < early && entry.Scale.X > 1.08f, "放大时应继续变淡");
+                TickFades(arena, 0.08f);
+                Assert.IsTrue(entry.IsQueuedForDeletion());
+            }
+            finally { FreeArena(host, arena); }
+        }
+
         public void TestStackDiff_结算退场必须看得见()
         {
             var arena = MakeArena(out var host);
-            var stub = new StackStub();
+            using var stub = new StackStub();
             try
             {
                 InjectClient(arena, stub);
@@ -300,13 +317,21 @@ namespace Script.Tests
                 Assert.AreEqual(1, Fades(arena).Count, "只有真正消失的那一条该播退场");
                 Assert.IsTrue(retired.GetParent() is CardFlyLayer, "退场条目必须搬到飞行层（就地释放会读作'上一条变成下一条'）");
                 AssertNear(1f, retired.Modulate.A, "退场起点必须接续条目当前透明度，不能先跳回不透明");
-                Vector2 startPos = retired.GlobalPosition;
+                var startRect = CardLayoutHelper.VisualGlobalRect(retired);
+                var retained = Entries(container)[0];
+                var retainedSize = retained.Size;
 
                 TickFades(arena, 0.14f);         // 旧时长到这里就该结束了
                 Assert.IsTrue(GodotObject.IsInstanceValid(retired) && !retired.IsQueuedForDeletion(),
                     "0.14s 时不该释放：真机上 8 帧的淡出读作\"没有效果\"（用户实测报过）");
                 Assert.IsTrue(retired.Modulate.A < 0.7f, "0.14s 时应当已经明显变淡（否则看不出在退场）");
-                Assert.IsTrue(startPos.Y - retired.GlobalPosition.Y > 6f,
+                var midRect = CardLayoutHelper.VisualGlobalRect(retired);
+                AssertNear(startRect.GetCenter().X, midRect.GetCenter().X, "效果应以自身中心放大");
+                AssertNear(retired.Scale.X, retired.Scale.Y, "效果退场应等比放大");
+                Assert.IsTrue(retired.Scale.X > 1.05f && retired.Scale.X < 1.15f, "效果淡出中应略微放大");
+                Assert.AreEqual(retainedSize, retained.Size, "仍在堆叠内的条目不能被挤压");
+                Assert.AreEqual(Vector2.One, retained.Scale, "保留条目不跟随放大");
+                Assert.IsTrue(startRect.GetCenter().Y - midRect.GetCenter().Y > 6f,
                     "退场必须带一点上浮位移（眼睛要能跟住\"是哪一条走了\"）");
 
                 TickFades(arena, 0.20f);         // 累计 0.34s > 0.28s

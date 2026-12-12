@@ -225,6 +225,7 @@ namespace Script.UI
 
         private void OnGuiInput(InputEvent @event)
         {
+            if (GetNodeOrNull<BattleCounters>("__CardCounters")?.HandleInput(@event) == true) { AcceptEvent(); return; }
             if (@event is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
             {
                 if (mb.DoubleClick)
@@ -290,6 +291,7 @@ namespace Script.UI
             {
                 // 【A-2】走 CardArtStore：Web 上卡图不在包内，到货后回调补贴。
                 var img = _cardImage;
+                BattleCardPlate.Attach(img).SetCouncil();
                 CardArtStore.Request(data.CardImagePath, texture =>
                 {
                     if (texture == null) return;
@@ -317,6 +319,7 @@ namespace Script.UI
         public void SetFace(bool isFaceUp)
         {
             IsFaceUp = isFaceUp;
+            if (GetNodeOrNull<BattleCounters>("__CardCounters") is { } counters) counters.Visible = isFaceUp;
             if (_frontface != null) _frontface.Visible = isFaceUp;
             if (_backface != null) _backface.Visible = !isFaceUp;
             if (_cardImage != null) _cardImage.Visible = isFaceUp;

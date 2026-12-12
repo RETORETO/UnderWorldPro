@@ -10,7 +10,7 @@ namespace Script.Tests
 {
     /// <summary>
     /// 【P3·"本回合"粒度的事件记忆位 + JC053 鸣钟教派徽记②】
-    /// 卡文：快速行动1，横置：本回合中，**若有敌方势力标志曾被移除**，你可以抓一张牌。
+    /// 卡文：快速行动2，横置：本回合中，**若有敌方势力标志曾被移除**，你可以抓一张牌。
     ///
     /// 交付的机制：
     ///  · **记忆位**：`AreaManager.MarkPowerMarkRemovedThisTurn` 在 `RemovePowerMark` **真实移除 &gt;0 个**时置位
@@ -129,7 +129,7 @@ namespace Script.Tests
             Assert.IsNotNull(e, "JC053 应有『本回合敌方标志曾被移除 → 抓一张』激活");
             Assert.AreEqual(EffectTiming.AttachmentActivated, e.Timing, "附属激活");
             Assert.AreEqual("快速", e.ActivateWindow, "窗口＝快速");
-            Assert.AreEqual(1, e.Cost, "卡文『快速行动1』→ 费用 1");
+            Assert.AreEqual(2, e.Cost, "卡文『快速行动2』→ 费用 2");
             Assert.IsTrue(e.ActivateCondition.Contains("横置本角色"), "横置本徽记为代价");
             Assert.IsNotNull(e.Condition, "应有发动前提条件");
             Assert.AreEqual("EnemyPowerMarkRemovedThisTurn", e.Condition.Predicate,
@@ -277,7 +277,7 @@ namespace Script.Tests
             ResolveStackOnce(game);
 
             Assert.IsTrue(badge.IsTapped, "横置本徽记（代价已付出）");
-            Assert.AreEqual(manaBefore - 1, game.PlayerManager.GetAvailableMana(1), "支付 1 费");
+            Assert.AreEqual(manaBefore - 2, game.PlayerManager.GetAvailableMana(1), "支付 2 费");
             Assert.AreEqual(handBefore + 1, game.TurnManager.GetHandOf(1).Count, "抓了 1 张");
             Assert.AreEqual(deckBefore - 1, game.TurnManager.GetDeckOf(1).Count, "牌库 -1");
         }

@@ -19,8 +19,8 @@ namespace Cards.Effects.PlayerCards.JC
     ///  · 前缀「结附于本方秘社」＝**打出目标规则** `TargetRules = Council + Friendly`（与 JC012/JC039 等同款；
     ///    2026-09 修复：原先误以为"卡数据里已声明"，实际 .tres 不含 TargetRules ⇒ 该卡**无法打出**）。
     ///  · **第二条（战斗对抗获胜 → 若本方吸血鬼角色参与该次对抗 → 令目标对手弃一张手牌）已实现**：
-    ///    新谓词 `WinnerIsSelfWithAllySubCategoryInCombatArea`（`Param="吸血鬼"`，按 A14 的近似口径
-    ///    "位于战斗地区且属于获胜方"）＋ K24 玩家目标（目标对手）＋ `Discard{"1","目标玩家","自选"}`
+    ///    谓词 `WinnerIsSelfWithAllySubCategoryInCombatArea`（`Param="吸血鬼"`，按正面角色资格和
+    ///    `ParticipatedInCombat` 判断参战）＋ K24 玩家目标（目标对手）＋ `Discard{"1","目标玩家","自选"}`
     ///    （由对手**自己选择**弃哪张）。
     ///    **【2026-10-30 用户口径·改造为持续能力】**：卡文前缀是「持续」，不该走触发管线。现用
     ///    `EffectTiming.ContinuousDirect` + `DirectKind = CombatWon`：不入堆叠、不进触发排序窗、不可被响应；

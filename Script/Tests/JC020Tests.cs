@@ -28,8 +28,8 @@ namespace Script.Tests
                 CardName = "隐蔽的飞刀",
                 CategoryFlag = CardCategory.Attachment,
             };
-            // 打出目标：结附正面角色（最简，排除暗藏者与地区）
-            tmpl.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Character) };
+            // 仅打出宿主限本方。激活目标分别按各自能力检查。
+            tmpl.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Character, TargetRestriction.Friendly) };
             // 效果A：快速行动，横置自身 → 横置本地区目标暗藏者
             tmpl.EffectDataList.Add(new EffectData
             {
@@ -105,9 +105,10 @@ namespace Script.Tests
 
             var cm = new CardManager(); cm._Ready();
             var src = NewAttached("src", 1);
-            var faceUp = NewCharacter("正面角色", 2, "areaA");
-            Assert.IsTrue(cm.IsLegalPlayTarget(src, faceUp), "打出目标=正面角色应合法");
-            var covert = NewCharacter("暗藏者", 2, "areaA", covert: true);
+            var faceUp = NewCharacter("正面角色", 1, "areaA");
+            Assert.IsTrue(cm.IsLegalPlayTarget(src, faceUp), "本方正面角色应合法");
+            Assert.IsFalse(cm.IsLegalPlayTarget(src, NewCharacter("敌方", 2, "areaA")), "敌方角色不能作为打出宿主");
+            var covert = NewCharacter("暗藏者", 1, "areaA", covert: true);
             Assert.IsFalse(cm.IsLegalPlayTarget(src, covert), "打出目标=暗藏者不应合法（仅正面角色）");
         }
 

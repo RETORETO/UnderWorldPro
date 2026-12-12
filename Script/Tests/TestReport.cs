@@ -107,6 +107,7 @@ namespace Script.Tests
         /// v2（2026-11-05）：新增 `engineErrors`（**参与 ok 判定**）、`engineWarnings`、`seeds`、`seedRuns`。
         /// v3（2026-11-15）：新增 `suites[].methods[]`（逐用例结果，含 [Scenario] 声明），供场景级证据判定。</summary>
         public int SchemaVersion { get; set; } = 3;
+        public string AssemblyId { get; set; } = typeof(TestReport).Assembly.ManifestModule.ModuleVersionId.ToString();
 
         /// <summary>running（进行中/被超时杀掉）| completed | suiteError</summary>
         public string Status { get; set; } = "running";

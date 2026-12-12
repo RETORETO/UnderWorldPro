@@ -129,7 +129,7 @@ namespace Script.Tests
             Assert.AreEqual(ActionVerb.Search, search.Verb, "②＝检索");
             Assert.IsTrue(search.Args[0].Contains("防暴构装体"), "筛选按卡名『防暴构装体』");
             Assert.AreEqual("进场", search.Args[1], "去向＝正面进场");
-            Assert.AreEqual("敌方角色最多地区", search.Args[2], "落点＝敌方角色最多的地区（卡文指定，非玩家选）");
+            Assert.AreEqual("敌方角色最多地区", search.Args[2], "落点＝敌方角色最多的地区，并列时才选");
             Assert.IsFalse(o2.NeedsAreaTarget, "卡文没让玩家选地区 ⇒ 不得声明 NeedsAreaTarget");
         }
 
@@ -206,6 +206,46 @@ namespace Script.Tests
 
             Assert.AreEqual(CardZone.AreaZone, golem.CurrentZone, "检索到的角色应正面进场");
             Assert.AreEqual(areaB, golem.ZoneDetailId, "落点＝敌方角色最多的地区（B 区），不是 A 区/来源地区");
+        }
+
+        [Scenario("SCN-MSLC01-TIED-AREAS")]
+        public void TestMSLC01_检索八九后只在并列最多地区选落点()
+        {
+            var game = NewGame(3);
+            var council = PutCouncil(game, Load("MSLC01_lianxihui"));
+            GiveAssets(game, 1, 6);
+            EnterActionStep(game);
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            InArea(game, Probe("lc-council-enemy-1"), 2, areas[0]);
+            InArea(game, Probe("lc-council-enemy-2"), 2, areas[1]);
+            InArea(game, Probe("lc-council-hidden"), 2, areas[2]).SetCovert(true);
+            InArea(game, Probe("lc-council-hidden-2"), 1, areas[0]).SetCovert(true);
+            InArea(game, Probe("lc-council-hidden-3"), 1, areas[1]).SetCovert(true);
+            var eight = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("CQ036"), 1);
+            var nine = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC018"), 1);
+            game.ZoneManager.MoveToDeckTop(eight, 1, toTop: true);
+            game.ZoneManager.MoveToDeckTop(nine, 1, toTop: true);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(council, Opt(council.CouncilTemplate, 1), null));
+            Assert.AreEqual(0, gateway.PendingCount);
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            var search = gateway.PendingRequestAt(0);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectDeckCard, search?.RequestKind);
+            Assert.IsTrue(search.OptionUids.Contains(eight.UID) && search.OptionUids.Contains(nine.UID));
+            gateway.AnswerAt(0, nine.UID);
+            var landing = gateway.PendingRequestAt(0);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectTarget, landing?.RequestKind);
+            Assert.AreEqual(1, landing.PlayerId);
+            Assert.AreEqual(2, landing.OptionUids.Count);
+            Assert.IsFalse(landing.OptionUids.Contains(areas[2]));
+            Assert.AreEqual(CardZone.Deck, nine.CurrentZone);
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+            gateway.AnswerAt(0, areas[1]);
+            ResolveAll(game);
+            Assert.AreEqual(CardZone.AreaZone, nine.CurrentZone);
+            Assert.AreEqual(areas[1], nine.ZoneDetailId);
+            Assert.AreEqual(CardZone.Deck, eight.CurrentZone);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked || game.EffectEngine.HasPendingInput);
         }
 
         // ==================== ② MSLC02 加利福尼亚猎团 ====================
@@ -306,10 +346,9 @@ namespace Script.Tests
 
             var e = Opt(c, 0);
             Assert.AreEqual(3, e.Cost, "行动3");
-            Assert.AreEqual(TargetKind.Character, e.Target?.Kind, "目标＝角色");
-            Assert.IsTrue(e.Target.NeedsSelection, "『一个本方僧侣』要玩家选");
-            Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.Friendly), "本方");
-            Assert.AreEqual("子类别:僧侣", e.Target.Filter, "僧侣");
+            Assert.IsNull(e.Target, "宣告时没有目标");
+            Assert.AreEqual("子类别:僧侣", e.ResolveFriendlyAreaCardFilter);
+
 
             Assert.AreEqual(ActionVerb.Tap, e.Actions[0].Verb, "①先横置该僧侣");
             Assert.AreEqual("", e.Actions[0].RequirePredicate, "横置这一步**无条件**");
@@ -337,7 +376,7 @@ namespace Script.Tests
             string area = areas[0];
             var monk = InArea(game, Probe("TS_lc_ms1_monk", subs: "僧侣"), 1, area);
 
-            bool ok = game.EffectEngine.ActivateAbility(council, Opt(Load("MSLC04_shenggonghui"), 0), monk);
+            bool ok = game.EffectEngine.ActivateAbility(council, Opt(Load("MSLC04_shenggonghui"), 0), null);
             Assert.IsTrue(ok, "有合法本方僧侣 ⇒ 应可发动");
             ResolveAll(game);
 
@@ -347,7 +386,8 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-MSLC04-LIVE-MONK-FILTER")]
-        public void TestMSLC04_真实发动拒绝非僧侣且不横置不扣费不入栈()
+        [Scenario("SCN-MSLC04-RESOLUTION-MONK")]
+        public void TestMSLC04_结算时才选择正面僧侣含纯附属并处理已横置()
         {
             var game = NewGame();
             var council = PutCouncil(game, Load("MSLC04_shenggonghui"));
@@ -355,30 +395,47 @@ namespace Script.Tests
             EnterActionStep(game);
             var effect = Opt(council.CouncilTemplate, 0);
             string area = game.AreaManager.GetOrderedAreaUids()[0];
-            var target = InArea(game, Probe("lc-filter-monk"), 1, area);
-            int mana = game.PlayerManager.GetAvailableMana(1);
-            Assert.IsFalse(game.PlayerActionService.ActivateAbility(council, effect, target));
-            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
-            Assert.IsFalse(council.IsTapped || target.IsTapped);
-            Assert.IsTrue(game.StackManager.IsEmpty);
-
             var notMonk = InArea(game, Probe("lc-filter-not-monk"), 1, area);
-            target.Grant("SubCategory", "僧侣", 1);
+            var hidden = InArea(game, Probe("lc-hidden-monk", subs: "僧侣"), 1, area);
+            hidden.SetCovert(true);
+            var enemy = InArea(game, Probe("lc-enemy-monk", subs: "僧侣"), 2, area);
+            int before = game.PlayerManager.GetAvailableMana(1);
             var gateway = TestGateway.InstallAny(game, new PendingGateway());
-            var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, council.UID, effect.EffectId, null, -1);
-            var candidates = gateway.PendingRequestAt(0)?.OptionUids;
-            Assert.IsTrue(candidates?.Contains(target.UID) == true && !candidates.Contains(notMonk.UID));
-            gateway.AnswerAt(0, target.UID);
-            Assert.IsTrue(activation.IsCompletedSuccessfully && activation.Result);
-            Assert.IsFalse(game.StackManager.IsEmpty);
-            int version = target.VersionId;
-            target.Revoke("SubCategory", "僧侣", 1);
-            Assert.AreEqual(version, target.VersionId, "确保走属性复检而非版本拦截");
-            ResolveAll(game);
-            Assert.IsTrue(game.StackManager.IsEmpty);
-            Assert.IsFalse(target.IsTapped);
+            Assert.IsFalse(game.PlayerActionService.ActivateAbility(council, effect, notMonk));
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(council, effect, null));
+            Assert.AreEqual(before - 3, game.PlayerManager.GetAvailableMana(1));
+            Assert.IsTrue(council.IsTapped);
+            Assert.AreEqual(0, gateway.PendingCount, "无宣告对象");
+            var church = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 1);
+            game.ZoneManager.AttachAndRegister(church, null, area);
+            church.SetTapped(true);
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            var request = gateway.PendingRequestAt(0);
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectTarget, request?.RequestKind);
+            Assert.AreEqual(1, request.OptionUids.Count);
+            Assert.IsTrue(request.OptionUids.Contains(church.UID));
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked);
             Assert.AreEqual(0, game.AreaManager.GetPowerMark(area, 1));
+            gateway.AnswerAt(0, church.UID);
+            ResolveAll(game);
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 1), "已横置仍算完成横置");
+            Assert.IsFalse(enemy.IsTapped || hidden.IsTapped || notMonk.IsTapped);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked || game.EffectEngine.HasPendingInput);
         }
+
+        public void TestMSLC04_结算时没有僧侣不弹窗且闭锁结束()
+        {
+            var game = NewGame();
+            var council = PutCouncil(game, Load("MSLC04_shenggonghui"));
+            GiveAssets(game, 1, 3);
+            EnterActionStep(game);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            Assert.IsTrue(game.PlayerActionService.ActivateAbility(council, Opt(council.CouncilTemplate, 0), null));
+            ResolveAll(game);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.IsFalse(game.TurnManager.IsAtomicLocked || game.EffectEngine.HasPendingInput);
+        }
+
 
         /// <summary>地区已有标志（哪怕是对手的）：僧侣仍被横置，但**不放**标志。</summary>
         [Scenario("SCN-MSLC04-ADMISSION-1886AC889E")]
@@ -394,7 +451,7 @@ namespace Script.Tests
             game.AreaManager.AddPowerMark(area, 2, 1);        // 敌方已占（"没有势力标志"含双方）
             var monk = InArea(game, Probe("TS_lc_ms1_monk2", subs: "僧侣"), 1, area);
 
-            bool ok = game.EffectEngine.ActivateAbility(council, Opt(Load("MSLC04_shenggonghui"), 0), monk);
+            bool ok = game.EffectEngine.ActivateAbility(council, Opt(Load("MSLC04_shenggonghui"), 0), null);
             Assert.IsTrue(ok, "地区已有标志不影响发动（只是不放标志）");
             ResolveAll(game);
 

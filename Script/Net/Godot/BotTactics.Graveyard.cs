@@ -75,7 +75,8 @@ namespace Script.Net.Godot
             {
                 int copies = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "XQ002"));
                 int fuel = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&
-                    Template(c) is { } card && card.CategoryFlag.HasFlag(CardCategory.Sorcery) &&
+                    Template(c) is { } card && (card.CategoryFlag.HasFlag(CardCategory.Sorcery) && !SorceryLocked ||
+                        card.CategoryFlag.HasFlag(CardCategory.Attachment) && HasSpellAttachmentTarget(c.Uid) && MeetsLoyalty(card)) &&
                     card.SubCategories.Contains("法术") && card.Cost <= (card.MagicDomains.Contains(MagicDomain.Mind) ? MindRelics : 0));
                 bool refillAfterDisruption = grave > 0 && (copies >= 2 ||
                     !DrawBlocked(_seat) && deck > 2 && deck <= 8 && LibraryBudget() > 0 &&

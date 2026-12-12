@@ -139,6 +139,7 @@ namespace Script.Tests
 
         // ==================== ③ 端到端：暗藏者付费翻面少付 1 费 ====================
 
+        [Scenario("SCN-JC-ADMIT-033-REBATE")]
         public void TestRevealCost_付费翻面少付一费()
         {
             var game = NewGame();
@@ -180,6 +181,7 @@ namespace Script.Tests
 
         // ==================== ④ 来源离场 → 现身减费消失 ====================
 
+        [Scenario("SCN-JC-ADMIT-033-REBATE")]
         public void TestRevealCost_来源离场后失效()
         {
             var game = NewGame();

@@ -252,7 +252,7 @@ namespace Script.Tests
                 "洗回必须把缩略系数交给飞行层");
 
             string fly = Read("Script/UI/CardFlyLayer.cs");
-            Assert.IsTrue(fly.Contains("Mathf.Lerp(f.FromScale, f.ToScale, Progress(t))"),
+            Assert.IsTrue(fly.Contains("Mathf.Lerp(f.FromScale, f.ToScale, travel)"),
                 "飞行途中必须按进度从**起飞尺寸**收放到落地尺寸（资产区 0.714 起飞时不得被撑回 1.0）");
             Assert.IsTrue(fly.Contains("FromScale = "), "起飞尺寸必须显式采集并随飞行记录");
         }

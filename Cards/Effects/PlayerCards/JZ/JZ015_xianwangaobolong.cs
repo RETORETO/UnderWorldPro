@@ -31,7 +31,7 @@ namespace Cards.Effects.PlayerCards.JZ
     ///  · 第 7 问：「每当一个本方仙灵角色死亡时」用事件卡门禁而不是条件谓词：
     ///    `EventCardFilter = "子类别:仙灵;类别:角色"` ＋ `EventCardRelation = "本方"`（`TriggerRegistry`
     ///    在**收集阶段**用 `DeckSearchFilter` 判事件卡，未知字段 fail-closed）；
-    ///    卡文没写"另一个"⇒ **不**设 `EventCardExcludeSelf`（自己死也触发，只是那时已经没得抓）。
+    ///    卡文包含本卡自身的死亡，抓牌归原触发席。
     /// </summary>
     public static class JZ015_xianwangaobolong_Effects
     {
@@ -92,7 +92,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 EffectId = "JZ015_2_WinterCourtFairyDeathDraw",
                 CardText = "触发：若你的秘社为凛冬王廷，则每当一个本方仙灵角色死亡时，抓一张牌。",
                 Timing = EffectTiming.OnCardDied,
-                Condition = new EffectCondition { Predicate = "本方秘社名称", Param = "凛冬王廷" },
+                Condition = new EffectCondition { Predicate = "本方秘社名称", Param = "凛冬王廷", PredicateAtTriggerOnly = true },
                 EventCardFilter = "子类别:仙灵;类别:角色",   // 事件卡＝死掉的那张必须是仙灵角色
                 EventCardRelation = "本方",                  // 本方（不是对手的仙灵）
                 Forced = false,
@@ -102,7 +102,7 @@ namespace Cards.Effects.PlayerCards.JZ
                     new EffectAction { Verb = ActionVerb.Draw, Args = new Array<string> { "1", "自己" } },
                 },
                 Duration = "瞬时",
-                FaqNote = "秘社是**凛冬王廷**时，本方仙灵角色每死亡一个，你抓一张牌。",
+                FaqNote = "本方仙灵角色死亡时若你的秘社是凛冬王廷，则收集触发；结算时原触发玩家抓一张牌。",
             });
         }
     }

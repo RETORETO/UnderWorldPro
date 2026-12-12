@@ -17,7 +17,7 @@ namespace Cards.Effects.PlayerCards.XG
             {
                 EffectId = "XG024_2_DrawIfSecret", Timing = EffectTiming.EnterTrigger, Scope = ZoneScope.AttachTarget,
                 CardText = "进场触发：若本方秘社上有【隐秘】，抓一张牌。",
-                Condition = new EffectCondition { Predicate = "CouncilMarkAtLeast", Param = $"{CouncilMarks.Secret},1" },
+                Condition = new EffectCondition { Predicate = "CouncilMarkAtLeast", Param = $"{CouncilMarks.Secret},1", PredicateAtTriggerOnly = true },
                 Actions = new Array<EffectAction> { new EffectAction { Verb = ActionVerb.Draw, Args = new Array<string> { "1" } } },
             });
             data.EffectDataList.Add(new EffectData

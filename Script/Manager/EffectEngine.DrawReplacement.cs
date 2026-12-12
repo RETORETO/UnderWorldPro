@@ -60,25 +60,28 @@ namespace Script.Manager
             // 而 ① 能放置标志的目标恰恰包含"结附于秘社的附属"（`Kind=Character + KindAlt=Attachment`）
             // ⇒ 会出现"标志放得上、却永远清不掉"的死局。故这里按"**角色和附属**"两个字面集合取并集。
             // 不含封印卡（`SealedZone`）：封印牌不是"角色/附属"，不参与消灭。
-            var victims = new List<CardInstance>();
+            var victims = new List<(CardInstance Card, int Version)>();
+            var seen = new HashSet<string>();
             foreach (var zone in new[] { CardZone.AreaZone, CardZone.AttachedZone })
             {
                 foreach (var c in zmRef.GetZoneCards(zone, 0, null)
                              ?? new List<CardInstance>())
                 {
                     if (c == null || c.IsDying) continue;
-                    if (victims.Contains(c)) continue;
+                    if (!seen.Add(c.UID)) continue;
                     int have = 0;
                     c.Counters?.TryGetValue(marker, out have);
-                    if (have >= needCounters) victims.Add(c);
+                    if (have >= needCounters) victims.Add((c, c.VersionId));
                 }
             }
             int destroyed = 0;
-            foreach (var v in victims)
+            foreach (var (v, version) in victims)
             {
-                if (v.IsDying) continue;
-                CM?.DestroyInstance(v, source?.EffectiveControllerId ?? TriggerContext.NoPlayer);          // 消灭＝走死亡统一出口（照常触发死亡时机）
-                destroyed++;
+                // 先消灭宿主会连带移走其附属。离场或已换版者不能再计作本次直接消灭。
+                if (v.IsDying || v.VersionId != version
+                    || v.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone)) continue;
+                if (CM?.DestroyInstance(v, source?.EffectiveControllerId ?? TriggerContext.NoPlayer) == true)
+                    destroyed++;
             }
             GD.Print($"[EffectEngine] 💀 DestroyWithMinCounters：{marker}≥{needCounters} 的卡 {victims.Count} 张，实际消灭 {destroyed} 张");
             // "然后**每有一个**…因此法被消灭，就抓一张牌"（用户口径：按实际消灭数）

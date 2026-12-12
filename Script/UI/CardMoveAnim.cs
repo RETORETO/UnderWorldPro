@@ -257,8 +257,8 @@ namespace Script.UI
             {
                 tc.BeginMoveTrace();
                 GD.Print($"[动画][追踪开始] uid={tc.Instance?.UID} node={tc.GetInstanceId()} "
-                    + $"起点=({from.X:F0},{from.Y:F0}) 终点=({goal.X:F0},{goal.Y:F0}) "
-                    + $"dist={from.DistanceTo(goal):F1}");
+                    + $"起点={TracePosition(from)} 终点={TracePosition(goal)} "
+                    + $"dist={Script.IO.WebSafeText.Float(from.DistanceTo(goal))}");
             }
             return true;
         }
@@ -350,11 +350,11 @@ namespace Script.UI
                 }
 
                 if (Diagnose)
-                    GD.Print($"[动画][位移] uid={kv.Key} from=({old.Pos.X:F0},{old.Pos.Y:F0}) "
-                        + $"goal=({goal.X:F0},{goal.Y:F0}) dist={old.Pos.DistanceTo(goal):F1} moved={moved}"
+                    GD.Print($"[动画][位移] uid={kv.Key} from={TracePosition(old.Pos)} "
+                        + $"goal={TracePosition(goal)} dist={Script.IO.WebSafeText.Float(old.Pos.DistanceTo(goal))} moved={moved}"
                         + $" vis={flags.VisibleInTree} pd={flags.ProcessDisabled} stack={flags.InStack}"
                         + $" peek={flags.InBadgePeek} win={flags.InSubWindow} drag={flags.IsDragging}"
-                        + $" frozen={flags.Frozen} fromScale={old.Scale:F2}");
+                        + $" frozen={flags.Frozen} fromScale={Script.IO.WebSafeText.Float(old.Scale)}");
 
                 if (card is CardUI cui && CardFlipAnim.ShouldFlip(old.FaceUp, cui.IsFaceUp, flags))
                 {
@@ -437,6 +437,9 @@ namespace Script.UI
                 Frozen = card is CardUI c2 && c2.FreezeSmoothMove,
             };
         }
+
+        private static string TracePosition(Vector2 position)
+            => "(" + Script.IO.WebSafeText.Int((int)position.X) + "," + Script.IO.WebSafeText.Int((int)position.Y) + ")";
 
         private static void BumpZ(Control card)
         {

@@ -201,7 +201,6 @@ namespace Script.Tests
                 try
                 {
                     rig = StartRig();
-                    rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; g.TurnManager.SetTriggerView(new EnterAllTriggerView());
                     var source = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC024"));
                     rig.Host.PushSnapshot();
@@ -246,7 +245,6 @@ namespace Script.Tests
             public void TestLC010_附属行动的预测窗持有展示直到回答()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 var source = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 1);
@@ -266,7 +264,6 @@ namespace Script.Tests
             public void TestLC013_选择封印的事务卡预测答完后才退出堆叠()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 g.PlayerManager.GrantTemporaryMana(1, 8);
@@ -297,7 +294,6 @@ namespace Script.Tests
             {
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 g.PlayerManager.GrantTemporaryMana(1, 8);
                 var council = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadCouncilByCardId(id), 1);
                 g.ZoneManager.MoveToCouncil(council, 1);
@@ -330,6 +326,75 @@ namespace Script.Tests
                 CompleteDisplayedSearch(rig, source, searchCard, enemy.ZoneDetailId);
             }
 
+            [Scenario("SCN-MSLC01-TIED-AREAS-UI")]
+            public void TestMSLC01_检索后并列地区续窗保持条目()
+            {
+                using var rig = StartRig();
+                var source = PutLcCouncil(rig, "MSLC01");
+                var g = rig.Host.Game;
+                JzWmFixture.Field(g, JzWmFixture.Probe("lc-tie-left"), 2);
+                var right = JzWmFixture.Field(g, JzWmFixture.Probe("lc-tie-right"), 2, 1);
+                var golem = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC018"), 1);
+                g.ZoneManager.MoveToDeckTop(golem, 1);
+                Assert.IsTrue(g.PlayerActionService.ActivateAbility(source, source.CouncilTemplate.ActivationOptions[1].EffectDataList[0], null));
+                ResolveDisplayedEntry(rig, source);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 10000));
+                AssertPendingStack(rig, source);
+                SelectCardAndConfirm(rig, golem.UID);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.AreaSlotForTest(right.ZoneDetailId)?.IsTargetSelectable == true, 10000));
+                AssertPendingStack(rig, source);
+                Assert.AreEqual(CardZone.Deck, golem.CurrentZone);
+                FindWindow<TargetSelectionWindow>(rig.Arena).PickFromArena(right.ZoneDetailId);
+                AssertFinishedStack(rig, source);
+                Assert.AreEqual(right.ZoneDetailId, golem.ZoneDetailId);
+            }
+
+            [Scenario("SCN-MSLC03-PAYMENT-CHOICE-UI")]
+            public void TestMSLC03_选地区后可点取消两路均不支付()
+            {
+                using var rig = StartRig();
+                var g = rig.Host.Game;
+                g.ZoneManager.ClearCouncilZone(1);
+                var source = PutLcCouncil(rig, "MSLC03");
+                g.CardManager.AddCounter(source, EffectEngine.RenownMarker, 2);
+                string city = JzWmFixture.Area(g);
+                g.AreaManager.GetAreaInstance(city).Grant("SubCategory", "城市", 1);
+                int mana = g.PlayerManager.GetAvailableMana(1);
+                rig.Host.PushSnapshot();
+                var action = g.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
+                    source.CouncilTemplate.ActivationOptions[0].EffectDataList[0].EffectId, null, -1);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.AreaSlotForTest(city)?.IsTargetSelectable == true, 10000));
+                FindWindow<TargetSelectionWindow>(rig.Arena).PickFromArena(city);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindPanel(rig.Arena)?.Visible == true, 10000));
+                var buttons = ButtonsOf(FindPanel(rig.Arena));
+                Assert.IsTrue(buttons.Any(b => b.Text.Contains("2名誉点")) && buttons.Any(b => b.Text.Contains("3费用")));
+                buttons.Single(b => b.Text.Contains("取消发动")).EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => action.IsCompleted && !g.TurnManager.IsAtomicLocked, 10000));
+                Assert.IsFalse(action.Result || source.IsTapped);
+                Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
+                Assert.AreEqual(2, g.EffectEngine.GetRenown(1));
+            }
+
+            [Scenario("SCN-MSLC04-RESOLUTION-MONK-UI")]
+            public void TestMSLC04_结算时点击地区教堂后释放锁()
+            {
+                using var rig = StartRig();
+                var source = PutLcCouncil(rig, "MSLC04");
+                var g = rig.Host.Game;
+                string area = JzWmFixture.Area(g);
+                var church = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 1);
+                g.ZoneManager.AttachAndRegister(church, null, area);
+                Assert.IsTrue(g.PlayerActionService.ActivateAbility(source, source.CouncilTemplate.ActivationOptions[0].EffectDataList[0], null));
+                ResolveDisplayedEntry(rig, source);
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<TargetSelectionWindow>(rig.Arena)?.Visible == true, 10000));
+                AssertPendingStack(rig, source);
+                Assert.IsTrue(rig.Arena.CardUIForTest(church.UID)?.IsTargetHighlighted == true);
+                FindWindow<TargetSelectionWindow>(rig.Arena).PickFromArena(church.UID);
+                AssertFinishedStack(rig, source);
+                Assert.IsTrue(church.IsTapped);
+                Assert.AreEqual(1, g.AreaManager.GetPowerMark(area, 1));
+            }
+
             [Scenario("SCN-MSLC06-SETTLEMENT-SEARCH-UI")]
             public void TestMSLC06_城市检索行动回答后才进场并退场展示()
             {
@@ -356,7 +421,6 @@ namespace Script.Tests
             public void TestLC009_死亡触发回场询问答完才清理展示()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 var host = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC021"));
@@ -379,7 +443,6 @@ namespace Script.Tests
             public void TestLC004_两位玩家依次弃牌及四类牺牲期间持续展示()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 string area = JzWmFixture.Area(g);
@@ -432,7 +495,6 @@ namespace Script.Tests
             public void TestLC016_准备触发检索展示保留且完成后才放标志()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 var spell = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC017"), 1);
@@ -473,7 +535,6 @@ namespace Script.Tests
             public void TestLC017_真实封印预测连续窗口展示到最终完成()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 var template = ChoiceSpecTextSource.LoadByCardId("LC017");
                 var source = JzWmFixture.Field(g, template);
@@ -1525,7 +1586,6 @@ namespace Script.Tests
             public void TestJZ042_真实标志窗口可确认零再按地区减费打出()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 foreach (var area in game.AreaManager.GetOrderedAreaUids()) game.AreaManager.AddDestroyMark(area);
@@ -1659,7 +1719,6 @@ namespace Script.Tests
             public void TestJZ003_实际放弃进场触发并在接受时等待预测()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var template = ChoiceSpecTextSource.LoadByCardId("JZ003");
@@ -1681,7 +1740,6 @@ namespace Script.Tests
             public void TestJZ011_牺牲后预测展示等待回包并最终退场()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var host = JzWmFixture.Field(game, JzWmFixture.Probe("jz011-ui-host"));
@@ -1713,7 +1771,6 @@ namespace Script.Tests
             private static void AssertJZ067Shuffle(bool accept)
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 var nightmare = ChoiceSpecTextSource.LoadByCardId("JZ058");
                 JzWmFixture.Field(game, nightmare);
@@ -1788,7 +1845,6 @@ namespace Script.Tests
             public void TestWM001_进场抓弃实际控件等到弃牌完成才退场()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 int hand = g.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
@@ -1818,7 +1874,6 @@ namespace Script.Tests
             public void TestWM057_客户端可从卡背选秘密计划且检视后清理()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var source = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("WM057"));
@@ -1870,7 +1925,6 @@ namespace Script.Tests
             public void TestWM074_地区附属预测期间展示并等待后放暴露()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
                 var template = ChoiceSpecTextSource.LoadByCardId("WM074");
@@ -1900,7 +1954,6 @@ namespace Script.Tests
             public void TestWM003_快速激活检索窗口待答与最终退场()
             {
                 using var rig = StartRig();
-                rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                 var g = rig.Host.Game;
                 BtFixture.Action(g);
                 g.PlayerManager.GrantTemporaryMana(1, 5);
@@ -1943,7 +1996,6 @@ namespace Script.Tests
                 try
                 {
                     rig = StartRig();
-                    rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; BtFixture.Action(g);
                     var monk = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC006"));
                     var other = JzWmFixture.Field(g, ChoiceSpecTextSource.LoadByCardId("LC005"));
@@ -1970,7 +2022,6 @@ namespace Script.Tests
                 try
                 {
                     rig = StartRig();
-                    rig.Host.Gateway.TimeoutProvider = _ => NetworkInputGateway.NoTimeoutSeconds;
                     var g = rig.Host.Game; BtFixture.Action(g); g.PlayerManager.GrantTemporaryMana(1, 8);
                     var area = g.AreaManager.GetAreaInstance(JzWmFixture.Area(g));
                     if (!area.AreaTemplate.SubCategories.Contains("黄昏"))
@@ -2241,7 +2292,6 @@ namespace Script.Tests
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost（本套件要靠它下发真实决策请求）");
                 rig.Host = (MatchHost)room.Match;
-                rig.Host.Gateway.TimeoutProvider = _ => 5;   // 被抛弃的请求不要挂 30~60 秒
                 if (settleStartup) SettleStartupChoices(rig);
                 return rig;
             }
@@ -2434,7 +2484,7 @@ namespace Script.Tests
         ///
         /// 候选刻意取"地区 + 争夺区卡"混合：既有 SelectTarget 用例只测了**纯地区**，
         /// 而 JC046 的目标是**角色**——角色走高亮这条路径此前零行为级覆盖。
-        /// 争夺区若一时无卡（开局空场），退化为纯地区并在日志写明未覆盖，不让用例变成空跑。
+        /// 固定放置没有进场触发的真实角色，避免随机手牌的触发排序抢占待测窗口。
         /// </summary>
         public void TestPresentation_全cat1候选必须场上高亮且不得开窗()
         {
@@ -2447,26 +2497,12 @@ namespace Script.Tests
                 Assert.IsTrue(areas.Count >= 1, "服务端应至少有一个地区");
                 var areaUid = areas[0];
 
-                // 开局的争夺区是空的（角色都还捏在手里），而「角色作为目标」这条路径必须有卡才谈得上点亮。
-                // 直接改服务端状态造出来：走 `PlayCard` 会因费用/忠诚不足而失败（记忆里的坑），
-                // 而这条用例要验的是**呈现**，不是打出合法性 ⇒ 用 `MoveToArea` 造局面即可。
-                // 【2026-10-30 修】不能再把"开局手牌里恰好有角色"当**前置断言**：开局手牌由
-                // `DeckSelection.ResolveDefault()` 的卡组**随机洗切**得到，增删任何测试都会让随机流偏移 ⇒
-                // 本用例会莫名其妙假红（实测：新增 6 条临时费用用例后它连续两次失败、且红在不同断言上）。
-                // 改为"手牌里有就用，没有就现造一张角色"——两条路都只服务于"造一张争夺区目标"。
-                var handChar = rig.Host.Game.ZoneManager.GetZoneCards(CardZone.Hand, 1)
-                    .FirstOrDefault(c => c?.PlayerTemplate?.CategoryFlag == CardCategory.Character);
-                if (handChar == null)
-                {
-                    // 【2026-11-05 修】必须用**卡表里的真模板**：客户端重建卡 UI 是按快照里的 UID 去
-                    // `CardTemplateRepository` 查模板，查不到就 `PlayerTemplate == null` ⇒ `RebuildAreaZoneCards`
-                    // 直接 `continue`（永远不渲染）。原先造的临时 UID「TS_CW_FIELD_CHARACTER」不在卡表里，
-                    // 所以这条分支**永远**建不出 UI（不是"泵帧没来得及"：实测泵满 15 秒仍然没有）。
-                    var charTmpl = Godot.ResourceLoader.Load<PlayerCardData>(
-                        "res://Cards/Data/PlayerCards/JC/JC035_chuanmeimozhou.tres");
-                    handChar = rig.Host.Game.CardManager.CreateCardInstance(charTmpl, 1);
-                    Godot.GD.Print("[L2 诊断] 开局手牌里没有角色卡 ⇒ 现造一张争夺区目标（不依赖洗切结果）");
-                }
+                // JC071 只有主动能力。真实模板可由客户端按 UID 重建角色 UI。
+                var charTmpl = Godot.ResourceLoader.Load<PlayerCardData>(
+                    "res://Cards/Data/PlayerCards/JC/JC071_awalongyinshi.tres");
+                Assert.IsNotNull(charTmpl, "应能加载阿瓦隆隐士");
+                Assert.AreEqual(CardCategory.Character, charTmpl.CategoryFlag, "场上候选必须是真实角色");
+                var handChar = rig.Host.Game.CardManager.CreateCardInstance(charTmpl, 1);
                 rig.Host.Game.ZoneManager.MoveToArea(handChar, areaUid, 1);
                 // 【2026-11-05 修·两处】
                 //  ① 测试直接调 `ZoneManager.MoveToArea` 改服务端状态，**不走结算链**，因此不会自动下发快照
@@ -3628,6 +3664,102 @@ namespace Script.Tests
             {
                 if (rig != null) rig.Dispose(); else CleanupStatic();
             }
+        }
+
+        [Scenario("SCN-DQ004-MIXED-ZONES-ARENA-ORDER")]
+        public void TestDQ004_跨区暗藏者洗混后客户端按权威顺序展示()
+        {
+            CheckMixedCovertRow(1);
+            CheckMixedCovertRow(2);
+        }
+
+        private static void CheckMixedCovertRow(int viewer)
+        {
+            using var rig = StartRig();
+            var game = rig.Host.Game;
+            BtFixture.Action(game);
+            string area = JzWmFixture.Area(game);
+            var regular = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC125"));
+            var child = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(child, null, area);
+            regular.SetCovert(true);
+            if (viewer == 1) child.SetCovert(true);
+            rig.Host.PushSnapshot();
+            if (rig.Arena.ViewSeatForTest != viewer) Assert.IsTrue(rig.Arena.SwitchViewSeat(viewer));
+            CardUI First() => rig.Arena.CardUIForTest(regular.UID);
+            CardUI Second() => rig.Arena.CardUIForTest(child.UID);
+            float Gap() => Second().GlobalPosition.X - First().GlobalPosition.X;
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => First() != null && Second() != null && Gap() != 0, 15000));
+            float initial = Gap();
+            if (viewer == 2)
+            {
+                Assert.IsTrue(Second().Instance.IsAttached && Second().IsFaceUp);
+                child.SetCovert(true); // 对手须在翻面与洗混同一次提交时清除之前的附属身份。
+            }
+            int version = child.VersionId;
+            int count = game.ZoneManager.ShuffleCovertInArea(area, 1, new WmFeedbackD5Tests.FixedShuffleRng());
+            Assert.AreEqual(2, count);
+            game.TurnManager.RecordCovertShuffle(area, 1, count);
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CovertShuffleAppliedVisibleForTest != null, 10000));
+            Assert.AreEqual(2, rig.Arena.FrozenCovertShuffleSlotsForTest(area, 1));
+            Assert.IsFalse(rig.Arena.CovertShuffleAppliedVisibleForTest[child.UID]);
+            Assert.IsFalse(rig.Arena.CovertShuffleAppliedVisibleForTest[regular.UID]);
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => First()?.IsVisibleInTree() == true
+                && Second()?.IsVisibleInTree() == true && initial * Gap() < 0, 10000), "匿名动画结束后两张卡交换位置");
+            var displayed = Second().Instance;
+            Assert.IsTrue(displayed.IsCovert && First().Instance.IsCovert);
+            Assert.AreEqual(viewer == 1 ? CardZone.AttachedZone : CardZone.AreaZone, displayed.CurrentZone);
+            Assert.AreEqual(viewer == 1, displayed.IsAttached);
+            // 快照 IsHidden 脱敏，重建后仍为场上可选实体，使用通用暗藏者模板。
+            Assert.IsFalse(displayed.IsHidden);
+            Assert.AreEqual(viewer == 1 ? child.PlayerTemplate.UID : "__public_covert", displayed.PlayerTemplate?.UID);
+            Assert.AreEqual(viewer == 1, CovertInspectRule.CanViewerSeeCardFace(displayed, viewer));
+            Assert.IsFalse(Second().IsFaceUp || First().IsFaceUp);
+            Assert.AreEqual(version, displayed.VersionId);
+            Assert.AreEqual(version, child.VersionId, "洗混不换版");
+            Assert.AreEqual(CardZone.AttachedZone, child.CurrentZone, "对手只见卡背，权威分区不变");
+            rig.Host.PushSnapshot();
+            PumpArena(rig.Arena, 200);
+            Assert.IsTrue(initial * Gap() < 0, "下一次快照仍沿用洗混后的位置");
+        }
+
+        [Scenario("SCN-JC082-UNIQUE-COUNCIL-LABELS-ARENA")]
+        public void TestJC082_独有选择窗两本索亚之书均标注附属于你的秘社()
+        {
+            using var rig = StartRig();
+            var game = rig.Host.Game;
+            BtFixture.Action(game);
+            var council = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1).Single();
+            var template = LoadCard("JC082_suoyazhishu");
+            var first = game.CardManager.CreateCardInstance(template, 1);
+            game.ZoneManager.AttachAndRegister(first, council);
+            game.ZoneManager.MoveToAsset(game.CardManager.CreateCardInstance(template, 1), 1);
+            game.PlayerManager.GrantTemporaryMana(1, 2);
+            var second = BtFixture.Hand(game, template.UID);
+            Assert.IsTrue(game.PlayerActionService.PlayCard(1, second.UID, targetCardUid: council.UID));
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => Descendants<StackEntryUI>(rig.Arena)
+                .Any(ui => ui.Entry?.SourceCardUid == second.UID), 10000), "第二本先入栈");
+
+            // 只依赖规则牺牲在请求前发布的快照，避免手动补发掩盖旧投影。
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true,
+                10000), "独有冲突应在客户端打开卡面选择窗");
+            Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+            Assert.IsTrue(rig.Host.Gateway.PeekPendingRequest(1)?.Prompt?.StartsWith("独有") == true);
+            var window = FindWindow<CardPickWindow>(rig.Arena);
+            var candidates = Descendants<CardUI>(window).Select(card => card.Instance?.UID).ToArray();
+            Assert.AreEqual(2, candidates.Length);
+            Assert.IsTrue(candidates.Contains(first.UID) && candidates.Contains(second.UID));
+            var labels = LabelsOf(window).Where(label => label.IsVisibleInTree()).Select(label => label.Text).ToArray();
+            Assert.IsFalse(labels.Any(text => text.Contains("地区0")), string.Join(" / ", labels));
+            Assert.AreEqual(2, labels.Count(text => text == "附属于你的秘社"), string.Join(" / ", labels));
+
+            SelectCardAndConfirm(rig, second.UID);
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => second.CurrentZone == CardZone.Graveyard
+                && !game.TurnManager.IsAtomicLocked && rig.Host.Gateway.PendingCount(1) == 0, 10000));
+            Assert.AreEqual(council, first.AttachedTo);
         }
 
         // ==================== 泵 ====================

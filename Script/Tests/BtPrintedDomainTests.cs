@@ -6,6 +6,7 @@ namespace Script.Tests
 {
     public class BtPrintedDomainTests : TestRunner
     {
+        [Scenario("SCN-JC-ADMIT-060-AURA")]
         public void TestT01_印刷无领域但当前获得领域仍受真实顾问影响()
         {
             var g = JzWmFixture.Game();
@@ -17,6 +18,7 @@ namespace Script.Tests
             Assert.IsTrue(target.HasMagicDomain(MagicDomain.Blood), "不移除别的来源授予的领域");
         }
 
+        [Scenario("SCN-JC-ADMIT-060-AURA")]
         public void TestT01_印刷有领域但当前被抑制不受真实顾问影响()
         {
             var g = JzWmFixture.Game(); var printed = JzWmFixture.Probe("bt-printed-domain");

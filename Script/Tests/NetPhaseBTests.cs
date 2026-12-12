@@ -13,7 +13,7 @@ namespace Script.Tests
     ///  (1) 快照按玩家过滤：对手手牌/牌库只下发占位（数量保留、身份隐藏），公开区原样；
     ///  (2) 占位引用可解析为"隐藏占位实例"（同进程共享 CardManager 与跨进程 NetClientCardManager 两条路径）；
     ///  (3) 消息类型信封 v2：包裹/解包往返、载荷含 '|' 不受影响、旧裸格式回退兼容；
-    ///  (4) 决策超时按 Kind 配置化（含可覆盖 TimeoutProvider 与超时兜底行为）。
+    ///  (4) 决策席位按统一行动时限判负，重连不刷新，主动作答才返回选择结果。
     /// </summary>
     public class NetPhaseBTests : TestRunner
     {
@@ -198,35 +198,221 @@ namespace Script.Tests
             Assert.IsFalse(NetEnvelope.TryUnwrap("V2:broken", out _, out _), "缺少分隔符不应视为信封");
         }
 
-        // ==================== (4) 决策超时按 Kind 配置化 ====================
-
-        /// <summary>按 Kind 的超时映射 + 未知 Kind 回退默认值。</summary>
-        public void TestChoiceTimeoutPerKind()
+        // 只替换计时基准。建局、请求、会话分派、回执、超时判负均走 MatchHost。
+        private sealed class DecisionRig : System.IDisposable
         {
-            Assert.AreEqual(60, NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.SelectTarget), "选目标 60s");
-            Assert.AreEqual(60, NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.SelectTriggerOrder), "触发排序 60s");
-            Assert.AreEqual(60, NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.CombatInvestigation), "调查对抗分配 60s");
-            Assert.AreEqual(45, NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.PayOrTap), "支付/横置 45s");
-            Assert.AreEqual(30, NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.TieBreak), "破平确认 30s");
-            Assert.AreEqual(NetworkInputGateway.DefaultTimeoutSeconds,
-                NetworkInputGateway.TimeoutSecondsFor((ChoiceRequest.Kind)999), "未知 Kind 应回退默认超时");
+            public readonly LoopbackTransport Loop = new LoopbackTransport();
+            public readonly MatchHost Host;
+            public long Time = 1000;
+            public int EndCount;
+            public ActionClockSnap LastClock;
+            public readonly List<ChoiceRequest> Received = new();
+
+            public DecisionRig(int priority = 1, int limitMs = 0)
+            {
+                var game = new GameInitializer { DebugSeed = 91 };
+                game.InitializeAll();
+                game.StartMatch();
+                game.TurnManager.PriorityPlayerId = priority;
+                Host = new MatchHost("decision-clock", game, Loop)
+                {
+                    ActionTimeoutMs = limitMs, Now = () => Time, OnGameOver = _ => EndCount++,
+                };
+                Loop.Start();
+                Loop.OnSessionMessage((session, envelope) =>
+                {
+                    if (NetEnvelope.TryUnwrap(envelope, out var type, out var payload))
+                        Host.HandleMessage(session, type, payload);
+                });
+                Connect(1, "p1");
+                Connect(2, "p2");
+                Host.StartServing();
+            }
+
+            public void Connect(int seat, string session)
+            {
+                Loop.RegisterSession(session, envelope =>
+                {
+                    if (!NetEnvelope.TryUnwrap(envelope, out var type, out var payload)) return;
+                    if (type == NetEnvelope.Types.ChoiceRequest)
+                        Received.Add(ChoiceSerializer.DeserializeRequest(payload));
+                    if (type == NetEnvelope.Types.ActionClock)
+                        LastClock = ActionClockCodec.Deserialize(payload);
+                });
+                Host.BindSeat(seat, session);
+            }
+
+            public void Advance(int delta)
+            {
+                Time += delta;
+                Host.Tick(Time);
+            }
+
+            public void Answer(int seat, string id, bool cancel = false)
+            {
+                var result = new ChoiceResult { RequestId = id, Cancelled = cancel, Confirmed = !cancel };
+                Loop.ClientReply(Host.SessionOfSeat(seat), NetEnvelope.Wrap(NetEnvelope.Types.ChoiceResult,
+                    ChoiceSerializer.SerializeResult(result)));
+            }
+
+            public void Dispose()
+            {
+                Host.StopServing();
+                Loop.Stop();
+            }
         }
 
-        /// <summary>超时兜底：无可回包时按配置超时返回 Cancelled（且带 RequestId 便于对账）。</summary>
-        public void TestChoiceTimeoutFallbackCompletesAsCancelled()
+        internal static void AssertDecisionDeadline(ChoiceRequest.Kind kind)
         {
-            var transport = new LoopbackTransport();
-            transport.Start();
-            var gateway = new NetworkInputGateway(transport) { TimeoutProvider = _ => 1 };   // 1 秒超时
+            using var rig = new DecisionRig();
+            var host = rig.Host;
+            var request = new ChoiceRequest { RequestKind = kind, ForceChoice = true };
+            var task = host.Gateway.RequestChoice(2, request);
+            Assert.AreEqual(1, rig.Received.Count);
+            Assert.AreEqual(request.RequestId, rig.Received[0].RequestId);
+            Assert.IsTrue(host.Clock.IsTiming(2), "实际答者即使没有优先权也要计时");
+            Assert.IsFalse(host.Clock.IsTiming(1), "对手等待决策时不能超时");
+            Assert.AreEqual(180000, host.Clock.TimeoutMs, "默认统一三分钟");
+            rig.Advance(179999);
+            Assert.IsFalse(host.IsOver);
+            Assert.IsFalse(task.IsCompleted, "不能按旧的窗口秒数自动取消或替玩家作答");
+            Assert.AreEqual(request.RequestId, host.Gateway.PeekPendingRequest(2)?.RequestId);
+            rig.Advance(1);
+            Assert.IsTrue(host.IsOver, "到点必须判负");
+            Assert.AreEqual(1, host.WinnerSeat);
+            Assert.AreEqual(0, host.Gateway.PendingCount());
+            Assert.AreEqual(0, host.Clock.TimingSeats().Count);
+            Assert.IsFalse(task.IsCompleted, "判负不是选择回包，不得唤醒旧结算");
+            var late = new ChoiceResult { RequestId = request.RequestId, Confirmed = true };
+            Assert.IsFalse(host.Gateway.TryHandleResult(ChoiceSerializer.SerializeResult(late), 2));
+            Assert.AreEqual(ChoiceAck.Stale, host.Gateway.LastAck?.Reason);
+            rig.Advance(180000);
+            Assert.AreEqual(1, rig.EndCount);
+            Assert.IsFalse(task.IsCompleted, "迟到回包不得唤醒终局中的等待");
+        }
 
-            var task = gateway.RequestChoice(1, new ChoiceRequest { RequestKind = ChoiceRequest.Kind.TieBreak, ForceChoice = true });
-            bool done = task.Wait(6000);
+        public void TestDecisionDeadline_统一计时到点实际答者判负()
+            => AssertDecisionDeadline(ChoiceRequest.Kind.SelectTarget);
 
-            Assert.IsTrue(done, "无回包时应在配置超时后结束（不应永久挂起）");
-            Assert.IsTrue(task.Result != null && task.Result.Cancelled, "超时应以 Cancelled 回包");
-            Assert.IsFalse(string.IsNullOrEmpty(task.Result.RequestId), "超时回包应带 RequestId（便于对账）");
+        public void TestDecisionDeadline_调度前开局选牌无优先权也计时并拒绝到点回包()
+        {
+            using var rig = new DecisionRig(priority: 0, limitMs: 5000);
+            var host = rig.Host;
+            Assert.AreEqual(0, host.Clock.TimingSeats().Count, "尚未调用 StartMulligan");
+            var req = new ChoiceRequest
+            {
+                RequestKind = ChoiceRequest.Kind.SelectDeckCard, BeforeOpeningHand = true,
+                SelectMin = 0, SelectCount = 5, SelectDistinctCardNames = true,
+            };
+            var task = host.Gateway.RequestChoice(2, req);
+            Assert.IsTrue(rig.Received[0].BeforeOpeningHand);
+            Assert.AreEqual(5000, host.Clock.RemainingMs(2, rig.Time));
+            Assert.IsFalse(host.Clock.IsTiming(1));
+            // 模拟上行消息恰好早于下一轮 Tick，仍不得借这次回包越过期限。
+            rig.Time += 5000;
+            rig.Answer(2, req.RequestId);
+            Assert.AreEqual(1, host.WinnerSeat);
+            Assert.IsFalse(task.IsCompleted);
+            Assert.AreEqual(ChoiceAck.Stale, host.Gateway.LastAck?.Reason);
+            Assert.AreEqual(0, host.Gateway.PendingCount());
+        }
 
-            transport.Stop();
+        public void TestDecisionDeadline_不同窗口和未知类型都不独立取消()
+        {
+            using var rig = new DecisionRig(priority: 0);
+            var host = rig.Host;
+            foreach (var kind in new[] { ChoiceRequest.Kind.SelectTriggerOrder, ChoiceRequest.Kind.CombatInvestigation,
+                ChoiceRequest.Kind.PayOrTap, ChoiceRequest.Kind.TieBreak, (ChoiceRequest.Kind)999 })
+            {
+                var req = new ChoiceRequest { RequestKind = kind };
+                var task = host.Gateway.RequestChoice(1, req);
+                rig.Advance(61000);
+                Assert.IsFalse(task.IsCompleted, kind.ToString());
+                Assert.AreEqual(119000, host.Clock.RemainingMs(1, rig.Time));
+                rig.Answer(1, req.RequestId);
+                Assert.IsTrue(task.IsCompleted && task.Result.Confirmed);
+                Assert.AreEqual(0, host.Clock.TimingSeats().Count, "没有优先权也没有选择时不计时");
+            }
+        }
+
+        public void TestDecisionDeadline_双方独立计时先答不刷新对手()
+        {
+            using var rig = new DecisionRig(limitMs: 10000);
+            var host = rig.Host;
+            var mine = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectHandCards };
+            var theirs = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectHandCards };
+            var first = host.Gateway.RequestChoice(1, mine);
+            rig.Advance(500);
+            var second = host.Gateway.RequestChoice(2, theirs);
+            Assert.AreEqual(9500, host.Clock.RemainingMs(1, rig.Time));
+            Assert.AreEqual(10000, host.Clock.RemainingMs(2, rig.Time));
+            rig.Advance(6100);
+            rig.Answer(1, mine.RequestId);
+            Assert.IsTrue(first.IsCompleted && first.Result.Confirmed);
+            Assert.IsFalse(host.Clock.IsTiming(1));
+            Assert.AreEqual(3900, host.Clock.RemainingMs(2, rig.Time));
+            rig.Advance(3899);
+            Assert.IsFalse(host.IsOver);
+            rig.Advance(1);
+            Assert.AreEqual(1, host.WinnerSeat);
+            Assert.IsFalse(second.IsCompleted);
+            Assert.AreEqual(0, host.Gateway.PendingCount());
+        }
+
+        public void TestDecisionDeadline_掉线重连同一请求不重置时限()
+        {
+            using var rig = new DecisionRig(limitMs: 10000);
+            var host = rig.Host;
+            var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectTarget };
+            var task = host.Gateway.RequestChoice(2, req);
+            rig.Advance(1500);
+            rig.Loop.UnregisterSession("p2");
+            host.UnbindSession("p2");
+            rig.Advance(7000);
+            Assert.IsFalse(task.IsCompleted);
+            rig.Connect(2, "reconnected");
+            host.PushSnapshotToSeat(2);
+            host.ResendPendingChoices(2);
+            Assert.AreEqual(2, rig.Received.Count);
+            Assert.AreEqual(req.RequestId, rig.Received[1].RequestId);
+            Assert.AreEqual(1500, host.Clock.RemainingMs(2, rig.Time));
+            rig.Advance(1500);
+            Assert.AreEqual(1, host.WinnerSeat);
+            Assert.IsFalse(task.IsCompleted);
+        }
+
+        public void TestDecisionDeadline_主动取消恢复优先权而越权迟到及订阅不续时()
+        {
+            using var rig = new DecisionRig(limitMs: 10000);
+            var host = rig.Host;
+            rig.Advance(4000);
+            var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.TieBreak, ForceChoice = false };
+            var task = host.Gateway.RequestChoice(2, req);
+            rig.Advance(6000);
+            Assert.IsFalse(host.IsOver, "等待对方时原优先权计时失效");
+            rig.Answer(1, req.RequestId, cancel: true);
+            Assert.AreEqual(ChoiceAck.SeatMismatch, host.Gateway.LastAck?.Reason);
+            rig.Answer(2, "stale", cancel: true);
+            Assert.AreEqual(ChoiceAck.Stale, host.Gateway.LastAck?.Reason);
+            Assert.IsFalse(task.IsCompleted);
+            host.HandleMessage("p2", NetEnvelope.Types.Intent, IntentSerializer.SerializeIntent(
+                new PlayerIntent { IntentKind = PlayerIntent.Kind.ClockSync }));
+            rig.Advance(1);
+            Assert.IsNotNull(rig.LastClock);
+            Assert.AreEqual(2, rig.LastClock.PrioritySeat, "实际答者接管时钟显示");
+            Assert.AreEqual(-1, rig.LastClock.Seat1RemainingMs);
+            Assert.AreEqual(3999, rig.LastClock.Seat2RemainingMs);
+            rig.Answer(2, req.RequestId, cancel: true);
+            Assert.IsTrue(task.IsCompleted && task.Result.Cancelled);
+            Assert.AreEqual(req.RequestId, task.Result.RequestId);
+            Assert.IsTrue(host.Gateway.LastAck.Ok);
+            Assert.AreEqual(0, host.Gateway.PendingCount());
+            Assert.IsFalse(host.Clock.IsTiming(2));
+            Assert.AreEqual(10000, host.Clock.RemainingMs(1, rig.Time));
+            rig.Advance(4000);
+            Assert.IsFalse(host.IsOver);
+            rig.Advance(6000);
+            Assert.AreEqual(2, host.WinnerSeat, "恢复计时后应由当前优先权玩家承担超时");
         }
 
         // ==================== (5) 客户端 UI 对齐所需的新增快照/协议字段 ====================

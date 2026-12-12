@@ -128,6 +128,7 @@ namespace Script.Tests
 
         // ==================== ② 封印后镜像生效（图标 → 属性） ====================
 
+        [Scenario("SCN-JC-ADMIT-066-MIRROR")]
         public void TestMirror_封印后获得对应属性()
         {
             var game = NewGame();
@@ -164,6 +165,7 @@ namespace Script.Tests
 
         // ==================== ④ 解除封印后镜像撤销 ====================
 
+        [Scenario("SCN-JC-ADMIT-066-MIRROR")]
         public void TestMirror_封印牌离场后撤销()
         {
             var game = NewGame();
@@ -182,6 +184,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 只镜像"角色牌"：非角色封印牌不提供图标 ====================
 
+        [Scenario("SCN-JC-ADMIT-066-MIRROR")]
         public void TestMirror_非角色封印牌不镜像()
         {
             var game = NewGame();
@@ -213,6 +216,7 @@ namespace Script.Tests
 
         // ==================== ⑦ 端到端：进场触发封印 → 镜像生效 ====================
 
+        [Scenario("SCN-JC-ADMIT-066-SEAL")]
         public void TestMirror_端到端进场封印后镜像()
         {
             var game = NewGame();

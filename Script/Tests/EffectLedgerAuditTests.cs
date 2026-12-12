@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Cards.Effects;
 using Godot;
 using Script.Data.Effects;
+using Script.Enums;
+using Script.Net;
 
 namespace Script.Tests
 {
@@ -54,6 +57,7 @@ namespace Script.Tests
             public string CardNo;    // `JC001`
             public string Status;
             public string Impl;
+            public string Tests;
             public string Note;
             public string File;
         }
@@ -133,6 +137,7 @@ namespace Script.Tests
                         CardNo = no.Substring(0, dash),
                         Status = cells[3].Trim(),
                         Impl = cells[4].Trim(),
+                        Tests = cells[5].Trim(),
                         Note = cells[6].Trim(),
                         File = name,
                     });
@@ -234,6 +239,13 @@ namespace Script.Tests
                 if (r.Status != StVerified) continue;
                 if (r.Impl == "—" || r.Impl.Length == 0)
                     bad.Add($"{r.No}（实现列是空的）");
+                else if (r.CardNo == "TK007")
+                {
+                    if (r.No != "TK007-1" || r.Impl != "CombatManager.cs + PlayerManager.cs" ||
+                        !r.Tests.Contains("SCN-TK007-TIE-BREAK") || !r.Note.Contains("R62") ||
+                        !IsTieBreakImplementationBound())
+                        bad.Add($"{r.No}（等效系统缺生产入口、裁定或实测绑定）");
+                }
                 else if (!impl.Contains(r.CardNo))
                     bad.Add($"{r.No}（{r.CardNo} 没有实现文件）");
             }
@@ -241,6 +253,103 @@ namespace Script.Tests
             Assert.IsTrue(bad.Count == 0,
                 $"{bad.Count} 行标了 ✅已核查 但没有实现文件：{string.Join("；", bad.GetRange(0, Math.Min(10, bad.Count)))}"
                 + " ⇒ ✅ 只能人工核对后填，且核对对象必须是真实存在的代码");
+        }
+
+        private static bool IsTieBreakImplementationBound()
+        {
+            if (ReadProjectText("Cards/Data/PlayerCards/TK/TK007_xianshoubiaozhi.tres")?.Contains("TK007_xianshoubiaozhi") != true ||
+                ReadProjectText("Script/Manager/CombatManager.cs")?.Contains("ChoiceRequest.Kind.TieBreak") != true ||
+                ReadProjectText("Script/Manager/PlayerManager.cs")?.Contains("FirstPrivilegeCount--") != true ||
+                !ScenarioAttribute.Of(typeof(EffectLedgerAuditTests).GetMethod(nameof(TestTK007_先手破平等效系统)))
+                    .Contains("SCN-TK007-TIE-BREAK")) return false;
+            using var data = System.Text.Json.JsonDocument.Parse(ReadProjectText("规则/裁定记录.json") ?? "{}");
+            return data.RootElement.GetProperty("rulings").EnumerateArray().Any(r =>
+                r.GetProperty("rulingId").GetString() == "R62" && r.GetProperty("status").GetString() == "Confirmed" &&
+                r.GetProperty("scope").GetProperty("affectedCards").EnumerateArray().Any(c => c.GetString() == "TK007"));
+        }
+
+        [Scenario("SCN-TK007-TIE-BREAK")]
+        public void TestTK007_先手破平等效系统()
+        {
+            Assert.IsTrue(IsTieBreakImplementationBound());
+            var game = BtFixture.Game();
+            var players = game.PlayerManager;
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            game.CombatManager.InputGateway = gateway;
+            var area = JzWmFixture.Area(game);
+            players.SetFirstPlayer(1);
+            System.Threading.Tasks.Task Contest() =>
+                game.CombatManager.ResolveAreaCombatAsync(CombatManager.CombatType.Power, area, 1);
+            int Marks(int seat) => game.AreaManager.GetPowerMark(area, seat);
+            int Remaining(int seat) => players.GetPlayer(seat).FirstPrivilegeCount;
+            Assert.IsTrue(Contest().IsCompletedSuccessfully, "0:0 不破平");
+            Assert.AreEqual(0, gateway.CountOf(ChoiceRequest.Kind.TieBreak));
+            var template = JzWmFixture.Probe("equal-power");
+            template.Power = 2;
+            var source = JzWmFixture.Field(game, template, 1);
+            JzWmFixture.Field(game, template, 2);
+            int mana = players.GetAvailableMana(1);
+            var cancel = Contest();
+            Assert.IsFalse(cancel.IsCompleted);
+            var request = gateway.PendingRequestAt(0);
+            Assert.AreEqual(ChoiceRequest.Kind.TieBreak, request.RequestKind);
+            Assert.AreEqual(1, request.PlayerId);
+            Assert.IsFalse(request.ForceChoice);
+            Assert.AreEqual(area, request.AreaUid);
+            gateway.CancelAt(0);
+            Assert.IsTrue(cancel.IsCompletedSuccessfully);
+            Assert.AreEqual(0, Marks(1) + Marks(2));
+            Assert.AreEqual(mana, players.GetAvailableMana(1));
+            Assert.AreEqual(1, Remaining(1));
+
+            var confirm = Contest();
+            Assert.AreEqual(ChoiceRequest.Kind.TieBreak, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerManyAt(0);
+            Assert.IsTrue(confirm.IsCompletedSuccessfully);
+            Assert.AreEqual(mana - 1, players.GetAvailableMana(1));
+            Assert.AreEqual(0, Remaining(1));
+            Assert.AreEqual(1, Remaining(2));
+            Assert.AreEqual(1, Marks(1), "2:2 破平只按 1 点优势结算");
+            Assert.AreEqual(0, Marks(2));
+            Assert.IsTrue(Contest().IsCompletedSuccessfully, "同一回合已使用，无第二次窗口");
+            Assert.AreEqual(2, gateway.CountOf(ChoiceRequest.Kind.TieBreak));
+            Assert.AreEqual(1, Marks(1));
+
+            game.TurnManager.NextTurn();
+            Assert.AreEqual(1, Remaining(1));
+            Assert.IsTrue(players.IsFirstPlayer(2));
+            var switched = Contest();
+            Assert.AreEqual(2, gateway.PendingRequestAt(0)?.PlayerId);
+            Assert.AreEqual(ChoiceRequest.Kind.TieBreak, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.CancelAt(0);
+            Assert.IsTrue(switched.IsCompletedSuccessfully);
+
+            // 双方展示同分牌。先手有费用及次数也不能在隐秘对抗中使用破平。
+            var shown = JzWmFixture.Probe("equal-secret");
+            shown.Cost = 2;
+            var a = game.CardManager.CreateCardInstance(shown, 1);
+            var b = game.CardManager.CreateCardInstance(shown, 2);
+            game.ZoneManager.MoveToHand(a, 1);
+            game.ZoneManager.MoveToHand(b, 2);
+            Assert.IsTrue(players.CanTieBreak(2));
+            JzWmGroupPrimitiveTests.Run(game, source, ActionVerb.SecretDuel);
+            for (int i = 0; i < 2; i++)
+            {
+                var pick = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectHandCard, pick?.RequestKind);
+                gateway.AnswerAt(0, pick.PlayerId == 1 ? a.UID : b.UID);
+            }
+            Assert.AreEqual(CardZone.Deck, a.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, b.CurrentZone);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(3, gateway.CountOf(ChoiceRequest.Kind.TieBreak));
+            Assert.AreEqual(1, Remaining(2));
+
+            Assert.IsTrue(players.SpendMana(2, players.GetAvailableMana(2)));
+            Assert.IsTrue(Contest().IsCompletedSuccessfully, "先手无费用，后手有费用也不能代破平");
+            Assert.AreEqual(3, gateway.CountOf(ChoiceRequest.Kind.TieBreak));
+            Assert.AreEqual(1, Remaining(2));
+            Assert.AreEqual(0, Marks(2));
         }
 
         /// <summary>

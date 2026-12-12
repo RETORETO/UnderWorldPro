@@ -138,6 +138,122 @@ namespace Script.Tests
             Assert.IsTrue(g.PlayerActionService.DeployCovert(1, ordinary.UID, JzWmFixture.Area(g)), "无公开的普通角色不能误拦");
         }
 
+        [Scenario("SCN-XQ007-LEDGER-HOST")]
+        [Scenario("SCN-XQ014-LEDGER-HOST")]
+        [Scenario("SCN-XQ047-LEDGER-HOST")]
+        public void TestXQ_角色结附按本方与吸血鬼分别限制()
+        {
+            var g = BtFixture.Game();
+            var ally = JzWmFixture.Field(g, JzWmFixture.Probe("xq-host-ally", "人类"));
+            var enemy = JzWmFixture.Field(g, JzWmFixture.Probe("xq-host-enemy", "吸血鬼"), 2);
+            var council = g.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1)[0];
+            foreach (string id in new[] { "XQ007", "XQ014", "XQ047" })
+            {
+                var card = g.CardManager.CreateCardInstance(Load(id), 1);
+                g.ZoneManager.MoveToHand(card, 1);
+                Assert.AreEqual(id != "XQ014", g.CardManager.IsLegalPlayTarget(card, ally), id + " 本方人类");
+                Assert.AreEqual(id != "XQ007", g.CardManager.IsLegalPlayTarget(card, enemy), id + " 敌方吸血鬼");
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(card, council), id + " 不接受秘社");
+            }
+        }
+
+        [Scenario("SCN-XQ013-LEDGER-HOST")]
+        [Scenario("SCN-XQ015-LEDGER-HOST")]
+        [Scenario("SCN-XQ026-LEDGER-HOST")]
+        [Scenario("SCN-XQ030-LEDGER-HOST")]
+        [Scenario("SCN-XQ032-LEDGER-HOST")]
+        [Scenario("SCN-XQ039-LEDGER-HOST")]
+        public void TestXQ_秘社附属只能选择本方秘社()
+        {
+            var g = BtFixture.Game();
+            var ally = g.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1)[0];
+            var enemy = g.ZoneManager.GetZoneCards(CardZone.CouncilZone, 2)[0];
+            var character = JzWmFixture.Field(g, JzWmFixture.Probe("xq-council-character"));
+            foreach (string id in new[] { "XQ013", "XQ015", "XQ026", "XQ030", "XQ032", "XQ039" })
+            {
+                var card = g.CardManager.CreateCardInstance(Load(id), 1);
+                g.ZoneManager.MoveToHand(card, 1);
+                Assert.IsTrue(g.CardManager.IsLegalPlayTarget(card, ally), id + " 可选本方秘社");
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(card, enemy), id + " 拒绝敌方秘社");
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(card, character), id + " 拒绝本方角色");
+                if (id == "XQ032") Assert.AreEqual(1, card.PlayerTemplate.Score, "面壁苦修印刷分值为一");
+            }
+        }
+
+        [Scenario("SCN-XQ025-LEDGER-HOST")]
+        [Scenario("SCN-XQ042-LEDGER-HOST")]
+        [Scenario("SCN-XQ043-LEDGER-HOST")]
+        public void TestXQ_地区附属指定地区打出且不接受角色宿主()
+        {
+            foreach (string id in new[] { "XQ025", "XQ042", "XQ043" })
+            {
+                var g = BtFixture.Game();
+                var area = JzWmFixture.Area(g, 1);
+                var character = JzWmFixture.Field(g, JzWmFixture.Probe("xq-area-character"));
+                var card = g.CardManager.CreateCardInstance(Load(id), 1);
+                g.ZoneManager.MoveToHand(card, 1);
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(card, character), id + " 拒绝角色宿主");
+                Assert.IsTrue(g.PlayerActionService.PlayCard(1, card.UID, area, null), id + " 选择地区二");
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(CardZone.AttachedZone, card.CurrentZone, id + " 结附落地");
+                Assert.AreEqual(area, card.ZoneDetailId, id + " 指定地区");
+                Assert.IsTrue(card.AttachedTo == null, id + " 无卡牌宿主");
+            }
+        }
+
+        [Scenario("SCN-XQ008-LEDGER-PHASE")]
+        public void TestXQ008_同一合法目标在抓牌阶段拒绝而在行动阶段可打出()
+        {
+            var g = BtFixture.Game();
+            var target = JzWmFixture.Field(g, JzWmFixture.Probe("xq008-phase", "幽灵"), 2);
+            var card = g.CardManager.CreateCardInstance(Load("XQ008"), 1);
+            g.ZoneManager.MoveToHand(card, 1);
+            var mana = g.PlayerManager.GetAvailableMana(1);
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.StartDraw;
+            Assert.IsFalse(g.PlayerActionService.PlayCard(1, card.UID, null, target.UID), "行动阶段外拒绝");
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone, "拒绝仍在手牌");
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1), "拒绝不扣费");
+            BtFixture.Action(g);
+            Assert.IsTrue(g.PlayerActionService.PlayCard(1, card.UID, null, target.UID), "行动阶段合法打出");
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Graveyard, target.CurrentZone, "消灭非人类目标");
+        }
+
+        [Scenario("SCN-XQ025-LEDGER-PAY")]
+        public void TestXQ025_向对方监控的地区秘密派遣按横置状态实付()
+        {
+            foreach (bool tapped in new[] { false, true })
+            {
+                var g = BtFixture.Game();
+                var area = JzWmFixture.Area(g);
+                var probe = AttachAreaCard(g, "XQ025", 2, area);
+                probe.SetTapped(tapped);
+                var role = g.CardManager.CreateCardInstance(JzWmFixture.Probe("xq025-pay"), 1);
+                g.ZoneManager.MoveToHand(role, 1);
+                int before = g.PlayerManager.GetAvailableMana(1);
+                Assert.IsTrue(g.PlayerActionService.DeployCovert(1, role.UID, area), "向监控地区秘密派遣");
+                Assert.AreEqual(before - (tapped ? 1 : 2), g.PlayerManager.GetAvailableMana(1), "未横置额外实付一费");
+            }
+        }
+
+        [Scenario("SCN-XQ049-LEDGER-LOST")]
+        public void TestXQ049_已入栈后墓地目标离开则不抓牌()
+        {
+            var g = BtFixture.Game();
+            var target = g.CardManager.CreateCardInstance(Load("XQ003"), 2);
+            g.ZoneManager.MoveToGraveyard(target, 2);
+            var source = BtFixture.Hand(g, "XQ049_zangli");
+            var deck = g.ZoneManager.GetZoneCards(CardZone.Deck, 1).Count;
+            Assert.IsTrue(deck > 0, "牌库有牌可抓");
+            Assert.IsTrue(g.PlayerActionService.PlayCard(1, source.UID, null, target.UID), "合法选择对方墓地的非角色牌");
+            BtFixture.AssertStacked(g, source);
+            g.CardManager.ReturnCardToHand(target);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(CardZone.Hand, target.CurrentZone, "失效目标不回牌库");
+            Assert.AreEqual(deck, g.ZoneManager.GetZoneCards(CardZone.Deck, 1).Count, "前段未完成不抓牌");
+            Assert.AreEqual(CardZone.Graveyard, source.CurrentZone, "事务结算完毕");
+        }
+
         [Scenario("SCN-XQ010-ADMISSION-8BB64E0776")]
         [Scenario("SCN-XQ023-ADMISSION-8BB64E0776")]
         [Scenario("SCN-XQ042-ADMISSION-8BB64E0776")]
@@ -207,6 +323,60 @@ namespace Script.Tests
             Assert.IsFalse(attachment.HasSubCategory("奴仆"), "非角色不被污染");
             g.ZoneManager.MoveToGraveyard(source, 1);
             Assert.IsFalse(ghost.HasSubCategory("奴仆"), "离场撤销改写");
+        }
+
+        [Scenario("SCN-XQ015-LEDGER-ELDER")]
+        public void TestXQ015_血族长老检索顶六张只纳入本方庄园改写的人类()
+            => CheckManorSearch(false);
+
+        [Scenario("SCN-XQ015-LEDGER-LEGACY")]
+        public void TestXQ015_家族传承检索整库只纳入本方庄园改写的人类()
+            => CheckManorSearch(true);
+
+        private static void CheckManorSearch(bool legacy)
+        {
+            // 三个独立局面，避免洗牌、次数上限和家族传承牺牲干扰候选对照。
+            foreach (int seat in new[] { 0, 1, 2 })
+            {
+                var g = BtFixture.Game();
+                var council = g.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1)[0];
+                var source = g.CardManager.CreateCardInstance(Load(legacy ? "JC033" : "JC032"), 1);
+                if (legacy) g.ZoneManager.AttachAndRegister(source, council);
+                else g.ZoneManager.MoveToArea(source, JzWmFixture.Area(g), 1);
+                var deck = new[] { "XQ001", "XQ012", "XQ013", "XQ003", "XQ003", "XQ003", "XQ005" }
+                    .Select(id => g.CardManager.CreateCardInstance(Load(id), 1)).ToList();
+                foreach (var card in deck) card.CurrentZone = CardZone.Deck;
+                g.DeckManager.SetDeckPlayer1(deck);
+                var top = deck[0]; var vampire = deck[1]; var seventh = deck[6];
+                var opposing = g.CardManager.CreateCardInstance(Load("XQ001"), 2);
+                g.ZoneManager.MoveToDeckTop(opposing, 2);
+                Assert.IsFalse(top.HasSubCategory("吸血鬼"), "结附前人类不具有吸血鬼类别");
+                if (seat != 0)
+                    g.ZoneManager.AttachAndRegister(g.CardManager.CreateCardInstance(Load("XQ015"), seat),
+                        g.ZoneManager.GetZoneCards(CardZone.CouncilZone, seat)[0]);
+                Assert.AreEqual(seat == 1, top.HasSubCategory("吸血鬼"), "本方牌库按拥有者改写");
+                Assert.AreEqual(seat == 2, opposing.HasSubCategory("吸血鬼"), "对方同名牌按对方拥有者改写");
+
+                var picked = seat == 1 ? (legacy ? seventh : top) : vampire;
+                var gw = TestGateway.Install(g, new AutoAnswerGateway { PreferUid = picked.UID });
+                var ability = BtFixture.Effect(source, legacy ? "JC033_B_SacrificeSearchVampireToTargetArea"
+                    : "JC032_1_SearchVampireCovert");
+                var area = JzWmFixture.Area(g, legacy ? 1 : 0);
+                Assert.IsTrue(g.EffectEngine.ActivateAbility(source, ability, null, -1, null, legacy ? area : null),
+                    "发动真实检索 " + ability.EffectId);
+                BtFixture.AssertStacked(g, source);
+                Assert.AreEqual(0, gw.CountOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard), "入栈时尚未检索");
+                JzWmFixture.Settle(g);
+                var request = gw.LastOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard);
+                Assert.IsNotNull(request, "结算时发出检索候选");
+                Assert.AreEqual(1, request.PlayerId, "本方检索本方牌库");
+                Assert.IsTrue(request.OptionUids.Contains(vampire.UID), "原生吸血鬼始终入选");
+                Assert.AreEqual(seat == 1, request.OptionUids.Contains(top.UID), "顶牌须由本方庄园改写");
+                Assert.AreEqual(seat == 1 && legacy, request.OptionUids.Contains(seventh.UID), "仅整库检索包含改写后的第七张");
+                Assert.AreEqual(seat == 1 ? (legacy ? 3 : 2) : 1, request.OptionUids.Count, "不得混入吸血鬼附属或其他牌");
+                Assert.IsTrue(picked.IsCovert, "选中的角色暗藏进场");
+                Assert.AreEqual(area, picked.ZoneDetailId, "长老在本地区，家族传承在指定地区");
+            }
         }
 
         [Scenario("SCN-XQ030-ADMISSION-010C006E02")]
@@ -626,7 +796,157 @@ namespace Script.Tests
             finally { view.Dispose(); }
         }
 
+        private static CardInstance AttachAreaCard(GameInitializer game, string id, int player, string area)
+        {
+            var card = game.CardManager.CreateCardInstance(Load(id), player);
+            game.ZoneManager.AttachAndRegister(card, null, area);
+            return card;
+        }
+
+        [Scenario("SCN-XQ001-ATTACHED-LOCK")]
+        public void TestXQ001_角色附属行动及合成触发同受地区封锁()
+        {
+            var g = BtFixture.Game();
+            var area = JzWmFixture.Area(g);
+            g.AreaManager.AddPowerMark(area, 1, 1);
+            var resident = AttachAreaCard(g, "JZ073", 1, area);
+            var attachment = AttachAreaCard(g, "XQ025", 1, area);
+            var source = JzWmFixture.Field(g, Load("XQ001"), 2);
+            var action = BtFixture.Effect(resident, "JZ073_3_DenyBarrier");
+            BtFixture.Action(g);
+            Assert.IsFalse(ActivateEligibility.CanActivateEffect(resident, action, g.TurnManager, g.PlayerManager, g.CardManager),
+                "同区道祖神行动不进候选");
+            Assert.IsFalse(g.EffectEngine.IsAbilityLocked(attachment, "触发"), "纯附属无角色资格");
+            var striker = JzWmFixture.Field(g, JzWmFixture.Probe("xq001_granted_strike"));
+            striker.Grant("Attribute", "袭击", 1);
+            resident.Grant("Keyword", "声望", 1);
+            g.TurnManager.EmitPoints.UncoverTrigger(striker, 1, area);
+            g.TurnManager.EmitPowerCombatEnded(area);
+            Assert.IsTrue(g.StackManager.IsEmpty, "未横置时，合成袭击和声望都被封锁");
+            source.SetTapped(true);
+            BtFixture.Action(g);
+            Assert.IsTrue(ActivateEligibility.CanActivateEffect(resident, action, g.TurnManager, g.PlayerManager, g.CardManager),
+                "横置禁音使后，道祖神恢复行动");
+            g.TurnManager.EmitPoints.UncoverTrigger(striker, 1, area);
+            Assert.AreEqual(striker.UID, g.StackManager.Top?.SourceCardUid, "恢复合成袭击");
+            JzWmFixture.Settle(g);
+        }
+
+        [Scenario("SCN-XQ030-ATTACHED-DEFENSE-LOSS")]
+        public void TestXQ030_附属区正面角色加防且失去黑白刀()
+        {
+            var g = BtFixture.Game();
+            var area = JzWmFixture.Area(g);
+            var resident = AttachAreaCard(g, "JZ072", 1, area);
+            var enemy = AttachAreaCard(g, "JZ072", 2, area);
+            var plain = AttachAreaCard(g, "XQ025", 1, area);
+            foreach (var card in new[] { resident, enemy, plain })
+                foreach (var icon in new[] { "黑刀", "白刀" })
+                    g.CardManager.AddCounter(card, icon, 1);
+            var mist = AttachMist(g);
+            Assert.AreEqual(2, resident.CurrentDefense, "童子获得防御加一");
+            Assert.AreEqual(1, enemy.CurrentDefense, "敌方童子原防御");
+            foreach (var icon in new[] { "黑刀", "白刀" })
+            {
+                Assert.AreEqual(0, IconCountRule.CountOnCard(resident, icon), "本方失去 " + icon);
+                Assert.AreEqual(1, IconCountRule.CountOnCard(enemy, icon), "敌方保留 " + icon);
+                Assert.AreEqual(1, IconCountRule.CountOnCard(plain, icon), "纯附属保留 " + icon);
+            }
+            g.ZoneManager.MoveToGraveyard(mist, 1);
+            Assert.AreEqual(1, resident.CurrentDefense, "迷雾离场撤销防御");
+            Assert.AreEqual(1, IconCountRule.CountOnCard(resident, "白刀"), "失去层撤销后恢复白刀");
+        }
+
+        [Scenario("SCN-XQ031-ATTACHED-RENOWN")]
+        public void TestXQ031_头版头条授予地区角色声望并触发与回收两份光环()
+        {
+            var g = BtFixture.Game();
+            var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendEffectMode = true });
+            var area = JzWmFixture.Area(g);
+            var resident = AttachAreaCard(g, "JZ072", 1, area);
+            var plain = AttachAreaCard(g, "XQ025", 1, area);
+            plain.Grant("Keyword", "声望", 1);
+            JzWmFixture.Field(g, Load("XQ031"), 1, 1);
+            JzWmFixture.Field(g, Load("XG017"), 1, 1);
+            var paper = g.CardManager.CreateCardInstance(Load("XG045"), 1);
+            g.ZoneManager.AttachAndRegister(paper, g.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1)[0]);
+            JzWmFixture.Settle(g);
+            void ChangeRenown(int mode)
+            {
+                paper.SetTapped(false);
+                BtFixture.Action(g);
+                _ = g.TurnManager.ActivateAbilityWithChoicesAsync(1, paper.UID, "XG045_2_ChangeRenown", resident.UID, -1);
+                Assert.AreEqual(1, gateway.PendingCount, "先选获得或失去声望");
+                gateway.AnswerModeAt(0, mode);
+                JzWmFixture.Settle(g);
+            }
+            ChangeRenown(0);
+            Assert.IsTrue(resident.HasActiveKeyword("声望"), "头版头条可授予声望");
+            Assert.AreEqual(3, resident.CurrentDefense, "大主教与研讨会各加一");
+            Assert.IsTrue(resident.HasActiveKeyword("屏障"), "大主教授予屏障");
+            Assert.IsFalse(plain.HasActiveKeyword("屏障"), "纯附属不受光环");
+            resident.SetTapped(true);
+            Assert.AreEqual(0, RenownRule.CountRenownCharacters(g.ZoneManager, area, 1), "横置不计，纯附属不计");
+            g.TurnManager.EmitPowerCombatEnded(area);
+            Assert.IsTrue(g.StackManager.IsEmpty, "横置不触发");
+            resident.SetTapped(false);
+            Assert.AreEqual(1, RenownRule.CountRenownCharacters(g.ZoneManager, area, 1), "只统计同区正面声望角色");
+            g.TurnManager.EmitPowerCombatEnded(area);
+            Assert.AreEqual(resident.UID, g.StackManager.Top?.SourceCardUid, "仅童子产生声望触发");
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(1, g.AreaManager.GetPowerMark(area, 1), "本区获得一个势力标志");
+            ChangeRenown(1);
+            Assert.IsFalse(resident.HasActiveKeyword("声望"), "失去声望");
+            Assert.IsFalse(resident.HasActiveKeyword("屏障"), "一并撤销屏障");
+            Assert.AreEqual(1, resident.CurrentDefense, "两份防御均撤销");
+        }
+
+        [Scenario("SCN-XQ043-ATTACHED-SPIRIT")]
+        public void TestXQ043_空鸣御守结附角色后仍按同区灵体转换()
+        {
+            var g = BtFixture.Game();
+            var area = JzWmFixture.Area(g);
+            var host = JzWmFixture.Field(g, JzWmFixture.Probe("xq043_host"), 2);
+            var spirit = g.CardManager.CreateCardInstance(Load("JC121"), 2);
+            g.ZoneManager.AttachAndRegister(spirit, host);
+            var plain = AttachAreaCard(g, "XQ025", 1, area);
+            plain.Grant("Keyword", "灵体", 1);
+            Assert.AreEqual(2, IconCountRule.CountOnCard(spirit, "白刀"), "前置：附身后两枚白刀");
+            var source = AttachAreaCard(g, "XQ043", 1, area);
+            Assert.AreEqual(2, IconCountRule.CountOnCard(spirit, "黑刀"), "异方附属区角色也转换");
+            Assert.AreEqual(0, IconCountRule.CountOnCard(spirit, "白刀"), "原白刀不再贡献");
+            Assert.AreEqual(1, IconCountRule.CountOnCard(plain, "白眼"), "纯附属不转换");
+            g.ZoneManager.MoveToGraveyard(source, 1);
+            Assert.AreEqual(2, IconCountRule.CountOnCard(spirit, "白刀"), "具现化离场还原");
+        }
+
         // ==================== XQ033：按当前最终结果筛选 ====================
+
+        [Scenario("SCN-XQ033-ATTACHED-AREA-CHARACTER")]
+        public void TestXQ033_同区持刀的地区附属角色也洗回牌库()
+        {
+            var g = BtFixture.Game();
+            string area = JzWmFixture.Area(g);
+            var resident = g.CardManager.CreateCardInstance(Load("JZ072"), 2);
+            var attachment = g.CardManager.CreateCardInstance(Load("XQ025"), 2);
+            g.ZoneManager.AttachAndRegister(resident, null, area);
+            g.ZoneManager.AttachAndRegister(attachment, null, area);
+            g.CardManager.AddCounter(resident, "黑刀", 1);
+            g.CardManager.AddCounter(attachment, "黑刀", 1);
+            Assert.AreEqual(1, resident.CurrentIconCount("战斗"), "同区角色附属有黑刀");
+            Assert.AreEqual(1, attachment.CurrentIconCount("战斗"), "同区纯附属也有黑刀");
+            var elsewhere = JzWmFixture.Field(g, BladeProbe("xq033_elsewhere", 1, 0), 2, 1);
+
+            var spell = g.CardManager.CreateCardInstance(Load("XQ033"), 1);
+            g.ZoneManager.MoveToHand(spell, 1);
+            Assert.IsTrue(g.PlayerActionService.PlayCard(1, spell.UID, area, null), "慈悲选择目标地区");
+            JzWmFixture.Settle(g);
+
+            Assert.AreEqual(CardZone.Deck, resident.CurrentZone, "附属区保留正面角色身份的童子洗回牌库");
+            Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone, "同区纯附属留场");
+            Assert.AreEqual(CardZone.AreaZone, elsewhere.CurrentZone, "其他地区的持刀角色留场");
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "事务结算后入墓");
+        }
 
         [Scenario("SCN-XQ033-ADMISSION-PRINTED-LOST")]
         public void TestXQ033_印刷刀被失去后不命中()

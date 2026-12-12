@@ -73,7 +73,7 @@ namespace Cards.Effects.PlayerCards.XQ
                 Cost = 0,                               // 卡文"手牌行动**0**"
                 Forced = false,                         // 卡文"你可以"（激活能力本就由玩家决定）
                 // "你只能在场上有四个或更多时间标志时发动此能力"：不满足 ⇒ 连候选都不生成
-                Condition = new EffectCondition { Predicate = "BoardMarkerAtLeast", Param = "时间标志,4" },
+                Condition = new EffectCondition { Predicate = "BoardMarkerAtLeast", Param = "时间标志,4", PredicateAtTriggerOnly = true },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
@@ -85,7 +85,7 @@ namespace Cards.Effects.PlayerCards.XQ
                 },
                 Duration = "瞬时",
                 FaqNote = "手牌行动0（免费）：把本卡从手牌正面放进场，且位于地区一。"
-                        + "场上时间标志不足 4 个时无法发动（角色/地区/秘社/附属上的都算）。"
+                        + "仅发动时检查场上时间标志是否至少 4 个（角色、地区、秘社、附属都算）。结算仍要求本卡为原手牌身份。"
                         + "本卡不能正面打出，也不能付费现身。",
             });
         }

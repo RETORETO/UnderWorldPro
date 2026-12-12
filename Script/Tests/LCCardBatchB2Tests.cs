@@ -129,7 +129,7 @@ namespace Script.Tests
             Assert.AreEqual(EffectTiming.AttachmentActivated, act.Timing, "附属的激活能力");
             Assert.AreEqual("行动", act.ActivateWindow, "卡文『**行动**』");
             Assert.IsNotNull(act.CardCost, "『横置一个本地区的本方僧侣角色』⇒ 牌作代价");
-            Assert.AreEqual("场上争夺区", act.CardCost.FromZone, "代价取自场上角色");
+            Assert.AreEqual("本方正面角色", act.CardCost.FromZone, "代价须有本方正面角色身份");
             Assert.IsFalse(act.CardCost.HostSelf, "取来源控制者的场上角色，不是本卡封印的牌");
             Assert.IsTrue(act.CardCost.UntappedOnly, "已横置的僧侣不能当代价");
             Assert.AreEqual("子类别:僧侣", act.CardCost.Filter, "代价＝僧侣");

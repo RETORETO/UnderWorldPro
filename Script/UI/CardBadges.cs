@@ -164,7 +164,9 @@ namespace Script.UI
             IReadOnlyList<string> counterTexts = null, bool registerHover = true)
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
-            ApplyCounters(host, counterTexts);
+            if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
+                BattleCounters.Apply(host, counterTexts);
+            else ApplyCounters(host, counterTexts);
             ApplyRelations(host, attached, sealedCount, registerHover);
         }
 
@@ -172,7 +174,9 @@ namespace Script.UI
         public static void Clear(Control host)
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
-            RemoveNode(host, CounterRootName);
+            if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
+                BattleCounters.Apply(host, null);
+            else RemoveNode(host, CounterRootName);
             RemoveNode(host, RelationRootName);
         }
 

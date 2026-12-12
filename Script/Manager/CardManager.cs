@@ -314,6 +314,11 @@ public partial class CardManager : Node
             // 窗口内别的来源造成的同步死亡不能再被算到这次袭击头上。
             EE?.NoteLethalForCurrentStrike(instance, lethalStrikeSourceUid);
             deathVersion = new DeathEventVersion(instance, areaAtDeath, wasCharacterAtDeath, cause == DeathCause.Sacrifice);
+            instance.LastSealReturnEvent = null;
+            if (instance.SealedCards?.Count > 0)
+                deathVersion.ReturnedSeals = instance.SealedCards
+                    .Where(c => c != null && c.CurrentZone == CardZone.SealedZone && c.SealedBy == instance)
+                    .Select(c => (c, c.VersionId)).ToArray();
             // 【XQ 批M·2026-11-04】死亡回合号（用户口径：「XQ030 可以增加时间戳记录」）。
             // 与上面两个快照同一时点、同一理由：进墓地会 ResetToBaseState，事后就取不到了。
             instance.DiedTurn = EE?.TurnManagerRef?.TurnCount ?? -1;
@@ -362,6 +367,14 @@ public partial class CardManager : Node
                     attachmentRef.LandedInGraveyard = true;
                 }
         deathVersion.DetachedAttachments = departingAttachments;
+        if (deathVersion.ReturnedSeals != null)
+        {
+            deathVersion.ReturnedSeals = deathVersion.ReturnedSeals
+                .Where(s => s.Card.CurrentZone == CardZone.Hand && s.Card.ReturnedFromSealHostUid == instance.UID)
+                .Select(s => (s.Card, s.Card.VersionId)).ToArray();
+            // 非栈调用（如直接结算）仅可读取最近一次死亡；在栈条目始终使用自己的死亡事件。
+            instance.LastSealReturnEvent = deathVersion;
+        }
         deathVersion.VersionId = instance.VersionId;
         instance.DeathCounterVersion = instance.VersionId;
         EE?.RecordDeathForReturns(instance, controllerAtDeath, areaAtDeath, cause, causePlayerId, combatDamageDeath, wasCharacterAtDeath);
@@ -673,8 +686,7 @@ public partial class CardManager : Node
                 GD.Print($"[CardManager] 🌀 混乱（现身）：{instance.PlayerTemplate?.CardName} 原地区 {intendedArea} → 随机改为 {landing}");
                 // 静默改地区：不经过 `MoveToArea` ⇒ 不伪造额外离场/进场、不重复广播、不重掷随机
                 instance.ZoneDetailId = landing;
-                foreach (var att in instance.AttachedCards)
-                    if (att != null) att.ZoneDetailId = landing;
+                ZoneManager.SyncAttachedArea(instance, landing);
                 areaId = landing;
 
                 // 【SYS-02·2026-11-24】落点变了 ⇒ **光环必须按最终地区重算**。
@@ -1622,6 +1634,12 @@ public partial class CardManager : Node
         return (tmpl.CategoryFlag & both) == both;
     }
 
+    // 空鸣御守没有结附目标时仍兼具附属资格。此处不建立结附关系，不影响移动门禁。
+    public static bool IsStandaloneAreaAttachment(CardInstance card)
+        => card?.CurrentZone == CardZone.AreaZone && !card.IsCovert
+           && card.PlayerTemplate?.CharacterWhileAttached == true
+           && (card.EffectiveCategoryFlag & CardCategory.Attachment) != 0;
+
     public static bool IsCovertOnFieldForPaidReveal(CardInstance card)
         => card != null && card.IsCovert
            && (card.CurrentZone == CardZone.AreaZone
@@ -1636,10 +1654,14 @@ public partial class CardManager : Node
     /// `TurnManager.MatchesAreaKind`、群体集合 `MassTargetPool`、结算复检
     /// `TurnManager.PassesAnyDeclaredTargetDesc`），保证取目标/复检同解。
     /// </summary>
-    public static bool AcceptsTargetKind(CardInstance inst, TargetKind kind)
+    public static bool AcceptsTargetKind(CardInstance inst, TargetKind kind, bool includeCovert = false)
     {
         if (inst == null || kind == TargetKind.None) return false;
-        if (MapInstanceToTargetKind(inst) == kind) return true;
+        var actual = MapInstanceToTargetKind(inst);
+        if (actual == kind) return true;
+        // DQ004：潜伏时不能凭「角色」「附属」的高亮识别地区附属。明写「或暗藏者」仍可选。
+        if (actual == TargetKind.Covert) return includeCovert && kind == TargetKind.Character;
+        if (kind == TargetKind.Attachment && IsStandaloneAreaAttachment(inst)) return true;
         // 【JC121·2026-11-28】角色／附属**两条资格并存**的两类形态都要认：
         //  · 结附于**地区**的双类别卡（JZ072/JZ073）；
         //  · 结附于**角色**但卡面声明保留角色资格的卡（JC121，`CharacterWhileAttached`）。
@@ -1740,8 +1762,8 @@ public partial class CardManager : Node
     {
         if (spec == null || t == null) return false;
         // 粗筛大类（`AcceptsTargetKind`：互斥映射 + 双类别地区附属的双资格）；【K14】`KindAlt` 非 None 时与 `Kind` 构成 OR
-        if (!AcceptsTargetKind(t, spec.Kind)
-            && (spec.KindAlt == TargetKind.None || !AcceptsTargetKind(t, spec.KindAlt))) return false;
+        if (!AcceptsTargetKind(t, spec.Kind, spec.IncludeCovert)
+            && (spec.KindAlt == TargetKind.None || !AcceptsTargetKind(t, spec.KindAlt, spec.IncludeCovert))) return false;
         if (!TargetValidity.MatchesPileFilter(spec, t)) return false;
         // 精筛条件（全部满足）——与结算复检共用 CheckRestrictions（单一真相源）
         return Script.Manager.TargetValidity.CheckRestrictions(
@@ -1765,7 +1787,7 @@ public partial class CardManager : Node
     {
         if (rule == null || t == null) return false;
         // 1. 粗筛大类（取目标阶段专用；`AcceptsTargetKind` = 互斥映射 + 双类别地区附属的双资格）
-        if (!AcceptsTargetKind(t, rule.Kind)) return false;
+        if (!AcceptsTargetKind(t, rule.Kind, rule.IncludeCovert)) return false;
         // 2. 精筛条件（全部满足）——与结算复检共用
         return Script.Manager.TargetValidity.CheckRestrictions(rule.Restrictions, rule.Param, t, sourceController, pm);
     }

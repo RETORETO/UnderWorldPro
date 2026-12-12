@@ -143,6 +143,7 @@ namespace Script.Tests
 
         // ==================== ② JC093：宿主获得黑刀+黑星（到回合结束） ====================
 
+        [Scenario("SCN-JC093-HOST")]
         public void TestSacrifice2_JC093授予结附宿主()
         {
             var game = NewGame();
@@ -175,6 +176,7 @@ namespace Script.Tests
         // ==================== ③ 【B-JC093-1】JC093：每回合至多两次（K23） ====================
         // 报障原话：「已经使用了两次依然可以双击唤醒选择效果的面板」——次数耗尽后必须判不可发动。
 
+        [Scenario("SCN-JC093-HOST")]
         public void TestSacrifice2_JC093每回合两次上限()
         {
             var game = NewGame();
@@ -209,6 +211,7 @@ namespace Script.Tests
 
         // ==================== ④ JC096：可以牺牲来源卡自身（用户口径） ====================
 
+        [Scenario("SCN-JC096-SELF")]
         public void TestSacrifice2_JC096可牺牲自身()
         {
             var game = NewGame();
@@ -233,6 +236,7 @@ namespace Script.Tests
 
         // ==================== ⑤ JC038：子类别筛选（吸血鬼/奴仆）+ 玩家目标弃牌 ====================
 
+        [Scenario("SCN-JC-ADMIT-038-SAC")]
         public void TestSacrifice2_JC038牺牲奴仆并令对手弃牌()
         {
             var game = NewGame();
@@ -262,6 +266,7 @@ namespace Script.Tests
 
         // ==================== ⑥ JC038：卡文未写"另一个" → 来源自身（列恩是吸血鬼）可作代价 ====================
 
+        [Scenario("SCN-JC-ADMIT-038-SAC")]
         public void TestSacrifice2_JC038可牺牲自身()
         {
             var game = NewGame();

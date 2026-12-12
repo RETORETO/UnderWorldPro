@@ -42,7 +42,7 @@ namespace Cards.Effects.PlayerCards.JC
                     new EffectAction
                     {
                         Verb = ActionVerb.Gain,
-                        Args = new Array<string> { "费用减少", "1", "有域图标", "一次性" },
+                        Args = new Array<string> { "费用减少", "1", "有域图标", "一次性", "打出", "", "匹配即消费" },
                     },
                 },
                 Duration = "直到回合结束",

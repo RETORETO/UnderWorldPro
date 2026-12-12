@@ -515,7 +515,7 @@ namespace Script.Manager
                         if (t.HasSubCategory(param.Split('|')[0])) return false;
                         break;
                     case TargetRestriction.CovertOrFaceDownSecretPlan:
-                        if (!(t.CurrentZone == CardZone.AreaZone && t.IsCovert)
+                        if (!CardManager.IsCovertOnFieldForPaidReveal(t)
                             && !(t.CurrentZone == CardZone.AttachedZone && t.IsPlanFaceDown
                                 && t.AttachedTo?.CurrentZone == CardZone.CouncilZone))
                             return false;
@@ -523,7 +523,7 @@ namespace Script.Manager
                     case TargetRestriction.CovertFaceSubCategory:
                     {
                         // 【BQ037·BQ-R03 裁定】仅限本方暗藏者且其正面为指定子类别的角色牌（私密校验，不向对手泄露信息）。
-                        if (!t.IsCovert || t.CurrentZone != CardZone.AreaZone) return false;
+                        if (!CardManager.IsCovertOnFieldForPaidReveal(t)) return false;
                         if (sourceController <= 0 || t.ControllerId != sourceController) return false;
                         var tmplFace = t.PlayerTemplate;
                         if (tmplFace == null || (tmplFace.CategoryFlag & CardCategory.Character) == 0) return false;
@@ -745,15 +745,17 @@ namespace Script.Manager
                     return (true, TargetLossReason.None);
 
                 case TargetKind.Covert:
-                    // 暗藏者须背面在争夺区（AreaZone 且 IsCovert）；解除暗藏(背面→正面)即丢失
-                    if (target.CurrentZone != CardZone.AreaZone || !target.IsCovert)
+                    // 包括仍在地区附属区的暗藏者。解除暗藏后即丢失。
+                    if (!CardManager.IsCovertOnFieldForPaidReveal(target))
                         return (false, TargetLossReason.Uncover);
                     return (true, TargetLossReason.None);
 
                 case TargetKind.Attachment:
-                    // 附属须仍在附属区
+                    // 地区附属潜伏后不具备附属目标资格，秘密计划不受影响。
+                    if (CardManager.IsStandaloneAreaAttachment(target)) return (true, TargetLossReason.None);
                     if (target.CurrentZone != CardZone.AttachedZone)
                         return (false, TargetLossReason.LeftZone);
+                    if (target.IsCovert) return (false, TargetLossReason.Covert);
                     return (true, TargetLossReason.None);
 
                 case TargetKind.Seal:

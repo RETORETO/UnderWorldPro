@@ -49,7 +49,7 @@ namespace Script.Net
                                //   见 `TurnManager.EnsureOptionalPayThenPushAsync`）：`OptionUids` 用哨兵
                                //   `__optpay_yes`/`__optpay_no`，`OptionLabels` 给出按钮文案（"支付 N"/"不支付"），
                                //   `ForceChoice=true` ⇒ 面板（`BuildOptions`）**不追加"取消"按钮**，
-                               //   严格只有两个选项；回包 `SelectedUid`；取消/超时/非法 → 按"不支付"（fail-closed）。
+                               //   严格只有两个选项；回包 `SelectedUid`；取消/非法 → 按"不支付"（fail-closed）。
             Concede,           // 认输
             CombatInvestigation,// 调查对抗：胜者分配牌库顶 X 张（OptionUids=候选卡，Amount=X）
             CombatStrength,    // 战斗对抗：败者分配 Amount 点伤害（OptionUids=合法承伤目标）
@@ -91,7 +91,7 @@ namespace Script.Net
                                //   回包：SelectedAmounts[0]＝玩家输入的数字；Cancelled=true＝取消（如"不支付"）
             InspectCards,      // 【P3·H】检视（**私密**）：把被检视卡的面**只下发给检视者本人**，
                                //   OptionCardRefs=被检视卡的展示引用（服务端按座位寻址，天然只有该玩家能看到）；
-                               //   回包：Cancelled=false＝已查看（客户端面板"确认"），Cancelled=true＝超时/放弃查看
+                               //   回包：Cancelled=false＝已查看（客户端面板"确认"），Cancelled=true＝放弃查看
             SelectEffectMode,  // 【K16】模式分支："选择一项"（卡文"选择一项：·… ·…"）：
                                //   OptionLabels=各模式名（如"将目标角色潜伏"），Amount=模式数；
                                //   回包：SelectedIndices[0]＝选定模式下标（0-based）；Cancelled=true＝取消整次打出。
@@ -162,7 +162,7 @@ namespace Script.Net
             ///
             /// 回包：`SelectedUids` ＝ **已排好的卡 UID（有序，界面左→右 ＝ 牌库底组内从顶到底）**；
             ///       未列出的卡由服务端按**原场上顺序**追加到末尾（防丢牌，与 `Prediction` 同口径）。
-            /// 无有效决策（`Cancelled=true` / 超时 / 网关异常）⇒ 整组按原序归底（fail-open）。
+            /// 无有效决策（`Cancelled=true` / 网关异常）⇒ 整组按原序归底（fail-open）。
             ///
             /// 注：**排序单位＝区内独立顶层条目**（角色 / 暗藏者 / 结附**地区**的附属）；
             /// 结附于**角色**的附属随宿主连带回底，不单独参与排序（其顺序由宿主决定）。
@@ -480,7 +480,7 @@ namespace Script.Net
         public string RequestId;
         public string SelectedUid;   // 选中的目标/触发 UID（SelectTarget/Order 用）
         public bool Pay;             // PayOrTap：true=支付，false=横置
-        public bool Cancelled;       // 玩家取消/超时
+        public bool Cancelled;       // 明确的取消回包。服务器等待超时直接判负，不生成回包。
         /// <summary>多选结果（有序）：CombatInvestigation=放牌库顶的卡 UID 顺序；CombatStrength=分配伤害的目标 UID。</summary>
         public List<string> SelectedUids = new List<string>();
         /// <summary>与 SelectedUids 一一对应的数值：CombatStrength=各目标分配伤害点数。</summary>

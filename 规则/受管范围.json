@@ -6438,6 +6438,1626 @@
       "cardUid": "XG025",
       "nodePath": "Effects/XG025_1_Spirit",
       "note": "灵体：按本地区领域图标数防止伤害"
+    },
+    {
+      "cardUid": "JC016",
+      "nodePath": "Effects/JC016_C_NoEnemyInAreaIcons",
+      "note": "JC 复核 R140 A03"
+    },
+    {
+      "cardUid": "JC020",
+      "nodePath": "Effects/JC020_1_TapCovert",
+      "note": "JC 复核 R141 A04"
+    },
+    {
+      "cardUid": "JC020",
+      "nodePath": "Effects/JC020_2_DealDamage",
+      "note": "JC 复核 R141 A04"
+    },
+    {
+      "cardUid": "JC024",
+      "nodePath": "Effects/JC024_1_ManeuverToOtherAllies",
+      "note": "JC 复核 R142 A06"
+    },
+    {
+      "cardUid": "JC034",
+      "nodePath": "Effects/JC034_C_CombatWonDiscardIfAllyVampire",
+      "note": "JC 复核 R143 A09"
+    },
+    {
+      "cardUid": "JC053",
+      "nodePath": "Effects/JC053_2_DrawIfEnemyMarkRemoved",
+      "note": "JC 复核 R144 B01"
+    },
+    {
+      "cardUid": "JC046",
+      "nodePath": "Effects/JC046_B_UncoverEachPlayerSacrificesCharacter",
+      "note": "JC 复核 R145 B02 R146 B03"
+    },
+    {
+      "cardUid": "JC049",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JC 复核 R145 B02"
+    },
+    {
+      "cardUid": "JC065",
+      "nodePath": "Effects/JC065_A_OpponentSacrificesCovertInArea",
+      "note": "JC 复核 R146 B03"
+    },
+    {
+      "cardUid": "JC059",
+      "nodePath": "Effects/JC059_A_AuraDefenseLocalZone",
+      "note": "JC 复核 R147 B04"
+    },
+    {
+      "cardUid": "JC077",
+      "nodePath": "Effects/JC077_B_RedirectFriendlyDamageToSelf",
+      "note": "JC 复核 R148 B07"
+    },
+    {
+      "cardUid": "JC099",
+      "nodePath": "Effects/JC099_3_SealedEnemyLoseDomains",
+      "note": "JC 复核 R149 C03"
+    },
+    {
+      "cardUid": "JC101",
+      "nodePath": "Effects/JC101_1_BlankTextAndSuppressDomains",
+      "note": "JC 复核 R150 C04"
+    },
+    {
+      "cardUid": "JC123",
+      "nodePath": "Effects/JC123_2_LockedLoseStarIcons",
+      "note": "JC 复核 R152 C14"
+    },
+    {
+      "cardUid": "JC128",
+      "nodePath": "Effects/JC128_A_BribeOrSacrifice",
+      "note": "JC 复核 R153 C15"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Static/MSJC012_S_Cost2HumansAreServants",
+      "note": "JC 复核 R154 D01"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Options/0",
+      "note": "JC 复核 R155 D02"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Options/1",
+      "note": "JC 复核 R155 D02"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Options/0/Effects/MSJC012_1_TapThreeServantsDraw",
+      "note": "JC 复核 R155 D02"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Options/1/Effects/MSJC012_2_TapThreeVampiresDiscard",
+      "note": "JC 复核 R155 D02"
+    },
+    {
+      "cardUid": "JC028",
+      "nodePath": "Effects/JC028_A_ReturnAsBloodAttachment",
+      "note": "JC 复核 R156 A01"
+    },
+    {
+      "cardUid": "JC022",
+      "nodePath": "Effects/JC022_A_DrawOnCombatWonInSameArea",
+      "note": "JC 复核 R158 A05"
+    },
+    {
+      "cardUid": "JC026",
+      "nodePath": "Effects/JC026_1_FirstEquipmentCostMinusOnePerTurn",
+      "note": "JC 复核 R159 A07"
+    },
+    {
+      "cardUid": "JC035",
+      "nodePath": "Effects/JC035_Prepare_PlacePowerMark",
+      "note": "JC 复核 R161 A10"
+    },
+    {
+      "cardUid": "JC040",
+      "nodePath": "Effects/JC040_1_CurbByDiscardCount",
+      "note": "JC 复核 R162 A11"
+    },
+    {
+      "cardUid": "JC064",
+      "nodePath": "Effects/JC064_B_UpkeepPayOrSacrifice",
+      "note": "JC 复核 R165 B05"
+    },
+    {
+      "cardUid": "JC068",
+      "nodePath": "Effects/JC068_A_Upkeep",
+      "note": "JC 复核 R165 B05"
+    },
+    {
+      "cardUid": "JC095",
+      "nodePath": "Effects/JC095_1_MoveEnemyMarksToSelf",
+      "note": "JC 复核 R168 C01"
+    },
+    {
+      "cardUid": "JC097",
+      "nodePath": "Effects/JC097_1_StrikeByGraveyardCharacters",
+      "note": "JC 复核 R169 C02"
+    },
+    {
+      "cardUid": "JC103",
+      "nodePath": "Effects/JC103_1_CostReduce",
+      "note": "JC 复核 R170 C05"
+    },
+    {
+      "cardUid": "JC112",
+      "nodePath": "Effects/JC112_1_CostReduceDomainCard",
+      "note": "JC 复核 R170 C05"
+    },
+    {
+      "cardUid": "JC119",
+      "nodePath": "Effects/JC119_2_RevealSealedAndFreePlayOne",
+      "note": "JC 复核 R172 C08 R173 C09 R174 C10"
+    },
+    {
+      "cardUid": "JC107",
+      "nodePath": "Effects/JC107_1_DestroyAttachmentOrAsset",
+      "note": "JC 复核 R175 C11"
+    },
+    {
+      "cardUid": "JC113",
+      "nodePath": "Effects/JC113_A_EnterEachPlayerSacrificesAttachment",
+      "note": "JC 复核 R175 C11"
+    },
+    {
+      "cardUid": "JC135",
+      "nodePath": "Effects/JC135_1_DestroyAttachmentCostX",
+      "note": "JC 复核 R175 C11"
+    },
+    {
+      "cardUid": "MSJC013",
+      "nodePath": "Options/1/Effects/MSJC013_2_DestroyTimeMarked",
+      "note": "JC 复核 R179 D03"
+    },
+    {
+      "cardUid": "MSJC015",
+      "nodePath": "Options/0/Effects/MSJC015_1_DeployHandCharacterCovert",
+      "note": "JC 复核 R182 D06"
+    },
+    {
+      "cardUid": "JC015",
+      "nodePath": "Effects/JC015_QuMoRen_Activate",
+      "note": "JC 复核 R157 A02"
+    },
+    {
+      "cardUid": "MSJC014",
+      "nodePath": "Options/0/Effects/MSJC014_1_LockEnemyCovert",
+      "note": "JC 复核 R180 D04"
+    },
+    {
+      "cardUid": "MSJC015",
+      "nodePath": "Opening/MSJC015_S_OpeningSecretMarker",
+      "note": "JC 复核 R181 D05"
+    },
+    {
+      "cardUid": "JC115",
+      "nodePath": "Effects/JC115_A_TapForTemporaryMana",
+      "note": "JC 复核 R171 C07"
+    },
+    {
+      "cardUid": "JC001",
+      "nodePath": "Effects/JC001_A_CannotBeAttached",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC001",
+      "nodePath": "Effects/JC001_B_WhiteEye",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC002",
+      "nodePath": "Effects/JC002_EnterTap",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC003",
+      "nodePath": "Effects/JC003_1_Tap",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC004",
+      "nodePath": "Effects/JC004_1_TapOrBounceLocalCharacter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC005",
+      "nodePath": "Effects/JC005_1_DestroyAttachment",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC006",
+      "nodePath": "Effects/JC006_1_BounceDomainCharacter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC007",
+      "nodePath": "Effects/JC007_1_SearchSpellOrBook",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC008",
+      "nodePath": "Effects/JC008_1_GainDefenseAndBlackBlade",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC009",
+      "nodePath": "Effects/JC009_1_SealTargetThenCurb",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC010",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC010",
+      "nodePath": "Effects/JC010_1_DestroyTapped",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC010",
+      "nodePath": "Effects/JC010_A_Keywords",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC011",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC011",
+      "nodePath": "Effects/JC011_1_TapAllEnemyInArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC011",
+      "nodePath": "Effects/JC011_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC011",
+      "nodePath": "Effects/JC011_B2_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC011",
+      "nodePath": "Effects/JC011_B_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC012",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC012",
+      "nodePath": "Effects/JC012_1_CostReduce",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC012",
+      "nodePath": "Effects/JC012_2_Tap",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC014",
+      "nodePath": "Effects/JC014_1_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC014",
+      "nodePath": "Effects/JC014_3_Maneuver",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC016",
+      "nodePath": "Effects/JC016_A_Withdraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC016",
+      "nodePath": "Effects/JC016_B_Kill1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC017",
+      "nodePath": "Effects/JC017_1_DestroyEnemyAttachmentsThenBarrier",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC018",
+      "nodePath": "Effects/JC018_A_XinLingHeiDao",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC018",
+      "nodePath": "Effects/JC018_B0_WeiMingKeyword",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC018",
+      "nodePath": "Effects/JC018_B_WeiMing",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC019",
+      "nodePath": "Effects/JC019_1_GrantBlackBladeAndAbility",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC019",
+      "nodePath": "Effects/JC019_1_GrantBlackBladeAndAbility/GrantedAbility",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC021",
+      "nodePath": "Effects/JC021_1_MoveTargetsToChosenArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC022",
+      "nodePath": "Effects/JC022_S_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_B0_WeiMingKeyword",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_B_WeiMing",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_C_Maneuver",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_D_Strike2",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC023",
+      "nodePath": "Effects/JC023_E_ExcludeEnemyCovertPower",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC024",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC024",
+      "nodePath": "Effects/JC024_2_LatentThenFreeUncoverNextPrepare",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC024",
+      "nodePath": "Effects/JC024_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC025",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC025",
+      "nodePath": "Effects/JC025_1_CostReduce",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC025",
+      "nodePath": "Effects/JC025_2_SearchHunter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC026",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC026",
+      "nodePath": "Effects/JC026_2_SearchEquipment",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC027",
+      "nodePath": "Effects/JC027_A_BecomeGoblinCharacter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC029",
+      "nodePath": "Effects/JC029_1_Strike1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC030",
+      "nodePath": "Effects/JC030_A_Strike",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC030",
+      "nodePath": "Effects/JC030_B_CannotBeAttached",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC030",
+      "nodePath": "Effects/JC030_C_BloodEyes",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC032",
+      "nodePath": "Effects/JC032_1_SearchVampireCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC033",
+      "nodePath": "Effects/JC033_A_RevealCostMinusOne",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC033",
+      "nodePath": "Effects/JC033_B_SacrificeSearchVampireToTargetArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC034",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC034",
+      "nodePath": "Effects/JC034_A_UniquePathAtMostOne",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC036",
+      "nodePath": "Effects/JC036_A_EmbraceHost",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC037",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC037",
+      "nodePath": "Effects/JC037_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC037",
+      "nodePath": "Effects/JC037_B_BlackEyePerCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC038",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC038",
+      "nodePath": "Effects/JC038_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC038",
+      "nodePath": "Effects/JC038_B_AuraStrike1ToCourt",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC038",
+      "nodePath": "Effects/JC038_C_SacrificeVampireOrServant",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC040",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC041",
+      "nodePath": "Effects/JC041_1_EachPlayerDiscardsOne",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC041",
+      "nodePath": "Effects/JC041_A_RevealSelfFromCovertInWater",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC042",
+      "nodePath": "Effects/JC042_1_CostReduce2",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC043",
+      "nodePath": "Effects/JC043_1_DestroyAttachmentOnCouncilOrArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC044",
+      "nodePath": "Effects/JC044_A_TimeMarker1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC044",
+      "nodePath": "Effects/JC044_B_RemoveTimeMarkerToCurb",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC046",
+      "nodePath": "Effects/JC046_A_Kill2",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC047",
+      "nodePath": "Effects/JC047_1_DamageAllInChosenArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC048",
+      "nodePath": "Effects/JC048_1_PreparePlaceDamageSacrifice",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC049",
+      "nodePath": "Effects/JC049_A_TakeBottomTwoToHand",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC050",
+      "nodePath": "Effects/JC050_1_DestroyAllInChosenArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC051",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC051",
+      "nodePath": "Effects/JC051_1_SearchEmblemAttach",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC051",
+      "nodePath": "Effects/JC051_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC051",
+      "nodePath": "Effects/JC051_B_AuraWhiteStarToSect",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC052",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC052",
+      "nodePath": "Effects/JC052_1_DestroyAllOthersInArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC052",
+      "nodePath": "Effects/JC052_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC053",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC053",
+      "nodePath": "Effects/JC053_1_CostReduce",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC054",
+      "nodePath": "Effects/JC054_1_DamageAllOthersInAreaOnLatent",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC054",
+      "nodePath": "Effects/JC054_2_EndStepLatent",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC056",
+      "nodePath": "Effects/JC056_1_TapAllCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC056",
+      "nodePath": "Effects/JC056_A_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC058",
+      "nodePath": "Effects/JC058_1_DestroyCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC059",
+      "nodePath": "Effects/JC059_0_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC060",
+      "nodePath": "Effects/JC060_Aura",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC061",
+      "nodePath": "Effects/JC061_0_Maneuver",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC061",
+      "nodePath": "Effects/JC061_1_PayToDestroyCovertOnEnter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC061",
+      "nodePath": "Effects/JC061_2_PayToDestroyCovertOnMove",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC062",
+      "nodePath": "Effects/JC062_1_InspectUpToTwoCoverts",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC062",
+      "nodePath": "Effects/JC062_2_DrawOne",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC063",
+      "nodePath": "Effects/JC063_1_TapOrBounceByMode",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC063",
+      "nodePath": "Effects/JC063_1_TapOrBounceByMode/Modes/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC063",
+      "nodePath": "Effects/JC063_1_TapOrBounceByMode/Modes/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC064",
+      "nodePath": "Effects/JC064_A_BlockNonOrgEntry",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC066",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC066",
+      "nodePath": "Effects/JC066_1_SealTarget",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC066",
+      "nodePath": "Effects/JC066_2_MirrorSealedIcons",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Effects/JC067_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Effects/JC067_B_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Effects/JC067_C2_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Effects/JC067_C_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC067",
+      "nodePath": "Effects/JC067_D_ExtraPowerContest",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC068",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC068",
+      "nodePath": "Effects/JC068_B_BlockDeployCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC069",
+      "nodePath": "Effects/JC069_1_UncoverPlaceLockMarker",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC069",
+      "nodePath": "Effects/JC069_2_MoveToLockedThenGainDarkEye",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC069",
+      "nodePath": "Effects/JC069_A_CannotBeAttached",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC070",
+      "nodePath": "Effects/JC070_0_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC070",
+      "nodePath": "Effects/JC070_0_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC070",
+      "nodePath": "Effects/JC070_0_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC071",
+      "nodePath": "Effects/JC071_1_DefenseUp",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC072",
+      "nodePath": "Effects/JC072_1_RenownOnInvestigationWon",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC072",
+      "nodePath": "Effects/JC072_A_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC073",
+      "nodePath": "Effects/JC073_A_GrantWhiteEyeAndBarrierToHost",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC074",
+      "nodePath": "Effects/JC074_A_BlackEye2AndRenown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC075",
+      "nodePath": "Effects/JC075_1_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC075",
+      "nodePath": "Effects/JC075_2_ReturnAlly",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC076",
+      "nodePath": "Effects/JC076_2_UncoverDraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC076",
+      "nodePath": "Effects/JC076_A2_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC076",
+      "nodePath": "Effects/JC076_A_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC077",
+      "nodePath": "Effects/JC077_A_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC078",
+      "nodePath": "Effects/JC078_A_PreventAllDamage",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC079",
+      "nodePath": "Effects/JC079_0_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC079",
+      "nodePath": "Effects/JC079_A_WinAreaToScorePile",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC080",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC080",
+      "nodePath": "Effects/JC080_0_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC080",
+      "nodePath": "Effects/JC080_0_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC080",
+      "nodePath": "Effects/JC080_0_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC080",
+      "nodePath": "Effects/JC080_1_PlaceMarksOnDraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC081",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC081",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC081",
+      "nodePath": "Effects/JC081_A_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC081",
+      "nodePath": "Effects/JC081_C_OnlyEquipAndBlessingAttachments",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC084",
+      "nodePath": "Effects/JC084_A_OwnMarkWhiteStar",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC084",
+      "nodePath": "Effects/JC084_B_EnemyMarkWhiteEye",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC085",
+      "nodePath": "Cards/PlayableFromGraveyard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC085",
+      "nodePath": "Effects/JC085_1_WhiteStar",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC086",
+      "nodePath": "Effects/JC086_1_GraveyardToHand",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC087",
+      "nodePath": "Effects/JC087_1_LatentAllyThenPlaceMark",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC087",
+      "nodePath": "Effects/JC087_A_Withdraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC088",
+      "nodePath": "Effects/JC088_1_DestroyCheapCharacter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC088",
+      "nodePath": "Effects/JC088_2_Latent",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC089",
+      "nodePath": "Effects/JC089_A_CursedHostGrants",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC091",
+      "nodePath": "Effects/JC091_1_DestroyHuman",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC092",
+      "nodePath": "Effects/JC092_1_ReviveGraveyardCharacterCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC093",
+      "nodePath": "Effects/JC093_1_SacrificeGrantHostBladeStar",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC094",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC094",
+      "nodePath": "Effects/JC094_1_SacrificeAllyDestroyTarget",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC095",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC095",
+      "nodePath": "Effects/JC095_A_Leader",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC095",
+      "nodePath": "Effects/JC095_B2_RenownTrigger",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC095",
+      "nodePath": "Effects/JC095_B_Renown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC096",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC096",
+      "nodePath": "Effects/JC096_1_SacrificeThenDraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC097",
+      "nodePath": "Effects/JC097_A_Stealth",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC098",
+      "nodePath": "Effects/JC098_0_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC098",
+      "nodePath": "Effects/JC098_A_SkipInvestigationStep",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC099",
+      "nodePath": "Effects/JC099_2_SealDeckTopOnEnemy",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC099",
+      "nodePath": "Effects/JC099_A_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC102",
+      "nodePath": "Effects/JC102_1_DealDamage",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC104",
+      "nodePath": "Effects/JC104_1_Predict3",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC106",
+      "nodePath": "Effects/JC106_1_ReplaceStarsToBladeAndGainSpirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC108",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC108",
+      "nodePath": "Effects/JC108_1_SealDeckTop",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC108",
+      "nodePath": "Effects/JC108_2_NoUntapSealedEnemyCharacters",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC109",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC109",
+      "nodePath": "Effects/JC109_1_EndStepSealSpirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC109",
+      "nodePath": "Effects/JC109_2_BlackBladePerSealed",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC111",
+      "nodePath": "Effects/JC111_1_InspectTopOfTargetPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC111",
+      "nodePath": "Effects/JC111_2_ShuffleTargetPlayerDeck",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC111",
+      "nodePath": "Effects/JC111_A_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC111",
+      "nodePath": "Effects/JC111_B_CannotBeAttached",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC112",
+      "nodePath": "Effects/JC112_A_Public",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC112",
+      "nodePath": "Effects/JC112_B_CannotBeAttached",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC113",
+      "nodePath": "Effects/JC113_B_Spirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC116",
+      "nodePath": "Effects/JC116_A_Withdraw",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC116",
+      "nodePath": "Effects/JC116_B_GrantBlackBladeToHost",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC118",
+      "nodePath": "Effects/JC118_1_SkipAllCombatsInAreaThisTurn",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC119",
+      "nodePath": "Effects/JC119_1_SealHandFaceDown",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC120",
+      "nodePath": "Effects/JC120_A_WinAreaToAsset",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC122",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC122",
+      "nodePath": "Effects/JC122_1_PlaceLockMarker",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC122",
+      "nodePath": "Effects/JC122_2_NoRevealForLockedCovert",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC123",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC123",
+      "nodePath": "Effects/JC123_1_PlaceLockMarker",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC124",
+      "nodePath": "Cards/UniqueField",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC124",
+      "nodePath": "Effects/JC124_1_PlacePhilosopherStone",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC125",
+      "nodePath": "Cards/UnlimitedDeckCopies",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC126",
+      "nodePath": "Effects/JC126_1_DeckTopToAsset",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC127",
+      "nodePath": "Effects/JC127_1_ClearPowerMarksThenDestroyAll",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC129",
+      "nodePath": "Effects/JC129_1_GainControlUntilEndOfTurn",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC131",
+      "nodePath": "Effects/JC131_1_SearchAny",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC132",
+      "nodePath": "Effects/JC132_1_TapAllInChosenArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC133",
+      "nodePath": "Effects/JC133_1_ReviveGraveyardCharacterFaceUp",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC134",
+      "nodePath": "Effects/JC134_A_EachPlayerSacrificesAsset",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC135",
+      "nodePath": "Cards/ExtraCost",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC001",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC001",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC001",
+      "nodePath": "Options/0/Effects/MSJC001_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC001",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC001",
+      "nodePath": "Options/1/Effects/MSJC001_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC002",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC002",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC002",
+      "nodePath": "Options/0/Effects/MSJC002_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC002",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC002",
+      "nodePath": "Options/1/Effects/MSJC002_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC003",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC003",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC003",
+      "nodePath": "Options/0/Effects/MSJC003_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC003",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC003",
+      "nodePath": "Options/1/Effects/MSJC003_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC004",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC004",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC004",
+      "nodePath": "Options/0/Effects/MSJC004_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC004",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC004",
+      "nodePath": "Options/1/Effects/MSJC004_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC005",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC005",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC005",
+      "nodePath": "Options/0/Effects/MSJC005_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC005",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC005",
+      "nodePath": "Options/1/Effects/MSJC005_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC006",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC006",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC006",
+      "nodePath": "Options/0/Effects/MSJC006_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC006",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC006",
+      "nodePath": "Options/1/Effects/MSJC006_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC007",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC007",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC007",
+      "nodePath": "Options/0/Effects/MSJC007_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC007",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC007",
+      "nodePath": "Options/1/Effects/MSJC007_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC008",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC008",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC008",
+      "nodePath": "Options/0/Effects/MSJC008_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC008",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC008",
+      "nodePath": "Options/1/Effects/MSJC008_2_SearchUniqueCard",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC009",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC009",
+      "nodePath": "Options/0/Effects/MSJC009_1_DrawIfFirstPlayer",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/0/Effects/MSJC010_1_SealStarFromHand",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/1/Effects/MSJC010_2a_GrantSpirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/1/Effects/MSJC010_2b_RemoveSpirit",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/2",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC010",
+      "nodePath": "Options/2/Effects/MSJC010_3_UnsealCharacterToArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC011",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC011",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC011",
+      "nodePath": "Options/0/Effects/MSJC011_1_GrantKill1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC011",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC011",
+      "nodePath": "Options/1/Effects/MSJC011_2_GrantWithdrawInArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC012",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC013",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC013",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC013",
+      "nodePath": "Options/0/Effects/MSJC013_1_PlaceTimeCounter",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC014",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC014",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC014",
+      "nodePath": "Options/1/Effects/MSJC014_2_MoveToLockedArea",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC015",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Cards/StartingHandSize",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Options/0/Effects/MSJC016_1_MillTopOne",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "Options/1/Effects/MSJC016_2_SealSevenThenReanimate",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC016",
+      "nodePath": "TurnStart/MSJC016_T_FirstUpkeepMillThree",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Cards/DeckRestriction",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Cards/DrawFromBottom",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Options/0",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Options/0/Effects/MSJC017_1_SealDeckTopOnTarget",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Options/1",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "MSJC017",
+      "nodePath": "Options/1/Effects/MSJC017_2_SpiritGraveyardToDeckTop",
+      "note": "JC 整包逐条复核 2026-12-12"
+    },
+    {
+      "cardUid": "JC028",
+      "nodePath": "Effects/JC028_A_ReturnAsBloodAttachment/FormChange/Effects/0",
+      "note": "JC028 鲜血形态的宿主增益"
     }
   ],
   "note": "受管迁移范围：覆盖检查的唯一范围来源。Managed＝本批承诺必须覆盖该卡每个真实节点（能力／模式／卡级规则）；Pending＝已知但尚未迁移，只计数不判违规。不要把未迁移卡写成 Managed 再假填承诺。",

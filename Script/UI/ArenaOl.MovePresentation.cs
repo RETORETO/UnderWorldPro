@@ -253,12 +253,13 @@ namespace Script.UI
                     ghost.QueueFree();
                     continue;
                 }
+                var origin = CardLayoutHelper.VisualGlobalRect(ghost).GetCenter() - ghost.Size / 2f;
                 Vector2 Target() => IsInstanceValid(card)
-                    ? card.GetGlobalRect().GetCenter() - ghost.Size / 2f
-                    : ghost.GlobalPosition;
+                    ? CardLayoutHelper.VisualGlobalRect(card).GetCenter() - ghost.Size / 2f
+                    : CardLayoutHelper.VisualGlobalRect(ghost).GetCenter() - ghost.Size / 2f;
                 card.Hide();
                 _taskRegionFlightCount++;
-                bool adopted = EnsureFlyLayer().Adopt(ghost, ghost.GlobalPosition, Target(), ghost.IsFaceUp, true,
+                bool adopted = EnsureFlyLayer().Adopt(ghost, origin, Target(), ghost.IsFaceUp, true,
                     CardFlyLayer.PlayDuration, onLanded: () =>
                     {
                         if (IsInstanceValid(card)) card.Show();
@@ -391,6 +392,8 @@ namespace Script.UI
             _taskRegionFlightCount = 0;
             _stackFlightDepartures.Clear();
             _stackInFlights.Clear();
+            _observedStackCards.Clear();
+            _stackLandings.Clear();
             _lastStackForScroll = null;
             _stackScrollTarget = null;
             _flyLayer?.Clear();

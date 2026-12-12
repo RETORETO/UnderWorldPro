@@ -109,6 +109,7 @@ namespace Script.Tests
                 Assert.IsNotNull(council, id);
                 scanned++;
                 bool hasChoice = CouncilEffects(council).Any(e => e.NeedsAreaTarget || e.HasModes
+                    || !string.IsNullOrEmpty(e.ResolveFriendlyAreaCardFilter) || e.RenownAltCost > 0
                     || e.Target?.NeedsSelection == true || e.OptionalPayCost > 0
                     || e.Actions?.Any(a => a?.Verb is ActionVerb.Predict or ActionVerb.Search) == true);
                 if (hasChoice && ChoiceSpecTable.Get(id)?.HasChoiceWindow != true) missing.Add(id);

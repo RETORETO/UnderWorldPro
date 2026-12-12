@@ -26,28 +26,11 @@ namespace Cards.Effects.PlayerCards.JC
             stealth.EffectId = "JC097_A_Stealth";
             data.EffectDataList.Add(stealth);
 
-            data.EffectDataList.Add(new EffectData
-            {
-                EffectId = "JC097_1_StrikeByGraveyardCharacters",
-                CardText = "袭击X，X等于你墓地中角色牌的数量。",
-                Timing = EffectTiming.UncoverTrigger,
-                Condition = new EffectCondition { Predicate = "Always" },
-                ValueExpr = "计数:区域:墓地:角色:自己",   // 【K1】X ＝ 你墓地中角色牌的数量
-                Target = new TargetSpec
-                {
-                    Kind = TargetKind.Character,
-                    NeedsSelection = true,
-                    CanTargetSelf = true,
-                    IsLocalZone = true,      // 袭击＝本地区（同 AREASLOT）的目标角色
-                },
-                Actions = new Array<EffectAction>
-                {
-                    new EffectAction { Verb = ActionVerb.DealDamage, Args = new Array<string> { "$X" } },
-                },
-                Forced = false,
-                Duration = "瞬时",
-                FaqNote = "现身进场成功后，对本地区目标角色造成 X 点伤害，X＝你墓地中角色牌的数量；X=0 时不发动。",
-            });
+            var strike = KeywordEffects.StrikeExpr("计数:区域:墓地:角色:自己");
+            strike.EffectId = "JC097_1_StrikeByGraveyardCharacters";
+            strike.CardText = "袭击X，X等于你墓地中角色牌的数量。";
+            strike.FaqNote = "触发收集时锁定己方墓地角色牌数，对本地区目标角色造成等量伤害。X 为 0 时不发动。";
+            data.EffectDataList.Add(strike);
         }
     }
 }

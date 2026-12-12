@@ -134,6 +134,7 @@ namespace Script.Tests
         // ==================== ③ 端到端：一条效果内"放 → 伤"顺序（用户实测症状） ====================
 
         /// 【B-JC048-1】报障原话：「基本完全没正确结算」——X 在收集阶段求值 ⇒ 没标志时整条被跳过（只有牺牲那回合才伤害）。
+        [Scenario("SCN-JC-ADMIT-048-TIME")]
         public void TestHourglass_一条效果按顺序放标志并造成伤害()
         {
             var game = NewGame();
@@ -156,6 +157,7 @@ namespace Script.Tests
 
         // ==================== ④ ≥3 → 牺牲；且伤害按动作顺序累计 ====================
 
+        [Scenario("SCN-JC-ADMIT-048-TIME")]
         public void TestHourglass_三个标志则牺牲自身()
         {
             var game = NewGame();

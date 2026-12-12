@@ -48,7 +48,7 @@ namespace Cards.Effects.PlayerCards.JC
                 EffectId = "JC022_A_DrawOnCombatWonInSameArea",
                 CardText = "触发：当你赢得引路仙子所参与的战斗对抗时，抓一张牌。",
                 Timing = EffectTiming.OnCombatWon,
-                Condition = new EffectCondition { Predicate = "WinnerIsSelfInSameAreaWithSelfParticipating" },
+                Condition = new EffectCondition { Predicate = "WinnerIsSelfInSameAreaWithSelfParticipating", PredicateAtTriggerOnly = true },
                 Forced = false,   // 卡文"当…时"（无"可以"，但触发本身仍走可选窗口，交由玩家在排序窗决定）
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>

@@ -10,7 +10,7 @@ namespace Cards.Effects.PlayerCards.JC
     /// 卡文：快速行动：选择目标地区，然后目标对手牺牲一个位于该地区的暗藏者。遏制1。
     ///      （目标玩家选择并移除一个他所拥有的势力标志）
     /// 实现（口径 A11/A12）：
-    ///  · 打出目标＝**地区**（"选择目标地区"）；
+    ///  · 打出时拖拽指定地区，同时锁定目标对手。响应获得屏障时只跳过牺牲，遏制照常。
     ///  · ① `SacrificeChoice{"暗藏者","目标玩家","目标地区"}` —— **由对手自己选择**牺牲哪个**位于该地区**的暗藏者
     ///    （无合法候选 → 该玩家跳过、什么都不付出）；牺牲＝死亡，走死亡时机；
     ///  · ② `Curb{"1"}`（遏制1：被遏制者＝缺省＝施术者对手，由他选择并移除一个自己拥有的势力标志，`CurbRule`）。
@@ -39,7 +39,13 @@ namespace Cards.Effects.PlayerCards.JC
                 Timing = EffectTiming.OnSorceryCast,
                 PlayTiming = PlayTiming.Response,        // 快速行动：有优先权即可打出（C 档，不限行动阶段）
                 Condition = new EffectCondition { Predicate = "Always" },
-                Target = new TargetSpec { Kind = TargetKind.Area, NeedsSelection = true },
+                NeedsAreaTarget = true,
+                Target = new TargetSpec
+                {
+                    Kind = TargetKind.Player, NeedsSelection = true,
+                    Restrictions = new Array<TargetRestriction> { TargetRestriction.Enemy },
+                },
+                ContinueWithoutLostTarget = true,
                 Actions = new Array<EffectAction>
                 {
                     // 卡文"选择目标地区，**然后**目标对手牺牲一个位于该地区的暗藏者。遏制1。"：
@@ -54,7 +60,7 @@ namespace Cards.Effects.PlayerCards.JC
                     new EffectAction { Verb = ActionVerb.Curb, Args = new Array<string> { "1" } },
                 },
                 Duration = "瞬时",
-                FaqNote = "选择目标地区：由对手自己选择并牺牲一个位于该地区的暗藏者（没有则不牺牲）；随后遏制1"
+                FaqNote = "选择目标地区和目标对手：由该对手自己选择并牺牲一个位于该地区的暗藏者（没有或对手响应获得屏障时不牺牲）；随后遏制1"
                         + "（对手选择并移除一个自己拥有的势力标志）。",
             });
         }

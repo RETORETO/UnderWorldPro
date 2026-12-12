@@ -136,6 +136,7 @@ namespace Script.Tests
 
         // ==================== ③ 非水域地区：不可发动（候选侧 false + 权威侧拒绝） ====================
 
+        [Scenario("SCN-JC-ADMIT-041-WATER")]
         public void TestWater_非水域不可发动()
         {
             var game = NewGame();
@@ -170,6 +171,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 端到端：发动后经 RevealCard 现身（正面、仍在原地区） ====================
 
+        [Scenario("SCN-JC-ADMIT-041-WATER")]
         public void TestWater_端到端现身()
         {
             var game = NewGame();

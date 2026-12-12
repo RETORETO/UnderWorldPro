@@ -122,6 +122,36 @@ namespace Script.Tests
                 "没有获胜地区（非对抗路径）⇒ 不满足");
         }
 
+        [Scenario("SCN-JZ013-INVESTIGATION-ORIGINAL-SEAT")]
+        public void TestJZ013_入栈后易主或离开本地区仍由原触发席抓牌()
+        {
+            foreach (var change in new[] { "夺控", "机动", "离场" })
+            {
+                var game = JzWmFixture.Game();
+                var thief = JzWmFixture.Field(game, Load("JZ013_mimengqiezei"));
+                var area = thief.ZoneDetailId;
+                var draw = game.CardManager.CreateCardInstance(Probe("JZ013_draw"), 1);
+                game.ZoneManager.MoveToDeckTop(draw, 1);
+                int enemyHand = game.CardManager.GetHandCardsByOwner(2).Count;
+
+                game.TurnManager.EmitPoints.OnInvestigationWon(1, area);
+                game.TurnManager.EmitPoints.OnInvestigationWon(2, JzWmFixture.Area(game, 1));
+                Assert.IsTrue(game.StackManager.IsEmpty, "本方赢或对手赢外地区均无条目");
+                game.TurnManager.EmitPoints.OnInvestigationWon(2, area);
+                BtFixture.AssertStacked(game, thief);
+
+                switch (change)
+                {
+                    case "夺控": game.ZoneManager.ChangeController(thief, 2); break;
+                    case "机动": game.ZoneManager.MoveToArea(thief, JzWmFixture.Area(game, 1), 1); break;
+                    case "离场": game.ZoneManager.MoveToHand(thief, 1); break;
+                }
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(CardZone.Hand, draw.CurrentZone, change + "后仍由原触发玩家抓到牌");
+                Assert.AreEqual(enemyHand, game.CardManager.GetHandCardsByOwner(2).Count, change);
+            }
+        }
+
         // ==================== ② JZ029 非资产 + 结附本方秘社 + 进场弃牌 ====================
 
         /// <summary>

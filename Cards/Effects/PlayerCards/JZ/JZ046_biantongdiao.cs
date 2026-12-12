@@ -21,9 +21,7 @@ namespace Cards.Effects.PlayerCards.JZ
     ///    不是效果门禁：检视本身**无条件发生**（那是本能力的信息收益），横置与放标志才受条件约束。
     ///    ⚠ 若写成 `Condition.Predicate`（效果门禁）会在**收集阶段**求值 ⇒ 条件不成立时整条触发被丢弃，
     ///    连"检视"都做不到（JC004 踩过的坑）；
-    ///  · 「正面是罪犯类别」＝谓词 `目标具有类别` ＋ `Param="罪犯"`：暗藏者是**翻面的角色卡**，
-    ///    实例的当前子类别仍是其正面印刷类别（翻面不清子类别，见 `CardInstance.SetCovert`），
-    ///    故该谓词读到的就是"正面类别"；这也正是"检视"能成立的前提（否则无从判断）。
+    ///  · `目标正面印刷类别` 在检视确认后读取目标牌面的印刷子类别。
     /// </summary>
     public static class JZ046_biantongdiao_Effects
     {
@@ -69,7 +67,7 @@ namespace Cards.Effects.PlayerCards.JZ
                         Verb = ActionVerb.Tap,
                         ThenDependent = true,
                         Args = new Array<string> { "目标" },
-                        RequirePredicate = "目标具有类别",
+                        RequirePredicate = "目标正面印刷类别",
                         RequireParam = "罪犯",
                     },
                     new EffectAction
@@ -77,7 +75,7 @@ namespace Cards.Effects.PlayerCards.JZ
                         Verb = ActionVerb.PlaceCounter,
                         ThenDependent = true,
                         Args = new Array<string> { "锁定标志", "1", "目标" },
-                        RequirePredicate = "目标具有类别",
+                        RequirePredicate = "目标正面印刷类别",
                         RequireParam = "罪犯",
                     },
                 },

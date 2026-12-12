@@ -84,6 +84,7 @@ namespace Script.Tests
 
         // ==================== ① JC081：现身时展示手牌 → 减免现身费用 ====================
 
+        [Scenario("SCN-JC-ADMIT-081-REDUCE")]
         public void TestRevealExtraCost_JC081展示手牌减免现身费用()
         {
             var game = NewGame();
@@ -113,6 +114,7 @@ namespace Script.Tests
                 "现身费用 ＝ 印刷 7 − 展示合格 1 张减免 1 ＝ 6（**现身同样校验额外费用**）");
         }
 
+        [Scenario("SCN-JC-ADMIT-081-REDUCE")]
         public void TestRevealExtraCost_JC081不展示则全额现身()
         {
             var game = NewGame();

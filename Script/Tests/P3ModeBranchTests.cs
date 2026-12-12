@@ -180,6 +180,7 @@ namespace Script.Tests
         }
 
         /// <summary>选模式2（暗藏者回手）→ 目标暗藏者回到拥有者手牌。</summary>
+        [Scenario("SCN-JC-ADMIT-063-BOUNCE")]
         public void TestK16_模式2_暗藏者回手()
         {
             var game = NewGame();
@@ -212,6 +213,7 @@ namespace Script.Tests
         // ==================== ④ D16：模式2 的目标在堆叠期间翻面 → 整张不结算 ====================
 
         /// <summary>FAQ：对手响应把暗藏者付费翻面 → 警车追捕因目标不合法而失效（整张不结算，卡进墓地）。</summary>
+        [Scenario("SCN-JC-ADMIT-063-BOUNCE")]
         public void TestK16_模式2目标翻面则整张失效()
         {
             var game = NewGame();
@@ -272,6 +274,7 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-JC-ADMIT-063-CHOOSE")]
         public void TestK16_联机_选模式后入堆叠()
         {
             var game = NewGame();
@@ -303,6 +306,7 @@ namespace Script.Tests
             Assert.IsTrue(victim.IsCovert, "所选模式（潜伏）生效");
         }
 
+        [Scenario("SCN-JC-ADMIT-063-CHOOSE")]
         public void TestK16_联机_取消选模式则不打出()
         {
             var game = NewGame();

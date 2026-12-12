@@ -35,7 +35,7 @@ namespace Cards.Effects.PlayerCards.XG
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 CardCost = new CardCostSpec
                 {
-                    FromZone = "场上争夺区", HostSelf = false, Count = 3, UntappedOnly = true,
+                    FromZone = "本方正面角色", HostSelf = false, Count = 3, UntappedOnly = true,
                     Filter = "类别:角色;关键字:声望",
                     CostAction = new EffectAction { Verb = ActionVerb.Tap, Args = new Array<string> { "目标" } },
                 },

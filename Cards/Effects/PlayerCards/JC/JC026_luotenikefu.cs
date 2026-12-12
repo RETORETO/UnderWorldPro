@@ -12,7 +12,7 @@ namespace Cards.Effects.PlayerCards.JC
     /// 实现：
     ///  · **进场触发**（P2 检索）：`子类别:装备` + 去向手牌 + `展示` + 洗牌口径；
     ///  · **持续：每回合第一张装备牌费用 -1** ＝ `EffectData.ContinuousCostMod`
-    ///    （`Amount=-1` / `Filter="子类别:装备"` / `PerTurn=true`）：为来源控制者挂玩家级费用修正；
+    ///    （`Amount=1` / `Filter="子类别:装备"` / `PerTurn=true`）：为来源控制者挂玩家级费用修正；
     ///    限定条件走既有 `CostModFilter`（支持 `子类别:` 语法）；
     ///    **"每回合可再生的一次性"**：消费后本回合失效（`TimedMod.ConsumedTurn`），**下回合自动恢复**，
     ///    时效终结＝来源卡离场（`UnregisterContinuous` 按 `SourceUid` 清理）。
@@ -40,7 +40,7 @@ namespace Cards.Effects.PlayerCards.JC
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Duration = "常驻",
-                FaqNote = "本卡在场时，你每回合打出的第一张装备牌费用 -1（用掉后下回合自动恢复）。",
+                FaqNote = "本卡在场时，你本回合首次正面打出的装备牌费用减少1。免费打出或本卡登场前已打出也占首张，检索和直接结附不占。",
             });
 
             data.EffectDataList.Add(new EffectData

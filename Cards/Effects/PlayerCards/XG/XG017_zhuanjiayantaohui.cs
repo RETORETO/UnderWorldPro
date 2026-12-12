@@ -22,7 +22,7 @@ namespace Cards.Effects.PlayerCards.XG
             {
                 EffectId = "XG017_3_RenownAura", Timing = EffectTiming.Continuous, Scope = ZoneScope.AreaZone,
                 CardText = "持续：所有其他本方声望角色获得+1防御力。",
-                IsAura = true, AuraFilterKeyword = "声望",
+                IsAura = true, AuraFilterKeyword = "声望", AuraTargetsFaceUpAreaCharacters = true,
                 ContinuousGrants = new Array<EffectGrant> { new EffectGrant { Kind = "Attribute", Value = "防御", Amount = 1 } },
             });
             data.EffectDataList.Add(new EffectData

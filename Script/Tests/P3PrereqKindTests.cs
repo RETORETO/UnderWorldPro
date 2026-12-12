@@ -207,6 +207,8 @@ namespace Script.Tests
         }
 
         /// <summary>本方标志 → 白星；敌方标志 → 白眼；标志被移除 → 对应图标收回。</summary>
+        [Scenario("SCN-JC-ADMIT-084-OWN")]
+        [Scenario("SCN-JC-ADMIT-084-ENEMY")]
         public void TestPrereq_势力标志驱动图标()
         {
             var game = NewGame();

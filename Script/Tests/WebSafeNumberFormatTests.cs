@@ -123,6 +123,13 @@ namespace Script.Tests
         /// 逐卡签名里的 `ComputeClientCostMod` 是费用修正，**可以为负**（减费），
         /// 而 `StringBuilder.Append(int)` 对负数同样要取 NegativeSign。
         /// </summary>
+        public void Test契约_联机激活未选玩家和模式的负值日志安全()
+        {
+            string src = StripCommentLines(Read("res://Script/Manager/TurnManager.cs"));
+            Assert.IsFalse(src.Contains("目标玩家={targetPlayerId}"), "XQ032 选择标志代价后目标玩家仍可为 -1");
+            Assert.IsFalse(src.Contains("modeIndex={modeIndex}"), "未选模式时编号为 -1");
+        }
+
         public void Test契约_逐卡签名费用修正必须走安全写法()
         {
             string src = StripCommentLines(Read("res://Script/UI/ArenaOl.cs"));
@@ -310,7 +317,7 @@ namespace Script.Tests
             string[] tokens =
             {
                 ".Position}", ".RotationDegrees}", ".Degrees}", ".Size}", ".Scale}", ".Basis}",
-                "Rect}", ":F0}", ":F1}", ":F2}", ":F3}", ":N0}", ":N1}", ":0.",
+                "Rect}", "{globalMouse}", ":F0}", ":F1}", ":F2}", ":F3}", ":N0}", ":N1}", ":0.",
             };
             for (int i = 0; i < tokens.Length; i++)
                 if (call.Contains(tokens[i], System.StringComparison.Ordinal)) return true;

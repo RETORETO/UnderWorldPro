@@ -217,12 +217,15 @@ namespace Script.Tests
         {
             var game = NewGame();
             var areas = game.AreaManager.GetOrderedAreaUids();
-            TestGateway.Install(game, new AutoAnswerGateway());
+            var gateway = new AutoAnswerGateway { DeclineTriggerOrder = true };
+            TestGateway.Install(game, gateway);
 
-            // 先放捷列娃（它自身进场会触发一次 → 计入基线，不结算，避免消耗"每回合一次"）
-            OnField(game, Load("XQ005_tianhuodejieliewa"), 1, areas[0]);
+            // 放弃自身进场触发，保留同一回合的发动次数，再测旁观进场筛选。
+            var self = OnField(game, Load("XQ005_tianhuodejieliewa"), 1, areas[0]);
+            gateway.DeclineTriggerOrder = false;
             int baseline = StackCount(game);
-            Assert.IsTrue(baseline >= 1, "前置：捷列娃自身进场就该入栈一条");
+            Assert.AreEqual(0, baseline, "放弃自身进场触发，不入栈");
+            Assert.AreEqual(0, self.GetAbilityUsesThisTurn("XQ005_1_AllyMageEnterTapCharacter"), "放弃不占发动次数");
 
             // ① 敌方（玩家2）法师进场 ⇒ 不收集
             OnField(game, Probe("T_xq005_enemy", 2, "人类", "法师"), 2, areas[0]);
@@ -240,7 +243,7 @@ namespace Script.Tests
                 "**本方法师进场应触发**（同一对局内只差『阵营』『子类别』两个受控变量）");
         }
 
-        /// <summary>**每回合一次**：结算过一次之后，第二个法师进场不再收集。</summary>
+        /// <summary>每回合一次在成功入栈时占用，结算前后均禁止再次发动。</summary>
         [Scenario("SCN-XQ005-ADMISSION-A80B4503EF")]
         public void TestXQ005_每回合只能发动一次()
         {
@@ -251,8 +254,13 @@ namespace Script.Tests
 
             var self = OnField(game, Load("XQ005_tianhuodejieliewa"), 1, areas[0]);
             Assert.IsFalse(victim.IsTapped, "前置：目标还没被横置");
+            Assert.AreEqual(1, StackCount(game), "自身进场触发已经入栈");
+            Assert.AreEqual(1, self.GetAbilityUsesThisTurn("XQ005_1_AllyMageEnterTapCharacter"), "成功入栈即占用本回合次数");
+            OnField(game, Probe("T_xq005_while_pending", 2, "人类", "法师"), 1, areas[0]);
+            Assert.AreEqual(1, StackCount(game), "首条等待结算时，第二名本方法师进场也不能再入栈");
 
             ResolveStack(game);
+            Assert.AreEqual(1, self.GetAbilityUsesThisTurn("XQ005_1_AllyMageEnterTapCharacter"), "结算不重复计次");
             Assert.IsTrue(self.IsAbilityLimitReached("XQ005_1_AllyMageEnterTapCharacter", 1),
                 "第一次触发结算后应登记『本回合已用 1 次』");
             Assert.IsTrue(victim.IsTapped, "第一次触发应真的横置了目标（否则下面『不再触发』没有对照）");

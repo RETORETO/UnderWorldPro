@@ -24,6 +24,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["结附于本方秘社 快速行动，横置：你获得1。 FAQ： ◆备用资金的快速行动获得临时费用的能力不可被响应。 ◆获得的临时费用仅保留到步骤结束，如果对方使用能力消灭附属（如纵火狂），我方响应横置备用资金获得1费，若无后续响应，此1费将不会保留至堆叠处理完成后。"])
+Effects = Array[String](["结附于本方秘社 快速行动，横置：你获得1。 FAQ： ◆备用资金的快速行动获得临时费用的能力不可被响应。 ◆若对方使用能力消灭附属（如纵火狂），我方响应横置备用资金获得1点临时费用，即使堆叠已清空，这1点费用仍可在同一步骤内使用。步骤结束时，未使用的临时费用清除。"])
 UID = "JC115_beiyongzijin"
 CardName = "备用资金"

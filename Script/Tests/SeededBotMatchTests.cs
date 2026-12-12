@@ -115,6 +115,9 @@ namespace Script.Tests
             public List<string> ShoggothPlayEvidence { get; } = new();
             public int ShoggothTaskWins { get; set; }
             public BotMatchPlayStatistics.CardCount[] CardPlays { get; set; }
+            public BotMatchPlayStatistics.CoverageReport Coverage { get; set; }
+            [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+            public BotExplorationAudit.Report Exploration { get; set; }
             public BotMatchPlayStatistics.AreaCount[] CharacterPlaysByArea { get; set; }
             public List<SilverTransition> SilverTransitions { get; } = new();
             public List<BotEngineAudit.Event> EngineEvents { get; set; }
@@ -153,6 +156,13 @@ namespace Script.Tests
             var repeat = Play("repeat", DeckA, DeckB, ActionLimit);
             RequireTerminal(first);
             RequireTerminal(repeat);
+            foreach (var run in new[] { first, repeat })
+            {
+                Assert.IsTrue(run.Coverage.Effects.Length > 0);
+                Assert.AreEqual(null, CoverageMismatch(run));
+            }
+            Assert.AreEqual(JsonSerializer.Serialize(first.Coverage), JsonSerializer.Serialize(repeat.Coverage),
+                "相同种子的两局应独立统计，同一动作轨迹的覆盖计数应一致");
             int i = 0;
             while (i < first.Actions.Count && i < repeat.Actions.Count && first.Actions[i] == repeat.Actions[i]) i++;
             if (i != first.Actions.Count || i != repeat.Actions.Count || first.Result != repeat.Result
@@ -249,6 +259,21 @@ namespace Script.Tests
         private static void RequireTerminal(Run run)
             => Assert.AreEqual("terminal", run.Outcome, $"{run.Detail}；复现 {run.ReportPath}");
 
+        private static string CoverageMismatch(Run run)
+        {
+            var audit = run.Coverage;
+            if (audit == null) return "缺少覆盖统计";
+            if (audit.Actions.Sum(a => a.Selected) != run.ActionDecisions.Count) return "行动提交总数不符";
+            if (audit.Choices.Sum(c => c.Replies) != run.ChoiceDecisions.Count) return "选择回包总数不符";
+            var action = audit.Actions.FirstOrDefault(a => a.Unacknowledged != 0 || a.UnofferedOpportunities < 0 ||
+                a.Selected > a.CandidateWindows || a.CandidateWindows > a.CandidateVariants);
+            if (action != null) return $"候选或回执不符 {action}";
+            var choice = audit.Choices.FirstOrDefault(c => c.Replies != c.Accepted + c.Rejected);
+            if (choice != null) return $"选择回执不符 {choice}";
+            var pending = audit.Effects.FirstOrDefault(e => e.Pending != 0);
+            return pending == null ? null : $"终局堆叠计数未闭合 {pending}";
+        }
+
         internal static void VerifySeed71AreaWin()
         {
             // 固定复现种子。BOT 策略变化后，仍以真实归位决策和解锁推进作为通过条件。
@@ -278,6 +303,8 @@ namespace Script.Tests
                 openingFirstPlayer: openingFirstPlayer);
             if (openingFirstPlayer.HasValue && run.FirstPlayer != openingFirstPlayer.Value)
                 return $"{first.Name} / {second.Name}，先手应为 P{openingFirstPlayer}，实际为 P{run.FirstPlayer}\n{run.ReportPath}";
+            if (run.Outcome == "terminal" && CoverageMismatch(run) is string mismatch)
+                return $"{first.Name} / {second.Name}，{mismatch}\n{run.ReportPath}\n{run.ReproduceArgs}";
             if (run.Outcome == "terminal" || (!full && run.Outcome == "checkpoint")) return null;
             return $"{first.Name} / {second.Name}，{run.Outcome}，{run.Detail}\n{run.ReportPath}\n{run.ReproduceArgs}";
         }
@@ -294,14 +321,34 @@ namespace Script.Tests
             Assert.AreEqual(0, run.HardDeckReorders[1], "中等档不得改变牌库顺序");
         }
 
+        internal static string Explore(BotDeckCatalog.Profile first, BotDeckCatalog.Profile second, string code,
+            int seat, int? openingFirstPlayer, bool full)
+        {
+            var run = Play($"explore-{code}-p{seat}-{first.Id}-{second.Id}", first.DeckPath, second.DeckPath,
+                full ? ActionLimit : 420, screenPair: $"{first.Id},{second.Id}", screenToEnd: full,
+                openingFirstPlayer: openingFirstPlayer, exploreCode: code, exploreSeat: seat);
+            if (run.Outcome is not ("terminal" or "checkpoint") || run.Rejections != 0 || run.AcknowledgedNoOps != 0 ||
+                run.Exploration == null || run.Exploration.FirstDifference != null ||
+                openingFirstPlayer.HasValue && run.FirstPlayer != openingFirstPlayer.Value)
+                return $"{run.Detail} {run.LastRejection} {run.Exploration?.FirstDifference} {run.ReportPath}";
+            return null;
+        }
+
         private static Run Play(string name, string deck1, string deck2, int limit, bool areaWinCheckpoint = false,
             bool verifyShoggoth = false, bool rosterCheckpoint = false, string screenPair = null, bool screenToEnd = false,
-            BotDifficulty[] difficulties = null, bool calibration = false, int? openingFirstPlayer = null)
+            BotDifficulty[] difficulties = null, bool calibration = false, int? openingFirstPlayer = null,
+            string exploreCode = null, int exploreSeat = 1)
         {
             int seed = SeededRandomSource.SeedOverride ?? DefaultSeed;
             bool parityFixture = name == "hard-vs-medium";
             string botArgs = difficulties == null ? "" : $" --bot-difficulty={string.Join(",", difficulties).ToLowerInvariant()}";
             if (openingFirstPlayer.HasValue) botArgs += $" --bot-first-player={openingFirstPlayer}";
+            bool exploring = exploreCode != null;
+            if (exploring) botArgs += $" --bot-explore={exploreCode} --bot-explore-seat={exploreSeat}";
+            var subject = exploring ? new BotExplorationPolicy(exploreCode, true) : null;
+            var support = exploring ? new BotExplorationPolicy(exploreCode, false) : null;
+            BotExplorationAudit audit = null;
+            string reportFolder = exploring ? "bot-exploration" : "bot-matches";
             var run = new Run
             {
                 Suite = verifyShoggoth ? nameof(SeededBotShoggothMatchTests)
@@ -310,12 +357,12 @@ namespace Script.Tests
                     : screenPair != null ? nameof(BotBugScreenTests)
                     : areaWinCheckpoint ? nameof(SeededBotAreaWinRegressionTests) : nameof(SeededBotMatchTests),
                 Case = name, Decks = new[] { deck1, deck2 }, Seed = seed, Limit = limit,
-                Difficulties = difficulties?.Select(difficulty => difficulty.ToString()).ToArray(),
-                EvaluationPolicy = calibration ? "disable-new-anglican-action" : null,
+                Difficulties = exploring ? new[] { "Normal", "Normal" } : difficulties?.Select(difficulty => difficulty.ToString()).ToArray(),
+                EvaluationPolicy = exploring ? "exploration-only" : calibration ? "disable-new-anglican-action" : null,
                 RequestedFirstPlayer = openingFirstPlayer,
                 ReproduceArgs = parityFixture ? $"--only=HardBotParityMatchTests --seed={seed}" : screenPair == null ? null :
                     $"--only=BotBugScreenTests --seed={seed} --bot-pair={screenPair}{(screenToEnd ? " --bot-full" : "")}{(calibration ? " --bot-calibration" : "")}{botArgs}",
-                ReportPath = ProjectSettings.GlobalizePath($"res://logs/bot-matches/{name}-{seed}-{Guid.NewGuid():N}.json"),
+                ReportPath = ProjectSettings.GlobalizePath($"res://logs/{reportFolder}/{name}-{seed}-{Guid.NewGuid():N}.json"),
             };
             var bus = new LoopbackTransport();
             var cfg = new ServerConfig();
@@ -339,6 +386,7 @@ namespace Script.Tests
                         if (difficulties[seat - 1] == BotDifficulty.Hard)
                             HardBotLibraryPolicy.Attach(match.Game, seat, BotDeckCatalog.ProfileIdOf(run.Decks[seat - 1]));
                 playStatistics = new BotMatchPlayStatistics(match, room);
+                if (exploring) audit = new BotExplorationAudit(match, exploreCode, exploreSeat, subject, support);
                 match.Game.TurnManager.OnPriorityChanged += _ => priorityChanges++;
                 if (verifyShoggoth)
                 {
@@ -401,6 +449,8 @@ namespace Script.Tests
                     {
                         Difficulty = difficulty,
                         CalibrationRules = calibration,
+                        ReadStatistics = () => playStatistics?.Decisions,
+                        Exploration = seat == exploreSeat ? subject : support,
                         ReadOpponent = snap => BotOpponentInfo.Read(match?.Game, snap, seat, difficulty),
                         ReadOwnLibrary = snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat),
                         ObserveDecision = (snap, decision, candidates) => run.ActionDecisions.Add(new ActionDecision(seat,
@@ -423,6 +473,22 @@ namespace Script.Tests
 
                 while (run.Outcome == null)
                 {
+                    if (audit != null)
+                    {
+                        audit.Poll();
+                        if (audit.Failure != null)
+                        {
+                            run.Outcome = "assertion-failed";
+                            run.Detail = audit.Failure;
+                            break;
+                        }
+                        if (audit.Done && !screenToEnd && !match.IsOver && uplinks.Count == 0)
+                        {
+                            run.Outcome = "checkpoint";
+                            run.Detail = "探索分支已收尾，观察结果见 Exploration";
+                            break;
+                        }
+                    }
                     foreach (var bot in bots) bot.Poll(0.05);
                     if (match != null && idleSilver.Length > 0 && AuditSilver(run, match.Game, idleSilver,
                             "AsynchronousSettlement", idleResolution))
@@ -517,6 +583,7 @@ namespace Script.Tests
                         if (kind == NetEnvelope.Types.Intent)
                         {
                             var intent = IntentSerializer.DeserializeIntent(payload);
+                            audit?.Before(next.Seat, intent);
                             activeId = intent.IntentId;
                             intentKind = intent.IntentKind;
                             actionKind = intent.IntentKind.ToString();
@@ -535,6 +602,7 @@ namespace Script.Tests
                         }
                         var auditBefore = action == null ? null : engineAudit?.Capture(choiceRequest, intentKind == PlayerIntent.Kind.Pass);
                         bus.ClientReply($"p{next.Seat}", next.Message);
+                        audit?.After(accepted, rejection);
                         if (accepted) engineAudit?.Observe(auditBefore);
                         if (match != null && previousSilver.Length > 0)
                             AuditSilver(run, match.Game, previousSilver, actionKind,
@@ -610,6 +678,12 @@ namespace Script.Tests
                     catch (Exception error) { run.Detail += $"；权威快照保存失败：{error.Message}"; }
                 }
                 run.CardPlays = playStatistics?.Snapshot();
+                run.Coverage = playStatistics?.Coverage();
+                if (audit != null)
+                {
+                    run.Exploration = audit.Snapshot(run.Coverage);
+                    audit.Dispose();
+                }
                 if (difficulties != null && match?.Game.DeckManager.BotLibrary is { } library)
                     run.HardDeckReorders = new[] { library.Reorders(1), library.Reorders(2) };
                 run.CharacterPlaysByArea = playStatistics?.AreaSnapshot();
@@ -789,9 +863,14 @@ namespace Script.Tests
         private bool _calibration;
         private BotDifficulty[] _difficulties;
         private int? _openingFirstPlayer;
+        private string _exploreCard;
+        private int _exploreSeat;
 
-        internal void Configure(string[] pair, bool full, bool calibration, BotDifficulty[] difficulties, int? openingFirstPlayer)
+        internal void Configure(string[] pair, bool full, bool calibration, BotDifficulty[] difficulties, int? openingFirstPlayer,
+            string exploreCard = null, int exploreSeat = 1)
         {
+            _exploreCard = exploreCard;
+            _exploreSeat = exploreSeat;
             _pair = pair;
             _full = full;
             _calibration = calibration;
@@ -806,7 +885,9 @@ namespace Script.Tests
             {
                 var first = profiles.Single(profile => profile.Id == _pair[0]);
                 var second = profiles.Single(profile => profile.Id == _pair[1]);
-                var failure = SeededBotMatchTests.ScreenPair(first, second, _full, _calibration, _difficulties, _openingFirstPlayer);
+                var failure = _exploreCard == null
+                    ? SeededBotMatchTests.ScreenPair(first, second, _full, _calibration, _difficulties, _openingFirstPlayer)
+                    : SeededBotMatchTests.Explore(first, second, _exploreCard, _exploreSeat, _openingFirstPlayer, _full);
                 Assert.IsTrue(failure == null, failure);
                 return;
             }

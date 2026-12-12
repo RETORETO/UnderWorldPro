@@ -330,6 +330,7 @@ namespace Script.Tests
         }
 
         /// <summary>端到端：JC032 发动 → 牌库顶 6 张里的吸血鬼角色牌以暗藏者状态进入本地区。</summary>
+        [Scenario("SCN-JC-ADMIT-032")]
         public void TestK23_JC032_检索吸血鬼暗藏进场()
         {
             var game = NewGame();

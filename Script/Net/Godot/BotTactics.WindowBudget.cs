@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Script.Data.Effects;
 using Script.Enums;
 using static CombatManager;
 
@@ -9,7 +10,7 @@ namespace Script.Net.Godot
     internal sealed partial class BotTactics
     {
         internal readonly record struct WindowSpend(string Source, string Window, int Cost, double Value, bool Privilege = false,
-            string Payload = null, IReadOnlyList<ActivationPaymentSnap> Materials = null, int Renown = 0)
+            string Payload = null, IReadOnlyList<ActivationPaymentSnap> Materials = null, int Renown = 0, string EffectId = null)
         {
             internal bool Uses(string uid) => Source == uid || Payload == uid ||
                 Materials?.Any(material => material.Uid == uid) == true;
@@ -57,7 +58,48 @@ namespace Script.Net.Godot
         {
             foreach (var option in options)
                 yield return new WindowSpend(option.Uid, option.Window, option.Cost, option.Value,
-                    Materials: option.Materials, Renown: option.Renown);
+                    Materials: option.Materials, Renown: option.Renown, EffectId: option.EffectId);
+        }
+
+        // Compare the best remaining windows after this particular payment. A card used
+        // for the response itself is not an alternative, but using it as fodder is a loss.
+        internal double ResponseLoss(WindowSpend[] windows, BotBrain.PlannedAction move, int beforeMana,
+            int afterMana, int privileges, int renown, ActivationAbilitySnap quote = null, bool consumesSource = false)
+        {
+            if (windows.Length == 0) return 0;
+            string uid = move.Args[0];
+            bool SameAction(WindowSpend w) => w.Source == uid && (move.Kind switch
+            {
+                PlayerIntent.Kind.PlayCard => w.EffectId == null,
+                PlayerIntent.Kind.ActivateAbility => w.EffectId == move.Args[1],
+                _ => false,
+            });
+            var alternatives = windows.Where(w => !SameAction(w)).ToArray();
+            double before = PlanWindowBudget(alternatives, beforeMana, privileges, renown).Value;
+            if (before <= 0) return 0;
+            bool spent = consumesSource || move.Kind is PlayerIntent.Kind.PlayCard or
+                PlayerIntent.Kind.DeployCovert or PlayerIntent.Kind.EstablishAsset;
+            var payments = move.ActivationMaterials?.Values.SelectMany(group => group).ToArray()
+                ?? quote?.FixedPayment?.ToArray();
+            bool Remains(WindowSpend w)
+            {
+                if (spent && w.Uses(uid) || move.SacrificeUids?.Any(w.Uses) == true ||
+                    move.ActivationPayload != null && w.Uses(move.ActivationPayload)) return false;
+                if (payments == null) return true;
+                foreach (var payment in payments)
+                {
+                    if (!w.Uses(payment.Uid)) continue;
+                    if (payment.Verb != ActionVerb.RemoveCounter) return false;
+                    int required = w.Materials?.Where(p => p.Uid == payment.Uid && p.Marker == payment.Marker &&
+                        p.Verb == ActionVerb.RemoveCounter).Sum(p => p.Count) ?? 0;
+                    if (required > 0 && required + payment.Count >
+                        (Find(payment.Uid)?.Counters?.GetValueOrDefault(payment.Marker) ?? 0)) return false;
+                }
+                return true;
+            }
+            int left = renown - (move.CoreRenown ?? 0) - (quote?.RenownPayment ?? 0);
+            double after = PlanWindowBudget(alternatives.Where(Remains), afterMana, privileges, left).Value;
+            return Math.Max(0, before - after);
         }
 
         internal int RenownBudget => _cards.Where(card => card.Zone == CardZone.CouncilZone && card.ControllerId == _seat)

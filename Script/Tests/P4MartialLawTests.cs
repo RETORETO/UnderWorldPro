@@ -118,6 +118,7 @@ namespace Script.Tests
 
         // ==================== ② 正面打出：非国家机构角色被拒，国家机构放行 ====================
 
+        [Scenario("SCN-JC-ADMIT-064-BLOCK")]
         public void TestMartialLaw_正面打出被拒()
         {
             var game = NewGame();
@@ -139,6 +140,7 @@ namespace Script.Tests
 
         // ==================== ③ 移动进入：机动/效果移动被拒（含"置换"同收口） ====================
 
+        [Scenario("SCN-JC-ADMIT-064-BLOCK")]
         public void TestMartialLaw_移动进入被拒()
         {
             var game = NewGame();
@@ -163,6 +165,7 @@ namespace Script.Tests
 
         // ==================== ④ FAQ：秘密派遣 / 从墓地"放置进场"不受限 ====================
 
+        [Scenario("SCN-JC-ADMIT-064-BLOCK")]
         public void TestMartialLaw_秘密派遣与放置进场放行()
         {
             var game = NewGame();

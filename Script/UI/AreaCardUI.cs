@@ -5,6 +5,7 @@ namespace Script.UI
 {
     public partial class AreaCardUI : Control
     {
+        internal bool KeepPrintedFace { get; set; }
         // ---------- 尺寸（唯一真源） ----------
         /// <summary>地区卡尺寸：地区卡图是 560×400（1.4:1）的**横向**卡，故与玩家卡（140×196 竖卡）不同源。
         /// 196×140 恰好保持 1.4:1，且争夺区槽 480×540 里上下各留 200 高，正好容纳 196 高的角色卡。</summary>
@@ -465,8 +466,9 @@ namespace Script.UI
             // 注意：地区卡资源（AreaCards/xxx.jpg）本身就是完整正面，只赋给 CardImage 即可
             if (_cardImage != null)
             {
-                TaskCardPresentation.SetOrientation(_cardImage,
-                    (data.Category & Script.Enums.CardCategory.QuestLand) == Script.Enums.CardCategory.QuestLand ? true : null);
+                bool task = (data.Category & Script.Enums.CardCategory.QuestLand) == Script.Enums.CardCategory.QuestLand;
+                TaskCardPresentation.SetOrientation(_cardImage, task ? true : null);
+                if (!KeepPrintedFace) BattleCardPlate.Attach(_cardImage).SetLand(task);
                 string imagePath = CardArtPath.ForArea(data);
                 if (string.IsNullOrEmpty(imagePath))
                 {
@@ -526,6 +528,7 @@ namespace Script.UI
                 // 【A-2】走 CardArtStore（同上：Web 异步到货再贴）。
                 var img = _cardImage;
                 TaskCardPresentation.SetOrientation(img, true);
+                if (!KeepPrintedFace) BattleCardPlate.Attach(img).SetLand(false);
                 img.Modulate = new Color(0.8f, 0.8f, 0.8f);
                 CardArtStore.Request(imagePath, texture =>
                 {

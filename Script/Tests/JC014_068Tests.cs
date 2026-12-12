@@ -174,6 +174,7 @@ namespace Script.Tests
             Assert.AreEqual("1", e.Actions[0].Args[0], "效果A代价为1（支付1或横置）");
         }
 
+        [Scenario("SCN-JC-ADMIT-068-BLOCK")]
         public void TestJC068_T3_效果B未横置封锁对手派遣()
         {
             EffectEngine.Instance.ResetAll();   // 隔离静态封锁状态（避免跨测试污染 _blockDeployCovertPlayers）
@@ -184,6 +185,7 @@ namespace Script.Tests
             Assert.IsFalse(EffectEngine.Instance.IsDeployCovertBlocked(1), "己方(1)不应被封锁");
         }
 
+        [Scenario("SCN-JC-ADMIT-068-BLOCK")]
         public void TestJC068_T4_横置解除封锁竖置恢复()
         {
             EffectEngine.Instance.ResetAll();   // 隔离静态封锁状态（避免 T3 的 agesi_a 持续封锁玩家2）
@@ -202,6 +204,7 @@ namespace Script.Tests
             Assert.IsTrue(EffectEngine.Instance.IsDeployCovertBlocked(2), "竖置后应恢复对手2封锁");
         }
 
+        [Scenario("SCN-JC-ADMIT-068-BLOCK")]
         public void TestJC068_T5_未结附不生效()
         {
             EffectEngine.Instance.ResetAll();   // 隔离静态封锁状态（避免前面测试已封锁玩家2导致断言失真）

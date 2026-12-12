@@ -43,7 +43,7 @@ namespace Script.Manager
             System.Func<EffectData, bool> meetsPrereq)
         {
             var tmpl = card?.PlayerTemplate;
-            if (tmpl?.EffectDataList == null || string.IsNullOrEmpty(keyword)) return false;
+            if (tmpl?.EffectDataList == null || card.TextBlanked || string.IsNullOrEmpty(keyword)) return false;
             if (card.ExternalKeywordDenial?.Invoke(card, keyword) == true) return false;
 
             foreach (var e in tmpl.EffectDataList)

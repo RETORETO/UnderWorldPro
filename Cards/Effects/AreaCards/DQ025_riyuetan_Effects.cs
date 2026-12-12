@@ -10,8 +10,8 @@ namespace Cards.Effects.AreaCards
     ///
     /// 卡文：赢取触发：每位玩家各选择一个其所操控的、**位于其他地区**的角色，将该角色移回其拥有者手中。
     ///
-    /// 实现：`EachPlayerPick{"争夺区","!朝向:暗藏","必须","回手","其他地区"}`
-    ///  · 每位玩家（先手优先）从**自己操控的争夺区角色**里挑一张（`Kind.SelectTarget` 场上点选）；
+    /// 实现：`EachPlayerPick{"地区角色","!朝向:暗藏","必须","回手","其他地区"}`
+    ///  · 每位玩家（先手优先）从自己操控的正面角色中选一张，包括保留角色资格的附属；
     ///  · `Args[1]="!朝向:暗藏"` ⇒ 排除**暗藏者**（DeckSearchFilter 取反段：暗藏者不在候选内）；
     ///  · `Args[4]="其他地区"` ⇒ 排除本次结算的目标地区（＝被赢取地区）。⚠ 赢取触发是流程第5步，
     ///    该地区的卡已归位离场 ⇒ 实际上候选就是"全场剩下的自己角色"；
@@ -42,7 +42,7 @@ namespace Cards.Effects.AreaCards
                     new EffectAction
                     {
                         Verb = ActionVerb.EachPlayerPick,
-                        Args = new Array<string> { "争夺区", "!朝向:暗藏", "必须", "回手", "其他地区" },
+                        Args = new Array<string> { "地区角色", "!朝向:暗藏", "必须", "回手", "其他地区" },
                     },
                 },
                 Duration = "瞬时",

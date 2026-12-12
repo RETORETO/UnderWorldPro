@@ -319,6 +319,7 @@ namespace Script.Tests
         /// 负例：把 `RemoveFromAllZones` 里的 `LeaveGraveyard` 调用去掉 ⇒ 本用例红（这是唯一发点）；
         /// 把 `EventCardRelation` 从 `"本方"` 改成 `"敌方"` ⇒ 本方墓地的牌离开不再算，同样红。
         /// </summary>
+        [Scenario("SCN-JZ053-LEAVE-GRAVE-ZOMBIE")]
         public void TestJZ053_角色牌离开墓地生成行尸()
         {
             var game = NewGame(areas: 2);

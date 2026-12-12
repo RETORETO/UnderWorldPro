@@ -76,6 +76,8 @@ public partial class TurnManager : Node
     public event Action<int> OnTurnEnded;
     /// <summary>当双方玩家各抽一张牌后触发，参数为 (playerId, cardInstance)</summary>
     public event Action<int, CardInstance> OnCardDrawn;
+    // UI draw notifications also include transfers that the rules explicitly exclude.
+    internal event Action<int, CardInstance> OnCountedDraw;
     /// <summary>出牌成功，参数为 (playerId, cardUid, targetUid)</summary>
     public event Action<int, string, string> OnCardPlayed;
     /// <summary>资产横置/解除横置后触发，供 UI 刷新横置表现</summary>
@@ -86,6 +88,9 @@ public partial class TurnManager : Node
     /// <summary>C/S 化：网络化异步决策结算（触发排序/选目标等）全部完成后触发。
     /// 服务端 NetworkMatchLauncher 订阅后主动广播快照，客户端才能及时看到续算结果。</summary>
     public event Action OnAsyncSettlementCompleted;
+    internal event Action<int, StackEffectInstance> OnTriggerDispatched;
+    internal event Action<StackEntry> OnStackEntrySuspended;
+    internal event Action<StackEntry> OnStackEntryFinished;
 
     /// <summary>供外部（如 Arena 蒙版行动）触发资产变化刷新；封装 event 的 Invoke。</summary>
     public void NotifyAssetsChanged() => OnAssetsChanged?.Invoke();
@@ -773,7 +778,7 @@ public partial class TurnManager : Node
         int discarded = 0;
         if (cards == null || EE.IsEnemyEffectDiscardBlocked(discarderId, causePlayerId)) return 0;
         var graveyardCause = isCardCost ? GraveyardEntryCause.DiscardCost : GraveyardEntryCause.Discard;
-        CardInstance firstDiscarded = null;
+        var discardedCards = new List<CardInstance>();
         foreach (var card in cards)
         {
             if (card == null) continue;
@@ -790,15 +795,15 @@ public partial class TurnManager : Node
             if (card.CurrentZone.IsGraveyardLike())
                 RecordHistoryEffectDetail($"玩家 {discarderId} 弃掉{HistoryPublicCardLabel(card)}");
             OnCardDiscarded?.Invoke(discarderId, card);
-            firstDiscarded ??= card;
+            discardedCards.Add(card);
             GD.Print($"[TurnManager] 玩家{discarderId} 弃牌：{card.PlayerTemplate?.CardName}（本次共 {batchSize} 张）"
                      + (causePlayerId >= 0 ? $"，致因=P{causePlayerId}" : ""));
             discarded++;
         }
         // 【OnDiscard 粒度】一次弃牌动作只广播一次；条件满足时该牌还在手牌 → 区域快照按"手牌"记录。
-        if (discarded > 0 && firstDiscarded != null)
-            _triggerEmitPoints?.OnDiscard(firstDiscarded, discarderId,
-                batchSize > 0 ? System.Math.Min(batchSize, discarded) : discarded, causePlayerId);
+        if (discarded > 0)
+            _triggerEmitPoints?.OnDiscard(discardedCards[0], discarderId,
+                batchSize > 0 ? System.Math.Min(batchSize, discarded) : discarded, causePlayerId, discardedCards);
         // 【UI 刷新】弃牌是"模型已变、请刷新"的可见变更：显式广播 UI 通知总线。
         // 单机 Arena 订阅 OnVisualDirty → OnAssetsChangedHandler + ArrangeAllCards（与出牌/激活等同一收口通道），
         // 保证手牌/墓地 UI 与数据同步；不再依赖"ZoneManager.OnCardMoved→SyncCardUIToZone"这一单一路径，
@@ -1629,6 +1634,7 @@ public partial class TurnManager : Node
         //    收尾（TryStartAreaWin / 解原子锁 / 免费打出队列）由回调里的 `OnEngineChainSettled()` 补做。
         if (_resolveDeferred || EE?.HasPendingSettlement == true)
         {
+            OnStackEntrySuspended?.Invoke(entry);
             _resolveDeferred = false;
             return;   // 【SYS-01】本段由 `OnEngineChainSettled` 关闭（所有权已在上面认领）
         }
@@ -1681,22 +1687,32 @@ public partial class TurnManager : Node
     /// 由 `ResolveStackTop` 在**原子锁解除后**逐条走 `PlayCard(freePlay:true, asIfQuick:true)`（＝正常打出流程）。
     /// 每次只处理一条（打出后入堆叠，其结算结束时再继续）。
     /// </summary>
-    private readonly System.Collections.Generic.List<(int PlayerId, string CardUid, int LockedVersionId)> _queuedFreePlays
-        = new System.Collections.Generic.List<(int, string, int)>();
+    private sealed record FreePlayRequest(int PlayerId, string CardUid, int LockedVersionId,
+        bool FromReturnedSeal, bool DeclareBonus);
+    private readonly List<FreePlayRequest> _queuedFreePlays = new();
+    // 选择模式或目标时仅为本次回手的指定牌授权，不改变异主牌在手牌中的归属。
+    private FreePlayRequest _activeSealPlay;
+    private bool IsSealPlay(int playerId, string uid)
+        => _activeSealPlay != null && _activeSealPlay.PlayerId == playerId && _activeSealPlay.CardUid == uid;
+
+    private int PlayTargetSeat(CardInstance card)
+        => card?.CurrentZone == CardZone.Hand && _activeSealPlay?.CardUid == card.UID
+            ? _activeSealPlay.PlayerId : card?.ControllerId ?? -1;
 
     /// <summary>【JC119】该卡是否已登记"免费打出"（防重复登记）。</summary>
     public bool HasQueuedFreePlay(string cardUid)
     {
-        foreach (var (_, uid, _) in _queuedFreePlays)
-            if (string.Equals(uid, cardUid, System.StringComparison.Ordinal)) return true;
+        foreach (var play in _queuedFreePlays)
+            if (string.Equals(play.CardUid, cardUid, System.StringComparison.Ordinal)) return true;
         return false;
     }
 
     /// <summary>【JC119】登记一次"免费打出"（由效果在结算期调用；实际打出在原子锁解除后）。</summary>
-    public void EnqueueFreePlay(int playerId, string cardUid, int lockedVersionId = -1)
+    public void EnqueueFreePlay(int playerId, string cardUid, int lockedVersionId = -1,
+        bool fromReturnedSeal = false, bool declareBonus = false)
     {
         if (playerId <= 0 || string.IsNullOrEmpty(cardUid)) return;
-        _queuedFreePlays.Add((playerId, cardUid, lockedVersionId));
+        _queuedFreePlays.Add(new FreePlayRequest(playerId, cardUid, lockedVersionId, fromReturnedSeal, declareBonus));
         GD.Print($"[TurnManager] 🆓 登记免费打出：玩家{playerId} 的 {cardUid}（原子锁解除后按正常打出流程执行）");
     }
 
@@ -1704,9 +1720,11 @@ public partial class TurnManager : Node
     /// 由 `ResolveStackTop` 在原子锁解除后调用；**亦为测试/调试的驱动入口**（队列本身只在结算期登记，无法从外部触发）。</summary>
     public void ProcessQueuedFreePlays()
     {
+        _activeSealPlay = null;
         while (_queuedFreePlays.Count > 0)
         {
-            var (pid, uid, lockedVersion) = _queuedFreePlays[0];
+            var request = _queuedFreePlays[0];
+            var (pid, uid, lockedVersion, fromSeal, _) = request;
             _queuedFreePlays.RemoveAt(0);
             var inst = _cardManager?.GetInstance(uid);
             if (inst == null) { GD.Print($"[TurnManager] ⚠ 免费打出跳过：找不到卡 {uid}"); continue; }
@@ -1731,6 +1749,13 @@ public partial class TurnManager : Node
             //  · 角色卡（落点＝地区）同样为 false ⇒ 打出后 `ZoneDetailId=""`（卡不落在任何地区）。
             // 现改由 `FreePlayNeedsPreChoice` 按**卡的类型**判：模式/多目标 → 服务端流程；角色/行动卡 → 选地区；
             // 附属/事务 → 选卡（候选来自 `TargetRules` 或效果声明）。
+            _activeSealPlay = fromSeal ? request : null;
+            if (fromSeal && GetPlayPlayerTargetCandidates(pid, inst, out var effectId) is { } players
+                && MultiTargetSlots.FindModeEffect(inst.PlayerTemplate, EffectTiming.OnSorceryCast) == null)
+            {
+                _ = FinishFreePlayFlowAsync(PlaySealWithPlayerTargetAsync(pid, inst, players, effectId), inst.PlayerTemplate.CardName);
+                return;
+            }
             if (FreePlayNeedsPreChoice(inst))
             {
                 BeginFreePlayTargetChoice(pid, uid, inst);
@@ -1739,8 +1764,18 @@ public partial class TurnManager : Node
             // 【2026-10-31 修复·JC119】无需预选的免费打出同样要"入堆叠后立即下发快照"（同 `finish` 分支）。
             if (PlayCard(pid, uid, null, null, null, -1, null, null, freePlay: true, asIfQuick: true))
                 NotifyResolutionSettled();
+            _activeSealPlay = null;
             return;   // 单条打出即可（打出后入堆叠，其结算结束时再进入本方法继续处理）
         }
+    }
+
+    private async System.Threading.Tasks.Task<bool> PlaySealWithPlayerTargetAsync(
+        int playerId, CardInstance card, List<int> players, string effectId)
+    {
+        if (players.Count == 0) return false;
+        int target = players.Count == 1 ? players[0] : await HoldAtomicDuringDecisionAsync(
+            () => PickPlayPlayerTargetAsync(playerId, card, players, effectId));
+        return players.Contains(target) && PlayCard(playerId, card.UID, freePlay: true, asIfQuick: true, targetPlayerId: target);
     }
 
     /// <summary>
@@ -1748,7 +1783,7 @@ public partial class TurnManager : Node
     /// 判据按**卡的类型**，而不是 `GetRequiresTarget()`（那个只看"有没有声明需要选目标"，答不了"选地区还是选卡"）：
     ///  · **声明了"选择一项"模式**（事务卡 `Modes` / 附属 `PlayChoice`）→ 需要（走 `PlayModeCardAsync`）；
     ///  · **声明了多目标槽位**（`TargetSlots`）→ 需要（走 `PlayMultiTargetCardAsync`）；
-    ///  · **需要玩家选的额外费用**（JC049 牺牲 / JC081 展示）→ 需要（取完目标后走 `PlayWithExtraCostAsync`）；
+    ///  · **需要玩家选的额外费用**（守秘人豁免，其他免费打出按各自规则）→ 需要（取完目标后走 `PlayWithExtraCostAsync`）；
     ///  · **角色卡**（含"角色＋附属"双类别）→ 需要：落点＝**目标地区**（不选就没地区，卡会落在 `ZoneDetailId=""`）；
     ///  · **卡本身声明"打出需选目标"**（`GetRequiresTarget()`）→ 需要：即使当前**一个合法候选都没有**也要走选择窗
     ///    （由它 fail-closed 告警 + 留在手牌，不能退化成裸打出）；
@@ -1763,7 +1798,7 @@ public partial class TurnManager : Node
         if (MultiTargetSlots.FindModeEffect(tmpl, EffectTiming.OnSorceryCast) != null) return true;   // 事务卡"选择一项"
         if (MultiTargetSlots.PlayChoiceEffect(tmpl) != null) return true;                             // JC082 附属"选择一项"
         if (MultiTargetSlots.FindMultiTargetEffect(tmpl, EffectTiming.OnSorceryCast) != null) return true;
-        if (NeedsExtraCostPlayChoice(tmpl, inst)) return true;
+        if (_activeSealPlay == null && NeedsExtraCostPlayChoice(tmpl, inst)) return true;
         if ((tmpl.CategoryFlag & CardCategory.Character) != 0) return true;                            // 角色卡：落点地区
         // 【B-JC119-2】卡本身声明了"打出需选目标"（附属按 `TargetRules`、事务按效果声明）⇒ 必须走选择窗：
         // 即使**当前一个合法候选都没有**，也要交给 `BeginFreePlayTargetChoice` 走 fail-closed（告警 + 留在手牌），
@@ -1833,7 +1868,7 @@ public partial class TurnManager : Node
             return;
         }
 
-        bool needsExtraChoice = NeedsExtraCostPlayChoice(tmpl, inst);
+        bool needsExtraChoice = _activeSealPlay == null && NeedsExtraCostPlayChoice(tmpl, inst);
 
         // 成功打出后不再继续处理队列：新条目已入堆叠，其结算结束时（ResolveStackTop 末尾）会再次进入本方法。
         System.Action<string> finish = pickedUid =>
@@ -2069,6 +2104,7 @@ public partial class TurnManager : Node
         int? variableMana = null;
         int stackCountBefore = _stackManager?.Entries?.Count ?? -1;   // 用于判定"本次激活是否真的入堆叠"
         bool selectionsCompleted = false;   // 【S03】选择类入参是否全部收齐（false ⇒ 早退，需补终态通知）
+        bool? payWithRenown = null;
         StackEntry chosenStackEntry = null;
         CoreAbilityTargetDeclaration coreTargets = null;
 
@@ -2178,6 +2214,29 @@ public partial class TurnManager : Node
                     return false;
                 }
                 targetAreaId = res.SelectedUid;
+            }
+
+            if (ability.RenownAltCost > 0)
+            {
+                bool canRenown = EE.HasRenown(playerId, ability.RenownCost + ability.RenownAltCost);
+                bool canMana = PlayerManagerRef.GetAvailableMana(playerId) >= ability.Cost;
+                if (!canRenown && !canMana) return false;
+                payWithRenown = canRenown;
+                if (canRenown && canMana)
+                {
+                    var payment = new Script.Net.ChoiceRequest
+                    {
+                        PlayerId = playerId, SourceUid = source.UID,
+                        RequestKind = Script.Net.ChoiceRequest.Kind.ForceChoice,
+                        Prompt = "请选择本次行动的支付方式",
+                        OptionUids = { "pay-renown", "pay-mana", "cancel" },
+                        OptionLabels = { $"支付{ability.RenownAltCost}名誉点", $"支付{ability.Cost}费用", "取消发动" },
+                    };
+                    var choice = await AskAsync(playerId, payment, ability.EffectId);
+                    if (choice?.Cancelled != false || choice.SelectedUid is not ("pay-renown" or "pay-mana")) return false;
+                    payWithRenown = choice.SelectedUid == "pay-renown";
+                }
+                if (source.VersionId != sourceVersionAtSelection || source.ControllerId != playerId) return false;
             }
 
             // ---------- ①-b 卡目标（服务端接管，顺序在"目标地区"之后）----------
@@ -2609,8 +2668,7 @@ public partial class TurnManager : Node
                     return false;
                 }
                 var cardCostVersions = cands.ToDictionary(c => c.UID, c => c.VersionId);
-                bool fromArea = string.Equals((ability.CardCost.FromZone ?? "").Trim(), "场上争夺区",
-                    System.StringComparison.Ordinal);
+                bool fromArea = ability.CardCost.FromZone?.Trim() is "场上争夺区" or "本方正面角色";
                 var chosen = new System.Collections.Generic.List<string>();
                 if (fromArea)
                 {
@@ -2738,7 +2796,7 @@ public partial class TurnManager : Node
         // 而门禁失败只打日志、不回报，玩家会看到"点了没反应"。返回 false ⇒ 由调用方回填失败原因。
         bool activated = EE.ActivateAbility(source, ability, target, targetPlayerId, sacrificeUid, targetAreaId,
             counterCostUid, allocation, cardCostUids, slotCardUids, modeIndex, sacrificeUids, optionalTargetSkipped, variableMana,
-            targetVersionAtSelection, tapCostUid, tapCostVersion, chosenStackEntry, orderedModes, coreTargets);
+            targetVersionAtSelection, tapCostUid, tapCostVersion, chosenStackEntry, orderedModes, coreTargets, payWithRenown);
         // 成功＝确实入堆叠（`ActivateAbility` 的门禁/代价校验失败时不入栈）——据此如实回传是否发动，
         // 避免"服务端已拒绝但调用方以为成功"。
         bool pushed = activated && _stackManager != null && !_stackManager.IsEmpty && stackCountBefore >= 0
@@ -2747,7 +2805,7 @@ public partial class TurnManager : Node
                  $"目标地区={targetAreaId ?? "无"} 可选目标跳过={optionalTargetSkipped} 牺牲={sacrificeUid ?? "无"}" +
                  $"{(sacrificeUids != null ? $"（多选 {sacrificeUids.Count} 个：{string.Join(",", sacrificeUids)}）" : "")} " +
                  $"标志卡={counterCostUid ?? (allocation != null ? $"分配 {allocation.Count} 张" : "无")} " +
-                 $"牌作代价={(cardCostUids != null ? string.Join(",", cardCostUids) : "无")} 目标玩家={targetPlayerId} → 入堆叠={pushed}");
+                 $"牌作代价={(cardCostUids != null ? string.Join(",", cardCostUids) : "无")} 目标玩家={Script.IO.WebSafeText.Int(targetPlayerId)} → 入堆叠={pushed}");
         OnAsyncSettlementCompleted?.Invoke();
         return pushed;
     }
@@ -2936,7 +2994,7 @@ public partial class TurnManager : Node
         foreach (var t in pool)
         {
             if (t == null || t == handCard || t.IsDying) continue;
-            if (_cardManager.IsLegalPlayTarget(handCard, t)) result.Add(t.UID);
+            if (_cardManager.IsLegalPlayTarget(handCard, t, PlayTargetSeat(handCard))) result.Add(t.UID);
         }
         return result;
     }
@@ -3230,6 +3288,9 @@ public partial class TurnManager : Node
     {
         allTriggers = allTriggers?.Where(t => !t.CheckTargetsBeforeTriggerOrder || HasLegalTargetsForTrigger(t)).ToList();
         if (allTriggers == null || allTriggers.Count == 0) { onAllCompleted?.Invoke(); return; }
+        // 记录真正派发的批次，包含随后放弃或未付费而未入栈的触发。
+        if (OnTriggerDispatched != null)
+            foreach (var trigger in allTriggers) OnTriggerDispatched?.Invoke(TriggerChooserSeat(trigger), trigger);
         // 恢复步骤内触发的效应：标记挂起，阻止在窗口结束前提前离开恢复步骤
         bool hold = (CurrentPhase == TurnPhase.EndRecover);
         if (hold) _recoverTriggerHold = true;
@@ -4828,14 +4889,14 @@ public partial class TurnManager : Node
         {
             if ((isSorceryPlay || sorceryCaster is 1 or 2) && EE != null)
                 targets.RemoveAll(uid => EE.IsSorceryTargetBlocked(_cardManager.GetInstance(uid),
-                    sorceryCaster ?? source.EffectiveControllerId));
+                    sorceryCaster ?? (source.CurrentZone == CardZone.Hand ? PlayTargetSeat(source) : source.EffectiveControllerId)));
         }
         // 【K14】非争夺区目标（墓地/手牌/资产/附属/秘社/封印）：不走"本地区争夺区"枚举，
         // 改由 `TargetZonePool` 按 TargetSpec 枚举（含 Friendly/Enemy、Filter 文本筛选，以及 `KindAlt` 的 OR；
         // `IsLocalZone` 时按事件地区过滤附属等有地区归属的卡）。丢失判定复用既有版本号逻辑。
         if (TargetZonePool.IsZonePileSpec(spec))
         {
-            int srcCtrl0 = source.ControllerId;
+            int srcCtrl0 = PlayTargetSeat(source);
             string srcArea0 = !string.IsNullOrEmpty(sourceAreaOverride) ? sourceAreaOverride : (source.ZoneDetailId ?? "");
             result = TargetZonePool.CollectUids(spec, srcCtrl0, _zoneManager, _cardManager.PlayerManagerRef, srcArea0);
             // 【2026-09 修复·JC055】**混合声明**的坑：卡文"在目标**角色或附属**上放置一个时间标志"
@@ -5347,14 +5408,14 @@ public partial class TurnManager : Node
         if (src?.PlayerTemplate is not PlayerCardData pcd) return false;
         // 【JZ072/073·2026-11-27】大类比较走 `AcceptsTargetKind`（双类别地区附属两边都算），
         // 与取目标/发动三处同解；否则结算复检会把合法目标误判丢失。
-        bool Accepts(TargetKind k) => CardManager.AcceptsTargetKind(target, k);
+        bool Accepts(TargetKind k, bool includeCovert) => CardManager.AcceptsTargetKind(target, k, includeCovert);
 
         if (pcd.TargetRules != null)
         {
             foreach (var r in pcd.TargetRules)
             {
                 if (r == null || r.Kind == TargetKind.None) continue;
-                if (!Accepts(r.Kind)) continue;
+                if (!Accepts(r.Kind, r.IncludeCovert)) continue;
                 if (TargetValidity.Check(src, target, r, snapshot, _playerManager).Item1) return true;
             }
         }
@@ -5364,7 +5425,8 @@ public partial class TurnManager : Node
             {
                 var spec = e?.Target;
                 if (spec == null || spec.Kind == TargetKind.None) continue;
-                if (!Accepts(spec.Kind) && (spec.KindAlt == TargetKind.None || !Accepts(spec.KindAlt))) continue;
+                if (!Accepts(spec.Kind, spec.IncludeCovert)
+                    && (spec.KindAlt == TargetKind.None || !Accepts(spec.KindAlt, spec.IncludeCovert))) continue;
                 if (TargetValidity.Check(src, target, spec, snapshot, _playerManager).Item1) return true;
             }
         }
@@ -6246,7 +6308,7 @@ public partial class TurnManager : Node
                 // （弃牌本身是费用，不是"可选减费"）⇒ `ForceChoice=true`、`NumberMin=NumberMax=1`。
                 bool discardKind = tmpl.ExtraCost.Kind == ExtraCostKind.DiscardColored;
                 var cands = manyKind ? EE.GetSacrificeCandidates(instance, tmpl.ExtraCost.Sacrifice ?? new SacrificeCostSpec())
-                    : tapKind || tapOneKind ? GetExtraCostTapCandidates(playerId, tmpl.ExtraCost.TapSubCategory)
+                    : tapKind || tapOneKind ? GetExtraCostTapCandidates(playerId, tmpl.ExtraCost.TapSubCategory, tmpl.ExtraCost.TapIncludesAttachments)
                     : discardKind ? GetExtraCostDiscardCandidates(playerId, instance, tmpl.ExtraCost.DiscardColor)
                     : GetExtraCostRevealCandidates(playerId, instance);
                 int required = manyKind ? tmpl.ExtraCost.SacrificeCount : 0;
@@ -6317,7 +6379,7 @@ public partial class TurnManager : Node
                             ? EE.GetSacrificeCandidates(instance, tmpl.ExtraCost.Sacrifice ?? new SacrificeCostSpec())
                             : discardKind
                             ? GetExtraCostDiscardCandidates(playerId, instance, tmpl.ExtraCost.DiscardColor)
-                            : GetExtraCostTapCandidates(playerId, tmpl.ExtraCost.TapSubCategory);
+                            : GetExtraCostTapCandidates(playerId, tmpl.ExtraCost.TapSubCategory, tmpl.ExtraCost.TapIncludesAttachments);
                         var currentVersions = current.ToDictionary(c => c.UID, c => c.VersionId);
                         var chosen = res.SelectedUids ?? new System.Collections.Generic.List<string>();
                         if (chosen.Distinct().Count() != chosen.Count || chosen.Any(uid =>
@@ -6542,7 +6604,7 @@ public partial class TurnManager : Node
             bool needTarget = spec != null && spec.Kind != TargetKind.None && spec.NeedsSelection;
             if (!needTarget) { list.Add(true); continue; }
             list.Add(spec.Optional || (PlayerTargetPool.IsPlayerSpec(spec)
-                ? PlayerTargetPool.Collect(spec, instance?.ControllerId ?? -1, _playerManager).Count > 0
+                ? PlayerTargetPool.Collect(spec, PlayTargetSeat(instance), _playerManager).Count > 0
                 : GetTargetUidsForSpec(spec, instance, null).Count > 0));
         }
         return list;
@@ -7033,7 +7095,7 @@ public partial class TurnManager : Node
                     versions?.Add(-1);
                     continue;
                 }
-                var cand = MultiTargetSlots.CollectSlot(sub, i, instance?.ControllerId ?? -1, picked,
+                var cand = MultiTargetSlots.CollectSlot(sub, i, playerId, picked,
                     _zoneManager, _cardManager, _playerManager, instance, _areaManager);
                 if (cand.IsPlayer)
                 {
@@ -7286,12 +7348,16 @@ public partial class TurnManager : Node
     }
 
     /// <summary>
-    /// 【LC 批B4·LC008】`TapAnySubCategory` 的**唯一候选判据**：玩家场上、本方、角色、**未横置**、
+    /// 按额外费用声明枚举未横置的本方角色，或地区中包括附属在内的本方正面牌，
     /// 具有 `TapSubCategory` 子类别。选择窗与权威复检都调这里（避免两处各判一遍）。
     /// </summary>
-    public System.Collections.Generic.List<CardInstance> GetExtraCostTapCandidates(int playerId, string subCategory)
+    public System.Collections.Generic.List<CardInstance> GetExtraCostTapCandidates(int playerId, string subCategory,
+        bool includeAttachments = false)
     {
         var result = new System.Collections.Generic.List<CardInstance>();
+        if (includeAttachments)
+            return _zoneManager?.GetFaceUpAreaCards(playerId).FindAll(c => !c.IsTapped && c.HasSubCategory(subCategory))
+                ?? result;
         var all = _zoneManager?.GetZoneCards(CardZone.AreaZone, playerId)
                   ?? new System.Collections.Generic.List<CardInstance>();
         foreach (var c in all)
@@ -7626,13 +7692,13 @@ public partial class TurnManager : Node
             {
                 if (extraRevealUids == null || extraRevealUids.Count == 0)
                     return true;   // 可选：一个都不横置＝全额支付，照样能打出
-                var legal = GetExtraCostTapCandidates(playerId, extraSpec.TapSubCategory);
+                var legal = GetExtraCostTapCandidates(playerId, extraSpec.TapSubCategory, extraSpec.TapIncludesAttachments);
                 foreach (var uid in extraRevealUids)
                 {
                     var c = legal.Find(x => string.Equals(x.UID, uid, System.StringComparison.Ordinal));
                     if (c == null)
                     {
-                        failReason = $"横置候选 {uid} 不合法（须是本方未横置的『{extraSpec.TapSubCategory}』角色）";
+                        failReason = $"横置候选 {uid} 不合法（须是本方未横置的『{extraSpec.TapSubCategory}』）";
                         return false;
                     }
                     if (extraRevealCards.Contains(c))
@@ -7891,7 +7957,7 @@ public partial class TurnManager : Node
             return false;
         }
         // 行动权的拒绝优先于锁和忠诚。
-        if (PriorityPlayerId != playerId)
+        if (PriorityPlayerId != playerId && !(freePlay && asIfQuick && IsSealPlay(playerId, cardUid)))
         {
             reason = $"现在没有行动权（当前行动权在玩家{PriorityPlayerId}）";
             stage = PlayDenyStage.ActionRight;
@@ -8100,7 +8166,12 @@ public partial class TurnManager : Node
         // 档位判定用的类别位（`isSorceryCard` 供后面 5.x 模式选择 / 5.y 多目标复用）
         var sealPlayPermission = instance.CurrentZone == CardZone.SealedZone
             ? EE.FindPlaySourcePermission(instance, playerId) : default;
-        int sourceTargetActor = sealPlayPermission.Effect != null ? playerId : -1;
+        bool returnedSeal = freePlay && asIfQuick && IsSealPlay(playerId, cardUid);
+        if (returnedSeal && (instance.CurrentZone != CardZone.Hand || instance.VersionId != _activeSealPlay.LockedVersionId
+            || _playerManager?.CanPayLoyalty(playerId, tmpl) != true))
+            return PlayDeny(PlayDenyStage.Gate, "守秘人回手牌版本或忠诚已变化");
+        bool bonusDeclared = returnedSeal && _activeSealPlay.DeclareBonus;
+        int sourceTargetActor = sealPlayPermission.Effect != null || returnedSeal ? playerId : -1;
         bool isSorceryCard = (tmpl.CategoryFlag & CardCategory.Sorcery) != 0;
         bool playFromCoreArea = IsCorePlaySource(instance, playerId);
         if (playFromCoreArea && (string.IsNullOrEmpty(targetUid) || (_areaManager?.GetSlotIndex(targetUid) ?? 0) <= 0))
@@ -8322,7 +8393,7 @@ public partial class TurnManager : Node
                 }
                 if (chosenMode == null)
                     return PlayDeny(PlayDenyStage.Gate,
-                        $"「{tmpl.CardName}」需要先选择一项（模式），当前没有选定（modeIndex={modeIndex}）");
+                        $"「{tmpl.CardName}」需要先选择一项（模式），当前没有选定（modeIndex={Script.IO.WebSafeText.Int(modeIndex)}）");
                 if (isSorceryCard) selectedModeSpec = modeEffect.TargetFor(modeIndex);
                 GD.Print($"[TurnManager] 【K16 模式分支】{tmpl.CardName} 选定模式 {modeIndex + 1}/{modeEffect.Modes.Count}：{chosenMode.Label}");
             }
@@ -8439,7 +8510,7 @@ public partial class TurnManager : Node
         int extraDiscount = 0;     // JC081：因展示而减掉的费用（一次性，只作用于本张）
         // 【K10·统一实现】额外费用解析抽成 TryResolveExtraCost：**打出**（PlayCard）与**暗藏者现身**
         // （RevealCovert）共用同一份校验/兜底/减免口径（用户口径：现身无特殊说明时同样需校验额外费用）。
-        if (!TryResolveExtraCost(tmpl, instance, playerId, targetCardUid, extraSacrificeUid, extraRevealUids,
+        if (!returnedSeal && !TryResolveExtraCost(tmpl, instance, playerId, targetCardUid, extraSacrificeUid, extraRevealUids,
                 out extraSacrifice, out extraRevealCards, out extraMana, out extraDiscount, out string extraFail))
             return PlayDeny(PlayDenyStage.Cost, $"「{tmpl.CardName}」的额外费用无法满足：{extraFail}");
 
@@ -8458,7 +8529,7 @@ public partial class TurnManager : Node
         int totalCost = freePlay ? 0 : cost + extraMana;
         if (freePlay) GD.Print($"[TurnManager] 🆓 免费打出：{tmpl.CardName}（不需支付费用，忠诚已校验）");
 
-        var counterDiscountData = tmpl?.ExtraCost?.CounterDiscount == null ? null
+        var counterDiscountData = returnedSeal || tmpl?.ExtraCost?.CounterDiscount == null ? null
             : new EffectData { CounterCost = tmpl.ExtraCost.CounterDiscount };
         if (tmpl?.ExtraCost?.CounterDiscountOptional == true && (extraCounterAllocation?.Count ?? 0) == 0)
             counterDiscountData = null;
@@ -8603,6 +8674,7 @@ public partial class TurnManager : Node
         {
             // 【JC119】成功打出即清除"刚由封印回手"标记（该标记只用于识别"本卡死亡时刚回手的那批封印牌"）
             instance.ReturnedFromSealHostUid = null;
+            if (returnedSeal) _activeSealPlay = null;
             var entry = new StackEntry(playerId, instance)
             {
                 HandPlacementChoice = handPlacementChoice?.Clone(),
@@ -8769,6 +8841,8 @@ public partial class TurnManager : Node
                     entry.Targets.Add(new StackTargetRef { Kind = StackTargetRef.RefKind.Card, CardUid = entry.TargetCardUid });
                 else if (!string.IsNullOrEmpty(entry.TargetAreaId))
                     entry.Targets.Add(new StackTargetRef { Kind = StackTargetRef.RefKind.Area, AreaSlotId = ParseAreaSlotId(entry.TargetAreaId), AreaUid = entry.TargetAreaId });
+                if (multiEffect == null && entry.TargetPlayerId > 0 && !string.IsNullOrEmpty(entry.TargetAreaId))
+                    entry.Targets.Add(new StackTargetRef { Kind = StackTargetRef.RefKind.Player, PlayerId = entry.TargetPlayerId });
                 GD.Print($"[TurnManager] 事务 {tmpl.CardName} 进入堆叠（{(entry.Targets.Count > 0 ? "带目标" : "无目标")}），等待结算");
             }
             else
@@ -8786,6 +8860,7 @@ public partial class TurnManager : Node
             if (_stackManager.Push(entry))
             {
                 playedEntry = entry;
+                if (!playFaceDown) EE.RecordFaceUpEquipmentPlay(playerId, instance);
                 if (sealPlayPermission.Effect?.PlayPermissionUsesPerTurn > 0)
                     sealPlayPermission.Source.MarkAbilityUsedThisTurn(sealPlayPermission.Effect.TurnUseKey(playerId));
             }
@@ -8839,7 +8914,7 @@ public partial class TurnManager : Node
                 // 那条路径在 `MoveToStack(resetToBaseState: true)` 里调 `ResetToBaseState`，
                 // 而它会把 `ExtraCostPaid` 清成 false（"回手牌/牌库即重置"的同一行）。
                 // 写在支付阶段 ⇒ 入栈时被清掉 ⇒ 效果侧恒判"未支付"，后半句"横置该角色"永远不执行。
-                if ((tmpl?.ExtraCost?.Kind == ExtraCostKind.TapOneSubCategory && extraRevealCards.Count > 0)
+                if (bonusDeclared || (tmpl?.ExtraCost?.Kind == ExtraCostKind.TapOneSubCategory && extraRevealCards.Count > 0)
                     || (tmpl?.ExtraCost?.Kind == ExtraCostKind.PayFixedMana && !freePlay && extraMana > 0))
                 {
                     instance.ExtraCostPaid = true;
@@ -9405,6 +9480,7 @@ public partial class TurnManager : Node
             }
             _cardManager.MoveCardToHand(card);   // 委托 ZoneManager 设置 CurrentZone=Hand 并维护列表
             OnCardDrawn?.Invoke(playerId, card); // UI 层据此把对应 CardUI 从牌库取出
+            OnCountedDraw?.Invoke(playerId, card);
             firstDrawn ??= card;
             drawn++;
         }
@@ -9457,6 +9533,7 @@ public partial class TurnManager : Node
             }
             _cardManager.MoveCardToHand(card);
             OnCardDrawn?.Invoke(playerId, card);   // 界面通知：把 CardUI 从牌库取出（与触发时机无关）
+            if (countAsDraw) OnCountedDraw?.Invoke(playerId, card);
             firstDrawn ??= card;
             drawn++;
         }
@@ -9620,7 +9697,7 @@ public partial class TurnManager : Node
         return true;
     }
 
-    private int QuotePlayCost(int playerId, CardInstance card, CardInstance target, bool freePlay,
+    internal int QuotePlayCost(int playerId, CardInstance card, CardInstance target, bool freePlay,
         int extraDiscount, out int costModApplied)
     {
         var template = card.PlayerTemplate;
@@ -11059,10 +11136,7 @@ public partial class TurnManager : Node
     {
         // 【JZ072/073·2026-11-27】大类比较走 `AcceptsTargetKind`：双类别地区附属同时算角色与附属，
         // 否则"目标角色"的取目标永远枚举不到它（单值映射只给一个答案）。
-        if (CardManager.AcceptsTargetKind(inst, kind)) return true;
-        var instKind = CardManager.MapInstanceToTargetKind(inst);
-        return spec != null && spec.IncludeCovert
-               && kind == TargetKind.Character && instKind == TargetKind.Covert;
+        return CardManager.AcceptsTargetKind(inst, kind, spec?.IncludeCovert == true);
     }
 
     /// <summary>
@@ -11095,7 +11169,7 @@ public partial class TurnManager : Node
     private bool PassesAreaTargetRestrictions(TargetSpec spec, CardInstance inst, CardInstance source)
         => (spec?.StructuredFilter != true || TargetValidity.MatchesPileFilter(spec, inst))
         && TargetValidity.CheckRestrictions(
-            spec?.Restrictions, spec?.Param, inst, source?.ControllerId ?? -1,
+            spec?.Restrictions, spec?.Param, inst, PlayTargetSeat(source),
             _cardManager?.PlayerManagerRef);
 
     /// <summary>【2026-09·JC055】按某"争夺区大类"枚举候选（与主分支同口径：来源 SLOT 内争夺区、
@@ -11143,8 +11217,8 @@ public partial class TurnManager : Node
             // 【JC121·2026-11-27】「角色」候选还要包含**结附于角色、但保留角色资格**的卡（空鸣御守）：
             // 它住在附属区（宿主卡旁），`GetAreaInstancesBySlot` 扫不到；大类映射已由
             // `CardManager.MapInstanceToTargetKind`（读同一份 `IsAttachedCharacterQualified`）放成角色，
-            // 这里只补"把它枚举进来"这一半。其它大类（附属/暗藏者）仍只扫争夺区，逐字不变。
-            if (kind == TargetKind.Character && _zoneManager != null)
+            // 地区附属潜伏后改按暗藏者枚举，保持实体分区。
+            if (kind is TargetKind.Character or TargetKind.Covert && _zoneManager != null)
             {
                 var attached = _zoneManager.GetZoneCards(CardZone.AttachedZone, 0, uid);
                 if (attached != null)
@@ -11152,5 +11226,6 @@ public partial class TurnManager : Node
                         if (CardManager.IsAttachedCharacterQualified(inst)) Consider(inst);
             }
         }
+        _zoneManager?.ApplyCovertDisplayOrder(result, uid => _cardManager.GetInstance(uid));
     }
 }

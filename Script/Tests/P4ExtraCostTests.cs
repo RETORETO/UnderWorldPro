@@ -214,6 +214,7 @@ namespace Script.Tests
 
         // ==================== ⑤ JC135：0 费附属 ⇒ 不支付额外费用 ====================
 
+        [Scenario("SCN-JC135-EXTRA")]
         public void TestK10_JC135零费附属不支付额外费用()
         {
             var game = NewGame();
@@ -233,6 +234,7 @@ namespace Script.Tests
 
         // ==================== ⑥ JC135：X ＝目标印刷费用 ====================
 
+        [Scenario("SCN-JC135-EXTRA")]
         public void TestK10_JC135支付目标印刷费用()
         {
             var game = NewGame();
@@ -254,6 +256,7 @@ namespace Script.Tests
 
         // ==================== ⑦ JC135：可用费用不足以覆盖 基础+X ⇒ 拒绝 ====================
 
+        [Scenario("SCN-JC135-EXTRA")]
         public void TestK10_JC135费用不足被拒()
         {
             var game = NewGame();
@@ -306,6 +309,7 @@ namespace Script.Tests
             Assert.AreEqual("灵体", spirit.ContinuousGrants[0].Value, "授予【灵体】关键字");
         }
 
+        [Scenario("SCN-JC-ADMIT-081-REDUCE")]
         public void TestK10_JC081展示合格牌减费()
         {
             var game = NewGame();
@@ -379,6 +383,7 @@ namespace Script.Tests
 
         // ==================== ⑪ JC135 端到端：结算后消灭该附属 ====================
 
+        [Scenario("SCN-JC135-EXTRA")]
         public void TestK10_JC135端到端消灭附属()
         {
             var game = NewGame();
@@ -539,6 +544,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, card.CurrentZone, "卡留手牌");
         }
 
+        [Scenario("SCN-JC-ADMIT-081-REDUCE")]
         public void TestK10_联机_JC081多选展示减费()
         {
             var game = NewGame();
@@ -642,10 +648,9 @@ namespace Script.Tests
                 "JC135 的 X 由目标费用决定（不需要玩家前置选择）→ 不接管");
         }
 
-        public void TestK10_联机_SelectHandCards超时档()
+        public void TestK10_联机_SelectHandCards到期判负不代选()
         {
-            Assert.AreEqual(60, Script.Net.NetworkInputGateway.TimeoutSecondsFor(
-                Script.Net.ChoiceRequest.Kind.SelectHandCards), "展示手牌多选＝60s（与选卡同档）");
+            NetPhaseBTests.AssertDecisionDeadline(Script.Net.ChoiceRequest.Kind.SelectHandCards);
         }
     }
 }

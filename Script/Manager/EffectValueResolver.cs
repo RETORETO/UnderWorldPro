@@ -21,7 +21,7 @@ namespace Script.Manager
     /// | `计数:地区标志:阵营:地区` | 某地区的势力标志数（阵营：`自己/对手`；地区：`本地区/目标地区`） | JC048 类 |
     /// | `计数:结附附属:子类别名:对象` | **结附在该卡上**的该子类别附属数（子类别名留空＝数所有附属；对象：`自身/目标`） | LC030「每有一个武器附属结附于其上…」 |
     /// | `计数:已毁灭地区` | 场上**已毁灭**的地区数（该地区卡上有毁灭标志） | JZ033「每有一个已毁灭的地区，费用减少2」 |
-    /// | `计数:角色按图标:图标清单:阵营` | **争夺区正面角色**中"具有指定能力图标（任一）"的**张数**（图标清单 `,`/`+`/`\|` 分隔＝或；阵营 `本方/敌方/双方`；印刷值＋授予值） | XG031③「每有一个具有［黑眼］或［白眼］图标的敌方角色…」 |
+    /// | `计数:角色按图标:图标清单:阵营` | 场上具有指定图标之一的正面角色张数，含仍具角色资格的附属 | XG031「每有一个具有［黑眼］或［白眼］图标的敌方角色…」 |
     /// | `玩家选择` | **玩家输入的数值**（**已实现**：`EffectEngine` 弹数值输入窗 → 回调写回 `ValueContext.PlayerChosenValue` 并**重入结算**；未取值／无 UI → fail-closed 不发动） | JC083「选择一个数字」（0～20）/ JC055② 同类 |
     ///
     /// **X=0 的语义（用户 2026-09 明确，含 A39 修正）**：`X` 求值为 **0 时"**数量型**效果不算发动"
@@ -196,7 +196,7 @@ namespace Script.Manager
                 return ValueEvalResult.Ok;
             }
             // 【NP60·2026-11-17】`计数:角色按图标:黑眼,白眼:敌方`
-            // —— **争夺区正面角色**中"具有指定能力图标（任一）"的**张数**（不是图标总数）。
+            // —— 场上正面角色中具有指定能力图标之一的张数。
             // 与 `TargetRestriction.HasAbilityIcon` 共用 `IconCountRule.CountOnCard`（印刷值 ＋ 授予账本），
             // 故"运行期获得图标"也算、且天然不数先手值（`IconToAttribute` 把六种图标分开折属性）。
             // 阵营段：`本方/自己`、`敌方/对手`、`双方`。只数角色（`CategoryFlag` 含 Character）且**非暗藏者**
@@ -219,12 +219,9 @@ namespace Script.Manager
                     bool friendly = pid == self;
                     if ((side == "本方" || side == "自己") && !friendly) continue;
                     if ((side == "敌方" || side == "对手") && friendly) continue;
-                    foreach (var c in ctx.ZoneManager.GetZoneCards(CardZone.AreaZone, pid))
+                    foreach (var c in ctx.ZoneManager.GetFaceUpAreaCharacters(pid))
                     {
-                        if (c == null || c.IsHidden || c.IsDying) continue;
-                        if (c.IsCovert) continue;                                  // 暗藏者不提供图标
-                        var tmpl = c.PlayerTemplate;
-                        if (tmpl == null || (tmpl.CategoryFlag & CardCategory.Character) == 0) continue;
+                        if (c.IsHidden) continue;
                         if (IconCountRule.CountOnCard(c, wantIcons) > 0) value++;
                     }
                 }
@@ -895,10 +892,11 @@ namespace Script.Manager
 
             string areaUid = areaName == "目标地区"
                 ? (ctx.TargetAreaId ?? "")
-                : (ctx.Source.ZoneDetailId ?? "");
+                : (!string.IsNullOrEmpty(ctx.SourceAreaAtTrigger) ? ctx.SourceAreaAtTrigger : ctx.Source.ZoneDetailId ?? "");
             if (string.IsNullOrEmpty(areaUid)) { reason = $"『{areaName}』推不出地区 UID"; return ValueEvalResult.Fail; }
 
-            int self = ctx.Source.ControllerId;
+            if (areaManager.GetAreaInstance(areaUid) == null) return ValueEvalResult.Ok;
+            int self = ctx.SourceControllerAtTrigger > 0 ? ctx.SourceControllerAtTrigger : ctx.Source.EffectiveControllerId;
             int player = side == "对手" ? (self == 1 ? 2 : 1) : self;
             if (side != "对手" && side != "自己") { reason = $"未登记的阵营「{side}」（自己/对手）"; return ValueEvalResult.Fail; }
             value = areaManager.GetPowerMark(areaUid, player);

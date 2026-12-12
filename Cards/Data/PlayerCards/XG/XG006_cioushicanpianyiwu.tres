@@ -28,6 +28,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["非资产 结附于本方秘社 进场触发：选择一种魔法领域。 持续：只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少1。"])
+Effects = Array[String](["【暴露】非资产 结附于本方秘社 进场触发：选择一种魔法领域。 持续：只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少1。"])
 UID = "XG006_cioushicanpianyiwu"
 CardName = "磁欧石残片遗物"

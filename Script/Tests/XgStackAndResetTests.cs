@@ -96,7 +96,7 @@ namespace Script.Tests
             BtFixture.Action(game);
             foreach (string uid in new[]
             {
-                "XG003_aliadeniedemozhou", "XG004_zhanduanyinguo", "XG006_cioushicanpianyiwu",
+                "XG003_aliadeniedemozhou", "XG004_zhanduanyinguo",
                 "XG019_qianghuotanpan", "XG020_jinling", "XG036_baoliudilieren", "XG037_meizhimixieer",
             })
             {
@@ -109,6 +109,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-XG-EXPOSED-NONASSET-REAL-HAND-GATE")]
+        [Scenario("SCN-XG006-NONASSET-ONLY-WHEN-EXPOSED")]
         public void TestXG_暴露条件非资产按本方暴露开关()
         {
             foreach (bool exposed in new[] { false, true })
@@ -118,7 +119,7 @@ namespace Script.Tests
                 else CouncilMarks.Add(game.ZoneManager, game.CardManager, 2, CouncilMarks.Exposed);
                 foreach (string uid in new[]
                 {
-                    "XG023_abaiduosidewange", "XG034_xuezhongyunsheng", "XG042_lianhuanbaozha",
+                    "XG006_cioushicanpianyiwu", "XG023_abaiduosidewange", "XG034_xuezhongyunsheng", "XG042_lianhuanbaozha",
                     "XG043_anyemimou", "XG048_tielongquanjisaichang",
                 })
                 {
@@ -1033,6 +1034,32 @@ namespace Script.Tests
             BtFixture.Action(game);
         }
 
+        [Scenario("SCN-XG001-ATTACHED-SPELL-DRAWS")]
+        [Scenario("SCN-XG002-ATTACHED-SPELL-NOT-COPIED")]
+        [Scenario("SCN-XG006-ATTACHED-SPELL-DISCOUNT")]
+        public void Test恫吓之瞳_法术附属享受同领域减费并触发抓牌但不复制()
+        {
+            var game = BtFixture.Game();
+            TestGateway.InstallAny(game, new AutoAnswerGateway { PreferUid = nameof(MagicDomain.Mind) });
+            var silver = JzWmFixture.Field(game, JzWmFixture.Load("XG", "XG001_yinyaotanqiuzhe"));
+            var sophia = JzWmFixture.Field(game, JzWmFixture.Load("XG", "XG002_wuxiadesuofeiya"));
+            var artifact = ToHand(game, "XG006_cioushicanpianyiwu", 1);
+            game.ZoneManager.AttachAndRegister(artifact, CouncilMarks.GetCouncil(game.ZoneManager, 1));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(MagicDomain.Mind, artifact.RememberedMagicDomain);
+            var spell = BtFixture.Hand(game, "BQ039_donghezhitong");
+            var top = game.TurnManager.PeekDeckOf(1, 1).Single();
+            BtFixture.Action(game);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, targetCardUid: silver.UID));
+            Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1), "心灵法术附属由 1 费减为 0");
+            BtFixture.AssertStacked(game, silver);
+            Assert.IsFalse(game.StackManager.Entries.Any(entry => entry.SourceCardUid == sophia.UID));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Hand, top.CurrentZone);
+            Assert.AreEqual(silver, spell.AttachedTo);
+        }
+
         [Scenario("SCN-XG006-SELECTED-DOMAIN-PLAY-DISCOUNT")]
         public void TestXG006_真实结附与选领域只减合格法术费用()
         {
@@ -1229,6 +1256,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-XG024-ENTER-DRAW-OWN-SECRET")]
+        [Scenario("SCN-XG024-ENTER-LOCKS-SECRET")]
         public void TestXG024_只有本方隐秘允许进场触发抓牌()
         {
             foreach (int secretSeat in new[] { 1, 2 })
@@ -1242,6 +1270,10 @@ namespace Script.Tests
                 var top = game.TurnManager.PeekDeckOf(1, 1).Single();
                 BtFixture.Action(game);
                 Assert.IsTrue(game.TurnManager.PlayCard(1, source.UID, targetCardUid: host.UID, freePlay: true));
+                JzWmFixture.Invoke(game, "ResolveStackTop");
+                Assert.AreEqual(secretSeat == 1, game.StackManager.Entries.Any(entry =>
+                    entry.EffectDataEffect?.EffectId == "XG024_2_DrawIfSecret"));
+                CouncilMarks.Remove(game.ZoneManager, game.CardManager, secretSeat, CouncilMarks.Secret);
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(host, source.AttachedTo);
                 Assert.AreEqual(secretSeat == 1 ? CardZone.Hand : CardZone.Deck, top.CurrentZone);
@@ -1324,6 +1356,13 @@ namespace Script.Tests
                 lostEye.Investigation = 1;
                 JzWmFixture.Field(game, lostEye, 2).SetIconLoss("调查", true);
 
+                string area = JzWmFixture.Area(game, 1);
+                game.AreaManager.AddPowerMark(area, 2, 1);
+                var roadGod = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ073_daozushen"), 2);
+                game.ZoneManager.AttachAndRegister(roadGod, null, area);
+                Assert.IsTrue(CardManager.IsFaceUpAreaCharacter(roadGod), "附属区的道祖神是敌方正面角色");
+                Assert.AreEqual(CardZone.AttachedZone, roadGod.CurrentZone);
+
                 var card = ToHand(game, "XG031_mizhicuimilakuiya", 1);
                 foreach (var requirement in card.PlayerTemplate.ColorLoyaltyRequirements)
                     for (int n = 0; n < requirement.Amount; n++) JzWmFixture.Asset(game, 1, requirement.Color);
@@ -1337,8 +1376,8 @@ namespace Script.Tests
                 int before = game.PlayerManager.GetAvailableMana(1);
                 Assert.IsTrue(reveal ? game.TurnManager.RevealCovert(1, card.UID)
                     : game.TurnManager.PlayCard(1, card.UID, JzWmFixture.Area(game)));
-                Assert.AreEqual(4, before - game.PlayerManager.GetAvailableMana(1),
-                    "双图标角色只计一次，标志角色计一次，本方和被失去层归零的角色不计");
+                Assert.AreEqual(3, before - game.PlayerManager.GetAvailableMana(1),
+                    "双图标、标志图标、附属区道祖神各计一次，本方和失去图标者不计");
                 JzWmFixture.Settle(game);
             }
         }
@@ -1555,6 +1594,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-XG035-HOST-DEATH-SEARCH-AREA")]
+        [Scenario("SCN-XG035-DEATH-LOCKS-SECRET")]
         public void TestXG035_宿主死亡后检索非人类并在原地区进场()
         {
             var game = BtFixture.Game();
@@ -1581,6 +1621,8 @@ namespace Script.Tests
             game.TurnManager.ReturnCardToDeck(nonhuman, 1, toTop: true);
             gateway.PreferUid = nonhuman.UID;
             game.CardManager.DestroyInstance(host, 2);
+            BtFixture.AssertStacked(game, source);
+            CouncilMarks.Remove(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret);
             JzWmFixture.Settle(game);
 
             var request = gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard);
@@ -1774,6 +1816,22 @@ namespace Script.Tests
             Assert.AreEqual(required - 1, game.AreaManager.GetPowerForAreaWin(area).p2);
         }
 
+        [Scenario("SCN-XG047-UNCONDITIONAL-WITHDRAW")]
+        public void TestXG047_无隐秘时赢区仍撤回而普通附属回库()
+        {
+            var game = BtFixture.Game();
+            string area = JzWmFixture.Area(game);
+            var spell = ToHand(game, "XG047_shishuizhenghouqun", 1);
+            var ordinary = ToHand(game, "XG028_weijinpinlinshishourongsuo", 1);
+            game.ZoneManager.AttachAndRegister(ordinary, null, area);
+            game.ZoneManager.AttachAndRegister(spell, null, area);
+            Assert.AreEqual(0, CouncilMarks.CountFor(game.ZoneManager, 1, CouncilMarks.Secret));
+            Assert.IsTrue(spell.HasActiveKeyword("撤回"));
+            game.AreaManager.ResolveAreaWon(area, 2);
+            Assert.AreEqual(CardZone.Hand, spell.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, ordinary.CurrentZone);
+        }
+
         [Scenario("SCN-XG047-RESET-STEP-ONLY")]
         public void TestXG047_结附地区正背面角色略过重置且离场恢复()
         {
@@ -1793,18 +1851,31 @@ namespace Script.Tests
             JzWmFixture.Settle(game);
             Assert.AreEqual(CardZone.AttachedZone, spell.CurrentZone);
             Assert.AreEqual(area, spell.ZoneDetailId);
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 2);
+            game.ZoneManager.AttachAndRegister(child, null, area);
+            Assert.IsTrue(CardManager.IsFaceUpAreaCharacter(child));
+            child.SetTapped(true);
+            spell.SetTapped(true);
             friendly.SetTapped(true);
             covert.SetTapped(true);
             distant.SetTapped(true);
             game.CardManager.UntapAll();
             Assert.IsTrue(friendly.IsTapped);
             Assert.IsTrue(covert.IsTapped);
+            Assert.IsTrue(child.IsTapped, "同地区附属区的正面角色也略过重置");
+            Assert.IsFalse(spell.IsTapped, "纯地区附属正常重置");
+            child.SetCovert(true);
+            child.SetTapped(true);
+            Assert.IsTrue(child.IsCovert);
+            game.CardManager.UntapAll();
+            Assert.IsTrue(child.IsTapped, "同地区双类别牌潜伏后仍属暗藏者");
             Assert.IsFalse(distant.IsTapped, elsewhere);
             friendly.SetTapped(false);
             Assert.IsFalse(friendly.IsTapped, "跳过重置步骤不封锁其他重置");
             game.CardManager.MoveCardToGraveyard(spell);
             game.CardManager.UntapAll();
             Assert.IsFalse(covert.IsTapped);
+            Assert.IsFalse(child.IsTapped);
         }
     }
 }

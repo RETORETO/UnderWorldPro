@@ -148,6 +148,7 @@ namespace Script.Tests
         /// 判据落在**生产打出入口**（`TurnManager.PlayCard` 带卡目标），**不走手动 `AttachAndRegister`**——
         /// 手动结附会绕过目标合法性，正好把这条缺陷整个掩盖掉（本套件其它用例走的就是手动结附）。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-019")]
         public void TestGranted_JC019可从手牌结附到角色()
         {
             var game = NewGame();
@@ -191,6 +192,7 @@ namespace Script.Tests
 
         // ==================== ② 宿主获得能力 + 黑刀 ====================
 
+        [Scenario("SCN-JC-ADMIT-019")]
         public void TestGranted_宿主获得能力与黑刀()
         {
             var game = NewGame();
@@ -209,6 +211,7 @@ namespace Script.Tests
 
         // ==================== ③ 发动：横置宿主 + 不可防止的 1 点伤害 ====================
 
+        [Scenario("SCN-JC-ADMIT-019")]
         public void TestGranted_发动横置宿主并造成不可防止伤害()
         {
             var game = NewGame();
@@ -249,6 +252,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 解附/武器离场 → 授予的能力收回 ====================
 
+        [Scenario("SCN-JC-ADMIT-019")]
         public void TestGranted_解附后能力收回()
         {
             var game = NewGame();

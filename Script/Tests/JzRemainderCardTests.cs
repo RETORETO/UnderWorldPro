@@ -20,6 +20,80 @@ namespace Script.Tests
 
         private static void Top(GameInitializer game) => JzWmFixture.Invoke(game, "ResolveStackTop");
 
+        [Scenario("SCN-JZ-CITY-PLAY-GATE")]
+        public void TestJZ043_JZ044_JZ045_JZ075_城市门禁在打出前拒绝非城市且不扣费()
+        {
+            foreach (var id in new[] { "JZ043", "JZ044", "JZ045", "JZ075" })
+            {
+                var game = BtFixture.Game();
+                string area = JzWmFixture.Area(game);
+                var location = game.AreaManager.GetAreaInstance(area);
+                var isolated = (Script.Data.Cards.AreaCardData)location.AreaTemplate.Duplicate();
+                isolated.SubCategories = new Godot.Collections.Array<string>(location.AreaTemplate.SubCategories);
+                isolated.SubCategories.Remove("城市");
+                Assert.IsTrue(location.ApplyTransform(isolated));
+                var card = game.CardManager.CreateCardInstance(Load(id), 1);
+                game.ZoneManager.MoveToHand(card, 1);
+                int mana = game.PlayerManager.GetAvailableMana(1);
+                Assert.IsFalse(game.TurnManager.PlayCard(1, card.UID, area), id);
+                Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+                Assert.IsTrue(game.StackManager.IsEmpty);
+                isolated.SubCategories.Add("城市");
+                Assert.IsTrue(game.TurnManager.PlayCard(1, card.UID, area), id);
+                Assert.AreEqual(CardZone.Stack, card.CurrentZone);
+                Top(game);
+                Assert.AreEqual(id == "JZ075" ? CardZone.AttachedZone : CardZone.AreaZone, card.CurrentZone);
+                Assert.AreEqual(area, card.ZoneDetailId);
+            }
+        }
+
+        [Scenario("SCN-JZ058-JZ074-CURB-SETTLEMENT")]
+        public void TestJZ058_JZ074_零标志不牺牲角色且多地区由对手分配后续算()
+        {
+            foreach (bool uncover in new[] { false, true })
+            foreach (bool distribute in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                string here = JzWmFixture.Area(game), other = JzWmFixture.Area(game, 1);
+                var survivor = JzWmFixture.Field(game, JzWmFixture.Probe("curb-survivor"), 2);
+                if (distribute)
+                {
+                    game.AreaManager.AddPowerMark(here, 2, 1);
+                    game.AreaManager.AddPowerMark(other, 2, 1);
+                }
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                var card = game.CardManager.CreateCardInstance(Load(uncover ? "JZ058" : "JZ074"), 1);
+                game.ZoneManager.MoveToHand(card, 1);
+                if (uncover)
+                {
+                    Assert.IsTrue(game.PlayerActionService.DeployCovert(1, card.UID, here));
+                    Assert.IsTrue(game.TurnManager.RevealCovert(1, card.UID));
+                    Top(game);
+                    BtFixture.AssertStacked(game, card);
+                }
+                else Assert.IsTrue(game.PlayerActionService.PlayCard(1, card.UID, null, null));
+                int hand = game.TurnManager.GetHandOf(1).Count;
+                Top(game);
+                if (distribute)
+                {
+                    var request = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.CurbMarks, request?.RequestKind);
+                    Assert.AreEqual(2, request.PlayerId);
+                    Assert.AreEqual(card.UID, game.StackManager.Resolving?.SourceCardUid);
+                    Assert.AreEqual(hand, game.TurnManager.GetHandOf(1).Count);
+                    gateway.AnswerAllocationAt(0, (other, 1));
+                }
+                Assert.AreEqual(distribute ? 1 : 0, game.AreaManager.GetPowerMark(here, 2));
+                Assert.AreEqual(0, game.AreaManager.GetPowerMark(other, 2));
+                Assert.AreEqual(hand + (uncover ? 0 : 1), game.TurnManager.GetHandOf(1).Count);
+                Assert.AreEqual(CardZone.AreaZone, survivor.CurrentZone);
+                Assert.AreEqual(0, gateway.PendingCount);
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+                Assert.IsTrue(game.StackManager.IsEmpty);
+            }
+        }
+
         [Scenario("SCN-JZ064-CURRENT-SPIRIT-ENTER")]
         public void TestJZ064_进场资格读取事件时有效灵体()
         {
@@ -148,6 +222,38 @@ namespace Script.Tests
             gateway.AnswerAmountAt(0, 1);
             Assert.AreEqual(manaAfterReveal - 1, game.PlayerManager.GetAvailableMana(1));
             Top(game);
+        }
+
+        [Scenario("SCN-JZ009-PRINTED-COST-AND-CHARACTER")]
+        public void TestJZ009_同副名不同印刷费用及非角色均不进入候选()
+        {
+            var game = BtFixture.Game();
+            var source = JzWmFixture.Field(game, Load("JZ009"), 1, 1);
+            CardInstance Add(string id, int price, CardCategory category)
+            {
+                var template = JzWmFixture.Probe(id);
+                template.CategoryFlag = category;
+                template.SubCardName = "“猛禽”战术小组";
+                template.Cost = price;
+                var card = game.CardManager.CreateCardInstance(template, 1);
+                game.ZoneManager.MoveToDeckTop(card, 1);
+                return card;
+            }
+            var exact = Add("raptor-local", 2, CardCategory.Character);
+            var dearer = Add("raptor-dearer", 3, CardCategory.Character);
+            var equipment = Add("raptor-attachment", 2, CardCategory.Attachment);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendNumberInput = true });
+            Assert.IsTrue(game.PlayerActionService.TryBeginActivationChoiceOnline(1, source.UID,
+                "JZ009_2_RecruitRaptor", null, -1));
+            gateway.AnswerAmountAt(0, 2);
+            Top(game);
+            Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.SequenceEqual(new[] { exact.UID }));
+            gateway.AnswerAt(0, exact.UID);
+            Assert.AreEqual(CardZone.AreaZone, exact.CurrentZone);
+            Assert.IsFalse(exact.IsCovert);
+            Assert.AreEqual(source.ZoneDetailId, exact.ZoneDetailId);
+            Assert.AreEqual(CardZone.Deck, dearer.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, equipment.CurrentZone);
         }
 
         [Scenario("SCN-JZ042-OPTIONAL-DISCOUNT-PLAY")]
@@ -439,6 +545,38 @@ namespace Script.Tests
                 .Any(c => c.PlayerTemplate?.UID == "TK009_zhongbaijisi"));
         }
 
+        [Scenario("SCN-MSJZ03-CHARACTER-AND-ATTACHMENT-TIME")]
+        public void TestMSJZ03_角色与附属目标按所在地区合计时间且不累计外区()
+        {
+            foreach (bool pickAttachment in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var council = InstallCouncil(game, "MSJZ03_morizhong");
+                var host = JzWmFixture.Field(game, JzWmFixture.Probe("time-host"), 2, 1);
+                var template = JzWmFixture.Probe("time-attachment");
+                template.CategoryFlag = CardCategory.Attachment;
+                var attached = game.CardManager.CreateCardInstance(template, 2);
+                game.ZoneManager.AttachAndRegister(attached, host);
+                string area = host.ZoneDetailId;
+                var remote = game.AreaManager.GetAreaInstance(JzWmFixture.Area(game));
+                game.CardManager.AddCounter(remote, "时间标志", 3);
+                game.CardManager.AddCounter(game.AreaManager.GetAreaInstance(area), "时间标志", 1);
+                game.CardManager.AddCounter(host, "时间标志", 1);
+                if (pickAttachment) game.CardManager.AddCounter(attached, "时间标志", 1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                Assert.IsTrue(game.PlayerActionService.TryBeginActivationChoiceOnline(1, council.UID,
+                    "MSJZ03_1_TimeMarker", null, -1));
+                var pool = gateway.PendingRequestAt(0).OptionUids;
+                Assert.IsTrue(pool.Contains(host.UID) && pool.Contains(attached.UID) && pool.Contains(area));
+                gateway.AnswerAt(0, pickAttachment ? attached.UID : host.UID);
+                Top(game);
+                Assert.IsTrue(council.IsTapped);
+                Assert.IsFalse(game.AreaManager.IsAreaDestroyed(remote.UID));
+                Assert.AreEqual(pickAttachment, game.AreaManager.IsAreaDestroyed(area));
+                if (!pickAttachment) Assert.AreEqual(2, host.Counters["时间标志"]);
+            }
+        }
+
         [Scenario("SCN-MSJZ01-RAPTOR-RECRUIT-AND-EQUIP")]
         public void TestMSJZ01_构筑按副名且牺牲资产检索及下一张装备依宿主判定费用()
         {
@@ -660,6 +798,45 @@ namespace Script.Tests
             Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName);
         }
 
+        [Scenario("SCN-ZHMSJZ02-ATTACHED-CHARACTER-PREVENTS-REVERT")]
+        public void TestZHMSJZ02_场上仍有正面地区附属角色则不转回()
+        {
+            var game = BtFixture.Game();
+            var council = InstallSummerCouncil(game);
+            Assert.IsTrue(game.CardManager.TransformCard(council));
+            var ordinary = JzWmFixture.Field(game, JzWmFixture.Probe("winter-sacrifice"), 2);
+            var covert = JzWmFixture.Field(game, JzWmFixture.Probe("winter-covert"), 2);
+            covert.SetCovert(true);
+            string area = JzWmFixture.Area(game, 1);
+            var attachment = JzWmFixture.Probe("winter-attachment");
+            attachment.CategoryFlag = CardCategory.Attachment;
+            var pureAttachment = game.CardManager.CreateCardInstance(attachment, 2);
+            game.ZoneManager.AttachAndRegister(pureAttachment, null, area);
+            var attachedCharacter = game.CardManager.CreateCardInstance(Load("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(attachedCharacter, null, area);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            BtFixture.AssertStacked(game, council);
+            Top(game);
+            var choice = gateway.PendingRequestAt(0);
+            Assert.AreEqual(2, choice?.PlayerId);
+            Assert.IsTrue(new HashSet<string>(choice.OptionUids).SetEquals(new[] { ordinary.UID, attachedCharacter.UID }));
+            gateway.AnswerAt(0, ordinary.UID);
+            Assert.AreEqual(CardZone.Graveyard, ordinary.CurrentZone);
+            Assert.AreEqual(CardZone.AttachedZone, attachedCharacter.CurrentZone);
+            Assert.AreEqual("凛冬王廷", council.CouncilTemplate.CardName);
+
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            Top(game);
+            Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.SequenceEqual(new[] { attachedCharacter.UID }));
+            gateway.AnswerAt(0, attachedCharacter.UID);
+            Assert.AreEqual(CardZone.Graveyard, attachedCharacter.CurrentZone);
+            Assert.AreEqual(CardZone.AreaZone, covert.CurrentZone);
+            Assert.AreEqual(CardZone.AttachedZone, pureAttachment.CurrentZone);
+            Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName);
+        }
+
         [Scenario("SCN-MSJZ02-PAID-FAIRY-TOKEN")]
         public void TestMSJZ02_先手时支付三费横置并在指定地区生成斗士()
         {
@@ -802,6 +979,119 @@ namespace Script.Tests
             Assert.IsFalse(victim.HasSubCategory("奴仆"));
         }
 
+        [Scenario("SCN-JZ027-TARGET-VERSION-BEFORE-CONTROL")]
+        public void TestJZ027_目标翻面后旧触发不得夺控()
+        {
+            var game = BtFixture.Game();
+            var victim = JzWmFixture.Field(game, Load("XQ052"), 2);
+            var source = StackHadassahControl(game, victim);
+            var entry = game.StackManager.Top;
+            Assert.AreEqual(victim.VersionId, entry.TargetVersionId);
+
+            FlipByPursuit(game, victim);
+            game.CardManager.RevealCard(victim);
+            Assert.IsFalse(victim.IsCovert, "目标再度现身，以当前朝向仍符合原选目标条件");
+            Assert.IsTrue(victim.HasSubCategory("人类"));
+            Assert.AreNotEqual(entry.TargetVersionId, victim.VersionId);
+            Assert.AreEqual(entry.SourceVersionId, source.VersionId);
+            Assert.AreEqual(entry, game.StackManager.Top);
+
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(2, victim.ControllerId);
+            Assert.IsFalse(victim.HasSubCategory("奴仆"));
+        }
+
+        [Scenario("SCN-JZ027-TARGET-FLIP-RETURNS-CONTROL")]
+        public void TestJZ027_夺控后目标潜伏归还控制权并撤销奴仆()
+        {
+            var game = BtFixture.Game();
+            var victim = JzWmFixture.Field(game, Load("XQ052"), 2);
+            var source = StackHadassahControl(game, victim);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, victim.ControllerId);
+            Assert.IsTrue(victim.HasSubCategory("奴仆"));
+            int beforeFlip = victim.VersionId;
+            string area = victim.ZoneDetailId;
+
+            FlipByPursuit(game, victim);
+            Assert.AreNotEqual(beforeFlip, victim.VersionId);
+            Assert.AreEqual(area, victim.ZoneDetailId);
+            Assert.AreEqual(2, victim.ControllerId);
+            Assert.IsFalse(victim.CurrentSubCategories.Contains("奴仆"));
+            Assert.IsFalse(source.IsCovert, "来源仍在场且正面");
+
+            game.CardManager.RevealCard(victim);
+            Assert.AreEqual(2, victim.ControllerId);
+            Assert.IsFalse(victim.HasSubCategory("奴仆"));
+        }
+
+        [Scenario("SCN-JZ027-TARGET-FLIP-OVERLAPPING-CONTROL")]
+        public void TestJZ027_目标潜伏后其他夺控按其期限结束且不会恢复旧奴仆效果()
+        {
+            foreach (bool temporaryFirst in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var victim = JzWmFixture.Field(game, Load("XQ052"), 2);
+                int temporaryController = temporaryFirst ? 1 : 2;
+                if (temporaryFirst) CastTemporaryControl(game, victim, temporaryController);
+
+                int hadassahController = 3 - temporaryController;
+                StackHadassahControl(game, victim, hadassahController);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(hadassahController, victim.ControllerId);
+                Assert.IsTrue(victim.HasSubCategory("奴仆"));
+
+                if (!temporaryFirst) CastTemporaryControl(game, victim, temporaryController);
+
+                FlipByPursuit(game, victim);
+                Assert.AreEqual(temporaryController, victim.ControllerId, "潜伏后仍受操控心智影响");
+                Assert.IsFalse(victim.CurrentSubCategories.Contains("奴仆"));
+                game.CardManager.RevealCard(victim);
+                Assert.AreEqual(temporaryController, victim.ControllerId);
+                game.EffectEngine.ExpireTurnEndEffects(game.EffectEngine.CurrentTurn);
+                Assert.AreEqual(2, victim.ControllerId, "操控心智到期后不得恢复已经失效的哈达莎夺控");
+                Assert.IsFalse(victim.HasSubCategory("奴仆"));
+            }
+        }
+
+        private static void CastTemporaryControl(GameInitializer game, CardInstance victim, int player)
+        {
+            var temporaryControl = BtFixture.Hand(game, "JC129_caokongxinzhi", player);
+            game.TurnManager.FirstPlayerId = player;
+            game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            game.TurnManager.PriorityPlayerId = player;
+            game.PlayerManager.GrantTemporaryMana(player, 10);
+            Assert.IsTrue(game.TurnManager.PlayCard(player, temporaryControl.UID, targetCardUid: victim.UID),
+                game.TurnManager.LastPlayDenyReason);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(player, victim.ControllerId, "操控心智已经生效");
+        }
+
+        internal static CardInstance StackHadassahControl(GameInitializer game, CardInstance victim, int player = 1)
+        {
+            var source = game.CardManager.CreateCardInstance(Load("JZ027"), player);
+            source.SetCovert(true);
+            game.ZoneManager.MoveToArea(source, victim.ZoneDetailId, player);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            game.CardManager.RevealCard(source);
+            Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAt(0, victim.UID);
+            BtFixture.AssertStacked(game, source);
+            TestGateway.Install(game, new AutoAnswerGateway());
+            return source;
+        }
+
+        private static void FlipByPursuit(GameInitializer game, CardInstance victim)
+        {
+            var pursuit = BtFixture.Hand(game, "JC063_jingchezhuibu", 2);
+            game.PlayerManager.GrantTemporaryMana(2, 10);
+            game.TurnManager.PriorityPlayerId = 2;
+            Assert.IsTrue(game.TurnManager.PlayCard(2, pursuit.UID, targetCardUid: victim.UID, modeIndex: 0),
+                game.TurnManager.LastPlayDenyReason);
+            Top(game);
+            Assert.IsTrue(victim.IsCovert);
+        }
+
         [Scenario("SCN-JZ036-SINGLE-CARD-OR-AREA")]
         public void TestJZ036_选一个角色附属或地区并在支付牺牲后累计标志()
         {
@@ -832,6 +1122,36 @@ namespace Script.Tests
                 Top(game);
                 Assert.AreEqual(kind == TargetKind.Character ? 4 : 1, target.Counters["时间标志"]);
                 Assert.IsTrue(game.AreaManager.IsAreaDestroyed(area.UID));
+            }
+        }
+
+        [Scenario("SCN-JZ036-ZERO-COST-AND-LOST-TARGET")]
+        public void TestJZ036_零张牺牲仍判阈值但响应令目标换版则不毁灭()
+        {
+            foreach (bool response in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var spell = BtFixture.Hand(game, "JZ036_xueji");
+                var target = JzWmFixture.Field(game, JzWmFixture.Probe("blood-zero-target"), 2);
+                var area = game.AreaManager.GetAreaInstance(target.ZoneDetailId);
+                game.CardManager.AddCounter(area, "时间标志", 4);
+                int version = target.VersionId;
+                Assert.IsFalse(game.AreaManager.IsAreaDestroyed(area.UID));
+                Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, targetCardUid: target.UID,
+                    extraRevealUids: new List<string>()));
+                if (response)
+                {
+                    BtFixture.Response(game, "JZ005_shanshuo", target);
+                    Top(game);
+                    Assert.IsTrue(target.VersionId != version);
+                    Assert.AreEqual(area.UID, target.ZoneDetailId);
+                    Assert.IsFalse(target.IsCovert);
+                }
+
+                Top(game);
+                Assert.AreEqual(4, area.Counters["时间标志"]);
+                Assert.IsFalse(target.Counters.ContainsKey("时间标志"));
+                Assert.AreEqual(!response, game.AreaManager.IsAreaDestroyed(area.UID));
             }
         }
 
@@ -891,6 +1211,62 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
         }
 
+        [Scenario("SCN-JZ051-GRAVEYARD-PAYMENT-REPLIES")]
+        public void TestJZ051_墓地窗口拒绝错误数量重复失效及取消且恰好三张才支付()
+        {
+            foreach (string reply in new[] { "three", "two", "four", "duplicate", "foreign", "stale", "cancel" })
+            {
+                var game = BtFixture.Game();
+                var source = BtFixture.Grave(game, Load("JZ051"));
+                var costs = Enumerable.Range(0, 4).Select(_ => BtFixture.Grave(game, Load("XQ046"))).ToArray();
+                var other = BtFixture.Grave(game, JzWmFixture.Probe("not-a-nameless-corpse"));
+                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                string area = JzWmFixture.Area(game, 1);
+                var activation = game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
+                    "JZ051_2_SealThreeCorpsesToReturn", null, -1);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerAt(0, area);
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, request?.RequestKind);
+                Assert.AreEqual(3, request.SelectCount);
+                Assert.IsTrue(new HashSet<string>(request.OptionUids).SetEquals(costs.Select(card => card.UID)));
+                Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+
+                if (reply == "stale")
+                {
+                    game.ZoneManager.MoveToHand(costs[0], 1);
+                    game.ZoneManager.MoveToGraveyard(costs[0], 1);
+                }
+                var answer = reply switch
+                {
+                    "two" => new[] { costs[0].UID, costs[1].UID },
+                    "four" => costs.Select(card => card.UID).ToArray(),
+                    "duplicate" => new[] { costs[0].UID, costs[0].UID, costs[2].UID },
+                    "foreign" => new[] { costs[0].UID, costs[1].UID, other.UID },
+                    _ => costs.Take(3).Select(card => card.UID).ToArray(),
+                };
+                if (reply == "cancel") gateway.CancelAt(0);
+                else gateway.AnswerManyAt(0, answer);
+                bool paid = reply == "three";
+                Assert.IsTrue(activation.IsCompletedSuccessfully, reply);
+                Assert.AreEqual(paid, activation.Result, reply);
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked, reply);
+                Assert.AreEqual(0, gateway.PendingCount, reply);
+                Assert.AreEqual(paid ? 3 : 0, council.SealedCards.Count, reply);
+                Assert.IsTrue(costs.Take(3).All(card => paid
+                    ? card.CurrentZone == CardZone.SealedZone && card.SealedBy == council
+                    : card.CurrentZone == CardZone.Graveyard), reply);
+                Assert.AreEqual(CardZone.Graveyard, costs[3].CurrentZone, reply);
+                Assert.AreEqual(CardZone.Graveyard, source.CurrentZone, reply);
+                Assert.AreEqual(!paid, game.StackManager.IsEmpty, reply);
+                if (!paid) continue;
+                Top(game);
+                Assert.AreEqual(area, source.ZoneDetailId);
+                Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
+            }
+        }
+
         [Scenario("SCN-JZ071-SHIKIGAMI-TRIGGER")]
         public void TestJZ071_分别侦听自身及本方式神进场()
         {
@@ -921,12 +1297,13 @@ namespace Script.Tests
         [Scenario("SCN-JZ046-INSPECT-SEAT-AND-SETTLEMENT")]
         public void TestJZ046_原发动席位先检视再放标志()
         {
-            foreach (bool targetChanges in new[] { false, true })
+            foreach (var (printedCrook, targetChanges) in new[] { (true, false), (true, true), (false, false) })
             {
                 var game = BtFixture.Game();
                 BtFixture.Action(game);
-                var hidden = JzWmFixture.Field(game, JzWmFixture.Probe("hidden-crook", "罪犯"), 2);
+                var hidden = JzWmFixture.Field(game, JzWmFixture.Probe("hidden-card", printedCrook ? "罪犯" : "人类"), 2);
                 hidden.SetCovert(true);
+                if (!printedCrook) hidden.Grant("SubCategory", "罪犯");
                 var source = game.CardManager.CreateCardInstance(Load("JZ046"), 1);
                 game.ZoneManager.AttachAndRegister(source, null, hidden.ZoneDetailId);
                 var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendInspect = true });
@@ -936,12 +1313,14 @@ namespace Script.Tests
                 var request = gateway.PendingRequestAt(0);
                 Assert.AreEqual(ChoiceRequest.Kind.InspectCards, request?.RequestKind);
                 Assert.AreEqual(1, request.PlayerId, "检视属于原发动者");
+                Assert.IsTrue(request.OptionUids.SequenceEqual(new[] { hidden.UID }), "印刷非罪犯也照常检视");
+                Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.InspectCards), "只向原发动席下发检视");
                 Assert.IsFalse(hidden.IsTapped, "等检视确认才横置");
                 Assert.IsFalse(hidden.Counters.ContainsKey("锁定标志"));
                 if (targetChanges) hidden.BumpVersion();
                 gateway.AnswerAt(0, hidden.UID);
-                Assert.AreEqual(!targetChanges, hidden.IsTapped);
-                Assert.AreEqual(!targetChanges, hidden.Counters.ContainsKey("锁定标志"));
+                Assert.AreEqual(printedCrook && !targetChanges, hidden.IsTapped);
+                Assert.AreEqual(printedCrook && !targetChanges, hidden.Counters.ContainsKey("锁定标志"));
                 Assert.IsFalse(game.EffectEngine.HasPendingSettlement);
             }
         }
@@ -1001,13 +1380,34 @@ namespace Script.Tests
                 var game = BtFixture.Game();
                 var source = game.CardManager.CreateCardInstance(Load("JZ068"), 1);
                 source.SetCovert(true);
-                game.ZoneManager.MoveToArea(source, JzWmFixture.Area(game), 1);
+                string area = JzWmFixture.Area(game);
+                game.ZoneManager.MoveToArea(source, area, 1);
                 var local = JzWmFixture.Field(game, JzWmFixture.Probe("enemy-local"), 2);
                 JzWmFixture.Field(game, JzWmFixture.Probe("enemy-remote"), 2, 1);
                 JzWmFixture.Field(game, JzWmFixture.Probe("ally-local"), 1);
+                var hidden = JzWmFixture.Field(game, JzWmFixture.Probe("enemy-covert"), 2);
+                hidden.SetCovert(true);
+                var attachment = JzWmFixture.Probe("enemy-attachment");
+                attachment.CategoryFlag = CardCategory.Attachment;
+                game.ZoneManager.AttachAndRegister(game.CardManager.CreateCardInstance(attachment, 2), null, area);
+                var shrineChild = game.CardManager.CreateCardInstance(Load("JZ072"), 2);
+                game.ZoneManager.AttachAndRegister(shrineChild, null, area);
+                game.AreaManager.AddPowerMark(area, 2, 2);
+                var roadGod = game.CardManager.CreateCardInstance(Load("JZ073"), 2);
+                game.ZoneManager.AttachAndRegister(roadGod, null, area);
+                Assert.AreEqual(CardZone.AttachedZone, shrineChild.CurrentZone);
+                Assert.AreEqual(CardZone.AttachedZone, roadGod.CurrentZone);
                 var gateway = TestGateway.InstallAny(game, new PendingGateway());
                 if (destroy) game.CardManager.DestroyInstance(source, 2);
-                else game.TurnManager.EmitPoints.CardAction(GameEvent.OnInspected, source, 2);
+                else
+                {
+                    var inspection = BtFixture.Hand(game, "JC062_diaochadangan", 2);
+                    game.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
+                    game.TurnManager.PriorityPlayerId = 2;
+                    Assert.IsTrue(game.TurnManager.PlayCard(2, inspection.UID,
+                        multiChoices: new[] { TargetChoice.Card(source.UID), TargetChoice.Empty }));
+                    Top(game);
+                }
                 BtFixture.AssertStacked(game, source);
                 Top(game);
                 var choose = gateway.PendingRequestAt(0);
@@ -1018,11 +1418,12 @@ namespace Script.Tests
                     $"★提示必须说「分配1点创伤」，实得：{choose.Prompt}");
                 Assert.IsFalse(choose.Prompt.Contains("移回手中", System.StringComparison.Ordinal),
                     $"★不得再出现「移回手中」，实得：{choose.Prompt}");
-                Assert.IsTrue(choose.OptionUids.SequenceEqual(new[] { local.UID }));
+                Assert.IsTrue(choose.OptionUids.SequenceEqual(new[] { local.UID, shrineChild.UID, roadGod.UID }));
                 Assert.AreEqual(source.UID, game.StackManager.Resolving?.SourceCardUid);
+                gateway.AnswerAt(0, destroy ? roadGod.UID : shrineChild.UID);
+                if (destroy) Assert.AreEqual(1, roadGod.Trauma);
+                else Assert.AreEqual(CardZone.Graveyard, shrineChild.CurrentZone);
                 Assert.AreEqual(0, local.Trauma);
-                gateway.AnswerAt(0, local.UID);
-                Assert.AreEqual(1, local.Trauma);
                 Assert.IsFalse(game.EffectEngine.HasPendingSettlement);
                 Assert.AreEqual(0, game.TurnManager.DecisionHoldDepth);
             }

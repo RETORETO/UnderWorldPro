@@ -12,7 +12,7 @@ namespace Cards.Effects.AreaCards
     /// FAQ：因佛罗伦萨的赢取能力翻面的暗藏者**无需满足其忠诚条件**。
     ///
     /// 实现：`EachPlayerPick`（通用"每位玩家各自挑一张自己的牌并处置"动词）
-    ///  · `Args[0]="争夺区"`：候选来自争夺区；
+    ///  · `Args[0]="场上暗藏者"`：含潜伏后仍在地区附属区的双类别牌；
     ///  · `Args[1]="朝向:暗藏"`：只认**暗藏者**（`DeckSearchFilter` 的朝向字段）；
     ///  · `Args[2]="可以"`：每位玩家先被问"是否执行"，拒绝者什么都不做；
     ///  · `Args[3]="翻面"`：`CardManager.RevealCard`（**不支付费用、不校验忠诚**——效果驱动现身本来就不走打出流程）。
@@ -43,7 +43,7 @@ namespace Cards.Effects.AreaCards
                     new EffectAction
                     {
                         Verb = ActionVerb.EachPlayerPick,
-                        Args = new Array<string> { "争夺区", "朝向:暗藏", "可以", "翻面", "任意" },
+                        Args = new Array<string> { "场上暗藏者", "朝向:暗藏", "可以", "翻面", "任意" },
                     },
                 },
                 Duration = "瞬时",

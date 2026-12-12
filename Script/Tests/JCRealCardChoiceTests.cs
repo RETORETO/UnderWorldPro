@@ -146,6 +146,7 @@ namespace Script.Tests
         /// 与 JC004 的对照价值：JC004 的窗在**入堆栈之前**（`PreStack`），JC104 的预测窗在**结算内部**
         /// （`Resolving`）。两种阶段必须区分开——否则"时机对不对"会被实现位置带偏（见 `ChoicePhase` 注释）。
         /// </summary>
+        [Scenario("SCN-JC104-PREDICT")]
         public void TestJC104_EnterTrigger_PredictWindowIsInsideResolution()
         {
             var game = NewGame(out var areas);

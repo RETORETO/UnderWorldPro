@@ -74,10 +74,11 @@ namespace Cards.Effects.PlayerCards.XG
             e.Condition = new EffectCondition
             {
                 Predicate = "CouncilMarkAtLeast",
+                PredicateAtTriggerOnly = true,
                 Param = $"{CouncilMarks.Secret},{need}",
             };
             e.FaqNote = "三句是**三次独立的袭击1**（各成一条触发），不是一条袭击3；"
-                + "3 个【隐秘】时最多三次，每次都要单独选目标、单独结算。";
+                + "现身时锁定各档资格，每次都要单独选目标、单独结算。";
             return e;
         }
     }

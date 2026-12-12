@@ -45,36 +45,45 @@ namespace Script.Net.Godot
                 .Select(c => c.Uid).OfType<string>().ToArray();
         }
 
-        internal void Add(BotBrain.PlannedAction move, double score)
+        internal (BotBrain.PlannedAction Action, double Score) Add(BotBrain.PlannedAction move, double score,
+            Func<BotBrain.PlannedAction, double> reserve = null)
         {
-            if (score <= 0 || move.Args.Length == 0) return;
+            if (move.Args.Length == 0) return (move, score);
+            var best = (Action: move, Score: double.NegativeInfinity);
+            void Register(BotBrain.PlannedAction action, double value)
+            {
+                value -= reserve?.Invoke(action) ?? 0;
+                if (value > best.Score) best = (action, value);
+                if (value > 0) _moves.Add((action, value));
+            }
             if (move.CoreRenown is int preferred && CoreQuote(move) is { } core)
             {
-                _moves.Add((move, score));
+                Register(move, score);
                 for (int renown = core.MinRenown; renown <= core.MaxRenown; renown++)
                 {
                     if (renown == preferred) continue;
                     var variant = move;
                     variant.CoreRenown = renown;
-                    _moves.Add((variant, score - Math.Abs(renown - preferred) * 2));
+                    Register(variant, score - Math.Abs(renown - preferred) * 2);
                 }
-                return;
+                return best;
             }
             if (move.ActivationMaterials != null || PaymentQuote(move)?.PaymentOptions is not { Count: > 0 } options)
             {
-                _moves.Add((move, score));
-                return;
+                Register(move, score);
+                return best;
             }
             var plans = _tactics.ActivationPlans(Source(move), move.Args[1], move.Args.ElementAtOrDefault(2), options).ToArray();
-            if (plans.Length == 0) { _moves.Add((move, score)); return; }
+            if (plans.Length == 0) return (move, double.NegativeInfinity);
             double minimum = plans.Min(plan => plan.Loss);
             foreach (var plan in plans)
             {
                 var action = move;
                 action.ActivationMaterials = plan.Materials;
                 action.VariableMana = plan.Variable;
-                _moves.Add((action, score - (plan.Loss - minimum) * 0.35));
+                Register(action, score - (plan.Loss - minimum) * 0.35);
             }
+            return best;
         }
 
         internal void AddShield(BotBrain.PlannedAction move, string target, double score, BotTactics.ShieldPressure pressure)
@@ -95,7 +104,7 @@ namespace Script.Net.Godot
             var branches = _context.Difficulty == BotDifficulty.Hard ? moves.Take(10).ToArray() : Array.Empty<(BotBrain.PlannedAction Action, double Score)>();
             var genesis = GenesisRoutes();
             double OpportunityCost(BotBrain.PlannedAction move) => GenesisOpportunityCost(move, genesis);
-            if (fallback is { } original)
+            if (fallback is { ActivationMaterials: null } original)
             {
                 var quoted = moves.FirstOrDefault(row => row.Action.Key == original.Key && row.Action.ActivationMaterials != null);
                 if (quoted.Action.ActivationMaterials != null) fallback = quoted.Action;
@@ -158,6 +167,7 @@ namespace Script.Net.Godot
                     double value = Math.Min(finish.Score + 12, 35 + payoff) -
                         OpportunityCost(first);
                     if (payoff <= 0) continue;
+                    _context.ObserveCandidate?.Invoke(first);
                     RecordPlan(first, value);
                     if (value <= best) continue;
                     best = value;
@@ -166,6 +176,8 @@ namespace Script.Net.Godot
             }
             foreach (var line in genesis)
             {
+                // A legal first step can enter through a route without a standalone offer.
+                _context.ObserveCandidate?.Invoke(line.First);
                 RecordPlan(line.First, line.Value);
                 if (line.Value <= best) continue;
                 fallback = line.First;

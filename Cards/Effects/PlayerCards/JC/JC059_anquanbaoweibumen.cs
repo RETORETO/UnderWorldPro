@@ -35,6 +35,7 @@ namespace Cards.Effects.PlayerCards.JC
                 Timing = EffectTiming.Continuous,
                 ContinuousPrereq = "常驻",
                 IsAura = true,
+                AuraTargetsFaceUpAreaCharacters = true,
                 AuraLocalZoneOnly = true,     // 【P3·E】只影响本地区
                 ContinuousEffect = "位于本地区的所有其他本方角色获得+1防御力",
                 ContinuousGrants = new Array<EffectGrant>

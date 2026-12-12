@@ -53,6 +53,7 @@ namespace Cards.Effects.PlayerCards.XQ
                     new EffectAction { Verb = ActionVerb.Tap }
                 },
                 MaxUsesPerTurn = 1,                        // "该能力每回合只能发动一次"
+                CountTriggerUseOnPush = true,
                 Duration = "瞬时",
                 FaqNote = "本方法师角色（含本卡自身）进场时横置目标角色；每回合只能发动一次。",
             });

@@ -61,6 +61,7 @@ namespace Cards.Effects.PlayerCards.JC
                 IconSuppression = new IconSuppressionSpec
                 {
                     Icons = new Array<string> { "黑星", "白星" },
+                    AreaCharactersAndCovert = true,
                     RequireCounters = new Array<string> { "锁定标记", "锁定标志" },   // 同一概念的两种卡库写法
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },

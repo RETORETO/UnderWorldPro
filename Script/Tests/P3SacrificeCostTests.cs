@@ -112,6 +112,7 @@ namespace Script.Tests
 
         // ==================== ② 候选过滤：本方 + 本地区 + 非自身 + 非暗藏者 ====================
 
+        [Scenario("SCN-JC094-LOCAL")]
         public void TestSacrifice_候选过滤()
         {
             var game = NewGame();
@@ -152,6 +153,7 @@ namespace Script.Tests
 
         // ==================== ④ 端到端：牺牲代价 + 消灭目标 ====================
 
+        [Scenario("SCN-JC094-LOCAL")]
         public void TestSacrifice_端到端牺牲并消灭目标()
         {
             var game = NewGame();

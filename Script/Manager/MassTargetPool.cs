@@ -76,7 +76,7 @@ namespace Script.Manager
                 result.Add(c);
             }
             // 【JC121·2026-11-27】"所有**角色**"这类群体集合也要含"结附于角色、但保留角色资格"的卡（空鸣御守）：
-            // 它们住在附属区，`GetZoneCards(AreaZone,…)` 扫不到。只补**角色**大类，附属/暗藏者集合逐字不变。
+            // 它们住在附属区，`GetZoneCards(AreaZone,…)` 扫不到。潜伏后的地区附属则只按暗藏者计入。
             CollectAttachedCandidates(result, spec, source, sourceVersionId, zm, pm, am, area);
             return result;
         }
@@ -86,8 +86,11 @@ namespace Script.Manager
         {
             bool wantsAttachment = spec.Kind == TargetKind.Attachment || spec.KindAlt == TargetKind.Attachment
                 || spec.SpecAlt?.Kind == TargetKind.Attachment || spec.SpecAlt?.KindAlt == TargetKind.Attachment;
-            bool wantsCharacter = spec.Kind == TargetKind.Character || spec.KindAlt == TargetKind.Character;
-            if (!wantsAttachment && !wantsCharacter) return;
+            bool wantsAreaCard = spec.Kind is TargetKind.Character or TargetKind.Covert
+                || spec.KindAlt is TargetKind.Character or TargetKind.Covert
+                || spec.SpecAlt?.Kind is TargetKind.Character or TargetKind.Covert
+                || spec.SpecAlt?.KindAlt is TargetKind.Character or TargetKind.Covert;
+            if (!wantsAttachment && !wantsAreaCard) return;
             foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, 0, area))
             {
                 if (c == null || c.IsDying || result.Contains(c)) continue;
@@ -130,13 +133,11 @@ namespace Script.Manager
             if (spec == null || c == null) return false;
             // 【秘社批次】`MinCounters`（"其上有 N 个或更多某标志"）：在任何大类判定之前先卡这一条。
             if (!MeetsMinCounters(spec.MinCounters, c)) return false;
-            var kind = CardManager.MapInstanceToTargetKind(c);
             // `Kind = None` ⇒ 不限大类（卡文只按"其上有标志"筛，不区分角色/附属，如 MSJC013②）。
             // 大类比较走 `AcceptsTargetKind`：双类别地区附属（JZ072/JZ073）同时计入"所有角色"与"所有附属"。
             bool kindOk = spec.Kind == TargetKind.None
-                || CardManager.AcceptsTargetKind(c, spec.Kind)
-                || (spec.KindAlt != TargetKind.None && CardManager.AcceptsTargetKind(c, spec.KindAlt))
-                || (spec.IncludeCovert && spec.Kind == TargetKind.Character && kind == TargetKind.Covert);
+                || CardManager.AcceptsTargetKind(c, spec.Kind, spec.IncludeCovert)
+                || (spec.KindAlt != TargetKind.None && CardManager.AcceptsTargetKind(c, spec.KindAlt, spec.IncludeCovert));
             if (!kindOk) return false;
             if (!string.IsNullOrWhiteSpace(spec.Filter) && !DeckSearchFilter.Matches(spec.Filter, c)) return false;
             return TargetValidity.CheckRestrictions(spec.Restrictions, spec.Param, c, sourceController, pm, isTargeting);

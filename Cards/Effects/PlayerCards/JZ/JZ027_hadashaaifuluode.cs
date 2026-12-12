@@ -24,7 +24,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 Actions = new Array<EffectAction>
                 {
                     new EffectAction { Verb = ActionVerb.GainControl, RequireSourceVersionUnchanged = true,
-                        Args = new Array<string> { "目标", "直到来源离场", "", "奴仆" } },
+                        Args = new Array<string> { "目标", "直到来源离场", "", "奴仆", "目标翻面结束" } },
                 },
             });
         }

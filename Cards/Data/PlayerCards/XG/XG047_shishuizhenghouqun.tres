@@ -25,6 +25,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["隐秘：+3 结附于目标地区 持续：该地区上的所有角色和暗藏者略过重置步骤。"])
+Effects = Array[String](["隐秘：+3 撤回 结附于目标地区 持续：该地区上的所有角色和暗藏者略过重置步骤。"])
 UID = "XG047_shishuizhenghouqun"
 CardName = "嗜睡症候群"

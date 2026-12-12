@@ -589,7 +589,7 @@ namespace Script.Tests
         ///   真正的战场口径要等一次战斗对抗的端到端用例，登记在《原语缺口台账》#63。
         /// </summary>
         [Scenario("SCN-XQ006-ADMISSION-B26E31ABFD")]
-        public void TestXQ006_战斗伤害不被防止()
+        public void TestXQ006_战斗伤害只受灵体条件影响()
         {
             var game = NewGame();
             var area = game.AreaManager.GetOrderedAreaUids()[0];
@@ -597,7 +597,19 @@ namespace Script.Tests
 
             game.CardManager.DealDamageToInstance(card, 2, isTrauma: false, allowRedirect: true,
                 unpreventable: false, isCombat: true);
-            Assert.AreEqual(2, card.Damage, "战斗伤害必须照常落地（卡文只防**非战斗**）");
+            Assert.AreEqual(2, card.Damage, "仅防非战斗伤害的探针仍承受战斗伤害");
+
+            var spirit = OnField(game, Load("XQ006_rumengdefeinandier"), 1, area);
+            spirit.Grant("Attribute", "防御", 2);
+            Assert.IsTrue(DamageRules.IsSpiritPrevention(spirit, game.ZoneManager), "真实卡本方领域领先");
+            game.CardManager.DealDamageToInstance(spirit, 1, isTrauma: false, allowRedirect: true, unpreventable: false, isCombat: true);
+            Assert.AreEqual(0, spirit.Damage, "此时由灵体防止战斗伤害");
+            OnField(game, Load("XQ006_rumengdefeinandier"), 2, area);
+            Assert.IsFalse(DamageRules.IsSpiritPrevention(spirit, game.ZoneManager), "双方领域相等");
+            game.CardManager.DealDamageToInstance(spirit, 1, isTrauma: false, allowRedirect: true, unpreventable: false, isCombat: true);
+            Assert.AreEqual(1, spirit.Damage, "灵体条件不满足，持续防止不拦截战斗伤害");
+            game.CardManager.DealDamageToInstance(spirit, 1);
+            Assert.AreEqual(1, spirit.Damage, "独立的持续防止仍拦截非战斗伤害");
         }
 
         /// <summary>创伤不是伤害 ⇒ 也不在防止范围内（与灵体/光能盾同口径）。</summary>

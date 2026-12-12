@@ -25,11 +25,13 @@ namespace Script.UI
 
         private TextureRect _front;
         private TextureRect _back;
-        private Tween _anticipation;
+        private float _anticipationTime;
+        private Vector2 _anticipationOrigin;
         private Label _waitLabel;
 
         /// <summary>当前朝上的是否正面。</summary>
         public bool IsFaceUp { get; private set; } = true;
+        internal bool HasFrontArt => _front?.Texture != null;
 
         /// <summary>预测卡对应的稳定身份（用于"这张卡的预测该撤了"的匹配）。</summary>
         public string SourceStableKey { get; set; }
@@ -60,16 +62,30 @@ namespace Script.UI
 
         public void AnticipatePlay()
         {
-            _anticipation = CreateTween().SetParallel()
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            _anticipation.TweenProperty(this, "position", Position - new Vector2(0, 22), 0.15f);
-            _anticipation.TweenProperty(this, "scale", Vector2.One * 1.08f, 0.15f);
+            _anticipationOrigin = Position;
+            _anticipationTime = 0.15f;
+            SetProcess(true);
+        }
+
+        public override void _Process(double delta)
+        {
+            if (_anticipationTime <= 0f)
+            {
+                SetProcess(false);
+                return;
+            }
+            const float duration = 0.15f;
+            _anticipationTime = Mathf.Max(0f, _anticipationTime - (float)delta);
+            float lift = CardFlyLayer.Progress(1f - _anticipationTime / duration);
+            // Web 模板的按名 TweenProperty 会把脚本控件的 Vector2 属性读成 Nil。
+            Position = _anticipationOrigin - new Vector2(0f, 22f * lift);
+            Scale = Vector2.One * Mathf.Lerp(1f, 1.15f, lift);
         }
 
         public void StopAnticipation()
         {
-            _anticipation?.Kill();
-            _anticipation = null;
+            _anticipationTime = 0f;
+            SetProcess(false);
             _waitLabel?.Hide();
         }
 

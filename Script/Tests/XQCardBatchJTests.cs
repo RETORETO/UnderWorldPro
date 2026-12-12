@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Script.Data.Cards;
 using Script.Data.Effects;
@@ -287,6 +288,58 @@ namespace Script.Tests
                 "『只要未横置』⇒ 禁音使横置后封锁必须解除（前提丧失自动注销）");
         }
 
+        [Scenario("SCN-XQ010-BATCH-SELF")]
+        public void TestXQ010_暗夜密谋弃两张逐张触发且旁观只有一次()
+        {
+            var game = BtFixture.Game();
+            foreach (var old in game.TurnManager.GetHandOf(2))
+                game.ZoneManager.MoveToDeckBottom(old, 2);
+            var observer = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC040_anpushamingfudeshinv"));
+            var first = CardInHand(game, "XQ010_xiewukexing", 2);
+            var second = CardInHand(game, "XQ010_xiewukexing", 2);
+            var spell = BtFixture.Hand(game, "XG043_anyemimou");
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, null, null, null, -1, null, null,
+                false, false, false, 2), "打出暗夜密谋指定对手");
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            var entries = game.StackManager.Entries;
+            var seen = entries.Where(e => e.SourceCardUid == observer.UID).ToList();
+            Assert.AreEqual(1, seen.Count, "旁观者只收集一次");
+            Assert.AreEqual(2, seen[0].EventAmount, "旁观者读取整批实际弃牌数");
+            foreach (var card in new[] { first, second })
+            {
+                Assert.AreEqual(CardZone.Graveyard, card.CurrentZone, "实际入墓后才入栈");
+                Assert.AreEqual(1, entries.Count(e => e.SourceCardUid == card.UID), "各有一条手牌触发");
+            }
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.AreaZone, first.CurrentZone, "首张进场");
+            Assert.AreEqual(CardZone.AreaZone, second.CurrentZone, "次张也进场");
+
+            var own = CardInHand(game, "XQ010_xiewukexing", 1);
+            var filler = CardInHand(game, "XQ003_lichangshufu", 1);
+            game.TurnManager.DiscardCards(1, new[] { filler, own }, 2, causePlayerId: 1, byEffect: true);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, own.CurrentZone, "本方致因的第二张不能触发");
+        }
+
+        [Scenario("SCN-XQ034-BATCH-SELF")]
+        public void TestXQ034_同批两张灵感分别支付并抓牌()
+        {
+            var game = NewGame();
+            GiveMana(game, 1, 2);
+            var gw = TestGateway.Install(game, new AutoAnswerGateway { ForceChoiceFirst = true });
+            game.TurnManager.SetTriggerView(new EnterAllTriggerView());
+            var first = CardInHand(game, "XQ034_linggan", 1);
+            var second = CardInHand(game, "XQ034_linggan", 1);
+            int before = HandCount(game, 1);
+            game.TurnManager.DiscardCards(1, new[] { first, second }, 2, causePlayerId: 2, byEffect: true);
+            Assert.AreEqual(2, gw.CountOf(Script.Net.ChoiceRequest.Kind.ForceChoice), "逐张询问支付");
+            Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(1), "两张各付一");
+            Assert.AreEqual(2, game.StackManager.Entries.Count, "分别入栈");
+            Assert.AreEqual(CardZone.Graveyard, second.CurrentZone, "结算前已在墓地");
+            ResolveStack(game);
+            Assert.AreEqual(before, HandCount(game, 1), "弃二抓二");
+        }
+
         /// <summary>XQ010：**对手**令你弃掉 ⇒ 进墓地后触发 ⇒ 从墓地放置进场，落在**地区一**。</summary>
         [Scenario("SCN-XQ010-ADMISSION-0D5F3CEEBE")]
         public void TestXQ010_弃入手牌后在墓地触发并落地区一()
@@ -439,6 +492,31 @@ namespace Script.Tests
 
             Assert.AreEqual(before - 1, HandCount(game, 1),
                 "付不出 1 ⇒ 只少掉被弃的那张（不能白抓）");
+        }
+
+        [Scenario("SCN-XQ019-ACTIVATE-ONLY")]
+        public void TestXQ019_响应降至三枚仍进场但换手牌身份失效()
+        {
+            foreach (bool replaceHand in new[] { false, true })
+            {
+                var game = NewGame();
+                GiveMana(game, 1, 2);
+                var holder = ProbeOnField(game, "xq019_live", 1, Area(game, 0));
+                holder.AddCounter("时间标志", 4);
+                var card = CardInHand(game, "XQ019_shanglihuashen", 1);
+                var action = Find(card.PlayerTemplate, "XQ019_1_HandActionPlaceInAreaOne");
+                Assert.IsTrue(game.EffectEngine.ActivateAbility(card, action, null), "四枚时发动");
+                holder.RemoveCounter("时间标志", 1);
+                Assert.AreEqual(3, TimeMarkers(holder), "响应降至三枚");
+                if (replaceHand)
+                {
+                    game.CardManager.MoveCardToGraveyard(card);
+                    game.CardManager.ReturnCardToHand(card);
+                }
+                ResolveStack(game);
+                Assert.AreEqual(replaceHand ? CardZone.Hand : CardZone.AreaZone, card.CurrentZone,
+                    "不复检标志数，保留来源手牌身份锁");
+            }
         }
 
         /// <summary>XQ019：场上 4 个时间标志（角色 2 + 地区 1 + 附属 1）⇒ 可发动，从手牌进地区一。</summary>

@@ -119,6 +119,7 @@ namespace Script.Tests
 
         // ==================== JC007 行为：按筛选取牌 + 展示 + 洗牌 ====================
 
+        [Scenario("SCN-JC-ADMIT-007")]
         public void TestJC007_按费用与子类别检索并公示()
         {
             var game = NewGame();
@@ -156,6 +157,7 @@ namespace Script.Tests
         /// 牌库里没有符合条件的牌时：**不取牌**，但检索确实发生了 → **仍然洗牌**（卡文"然后洗牌"），
         /// 且牌数与手牌数都不变。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-007")]
         public void TestJC007_牌库无匹配时不取牌但仍洗牌()
         {
             var game = NewGame();
@@ -188,6 +190,7 @@ namespace Script.Tests
 
         // ==================== JC131 行为：检索任意牌 ====================
 
+        [Scenario("SCN-JC131-SEARCH")]
         public void TestJC131_任意牌检索()
         {
             var game = NewGame();
@@ -236,6 +239,7 @@ namespace Script.Tests
 
         // ==================== JC025 行为：牺牲检索猎手牌 ====================
 
+        [Scenario("SCN-JC-ADMIT-025-SEARCH")]
         public void TestJC025_牺牲检索猎手牌()
         {
             var game = NewGame();

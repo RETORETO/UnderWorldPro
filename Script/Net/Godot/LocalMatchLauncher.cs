@@ -303,6 +303,7 @@ namespace Script.Net.Godot
             {
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
+                ReadStatistics = () => _playStatistics?.Decisions,
                 Archetype = BotDeckCatalog.ProfileIdOf(seat == 1 ? _seat1DeckPath : _seat2DeckPath),
                 Difficulty = difficulty,
                 ReadOpponent = snap =>

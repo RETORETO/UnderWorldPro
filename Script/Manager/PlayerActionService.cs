@@ -236,6 +236,10 @@ public class PlayerActionService
         if (inst == null || !_turnManager.HasGateway) return false;
         var cands = _turnManager.GetPlayPlayerTargetCandidates(playerId, inst, out _);
         if (cands == null || cands.Count == 0) return false;   // 不是玩家目标卡 / 无合法候选（后者交给 PlayCard fail-closed）
+        // JC065 已由拖拽指定地区，唯一的目标对手由 PlayCard 同步锁定，不能让单玩家窗口吞掉地区。
+        if (cands.Count == 1 && System.Linq.Enumerable.Any(inst.PlayerTemplate.EffectDataList,
+            e => e?.Timing == EffectTiming.OnSorceryCast && e.NeedsAreaTarget && PlayerTargetPool.IsPlayerSpec(e.Target)))
+            return false;
         if (IsPlayFlowPending(cardUid))
         {
             Godot.GD.Print($"[K24 打出·联机] ⛔ {inst?.PlayerTemplate?.CardName} 已在一次打出前选择流程中 → 忽略重复打出");

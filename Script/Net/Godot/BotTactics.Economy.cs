@@ -164,6 +164,10 @@ namespace Script.Net.Godot
             return gain > 1 ? 26 + gain * 2 + Math.Min(4, TraumaBoardValue(target) * 0.2) + (flicker ? 0 : 4) : 0;
         }
 
+        private bool HasSpellAttachmentTarget(string uid) =>
+            _snapshot.View?.PlayTargets?.Any(play => play.SourceUid == uid && !play.NormalPlayBlocked &&
+                play.TargetUids?.Count > 0) == true;
+
         internal double RefillEngine(string uid, string area, int remaining, Func<string, int?> quote)
         {
             var source = Find(uid);
@@ -173,7 +177,7 @@ namespace Script.Net.Godot
             int copies = _cards.Count(c => c.Uid != uid && c.ControllerId == _seat && ActiveFieldCard(c) &&
                 c.TemplateUid == source.TemplateUid);
             if (copies >= 2) return -25;
-            if (DrawBlocked(_seat) || LibraryBudget() <= copies || silver && SorceryLocked) return copies > 0 ? -22 : 2;
+            if (DrawBlocked(_seat) || LibraryBudget() <= copies) return copies > 0 ? -22 : 2;
             bool ReadyFuel(ZoneCardRef candidate)
             {
                 var card = Template(candidate);
@@ -181,8 +185,9 @@ namespace Script.Net.Godot
                     !MeetsLoyalty(card)) return false;
                 int cost = quote?.Invoke(candidate.Uid) ?? card.Cost;
                 if (cost < 0 || cost > remaining) return false;
-                if (silver) return card.SubCategories.Contains("法术") && card.CategoryFlag.HasFlag(CardCategory.Sorcery) &&
-                    IsUsefulSpell(card, remaining, cost) && HasUsefulSpellTarget(candidate.Uid, card);
+                if (silver) return card.SubCategories.Contains("法术") &&
+                    (card.CategoryFlag.HasFlag(CardCategory.Attachment) ? HasSpellAttachmentTarget(candidate.Uid) :
+                        !SorceryLocked && IsUsefulSpell(card, remaining, cost) && HasUsefulSpellTarget(candidate.Uid, card));
                 if (!card.CategoryFlag.HasFlag(CardCategory.Attachment)) return false;
                 return _snapshot.View?.PlayTargets?.Any(play => play.SourceUid == candidate.Uid &&
                     play.TargetUids.Any(target => Find(target) is { } host && host.ControllerId == _seat && Character(host))) == true ||
@@ -194,6 +199,7 @@ namespace Script.Net.Godot
                 available = _cards.Any(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "BQ026") &&
                     c.Zone == CardZone.AreaZone && (c.ZoneDetailId == area || _field[c.ZoneDetailId].Any(host =>
                         host.Uid != c.Uid && host.ControllerId == _seat && Character(host) && Vampire(host))));
+            if (!available && silver && SorceryLocked) return copies > 0 ? -22 : 2;
             return copies == 0 ? available ? 90 : 15 : available ? 30 : -12;
         }
 

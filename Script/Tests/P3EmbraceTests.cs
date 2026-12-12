@@ -133,6 +133,7 @@ namespace Script.Tests
 
         // ==================== ② 夺控 + 类别改写（端到端） ====================
 
+        [Scenario("SCN-JC-ADMIT-036")]
         public void TestEmbrace_夺控并改写类别()
         {
             var game = NewGame();
@@ -153,6 +154,7 @@ namespace Script.Tests
 
         // ==================== ③ 初拥离场 ⇒ 控制权归还拥有者 + 类别还原 ====================
 
+        [Scenario("SCN-JC-ADMIT-036")]
         public void TestEmbrace_初拥离场归还控制权并还原类别()
         {
             var game = NewGame();
@@ -170,6 +172,7 @@ namespace Script.Tests
 
         // ==================== ④ 宿主翻面为暗藏者 ⇒ 初拥被消灭（FAQ 第二条） ====================
 
+        [Scenario("SCN-JC-ADMIT-036")]
         public void TestEmbrace_宿主翻面为暗藏者则初拥被消灭()
         {
             var game = NewGame();
@@ -213,6 +216,7 @@ namespace Script.Tests
         // ==================== ⑥ "人类角色"读实例 vs "印刷类别为人类"读模型 ====================
 
         /// 【B-JC091-1】报障原话：「和初拥复查」——被初拥改写为吸血鬼的角色对 JC091〔人类角色〕不再合法，而〔印刷类别为人类〕仍成立。
+        [Scenario("SCN-JC-ADMIT-036")]
         public void TestEmbrace_人类判定按实例而印刷判定按模型()
         {
             var game = NewGame();

@@ -36,6 +36,7 @@ namespace Script.Net.Godot
         // —— 服务端侧（权威） ——
         private INetTransport _serverTransport;
         private MatchHost _matchHost;        // 单场对局宿主（批次 2：服务端装配全部委托给它）
+        private long _nextClockTickMs;
         private GameInitializer _serverGame;
 
         /// <summary>【B-2】兜底下发路径的每座位快照流（全量/增量基准）。主路径在 `MatchHost` 里各有一份。</summary>
@@ -150,6 +151,7 @@ namespace Script.Net.Godot
             _matchHost.OnServerSnapshot = snap => OnServerSnapshot?.Invoke(snap);
             _matchHost.OnGameOver = winner => GD.Print($"[NetworkMatchLauncher][SVR] 对局结束，获胜座位 {winner}");
             _matchHost.StartServing();
+            _nextClockTickMs = System.Environment.TickCount64 + 1000;
 
             _serverTransport.OnSessionMessage(OnServerMessage);
             _serverTransport.OnSessionConnected(OnServerSessionConnected);
@@ -283,18 +285,17 @@ namespace Script.Net.Godot
             string envType = Script.Net.NetEnvelope.UnwrapType(message);
             string payload = Script.Net.NetEnvelope.UnwrapPayload(message);
 
-            // 1) 决策回包：交给网关匹配挂起请求（信封/裸 JSON 均可）
-            if (envType == null || envType == Script.Net.NetEnvelope.Types.ChoiceResult)
+            // 旧裸包只做类型识别。与大厅服相同，决策统一交由宿主核对会话座位和截止时间。
+            if (envType == null)
             {
-                if (_matchHost != null && _matchHost.TryHandleChoiceResult(payload)) return;
-                if (envType == Script.Net.NetEnvelope.Types.ChoiceResult)
+                try
                 {
-                    GD.PrintErr("[NetworkMatchLauncher][SVR] 收到未匹配到挂起请求的 ChoiceResult，已忽略");
-                    return;
+                    if (!string.IsNullOrEmpty(ChoiceSerializer.DeserializeResult(payload)?.RequestId))
+                        envType = NetEnvelope.Types.ChoiceResult;
                 }
+                catch (System.Text.Json.JsonException) { /* 非决策消息交给意图路由 */ }
             }
 
-            // 2) 对局通道（意图等）：全部交 MatchHost（含"未绑定会话→越权拒绝"与结算后快照广播）
             if (_matchHost != null && _matchHost.HandleMessage(sessionId, envType ?? Script.Net.NetEnvelope.Types.Intent, payload))
                 return;
 
@@ -462,6 +463,16 @@ namespace Script.Net.Godot
         public override void _Process(double delta)
         {
             _serverTransport?.Poll();
+            // 单场启动器不经过 LobbyServer.Tick，使用相同单调时基驱动宿主。
+            if (_matchHost != null)
+            {
+                long now = System.Environment.TickCount64;
+                if (now >= _nextClockTickMs)
+                {
+                    _nextClockTickMs = now + 1000;
+                    _matchHost.Tick(now);
+                }
+            }
             _clientTransport?.Poll();
         }
 
@@ -490,6 +501,8 @@ namespace Script.Net.Godot
 
         public void Stop()
         {
+            _matchHost?.StopServing();
+            _matchHost = null;
             _serverTransport?.Stop();
             _clientTransport?.Stop();
             _matchView?.Dispose();

@@ -306,7 +306,7 @@ namespace Script.Net
                     result.Add(r);
                     continue;
                 }
-                if (viewerPlayerId > 0 && r.Zone == CardZone.AreaZone && r.IsCovert
+                if (viewerPlayerId > 0 && IsAreaCovert(r)
                     && r.OwnerId != viewerPlayerId && r.ControllerId != viewerPlayerId
                     && r.InspectionViewerId != viewerPlayerId && inspectableCovertUids?.Contains(r.Uid) != true)
                 {
@@ -342,7 +342,7 @@ namespace Script.Net
                 or ChoiceRequest.Kind.SelectActivationCost or ChoiceRequest.Kind.CombatStrength)) return request;
 
             var concealed = request.OptionUids.Distinct().Select(cards.GetInstance)
-                .Where(card => card != null && card.IsCovert && card.CurrentZone == CardZone.AreaZone
+                .Where(card => CardManager.IsCovertOnFieldForPaidReveal(card)
                     && !CovertInspectRule.CanViewerSeeCardFace(card, viewer, cards))
                 .ToDictionary(card => card.UID, card => card.PlayerTemplate?.CardName ?? card.EffectiveCardName);
             if (concealed.Count == 0) return request;
@@ -369,11 +369,17 @@ namespace Script.Net
             return request.WithOptionProjection(refs, labels, texts);
         }
 
+        // 暗藏的地区附属也在同一行洗混。未获检视许可的一侧只知道它是该地区的暗藏者。
+        internal static bool IsAreaCovert(ZoneCardRef card)
+            => card?.IsCovert == true && (card.Zone == CardZone.AreaZone
+                || (card.Zone == CardZone.AttachedZone && !card.IsPlanFaceDown
+                    && string.IsNullOrEmpty(card.AttachedToUid) && !string.IsNullOrEmpty(card.ZoneDetailId)));
+
         internal static ZoneCardRef ConcealCovertFace(ZoneCardRef card) => new()
         {
             Uid = card.Uid,
             StableId = card.StableId,
-            Zone = card.Zone,
+            Zone = CardZone.AreaZone,
             ZoneOwnerId = card.ZoneOwnerId,
             ZoneDetailId = card.ZoneDetailId,
             OwnerId = card.OwnerId,
@@ -384,9 +390,9 @@ namespace Script.Net
             FaceFlipCount = card.FaceFlipCount,
             IsTapped = card.IsTapped,
             EnteredThisTurn = card.EnteredThisTurn,
-            AttachedToUid = card.AttachedToUid,
+            AttachedToUid = null,
             SealedByUid = card.SealedByUid,
-            IsAttached = card.IsAttached,
+            IsAttached = false,
             IsSealed = card.IsSealed,
             IsSeal = card.IsSeal,
             Counters = card.Counters,

@@ -33,6 +33,7 @@
 切不准的行会带 `⚠待拆分` 标记，人工在台账里直接改文字即可（下一轮会保留）。
 """
 import io
+import json
 import os
 import re
 import sys
@@ -245,6 +246,31 @@ def council_card_entries(tres_path):
     return out or [("⚠", "（CardText 为空）")]
 
 
+TIE_BREAK_UID = "TK007_xianshoubiaozhi"
+TIE_BREAK_IMPL = "CombatManager.cs + PlayerManager.cs"
+TIE_BREAK_SCENARIO = "SCN-TK007-TIE-BREAK"
+
+
+def tie_break_bound():
+    """R62 限定的系统实现。仅可登记位置，不能替代真实用例或自动核查通过。"""
+    try:
+        rulings = json.loads(read(os.path.join(ROOT, "规则", "裁定记录.json")))["rulings"]
+        if not any(r["rulingId"] == "R62" and r["status"] == "Confirmed" and
+                   "TK007" in r["scope"]["affectedCards"] for r in rulings):
+            return False
+        combat = read(os.path.join(ROOT, "Script", "Manager", "CombatManager.cs"))
+        player = read(os.path.join(ROOT, "Script", "Manager", "PlayerManager.cs"))
+        tests = read(os.path.join(ROOT, "Script", "Tests", "EffectLedgerAuditTests.cs"))
+        return ("ResolveAreaCombatAsync(" in combat and "ChoiceRequest.Kind.TieBreak" in combat and
+                "_playerManager.ConsumeTieBreak(firstPlayer)" in combat and
+                "public bool CanTieBreak(" in player and "public void ConsumeTieBreak(" in player and
+                "FirstPrivilegeCount--" in player and
+                re.search(r'\[Scenario\("SCN-TK007-TIE-BREAK"\)\]\s+public void TestTK007_先手破平等效系统\(',
+                          tests) is not None)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def index_impl():
     """UID -> 实现文件相对路径。
 
@@ -279,6 +305,8 @@ def index_impl():
                 impl.setdefault(stem, path)
                 for uid in re.findall(r'CardEffectFactory\.Register\(\s*"(ZH[A-Z]{2}\d{3}_[^"]+)"', source):
                     impl.setdefault(uid, path)
+    if tie_break_bound():
+        impl.setdefault(TIE_BREAK_UID, TIE_BREAK_IMPL)
     return impl
 
 
@@ -328,7 +356,7 @@ def collect():
 
 
 def parse_old(path):
-    """读回旧台账 -> {(uid, idx): (status, tests, note)}"""
+    """读回旧台账的人工列和实现位置，按 (uid, idx) 索引。"""
     if not os.path.isfile(path):
         return {}, {}
     rows, meta = {}, {}
@@ -351,6 +379,7 @@ def parse_old(path):
         tests = cells[5] if len(cells) > 5 else "—"
         note = "|".join(cells[6:]) if len(cells) > 6 else ""
         rows[(uid_short, int(idx))] = (status, tests, note)
+        meta[(uid_short, int(idx))] = cells[4]
     return rows, meta
 
 
@@ -493,7 +522,7 @@ python 工具/生成效果台账.py --check            # 只校验（CI/门禁�
 |---|---|
 | 台账覆盖卡库 | 卡库某张卡在台账里找不到 |
 | 台账无陈旧行 | 台账里有卡库已不存在的卡号 |
-| `✅` 必须有实现 | 标了已核查但 `Cards/Effects/...`（或 `Cards/Script/CouncilCards/...`）没有该卡文件 |
+| `✅` 必须有实现 | 普通卡查效果脚本，秘社查秘社脚本。仅 TK007 按 R62 核对 CombatManager、PlayerManager 两处实现、裁定和 `SCN-TK007-TIE-BREAK` 实测绑定 |
 | `⛔` 必须写原因 | 标了阻塞但备注为空 —— 阻塞不写原因等于把缺口藏起来 |
 | 状态值合法 | 出现五个取值以外的任何文字 |
 
@@ -534,7 +563,7 @@ def main():
         fname = "秘社卡.md" if is_ms else f"玩家卡-{pack}.md"
         rel = os.path.relpath(os.path.join(LEDGER_DIR, fname), ROOT).replace("\\", "/")
         title = "秘社卡效果台账" if is_ms else f"玩家卡效果台账 · {pack} 包"
-        old_rows, _ = parse_old(os.path.join(LEDGER_DIR, fname))
+        old_rows, old_impl = parse_old(os.path.join(LEDGER_DIR, fname))
         text, stat, n_cards, n_entries, susp = render_pack(pack, cards, old_rows, test_idx, title)
         summary.append((pack, n_cards, n_entries, stat, susp, fname))
 
@@ -546,6 +575,11 @@ def main():
                 st = old_rows.get((no, i), ("", "", ""))[0]
                 if st == ST_VERIFIED and not has_impl:
                     problems.append(f"{no}-{i} 标 ✅已核查 但无实现文件")
+                if st == ST_VERIFIED and uid == TIE_BREAK_UID:
+                    _, tests, note = old_rows[(no, i)]
+                    if (i != 1 or impl_path != TIE_BREAK_IMPL or old_impl[(no, i)] != TIE_BREAK_IMPL or
+                            TIE_BREAK_SCENARIO not in tests or "R62" not in note):
+                        problems.append(f"{no}-{i} 缺少破平系统实现位置、R62 或实际场景绑定")
                 if st == ST_BLOCKED and not old_rows.get((no, i), ("", "", ""))[2]:
                     problems.append(f"{no}-{i} 标 ⛔阻塞 但备注为空（必须写缺什么）")
 

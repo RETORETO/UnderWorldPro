@@ -199,6 +199,7 @@ namespace Script.Tests
 
         // ==================== ④ 端到端 JC033①：牺牲自身 → 检索吸血鬼角色牌 → 暗藏进场到目标地区 ====================
 
+        [Scenario("SCN-JC-ADMIT-033-SEARCH")]
         public void TestAreaTarget_JC033检索暗藏进场到目标地区()
         {
             var game = NewGame();

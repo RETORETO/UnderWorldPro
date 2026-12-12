@@ -72,22 +72,29 @@ namespace Script.Net.Godot
             int handSize = held.Length;
             var hand = player == _seat ? held.Select(card => (Ref: card, Card: Template(card)))
                 .Where(item => item.Card != null).Select(item => (item.Card, Cost: playCost?.Invoke(item.Ref.Uid) ?? item.Card.Cost,
-                    Eligible: _snapshot.View?.PlayTargets?.Find(play => play?.SourceUid == item.Ref.Uid)?.NormalPlayBlocked != true))
+                    Eligible: item.Card.CategoryFlag.HasFlag(CardCategory.Attachment) ? HasSpellAttachmentTarget(item.Ref.Uid) :
+                        _snapshot.View?.PlayTargets?.Find(play => play?.SourceUid == item.Ref.Uid)?.NormalPlayBlocked != true))
                 : _opponent?.Hand.Select(item => (item.Card, item.Cost, Eligible: !item.BlockedByLoyalty));
-            var spells = (hand ?? Enumerable.Empty<(PlayerCardData Card, int Cost, bool Eligible)>())
-                .Where(item => item.Eligible && item.Cost >= 0 && item.Cost <= mana && IsNormalSorcery(item.Card)).ToArray();
+            var playable = (hand ?? Enumerable.Empty<(PlayerCardData Card, int Cost, bool Eligible)>())
+                .Where(item => item.Eligible && item.Cost >= 0 && item.Cost <= mana && CanForecastPlay(item.Card)).ToArray();
             var field = _cards.Where(c => c.ControllerId == player && !c.IsPlanFaceDown && ActiveFieldCard(c))
                 .Select(c => (Ref: c, Template: Template(c))).Where(c => c.Template?.EffectDataList != null).ToArray();
             var refills = field.SelectMany(c => c.Template.EffectDataList.Where(RecurringRefill)
                 .Where(e => e.Cost <= mana && !(c.Ref.IsTapped && e.ActivateCondition?.Contains("横置本", StringComparison.Ordinal) == true))).ToArray();
-            var watches = refills.Where(IsRepeatableSpellDraw).ToArray();
-            int perSpell = watches.Sum(e => DrawCount(e, handSize));
             int recurring = refills.Sum(e => DrawCount(e, handSize));
-            int futureSpells = perSpell > 0 ? SpellRefillWindow(player, mana, spells, perSpell) : 0;
-            int spellDraws = Math.Max(0, futureSpells - 1) * perSpell;
+            // XG001 监听所有法术；仍限定事务的监听不能从法术附属获得额外抓牌。
+            int spellDraws = 0;
+            foreach (var watches in refills.Where(IsRepeatableSpellDraw)
+                .GroupBy(e => e.EventCardFilter == "子类别:法术" && e.Condition?.Predicate != "PlayedSorcery"))
+            {
+                int perSpell = watches.Sum(e => DrawCount(e, handSize));
+                if (perSpell > 0)
+                    spellDraws += Math.Max(0, SpellRefillWindow(player, mana, playable, perSpell, watches.Key) - 1) * perSpell;
+            }
             int investigation = InvestigationDraws(player, Math.Max(0, (state?.AvailableMana ?? 0) -
                 Math.Max(cost, state?.TemporaryMana ?? 0)), state?.RemainingTieBreaks ?? 0);
-            double heldDraws = spells.Sum(spell => DrawCount(CastEffect(spell.Card), Math.Max(0, handSize - 1))) * 0.5;
+            double heldDraws = playable.Where(item => item.Card.CategoryFlag.HasFlag(CardCategory.Sorcery))
+                .Sum(spell => DrawCount(CastEffect(spell.Card), Math.Max(0, handSize - 1))) * 0.5;
             bool takesFromLibrary = field.Any(c => c.Template.EffectDataList.Any(e => RecurringRefill(e) &&
                 e.Actions?.Any(action => action?.Verb == ActionVerb.DrawFromBottom && !CountsAsDraw(action) ||
                     action?.Verb == ActionVerb.Search && action.Args?.ElementAtOrDefault(1) is "手牌" or "加入手牌") == true));
@@ -96,18 +103,19 @@ namespace Script.Net.Godot
                 (player == _seat && takesFromLibrary ? 0.5 : 1);
         }
 
-        private static bool IsNormalSorcery(PlayerCardData card) => card != null && card.CategoryFlag.HasFlag(CardCategory.Sorcery) &&
+        private static bool CanForecastPlay(PlayerCardData card) => card != null &&
             !card.CannotBePlayedNormally && !card.PlayFromGraveyardOnly && card.ExtraCost == null;
 
-        private static bool IsSpell(PlayerCardData card) => IsNormalSorcery(card) && card.SubCategories.Contains("法术");
-
         private static bool IsRepeatableSpellDraw(EffectData effect) => effect.Timing == EffectTiming.OnCardPlayed &&
-            effect.EventCardRelation == "本方" && (effect.EventCardFilter == "类别:事务;子类别:法术" ||
+            effect.EventCardRelation == "本方" && (effect.EventCardFilter is "子类别:法术" or "类别:事务;子类别:法术" ||
                 effect.Condition?.Predicate == "PlayedSorcery") && effect.MaxUsesPerTurn <= 0 && effect.MaxUsesPerGame <= 0 &&
             effect.Cost == 0 && string.IsNullOrEmpty(effect.ActivateCondition);
 
-        private int SpellRefillWindow(int player, int mana, (PlayerCardData Card, int Cost, bool Eligible)[] spells, int drawsPerCast)
+        private int SpellRefillWindow(int player, int mana, (PlayerCardData Card, int Cost, bool Eligible)[] spells,
+            int drawsPerCast, bool anyCategory)
         {
+            bool IsSpell(PlayerCardData card) => CanForecastPlay(card) && card.SubCategories.Contains("法术") &&
+                (card.CategoryFlag.HasFlag(CardCategory.Sorcery) ? !SorceryLocked : anyCategory);
             var ready = spells.Where(spell => IsSpell(spell.Card)).Select(spell => spell.Cost).OrderBy(price => price).ToList();
             bool Castable(PlayerCardData next) => IsSpell(next) && next.Cost >= 0 && MeetsLoyalty(next, player);
             var known = player == _seat ? _opponent?.OwnDeck : _opponent?.OpponentDeck;

@@ -170,6 +170,7 @@ namespace Script.Tests
         /// 它不带 `Cost`，**不能**当作"卡面费用"的证据（自构造模板永远证明不了真实脚本的费用）。
         /// 0 费时整次发动必须被拒且**无副作用**（未横置、未牺牲、仍在附属区）；1 费时成功且恰好扣 1。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-012-TAP")]
         public void TestJC012_真实第二能力必须支付一费()
         {
             Cards.Effects.AllEffects.RegisterAll();

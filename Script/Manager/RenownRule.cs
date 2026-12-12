@@ -39,18 +39,10 @@ namespace Script.Manager
         {
             if (zm == null || string.IsNullOrEmpty(areaUid) || controllerId <= 0) return 0;
             int n = 0;
-            foreach (var c in zm.GetZoneCards(CardZone.AreaZone, 0, areaUid))
+            foreach (var c in zm.GetFaceUpAreaCharacters(0, areaUid))
             {
-                if (c == null || c.ControllerId != controllerId) continue;
-                var tmpl = c.PlayerTemplate;
-                if (tmpl == null || (tmpl.CategoryFlag & CardCategory.Character) == 0) continue;
-                if (c.IsTapped) continue;   // 【2026-10】横置的声望角色不计入双方数量比较
-                // 【WM 十问·D07·2026-11-28】暗藏者不是「角色」⇒ 不算声望角色。
-                // 这条**必须显式判**：`HasActiveKeyword` 只对"卡面固有"那半边排除暗藏者
-                // （`!IsCovert && 模板固有`），**运行期授予**（`HasKeyword`）不看暗藏状态
-                // ⇒ 只靠下面那行 `HasActiveKeyword` 会让"被授予声望的暗藏者"被算进去，
-                // 与本方法注释里的口径（背面朝上不提供其词条）不符（2026-11-28 实测：期望 0 实际 1）。
-                if (c.IsCovert) continue;
+                if (c.EffectiveControllerId != controllerId) continue;
+                if (c.IsTapped) continue;
                 // 【2026-09 用户口径·通用】"声望"是**持续关键字**：背面朝上的角色（暗藏者）**不提供**其词条
                 // （＝不算"声望角色"），故走"当前有效"判定（运行期授予 ∪ 非暗藏时的卡面固有）。
                 if (c.HasActiveKeyword("声望")) n++;

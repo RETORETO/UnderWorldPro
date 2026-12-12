@@ -154,6 +154,7 @@ namespace Script.Tests
 
         // ==================== ② 候选池：两条并集（本地区附属 + 秘社附属） ====================
 
+        [Scenario("SCN-JC-ADMIT-043")]
         public void TestCompositeTarget_候选为两条并集()
         {
             var game = NewGame();
@@ -213,6 +214,7 @@ namespace Script.Tests
 
         // ==================== ④ 端到端：消灭（两条任一） ====================
 
+        [Scenario("SCN-JC-ADMIT-043")]
         public void TestCompositeTarget_端到端消灭()
         {
             var game = NewGame();

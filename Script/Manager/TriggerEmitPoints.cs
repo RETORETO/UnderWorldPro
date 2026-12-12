@@ -490,7 +490,8 @@ namespace Script.Manager
         /// 供谓词 `DiscardCausedByEnemy`（「对手的卡牌或能力令你弃掉」）判定——**不要**拿
         /// `TriggeringPlayerId` 代替：那个是弃牌者本人，恒等于卡主。
         /// </summary>
-        public void OnDiscard(CardInstance card, int discarderId, int batchSize = 1, int causePlayerId = TriggerContext.NoPlayer)
+        public void OnDiscard(CardInstance card, int discarderId, int batchSize = 1, int causePlayerId = TriggerContext.NoPlayer,
+            System.Collections.Generic.IReadOnlyList<CardInstance> discardedCards = null)
         {
             if (card == null) return;
             _bus.Emit(GameEvent.OnDiscard, new TriggerContext
@@ -500,6 +501,7 @@ namespace Script.Manager
                 TargetAreaId = "",
                 TriggeringPlayerId = discarderId,
                 CausePlayerId = causePlayerId,
+                DiscardedCards = discardedCards,
                 ExtraInt = batchSize,
                 // 弃牌时该牌在手牌；入堆叠后不再看区（触发语义规则 2）
                 SourceZoneAtTrigger = CardZone.Hand,

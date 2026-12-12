@@ -321,7 +321,7 @@ namespace Script.Tests
                 "进场触发为强制（`Forced=true`，`SCN-XG040-FORCED-DESTROY-NO-DRAW-WHEN-BEHIND` 实测拒绝放弃仍毁灭）；"
                 + "「然后若隐秘等级高于敌方」是结算条件不是询问；持续授予宿主【水域】无决策");
             yield return N("XG047", null, null,
-                "静态「该地区上的所有角色和暗藏者略过重置步骤」，无决策窗（`SCN-XG047-BOTH-SIDES-SKIP-RESET` 实测 `PendingCount==0`）");
+                "撤回与静态「该地区上的所有角色和暗藏者略过重置步骤」均无决策窗（`SCN-XG047-BOTH-SIDES-SKIP-RESET` 实测 `PendingCount==0`）");
             yield return S("XG037", null, null,
                 E("XG037_2_NonAsset", EffectTiming.Continuous, null, false,
                     "纯静态词条（隐秘+3/非资产/唯一），无决策窗；`SCN-XG037-SECRET-VALUE-NONASSET-AND-UNIQUE` 里 `PendingCount==0`"));
@@ -562,7 +562,7 @@ namespace Script.Tests
                     ChoiceRequest.Kind.SelectHandCard,
                     true, "死亡时「可以打出其中一张」：`RevealSealedAndQueueFreePlayViaGatewayAsync` 下发 "
                         + "`SelectHandCard`（ForceChoice=false ⇒ 可放弃）；先公开展示封印牌，再问打哪张；"
-                        + "选中的牌仍需过忠诚预检（卡文括号里的限制）；"
+                        + "由死亡时控制者选择本次回手的各方封牌，仍校验忠诚；免额外费用，有可选奖励时以 ForceChoice 声明；"
                         + "【B-JC119-2】选中之后**还有一层**取决于被免费打出的那张牌是什么："
                         + "行动型事务卡（`TargetRules` 只允许地区）⇒ 追加 `SelectTarget`（地区候选）；"
                         + "角色卡 ⇒ 追加 `SelectTarget`（落点地区）；附属/需卡目标的卡 ⇒ 追加 `SelectTarget`（卡目标）；"
@@ -613,7 +613,7 @@ namespace Script.Tests
             yield return S("JC065", "审问嫌疑人",
                 "快速行动：选择目标地区，然后目标对手牺牲一个位于该地区的暗藏者。遏制1。",
                 C("JC065_A_OpponentSacrificesCovertInArea", EffectTiming.OnSorceryCast, Script.Enums.TargetKind.Area,
-                    false, "第一步：选目标地区——**客户端拖卡选地区**，服务端不发请求（实测打出后探针记录为 0）"),
+                    false, "第一步：客户端拖卡选地区，服务端同时锁定唯一合法对手，有屏障则不能指定。"),
                 E("JC065_A_OpponentSacrificesCovertInArea", EffectTiming.OnSorceryCast,
                     ChoiceRequest.Kind.SelectTarget,
                     false, "第二步：由**对手**牺牲该地区的暗藏者（发问对象是对手，`SacrificeChoice` 动作 ⇒ "

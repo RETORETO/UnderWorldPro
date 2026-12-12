@@ -17,14 +17,13 @@ namespace Cards.Script.CouncilCards.JC
     ///   初始手牌：6
     ///
     /// FAQ：只有**场上的** 2 费及以下人类角色才额外具有奴仆类别；牌库 / 手牌 / 墓地等其他区域的人类角色牌
-    ///      **不**具有奴仆类别 ⇒ 授予落点必须是"争夺区在场合法的卡"，离场自动收回（`ResetToBaseState` 清运行期授予，
-    ///      重算钩子自愈），墓地/牌库中的牌天然拿不到。
+    ///      不因此具有奴仆类别。按当前正面角色资格、控制权和人类类别查询，含保留角色资格的附属。
     ///
     /// 实现要点：
     ///  · 构筑限制＝`.tres` 白名单（`AllowedColors = {蓝, 中立}` + 例外 `类别:角色 ∧ 子类别:{吸血鬼,奴仆}`）；
     ///  · 静态持续＝`StaticEffectList` 里的 `CouncilStaticGrant`（**秘社不是 PlayerCardData，光环机制覆盖不到**，
     ///    故按 `LeaderRule`/`PathRule` 同款建独立规则类，由装配层 `OnPostMove` → `ReevaluateCouncilStaticGrants` 重算）；
-    ///  · ①② 的"横置三个本方奴仆/吸血鬼角色"＝ **牌作代价**（`CardCostSpec`：`FromZone="场上争夺区"`、
+    ///  · ①② 的"横置三个本方奴仆/吸血鬼角色"＝ **牌作代价**（`CardCostSpec`：`FromZone="本方正面角色"`、
     ///    `Count=3`、`Filter="子类别:奴仆"` / `"子类别:吸血鬼"`、`UntappedOnly=true`、
     ///    `CostAction=Tap{目标}`）—— 与"牺牲/移除标志"同款：入堆叠前支付、候选不足 3 张则**不可发动**；
     ///  · ② 的目标＝**敌方玩家**（`TargetKind.Player` + `Enemy`），弃牌走既有 `Discard{"1","目标玩家","自选"}`。
@@ -36,7 +35,7 @@ namespace Cards.Script.CouncilCards.JC
         {
             var costThreeServants = new CardCostSpec
             {
-                FromZone = "场上争夺区",
+                FromZone = "本方正面角色",
                 HostSelf = false,
                 Count = 3,
                 Mandatory = true,
@@ -47,7 +46,7 @@ namespace Cards.Script.CouncilCards.JC
             };
             var costThreeVampires = new CardCostSpec
             {
-                FromZone = "场上争夺区",
+                FromZone = "本方正面角色",
                 HostSelf = false,
                 Count = 3,
                 Mandatory = true,

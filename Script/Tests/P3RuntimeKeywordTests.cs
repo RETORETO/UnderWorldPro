@@ -212,6 +212,7 @@ namespace Script.Tests
 
         // ==================== ④ JC089：宿主减益 + 运行期授予的【威名】真的会触发 ====================
 
+        [Scenario("SCN-JC-ADMIT-089-HOST")]
         public void TestRuntimeKeyword_JC089宿主减益与威名触发()
         {
             var game = NewGame();
@@ -255,6 +256,7 @@ namespace Script.Tests
         }
 
         /// <summary>附属离场 → 授予逐条撤销（防御回退、威名与图标移除）。</summary>
+        [Scenario("SCN-JC-ADMIT-089-HOST")]
         public void TestRuntimeKeyword_JC089离场撤销()
         {
             var game = NewGame();

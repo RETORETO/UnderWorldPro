@@ -155,6 +155,7 @@ namespace Script.Tests
         /// JC012①：发动后**两个通道都看得到**这 1 点减免；先用「打出」通道消费掉，
         /// 「现身」通道随即归零（证明是**同一条目**，没有拆成两笔优惠）。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-012-REBATE")]
         public void TestP06_先打出后现身只消费一次()
         {
             var game = NewGame();
@@ -186,6 +187,7 @@ namespace Script.Tests
         /// JC012①：改用**暗藏者付费翻面**（`RevealCovert`，走"现身"通道）先消费，
         /// 之后「打出」通道同样归零；并验证现身时真的少付 1。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-012-REBATE")]
         public void TestP06_先现身后打出只消费一次()
         {
             var game = NewGame();

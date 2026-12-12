@@ -149,6 +149,7 @@ namespace Script.Tests
         }
 
         /// <summary>【B-JC016-1】多个杀伤累加；**对手**的杀伤不算进我方可分配伤害；不在对抗地区的也不算。</summary>
+        [Scenario("SCN-JC-ADMIT-046-KILL")]
         public void TestParticipation_杀伤只算本方且只算本地区()
         {
             var game = NewGame();
@@ -187,6 +188,7 @@ namespace Script.Tests
         }
 
         /// <summary>【B-JC022-1】【B-JC072-1】谓词四边界：横置 / 敌方获胜 / 别的地区 / 不在争夺区。</summary>
+        [Scenario("SCN-JC-ADMIT-072-RENOWN")]
         public void TestParticipation_所参与的对抗要求自身未横置()
         {
             var game = NewGame();

@@ -303,8 +303,10 @@ namespace Script.Net.Godot
                 // 【B-2·2026-11-10】全量(`SNAP:`)与增量(`SNAPD:`)在这里**统一还原成完整快照**：
                 // 还原点在 `ApplySnapshot` 之前 ⇒ 下游（快照队列 / SnapshotDiff / 账本 / 规划器 / 飞行层）
                 // 看到的仍是完整快照，一个字都不用改；客户端队列的同帧合并也因此合并的是完整体，语义不变。
+                WebDiagnostics.Mark("snapshot.receive", $"seat={LocalSeat} chars={message.Length}");
                 if (!_snapStream.TryAccept(message, out var snap))
                 {
+                    WebDiagnostics.Mark("snapshot.rejected");
                     // 【大包修复 · 2026-10-14】解析失败**必须出声**：静默 return 曾让"快照没到"表现为"战场一片空白"。
                     if (!string.IsNullOrEmpty(_snapStream.LastError))
                         GD.PrintErr($"[ClientMatchView] 快照未采纳：{_snapStream.LastError}（报文长度 {message.Length}）");
@@ -323,6 +325,7 @@ namespace Script.Net.Godot
             if (envType == NetEnvelope.Types.ChoiceAck)
             {
                 var ack = ChoiceSerializer.DeserializeAck(payload);
+                WebDiagnostics.Mark("choice.ack", $"id={ack?.RequestId} ok={ack?.Ok} reason={ack?.Reason}");
                 // 回执到了 ⇒ 这条请求已结案，别再重放（否则重连回到战场会再弹一次已答过的窗）
                 if (ack != null && _heldChoice != null && _heldChoice.RequestId == ack.RequestId) _heldChoice = null;
                 if (ack != null) OnClientChoiceAck?.Invoke(ack);
@@ -336,6 +339,7 @@ namespace Script.Net.Godot
                 : null;
             if (req != null && !string.IsNullOrEmpty(req.RequestId))
             {
+                WebDiagnostics.Mark("choice.receive", $"seat={req.PlayerId} id={req.RequestId} kind={req.RequestKind}");
                 if (req.PlayerId != LocalSeat)
                 {
                     GD.Print($"[ClientMatchView] 忽略发给座位{req.PlayerId}的决策请求（本地座位 {LocalSeat}）");
@@ -361,6 +365,7 @@ namespace Script.Net.Godot
 
             // 意图回执：失败时通知 UI（避免"点了没反应"）
             var intentResult = IntentClient.ParseResult(payload);
+            WebDiagnostics.Mark("intent.result", $"seat={LocalSeat} id={intentResult?.IntentId} ok={intentResult?.Success}");
             if (intentResult != null && !intentResult.Success)
             {
                 GD.PrintErr($"[ClientMatchView] 意图被拒绝：{intentResult.Error}");
@@ -372,6 +377,7 @@ namespace Script.Net.Godot
         public void ApplySnapshot(GameSnapshot snap)
         {
             if (_disposed || snap == null) return;
+            WebDiagnostics.Mark("snapshot.project", $"seat={LocalSeat} turn={snap.TurnCount} phase={snap.CurrentPhase} priority={snap.PriorityPlayerId} stack={snap.Stack?.Count}");
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A0 begin", snap.Zones == null ? "zones=null" : "zones=" + Script.IO.WebSafeText.Int(snap.Zones.Count));
             int before = ClientZoneManager.GetZoneCards(Script.Enums.CardZone.Hand, LocalSeat).Count;
             ClientZoneManager.ApplySnapshot(snap.Zones, snap.CoreAreaPlayers, snap.HeadquartersPlayers);

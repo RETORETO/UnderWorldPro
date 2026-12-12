@@ -185,6 +185,7 @@ namespace Script.Tests
         /// 去掉"排除自身"（`ReferenceEquals` 那行）⇒ 第一条红（自己算成"其他"）；
         /// 去掉 `TargetKind.Character` 那道过滤不会变红（本用例没摆暗藏者）——故此处显式加一个暗藏者断言。
         /// </summary>
+        [Scenario("SCN-JZ048-LOCAL-CROOK-PREREQUISITE")]
         public void TestJZ048_本地区有其他本方罪犯才获得()
         {
             var game = NewGame(areas: 2);
@@ -417,6 +418,7 @@ namespace Script.Tests
         /// 负例：把前提 `SelfUntapped` 去掉 ⇒ 第二条断言红（横置了还在跳）；
         /// 把 `StaticEffects` 删掉 ⇒ 第一条断言红。
         /// </summary>
+        [Scenario("SCN-JZ075-UNTAPPED-SKIP-INVESTIGATION")]
         public void TestJZ075_未横置则略过调查()
         {
             var game = NewGame(areas: 2);

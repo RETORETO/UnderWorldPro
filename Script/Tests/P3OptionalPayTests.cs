@@ -174,6 +174,7 @@ namespace Script.Tests
         // 目标暗藏者"不符。现挂 `OnMove`（位置变更**之后**广播，带 `SourceAreaAtTrigger`＝新地区）。
 
         /// 【B-JC061-1】报障原话：「没触发」——① 机动前缀原先完全没登记；② 进场只挂 `OnMove`，现身/翻正不发 `OnMove`。
+        [Scenario("SCN-JC-ADMIT-061-MOVED")]
         public void TestOptionalPay_JC061移动后针对新地区触发()
         {
             var game = NewGame();
@@ -220,6 +221,7 @@ namespace Script.Tests
         /// （`.tres` 不承载关键词，关键词一律由卡脚本写进 `EffectDataList`，见 JC014/JC023 同款）
         /// ⇒ 对抗前窗口收集不到本卡任何效果，玩家根本没有"机动过去"这个动作可用。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-061-MOVE")]
         public void TestOptionalPay_JC061机动前缀已登记并在对抗前收集()
         {
             var tmpl = Load("JC061_weijichulitepaixiaozu");
@@ -351,6 +353,7 @@ namespace Script.Tests
         }
 
         /// <summary>支付：服务端下发 `Kind.ForceChoice` 两按钮 → 回包"支付" → 扣费、入堆叠、结算消灭。</summary>
+        [Scenario("SCN-JC-ADMIT-061-ENTER")]
         public void TestOptionalPay_联机_两选项回包支付则消灭()
         {
             var game = NewGame();
@@ -577,6 +580,7 @@ namespace Script.Tests
         /// ② 支付窗弹出**那一刻**堆叠为空（费用是 COST，不是结算动作）；
         /// ③ 支付后堆叠才非空。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-061-ENTER")]
         public void TestCostTiming_JC061支付窗在选目标之后且当时堆叠为空()
         {
             var game = NewGame();
@@ -620,6 +624,7 @@ namespace Script.Tests
         /// 【B-JC061-2 反向】玩家在**选目标阶段取消** ⇒ 不再问支付、不扣费、不入堆叠、目标原封不动。
         /// 这条与上一条是一对：只测"顺序"不测"取消"，顺序错了也照样绿（两个请求都在，只是先后有别）。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-061-ENTER")]
         public void TestCostTiming_JC061取消选目标则不扣费不入堆叠()
         {
             var game = NewGame();

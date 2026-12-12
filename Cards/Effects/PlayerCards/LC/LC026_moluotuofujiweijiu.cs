@@ -22,7 +22,7 @@ namespace Cards.Effects.PlayerCards.LC
     ///    `Scope = ZoneScope.Graveyard` ＋ 同一套激活时机 ⇒ 来源卡**在墓地**时生效。
     ///    权威侧不用改（`EffectEngine.ActivateAbility` 第 0.8 步的 `IsEffectActiveInZone` 已认 `Graveyard`），
     ///    候选枚举与双击入口由本批新增的 `ActivateEligibility.HasGraveyardScopedActivation` 接线。
-    ///    「横置一个名为无知路人的本方角色」＝ `CardCostSpec{FromZone="场上争夺区", Filter="名称:无知路人",
+    ///    「横置一个名为无知路人的本方角色」＝ `CardCostSpec{FromZone="本方正面角色", Filter="名称:无知路人",
     ///    UntappedOnly, CostAction=Tap{"目标"}}`（候选本就按**来源控制者**的区域桶收，天然"本方"）。
     ///    「将本卡从本方墓地移回你的手中」＝ `MoveToZone{"自身","手牌"}`。
     ///    ⚠ 不加 `LocalZoneOnly`：来源卡在墓地时 `ZoneDetailId` 为空，一旦限定本地区会恒无候选。
@@ -85,7 +85,7 @@ namespace Cards.Effects.PlayerCards.LC
                 Forced = false,
                 CardCost = new CardCostSpec
                 {
-                    FromZone = "场上争夺区",          // 候选按来源控制者的争夺区角色收 ⇒ 天然"本方"
+                    FromZone = "本方正面角色",
                     HostSelf = false,
                     Count = 1,
                     Mandatory = true,
@@ -100,7 +100,12 @@ namespace Cards.Effects.PlayerCards.LC
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
-                    new EffectAction { Verb = ActionVerb.MoveToZone, Args = new Array<string> { "自身", "手牌" } },
+                    new EffectAction
+                    {
+                        Verb = ActionVerb.MoveToZone,
+                        RequireSourceVersionUnchanged = true,
+                        Args = new Array<string> { "自身", "手牌", "正面", "", "", "锁定墓地对象" },
+                    },
                 },
                 Duration = "瞬时",
                 CardText = "墓地行动1，横置一个名为无知路人的本方角色：将莫洛托夫鸡尾酒从本方墓地移回你的手中。",

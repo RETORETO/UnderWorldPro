@@ -46,6 +46,7 @@ namespace Cards.Script.CouncilCards.WM
         public MSWM04_mengyanzhumu()
         {
             CounterLimits.Add(RecoveryMarker, RecoveryLimit);
+            UnlimitedCopyCardNames.Add("贝兰丹娜的抚触"); // XG032 构筑豁免，仅限本秘社
 
             // ② 持续：忽略所有本方卡牌上的所有【紫】忠诚需求
             StaticEffectList.Add(new EffectData

@@ -162,6 +162,7 @@ namespace Script.Tests
         /// 战斗/势力两步照常结算（"只略过调查"不能变成"三步全略过"）。
         /// </summary>
         /// 【B-JC098-1】报障原话：「需要跳过调查对抗**步骤**，不是调查对抗这件事」——流程里直接没有这一步。
+        [Scenario("SCN-JC098-SKIP")]
         public void TestB3_1A_JC098在1地区_机动轮后直接进1地区战斗步骤()
         {
             var game = NewGame();
@@ -198,6 +199,7 @@ namespace Script.Tests
         /// 【用户口径·① 场景二】本卡在 **2 地区**：1 地区三步照常结算（1 地区调查照常开窗），
         /// 1 地区势力步骤后**直接进入 2 地区战斗步骤**（2 地区调查步骤在流程里不存在）。
         /// </summary>
+        [Scenario("SCN-JC098-SKIP")]
         public void TestB3_1B_JC098在2地区_1地区势力后直接进2地区战斗步骤()
         {
             var game = NewGame();
@@ -516,6 +518,7 @@ namespace Script.Tests
         /// 【行为·BUG4 端到端】以**自身**为目标发动 JC108：费用/横置代价照付，
         /// 牌库顶的一张牌被封印在**本卡自己**身上（`SealedBy == 本卡`）。
         /// </summary>
+        [Scenario("SCN-JC108-SEAL")]
         public void TestB3_4B_JC108以自身为目标发动_牌库顶牌封在自身()
         {
             var game = NewGame();

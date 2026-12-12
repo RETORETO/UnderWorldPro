@@ -281,10 +281,7 @@ namespace Script.Tests
         /// <summary>
         /// 行动行是否要求"选一张卡/一位玩家"（`Target` 通道）。
         /// 判法：把**地区目标跨度**剔掉后仍出现"目标" ⇒ 这句里另有卡/玩家目标。
-        /// 【LC 秘社批1·2026-11-08】补一条形态："**横置一个本方僧侣**"（MSLC04②）——
-        /// 卡文用"一个本方<n>角色"表达"由玩家挑一个本方角色"，没有"目标"二字，
-        /// 但数据里必须给 `Target`（否则玩家没有可选项）。既有 17 张 JC 秘社卡文里没有这个形态，
-        /// 故扩这一条不会改变任何旧判定的结论。
+        /// MSLC04 的「横置一个本方僧侣」在结算时选择，不属于宣告目标。
         /// </summary>
         private static bool RowExpectsCard(string row)
         {
@@ -292,8 +289,7 @@ namespace Script.Tests
             var spans = AreaTargetSpans(row);
             for (int i = spans.Count - 1; i >= 0; i--)   // 从后往前删，避免下标位移
                 stripped = stripped.Remove(spans[i].Index, spans[i].Length);
-            return stripped.Contains("目标", StringComparison.Ordinal)
-               || row.Contains("横置一个本方", StringComparison.Ordinal);
+            return stripped.Contains("目标", StringComparison.Ordinal);
         }
 
         private static string Exempt(string prefix, string kind, string word)

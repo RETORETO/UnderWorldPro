@@ -14,16 +14,23 @@ namespace Script.Net.Godot
 {
     internal sealed partial class BotTactics
     {
-        private static bool HasGraveDuelReturn(PlayerCardData template) =>
-            template?.EffectDataList?.Any(e => e?.Scope == ZoneScope.Graveyard &&
-                e.Timing == EffectTiming.OnSecretDuelWon && e.Condition?.Predicate == "WinnerIsSelf" &&
+        private static bool NativeGraveDuelWin(EffectData effect) =>
+            effect?.Scope == ZoneScope.Graveyard && effect.Timing == EffectTiming.OnSecretDuelWon &&
+            effect.Condition?.Predicate == "WinnerIsSelf";
+
+        // 墓地胜出收益既可直接进场，也可回手。只有后者还要预算再次打出的费用。
+        internal static bool HasGraveDuelPayoff(PlayerCardData template) =>
+            template?.EffectDataList?.Any(NativeGraveDuelWin) == true;
+
+        private static bool ReturnsToHandOnGraveDuelWin(PlayerCardData template) =>
+            template?.EffectDataList?.Any(e => NativeGraveDuelWin(e) &&
                 e.Actions?.Any(action => action?.Verb == ActionVerb.MoveToZone && action.Args?.FirstOrDefault() == "自身" &&
                     action.Args.ElementAtOrDefault(1) == "手牌") == true) == true;
 
         internal double AssetCommitmentPenalty(ZoneCardRef source, int mana, Func<string, int?> price)
         {
             var asset = Template(source);
-            if (source.PrintedEffectsSuppressed || !HasGraveDuelReturn(asset)) return 0;
+            if (source.PrintedEffectsSuppressed || !HasGraveDuelPayoff(asset)) return 0;
             double loyalty = 0;
             bool unlock = false;
             foreach (var held in _cards.Where(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat &&
@@ -116,7 +123,7 @@ namespace Script.Net.Godot
                 if (best == null || candidate.Confidence > best.Confidence ||
                     candidate.Confidence == best.Confidence && candidate.TotalCost < best.TotalCost) best = candidate;
             }
-            bool duelReturn = HasGraveDuelReturn(template);
+            bool duelReturn = ReturnsToHandOnGraveDuelWin(template);
             foreach (var source in sources)
             {
                 if (removedSource != null && source.Uid == removedSource || source.Cost > budget) continue;

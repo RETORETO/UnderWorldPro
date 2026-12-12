@@ -284,6 +284,7 @@ namespace Script.Tests
         ///   ⇒ **战斗 3**（0 印刷 ＋ 3 个黑刀）、**势力 0**、先手势力 0、`HasIcon(白星)=false`、`HasIcon(黑刀)=true`
         /// 现状（改造前）实测：**战斗 2、势力 1、白星仍在、无黑刀**（见 DIAG 打印）。
         /// </summary>
+        [Scenario("SCN-JC106-REWRITE")]
         public void TestB4_8B_JC105光环白星_必须先于JC106改写生效()
         {
             var game = NewGame();
@@ -403,6 +404,7 @@ namespace Script.Tests
         /// 这条锁的是"打出时选定的目标确实随堆叠条目传到结算"（若丢失，`Gain{"灵体","1","目标"}`
         /// 会退化成作用在来源卡上 ⇒ 角色毫无灵体、伤害照常落地＝用户实测现象）。
         /// </summary>
+        [Scenario("SCN-JC106-REWRITE")]
         public void TestB4_4C_JC106正式打出_目标角色获得灵体并免伤()
         {
             var game = NewGame();
@@ -432,6 +434,7 @@ namespace Script.Tests
         /// **把图标集合整体改写**（7e），与**施加次数无关**（幂等）。
         /// 曾经的现象：每对同一目标再用一次 JC106，战斗就多 1（当时是"增量记账 + 每次按当前值再换一次"）。
         /// </summary>
+        [Scenario("SCN-JC106-REWRITE")]
         public void TestB4_8C_JC106重复使用同一目标_战斗不累加()
         {
             var game = NewGame();

@@ -278,9 +278,14 @@ namespace Script.Tests
                 AddCardRule(result, uid, resourcePath, registered, "PlayableFromGraveyard",
                     "Cards/PlayableFromGraveyard", new List<string>(), new List<string> { "可从墓地打出" });
             if (tmpl.ExtraCost != null && tmpl.ExtraCost.Kind != ExtraCostKind.None)
+            {
+                var extraCostNotes = new List<string> { "额外费用：" + tmpl.ExtraCost.Kind };
+                if (tmpl.ExtraCost.TapIncludesAttachments)
+                    extraCostNotes.Add($"本方未横置的正面{tmpl.ExtraCost.TapSubCategory}，含地区中的同子类别附属");
                 AddCardRule(result, uid, resourcePath, registered, "ExtraCost",
                     "Cards/ExtraCost", new List<string> { "ExtraCost" },
-                    new List<string> { "额外费用：" + tmpl.ExtraCost.Kind });
+                    extraCostNotes);
+            }
             if (tmpl.SecretPlan)
                 AddCardRule(result, uid, resourcePath, registered, "SecretPlan",
                     "Cards/SecretPlan", new List<string>(), new List<string> { "打出时可选秘密打出" });

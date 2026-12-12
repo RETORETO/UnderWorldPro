@@ -24,6 +24,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = 1
-Effects = Array[String](["公开 行动2：选择本地区的目标角色，移除该角色上的所有创伤标志。"])
+Effects = Array[String](["公开 行动2，横置：选择本地区的目标角色，移除该角色上的所有创伤标志。"])
 UID = "LC019_waikeyisheng"
 CardName = "外科医生"

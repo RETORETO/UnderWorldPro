@@ -71,6 +71,8 @@ namespace Script.Data.Effects
         public bool HasCounter(string name) => !string.IsNullOrEmpty(name) && Counters.TryGetValue(name.Trim(), out int n) && n > 0;
 
         internal IReadOnlyList<LeftAttachedCardRef> DetachedAttachments { get; set; }
+        // 守秘人的死亡效果保留该次封印退回手牌后的版本。来源复活、再次死亡不改写栈上的旧事件。
+        internal IReadOnlyList<(CardInstance Card, int Version)> ReturnedSeals { get; set; }
     }
 
     /// <summary>
@@ -98,6 +100,9 @@ namespace Script.Data.Effects
 
         /// <summary>触发来源卡（事件主语/引发者，如进场触发的"刚进场的卡"、死亡触发的"死亡卡"）。</summary>
         public CardInstance SourceCard { get; set; }
+
+        /// <summary>同一批实际弃掉的手牌。旁观效果仍只使用首张和 ExtraInt。</summary>
+        internal System.Collections.Generic.IReadOnlyList<CardInstance> DiscardedCards { get; set; }
 
         /// <summary>
         /// 【2026-11-28·成为目标】**引发事件的"另一张牌"**——目前只有 `OnBecomeTarget` 会填：

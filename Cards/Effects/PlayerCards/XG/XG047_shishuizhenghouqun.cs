@@ -14,6 +14,10 @@ namespace Cards.Effects.PlayerCards.XG
         {
 
             data.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Area) };
+            var withdraw = KeywordEffects.Withdraw();
+            withdraw.EffectId = "XG047_1_Withdraw";
+            withdraw.CardText = "撤回";
+            data.EffectDataList.Add(withdraw);
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "XG047_2_SkipResetAtAttachedArea",

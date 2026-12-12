@@ -122,6 +122,7 @@ namespace Script.Tests
 
         // ==================== ② 判定：本卡所在地区成立、他区不成立；离场即失效 ====================
 
+        [Scenario("SCN-JC-ADMIT-067-EXTRA")]
         public void TestExtraPower_判定与离场()
         {
             var game = NewGame();
@@ -145,6 +146,7 @@ namespace Script.Tests
         // `RequiredPower=4` 会触发"赢取地区"把标记清零）：
         //   对照组（无 JC067）：势力步骤只跑一次 → P2 得 1 个标志；
         //   实验组（有 JC067）：势力步骤跑两次 → P2 得 2 个标志。
+        [Scenario("SCN-JC-ADMIT-067-EXTRA")]
         public void TestExtraPower_端到端势力步骤跑两次()
         {
             // 对照组：P1 战力 3、P2 战力 4 → P2 每次获胜差值 1

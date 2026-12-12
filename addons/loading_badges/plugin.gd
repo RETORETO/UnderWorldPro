@@ -27,6 +27,15 @@ class BadgeExport extends EditorExportPlugin:
 		if _web_path.is_empty():
 			return
 		var destination := _web_path.get_base_dir()
+		# 必须先于引擎启动。独立查看页不加载 WASM，即使游戏启动即崩也能取证。
+		for file in ["web-diagnostics.js", "diagnostics.html"]:
+			var source := FileAccess.get_file_as_string("res://addons/loading_badges/" + file)
+			var output := FileAccess.open(destination.path_join(file), FileAccess.WRITE)
+			if output == null or source.is_empty():
+				push_error("Web diagnostics: could not export " + file)
+				continue
+			output.store_string(source.replace("__UW_BUILD_UTC__", Time.get_datetime_string_from_system(true) + "Z"))
+			output.close()
 		var icon_dir := destination.path_join("loading-badges")
 		if DirAccess.make_dir_recursive_absolute(icon_dir) != OK:
 			push_error("Loading badges: could not create " + icon_dir)

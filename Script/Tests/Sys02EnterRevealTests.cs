@@ -512,6 +512,55 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone, victim.CurrentZone, "手牌 4 张 ⇒ 一个都不牺牲（条件必须真判）");
         }
 
+        [Scenario("SCN-JZ022-ENTER-RESOLUTION-HAND-THRESHOLD")]
+        public void TestJZ022_进场入栈后检查原触发席对手手牌()
+            => AssertHandThresholdAtSettlement(uncover: false);
+
+        [Scenario("SCN-JZ024-UNCOVER-RESOLUTION-HAND-THRESHOLD")]
+        public void TestJZ024_现身入栈后检查原触发席对手手牌()
+            => AssertHandThresholdAtSettlement(uncover: true);
+
+        private static void AssertHandThresholdAtSettlement(bool uncover)
+        {
+            foreach (int initialHand in new[] { 3, 4 })
+            {
+                var game = Game();
+                TrimHandTo(game, 2, initialHand);
+                Assert.AreEqual(initialHand, game.CardManager.GetHandCardsByOwner(2).Count);
+                string area = Areas(game)[0];
+                var victim = JzWmFixture.Field(game, Probe("hand-threshold-victim"), 2);
+                var template = JzWmFixture.Load("JZ", uncover
+                    ? "JZ024_kadinazhuijiren" : "JZ022_anyeyoulvezhe");
+                var source = JzWmFixture.Field(game, template);
+                if (uncover)
+                {
+                    Assert.IsTrue(game.StackManager.IsEmpty, "普通正面进场不收集该现身触发");
+                    GiveAssets(game, 1, 6, (CardColor)6);
+                    GiveAssets(game, 1, 6, CardColor.Brown);
+                    source.SetCovert(true);
+                    game.TurnManager.PriorityPlayerId = 1;
+                    Assert.IsTrue(game.TurnManager.RevealCovert(1, source.UID));
+                    JzWmFixture.Invoke(game, "ResolveStackTop");
+                }
+                BtFixture.AssertStacked(game, source);
+
+                if (initialHand == 3) game.TurnManager.DrawCardsForPlayer(2, 1);
+                else TrimHandTo(game, 2, 3);
+                bool succeeds = initialHand == 4;
+                Assert.AreEqual(succeeds ? 3 : 4, game.CardManager.GetHandCardsByOwner(2).Count);
+                Assert.AreEqual(CardZone.AreaZone, victim.CurrentZone, "响应期间尚未牺牲");
+                int originalMarks = game.AreaManager.GetPowerMark(area, 1);
+                game.ZoneManager.MoveToArea(source, Areas(game)[1], 2);
+                Assert.AreEqual(2, source.EffectiveControllerId, "来源入栈后转至对手的另一地区");
+                Pump(game);
+
+                if (uncover)
+                    Assert.AreEqual(succeeds ? CardZone.Graveyard : CardZone.AreaZone, victim.CurrentZone);
+                else
+                    Assert.AreEqual(originalMarks + (succeeds ? 1 : 0), game.AreaManager.GetPowerMark(area, 1));
+            }
+        }
+
         /// <summary>
         /// JZ025 卡迪纳猎杀者「进场触发：目标玩家随机选择一张手牌，将该牌封印在卡迪纳猎杀者上」。
         /// 判据＝进场后先问「目标玩家」，回包后该玩家手牌 −1 且该卡上多一张封印。
@@ -734,6 +783,7 @@ namespace Script.Tests
         /// 目标一点伤害都不会有。
         /// </summary>
         [Scenario("SCN-XG011-UNCOVER-REAL-STRIKE")]
+        [Scenario("SCN-XG011-STRIKE-LOCKS-SECRET-TIERS")]
         public void TestXG011_真实现身按隐秘数分档袭击()
         {
             foreach (int secret in new[] { 0, 1, 2, 3 })
@@ -760,6 +810,8 @@ namespace Script.Tests
                     Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
                     Assert.AreEqual(secret, order.OptionUids.Count, "首个排序窗必须一次收齐各档袭击");
                     gw.AnswerOrderAt(0, Enumerable.Range(0, secret).Reverse().ToArray());
+                    Assert.AreEqual(secret, CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret),
+                        "各档触发已收集，清除隐秘不应撤回袭击");
                 }
                 int picked = 0;
                 while (gw.PendingCount > 0 && picked < secret)
@@ -784,6 +836,7 @@ namespace Script.Tests
         /// 负例是不给【隐秘】——此时一条都不该收集。
         /// </summary>
         [Scenario("SCN-XG013-ENTER-REAL-TIME-MARKER")]
+        [Scenario("SCN-XG013-ENTER-LOCKS-SECRET")]
         public void TestXG013_另一个本方邪教徒真实进场放时间标志()
         {
             var g = Game();
@@ -792,6 +845,8 @@ namespace Script.Tests
             Assert.AreEqual(1, net, "前置：本方秘社有 1 个【隐秘】");
 
             var other = JzWmFixture.Field(g, Probe("T_b21_xg013_cultist", 0, "邪教徒"), 1, 0);
+            BtFixture.AssertStacked(g, xg);
+            Assert.AreEqual(1, CouncilMarks.Remove(g.ZoneManager, g.CardManager, 1, CouncilMarks.Secret));
             Pump(g);
 
             Assert.AreEqual(1, Markers(other, "时间标志"),

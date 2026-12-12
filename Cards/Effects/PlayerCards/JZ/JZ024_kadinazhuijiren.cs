@@ -11,12 +11,10 @@ namespace Cards.Effects.PlayerCards.JZ
     ///
     /// 三个判读点：
     ///  · 时机 ＝ `UncoverTrigger`（"**现身**触发"，不是进场触发——从暗藏者翻正才算）；
-    ///  · 条件 ＝ 谓词 `OpponentHandLe3`（"敌方玩家的手牌数量少于或等于三张"已被引擎登记为固定阈值 3 的谓词）。
-    ///    写进 `Condition.Predicate` 而**不是** `BranchPredicate`：本卡没有"否则"分支，
-    ///    条件不成立就该整条不做事（默认 `ElseBranch` 为空 ⇒ 什么都不做）；
+    ///  · `BranchPredicate="OpponentHandLe3"` 在结算时读取原触发席对手的当前手牌数。
     ///  · 动作 ＝ `SacrificeChoice{"角色","对手","本地区"}`：
     ///    `Args[0]` 不写"另一个"（本卡不是被牺牲的候选，它在另一个玩家的场上）；
-    ///    `Args[1]="对手"` 本批新增分支（＝来源控制者的对手，**不读** `_currentTargetPlayerId`）；
+    ///    `Args[1]="对手"` 指原触发玩家的对手；
     ///    `Args[2]="本地区"` ＝ 追迹人所在地区。
     ///  `Forced=false`：卡文只写"触发："，未写"强制/必须" ⇒ 可放弃（落地十问 §三-3 模态）。
     /// </summary>
@@ -33,7 +31,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 CardText = "现身触发：若有敌方玩家的手牌数量少于或等于三张，则该玩家牺牲一个本地区的角色。",
                 Timing = EffectTiming.UncoverTrigger,
                 Forced = false,
-                Condition = new EffectCondition { Predicate = "OpponentHandLe3" },
+                Condition = new EffectCondition { BranchPredicate = "OpponentHandLe3" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
@@ -44,8 +42,7 @@ namespace Cards.Effects.PlayerCards.JZ
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "现身时若对手（本卡控制者的对手）手牌 ≤3 张，该对手自己选一个其在本地区的角色牺牲；" +
-                          "手牌 ≥4 张则本触发什么都不做。",
+                FaqNote = "现身时收集触发；结算时若原触发玩家的对手手牌不超过三张，该对手选择并牺牲其在本地区的一个角色。",
             });
         }
     }

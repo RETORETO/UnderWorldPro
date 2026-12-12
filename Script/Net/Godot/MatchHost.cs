@@ -36,6 +36,8 @@ namespace Script.Net.Godot
 
         /// <summary>服务端自省/测试：每次下发后给出完整快照（未过滤）。</summary>
         public Action<GameSnapshot> OnServerSnapshot;
+        internal event Action<int, PlayerIntent, bool> OnIntentJudged;
+        internal event Action<int, ChoiceAck> OnChoiceJudged;
         internal Predicate<int> IncludeQuickResponseForecast { get; set; }
 
         private readonly INetTransport _transport;
@@ -57,9 +59,8 @@ namespace Script.Net.Godot
         private Action _onAsyncSettlementCompletedHandler;
 
         /// <summary>
-        /// 【行动权超时 · 2026-11-05】3 分钟计时器（纯托管，由房间层每秒 `Tick` 驱动）。
-        /// 规则：拿到行动权的人距上次行动满 3 分钟判负；每次获得行动权 / 本人行动都重置为满 3 分钟（不累计）。
-        /// 开局调度阶段没有行动权（`PriorityPlayerId == 0`），此时**双方并行计时**，谁上报谁停。
+        /// 行动、调度和选择共用房间时限。有挂起选择时只计等待作答的座位，双方可以并行。
+        /// 由房间每秒驱动，处理回包时也检查，防止两个 Tick 之间的迟到操作逃过判负。
         /// </summary>
         private ActionClock _clock;
 
@@ -92,7 +93,7 @@ namespace Script.Net.Godot
         /// </summary>
         public void ForfeitSeat(int seat, string reason)
         {
-            if (seat != 1 && seat != 2) return;
+            if (IsOver || (seat != 1 && seat != 2)) return;
             GD.Print($"[MatchHost] {MatchId} 座位 {seat} 判负（{reason}）");
             _clock?.ClearAll();
             Game?.PlayerManager?.Concede(seat);
@@ -133,17 +134,16 @@ namespace Script.Net.Godot
 
             var router = new GodotIntentRouter(Game.PlayerActionService, Game.CardManager, pm);
             _hub = new IntentHub(router);
-            // 决策请求下行：座位 → 会话（由本场绑定表解析；未绑定的座位直接判空，网关会按取消返回避免死等）
-            // 【掉线重连】额外注入"该座位是否在线"：掉线时网关会把请求挂起等他重连，而不是替他做选择。
-            _gateway = new NetworkInputGateway(_transport,
-                seat => SessionOfSeat(seat),
-                seat =>
-                {
-                    string sid = SessionOfSeat(seat);
-                    return !string.IsNullOrEmpty(sid) && _transport.IsSessionConnected(sid);
-                },
+            // 决策下行和重发按座位寻址，计时从首次等待开始（含离线座位）。
+            _gateway = new NetworkInputGateway(_transport, SessionOfSeat, IsSeatConnected,
                 publishStateBeforeChoice: PushSnapshot,
-                projectChoice: (request, seat) => SnapshotFilter.ProjectChoiceTargets(request, seat, Game.CardManager));
+                projectChoice: (request, seat) => SnapshotFilter.ProjectChoiceTargets(request, seat, Game.CardManager))
+            {
+                ChoiceOpened = OnChoiceOpened,
+                ChoiceAnswered = OnChoiceAnswered,
+                AckIssued = (seat, ack) => OnChoiceJudged?.Invoke(seat, ack),
+                CheckDeadline = () => CheckTimeout(Now()),
+            };
 
             Game.TurnManager.InputGateway = _gateway;
             Game.CombatManager.InputGateway = _gateway;
@@ -164,7 +164,6 @@ namespace Script.Net.Godot
             // `room.Phase=InMatch`（＝进入对局的就绪信号）并挂载战场页，请求会被漏接（表现为不弹窗）。
             // 按方案 B：调度改由房间层在**房间广播之后**调用 `StartMulligan()` 触发。
             // 这里只推一份初始快照，让客户端进入对局界面即可看到起手手牌。
-            PushSnapshot();
 
             // 结束信号（房间层据此宣布结果；批次 5 会在此广播 RoomState(Finished)）
             if (Game.PlayerManager != null)
@@ -181,6 +180,7 @@ namespace Script.Net.Godot
                 if (priority == 1 || priority == 2) _clock.Reset(priority, Now());
             }
 
+            PushSnapshot();
             GD.Print($"[MatchHost] {MatchId} 已接管网络侧（座位绑定数 {_seatToSession.Count}）");
         }
 
@@ -196,7 +196,7 @@ namespace Script.Net.Godot
 
         public async void StartMulligan()
         {
-            if (Game?.TurnManager == null || _startingMulligan) return;
+            if (!_serving || Game?.TurnManager == null || _startingMulligan || IsOver) return;
             _startingMulligan = true;
             try
             {
@@ -207,14 +207,15 @@ namespace Script.Net.Godot
                 GD.PushError($"[MatchHost] {MatchId} 发放起始手牌失败：{ex}");
                 return;
             }
-            if (!_serving || !GodotObject.IsInstanceValid(Game)) return;
+            if (!_serving || !GodotObject.IsInstanceValid(Game) || IsOver) return;
             GD.Print($"[MatchHost] {MatchId} 进入第0回合·调度步骤（等客户端上报调度选择）");
 
             // 【行动权超时】第0回合没有行动权（`PriorityPlayerId == 0`），所以**双方各自 3 分钟**：
             // 谁上报调度谁停表（`HandleMessage` 的 `MulliganReport` 分支），没上报的一方继续走满 3 分钟判负。
             _clock?.ClearAll();
-            _clock?.Reset(1, Now());
-            _clock?.Reset(2, Now());
+            long now = Now();
+            _clock?.Reset(1, now);
+            _clock?.Reset(2, now);
 
             Game.TurnManager.BeginMulligan();
             PushSnapshot();   // 让客户端立刻看到「第0回合 / 调度步骤」并弹出调度框
@@ -225,6 +226,7 @@ namespace Script.Net.Godot
         {
             if (!_serving) return;
             _serving = false;
+            _gateway?.Close();
 
             if (_onAsyncSettlementCompletedHandler != null && Game?.TurnManager != null)
                 Game.TurnManager.OnAsyncSettlementCompleted -= _onAsyncSettlementCompletedHandler;
@@ -253,6 +255,7 @@ namespace Script.Net.Godot
 
         private void OnPlayerManagerGameOver(int winnerId)
         {
+            _gateway?.Close();
             Game.TurnManager.RecordPublicGameOver(winnerId);
             _clock?.ClearAll();   // 对局结束：不再有人需要被计时
             WinnerSeat = winnerId;
@@ -260,41 +263,49 @@ namespace Script.Net.Godot
             OnGameOver?.Invoke(winnerId);
         }
 
-        // ==================== 行动权超时（3 分钟） ====================
+        // ==================== 行动与决策共用时限 ====================
 
-        /// <summary>
-        /// 【行动权超时 · 2026-11-05】优先权转移：清掉全部旧计时，再给新持有者起一张**满 3 分钟**的表。
-        /// 为什么是 `ClearAll` 而不是只清旧座位：开局调度阶段是双方并行计时，一旦产生优先权，
-        /// 调度计时必须整体作废（否则上报过调度的一方会在对手思考时被自己的残留计时判负）。
-        /// `seat == 0`（阶段过渡/结算中）只清不建 —— 那段窗口不属于任何人的行动权。
-        /// </summary>
         private void OnPriorityChanged(int seat)
         {
-            if (_clock == null) return;
+            if (_clock == null || IsOver || _gateway.PendingCount() != 0) return;
             _clock.ClearAll();
-            if (seat == 1 || seat == 2) _clock.Reset(seat, Now());
+            _clock.Reset(seat, Now()); // 过渡阶段 seat=0 时不开表
         }
 
-        /// <summary>
-        /// 【行动权超时】房间层每秒驱动的入口：检查是否有座位"拿到行动权后 3 分钟没动"，到点即判负。
-        /// 判负后 `_clock` 被清空且 `IsOver` 为真，同一帧内重复驱动也不会二次判负。
-        /// </summary>
+        private void OnChoiceOpened(int seat)
+        {
+            if (_clock == null || IsOver) return;
+            // 第一条选择取代先前的优先权窗口。并发询问另一方、同席排队均不续已有的表。
+            if (_gateway.PendingCount() == 1) _clock.ClearAll();
+            if (!_clock.IsTiming(seat)) _clock.Reset(seat, Now());
+        }
+
+        private void OnChoiceAnswered(int seat)
+        {
+            if (_clock == null || IsOver) return;
+            // 网关已核对请求和座位，主动取消同样是合法回答。优先在 await 续算前停表，
+            // 让续算中的新问题或优先权切换自行起表，避免在返回外层时误覆盖。
+            if (_gateway.PendingCount(seat) != 0)
+                _clock.Reset(seat, Now());
+            else
+                _clock.ClearSeat(seat);
+            if (_gateway.PendingCount() == 0)
+                OnPriorityChanged(Game.TurnManager.PriorityPlayerId);
+        }
+
+        private void CheckTimeout(long nowMs)
+        {
+            if (_clock == null || IsOver) return;
+            int loser = _clock.CheckExpired(nowMs);
+            if (loser == 0) return;
+            ForfeitSeat(loser, _gateway.PendingCount(loser) > 0 ? "选择超时" : "超时未行动");
+        }
+
         public void Tick(long nowMs)
         {
             if (_clock == null) return;
-
-            PublishActionWindowIfReopened();
-
-            if (!IsOver)
-            {
-                int loser = _clock.CheckExpired(nowMs);
-                if (loser != 0)
-                {
-                    int seconds = _clock.TimeoutMs / 1000;
-                    GD.Print($"[MatchHost] {MatchId} 座位 {loser} 有行动权后 {WebSafeText.Int(seconds)} 秒未行动 → 判负");
-                    ForfeitSeat(loser, "超时未行动");
-                }
-            }
+            CheckTimeout(nowMs);
+            if (!IsOver) PublishActionWindowIfReopened();
 
             // 秒级时钟下发（驱动客户端进度条）。判负后 `_clock` 已被清空，剩余量变 -1 → 客户端自行隐藏。
             // 只发给**订阅过**的座位（`Kind.ClockSync`）：没有 UI 的驱动方（机器人/测试裸会话）一条也收不到。
@@ -312,6 +323,9 @@ namespace Script.Net.Godot
             int priority = Game?.TurnManager?.PriorityPlayerId ?? 0;
             int r1 = _clock.RemainingMs(1, nowMs);
             int r2 = _clock.RemainingMs(2, nowMs);
+            // 计时条显示实际作答方；同时选择时和调度一样，双方各看自己的剩余时间。
+            if (_gateway.PendingCount() != 0)
+                priority = r1 >= 0 && r2 >= 0 ? 0 : r1 >= 0 ? 1 : 2;
             if (priority == 0 && r1 < 0 && r2 < 0) return;   // 阶段过渡窗口：没有任何人在计时，不发
 
             var snap = new ActionClockSnap
@@ -339,38 +353,17 @@ namespace Script.Net.Godot
             return true;
         }
 
-        /// <summary>该消息是否为"订阅倒计时"意图（在 `MarkAction` 之前拦掉，见 `_clockSubs`）。</summary>
-        private static bool IsClockSync(string payload)
+        private static PlayerIntent ReadIntent(string payload)
         {
-            try
-            {
-                var intent = IntentSerializer.DeserializeIntent(NetEnvelope.UnwrapPayload(payload));
-                return intent != null && intent.IntentKind == PlayerIntent.Kind.ClockSync;
-            }
-            catch
-            {
-                return false;   // 解析失败交给下游的 HandleIntent 去报错
-            }
+            try { return IntentSerializer.DeserializeIntent(NetEnvelope.UnwrapPayload(payload)); }
+            catch { return null; } // 原始请求交给 IntentHub 生成失败回执
         }
 
         /// <summary>【掉线重连】把挂起中的决策请求重发给该座位（掉线期间下发失败的那些）。</summary>
         public void ResendPendingChoices(int seat) => _gateway?.ResendPendingToSeat(seat);
 
-        /// <summary>该消息是否为"调度上报"意图（只有调度阶段需要据此停表，其他消息只需重置）。</summary>
-        private static bool IsMulliganReport(string payload)
-        {
-            try
-            {
-                var intent = IntentSerializer.DeserializeIntent(NetEnvelope.UnwrapPayload(payload));
-                return intent != null && intent.IntentKind == PlayerIntent.Kind.MulliganReport;
-            }
-            catch
-            {
-                return false;   // 解析失败交给下游的 HandleIntent 去报错，这里只做计时判断
-            }
-        }
-
-        private static long Now() => System.Environment.TickCount64;
+        // 与 LobbyServer.Tick 一致的单调时间源。回归测试可注入相同的虚拟时基。
+        internal Func<long> Now { get; set; } = () => System.Environment.TickCount64;
 
         // ==================== 座位绑定 ====================
 
@@ -422,30 +415,8 @@ namespace Script.Net.Godot
         /// </summary>
         public bool HandleMessage(string sessionId, string envelopeType, string payload)
         {
-            // 【M3】终局后短路：已结束的对局不再接受任何改动（否则终局结果可能被后续消息覆盖，
-            // 或再次触发 OnGameOver 造成"已结束的对局又广播一次结果"）。返回 true = 已受理（静默忽略）。
-            if (IsOver)
-            {
-                GD.Print($"[MatchHost] {MatchId} 已结束，忽略来自会话 {sessionId} 的 {envelopeType} 消息");
-                return true;
-            }
-
-            // 【M4】决策回包必须由**该请求对应的座位**提交（此前只按可预测的 RequestId 匹配 → 对手可代答）
+            if (!_serving) return false;
             int seatOfSender = SeatOfSession(sessionId);
-
-            // 【时钟订阅】必须在下面的 `MarkAction` **之前**拦掉：订阅不是行动，
-            // 若算作行动，玩家只要每 2 秒续一次订阅就永远不会超时判负。
-            if (envelopeType == NetEnvelope.Types.Intent && seatOfSender != 0 && IsClockSync(payload))
-            {
-                _clockSubs[seatOfSender] = Now() + ClockSubTtlMs;
-                return true;   // 静默受理，不回 IntentResult（高频消息，回执纯属浪费带宽）
-            }
-
-            // 【行动权超时 · 2026-11-05】任何来自该座位的上行（意图 / 决策回包）都算"他动了一下"，
-            // 把它的 3 分钟重置回满。注意心跳走的是大厅通道（`lobby_req`），根本不进本方法，
-            // 所以"客户端进程还活着"不等于"玩家在行动"——挂机党不会因为心跳而免于超时判负。
-            _clock?.MarkAction(seatOfSender, Now());
-
             if (envelopeType == NetEnvelope.Types.ChoiceResult)
             {
                 if (seatOfSender == 0)
@@ -453,10 +424,21 @@ namespace Script.Net.Godot
                     GD.PrintErr($"[MatchHost] {MatchId} 拒绝未绑定会话 {sessionId} 的决策回包");
                     return true;
                 }
-                return TryHandleChoiceResult(payload, seatOfSender);
+                // 网关在接收前检查时限，已结束/迟到的请求只回 stale，绝不唤醒结算。
+                return TryHandleChoiceResult(payload, seatOfSender) || IsOver;
             }
 
             if (envelopeType != NetEnvelope.Types.Intent) return false;
+            long now = Now();
+            CheckTimeout(now);
+            if (IsOver) return true;
+
+            var intent = ReadIntent(payload);
+            if (seatOfSender != 0 && intent?.IntentKind == PlayerIntent.Kind.ClockSync)
+            {
+                _clockSubs[seatOfSender] = now + ClockSubTtlMs;
+                return true;
+            }
 
             int seat = seatOfSender;
             if (seat == 0)
@@ -472,15 +454,21 @@ namespace Script.Net.Godot
                 return true;
             }
 
-            // 【行动权超时】调度上报 = 该玩家"第0回合的动作已经做完" → **停表**（不是重置）。
-            // 只有调度阶段停表；进入正式对局后，任何行动都只是把 3 分钟重置回满。
-            if (_clock != null && _clock.IsTiming(seat) && IsMulliganReport(payload))
-            {
-                _clock.ClearSeat(seat);
-                GD.Print($"[MatchHost] {MatchId} 座位 {seat} 已上报调度 → 该座位计时停止");
-            }
-
+            bool mulligan = Game.TurnManager.IsMulliganPhase;
             var resultJson = _hub.HandleIntent(sessionId, seat, payload);
+            OnIntentJudged?.Invoke(seat, intent, IntentSerializer.DeserializeResult(resultJson)?.Success == true);
+            // 等待选择时，其他意图不能为正在作答的座位续时。调度也只认当前阶段有效的上报。
+            if (!IsOver && _clock != null && _gateway.PendingCount() == 0 && _clock.IsTiming(seat)
+                && intent != null && IntentSerializer.DeserializeResult(resultJson)?.Success == true)
+            {
+                if (mulligan)
+                {
+                    if (Game.TurnManager.IsMulliganPhase && intent.IntentKind == PlayerIntent.Kind.MulliganReport)
+                        _clock.ClearSeat(seat);
+                }
+                else if (intent.IntentKind is not (PlayerIntent.Kind.MulliganReport or PlayerIntent.Kind.InspectByHover))
+                    _clock.MarkAction(seat, Now());
+            }
             _transport.SendToSession(sessionId, NetEnvelope.Wrap(NetEnvelope.Types.IntentResult, resultJson));
 
             // 权威结算后广播最新整局快照（各玩家按可见性过滤）
@@ -492,7 +480,7 @@ namespace Script.Net.Godot
         public bool TryHandleChoiceResult(string payload, int seat = 0)
         {
             bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
-            if (handled) PublishActionWindowIfReopened();
+            if (handled && !IsOver) PublishActionWindowIfReopened();
             return handled;
         }
 

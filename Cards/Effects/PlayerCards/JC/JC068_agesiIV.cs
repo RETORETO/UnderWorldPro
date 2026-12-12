@@ -31,6 +31,7 @@ namespace Cards.Effects.PlayerCards.JC
                 CardText = "准备步骤强制触发：支付1，否则横置阿格斯IV。",
                 Timing = EffectTiming.OnTurnStarted,
                 Forced = true,
+                RequireSourceVersionUnchanged = true,
                 Scope = ZoneScope.AttachTarget,
                 Target = new TargetSpec { NeedsSelection = false },
             };

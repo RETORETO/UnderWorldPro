@@ -52,6 +52,7 @@ namespace Cards.Effects.PlayerCards.XQ
                 ContinuousPrereq = "常驻",
                 ContinuousEffect = "所有本方角色获得 +1 防御力，并失去所有［黑刀］和［白刀］能力图标",
                 IsAura = true,
+                AuraTargetsFaceUpAreaCharacters = true,
                 // 不设 AuraLocalZoneOnly：卡文没有"本地区"限定 ⇒ 本方**所有地区**的角色
                 ContinuousGrants = new Array<EffectGrant>
                 {
@@ -60,7 +61,8 @@ namespace Cards.Effects.PlayerCards.XQ
                 IconSuppression = new IconSuppressionSpec
                 {
                     Icons = new Array<string> { "黑刀", "白刀" },
-                    AllyOnly = true,          // "所有**本方**角色"
+                    AllyOnly = true,
+                    FaceUpAreaCharactersOnly = true,
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Duration = "常驻",
@@ -92,7 +94,7 @@ namespace Cards.Effects.PlayerCards.XQ
                 },
                 Duration = "瞬时",
                 CardText = "快速行动4，牺牲阿瓦隆岛的迷雾：将所有本回合中死亡的【圣贤】角色从墓地移回其拥有者的手中。",
-                FaqNote = "「本回合中死亡」＝本次回合内因任何原因进入墓地的（含被牺牲）；上一回合死亡的不取。"
+                FaqNote = "只回收本回合死亡后仍在该次入墓身份的圣贤角色，含牺牲。离墓后重新弃入或磨入墓地的不取。"
                         + "回到**拥有者**手中（被夺控过的角色也回原主手里），不是回到控制者手中。",
             });
         }

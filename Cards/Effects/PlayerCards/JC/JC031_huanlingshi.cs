@@ -16,9 +16,9 @@ namespace Cards.Effects.PlayerCards.JC
     ///  · **分支条件** ＝ `DiedVampireCharacter`（**新增谓词**：死亡卡当前实际子类别含「吸血鬼」，
     ///    与 `TargetRestriction.CurrentSubCategory` 同口径，含运行期授予）→ 满足走 `Actions`（随机弃），
     ///    不满足走 `ElseBranch`（弃牌者自选）；
-    ///  · **目标玩家** ＝ K24（`Kind=Player` + `Enemy`）：触发入堆叠前经独立选择窗口就地选定；
+    ///  · **目标玩家** ＝ K24（`Kind=Player`）：触发入堆叠前可选任意合法玩家，包括自己；
     ///  · **弃牌** ＝ `Discard{1, "目标玩家", 随机/自选}`（`ResolvePlayerSide` 支持"目标玩家"）；
-    ///  · **每回合只能发动一次** ＝ `MaxUsesPerTurn = 1`（K23：结算前检查并登记）；
+    ///  · **每回合只能发动一次** ＝ `MaxUsesPerTurn = 1`（成功入栈即登记，放弃不计）；
     ///  · **"你可以"** ＝ `Forced = false`（非强制触发，玩家可在触发排序窗放弃；也可在选择目标玩家时取消）。
     /// </summary>
     public static class JC031_huanlingshi_Effects
@@ -32,7 +32,8 @@ namespace Cards.Effects.PlayerCards.JC
             {
                 EffectId = "JC031_1_DiscardOnAllyDeath",
                 Timing = EffectTiming.OnCardDied,
-                MaxUsesPerTurn = 1,      // 该能力每回合只能发动一次
+                MaxUsesPerTurn = 1,
+                CountTriggerUseOnPush = true,
                 Forced = false,          // "你可以" → 非强制
                 Condition = new EffectCondition
                 {
@@ -46,7 +47,7 @@ namespace Cards.Effects.PlayerCards.JC
                     AskBranch = true,
                     AskPrompt = "死亡的是吸血鬼角色：是否改为令目标玩家**随机**弃一张手牌？（选『否』＝由该玩家自己选一张弃）",
                     AskYesLabel = "要求随机弃牌",
-                    AskNoLabel = "由对手自选弃牌",
+                    AskNoLabel = "由目标玩家自选弃牌",
                     ElseBranch = new Array<EffectAction>
                     {
                         // 非吸血鬼（或发动者选"否"）：由**目标玩家自己**选一张弃（自选）
@@ -67,7 +68,7 @@ namespace Cards.Effects.PlayerCards.JC
                 },
                 Duration = "瞬时",
                 CardText = "每当另一个本方角色死亡时，你可以令目标玩家弃一张手牌。若死亡的是吸血鬼角色，则改为可以令目标玩家随机弃一张手牌。",
-                FaqNote = "另一个本方角色死亡 → 令目标对手弃一张手牌；若死亡者本身是吸血鬼角色，则改为随机弃。每回合一次。",
+                FaqNote = "另一个本方角色死亡时，可指定任一合法玩家（包括自己）自选弃一张手牌。若死亡的是吸血鬼角色，你可以改为令该玩家随机弃一张。每回合一次。",
             });
         }
     }

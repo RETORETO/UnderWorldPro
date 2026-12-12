@@ -101,6 +101,7 @@ namespace Script.Tests
 
         // ==================== ② 组织筛选：只有同组织角色获得 ====================
 
+        [Scenario("SCN-JC-ADMIT-051-STAR")]
         public void TestAuraFilter_按组织()
         {
             var game = NewGame();

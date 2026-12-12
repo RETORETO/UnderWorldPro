@@ -12,8 +12,8 @@ namespace Cards.Effects.PlayerCards.XG
 
         private static void Build(PlayerCardData data)
         {
-            data.EffectDataList.Add(SearchAttachment("XG010_1_SearchBlood", 0, "鲜血", "吸血鬼",
-                "行动，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。"));
+            data.EffectDataList.Add(SearchAttachment("XG010_1_SearchBlood", 1, "鲜血", "吸血鬼",
+                "行动1，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。"));
             data.EffectDataList.Add(SearchAttachment("XG010_2_SearchEmbrace", 5, "初拥", "人类",
                 "行动5，横置：自你的牌库中寻找一张名为初拥的附属牌，将其结附在目标人类角色上，然后洗牌。"));
         }

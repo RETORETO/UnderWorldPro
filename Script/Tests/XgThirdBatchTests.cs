@@ -343,6 +343,7 @@ namespace Script.Tests
         ///  · 反例：展示同样印刷、但**非罪犯**的角色 ⇒ 不加 ⇒ 1 < 3 ⇒ P2 胜。
         ///    反例是本用例的命门：把筛选写成空串（全匹配）时它立刻转红。
         /// </summary>
+        [Scenario("SCN-XG048-ACTUAL-DUEL-PRINTED-BLADES")]
         public void TestNp62_展示罪犯角色牌按自身印刷图标数加成()
         {
             var game = NewGame();

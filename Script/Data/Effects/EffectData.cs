@@ -1289,6 +1289,9 @@ namespace Script.Data.Effects
         /// </summary>
         [Export] public string TapSubCategory { get; set; } = "";
 
+        /// <summary>只写子类别而未限定角色时，可横置本方地区中的正面附属。</summary>
+        [Export, System.ComponentModel.DefaultValue(false)] public bool TapIncludesAttachments { get; set; }
+
         /// <summary>
         /// 【NP75·2026-11-21】`DiscardColored`：要弃掉的手牌**颜色**（`红`/`绿`/`紫`/`黄`，与
         /// `CardColorNames` 同一套中文名）。空串 ⇒ 任何颜色都算（退化成"弃一张手牌"）。
@@ -1560,6 +1563,14 @@ namespace Script.Data.Effects
         /// 缺省 false ＝ 沿用旧行为（只按 `RequireCounters` 筛，**不限归属**，JC123 正是如此）。
         /// </summary>
         [Export] public bool AllyOnly { get; set; } = false;
+
+        /// <summary>限正面角色，含仍具角色资格的附属。</summary>
+        [System.ComponentModel.DefaultValue(false)]
+        [Export] public bool FaceUpAreaCharactersOnly { get; set; } = false;
+
+        /// <summary>地区内的角色或暗藏者，含仍在附属区的两种形态。两个选项都关闭时沿用争夺区范围。</summary>
+        [System.ComponentModel.DefaultValue(false)]
+        [Export] public bool AreaCharactersAndCovert { get; set; } = false;
     }
 
     /// <summary>
@@ -2387,10 +2398,7 @@ namespace Script.Data.Effects
         /// 【LC 秘社批2·2026-11-08·MSLC03 洛杉矶警察局】「支付 N【名誉点】**或** M」这类
         /// **二选一费用**里的名誉点分支数量（0＝没有这个分支，旧行为逐字不变）。
         ///
-        /// 语义：发动时**先试名誉点**——秘社上有 ≥ `RenownAltCost` 点 ⇒ 扣名誉点、`Cost` 不再扣；
-        /// 不够 ⇒ 退回普通费用 `Cost`（连带正常的花费校验）。
-        /// 「优先名誉点」是本项目对"或"的既定取法（名誉点不可回收、费用每回合恢复，先花更稀缺的那种），
-        /// 与卡文"或"不冲突：两条路都是合法支付方式，只差玩家手动挑选。
+        /// 两种支付途径都可用时由发动者选择。只剩一种时自动使用该种，取消不支付。
         ///
         /// 消费点**两处必须同源**（否则会出现"按钮亮着、点了被拒"）：
         ///  · 门禁 `ActivateEligibility` 判「名誉点够 **或** 费用够」；
@@ -2810,6 +2818,10 @@ namespace Script.Data.Effects
         /// 与 `AuraAttachedToAreaOnly` 正交：本项涵盖全部场上附属（地区/角色/秘社附属）；后者进一步收窄为仅地区附属。
         /// </summary>
         [Export] public bool AuraTargetsAttachments { get; set; } = false;
+
+        /// <summary>按当前正面角色资格选取光环对象，含保留角色资格的同类附属。</summary>
+        [System.ComponentModel.DefaultValue(false)]
+        [Export] public bool AuraTargetsFaceUpAreaCharacters { get; set; } = false;
         /// <summary>光环作用于资产；也可与附属候选合用。</summary>
         [Export] public bool AuraTargetsAssets { get; set; }
         /// <summary>光环仅授予本方选定的核心角色实例。</summary>
@@ -2909,6 +2921,9 @@ namespace Script.Data.Effects
 
         /// <summary>额外选择并横置一个本方正面角色作为发动代价。空串表示没有此代价。</summary>
         [Export] public string TapCharacterCostFilter { get; set; } = "";
+
+        /// <summary>结算时由发动者选一张本方地区正面牌作为动作对象。无宣告目标及目标保护。</summary>
+        [Export, System.ComponentModel.DefaultValue("")] public string ResolveFriendlyAreaCardFilter { get; set; } = "";
 
         /// <summary>
         /// 【K11·触发版（2026-09 用户口径 JC061）】**触发类效果的"可选固定费用"**（0＝未声明）。

@@ -79,6 +79,52 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-DQ004-COVERT-ATTACHMENT-TARGET-PRIVACY")]
+        public void TestDQ004_地区双类别潜伏后只接受明确包含暗藏者的目标()
+        {
+            foreach (string uid in new[] { "JZ072_daoheshenshetongzi", "JZ073_daozushen" })
+            {
+                var g = JzWmFixture.Game();
+                string area = JzWmFixture.Area(g);
+                g.AreaManager.AddPowerMark(area, 1, 2);
+                var child = AttachToArea(g, Load(uid));
+                var regular = JzWmFixture.Field(g, JzWmFixture.Probe("ordinary"));
+                var source = BtFixture.Hand(g, "LC028_xingxun", 2);
+                var ritual = BtFixture.Hand(g, "JZ036_xueji", 2);
+                Assert.IsTrue(g.CardManager.IsLegalPlayTarget(ritual, child));
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(source, child));
+                regular.SetCovert(true);
+                child.SetCovert(true);
+                Assert.AreEqual(2, g.ZoneManager.ShuffleCovertInArea(area, 1, new WmFeedbackD5Tests.FixedShuffleRng()));
+                Assert.IsFalse(g.CardManager.IsLegalPlayTarget(ritual, child));
+                Assert.IsTrue(g.CardManager.IsLegalPlayTarget(source, child));
+                void Check(TargetKind kind, bool includeCovert, bool allowed)
+                {
+                    var spec = new TargetSpec { Kind = kind, IncludeCovert = includeCovert, MassMode = MassMode.AllInArea };
+                    var rule = TargetRule.Make(kind);
+                    rule.IncludeCovert = includeCovert;
+                    Assert.AreEqual(allowed, CardManager.MatchesRule(rule, child, 2));
+                    Assert.AreEqual(allowed, TargetValidity.KindAccepts(spec, child));
+                    var trigger = g.TurnManager.GetTargetUidsForSpec(spec, source);
+                    var candidates = TargetZonePool.CollectUnified(spec, 2, g.CardManager, g.ZoneManager, g.PlayerManager, area, source);
+                    var group = MassTargetPool.Collect(new EffectData { Target = spec }, source, area, g.ZoneManager);
+                    foreach (var card in new[] { child, regular })
+                    {
+                        Assert.AreEqual(allowed, trigger.Contains(card.UID));
+                        Assert.AreEqual(allowed, candidates.Contains(card));
+                        Assert.AreEqual(allowed, group.Contains(card));
+                    }
+                    if (!allowed) return;
+                    Assert.IsTrue(trigger.IndexOf(child.UID) < trigger.IndexOf(regular.UID));
+                    Assert.IsTrue(candidates.IndexOf(child) < candidates.IndexOf(regular));
+                }
+                Check(TargetKind.Character, false, false);
+                Check(TargetKind.Attachment, false, false);
+                Check(TargetKind.Character, true, true);
+                Check(TargetKind.Covert, false, true);
+            }
+        }
+
         [Scenario("SCN-JZ073-PAID-REVEAL-ZERO-DEFENSE")]
         public void TestJZ073_零势力时成功入栈并在现身落地后才判死()
         {
@@ -107,6 +153,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER")]
+        [Scenario("SCN-JC-ADMIT-063-LATENT")]
         public void TestJZ072和073_公开阻止手牌派遣但场上潜伏后隐藏身份角标()
         {
             foreach (string uid in new[] { "JZ072_daoheshenshetongzi", "JZ073_daozushen" })
@@ -159,6 +206,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-JC063-LATENT-ATTACHED-CHARACTER")]
+        [Scenario("SCN-JC-ADMIT-063-LATENT")]
         public void TestJC063_附属形态空鸣御守潜伏后解除结附并移入同地区争夺区()
         {
             var game = BtFixture.Game();

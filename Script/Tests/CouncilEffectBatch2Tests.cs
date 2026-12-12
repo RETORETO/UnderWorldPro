@@ -521,8 +521,7 @@ namespace Script.Tests
             game.ZoneManager.MoveToCouncil(council, 1);
             var area = game.AreaManager.GetOrderedAreaUids()[1];
 
-            // 先清空手牌：`PlaceHandCardToArea` 在无 UI 下走"确定性兜底取首候选"，
-            // 若起手牌还在手里，兜底会命中的是起手牌而不是本用例的探针。
+            // 先清空手牌，验证无网关不代选，再显式选择一张。
             foreach (var c in new List<CardInstance>(game.CardManager.GetHandCardsByOwner(1)))
                 game.ZoneManager.MoveToGraveyard(c, 1);
 
@@ -537,6 +536,9 @@ namespace Script.Tests
 
             var e1 = Opt(Load("MSJC015_yinshi"), 0);
             game.EffectEngine.ResolveEffect(e1, council, null, area);
+            Assert.AreEqual(CardZone.Hand, charCard.CurrentZone, "无网关不替玩家决定可选展示");
+            TestGateway.InstallAny(game, new AutoAnswerGateway { PreferUid = charCard.UID });
+            game.EffectEngine.ResolveEffectAsync(e1, council, null, area).GetAwaiter().GetResult();
 
             Assert.AreEqual(CardZone.AreaZone, charCard.CurrentZone, "角色牌已进场");
             Assert.AreEqual(area, charCard.ZoneDetailId, "落在目标地区");
@@ -911,6 +913,7 @@ namespace Script.Tests
         ///     此前 `DoPrepare` 直接 `EffectEngine.ResolveEffect` ⇒ 事件发生即静默磨牌、玩家无响应窗口。
         ///  ② **仍是"第一个"准备步骤**：非第一回合（`TurnCount != 1`）不得再收集该一次性触发。
         /// </summary>
+        [Scenario("SCN-MSJC016-OPEN")]
         public void TestMSJC016首个准备步骤触发入堆叠而不是直接结算()
         {
             var game = NewGame();
@@ -947,6 +950,7 @@ namespace Script.Tests
         }
 
         /// <summary>非第一回合的准备步骤**不得**再收集秘社那一次性触发（"在**第一个**回合"的限定）。</summary>
+        [Scenario("SCN-MSJC016-OPEN")]
         public void TestMSJC016非第一回合不再触发()
         {
             var game = NewGame();

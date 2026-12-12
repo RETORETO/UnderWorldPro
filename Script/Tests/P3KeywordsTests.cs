@@ -115,6 +115,7 @@ namespace Script.Tests
         // ==================== 隐匿 ====================
 
         /// <summary>JC097 阿斯旺：卡面固有【隐匿】→ 不能从手牌付费正面打出到争夺区。</summary>
+        [Scenario("SCN-JC097-STEALTH")]
         public void TestP3_隐匿_不能正面付费打出()
         {
             var game = NewGame();
@@ -218,6 +219,7 @@ namespace Script.Tests
         // ==================== 撤回 ====================
 
         /// <summary>JC016 执行部精锐（角色）与 JC116（附属）：地区被赢取时回 OWNER 手牌而非牌库底。</summary>
+        [Scenario("SCN-JC-ADMIT-016-WITHDRAW")]
         public void TestP3_撤回_角色回手牌而非牌库底()
         {
             var game = NewGame();
@@ -236,6 +238,7 @@ namespace Script.Tests
         }
 
         /// <summary>JC116 柯尔特巨蟒左轮作为"结附于角色的附属"时，也应回手而不是随宿主回库底。</summary>
+        [Scenario("SCN-JC116-WITHDRAW")]
         public void TestP3_撤回_附属回手牌()
         {
             var game = NewGame();
@@ -345,6 +348,7 @@ namespace Script.Tests
         /// 本引擎触发取目标**默认限同 AREASLOT**（`TurnManager.GetTargetUidsForSpec`）⇒ 目标声明必须
         /// 显式 `AllAreas=true`；本用例用**捕获候选**的视图钉住"其他地区的角色/暗藏者也在候选里"。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-069-LOCK")]
         public void TestP3_JC069现身触发可指定任意地区的角色或暗藏者()
         {
             var game = new GameInitializer { DebugSeed = 71 };
@@ -397,6 +401,7 @@ namespace Script.Tests
 
         // ==================== 杀伤 X ====================
 
+        [Scenario("SCN-JC-ADMIT-016-KILL")]
         public void TestP3_杀伤_授予属性并可累加()
         {
             var game = NewGame();

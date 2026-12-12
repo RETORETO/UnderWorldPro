@@ -309,6 +309,7 @@ namespace Script.Tests
         // ==================== ④ 端到端：打出并移动 ====================
 
         /// <summary>选地区 + 本方与敌方各 1 个角色 → 两个角色都移动到目标地区。</summary>
+        [Scenario("SCN-JC-ADMIT-021")]
         public void TestK15_打出_两个角色都移动()
         {
             var game = NewGame();
@@ -374,6 +375,7 @@ namespace Script.Tests
         }
 
         /// <summary>非法组合（选了已在目的地的角色）→ 整次打出被拒，且**不扣费**。</summary>
+        [Scenario("SCN-JC-ADMIT-021")]
         public void TestK15_打出_非法组合被拒且不扣费()
         {
             var game = NewGame();
@@ -408,6 +410,7 @@ namespace Script.Tests
         /// 【B-JC021-1】D16（用户 2026-09 口径）：多目标中**只跳过"丢失的那一个"**，其余目标照常结算（卡仍进墓地）。
         /// 报障原话：「只丢失1个目标需要继续结算后续」——旧实现遇到任一目标丢失就整条跳过。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-021")]
         public void TestK15_多目标部分丢失只跳过丢失的那个()
         {
             var game = NewGame();
@@ -713,6 +716,7 @@ namespace Script.Tests
         }
 
         /// <summary>【2026-09·联机 JC062】两个"目标暗藏者"槽 ⇒ 一个聚合请求；标题与"选 0 个也能确认"同单机。</summary>
+        [Scenario("SCN-JC-ADMIT-062-INSPECT")]
         public void TestK15_联机_JC062一个窗多选()
         {
             var game = NewGame();

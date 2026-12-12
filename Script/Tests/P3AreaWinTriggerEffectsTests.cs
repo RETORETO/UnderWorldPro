@@ -1027,6 +1027,7 @@ namespace Script.Tests
                 Assert.IsNotNull(e, "DQ010 应有赢取触发");
                 Assert.AreEqual(ActionVerb.Search, e.Actions[0].Verb, "DQ010 动作＝检索");
                 Assert.AreEqual("类别:附属", e.Actions[0].Args[0], "DQ010 只找附属牌（卡类别 Attachment，不是子类别）");
+                Assert.AreEqual("同时展示", e.Actions[0].Args[2], "DQ010 先各自私选再集中展示");
                 Assert.AreEqual("每位玩家", e.Actions[0].Args[4], "DQ010 每位玩家各自检索");
                 Assert.AreEqual("可以", e.Actions[0].Args[5], "DQ010 可选（卡文『可以』）");
             }
@@ -1164,6 +1165,49 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, p1face.CurrentZone, "P1 的正面角色被回手");
             Assert.AreEqual(CardZone.AreaZone, p1cov.CurrentZone, "P1 的暗藏者未被回手（仍在争夺区）");
             Assert.AreEqual(p1Hand0 + 1, game.CardManager.GetHandCardsByOwner(1).Count, "P1 恰好回手 1 张（暗藏者不计入）");
+        }
+
+        public void TestAreaWinTrigger_DQ025其他地区附属仅正面角色回手()
+        {
+            var game = NewGame(view: new PushAllTriggerView());
+            var gateway = new PickGateway();
+            game.EffectEngine.InputGateway = gateway;
+            string area = PlantAreaAtSlot0(game, LoadArea("res://Cards/Data/AreaCards/DQ025_riyuetan.tres"), 1);
+            string other = AreaUid(game, 1);
+            var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(resident, null, other);
+            var attachment = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 1);
+            game.ZoneManager.AttachAndRegister(attachment, null, other);
+            MakeWinable(game, area, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            var pick = gateway.Seen.Find(r => r.RequestKind == ChoiceRequest.Kind.SelectTarget && r.PlayerId == 1);
+            Assert.IsNotNull(pick);
+            Assert.IsTrue(pick.OptionUids.Contains(resident.UID));
+            Assert.IsFalse(pick.OptionUids.Contains(attachment.UID));
+            Assert.AreEqual(CardZone.Hand, resident.CurrentZone);
+            Assert.AreEqual(CardZone.AttachedZone, attachment.CurrentZone);
+        }
+
+        public void TestAreaWinTrigger_DQ002潜伏在附属区的角色也能翻面()
+        {
+            var game = NewGame(view: new PushAllTriggerView());
+            var gateway = new PickGateway();
+            game.EffectEngine.InputGateway = gateway;
+            string area = PlantAreaAtSlot0(game, LoadArea("res://Cards/Data/AreaCards/DQ002_fuluolunsa.tres"), 1);
+            string other = AreaUid(game, 1);
+            var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(resident, null, other);
+            resident.SetCovert(true);
+            Assert.AreEqual(CardZone.AttachedZone, resident.CurrentZone);
+            MakeWinable(game, area, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            Assert.IsTrue(gateway.Seen.Exists(r => r.RequestKind == ChoiceRequest.Kind.SelectTarget
+                && r.PlayerId == 1 && r.OptionUids.Contains(resident.UID)));
+            Assert.IsFalse(resident.IsCovert);
+            Assert.AreEqual(CardZone.AttachedZone, resident.CurrentZone);
+            Assert.AreEqual(other, resident.ZoneDetailId);
         }
 
         /// <summary>DQ002：可选——玩家答"执行"后，自己的暗藏者翻面（不支付费用）。</summary>
@@ -1306,6 +1350,64 @@ namespace Script.Tests
             var viewForP2 = Script.Net.SnapshotFilter.ForPlayer(snap, 2);
             Assert.AreEqual(2, viewForP2.RevealLog.Count,
                 "公开展示是公开信息：对手也要能收到（过滤时不得丢失）");
+        }
+
+        [Scenario("SCN-DQ020-ATTACHED-CHARACTER-CURRENT-EYES")]
+        public void TestDQ020_预测按双方正面角色眼数加二含道祖神排除暗藏和纯附属()
+        {
+            var gw = new PickGateway();
+            var game = NewGame(view: new PushAllTriggerView());
+            game.EffectEngine.InputGateway = gw;
+            var won = PlantAreaAtSlot0(game, LoadArea("res://Cards/Data/AreaCards/DQ020_luoshanji.tres"), 1);
+            var area = AreaUid(game, 1);
+            game.AreaManager.AddPowerMark(area, 1, 1);
+            var god = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ073_daozushen"), 1);
+            game.ZoneManager.AttachAndRegister(god, null, area);
+            game.CardManager.AddCounter(god, "白眼", 1);
+            var plain = game.CardManager.CreateCardInstance(JzWmFixture.Load("XG", "XG028_weijinpinlinshishourongsuo"), 1);
+            game.ZoneManager.AttachAndRegister(plain, null, area);
+            game.CardManager.AddCounter(plain, "黑眼", 1);
+            var hidden = ProbeCharacter(game, "d20_hidden", 2, area);
+            hidden.SetCovert(true);
+            game.CardManager.AddCounter(hidden, "黑眼", 1);
+
+            MakeWinable(game, won, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            var predictions = gw.Seen.FindAll(req => req.RequestKind == ChoiceRequest.Kind.Prediction);
+            Assert.AreEqual(2, predictions.Count);
+            Assert.AreEqual(4, predictions.Find(req => req.PlayerId == 1)?.Amount, "黑眼、白眼各一，加二");
+            Assert.AreEqual(2, predictions.Find(req => req.PlayerId == 2)?.Amount, "暗藏者不贡献图标");
+        }
+
+        [Scenario("SCN-DQ004-MIXED-ZONES-SHUFFLE")]
+        public void TestDQ004_地区附属潜伏后与同区同方暗藏者洗混()
+        {
+            var game = NewGame(view: new PushAllTriggerView());
+            var won = PlantAreaAtSlot0(game, LoadArea("res://Cards/Data/AreaCards/DQ004_lundun.tres"), 1);
+            var area = AreaUid(game, 1);
+            var old = ProbeCharacter(game, "dq004_hidden", 1, area);
+            old.SetCovert(true);
+            int oldVersion = old.VersionId;
+            var foe = ProbeCharacter(game, "dq004_foe", 2, area);
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 1);
+            game.ZoneManager.AttachAndRegister(child, null, area);
+            int childVersion = child.VersionId;
+            game.EffectEngine.CovertShuffleRng = new WmFeedbackD5Tests.FixedShuffleRng();
+            MakeWinable(game, won, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            Assert.IsTrue(child.IsCovert && old.IsCovert && foe.IsCovert);
+            Assert.AreEqual(childVersion + 1, child.VersionId, "只在潜伏时更新版本");
+            Assert.AreEqual(oldVersion, old.VersionId);
+            Assert.AreEqual(CardZone.AttachedZone, child.CurrentZone);
+            Assert.IsTrue(child.IsAttached && child.AttachedTo == null && child.ZoneDetailId == area);
+            Assert.AreEqual(CardZone.AreaZone, old.CurrentZone);
+            var snap = game.BuildSnapshot();
+            Assert.AreEqual(1, snap.CovertShuffles.Count);
+            Assert.AreEqual(2, snap.CovertShuffles[0].Count);
+            Assert.AreEqual(1, snap.CovertShuffles[0].ControllerId);
+            Assert.IsTrue(snap.Zones.FindIndex(r => r.Uid == child.UID) < snap.Zones.FindIndex(r => r.Uid == old.UID));
         }
 
         /// <summary>DQ004：所有角色翻面为暗藏者，且洗混不丢牌。</summary>
@@ -1549,6 +1651,62 @@ namespace Script.Tests
 
             public bool WashedPair(CardInstance x, CardInstance y) =>
                 Washed.Exists(l => l.Count == 2 && l.Contains(x) && l.Contains(y));
+        }
+
+        [Scenario("SCN-DQ010-PRIVATE-SEARCH-THEN-REVEAL-TOGETHER")]
+        public void TestDQ010_双席私选后同时展示再入手取消和无网关仍洗牌()
+        {
+            foreach (string mode in new[] { "双方选择", "首席取消", "换版", "无网关" })
+            {
+                var game = NewGame(view: new PushAllTriggerView());
+                var data = LoadArea("res://Cards/Data/AreaCards/DQ010_xianggang.tres");
+                var area = MakeAreaInstance(game, data, 1);
+                ClearHandsAndDecks(game);
+                var rng = new RecordingShuffleRng();
+                game.DeckManager.Initialize(game.CardManager, rng);
+                game.TurnManager.FirstPlayerId = 1;
+                for (int seat = 1; seat <= 2; seat++)
+                    PutOnDeckTop(game, $"dq010_filler_{seat}", seat, 1);
+                var first = PutOnDeckTop(game, "dq010_first", 1, 1, cat: CardCategory.Attachment);
+                var second = PutOnDeckTop(game, "dq010_second", 2, 1, cat: CardCategory.Attachment);
+                var gateway = mode == "无网关" ? null : TestGateway.InstallAny(game, new PendingGateway());
+                int Revealed() => game.BuildSnapshotFor(2).RevealLog.FindAll(e =>
+                    e.Card?.Uid == first.UID || e.Card?.Uid == second.UID).Count;
+                int seenBeforeHand = -1;
+                game.ZoneManager.OnCardMoved += (card, zone, _, _) =>
+                {
+                    if (zone == CardZone.Hand && seenBeforeHand < 0 && (card == first || card == second))
+                        seenBeforeHand = Revealed();
+                };
+                game.EffectEngine.ResolveEffect(FindEffect(data, "DQ010_A_WinTriggerOptionalSearchAttachment"), area, null, "");
+                if (gateway != null)
+                {
+                    var request = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.SelectDeckCard, request?.RequestKind);
+                    Assert.AreEqual(1, request.PlayerId);
+                    Assert.IsFalse(request.ForceChoice);
+                    if (mode == "首席取消") gateway.CancelAt(0);
+                    else gateway.AnswerAt(0, first.UID);
+                    var other = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(2, other?.PlayerId);
+                    Assert.IsFalse(other.OptionUids.Contains(first.UID));
+                    Assert.AreEqual(CardZone.Deck, first.CurrentZone);
+                    Assert.AreEqual(0, Revealed(), "第二席作答前不能看到第一席选牌结果");
+                    Assert.AreEqual(0, rng.ShuffleCalls);
+                    if (mode == "换版")
+                    {
+                        game.ZoneManager.MoveToGraveyard(first, 1);
+                        game.ZoneManager.MoveToDeckTop(first, 1);
+                    }
+                    gateway.AnswerAt(0, second.UID);
+                    Assert.AreEqual(0, gateway.PendingCount);
+                    Assert.AreEqual(mode == "双方选择" ? 2 : 1, seenBeforeHand, "全部有效选择都在首张入手前公开");
+                }
+                Assert.AreEqual(mode == "双方选择" ? CardZone.Hand : CardZone.Deck, first.CurrentZone);
+                Assert.AreEqual(gateway == null ? CardZone.Deck : CardZone.Hand, second.CurrentZone);
+                Assert.AreEqual(gateway == null ? 0 : seenBeforeHand, Revealed());
+                Assert.AreEqual(2, rng.ShuffleCalls, "每席各洗一次，取消也洗");
+            }
         }
 
         /// <summary>

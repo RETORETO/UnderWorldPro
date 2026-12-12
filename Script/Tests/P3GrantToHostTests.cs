@@ -112,6 +112,7 @@ namespace Script.Tests
 
         // ==================== ③ JC073：宿主获得白眼与屏障（屏障生效于目标合法性） ====================
 
+        [Scenario("SCN-JC-ADMIT-073-GRANT")]
         public void TestGrantToHost_宿主获得白眼与屏障()
         {
             var game = NewGame();
@@ -165,6 +166,7 @@ namespace Script.Tests
         /// `JZ021_2`/`WM020_2`/`WM020_3`/`WM075_3`（授予带前提：先手标志／秘社标志／宿主子类别，
         /// 默认局面不成立，属"有条件授予"，由各自卡级用例覆盖）。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-073-GRANT")]
         public void TestGrantToHost_生产路径结附后全部兑现()
         {
             var cases = new (string Dir, string File, string EffectId)[]

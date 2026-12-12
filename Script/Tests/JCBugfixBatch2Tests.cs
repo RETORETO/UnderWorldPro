@@ -130,6 +130,7 @@ namespace Script.Tests
         /// 【用户口径】威名（`KeywordEffects.WeiMing()`）**只有未横置的角色可以触发**：
         /// 同一场战斗对抗获胜——横置的威名卡**不收集、不放标志**；未横置的威名卡照常触发。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-018-FAME")]
         public void TestB2_1A_威名_横置不触发_未横置触发()
         {
             // (a) 横置的威名卡：战斗对抗照常获胜（另有未横置的 3 战力探针），但威名不触发
@@ -304,6 +305,7 @@ namespace Script.Tests
         /// （原实现只在"已受伤"时才补死亡判定 ⇒ 不死亡）。
         /// </summary>
         /// 【B-JC089-1】报障原话：「最多防御值 1 也会导致死亡」——减防后必须补一次死亡判定。
+        [Scenario("SCN-JC-ADMIT-089-HOST")]
         public void TestB2_4A_JC089减防致死_防御1未受伤()
         {
             var game = NewGame();

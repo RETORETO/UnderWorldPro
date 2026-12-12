@@ -98,6 +98,7 @@ namespace Script.Tests
         // ==================== ② 墓地行动：JC085 可从墓地正面打出 ====================
 
         /// 【B-JC085-1】报障原话：「无法激活」——`PlayableFromGraveyard` 未声明时墓地来源被 `PlayCard` 门禁拒绝。
+        [Scenario("SCN-JC-ADMIT-085-GRAVE")]
         public void TestGraveyardPlay_JC085可从墓地打出()
         {
             var game = NewGame();
@@ -118,6 +119,7 @@ namespace Script.Tests
         }
 
         /// <summary>费用照常支付（卡文"你仍需要支付其费用"）。</summary>
+        [Scenario("SCN-JC-ADMIT-085-GRAVE")]
         public void TestGraveyardPlay_费用照常支付()
         {
             var game = NewGame();
@@ -136,6 +138,7 @@ namespace Script.Tests
         }
 
         /// <summary>费用不足 → 拒绝（与手牌同款门禁）。</summary>
+        [Scenario("SCN-JC-ADMIT-085-GRAVE")]
         public void TestGraveyardPlay_费用不足被拒()
         {
             var game = NewGame();

@@ -181,6 +181,7 @@ namespace Script.Tests
         }
 
         /// <summary>FAQ：即使场上没有暗藏者也能打出（一个都不检视），仅仅为了抓一张牌。</summary>
+        [Scenario("SCN-JC-ADMIT-062-DRAW")]
         public void TestInspect_JC062无暗藏者也可只抓牌()
         {
             var game = NewGame();
@@ -322,6 +323,8 @@ namespace Script.Tests
         /// 改用网关后**验的就是生产真实下发的那份协议**：一次请求、`OptionUids` 里两张都在、
         /// `PlayerId` 只有检视者。断言强度反而更高。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-062-INSPECT")]
+        [Scenario("SCN-JC-ADMIT-062-DRAW")]
         public void TestInspect_JC062合并一个窗且确认后才抓牌()
         {
             var game = NewGame();

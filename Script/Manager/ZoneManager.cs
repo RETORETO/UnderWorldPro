@@ -115,6 +115,8 @@ public partial class ZoneManager : Node
     private readonly Dictionary<int, CardInstance> _coreAreaEffectSources = new Dictionary<int, CardInstance>();
     private List<CardInstance> _area = new List<CardInstance>();   // 争夺区
     private List<CardInstance> _attached = new List<CardInstance>(); // 附属子区域（实例独立附属区，不进 _area）
+    // DQ004：跨区的暗藏者共用一行。快照沿用 Zones 的全序，规则分区和宿主不变。
+    private readonly Dictionary<string, (string Area, int Seat, int Version, int Rank)> _covertRanks = new();
     private List<CardInstance> _sealed = new List<CardInstance>();   // 封印子区域（实例独立封印区，不进 _area）
     private List<CardInstance> _stack = new List<CardInstance>();   // 堆叠区（快照导出/重建用；堆叠条目由 StackManager 管理）
 
@@ -160,6 +162,7 @@ public partial class ZoneManager : Node
         _coreRestMarks.Clear();
         _coreAreaEffectSources.Clear();
         _area.Clear();
+        _covertRanks.Clear();
         _attached.Clear();
         _sealed.Clear();
         _stack.Clear();   // 【2026-10】堆叠桶同样属于对局状态：角色/附属打出后会在此留值，
@@ -297,6 +300,7 @@ public partial class ZoneManager : Node
     /// 封印卡跟随逻辑由 DetachSealedCards 处理（封印系统已实装，见下方调用）。</summary>
     private int? RemoveFromAllZones(CardInstance card, CardZone targetZone)
     {
+        if (!string.IsNullOrEmpty(card.UID)) _covertRanks.Remove(card.UID);
         int? faceUpFieldVersion = card.CaptureFaceUpFieldVersion();
         // 【指示物·2026-11-25】记下"变化前区域"再动任何状态：`FireMoved` 里的版本号自增钩子要据此判
         // "这张指示物原本在场上吗"（不在场＝刚进场，不得判消失）。
@@ -423,12 +427,36 @@ public partial class ZoneManager : Node
     private void DetachAttachmentsToGraveyard(CardInstance host)
     {
         if (host?.AttachedCards == null || host.AttachedCards.Count == 0) return;
-        foreach (var att in host.AttachedCards)
+        // 消灭御守会从宿主的列表摘除本体，必须快照遍历。地区赢取另走归库路径。
+        foreach (var att in new List<CardInstance>(host.AttachedCards))
         {
+            if (att == null || att.CurrentZone != CardZone.AttachedZone || !ReferenceEquals(att.AttachedTo, host)) continue;
+            if (att.PlayerTemplate?.CharacterWhileAttached == true && !att.IsCovert)
+            {
+                // 先保留宿主和地区，供死亡事实、触发条件及连带附属读取。
+                if (!_cardManager.DestroyInstance(att) && att.CurrentZone == CardZone.AttachedZone
+                    && ReferenceEquals(att.AttachedTo, host))
+                    ReleaseProtectedCharacter(att, host);
+                continue;
+            }
             att.AttachedTo = null;                       // 断开双向引用（宿主列表稍后 Clear）
             MoveToGraveyard(att, att.OwnerId);           // 经统一移动：离开场上→若 att 有附属会递归进墓地
         }
         host.AttachedCards.Clear();
+    }
+
+    // 宿主离场而消灭被阻止时，御守留在原地区。不进出场、不换版，也不拆掉御守自己的附属。
+    private void ReleaseProtectedCharacter(CardInstance card, CardInstance host)
+    {
+        EE?.UnregisterPersistent(card);
+        host.AttachedCards.Remove(card);
+        card.AttachedTo = null;
+        card.IsAttached = false;
+        _attached.Remove(card);
+        card.CurrentZone = CardZone.AreaZone;
+        _area.Add(card);
+        EE?.RegisterPersistent(card);
+        FireMoved(card, CardZone.AreaZone, card.ControllerId, card.ZoneDetailId, bumpVersion: false);
     }
 
     /// <summary>
@@ -522,7 +550,7 @@ public partial class ZoneManager : Node
     private void FireMoved(CardInstance card, CardZone zone, int playerId, string detailId, bool bumpVersion = true,
         bool transformedEntry = false)
     {
-        EE?.ClearSourceBoundControlAfterMove(card);
+        EE?.ClearControlEffectsAfterMove(card);
         OnCardMoved?.Invoke(card, zone, playerId, detailId);
         // D19-⑧：所有区域移动的"后置全局刷新"统一收口此处（MoveToArea/MoveToHand/MoveToAsset/
         // PM 命令的 MoveAreaToArea 等专用方法都经此出口，而 MoveCard 也走 MoveToX，故只需在此一处）。
@@ -720,7 +748,7 @@ public partial class ZoneManager : Node
             // 回收的生效区和宿主门禁都在离场事件收集时检查。先收集，再依规则消灭附属。
             EmitCardLeftIfLeavingField(card, card.CurrentZone, "Covert");
             AttachmentRule.EnforceOnCovertChange(card, _cardManager);
-            EffectEngineRef?.ClearSourceBoundControlAfterFlip(card);
+            EffectEngineRef?.ClearControlEffectsAfterFlip(card);
             OfferCoreReturnAfterVersionChange(card, faceUpFieldVersion);
         }
         finally
@@ -1023,11 +1051,7 @@ public partial class ZoneManager : Node
         // BUG3 修复：角色移动时同步其结附的附属（AttachedCards）的 ZoneDetailId（仅改地区，不改 control）。
         // 附属在 AttachedZone，ZoneDetailId 记宿主地区；宿主移动后若不跟随，附属"本地区(IsLocalZone)"基准
         // 与 UI 位置会停留在旧地区。夺控（TransferOwnership）只改控制者，不改附庸 control，故此处只同步地区。
-        foreach (var att in card.AttachedCards)
-        {
-            if (att == null) continue;
-            att.ZoneDetailId = areaDetailId;
-        }
+        SyncAttachedArea(card, areaDetailId);
         _area.Add(card);
         TurnManagerRef?.RecordHistoryAreaMovement(card, fromZone, fromAreaDetail, areaDetailId);
         if (enterTapped && fromZone != CardZone.AreaZone) card.SetTapped(true);
@@ -1156,13 +1180,36 @@ public partial class ZoneManager : Node
         return true;
     }
 
+    internal int CovertDisplayRank(CardInstance card)
+        => card?.IsCovert == true && card.UID != null && _covertRanks.TryGetValue(card.UID, out var pos)
+           && pos.Area == card.ZoneDetailId && pos.Seat == card.ControllerId && pos.Version == card.VersionId
+            ? pos.Rank : int.MaxValue;
+
+    // 只在组内已参与洗混的槽位之间置换，其他地区、其他操控者和明牌原位不动。
+    internal void ApplyCovertDisplayOrder<T>(List<T> row, Func<T, CardInstance> instance)
+    {
+        if (_covertRanks.Count == 0) return;
+        var slots = new List<(int Index, CardInstance Card, int Rank)>();
+        for (int i = 0; i < row.Count; i++)
+        {
+            var card = instance(row[i]);
+            int rank = CovertDisplayRank(card);
+            if (rank != int.MaxValue) slots.Add((i, card, rank));
+        }
+        foreach (var group in slots.GroupBy(s => (s.Card.ZoneDetailId, s.Card.ControllerId)))
+        {
+            var sorted = group.OrderBy(s => s.Rank).Select(s => row[s.Index]).ToList();
+            int n = 0;
+            foreach (var slot in group) row[slot.Index] = sorted[n++];
+        }
+    }
+
     /// <summary>
     /// 【地区卡批次2·2026-11·DQ004 伦敦】**洗混**某地区内某玩家的暗藏者（只改"谁是哪张"的可见次序）。
     ///
     /// 卡文："若有玩家在同一地区操控多个暗藏者，则将这些暗藏者洗混。"
-    /// 数字实现＝在该地区区域列表内**就地随机重排**这些暗藏者的相对次序：
-    /// 归属 / 区域 / 数量 / 任何规则状态都不变，变的只是"第几个" ⇒ 拥有者再也无法凭位置认出哪张是哪张。
-    /// （这正是洗混在实体卡上的唯一作用；不改变 `_area` 其他成员的位置。）
+    /// 争夺区和地区附属区中的暗藏者共用一个排列。每个桶保留对应子序列，跨区相对位置由展示顺序记录。
+    /// 洗混不改变归属、实际区域、版本和检视许可，其他成员保留原位置。
     ///
     /// 边界：该玩家在该地区的暗藏者 &lt; 2 张 → 无可洗混，返回 0（不消耗随机数，保持可复现性）。
     /// **结果是严格均匀的随机排列**：n 张有 n! 种相对次序，每种概率都是 1/n!，**原序也在其中**
@@ -1173,18 +1220,23 @@ public partial class ZoneManager : Node
     public int ShuffleCovertInArea(string areaUid, int controllerId, Script.Game.IRandomSource rng, bool log = true)
     {
         if (string.IsNullOrEmpty(areaUid) || controllerId <= 0 || rng == null) return 0;
-        var slots = new List<int>();
-        for (int i = 0; i < _area.Count; i++)
+        var areaSlots = new List<int>();
+        var attachedSlots = new List<int>();
+        var picked = new List<CardInstance>();
+        void Collect(List<CardInstance> bucket, List<int> slots)
         {
-            var c = _area[i];
-            if (c == null) continue;
-            if (c.CurrentZone != CardZone.AreaZone) continue;
-            if (c.ZoneDetailId != areaUid) continue;
-            if (c.ControllerId != controllerId) continue;
-            if (!c.IsCovert) continue;
-            slots.Add(i);
+            for (int i = 0; i < bucket.Count; i++)
+            {
+                var card = bucket[i];
+                if (!CardManager.IsCovertOnFieldForPaidReveal(card)
+                    || card.ZoneDetailId != areaUid || card.ControllerId != controllerId) continue;
+                slots.Add(i);
+                picked.Add(card);
+            }
         }
-        if (slots.Count < 2) return 0;
+        Collect(_area, areaSlots);
+        Collect(_attached, attachedSlots);
+        if (picked.Count < 2) return 0;
 
         // 【2026-11-09·用户口径】**洗混必须是严格均匀的随机排列。**
         // n 张暗藏者有 n! 种相对次序，每种出现的概率必须完全相同（1/n!）——原序也在其中：
@@ -1197,17 +1249,24 @@ public partial class ZoneManager : Node
         // 用户明确要求"每种情况出现的概率相同"，故一律回到纯 Fisher-Yates（`SeededRandomSource.Shuffle`
         // 自末尾向前与 [0,i] 随机位交换，天然等概率）。
         // 🔴 视觉上"看不出洗混"只能在 UI 层用洗混动效表达，**不得靠扭曲概率来假装**。
-        var picked = new List<CardInstance>(slots.Count);
-        foreach (var i in slots) picked.Add(_area[i]);
+        ApplyCovertDisplayOrder(picked, card => card);
         rng.Shuffle(picked);
-        for (int k = 0; k < slots.Count; k++) _area[slots[k]] = picked[k];
+        int role = 0, attachment = 0;
+        for (int k = 0; k < picked.Count; k++)
+        {
+            var card = picked[k];
+            if (card.CurrentZone == CardZone.AttachedZone) _attached[attachedSlots[attachment++]] = card;
+            else _area[areaSlots[role++]] = card;
+            if (areaSlots.Count > 0 && attachedSlots.Count > 0)
+                _covertRanks[card.UID] = (areaUid, controllerId, card.VersionId, k);
+            else _covertRanks.Remove(card.UID);
+        }
 
         if (log)
         {
-            GD.Print($"[ZoneManager] 洗混：地区 {areaUid} 玩家{controllerId} 的 {slots.Count} 个暗藏者已随机重排" +
-                     $"（{string.Join("、", picked.ConvertAll(c => c.PlayerTemplate?.CardName ?? c.UID))}）");
+            GD.Print($"[ZoneManager] 洗混：地区 {areaUid} 玩家{controllerId} 的 {picked.Count} 个暗藏者已随机重排");
         }
-        return slots.Count;
+        return picked.Count;
     }
 
     /// <summary>进入附属子区域：不进 _area 桶，挂在宿主实例(AttachedTo)上，ZoneDetailId 记录所属地区。
@@ -1699,6 +1758,30 @@ public partial class ZoneManager : Node
     public List<CardInstance> GetAreaCardsBySlot(string slotUid)
         => GetZoneCards(CardZone.AreaZone, 0, slotUid);
 
+    /// <summary>按附属身份取候选，含未结附的正面御守。限定宿主或物理附属区的效果仍直接查区。</summary>
+    public List<CardInstance> GetFieldAttachments(int playerId)
+    {
+        var result = GetZoneCards(CardZone.AttachedZone, playerId);
+        result.AddRange(_area.Where(c => (playerId == 0 || c.ControllerId == playerId)
+            && CardManager.IsStandaloneAreaAttachment(c)));
+        return result;
+    }
+
+    /// <summary>按当前角色资格枚举地区内的正面角色，包含保留角色资格的附属。省略地区时取全场。</summary>
+    public List<CardInstance> GetFaceUpAreaCharacters(int playerId, string detailId = null)
+        => GetZoneCards(CardZone.AreaZone, playerId, detailId)
+            .Concat(GetZoneCards(CardZone.AttachedZone, playerId, detailId))
+            .Where(card => CardManager.IsFaceUpAreaCharacter(card) && !card.IsDying)
+            .ToList();
+
+    /// <summary>地区中的正面牌，不限角色身份。例如「本方僧侣」也包含圣公会教堂。</summary>
+    public List<CardInstance> GetFaceUpAreaCards(int playerId)
+        => GetZoneCards(CardZone.AreaZone, playerId)
+            .Concat(GetZoneCards(CardZone.AttachedZone, playerId))
+            .Where(card => card != null && !card.IsDying && !card.IsCovert && !string.IsNullOrEmpty(card.ZoneDetailId)
+                && TurnManagerRef?.AreaManagerRef?.GetAreaInstance(card.ZoneDetailId) != null)
+            .ToList();
+
     /// <summary>
     /// 返回某地区的"对抗统计全集"：地区内所有角色/暗藏者 + 附属于本地区内角色的附属
     /// + 附属于本地区的地区附属（AttachedTo==null 且 ZoneDetailId==地区）。不含封印卡（封印不参与对抗）。
@@ -1706,21 +1789,37 @@ public partial class ZoneManager : Node
     /// </summary>
     public List<CardInstance> GetAllCardsInAreaIncludingAttached(string slotUid)
     {
-        var result = new List<CardInstance>(GetZoneCards(CardZone.AreaZone, 0, slotUid));
-        // 先收集角色附件，再统一加入 result，避免在 foreach 中修改 result 触发枚举异常
-        var attachments = new List<CardInstance>();
-        foreach (var role in result)
-        {
-            if (role.AttachedCards != null)
-                foreach (var att in role.AttachedCards)
-                    if (att.CurrentZone == CardZone.AttachedZone) attachments.Add(att);
-        }
-        result.AddRange(attachments);
-        // 附属于地区的附属（AttachedTo==null，挂地区容器）
+        var result = GetZoneCards(CardZone.AreaZone, 0, slotUid);
+        var seen = new HashSet<string>();
+        result.RemoveAll(card => !seen.Add(card.UID));
+        // 保留既有顺序，先争夺区、直接附属、地区附属，再按层补齐更深的附属。
+        int roots = result.Count;
+        for (int i = 0; i < roots; i++) AppendAttachedChildren(result[i], result, seen);
         foreach (var att in _attached)
-            if (att.AttachedTo == null && att.ZoneDetailId == slotUid && !result.Contains(att))
+            if (att.AttachedTo == null && att.ZoneDetailId == slotUid && seen.Add(att.UID))
                 result.Add(att);
+        for (int i = roots; i < result.Count; i++) AppendAttachedChildren(result[i], result, seen);
         return result;
+    }
+
+    internal static void SyncAttachedArea(CardInstance host, string area)
+    {
+        if (host.AttachedCards == null || host.AttachedCards.Count == 0) return;
+        var chain = new List<CardInstance> { host };
+        var seen = new HashSet<string> { host.UID };
+        for (int i = 0; i < chain.Count; i++)
+        {
+            if (i > 0) chain[i].ZoneDetailId = area;
+            AppendAttachedChildren(chain[i], chain, seen);
+        }
+    }
+
+    private static void AppendAttachedChildren(CardInstance host, List<CardInstance> chain, HashSet<string> seen)
+    {
+        if (host.AttachedCards == null) return;
+        foreach (var child in host.AttachedCards)
+            if (child?.CurrentZone == CardZone.AttachedZone && ReferenceEquals(child.AttachedTo, host)
+                && seen.Add(child.UID)) chain.Add(child);
     }
 
     /// <summary>获取当前所有存在的争夺区（地区）UID 列表（去重，按出现顺序）</summary>
@@ -1873,8 +1972,18 @@ public partial class ZoneManager : Node
             result.AddRange(ExportBucket(CardZone.CoreZone, pid));
         }
         // 全局桶（无 playerId 分桶）
-        foreach (var c in _area) result.Add(ToCardRef(c, CardZone.AreaZone, -1));
-        foreach (var c in _attached) result.Add(ToCardRef(c, CardZone.AttachedZone, -1));
+        if (_covertRanks.Count == 0)
+        {
+            foreach (var c in _area) result.Add(ToCardRef(c, CardZone.AreaZone, -1));
+            foreach (var c in _attached) result.Add(ToCardRef(c, CardZone.AttachedZone, -1));
+        }
+        else
+        {
+            var field = new List<CardInstance>(_area);
+            field.AddRange(_attached);
+            ApplyCovertDisplayOrder(field, card => card);
+            foreach (var c in field) result.Add(ToCardRef(c, c.CurrentZone, -1));
+        }
         foreach (var c in _sealed) result.Add(ToCardRef(c, CardZone.SealedZone, -1));
         foreach (var c in _stack) result.Add(ToCardRef(c, CardZone.Stack, -1));
         return result;
@@ -2053,6 +2162,7 @@ public partial class ZoneManager : Node
         _hand.Clear(); _graveyard.Clear(); _asset.Clear();
         _score.Clear(); _council.Clear(); _coreZone.Clear();
         _area.Clear(); _attached.Clear(); _sealed.Clear();
+        _covertRanks.Clear();
         _stack.Clear();
         if (_deckManager != null)
         {
@@ -2068,6 +2178,8 @@ public partial class ZoneManager : Node
             var inst = _cardManager?.RebuildFromRef(r);
             if (inst == null) continue; // 实例重建失败（如模板缺失）则跳过，避免空引用
             PlaceIntoBucket(inst, r);
+            if (inst.IsCovert && inst.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone)
+                _covertRanks[inst.UID] = (inst.ZoneDetailId, inst.ControllerId, inst.VersionId, _covertRanks.Count);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("Z placed", r.Uid ?? "null");
         }
 

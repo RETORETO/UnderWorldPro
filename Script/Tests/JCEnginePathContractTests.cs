@@ -293,6 +293,7 @@ namespace Script.Tests
         ///  · 附属卡：非白名单子类别 ⇒ 不合法；命中白名单 ⇒ 合法；
         ///  · **事务卡**（非"结附"）：不受该静止规则限制。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-081-ATTACH")]
         public void TestContract_白名单_只约束附属且仅限结附路径()
         {
             var game = NewGame();

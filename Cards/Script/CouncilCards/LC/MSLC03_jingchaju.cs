@@ -29,7 +29,7 @@ namespace Cards.Script.CouncilCards.LC
     ///  · ✅「行动，支付 2 名誉点**或** 3，横置 → 目标城市地区无本方角色 ⇒ 生成警察指示物角色」。
     ///
     /// 实现要点：
-    ///  · 二选一费用＝`Cost = 3` ＋ `RenownAltCost = 2`（缺省先试名誉点、不够则扣 3 费用；
+    ///  · 二选一费用＝`Cost = 3` ＋ `RenownAltCost = 2`（均可支付时由发动者选择；
     ///    门禁 `ActivateEligibility` 与实扣 `EffectEngine.ActivateAbility` **同源**判 `HasRenown`）；
     ///  · 目标城市地区＝`NeedsAreaTarget = true` ＋ `PlayAreaSubCategory = "城市"`
     ///    （地区子类别来自地区模板 `SubCategory`，见 `AreaManager.AreaHasSubCategory`）；
@@ -96,7 +96,7 @@ namespace Cards.Script.CouncilCards.LC
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "『支付 2【名誉点】或 3』：能付名誉点就扣名誉点（不再扣费用），否则扣 3 费用。"
+                FaqNote = "两种资源都足够时选择支付2名誉点或3费用，仅一路可支付时自动选用该路。"
                           + "地区上已有任何本方角色时，能力仍可发动（照样横置、照样付费），只是不生成指示物。",
             });
 

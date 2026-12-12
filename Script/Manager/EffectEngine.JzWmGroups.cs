@@ -329,7 +329,7 @@ namespace Script.Manager
             ResolveSearch(SearchFrom(action, IsOwnDeckSearchBlocked() ? "墓地" : "牌库"), source, target, area);
         }
 
-        private sealed class SourceBoundControl
+        private sealed class ControlEffect
         {
             public CardInstance Source;
             public CardInstance Target;
@@ -337,66 +337,70 @@ namespace Script.Manager
             public int Controller;
             public int TargetResetSerial;
             public string SubCategory;
+            public bool EndOnTargetFlip;
+            public int? ExpireTurn;
         }
 
-        private readonly List<SourceBoundControl> _sourceBoundControl = new();
+        private readonly List<ControlEffect> _controlEffects = new();
 
-        private void GainControlUntilSourceLeaves(CardInstance source, CardInstance target, int controller, string subCategory)
+        private void ApplyControlEffect(CardInstance target, int controller, CardInstance source = null,
+            string subCategory = "", bool endOnTargetFlip = false, int? expireTurn = null)
         {
-            if (!IsOnField(source) || !IsOnField(target)) return;
-            _sourceBoundControl.Add(new SourceBoundControl
+            if (source != null && (!IsOnField(source) || !IsOnField(target))) return;
+            _controlEffects.Add(new ControlEffect
             {
                 Source = source, Target = target, PreviousController = target.ControllerId, Controller = controller,
                 TargetResetSerial = target.StateResetSerial, SubCategory = subCategory,
+                EndOnTargetFlip = endOnTargetFlip, ExpireTurn = expireTurn,
             });
             if (!string.IsNullOrEmpty(subCategory)) target.Grant("SubCategory", subCategory, 1);
-            ZoneManagerRef.ChangeController(target, controller);
+            ZoneManagerRef?.ChangeController(target, controller);
             ReevaluatePrereqs(controller);
             ReevaluateAuras(controller);
             UiNotificationBus.Instance?.NotifyVisualDirty();
         }
 
-        public void ClearSourceBoundControlAfterMove(CardInstance moved)
+        public void ClearControlEffectsAfterMove(CardInstance moved)
         {
-            if (_sourceBoundControl.Count == 0 || IsOnField(moved)) return;
-            ClearSourceBoundControlCore(moved);
+            if (_controlEffects.Count == 0 || IsOnField(moved)) return;
+            _controlEffects.RemoveAll(effect => effect.Target == moved);
+            ExpireControlEffects(effect => effect.Source == moved);
         }
 
-        /// <summary>
-        /// 【翻面＝离场·2026-11-22】**来源卡翻面**同样结束"直到来源离场"的控制权租约。
-        ///
-        /// 用户口径（JZ027 哈达莎·爱弗罗德报障）：「翻面也算离场」——A13 早已把"场上正面翻面为背面"
-        /// 定义为**离场**（`ZoneManager.EmitCardLeftForFlip` 会广播 `OnCardLeft`），但"控制权租约"这套
-        /// 是按**区域移动**清账的（`ZoneManager.FireMoved` → `ClearSourceBoundControlAfterMove`），
-        /// 翻面不走移动 ⇒ 租约一直挂着：哈达莎翻成暗藏者后，被夺控的人类角色**仍归本方**、
-        /// 仍带「奴仆」子类别（2026-11-22 实测：`SetCovert(true)` 之后 `ControllerId` 仍是 1）。
-        ///
-        /// 为什么不复用 `ClearSourceBoundControlAfterMove`：它的首行是 `IsOnField(moved) ⇒ return`，
-        /// 而翻面时卡**仍在场上**——那条早退正是"移动"语义（未离场就不清账）。语义不同，分成两个入口。
-        /// </summary>
-        public void ClearSourceBoundControlAfterFlip(CardInstance flipped)
+        public void ClearControlEffectsAfterFlip(CardInstance flipped)
         {
-            if (_sourceBoundControl.Count == 0 || flipped == null) return;
-            ClearSourceBoundControlCore(flipped);
+            if (flipped == null) return;
+            // A13：来源翻背视作离场。JZ027 也在目标翻背时结束。
+            ExpireControlEffects(effect => effect.Source == flipped || (effect.EndOnTargetFlip && effect.Target == flipped), flipped);
         }
 
-        /// <summary>租约清账的**唯一实现**（"来源已离场/已翻面"两个入口共用）。</summary>
-        private void ClearSourceBoundControlCore(CardInstance gone)
+        private void ExpireControlEffects(Func<ControlEffect, bool> expires, CardInstance flipped = null)
         {
-            _sourceBoundControl.RemoveAll(item => item.Target == gone);
-            for (int i = _sourceBoundControl.Count - 1; i >= 0; i--)
+            foreach (var effect in _controlEffects.Where(expires).ToArray())
             {
-                var lease = _sourceBoundControl[i];
-                if (lease.Source != gone) continue;
-                var successor = _sourceBoundControl.Skip(i + 1).FirstOrDefault(item => item.Target == lease.Target);
-                _sourceBoundControl.RemoveAt(i);
-                var target = lease.Target;
-                if (!IsOnField(target) || target.StateResetSerial != lease.TargetResetSerial) continue;
-                if (!string.IsNullOrEmpty(lease.SubCategory)) target.Revoke("SubCategory", lease.SubCategory, 1);
-                if (successor != null) successor.PreviousController = lease.PreviousController;
-                else if (target.ControllerId == lease.Controller)
-                    ZoneManagerRef.ChangeController(target, lease.PreviousController);
+                int index = _controlEffects.IndexOf(effect);
+                if (index < 0) continue;
+                var target = effect.Target;
+                var successor = _controlEffects.Skip(index + 1).FirstOrDefault(item => item.Target == target);
+                _controlEffects.RemoveAt(index);
+                if (!IsOnField(target)) continue;
+
+                if (!string.IsNullOrEmpty(effect.SubCategory) && target.StateResetSerial == effect.TargetResetSerial
+                    && !_controlEffects.Any(item => item.Target == target
+                    && item.TargetResetSerial == effect.TargetResetSerial && item.SubCategory == effect.SubCategory))
+                    target.Revoke("SubCategory", effect.SubCategory, 1);
+
+                // 后续控制效果结算后仍然生效，其到期时跳过这次已经结束的夺控。
+                if (successor != null)
+                {
+                    if (successor.PreviousController == effect.Controller)
+                        successor.PreviousController = effect.PreviousController;
+                }
+                else if (target.ControllerId == effect.Controller)
+                    ZoneManagerRef?.ChangeController(target, effect.PreviousController, bumpVersion: target != flipped);
+
                 ReevaluateAuras(target.ControllerId);
+                UiNotificationBus.Instance?.NotifyVisualDirty();
             }
         }
 

@@ -120,6 +120,7 @@ namespace Script.Tests
 
         // ==================== ③ 事务卡打出门禁：伤害分配窗口打开期间不可打出 ====================
 
+        [Scenario("SCN-JC-ADMIT-008")]
         public void TestK26_事务卡在分配战斗伤害阶段不可打出()
         {
             var game = NewGame();
@@ -209,6 +210,7 @@ namespace Script.Tests
 
         // ==================== ⑥ 效果本体：+1防御 与 黑刀 都落地且回合结束还原 ====================
 
+        [Scenario("SCN-JC-ADMIT-008")]
         public void TestK26_JC008效果落地与时效还原()
         {
             var game = NewGame();

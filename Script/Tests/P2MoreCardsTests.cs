@@ -233,6 +233,7 @@ namespace Script.Tests
 
         // ==================== JC026②：检索装备牌 ====================
 
+        [Scenario("SCN-JC-ADMIT-026-SEARCH")]
         public void TestJC026_检索装备牌并展示()
         {
             var game = NewGame();
@@ -323,6 +324,7 @@ namespace Script.Tests
         /// ⇒ 暗藏者既不高亮也点不到；若本地区只有暗藏者，"无合法目标"门禁还会把整条进场触发直接丢掉。
         /// 本用例走**生产路径**（进场 → 收集 → 取目标 → 结算）断言候选含本地区暗藏者、且它确实被封印。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-066-SEAL")]
         public void TestJC066_进场触发候选含本地区暗藏者()
         {
             var game = NewGame();
@@ -351,6 +353,7 @@ namespace Script.Tests
 
         // ==================== JC076②：现身抓一张 ====================
 
+        [Scenario("SCN-JC-ADMIT-076-DRAW")]
         public void TestJC076_现身抓一张牌()
         {
             var game = NewGame();
@@ -366,6 +369,7 @@ namespace Script.Tests
 
         // ==================== JC085①：资产区【死】→ 白星 ====================
 
+        [Scenario("SCN-JC-ADMIT-085-STAR")]
         public void TestJC085_资产区死领域时获得白星()
         {
             var game = NewGame();
@@ -387,6 +391,7 @@ namespace Script.Tests
 
         // ==================== JC099②：牌库顶 → 本地区敌方角色 ====================
 
+        [Scenario("SCN-JC099-SEAL")]
         public void TestJC099_牌库顶一张封印在敌方角色上()
         {
             var game = NewGame();
@@ -463,6 +468,7 @@ namespace Script.Tests
 
         // ==================== JC109①：结束步骤检索灵体角色牌并封印在自己上 ====================
 
+        [Scenario("SCN-JC109-SEARCH")]
         public void TestJC109_结束步骤检索灵体角色并封印自己()
         {
             var game = NewGame();
@@ -484,6 +490,7 @@ namespace Script.Tests
         /// 【2026-10-29 回归】JC109 经**堆叠**结算（与生产路径同一分支，含 `RequireSourceVersionUnchanged` 闸）：
         /// 来源版本号未变 ⇒ 必须正常检索并封印到自身（证明加了闸之后 JC109 仍可用）。
         /// </summary>
+        [Scenario("SCN-JC109-SEARCH")]
         public void TestJC109_经堆叠结算仍封印自己()
         {
             var game = NewGame();
@@ -506,6 +513,7 @@ namespace Script.Tests
 
         // ==================== JC119①：手牌背面朝上封印 + 信息隔离 ====================
 
+        [Scenario("SCN-JC119-PRIVATE")]
         public void TestJC119_手牌背面朝上封印且对对手隐藏()
         {
             var game = NewGame();
@@ -530,6 +538,7 @@ namespace Script.Tests
         }
 
         /// <summary>联机路径：JC119 取手牌经 `SelectHandCard` 网关（候选只发给控制者本人）。</summary>
+        [Scenario("SCN-JC119-PRIVATE")]
         public void TestJC119_联机经网关选一张手牌()
         {
             var game = NewGame();
@@ -569,6 +578,7 @@ namespace Script.Tests
         }
 
         /// <summary>离场护栏：已离场的来源不做"场上动作"（触发语义规则：潜伏只对场上卡有意义）。</summary>
+        [Scenario("SCN-JC-ADMIT-054-LATENT")]
         public void TestJC054_离场后不潜伏()
         {
             var game = NewGame();

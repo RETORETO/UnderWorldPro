@@ -29,7 +29,7 @@ namespace Cards.Effects.PlayerCards.JC
                 EffectId = "JC040_1_CurbByDiscardCount",
                 CardText = "触发：每当敌方玩家弃牌时，遏制X。X等于此次弃牌的数量。",
                 Timing = EffectTiming.OnDiscard,
-                Condition = new EffectCondition { Predicate = "DiscardByEnemy" },
+                Condition = new EffectCondition { Predicate = "DiscardByEnemy", PredicateAtTriggerOnly = true },
                 ValueExpr = "事件数量",              // 【K1】X ＝ 此次弃牌的数量
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>

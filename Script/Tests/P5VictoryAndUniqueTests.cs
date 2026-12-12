@@ -305,6 +305,7 @@ namespace Script.Tests
             Assert.AreEqual(0, spirit.Damage, "创伤只进创伤计数，不进伤害计数");
         }
 
+        [Scenario("SCN-JC-ADMIT-078-PREVENT")]
         public void TestRule_光能盾防止普通伤害但不防创伤()
         {
             var game = NewGame();

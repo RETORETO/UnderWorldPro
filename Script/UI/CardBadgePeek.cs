@@ -542,6 +542,7 @@ namespace Script.UI
                     if (areaScene == null) continue;
                     var areaUi = areaScene.Instantiate<AreaCardUI>();
                     slot.AddChild(areaUi);
+                    areaUi.KeepPrintedFace = true;
                     areaUi.Setup(inst.AreaTemplate, inst.UID);
                     areaUi.SetFace(true);
                     areaUi.SetRestVisualScale(CardScale);
@@ -559,6 +560,7 @@ namespace Script.UI
                 // 旋转/缩放都以左上角为基准，槽尺寸即"视觉包围盒"，命中区与画面天然一致
                 ui.PivotOffset = Vector2.Zero;
                 ui.Scale = new Vector2(CardScale, CardScale);
+                ui.KeepPrintedFace = true;
                 ui.Setup(inst);
                 ui.SetFace(!inst.IsHidden);
                 // 【2026-11-01 用户口径】面板里的卡必须与玩家地区内的卡**显示一致**：

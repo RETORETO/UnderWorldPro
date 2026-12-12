@@ -639,15 +639,13 @@ namespace Script.Tests
         [Scenario("SCN-LC005-ADMISSION-B3E5138864") ]
         public void TestLC005_无圣忠诚不加防()
         {
-            var game = NewGame();
-            TestGateway.Clear(game);
+            var game = JzWmFixture.Game();
             var area = FirstArea(game);
-            var deacon = OnField(game, Load("LC005_jiaotangzhishi"), 1, area);
             var target = OnField(game, Probe("T_lc_005_no_divine", defense: 2), 1, area);
-
-            game.EffectEngine.ResolveEffect(
-                Find(Load("LC005_jiaotangzhishi"), "LC005_1_GrantDefenseMarkIfDivineLoyalty"),
-                deacon, target, area);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway());
+            var deacon = OnField(game, Load("LC005_jiaotangzhishi"), 1, area);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.AreEqual(0, gateway.PendingCount);
 
             Assert.AreEqual(2, target.CurrentDefense,
                 "条件不满足 ⇒ 动作整段跳过（负例：门禁没接上这条就红）");

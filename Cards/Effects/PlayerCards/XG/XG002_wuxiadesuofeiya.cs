@@ -17,7 +17,7 @@ namespace Cards.Effects.PlayerCards.XG
     ///  ③ 快速行动，弃一张法术牌：屏障到回合结束 ＋ 横置自身 ——
     ///     `ActivateWindow="快速行动"`（快速档由 `ActivateEligibility.IsQuickActionWindow` 分类，别裸判字符串）；
     ///     代价＝`CardCost{FromZone="手牌", HostSelf=false, Count=1, AsDiscard=true,
-    ///     Filter="类别:事务;子类别:法术"}`（`CardCostSpec.Filter` 早早就是 `DeckSearchFilter` 语法，
+    ///     Filter="子类别:法术"}`（`CardCostSpec.Filter` 早早就是 `DeckSearchFilter` 语法，
     ///     故 `NP55` 无需新增字段）；动作＝`Gain{"屏障","1","自身"}`（`Duration="直到回合结束"`）→ `Tap{"自身"}`。
     ///
     /// ② 打出本方法术时捕获结算快照，普通触发结算后可重选目标并加入独立效果条目。
@@ -59,6 +59,7 @@ namespace Cards.Effects.PlayerCards.XG
                 Scope = ZoneScope.AreaZone,
                 CardText = "触发：当你打出一张法术牌时，将其复制并进入堆叠，你可以为之选择新目标。",
                 EventCardFilter = "类别:事务;子类别:法术",
+                FaqNote = "复制限法术事务。法术附属可用于第三项弃牌代价，但不会复制。",
                 EventCardRelation = "本方",
                 Actions = new Array<EffectAction> { new EffectAction { Verb = ActionVerb.CopyPlayedSpell } },
             });
@@ -80,7 +81,7 @@ namespace Cards.Effects.PlayerCards.XG
                     Count = 1,
                     Mandatory = true,                      // 没有法术牌可弃 ⇒ 不能发动
                     AsDiscard = true,                      // 走唯一弃牌出口（广播 OnDiscard）
-                    Filter = "类别:事务;子类别:法术",        // 只认法术牌（代价候选与权威复检同源）
+                    Filter = "子类别:法术",        // 含法术附属，候选与权威复检同源
                 },
                 Actions = new Array<EffectAction>
                 {

@@ -346,6 +346,7 @@ namespace Script.Tests
         /// 根因：`Gain{"杀伤"}` 落到 `ApplyGain` 的 default 分支 ⇒ 记成**关键字**，
         /// 而伤害分配读 `GetAttribute("杀伤")`（属性通道）⇒ 数值恒 0。
         /// </summary>
+        [Scenario("SCN-MSJC011-KILL")]
         public void TestSPT_获得杀伤走属性通道()
         {
             var game = NewGame();
@@ -409,6 +410,7 @@ namespace Script.Tests
         /// 根因：`Lose{灵体}` 只 `Revoke("Keyword")`（清运行期授予），而 `HasActiveKeyword` 还会回退到
         /// **模板固有声明** ⇒ 卡面印刷的【灵体】永远剥夺不掉。本用例锁"剥夺后不再按灵体防止伤害"。
         /// </summary>
+        [Scenario("SCN-MSJC010-SPIRIT")]
         public void TestMozu_失去灵体后不再防止伤害()
         {
             var game = NewGame();
@@ -438,6 +440,7 @@ namespace Script.Tests
         /// 貘组改成一个窗口内选择两张卡……选下两张卡才能点击确认"。
         /// 断言：代价只下发**一次**请求且 `SelectCount==2`；回包两张后才真正支付。
         /// </summary>
+        [Scenario("SCN-MSJC010-DEPLOY")]
         public void TestMozu_两张牌代价只弹一个窗()
         {
             var game = NewGame();

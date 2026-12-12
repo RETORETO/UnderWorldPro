@@ -48,6 +48,7 @@ namespace Cards.Effects.PlayerCards.JC
                 {
                     Kind = TargetKind.Character,
                     NeedsSelection = true,
+                    CanTargetSelf = true,  // 先锁目标，再牺牲支付。自选时原版本已丢失。
                     Restrictions = new Array<TargetRestriction> { TargetRestriction.CurrentSubCategory },
                     Param = "吸血鬼",
                 },

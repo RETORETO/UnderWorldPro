@@ -303,7 +303,7 @@ namespace Script.Net.Godot
             Func<string, string, EffectData> abilityOf = null, Func<string, string, int?> abilityCost = null)
         {
             int mana = _player?.AvailableMana ?? 0;
-            if (mana == 0 || _phase > CombatPower) yield break;
+            if (_phase > CombatPower) yield break;
             var endangered = _cards.Where(c => c.ControllerId == _seat && Character(c) && !PreventsDamage(c) &&
                 BattleLoss(c) >= RemainingDefense(c)).OrderByDescending(TraumaBoardValue).FirstOrDefault();
             double battleRisk = endangered == null ? 0 : TraumaBoardValue(endangered);
@@ -347,7 +347,7 @@ namespace Script.Net.Godot
                     if (play?.NormalPlayBlocked == true) continue;
                     var card = templateOf(held.Uid);
                     int cost = costOf?.Invoke(held.Uid) ?? card?.Cost ?? 0;
-                    if (card == null || cost <= 0 || cost > mana || !MeetsLoyalty(card) || !card.CanPlayAsResponse()) continue;
+                    if (card == null || cost < 0 || cost > mana || !MeetsLoyalty(card) || !card.CanPlayAsResponse()) continue;
                     if (IsCard(held, "JC078"))
                     {
                         if (battleRisk > 0) yield return new ReactionOption(held.Uid, null, cost,

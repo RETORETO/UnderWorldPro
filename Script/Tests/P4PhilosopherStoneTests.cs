@@ -430,6 +430,7 @@ namespace Script.Tests
 
         // ==================== ⑧ 行动3：在目标角色上放置哲人石标志 ====================
 
+        [Scenario("SCN-JC124-STONE")]
         public void TestJC124_行动3放置哲人石标志()
         {
             var game = NewGame();

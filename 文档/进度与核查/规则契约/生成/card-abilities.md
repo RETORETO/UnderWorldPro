@@ -5,7 +5,7 @@
 
 - 玩家卡包：JC、XQ、XG、LC、JZ、WM、BQ、CQ、BH、TK（667 张；无能力 0 张）
 - 秘社卡包：JC、LC、JZ、WM、BQ、CQ（38 张；无能力 0 张）
-- 能力节点：3789 个（ability 1524／mode 133／action 1159／cardRule 306／card 667；玩家卡 3512／秘社 277）
+- 能力节点：3794 个（ability 1528／mode 133／action 1160／cardRule 306／card 667；玩家卡 3517／秘社 277）
 - 印刷费用范围：0–19
 - 导出失败：0
 
@@ -15,8 +15,8 @@
 |---|---|---|---|---|---|
 | JC | 135 | 240 | 4 | 168 | 38 |
 | XQ | 52 | 86 | 4 | 67 | 17 |
-| XG | 48 | 118 | 6 | 71 | 16 |
-| LC | 30 | 57 | 2 | 44 | 15 |
+| XG | 48 | 119 | 6 | 71 | 16 |
+| LC | 30 | 60 | 2 | 45 | 15 |
 | JZ | 77 | 152 | 2 | 104 | 21 |
 | WM | 100 | 243 | 10 | 168 | 34 |
 | BQ | 117 | 290 | 22 | 247 | 56 |
@@ -32,10 +32,10 @@
 | `CARD.INHERENT_RULES` | 0 | 18/19 | Wired |
 | `CONTINUOUS.LIFECYCLE` | 1 | 9/10 | Wired |
 | `PRODUCTION.REGISTRATION` | 0 | 3/3 | Wired |
-| `TARGET.ELIGIBILITY` | 375 | 19/24 | Wired |
+| `TARGET.ELIGIBILITY` | 374 | 19/24 | Wired |
 | `FILTER.CURRENT_KEYWORD` | 5 | 3/4 | Wired |
 | `ACTION.COMPLETION` | 166 | 16/17 | Wired |
-| `IDENTITY.SELECTED_OBJECT` | 194 | 7/7 | Wired |
+| `IDENTITY.SELECTED_OBJECT` | 204 | 7/7 | Wired |
 | `EVENT.HISTORICAL_FACT` | 44 | 25/33 | Wired |
 | `EVENT.SEALED_HOST` | 6 | 4/4 | Wired |
 | `SETTLEMENT.LIFECYCLE` | 49 | 35/41 | Wired |

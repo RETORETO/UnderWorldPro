@@ -7,11 +7,11 @@ namespace Cards.Effects.PlayerCards.LC
 {
     /// <summary>
     /// LC019 外科医生 效果（角色，人类/医疗员，费用 1）。
-    /// 卡文：**公开 行动2：选择本地区的目标角色，移除该角色上的所有创伤标志。**
+    /// 卡文：**公开 行动2，横置：选择本地区的目标角色，移除该角色上的所有创伤标志。**
     ///
     /// 实现（零新原语＋已补的 `RemoveTrauma`）：
     ///  · 「公开」＝ `KeywordEffects.Public()`。
-    ///  · 「行动2」＝ `CharacterActivated` ＋ `ActivateWindow="行动"` ＋ `Cost=2`。
+    ///  · 行动先付2并横置自己。
     ///  · 「本地区的目标角色」＝ `Character` ＋ `IsLocalZone=true` ＋ `CanTargetSelf=true`（判据㉕：
     ///    卡文没写"其他/另一个" ⇒ 默认允许取自身）。
     ///  · 「移除该角色上的所有创伤标志」＝ `RemoveTrauma{"目标"}`（缺省移除**全部**创伤）。
@@ -32,6 +32,7 @@ namespace Cards.Effects.PlayerCards.LC
                 EffectId = "LC019_1_RemoveAllTraumaFromLocalTarget",
                 Timing = EffectTiming.CharacterActivated,
                 ActivateWindow = "行动",
+                ActivateCondition = "横置本角色",
                 Cost = 2,
                 Forced = false,
                 Target = new TargetSpec
@@ -46,8 +47,8 @@ namespace Cards.Effects.PlayerCards.LC
                     new EffectAction { Verb = ActionVerb.RemoveTrauma, Args = new Array<string> { "目标" } },
                 },
                 Duration = "瞬时",
-                CardText = "行动2：选择本地区的目标角色，移除该角色上的所有创伤标志。",
-                FaqNote = "行动2：移除本地区一个目标角色的全部创伤（创伤与伤害并计的永久标记）。",
+                CardText = "行动2，横置：选择本地区的目标角色，移除该角色上的所有创伤标志。",
+                FaqNote = "支付2并横置本角色，移除本地区一个目标角色的全部创伤。",
             });
         }
     }

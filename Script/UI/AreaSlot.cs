@@ -682,7 +682,10 @@ public partial class AreaSlot : Control
             return;
         }
         label.Visible = true;
+        // 保留可访问文本与快照签名，子节点独立绘制黑色图标和座位色边框。
+        label.SelfModulate = Colors.Transparent;
         label.AddThemeColorOverride("font_color", PlayerSide.ColorOf(seat));
+        BattleCardPlate.Attach(label).SetArea(seat, s.inv, s.bat, s.pow);
         // 【Web 红线】三项都可以被减益压成负数，而负数格式化在 wasm 上会直接 abort
         // （`NumberFormatInfo.NegativeSign` → `CultureInfo.CurrentCulture.NumberFormat`）。
         label.Text = "调查：" + Script.IO.WebSafeText.Int(s.inv)

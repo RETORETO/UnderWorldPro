@@ -151,6 +151,25 @@ namespace Script.Tests
 
         // ==================== ① XQ028 冥想者（进场：找修行牌 → 洗牌 → 展示 → 置牌库顶） ====================
 
+        private sealed class ShuffleCounter(Script.Game.IRandomSource random) : Script.Game.IRandomSource
+        {
+            public int Count { get; private set; }
+            public int Next(int maxExclusive) => random.Next(maxExclusive);
+            public int Next(int minInclusive, int maxExclusive) => random.Next(minInclusive, maxExclusive);
+            public void Shuffle<T>(IList<T> cards)
+            {
+                Count++;
+                random.Shuffle(cards);
+            }
+        }
+
+        private static ShuffleCounter CountShuffles(GameInitializer game)
+        {
+            var counter = new ShuffleCounter(game.RandomSource);
+            game.DeckManager.Initialize(game.CardManager, counter);
+            return counter;
+        }
+
         /// <summary>结构：进场触发 + 强制 + 检索（筛选＝修行 / 去向＝牌库顶 / 附加＝展示）。</summary>
         public void TestXQ028_结构_进场检索修行牌并置牌库顶()
         {
@@ -188,9 +207,11 @@ namespace Script.Tests
             int deckBefore = DeckCount(game, 1);
             int handBefore = HandCount(game, 1);
 
+            var shuffles = CountShuffles(game);
             OnField(game, Load("XQ028_mingxiangzhe"), 1, a0);
             ResolveStack(game);
 
+            Assert.AreEqual(1, shuffles.Count, "命中修行牌，置顶前只洗一次");
             Assert.AreEqual(deckBefore, DeckCount(game, 1),
                 "牌库张数不变（取出一张、洗完再放回顶部）");
             Assert.IsTrue(ReferenceEquals(TopOfDeck(game, 1), practice),
@@ -215,11 +236,34 @@ namespace Script.Tests
             int deckBefore = DeckCount(game, 1);
             int handBefore = HandCount(game, 1);
 
+            var shuffles = CountShuffles(game);
             OnField(game, Load("XQ028_mingxiangzhe"), 1, a0);
             ResolveStack(game);
 
+            Assert.AreEqual(1, shuffles.Count, "已检索且没有修行牌，仍须洗一次牌");
             Assert.AreEqual(deckBefore, DeckCount(game, 1), "没有匹配 ⇒ 牌库张数不变");
             Assert.AreEqual(handBefore, HandCount(game, 1), "不会因为找不到就改成「抓到手里」");
+        }
+
+        [Scenario("SCN-XQ028-BLOCKED-SEARCH-NO-SHUFFLE")]
+        public void TestXQ028_禁止检索时不开选牌窗且不洗牌()
+        {
+            var game = NewGame();
+            var gateway = new AutoAnswerGateway();
+            TestGateway.Install(game, gateway);
+            var area = Area(game, 0);
+            var lockSource = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(lockSource, null, area);
+            var practice = IntoDeck(game, NamedProbe("T_xq028_blocked", "探针_修行", CardCategory.Attachment, "修行"), 1, top: true);
+            var shuffles = CountShuffles(game);
+
+            OnField(game, Load("XQ028_mingxiangzhe"), 1, area);
+            ResolveStack(game);
+
+            Assert.AreEqual(0, gateway.CountOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard), "检索被禁止，不发选牌请求");
+            Assert.AreEqual(0, shuffles.Count, "没有实际检索，不洗牌");
+            Assert.AreEqual(practice, TopOfDeck(game, 1), "牌库顶保留原牌");
+            Assert.IsTrue(game.StackManager.IsEmpty, "进场触发正常结束");
         }
 
         // ==================== ② XQ048 街头演说家（公开 声望 进场：至多三张无知路人进场到本地区） ====================

@@ -119,8 +119,6 @@ namespace Script.Tests
                 Assert.IsTrue(room.Match is MatchHost,
                     "房间的对局宿主应是 MatchHost（本套件要靠它下发真实决策请求）");
                 rig.Host = (MatchHost)room.Match;
-                // 缩短超时：被抛弃的请求不要挂 30~60 秒（用例结束就没人回答了）
-                rig.Host.Gateway.TimeoutProvider = _ => 5;
                 return rig;
             }
             catch
@@ -179,8 +177,7 @@ namespace Script.Tests
                 Assert.AreEqual(1, rig.Host.Gateway.PendingCount(1),
                     "下发后服务端该座位应恰好有 1 个未决请求");
 
-                // 不回答，直接结束：请求会按 5 秒超时自行收尾（Rig.Dispose 会在之后再拆会话）
-                _ = task;
+                Assert.IsFalse(task.IsCompleted, "窗口尚未作答，须保持等待直到拆局");
             }
             finally
             {

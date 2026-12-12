@@ -106,7 +106,7 @@ namespace Cards.Effects.PlayerCards.XG
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "图标按**当前实际**判定（印刷 ＋ 运行期授予），且不看先手图标；" +
+                FaqNote = "按当前实际黑眼或白眼判定，含先手调查和获授的图标；" +
                           "伤害类型是**创伤**（「防止伤害」拦不住）。",
             });
         }

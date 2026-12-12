@@ -43,7 +43,17 @@ namespace Script.Tests
                 new JC060Tests(),                 // JC060 神秘学顾问（光环授予/撤销/源卡排除）
                 new JC014Tests(),                 // JC014 公路骑士（持续公开手牌区/机动触发结构与目标）
                 new JC068Tests(),                 // JC068 阿格斯IV（强制准备触发/持续封锁前提/横置解除/未结附不生效）
-                new JC020Tests(),                 // JC020 隐蔽的飞刀（打出结附正面角色/两效果本地区限定/牺牲清结附关系）
+                new JC020Tests(),                 // JC020 隐蔽的飞刀（打出结附本方正面角色/两效果本地区限定/牺牲清结附关系）
+                new JcRulingATests(),
+                new JcRulingBTests(),
+                new JcRulingCTests(),
+                new JcAdmissionATests(),
+                new JcAdmissionBTests(),
+                new JcAdmissionCTests(),
+                new JcCouncilAdmissionTests(),
+                new JcSecondCTests(),
+                new JcSecondATests(),
+                new JcSecondBTests(),
                 new JC005Tests(),                 // JC005 裂解术（取目标阶段【心】判定/三种附属靶标/结算复检跳过/事务卡聚合）
                 new NetCSTests(),                  // C/S 化 P0/P1 内核验证（异步输入链路 + 快照序列化往返）
                 new NetP2Tests(),                  // C/S 化 P2 端到端验证（NetworkInputGateway + LoopbackTransport；含 R37 掉线挂起）
@@ -481,6 +491,12 @@ namespace Script.Tests
                 new AutoPassTests(),                   // 【2026-11-04】自动让过（直到某阶段/游戏结束）与智能让过（无可操作内容才过）：规则层 + 按钮栏 UI 切换互斥
                 new BotArchetypePolicyTests(),         // 上游 Bot 卡组的调度、暗藏、失控资源和目标价值。
                 new BotUpstreamParityTests(),
+                new BotHandForecastTests(),
+                new BotBlueProtectionTests(),
+                new BotPaymentReserveTests(),
+                new BotEffectStatisticsTests(),
+                new BotDecisionStatisticsTests(),
+                new BotExplorationTests(),
                 new BotBrainTests(),                   // 【对战自动机·路线B】Bot 决策大脑：决策回包形状 + 行动窗口优先级（纯逻辑，不占端口）
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new BotDeckCatalogTests(),
@@ -569,13 +585,15 @@ namespace Script.Tests
             {
                 GD.PrintErr($"[test] 参数错误：{options.Error}");
                 GD.Print("[test] 用法：-- --only=JC021,JC0 --report=<绝对路径> --list --repeat=3 --seeds=1-8");
+                GD.Print("[test] 探索：--only=BotBugScreenTests --bot-pair=yellow-white-spells,white-anglican --bot-explore=WM008 --bot-explore-seat=1 --seed=72");
                 GetTree().Quit(ExitCodes.Config);
                 return;
             }
 
             var runners = BuildRunners();
             foreach (var screen in runners.OfType<BotBugScreenTests>())
-                screen.Configure(options.BotPair, options.BotFull, options.BotCalibration, options.BotDifficulties, options.BotFirstPlayer);
+                screen.Configure(options.BotPair, options.BotFull, options.BotCalibration, options.BotDifficulties, options.BotFirstPlayer,
+                    options.ExploreCard, options.ExploreSeat ?? 1);
 
             // ================= 测试宿主（可自动化改造）=================
             var report = new TestReport
@@ -591,6 +609,12 @@ namespace Script.Tests
             foreach (var r in runners)
             {
                 if (options.Matches(r.GetType().Name, CaseNamesOf(r))) selected.Add(r);
+            }
+            if (options.ExploreCard != null && (selected.Count != 1 || selected[0] is not BotBugScreenTests))
+            {
+                GD.PrintErr("[test] 探索对局仅允许 --only=BotBugScreenTests");
+                GetTree().Quit(ExitCodes.Config);
+                return;
             }
             if ((options.BotPair != null || options.BotFull || options.BotCalibration || options.BotDifficulties != null ||
                  options.BotFirstPlayer.HasValue) && !selected.Any(r => r is BotBugScreenTests))

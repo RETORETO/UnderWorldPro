@@ -15,7 +15,7 @@ namespace Cards.Effects.PlayerCards.LC
     ///    ＋ 谓词 `WinnerIsSelfInSameAreaWithSelfParticipating`
     ///    （本卡在争夺区 ＋ 属获胜方 ＋ **未横置**＝真的参与了该次对抗，见 `ParticipatedInCombat`）。
     ///  · 「略过**本地区**的战斗对抗步骤」＝ `SkipAreaCombat{"战斗"}` ——
-    ///    **本回合**时效（`TimedMod{Kind="AreaCombatSkip"}`，回合结束出栈），落点＝来源所在地区。
+    ///    **本回合**时效（`TimedMod{Kind="AreaCombatSkip"}`，回合结束出栈），落点取调查获胜地区。
     ///    ⚠ 这里**不是** `StaticKind.SkipAreaCombat`（那是持续型、在场期间永远跳）——
     ///    卡文是"这一次赢得之后跳过"，一次性，用动作版才对。
     ///
@@ -38,9 +38,12 @@ namespace Cards.Effects.PlayerCards.LC
             {
                 EffectId = "LC011_1_SkipCombatAfterInvestigationWon",
                 Timing = EffectTiming.OnInvestigationWon,
-                Condition = new EffectCondition { Predicate = "WinnerIsSelfInSameAreaWithSelfParticipating" },
-                // 不声明目标：`SkipAreaCombat` 的落点取"本次目标地区"，缺省回退来源所在地区
-                // （卡文写的就是"**本地区**"＝荒野长老所在地区）。
+                Condition = new EffectCondition
+                {
+                    Predicate = "WinnerIsSelfInSameAreaWithSelfParticipating",
+                    PredicateAtTriggerOnly = true,
+                },
+                // 调查结算时确认参与资格，入栈后由获胜事件保留地区。
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {

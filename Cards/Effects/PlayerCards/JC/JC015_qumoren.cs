@@ -64,7 +64,8 @@ namespace Cards.Effects.PlayerCards.JC
                 {
                     new EffectAction { Verb = ActionVerb.Destroy }
                 },
-                Duration = "瞬时"
+                Duration = "瞬时",
+                FaqNote = "先选择合格的目标敌方角色，再横置并牺牲驱魔人。没有合法目标或取消选择时不支付代价。",
             });
         }
     }

@@ -32,6 +32,7 @@ namespace Cards.Effects.PlayerCards.LC
             {
                 EffectId = "LC017_1_SealGraveyardThenPredict",
                 Timing = EffectTiming.OnTurnStarted,
+                RequireSourceVersionUnchanged = true,
                 Forced = false,
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>

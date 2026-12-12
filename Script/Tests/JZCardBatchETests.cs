@@ -413,7 +413,7 @@ namespace Script.Tests
         /// 判别点：
         ///  · 目标必须写 `TargetKind.Covert`（暗藏者先于角色判定），且限 `LocalZone`；
         ///  · 「检视」= `Inspect`，**无条件**执行（写成效果门禁会让条件不成立时连检视都没了）；
-        ///  · 「若…则…」= **动作级** `RequirePredicate`（`目标具有类别` ＋ `罪犯`），只约束横置与放标志；
+        ///  · 「若…则…」= **动作级** `RequirePredicate`（`目标正面印刷类别` ＋ `罪犯`），只约束横置与放标志；
         ///  · 行为：罪犯暗藏者 ⇒ 横置＋锁定标志；非罪犯暗藏者 ⇒ 两者都不发生。
         ///
         /// 负例：把两条 `RequirePredicate` 删掉 ⇒ 非罪犯那条断言红（谁都横置）；
@@ -435,7 +435,7 @@ namespace Script.Tests
             Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.LocalZone), "「**本地区**的」");
             Assert.AreEqual(ActionVerb.Inspect, e.Actions[0].Verb, "先检视");
             Assert.AreEqual(ActionVerb.Tap, e.Actions[1].Verb, "然后横置");
-            Assert.AreEqual("目标具有类别", e.Actions[1].RequirePredicate, "「**若**…**则**」＝动作级条件");
+            Assert.AreEqual("目标正面印刷类别", e.Actions[1].RequirePredicate, "「**若**…**则**」＝动作级条件");
             Assert.AreEqual("罪犯", e.Actions[1].RequireParam, "判的是「罪犯」类别");
 
             // 行为：罪犯暗藏者 ⇒ 横置 + 锁定标志
@@ -452,6 +452,8 @@ namespace Script.Tests
             // 非罪犯暗藏者 ⇒ 既不横置也不放标志
             var innocent = OnField(game, Probe("JZ046_innocent", CardCategory.Character, 2, "人类"), 2, area);
             innocent.SetCovert(true);
+            innocent.Grant("SubCategory", "罪犯");
+            Assert.IsTrue(innocent.HasSubCategory("罪犯"), "运行期确实具有罪犯类别");
             game.EffectEngine.ResolveEffect(e, statue, innocent, area);
             SettleAll(game);
             Assert.IsFalse(innocent.IsTapped, "正面不是「罪犯」⇒ 不横置");

@@ -193,6 +193,7 @@ namespace Script.Tests
 
         // ==================== ③ 激活路径：检视目标玩家牌库顶 ====================
 
+        [Scenario("SCN-JC111-PEEK")]
         public void TestK24_JC111检视目标玩家牌库顶()
         {
             var game = NewGame();
@@ -238,6 +239,7 @@ namespace Script.Tests
 
         // ==================== ④ 激活路径：洗目标玩家的牌库（横置为代价） ====================
 
+        [Scenario("SCN-JC111-SHUFFLE")]
         public void TestK24_JC111洗目标玩家牌库()
         {
             var game = NewGame();
@@ -686,8 +688,7 @@ namespace Script.Tests
             Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectPlayer, back.RequestKind, "Kind 往返");
             Assert.AreEqual(1, back.OptionPlayerIds.Count, "候选玩家号往返");
             Assert.AreEqual(2, back.OptionPlayerIds[0], "候选值往返");
-            Assert.AreEqual(45, Script.Net.NetworkInputGateway.TimeoutSecondsFor(
-                Script.Net.ChoiceRequest.Kind.SelectPlayer), "超时＝45s（选项少，短于选卡）");
+            NetPhaseBTests.AssertDecisionDeadline(Script.Net.ChoiceRequest.Kind.SelectPlayer);
 
             var res = new Script.Net.ChoiceResult { RequestId = "req_p", SelectedPlayerId = 2 };
             var rback = Script.Net.ChoiceSerializer.DeserializeResult(Script.Net.ChoiceSerializer.SerializeResult(res));

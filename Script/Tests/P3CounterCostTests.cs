@@ -133,6 +133,7 @@ namespace Script.Tests
 
         // ==================== ④ 有候选 → 代价先付（标志被移除）、再入堆叠 ====================
 
+        [Scenario("SCN-JC-ADMIT-044-COST")]
         public void TestCounterCost_支付后入堆叠()
         {
             var game = NewGame();
@@ -152,6 +153,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 指定非法候选 → 拒绝发动且无副作用 ====================
 
+        [Scenario("SCN-JC-ADMIT-044-COST")]
         public void TestCounterCost_指定非法候选则拒绝()
         {
             var game = NewGame();

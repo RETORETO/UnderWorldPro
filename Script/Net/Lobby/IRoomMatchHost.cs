@@ -54,7 +54,7 @@ namespace Script.Net.Lobby
 
         /// <summary>
         /// 【行动权超时】由房间层每秒驱动一次（`LobbyServer.Tick`）。
-        /// 内部检查"有行动权者是否已满 3 分钟未行动"，到点则判该方负。
+        /// 等待决策时计实际作答席，否则计行动权持有者。到点判负。
         /// 纯托管层只负责喂时间，不读对局内部状态。
         /// </summary>
         void Tick(long nowMs);

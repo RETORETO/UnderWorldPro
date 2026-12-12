@@ -212,6 +212,18 @@ namespace Script.Tests
             Assert.AreEqual(ActionVerb.Move, g.Actions[0].Verb, "动作＝移动");
         }
 
+        public void TestAreaStatic_DQ018地区附属角色获得行动但仍遵守禁止移动()
+        {
+            var game = NewGame(areas: 2);
+            string area = PlantArea(game, LoadArea(Dq018Tres), 0);
+            var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(resident, null, area);
+            Assert.IsTrue(HasGrantedAbility(resident, "DQ018_G_MoveToAdjacentArea"));
+            Assert.IsFalse(game.CardManager.MoveCardToArea(resident, Areas(game)[1]));
+            Assert.AreEqual(CardZone.AttachedZone, resident.CurrentZone);
+            Assert.AreEqual(area, resident.ZoneDetailId);
+        }
+
         public void TestAreaStatic_DQ018本地区角色获得能力并可移动到相邻地区()
         {
             var game = NewGame(areas: 3);
@@ -335,6 +347,20 @@ namespace Script.Tests
         }
 
         // ==================== ③ DQ022：本地区所有角色（双方）获得【灵体】 ====================
+
+        public void TestAreaStatic_DQ022附属区仅正面角色获得灵体()
+        {
+            var game = NewGame(areas: 2);
+            string area = PlantArea(game, LoadArea(Dq022Tres), 0);
+            var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(resident, null, area);
+            var attachment = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 2);
+            game.ZoneManager.AttachAndRegister(attachment, null, area);
+            Assert.IsTrue(resident.HasKeyword("灵体"));
+            Assert.IsFalse(attachment.HasKeyword("灵体"));
+            game.CardManager.MoveCardToHand(resident);
+            Assert.IsFalse(resident.HasKeyword("灵体"));
+        }
 
         public void TestAreaStatic_DQ022本地区双方角色获得灵体()
         {

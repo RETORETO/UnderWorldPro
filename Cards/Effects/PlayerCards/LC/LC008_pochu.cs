@@ -40,6 +40,7 @@ namespace Cards.Effects.PlayerCards.LC
             {
                 Kind = ExtraCostKind.TapAnySubCategory,
                 TapSubCategory = "僧侣",
+                TapIncludesAttachments = true,
                 Mandatory = false,        // 「任意数量」含 0 个
             };
 

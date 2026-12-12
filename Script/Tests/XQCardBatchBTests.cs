@@ -12,7 +12,7 @@ namespace Script.Tests
     /// <summary>
     /// 【XQ 卡效果·批 B】消灭 / 群体消灭族（2026-10-31）。
     /// 这一批的**同一组原语**＝"消灭"（`ActionVerb.Destroy`）+ 目标筛选 + 群体集合：
-    ///   · `TargetRestriction.HasSealedCards` —— "有其他卡牌被封印在其上"（XQ045，全库 1 张**作筛选**）；
+    ///   · XQ045 的封印条件在结算时判断；
     ///   · `EffectAction.Optional` —— **动作级可选**（"若…则**你可以**…"，XQ008）；
     ///   · 条件谓词 `LastActionCardSubCategory` —— "若**因此效果**消灭的角色是<子类别>"（XQ008）；
     ///   · `CardInstance.LastDeathAreaUid` + `PlaceToken` 的 `Args[3]` 落点 —— "在**其所在地区**"（XQ008）；
@@ -188,8 +188,7 @@ namespace Script.Tests
 
         // ==================== ② XQ045 破颅而出（"有其他卡牌被封印在其上"） ====================
 
-        /// <summary>结构：快速行动事务卡；目标＝角色 + `HasSealedCards`；不限地区。</summary>
-        public void TestXQ045_结构_只吃有封印的角色()
+        public void TestXQ045_结构_选角色后结算检查封印()
         {
             var tmpl = Load("XQ045_poluerchu");
             var e = Find(tmpl, "XQ045_1_DestroyCharacterWithSeals");
@@ -198,8 +197,8 @@ namespace Script.Tests
             Assert.AreEqual(PlayTiming.Response, e.PlayTiming, "**快速行动 ⇒ Response**");
             Assert.AreEqual(TargetKind.Character, e.Target?.Kind, "目标＝角色");
             Assert.IsTrue(e.Target.AllAreas, "卡文没写『本地区』⇒ 不限地区");
-            Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.HasSealedCards),
-                "**『有其他卡牌被封印在其上』必须落成目标筛选**（否则任何角色都能被消灭）");
+            Assert.IsFalse(e.Target.Restrictions?.Contains(TargetRestriction.HasSealedCards) == true, "选目标不预判封印");
+            Assert.AreEqual("TargetHasSealedCards", e.Condition?.BranchPredicate, "结算时按目标当前封印判断");
             Assert.AreEqual(ActionVerb.Destroy, e.Actions[0].Verb, "动作＝消灭");
         }
 
@@ -224,12 +223,8 @@ namespace Script.Tests
             Assert.IsTrue(host.CurrentZone == CardZone.Graveyard || host.IsDying, "**有封印的角色被消灭**");
         }
 
-        /// <summary>
-        /// **决定性负例**：场上只有一个**没有封印**的角色 ⇒ 无合法目标 ⇒ 它不能被消灭。
-        /// 若 `HasSealedCards` 失效，自动选目标会挑中它（本用例必红）。
-        /// </summary>
         [Scenario("SCN-XQ045-ADMISSION-805554B556")]
-        public void TestXQ045_无封印角色不是合法目标()
+        public void TestXQ045_无封印角色可作目标但不消灭()
         {
             var game = NewGame();
             PlayableFor(game, 1, CardColor.Purple, 4);
@@ -240,12 +235,33 @@ namespace Script.Tests
             Assert.AreEqual(0, bare.SealedCards.Count, "前置：它身上没有任何封印牌");
 
             var spell = SpellInHand(game, "XQ045_poluerchu", 1);
-            game.PlayerActionService.PlayCard(1, spell.UID, null, bare.UID);
+            Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, null, bare.UID), "无封印也能打出");
+            Assert.IsFalse(game.StackManager.IsEmpty, "已入栈");
             ResolveStack(game);
-
-            Assert.AreEqual(CardZone.AreaZone, bare.CurrentZone,
-                "**没有封印牌 ⇒ 不是合法目标** ⇒ 不能被消灭（若被消灭说明筛选被忽略）");
+            Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "事务已完成结算");
+            Assert.AreEqual(CardZone.AreaZone, bare.CurrentZone, "无封印则不消灭");
             Assert.IsFalse(bare.IsDying, "它不该死");
+        }
+
+        [Scenario("SCN-XQ045-RESOLUTION-SEAL")]
+        public void TestXQ045_响应中增减封印按结算时判断()
+        {
+            foreach (bool initiallySealed in new[] { false, true })
+            {
+                var game = NewGame();
+                PlayableFor(game, 1, CardColor.Purple, 4);
+                TestGateway.Install(game, new AutoAnswerGateway());
+                var host = OnField(game, Probe("T_xqb_045_changed"), 2, Area(game, 0));
+                var seal = initiallySealed ? SealOnto(game, "T_xqb_045_before", 1, host) : null;
+                var spell = SpellInHand(game, "XQ045_poluerchu", 1);
+                Assert.IsTrue(game.PlayerActionService.PlayCard(1, spell.UID, null, host.UID), "指定目标并打出");
+                if (initiallySealed) game.ZoneManager.MoveToHand(seal, 1);
+                else SealOnto(game, "T_xqb_045_after", 1, host);
+                Assert.AreEqual(initiallySealed ? 0 : 1, host.SealedCards.Count, "响应改变封印状态");
+                ResolveStack(game);
+                Assert.AreEqual(initiallySealed ? CardZone.AreaZone : CardZone.Graveyard, host.CurrentZone,
+                    "结算时失去封印就跳过，新获得封印则消灭");
+            }
         }
 
         // ==================== ③ XQ008 银弹爆头（非人类 · 因此效果消灭的吸血鬼 · 可选放标志） ====================

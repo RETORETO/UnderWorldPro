@@ -57,12 +57,6 @@ namespace Script.UI
         /// <summary>卡牌拖拽态：拖拽中的卡必须压住其它所有卡。【预留】扩展取 450~499。</summary>
         public const int CardDragging = 400;
 
-        /// <summary>【2026-11-04·M2】卡牌飞行投影层（`CardFlyLayer`）：
-        /// 抽牌 / 洗回牌库时那张"正在飞"的卡。取 430 —— **高于拖拽层(400)**：飞行中的卡是
-        /// 一次性动作、玩家正在看它，被同时按下的拖拽卡压住会看成"卡丢了"；
-        /// 仍**远低于**卡面悬浮预览(830)，不会盖住整卡图。本层是绝对层（`ZAsRelative=false`）。</summary>
-        public const int CardFly = 430;
-
         /// <summary>战场两侧面板和地区滚动条，在场上卡牌之上。</summary>
         public const int BattlefieldHud = 450;
 
@@ -95,6 +89,9 @@ namespace Script.UI
         /// 否则赢取地区会压在牌库/墓地上。取 350（卡牌带 300–399 内、拖拽层 400 之下）：
         /// 面板内的卡背按索引 +0~39 ⇒ 最高 389，拖拽中的卡(400)仍在其上。</summary>
         public const int ZoneContainerPanel = 350;
+
+        /// <summary>飞行卡压过区域面板和面板卡面，仍位于箭头与悬浮预览下方。</summary>
+        public const int CardFly = 750;
 
         // ==================== 浮层（800–899）====================
         /// <summary>箭头层（堆叠目标箭头、激活拖拽箭头）：压住所有卡与附属。</summary>

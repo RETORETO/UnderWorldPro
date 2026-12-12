@@ -568,7 +568,7 @@ namespace Script.Game.Entities
         /// 为什么要在实例上再放一份：`CovertInspectRule`／`DeckTopInspectRule` 是**静态纯函数**
         /// （刻意不持有 `EffectEngine` 实例，保证单机/客户端/服务端同解），但它们必须让"文本失活"
         /// 参与查看授权判定——JC057 被 JC101 清空文本后仍能检视对手暗藏者就是越权（J08）。
-        /// 消费点仅限这两个纯函数；引擎内部仍以 `_textBlankedCards` 为准，**不改变 `IsTextBlank` 的判定**。
+        /// 印刷关键词、静止限制及可见性查询读取此状态。引擎内部仍以 `_textBlankedCards` 为准。
         /// </summary>
         public bool TextBlanked { get; internal set; }
 
@@ -1052,6 +1052,7 @@ namespace Script.Game.Entities
         private readonly HashSet<string> _grantedKeywordsAtDeath = new HashSet<string>();
         private readonly HashSet<string> _deniedKeywordsAtDeath = new HashSet<string>();
         private bool _wasCovertAtDeath;
+        private bool _wasTextBlankedAtDeath;
         private bool _keywordFactsAtDeathCaptured;
         /// <summary>【S06·2026-11-15】死亡瞬间的控制者快照（`_controllerAtDeathCaptured=false` ⇒ 未抓，回落实时值）。</summary>
         private int _controllerAtDeathSnapshot;
@@ -1068,6 +1069,7 @@ namespace Script.Game.Entities
             foreach (var kw in _grantedKeywords)
                 if (!string.IsNullOrEmpty(kw)) _grantedKeywordsAtDeath.Add(kw);
             _wasCovertAtDeath = IsCovert;
+            _wasTextBlankedAtDeath = TextBlanked;
             _keywordFactsAtDeathCaptured = true;
             // 候选＝运行期授予 ∪ 卡面固有（其余关键词恒不成立，无需快照）；逐个问"此刻是否被压制"。
             var candidates = new HashSet<string>(_grantedKeywordsAtDeath);
@@ -1099,7 +1101,7 @@ namespace Script.Game.Entities
             // 【NP42】无快照/未命中账本时的模板回退同样只认"无条件印刷词条"——
             // 带前提的授予在死亡瞬间若成立，`SnapshotKeywordFactsAtDeath` 已把它收进 `_grantedKeywordsAtDeath`；
             // 没进集合就说明那一刻前提不成立，不能靠模板回退把「【隐秘】灵体」之类的词条凭空补回来。
-            return !_wasCovertAtDeath && (PlayerTemplate?.HasUnconditionalInherentKeyword(kw) ?? false);
+            return !_wasCovertAtDeath && !_wasTextBlankedAtDeath && (PlayerTemplate?.HasUnconditionalInherentKeyword(kw) ?? false);
         }
 
         /// <summary>
@@ -1597,7 +1599,7 @@ namespace Script.Game.Entities
         /// </summary>
         public bool HasActiveKeyword(string kw)
             => !IsKeywordSuppressed(kw)
-               && (HasKeyword(kw) || (!IsCovert && (PlayerTemplate?.HasUnconditionalInherentKeyword(kw) ?? false)));
+               && (HasKeyword(kw) || (!IsCovert && !TextBlanked && (PlayerTemplate?.HasUnconditionalInherentKeyword(kw) ?? false)));
 
         /// <summary>
         /// 【2026-11-01 用户实测·貘组②"剥夺灵体后依然按灵体处理"】**关键字压制层**。
@@ -1989,6 +1991,7 @@ namespace Script.Game.Entities
         /// 生命周期：宿主离场连带回手时置位；该卡**离开手牌**（打出/弃掉/移动）时清除。
         /// </summary>
         public string ReturnedFromSealHostUid { get; set; }
+        internal DeathEventVersion LastSealReturnEvent { get; set; }
 
         // ---------- 死亡事件（纯数据事件字段，由 Controller 在规则判定后触发，Model 不自触发）----------
         // 注：使用普通委托字段（非 event）以便 Controller 层在死亡判定后显式触发；

@@ -56,6 +56,7 @@ namespace Cards.Effects.PlayerCards.JC
                     Kind = TargetKind.Character,
                     KindAlt = TargetKind.Attachment,  // "目标角色**或附属**"（K14 或种类）
                     NeedsSelection = true,
+                    CanTargetSelf = true,  // 先锁目标，再牺牲支付。自选时原版本已丢失。
                 },
                 Actions = new Array<EffectAction>
                 {

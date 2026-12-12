@@ -190,6 +190,29 @@ namespace Script.Tests
             Assert.IsTrue(first.IsTapped);
         }
 
+        public void Test地区行动_DQ014和DQ019可横置本方地区附属角色()
+        {
+            foreach (string path in new[] { Dq014Tres, Dq019Tres })
+            {
+                var game = NewGame();
+                string area = PlantAreaAtSlot0(game, LoadArea(path), 1);
+                var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+                game.ZoneManager.AttachAndRegister(resident, null, area);
+                var attachment = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"), 1);
+                game.ZoneManager.AttachAndRegister(attachment, null, area);
+                EnterActionStep(game, 1);
+                game.PlayerManager.GrantTemporaryMana(1, 3);
+
+                var candidates = game.EffectEngine.GetAreaTapCostCandidates(area, 1);
+                Assert.AreEqual(1, candidates.Count);
+                Assert.IsTrue(candidates.Contains(resident));
+                Assert.IsTrue(game.EffectEngine.ActivateAreaAbility(1, area, null, resident.UID, out string error), error);
+                Assert.IsTrue(resident.IsTapped);
+                Assert.IsFalse(attachment.IsTapped);
+                Assert.IsFalse(game.StackManager.IsEmpty);
+            }
+        }
+
         public void Test地区行动能力发动后横置本方角色并扣费()
         {
             var game = NewGame();

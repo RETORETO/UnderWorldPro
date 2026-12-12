@@ -293,6 +293,7 @@ namespace Script.Tests
         /// **不能**写 `"本地区"`——那时来源卡已进墓地、`ZoneDetailId` 已清空，会 fail-closed。
         /// 负例：`Args[2]` 改成 `"本地区"` ⇒ 本用例红（指示物一个都不会生成）。
         /// </summary>
+        [Scenario("SCN-JZ060-LOCAL-DEATH-NIGHTMARE")]
         public void TestJZ060_死亡在本地区生成梦魇()
         {
             var game = NewGame();
@@ -636,6 +637,36 @@ namespace Script.Tests
             Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName, "回退后牌名");
             Assert.AreEqual(2, game.EffectEngine.GetCostModification(1, fae1, "fae1", "", "打出"),
                 "★回退成盛夏后减费恢复（持续前提随当前面重算）");
+        }
+
+        [Scenario("SCN-JZ015-WINTER-DEATH-BEFORE-SUMMER")]
+        public void TestJZ015_凛冬牺牲奥伯龙并转回盛夏后仍抓牌()
+        {
+            var game = BtFixture.Game();
+            Assert.IsTrue(game.EffectEngine.ReplaceCouncil(1, ChoiceSpecTextSource.LoadCouncilByCardId("MSJZ02")));
+            var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            var oberon = JzWmFixture.Field(game, Load("JZ015_xianwangaobolong"));
+            var fairy = Probe("winter-court-fairy", subs: "仙灵");
+            var others = new List<CardInstance>();
+            for (int i = 0; i < 3; i++) others.Add(JzWmFixture.Field(game, fairy));
+            game.TurnManager.TryEvaluateStateTriggers();
+            BtFixture.AssertStacked(game, council);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual("凛冬王廷", council.CouncilTemplate.CardName);
+            foreach (var other in others) game.ZoneManager.MoveToHand(other, 1);
+
+            var draw = game.CardManager.CreateCardInstance(Probe("winter-court-draw"), 1);
+            game.ZoneManager.MoveToDeckTop(draw, 1);
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            BtFixture.AssertStacked(game, council);
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.AreEqual(CardZone.Graveyard, oberon.CurrentZone, "凛冬王廷选择牺牲最后一位角色奥伯龙");
+            Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName, "同一准备触发随后转回盛夏");
+            BtFixture.AssertStacked(game, oberon);
+            Assert.AreEqual(CardZone.Deck, draw.CurrentZone, "奥伯龙的触发仍待结算");
+
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Hand, draw.CurrentZone, "死亡时的凛冬门禁已满足，原触发席抓牌");
         }
 
         /// <summary>

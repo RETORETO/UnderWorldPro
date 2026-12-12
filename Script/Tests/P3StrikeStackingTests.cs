@@ -120,6 +120,7 @@ namespace Script.Tests
         }
 
         /// <summary>【用户示例】"袭击2 的角色获得了一个袭击1 ⇒ 现身触发分别进行一次袭击2、一次袭击1"。</summary>
+        [Scenario("SCN-JC-ADMIT-038-STRIKE")]
         public void TestK13_自带袭击2加授予袭击1_分别触发()
         {
             var game = NewGame();
@@ -231,6 +232,7 @@ namespace Script.Tests
         }
 
         /// <summary>非王座会角色：不获得授予 → 不产生袭击触发。</summary>
+        [Scenario("SCN-JC-ADMIT-038-STRIKE")]
         public void TestK13_非王座会不获得袭击()
         {
             var game = NewGame();
@@ -269,6 +271,7 @@ namespace Script.Tests
 
         // ==================== ③ 光环消失（源卡离场）→ 授予撤销 ====================
 
+        [Scenario("SCN-JC-ADMIT-038-STRIKE")]
         public void TestK13_光环离场则授予撤销()
         {
             var game = NewGame();

@@ -106,6 +106,7 @@ namespace Script.Tests
 
         // ==================== ② 端到端：现身 → 双方各弃一张 ====================
 
+        [Scenario("SCN-JC-ADMIT-041-DISCARD")]
         public void TestTwoPlayerDiscard_现身触发双方各弃一张()
         {
             var game = NewGame();
@@ -172,6 +173,7 @@ namespace Script.Tests
         /// ② 严格串行——前一位回应（并真正弃掉）之后，才打开下一位的窗口。
         /// </summary>
         /// 【B-JC041-2】报障原话：「第一个玩家没有弃牌结束第二个玩家不能弃牌」——修复前两个弃牌框同时弹出。
+        [Scenario("SCN-JC-ADMIT-041-DISCARD")]
         public void TestTwoPlayerDiscard_先手优先且严格串行()
         {
             var game = NewGame();

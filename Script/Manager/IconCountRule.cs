@@ -145,7 +145,7 @@ namespace Script.Manager
 
         /// <summary>
         /// **某玩家**所有正面角色身上指定图标的数量之和（含授予）。
-        /// 统计范围（逐字沿用 DQ020 口径）：争夺区 ＋ 受该玩家操控 ＋ 正面 ＋ 角色。
+        /// DQ020、WM019 共用当前角色资格，含附属区内仍具角色资格的正面角色。
         /// </summary>
         public static int CountForPlayer(int playerId, List<string> icons, CardManager cm)
         {
@@ -153,12 +153,7 @@ namespace Script.Manager
             int total = 0;
             foreach (var c in cm.GetAllInstances())
             {
-                if (c == null || c.IsDying) continue;
-                if (c.CurrentZone != CardZone.AreaZone) continue;
-                if (c.ControllerId != playerId) continue;
-                if (c.IsCovert) continue;                       // 暗藏者的效果休眠，不提供图标
-                var tmpl = c.PlayerTemplate;
-                if (tmpl == null || (tmpl.CategoryFlag & CardCategory.Character) == 0) continue;
+                if (!CardManager.IsFaceUpAreaCharacter(c) || c.IsDying || c.ControllerId != playerId) continue;
                 total += CountOnCard(c, icons);
             }
             return total;

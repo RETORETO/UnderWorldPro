@@ -87,8 +87,7 @@ namespace Script.Tests
 
         // ==================== ① XQ037 夜总会看门人 ====================
 
-        /// <summary>结构：进场触发 + 强制 + 条件谓词 AreaMarkOwner("自己,1") + 动作 PlaceToken{势力标志,1}。</summary>
-        public void TestXQ037_结构_进场时有本方势力标志则再放一个()
+        public void TestXQ037_结构_进场收集结算时检查本方势力标志()
         {
             var tmpl = Load("XQ037_yezonghuikanmenren");
 
@@ -97,8 +96,10 @@ namespace Script.Tests
             Assert.AreEqual(EffectTiming.EnterTrigger, e1.Timing, "进场触发");
             Assert.IsFalse(e1.Forced, "卡文是『若…则…』（不是『强制』）⇒ 可放弃（十问 §三-3）");
 
-            Assert.IsNotNull(e1.Condition, "『若…』必须落在整条效果的前置条件上");
-            Assert.AreEqual("AreaMarkOwner", e1.Condition.Predicate, "条件谓词＝地区势力标志归属（本批新增）");
+            Assert.AreEqual("Always", e1.Condition.Predicate, "进场即收集");
+            Assert.AreEqual("AreaMarkOwner", e1.Condition.BranchPredicate, "结算判势力标志归属");
+            Assert.IsTrue(e1.Actions[0].RequireSourceVersionUnchanged, "失去原身份则不放置");
+            Assert.AreEqual("来源当前地区", e1.Actions[0].Args[3], "放置与判定使用同一地区");
             Assert.AreEqual("自己,1", e1.Condition.Param, "『本方』⇒ 归属自己、至少 1 个");
 
             Assert.AreEqual(1, e1.Actions.Count, "一条动作");
@@ -144,7 +145,31 @@ namespace Script.Tests
             Assert.AreEqual(2, game.AreaManager.GetPowerMark(a0, 2), "敌方标志不受影响");
         }
 
-        /// <summary>行为：该地区一个势力标志都没有 ⇒ 不放（空地区不会"平地起一枚"）。</summary>
+        [Scenario("SCN-XQ037-RESOLUTION-MARK")]
+        public void TestXQ037_空地区进场收集且结算检查原身份当前地区()
+        {
+            foreach (bool changeVersion in new[] { false, true })
+            {
+                var game = NewGame();
+                TestGateway.Install(game, new AutoAnswerGateway());
+                var a = Area(game, 0);
+                var b = Area(game, 1);
+                var card = OnField(game, "XQ037_yezonghuikanmenren", 1, a);
+                Assert.AreEqual(card.UID, game.StackManager.Top?.SourceCardUid, "空地区也收集进场触发");
+                var version = card.VersionId;
+                Assert.IsTrue(game.ZoneManager.MoveAreaToArea(card, b, 1), "响应中同身份移到另一地区");
+                Assert.AreEqual(version, card.VersionId, "仅移动保留原身份");
+                game.AreaManager.AddPowerMark(b, 1, 1);
+                card.ControllerId = 2; // 保持版本只改变当前控制者，验证条件和放置都按原触发席
+                if (changeVersion) card.BumpVersion();
+                ResolveStack(game);
+                Assert.AreEqual(0, game.AreaManager.GetPowerMark(b, 2), "不向新控制者放置");
+                Assert.AreEqual(0, game.AreaManager.GetPowerMark(a, 1), "不回填原地区");
+                Assert.AreEqual(changeVersion ? 1 : 2, game.AreaManager.GetPowerMark(b, 1), "当前地区须有标志且保持原身份");
+            }
+        }
+
+        /// <summary>空地区在结算时仍无标志，不放置。</summary>
         [Scenario("SCN-XQ037-ADMISSION-1A6A39A61A")]
         public void TestXQ037_空地区不放置()
         {

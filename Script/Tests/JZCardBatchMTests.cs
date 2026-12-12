@@ -351,6 +351,7 @@ namespace Script.Tests
             Assert.IsTrue(g.TurnManager.IsStackLockedByNonResponsivePlay(), "不能响应本牌");
             JzWmFixture.Settle(g); Assert.AreEqual(CardZone.Graveyard, victim.CurrentZone, "消灭独有角色");
         }
+        [Scenario("SCN-JZ063-LOCAL-EYE-TARGET")]
         public void TestJZ063_进场仅选择本地区实际眼图标且封印可正常打出()
         {
             var g = JzWmFixture.Game(); var eyes = JzWmFixture.Field(g, JzWmFixture.Probe("eyes")); eyes.Grant("Attribute", "调查", 1);

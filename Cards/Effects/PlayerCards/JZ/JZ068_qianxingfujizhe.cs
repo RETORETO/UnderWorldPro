@@ -51,7 +51,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 Actions = new Array<EffectAction>
                 {
                     new EffectAction { Verb = ActionVerb.EachPlayerPick, Args = new Array<string>
-                        { "争夺区", "类别:角色;朝向:正面", "必须", "创伤:1", "目标地区", "", "触发事件玩家" } },
+                        { "目标地区角色", "", "必须", "创伤:1", "目标地区", "", "触发事件玩家" } },
                 },
             };
     }

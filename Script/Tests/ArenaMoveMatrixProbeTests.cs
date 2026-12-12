@@ -290,6 +290,52 @@ namespace Script.Tests
             Assert.AreEqual(160f, ArenaOl.RevealRegionScroll(160f, 460f, 200f, 500f));
         }
 
+        public void TestCouncilAttachment_堆叠快照合并仍完整飞过堆叠再折叠()
+        {
+            using var rig = StartRig(finishMulligan: true);
+            var game = rig.Host.Game;
+            var card = game.CardManager.CreateCardInstance(JzWmFixture.Load("BQ", "BQ023_sirenjunxieku"), 1);
+            var host = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1)[0];
+            Apply(rig, card, "手牌", null);
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(card.UID) != null, 2500));
+
+            game.ZoneManager.MoveToStack(card, 1);
+            game.StackManager.Push(new StackEntry
+            {
+                IsCard = true, SourceCard = card, OwnerId = 1, ControllerId = 1,
+                Kind = ResolveKind.Attachment, TargetCardUid = host.UID,
+            });
+            rig.Host.PushSnapshot();
+            // 先收完入栈，再收结算，中间刻意不给 Arena 渲染帧。
+            Assert.IsTrue(PumpUntil(() => rig.Launcher.Seat1.MatchView.LastSnapshot.Stack.Count > 0, 2500));
+            game.StackManager.Clear();
+            game.ZoneManager.AttachAndRegister(card, host, "");
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntil(() => rig.Launcher.Seat1.MatchView.LastSnapshot.Zones.Exists(
+                c => c.StableId == card.StableId && c.Zone == CardZone.AttachedZone), 2500));
+
+            CardFlyLayer layer = null;
+            GhostCard flying = null;
+            Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
+            {
+                layer = rig.Arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer");
+                flying = layer?.FindMovingGhost(card.StableId.ToString());
+                return flying != null && rig.Arena.LastStackOutsForTest > 0;
+            }, 2500), "合并的快照必须仍产生实际飞行");
+
+            Assert.IsTrue(layer.ZIndex > Layers.BattlefieldHud && layer.ZIndex > Layers.StackPanelCard);
+            layer._Process(0.50);
+            Assert.IsTrue(flying.Scale.X >= 1.18f && flying.Scale.X <= 1.30f);
+            Assert.IsTrue(Mathf.IsEqualApprox(flying.Scale.X, flying.Scale.Y), "抬升应均匀放大");
+            layer._Process(0.21);
+            var stackPosition = flying.GlobalPosition;
+            layer._Process(0.50);
+            Assert.IsTrue(stackPosition.DistanceTo(flying.GlobalPosition) > 30f, "出堆叠必须有第二段位移");
+            layer._Process(0.21);
+            Assert.IsTrue(flying.Scale.X <= 0.56f, "结附落位缩小到宿主角标");
+            Assert.IsFalse(rig.Arena.CardUIForTest(card.UID).Visible, "结附后只显示宿主角标");
+        }
+
         public void TestDeckRepositions_两端互换只广播匿名牌背动作()
         {
             using var rig = StartRig(finishMulligan: true);
@@ -375,6 +421,11 @@ namespace Script.Tests
                 Assert.IsTrue(landing.Visible, "飞行结束时显示地区卡");
                 Assert.IsTrue(start.DistanceTo(flying.GlobalPosition) > 12f, "展示卡必须发生实际位移");
                 Assert.AreEqual(90f, flying.RotationDegrees);
+                var actual = CardLayoutHelper.VisualGlobalRect(flying);
+                var expected = CardLayoutHelper.VisualGlobalRect(landing);
+                Assert.IsTrue(actual.GetCenter().DistanceTo(expected.GetCenter()) <= 1f,
+                    $"{from} 横置落地时卡心应与地区槽重合：实际 {actual} 目标 {expected}");
+                Assert.IsTrue(actual.Size.DistanceTo(expected.Size) <= 1f, "横置后的可见尺寸应与地区卡一致");
 
                 var slot = landing.GetParent()?.GetParent() as AreaSlot;
                 var viewport = slot?.GetParent()?.GetParent() as Control;
@@ -533,13 +584,13 @@ namespace Script.Tests
 
                 // 被接管的节点已从登记表摘掉 ⇒ 只能从飞行层里找
                 CardFlyLayer layer = null;
-                CardUI flying = null;
+                GhostCard flying = null;
                 for (int i = 0; i < 60 && flying == null; i++)
                 {
                     layer = rig.Arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer");
                     if (layer != null)
                         foreach (Node child in layer.GetChildren())
-                            if (child is CardUI c && GodotObject.IsInstanceValid(c)) flying = c;
+                            if (child is GhostCard c && c.SourceStableKey == stableId.ToString()) flying = c;
                     if (flying == null) PumpUntilArena(rig.Arena, null, 16);
                 }
                 Assert.IsNotNull(flying, "对手手牌 → 堆叠必须由飞行层接管那张卡背（否则连位移动画都没有）");

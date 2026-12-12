@@ -77,9 +77,7 @@ namespace Script.Tests
             { "JC066|selftarget|默认允许自身", "**用户点名**：规则上不能把自己封印在自己身上 ⇒ `CanTargetSelf=false`" },
             { "JC088|selftarget|默认允许自身", "目标筛选『印刷费用≤2 的角色』，而**自身费用为 3** ⇒ 自身不符合目标条件" },
             { "JC100|selftarget|默认允许自身", "脚本显式 `CanTargetSelf=false`（不能自封），卡文另有依据" },
-            // 【2026-10 复核】㉕ 的"规则上确实不满足"例外（逐卡附规则依据）
-            { "JC013|selftarget|默认允许自身", "发动**代价＝牺牲貘自身**（入堆叠前支付）⇒ 来源已离场，不可能以自身为目标" },
-            { "JC028|selftarget|默认允许自身", "发动**代价＝牺牲鲜血奴仆自身**⇒ 来源已离场，不可能以自身为目标" },
+            // ㉕ 的"规则上确实不满足"例外（牺牲自身不再构成例外）。
             { "JC056|selftarget|默认允许自身", "目标大类是**暗藏者**，本卡是正面公开角色（触发时不是暗藏者）⇒ 自身不可能是候选" },
             { "JC061|selftarget|默认允许自身", "目标大类是**暗藏者**，本卡是正面角色（非暗藏者）⇒ 自身不可能是候选" },
             { "JC110|selftarget|默认允许自身", "卡文『将闲人的绿地**封印在目标角色上**』——规则上不能把自身封印在自身上（同 JC066 口径）" },
@@ -287,7 +285,7 @@ namespace Script.Tests
             "LastActionCardSubCategory", "上一条动作卡类别",
             // 【XQ 批H3·2026-11-02】"若**位于有本方/敌方势力标志的地区**，则…"（XQ037 夜总会看门人）：
             // `Param = "归属[,数量]"`，地区固定取**来源卡所在地区**（与持续前提 `PrereqKind.AreaMarkOwner` 同源）。
-            "AreaMarkOwner",
+            "AreaMarkOwner", "TargetHasSealedCards",
             // 【XQ 批J·2026-11-03】**场上所有卡**的标志计数 / **本卡上**的标志计数：
             //  · `BoardMarkerAtLeast`（`Param="标志名[,数量]"`）＝跨地区、含秘社的"场上"口径（XQ019）；
             //  · `CardMarkerAtLeast`（`Param="标志名[,数量]"`）＝固定读来源卡自身（XQ032）。
@@ -1854,13 +1852,14 @@ namespace Script.Tests
                 bool hasDamageRedirect = false, sealViaDestroyOnTarget = false, sealViaSearch = false;
                 // 【2026-11-02·XQ 参数化】"封印"还有两条**不带 `Seal` 动词**的合法通道：
                 //  · 时机 `OnSealed`＝"当本卡被封印在…时"（XQ041 启迪之梦；封印已发生，动作只有抓牌）；
-                //  · 目标限制 `HasSealedCards`＝"若有其他卡牌被封印在其上"（XQ045 破颅而出；封印是前提不是动作）。
+                //  · 目标限制 HasSealedCards 或结算条件 TargetHasSealedCards（XQ045 破颅而出）。
                 bool sealViaOnSealed = false, sealViaHasSealed = false;
                 foreach (var e in tmpl.EffectDataList)
                 {
                     if (e == null) continue;
                     if (e.DamageRedirect != null) hasDamageRedirect = true;
                     if (e.Timing == EffectTiming.OnSealed) sealViaOnSealed = true;
+                    if (e.Condition?.BranchPredicate == "TargetHasSealedCards") sealViaHasSealed = true;
                     if (e.Target?.Restrictions != null)
                         foreach (var r in e.Target.Restrictions)
                             if (r == TargetRestriction.HasSealedCards) sealViaHasSealed = true;

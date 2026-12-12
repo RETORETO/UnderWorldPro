@@ -19,8 +19,8 @@
 
 ## 本包进度
 
-- 卡：**30** 张，效果条目：**65** 条
-- ➖ 非效果 2 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 63 ｜ ⛔ 阻塞 0
+- 卡：**30** 张，效果条目：**66** 条
+- ➖ 非效果 2 ｜ ⬜ 未开始 0 ｜ 🟡 已接线 0 ｜ ✅ 已核查 64 ｜ ⛔ 阻塞 0
 - 待拆分可疑切分：**0** 条（备注列带 `⚠待拆分`，人工修文字即可）
 
 | # | 卡号 卡名 | 效果（卡面原文） | 状态 | 实现位置 | 单测 | 备注 |
@@ -34,7 +34,8 @@
 | LC003-2 | LC003 希妲·克伦泽，“渡鸦” | 行动，横置：另一个副名为“猛禽”战术小组的目标角色获得机动直到回合结束。 | ✅ 已核查 | LC003_xidakelunzeduya.cs | LC003_xidakelunzeduya.cs | LCCardBatchATests |
 | LC004-1 | LC004 卡德兰大王 | [前缀] 领袖 混乱 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | `KeywordEffects.Leader()` ＋ `KeywordEffects.Confusion()`（模板层授予，进场那一帧可读） |
 | LC004-2 | LC004 卡德兰大王 | 进场强制触发：每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。 | ✅ 已核查 | LC004_kadelandawang.cs | LCCardBatchB4Tests | 进场强制；四个牺牲动作标 `ThenDependent`（『然后』只表顺序，无手牌可弃不阻断） |
-| LC005-1 | LC005 教堂执事 | 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。 | ✅ 已核查 | LC005_jiaotangzhishi.cs | LC005_jiaotangzhishi.cs | LCCardBatchATests |
+| LC005-1 | LC005 教堂执事 | [前缀] 公开 声望 | ✅ 已核查 | LC005_jiaotangzhishi.cs | SCN-LC005-PUBLIC-DEPLOY / SCN-LC005-RENOWN-EVENT | R119。公开令秘密派遣被拒且不扣费，未横置时可按声望规则获得势力。 |
+| LC005-2 | LC005 教堂执事 | 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。 | ✅ 已核查 | LC005_jiaotangzhishi.cs | SCN-LC005-ENTER-LOYALTY / LCCardBatchATests | R21、R125。实际进场收集时需圣，入栈后失去忠诚不阻止结算。 |
 | LC006-1 | LC006 瓦尔德修士 | 触发：当瓦尔德修士受到创伤时，抓两张牌。 | ✅ 已核查 | LC006_waerdexiushi.cs | LCCardBatchB5Tests | `EffectTiming.OnTrauma`（自身语义）；伤害唯一收口写完立刻广播 |
 | LC007-1 | LC007 先人魂魄 | [前缀] 灵体 | ✅ 已核查 | LC007_xianrenhunpo.cs | LCCardBatchBTests | `KeywordEffects.Spirit()` |
 | LC007-2 | LC007 先人魂魄 | 护卫1 | ✅ 已核查 | LC007_xianrenhunpo.cs | LCCardBatchB5Tests | `KeywordEffects.Guard(1)`；第 3 条（反弹创伤）已于批B5 落地，本卡作为**普通护卫**参与 `GuardAllocationRule` 的判据集合 |

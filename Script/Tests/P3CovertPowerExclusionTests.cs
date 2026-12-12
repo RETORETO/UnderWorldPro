@@ -164,6 +164,7 @@ namespace Script.Tests
             Assert.AreEqual(1, Power(game, areas[0], 2), "来源离场 → 暗藏者恢复参与势力对抗");
         }
 
+        [Scenario("SCN-JC-ADMIT-023-POWER")]
         public void TestCovertPower_换区后跟随新地区()
         {
             var game = NewGame();
@@ -183,6 +184,7 @@ namespace Script.Tests
 
         // ==================== ⑥ 端到端：势力对抗胜负真的被翻转 ====================
 
+        [Scenario("SCN-JC-ADMIT-023-POWER")]
         public void TestCovertPower_端到端势力对抗翻转()
         {
             // 对照组（无 JC023）：P1 = 2 点，P2 = 1 点正面 + 1 点暗藏 = 2 点 → 平局 → 无人得分

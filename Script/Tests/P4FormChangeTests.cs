@@ -134,6 +134,7 @@ namespace Script.Tests
 
         // ==================== ② JC027：成为角色（参与目标合法性/统计）＋ 回合结束还原 ====================
 
+        [Scenario("SCN-JC-ADMIT-027")]
         public void TestForm_JC027成为角色并回合结束还原()
         {
             var game = NewGame();
@@ -312,6 +313,7 @@ namespace Script.Tests
         }
 
         /// <summary>形态到期（回合结束）⇒ 迁回附属区；若它已离场（墓地）则不得被迁回场上。</summary>
+        [Scenario("SCN-JC-ADMIT-027")]
         public void TestForm_JC027形态到期迁回附属区()
         {
             var game = NewGame();
@@ -374,6 +376,7 @@ namespace Script.Tests
 
         // ==================== ④ JC028 端到端：牺牲自身 → 以「鲜血」附属进场并结附 ====================
 
+        [Scenario("SCN-JC-ADMIT-028")]
         public void TestForm_JC028端到端()
         {
             var game = NewGame();
@@ -404,7 +407,7 @@ namespace Script.Tests
             Assert.IsTrue(vampire.HasIcon("黑刀"), "宿主获得［黑刀］");
         }
 
-        // ==================== ⑤ JC028：场上没有符合条件的角色 → 不能发动 ====================
+        // ==================== ⑤ JC028：即使能选自己，也不能指定非吸血鬼 ====================
 
         public void TestForm_JC028无合法目标不能发动()
         {
@@ -420,11 +423,12 @@ namespace Script.Tests
             game.EffectEngine.ActivateAbility(nupu, ability, plain);   // 指定非吸血鬼（非法目标）
 
             Assert.AreEqual(CardZone.AreaZone, nupu.CurrentZone, "未牺牲、未离场");
-            Assert.IsTrue(game.StackManager.IsEmpty, "未入堆叠（无合法目标 → 不能发动）");
+            Assert.IsTrue(game.StackManager.IsEmpty, "未入堆叠（指定目标不合法）");
         }
 
         // ==================== ⑥ JC028：结算时目标已不在场 → 不回到场上 ====================
 
+        [Scenario("SCN-JC-ADMIT-028")]
         public void TestForm_JC028目标离场则不回场()
         {
             var game = NewGame();

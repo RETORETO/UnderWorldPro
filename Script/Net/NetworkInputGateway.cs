@@ -44,21 +44,29 @@ namespace Script.Net
             /// 重建一份必然与当时不一致（客户端弹出来的窗会和掉落前的那个不是同一个）。
             /// </summary>
             public ChoiceRequest Req;
-            /// <summary>上次下发到的会话（诊断用；重连后会被新会话覆盖）。</summary>
-            public string LastSessionId;
-            /// <summary>本次挂起期间是否已经为"掉线"延长过一次超时（防止无限延长）。</summary>
-            public bool OfflineExtended;
-            /// <summary>超时定时器（重发/延长时要先停掉旧的，否则会有两个定时器竞争同一个请求）。</summary>
-            public System.Timers.Timer Timer;
         }
 
+        // MatchHost 使用同一行动时钟管理所有决策。重发只负责投递，不能当作新的等待。
+        internal Action<int> ChoiceOpened { private get; set; }
+        internal Action<int> ChoiceAnswered { private get; set; }
+        internal Action CheckDeadline { private get; set; }
+        private volatile bool _closed;
+
         /// <summary>
-        /// 【掉线重连】目标座位掉线时，决策请求最多额外等多久（毫秒）。
-        /// 与行动权时限（3 分钟）对齐：掉线玩家要么在这段时间内回来接着选，要么由行动权计时判负结束对局。
-        /// 刻意不引用 `Script.Net.Lobby.ActionClock` 的常量 —— 网关属于对局通道，不该反向认识大厅层。
+        /// 对局结束或停止托管时解除所有挂起请求的引用。不得向引擎回填取消、默认答案或异常：
+        /// 这些都会唤醒 await 后面的结算逻辑，可能在胜负已定后继续改动牌局。
         /// </summary>
-        public const int OfflineGraceMs = 3 * 60 * 1000;
-        internal int OfflineGraceSeconds { get; set; } = OfflineGraceMs / 1000;
+        internal void Close()
+        {
+            lock (_lock)
+            {
+                _closed = true;
+                _pending.Clear();
+            }
+            ChoiceOpened = null;
+            ChoiceAnswered = null;
+            CheckDeadline = null;
+        }
 
         // 挂起的请求：key = 请求唯一 id，value = 完成源。收到回包按 CorrelationId 匹配。
         // 真实网络下 OnClientMessage 可能在传输回调线程触发，故用 lock 保护字典（P3 并发安全）。
@@ -91,6 +99,8 @@ namespace Script.Net
         /// </summary>
         public bool TryHandleResult(string json, int seat = 0)
         {
+            // 任何入口（含单场直连）都须在摘除请求、发送成功回执和恢复引擎之前核对截止时间。
+            CheckDeadline?.Invoke();
             var payload = NetEnvelope.UnwrapPayload(json);   // 信封则解包，否则原样
             var result = ChoiceSerializer.DeserializeResult(payload);
             if (result == null || string.IsNullOrEmpty(result.RequestId))
@@ -137,8 +147,10 @@ namespace Script.Net
                 return reject == ChoiceAck.SeatMismatch;   // 保持旧返回值：越权 true / 未匹配 false
             }
 
+            ChoiceAnswered?.Invoke(pending.Seat);
             SendAck(seat, ChoiceAck.Accept(result.RequestId));
-            pending?.Tcs.TrySetResult(result);
+            // 回环传输可能在发送回执时同步触发下一条消息乃至终局。
+            if (!_closed) pending.Tcs.TrySetResult(result);
             return true;
         }
 
@@ -152,6 +164,7 @@ namespace Script.Net
             if (ack == null) return;
             LastAck = ack;
             AckCount++;
+            AckIssued?.Invoke(seat, ack);
             if (seat <= 0) return;
             string sessionId = _seatToSession(seat);
             if (string.IsNullOrEmpty(sessionId)) return;
@@ -169,6 +182,7 @@ namespace Script.Net
 
         /// <summary>最近一条回执（测试观测口；生产仅作诊断）。</summary>
         public ChoiceAck LastAck { get; private set; }
+        internal Action<int, ChoiceAck> AckIssued { get; set; }
 
         /// <summary>累计已生成的回执数（测试观测口）。</summary>
         public int AckCount { get; private set; }
@@ -213,100 +227,39 @@ namespace Script.Net
             }
         }
 
-        /// <summary>
-        /// 【Phase B】各类决策请求的默认超时（秒）：需玩家思考/多点选的窗口给更长时间，简单确认类较短。
-        /// </summary>
-        public static int TimeoutSecondsFor(ChoiceRequest.Kind kind)
-        {
-            switch (kind)
-            {
-                // 【第0回合·调度】开局调度：需玩家逐张点选手牌，按"选卡"同档给 60s；
-                // 另由 TurnManager 每 5s 幂等重发一包（客户端可能在首包下发后才挂好战场页），只认最新一包的回包。
-                case ChoiceRequest.Kind.SelectMulligan: return 60;
-                case ChoiceRequest.Kind.SelectTriggerOrder: return 60;
-                case ChoiceRequest.Kind.SelectTarget: return 60;
-                case ChoiceRequest.Kind.SelectHandCard: return 60;   // 【P2】手牌选择（弃牌等）
-                case ChoiceRequest.Kind.CombatInvestigation: return 60;
-                case ChoiceRequest.Kind.CombatStrength: return NoTimeoutSeconds;
-                case ChoiceRequest.Kind.CurbMarks: return 60;   // 【P4】遏制X 的按地区分配
-                case ChoiceRequest.Kind.AreaAllocation: return 60;   // 【NP79】按地区分配一个总量（同档）
-                case ChoiceRequest.Kind.Prediction: return 60;  // 【P4】预测X 的顶/底分配
-                case ChoiceRequest.Kind.SelectZoneCard: return 60;   // 【K14】墓地/手牌选卡
-                case ChoiceRequest.Kind.MultiTargetSlot: return 60;  // 【K15】多目标逐槽选择
-                case ChoiceRequest.Kind.ConfirmTargets: return 30;   // 【K15】多目标确认面板（纯确认，短超时）
-                case ChoiceRequest.Kind.SelectEffectMode: return 45;  // 【K16】模式分支"选择一项"
-                case ChoiceRequest.Kind.NumberInput: return 60;       // 【K11】数值输入框（支付 N / 选数字）
-                case ChoiceRequest.Kind.InspectCards: return 30;     // 【P3·H】检视（私密查看，纯确认）
-                case ChoiceRequest.Kind.SelectPlayer: return 45;     // 【K24】玩家目标（选项少，短于选卡）
-                case ChoiceRequest.Kind.SelectHandCards: return 60;  // 【K10】展示任意数量手牌（多选，与选卡同档）
-                case ChoiceRequest.Kind.SelectCounter: return 45;     // 【XQ 批M】指示物类别（选项少，短于选卡）
-                case ChoiceRequest.Kind.TextInput: return 60;         // 【XQ 批M】卡名输入（要打字，给足时间）
-                case ChoiceRequest.Kind.SelectActivationCost: return 60;   // 【P2】激活代价选择（牺牲/标志，与选卡同档）
-                case ChoiceRequest.Kind.DeckBottomOrder: return NoTimeoutSeconds;   // 【6-1·2026-11-08 用户口径】归位顺序**不设在线超时**：玩家不选就一直等（不要"60s 后自动按原序回底"的兜底）
-                case ChoiceRequest.Kind.ForceChoice: return 45;
-                case ChoiceRequest.Kind.PayOrTap: return 45;
-                case ChoiceRequest.Kind.TieBreak: return 30;
-                case ChoiceRequest.Kind.Concede: return 30;
-                default: return DefaultTimeoutSeconds;
-            }
-        }
-
-        /// <summary>默认超时（秒），用于未覆盖或非法返回值的回退。</summary>
-        public const int DefaultTimeoutSeconds = 30;
-
-        /// <summary>
-        /// 【6-1·2026-11-08】**不设在线超时**的哨兵值。返回它的请求在玩家在线时**不起定时器**：
-        /// 一直等玩家作答，不做"到点自动按原序回包"的兜底。
-        ///
-        /// 用户口径："一直不选顺序存在返回卡组顺序自动选择的情况，暂时不需要这个兜底。"
-        /// 🔴 代价必须记住：客户端若永远不回包（窗被关掉/客户端崩），服务端这条决策就**永久挂着**。
-        /// 所以消费方（`ArenaOl` 的归位窗）必须先保证"每个请求一定有人作答"——见热座串行队列
-        /// （两个窗叠在一起时必然漏答一个）。掉线仍走 `OfflineGraceMs` 宽限，不受此值影响。
-        /// </summary>
-        public const int NoTimeoutSeconds = int.MaxValue;
-
-        /// <summary>
-        /// 可覆盖的超时提供者（返回秒），用于配置化/测试；返回 &lt;= 0 时回退默认值。
-        /// 未设置时使用 <see cref="TimeoutSecondsFor"/> 的按 Kind 映射。
-        /// </summary>
-        public Func<ChoiceRequest, int> TimeoutProvider { get; set; }
-
         public Task<ChoiceResult> RequestChoice(int playerId, ChoiceRequest req)
         {
-            var id = $"req_{++_seq}";
+            var tcs = new TaskCompletionSource<ChoiceResult>();
+            if (_closed) return tcs.Task;
+            var id = $"req_{System.Threading.Interlocked.Increment(ref _seq)}";
             req.RequestId = id;
             req.PlayerId = playerId;
 
             // 发布请求前已经落地的状态，两边都能看到，即使答者此时离线。
             _publishStateBeforeChoice?.Invoke();
 
-            var tcs = new TaskCompletionSource<ChoiceResult>();
             var pending = new Pending { Tcs = tcs, Seat = playerId, Req = req };
-            lock (_lock) _pending[id] = pending;
-
+            lock (_lock)
+            {
+                if (_closed) return tcs.Task;
+                _pending[id] = pending;
+            }
+            // 先登记等待，再下发。回环对端可能同步作答。
+            ChoiceOpened?.Invoke(playerId);
             Deliver(pending);
             return tcs.Task;
         }
 
-        /// <summary>
-        /// 下发（或重发）一条挂起请求，并按"在线/掉线"设置超时。
-        ///
-        /// 【掉线重连 · 2026-11-05】原实现在"座位没有会话"时**立刻按取消返回**，
-        /// 于是掉线玩家只要正好被问到（选牌/弃牌/对抗…），服务端就替他做了"取消"——
-        /// 在桌游里等于凭空损失一次选择。现在改为：**挂起等重连**，最多额外等 <see cref="OfflineGraceMs"/>。
-        /// </summary>
+        /// <summary>无论是否在线都沿用同一个请求、同一截止时间。断线时等重连或由宿主判负。</summary>
         private void Deliver(Pending pending)
         {
-            if (pending?.Req == null) return;
-
-            lock (_lock) pending.Timer?.Stop();
-
-            bool online = IsSeatOnline(pending.Seat);
-            string sessionId = _seatToSession(pending.Seat);
-            if (online && !string.IsNullOrEmpty(sessionId))
+            lock (_lock)
             {
-                pending.LastSessionId = sessionId;
-                pending.OfflineExtended = false;
+                if (!_pending.ContainsKey(pending.Req.RequestId)) return;
+            }
+            string sessionId = _seatToSession(pending.Seat);
+            if (IsSeatOnline(pending.Seat) && !string.IsNullOrEmpty(sessionId))
+            {
                 var projected = _projectChoice?.Invoke(pending.Req, pending.Seat) ?? pending.Req;
                 _transport.SendToSession(sessionId,
                     NetEnvelope.Wrap(NetEnvelope.Types.ChoiceRequest, ChoiceSerializer.Serialize(projected)));
@@ -316,63 +269,6 @@ namespace Script.Net
                 GDLogErr($"[NetworkInputGateway] 座位 {pending.Seat} 当前不在线，请求 {pending.Req.RequestId}"
                     + $"（{pending.Req.RequestKind}）挂起等待重连（不会替他做选择）");
             }
-
-            StartTimeout(pending, online);
-        }
-
-        /// <summary>
-        /// 起/重置该请求的超时定时器。
-        /// 在线：按 `Kind` 的常规超时（30–60s）到点取消；
-        /// 掉线：按 <see cref="OfflineGraceMs"/>（3 分钟）等重连，到期仍未回来才按取消收尾。
-        /// 重发（<see cref="ResendPendingToSeat"/>）会先停掉旧定时器再起新的，避免两个定时器抢同一个请求。
-        /// </summary>
-        private void StartTimeout(Pending pending, bool online)
-        {
-            int seconds;
-            if (!online)
-            {
-                seconds = OfflineGraceSeconds;
-            }
-            else
-            {
-                seconds = pending.Req.RequestKind == ChoiceRequest.Kind.CombatStrength
-                    ? NoTimeoutSeconds
-                    : TimeoutProvider?.Invoke(pending.Req) ?? TimeoutSecondsFor(pending.Req.RequestKind);
-                if (seconds <= 0) seconds = DefaultTimeoutSeconds;
-            }
-
-            // 【6-1·2026-11-08】不设在线超时（哨兵值）⇒ 干脆不起定时器：玩家不选就一直等。
-            // 注意这只影响"在线"分支；掉线宽限仍按 `OfflineGraceMs` 走（否则掉线玩家会把整局永久卡住）。
-            if (seconds >= NoTimeoutSeconds)
-            {
-                Console.WriteLine($"[NetworkInputGateway] 请求 {pending.Req.RequestId}（{pending.Req.RequestKind}）不设超时：一直等玩家作答");
-                lock (_lock) pending.Timer = null;
-                return;
-            }
-
-            var timer = new System.Timers.Timer(seconds * 1000.0) { AutoReset = false };
-            timer.Elapsed += (s, e) =>
-            {
-                string id = pending.Req.RequestId;
-
-                // 到期时再看一眼在线状态：掉线且还没宽限过 → 再宽限一轮（只补一次，防止无限延长）
-                if (!IsSeatOnline(pending.Seat) && !pending.OfflineExtended)
-                {
-                    pending.OfflineExtended = true;
-                    GDLogErr($"[NetworkInputGateway] 座位 {pending.Seat} 仍掉线，请求 {id}（{pending.Req.RequestKind}）"
-                        + $"再宽限 {OfflineGraceSeconds} 秒等重连");
-                    StartTimeout(pending, online: false);
-                    return;
-                }
-
-                Pending t = null;
-                lock (_lock) { if (_pending.TryGetValue(id, out t)) _pending.Remove(id); }
-                if (t == null) return;   // 已被回包/重连流程处理掉
-                GDLogErr($"[NetworkInputGateway] 决策请求 {id}（{t.Req?.RequestKind}）超时未回 → 按取消继续（座位 {t.Seat}）");
-                t.Tcs.TrySetResult(new ChoiceResult { RequestId = id, Cancelled = true });
-            };
-            lock (_lock) pending.Timer = timer;
-            timer.Start();
         }
 
         /// <summary>该座位当前是否在线（未注入判定器时一律视为在线，保持单测/回环路径的旧行为）。</summary>
@@ -384,6 +280,7 @@ namespace Script.Net
         /// </summary>
         public int ResendPendingToSeat(int seat)
         {
+            CheckDeadline?.Invoke();
             var list = new List<Pending>();
             lock (_lock)
             {

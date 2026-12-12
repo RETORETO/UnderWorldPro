@@ -20,7 +20,6 @@
       "required": [
         "expectationId",
         "cardUid",
-        "effectId",
         "nodePath",
         "contractIds",
         "semanticClaims",
@@ -28,6 +27,17 @@
         "requiredScenarios",
         "decisionStatus"
       ],
+      "anyOf": [
+        { "required": ["effectId"], "properties": { "effectId": { "minLength": 1 } } },
+        { "required": ["cardRuleKey"], "properties": { "cardRuleKey": { "minLength": 1 } } }
+      ],
+      "if": { "properties": { "cardUid": { "pattern": "^MS" } } },
+      "then": {
+        "properties": {
+          "nodePath": { "pattern": "^(?:(?:Effects|Cards)/.+|Options/[0-9]+|(?:Options/[0-9]+/Effects/|Opening/|Static/|TurnStart/)[^/]+(?:/.*)?)$" }
+        }
+      },
+      "else": { "properties": { "nodePath": { "pattern": "^(?:Effects|Cards)/" } } },
       "additionalProperties": true,
       "properties": {
         "expectationId": {
@@ -43,8 +53,7 @@
         "cardRuleKey": { "type": "string" },
         "nodePath": {
           "type": "string",
-          "pattern": "^(?:Effects|Cards)/",
-          "description": "真实结构路径，如 Effects/<EffectId>/Modes/0/Actions/1；秘社支持 Options/<n>、Options/<n>/Effects/<EffectId>、Opening/<EffectId>、Static/<EffectId>。模式无独立 EffectId 时用父 ID＋节点路径，秘社顶层选项用 cardRuleKey=Option；存在与归属均按真实索引复检。"
+          "description": "真实结构路径，如 Effects/<EffectId>/Modes/0/Actions/1；秘社支持 Options/<n>、Options/<n>/Effects/<EffectId>、Opening/<EffectId>、Static/<EffectId>、TurnStart/<EffectId>。模式无独立 EffectId 时用父 ID＋节点路径，秘社顶层选项用 cardRuleKey=Option；存在与归属均按真实索引复检。"
         },
         "contractIds": {
           "type": "array",

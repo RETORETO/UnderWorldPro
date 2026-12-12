@@ -243,6 +243,7 @@ namespace Script.Tests
         /// 本用例只锁第三窗（`UnsealToArea`）的网关路径：旧实现的注释直说"无网关：确定性兜底取第一个候选"，
         /// 而联机分支虽然存在，候选/落地必须与权威一致（封印区 → 秘社自身宿主 → 筛选【角色】）。
         /// </summary>
+        [Scenario("SCN-MSJC010-DEPLOY")]
         public void TestMozu_第三条第三窗让玩家选进场牌()
         {
             var game = NewGame();
@@ -288,6 +289,7 @@ namespace Script.Tests
         /// 【B-MSJC016-1】用户实测："颂亡者第一个行动效果可以点击但效果无反馈"。
         /// 断言引擎层**确实**磨了 1 张，并**返回 true**（路由层据此不再抛"发动失败"）。
         /// </summary>
+        [Scenario("SCN-MSJC016-MILL")]
         public void TestSongwang_磨一张成功且返回true()
         {
             var game = NewGame();
@@ -315,6 +317,7 @@ namespace Script.Tests
         /// 【B-MSJC016-1】门禁失败**必须回报**：费用不足时返回 false（旧实现返回 void，
         /// 客户端拿不到任何结果 ⇒ 就是"点了没反馈"）。
         /// </summary>
+        [Scenario("SCN-MSJC016-MILL")]
         public void TestSongwang_费用不足返回false()
         {
             var game = NewGame();

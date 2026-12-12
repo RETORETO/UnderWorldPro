@@ -28,6 +28,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = -1
-Effects = Array[String](["快速行动：抓一张牌。 手牌触发：当你从手牌弃掉灵感时，你可以支付1，若你如此做，抓一张牌。 FAQ： ◆灵感的手牌触发能力生效时，其还位于手牌，等结算结束后再置入墓地。"])
+Effects = Array[String](["快速行动：抓一张牌。 手牌触发：当你从手牌弃掉灵感时，你可以支付1，若你如此做，抓一张牌。 FAQ： ◆按弃牌前的手牌身份逐张判定。灵感实际入墓后，每张可各支付1入栈，结算时各抓一张。"])
 UID = "XQ034_linggan"
 CardName = "灵感"

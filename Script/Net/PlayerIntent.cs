@@ -75,12 +75,22 @@ namespace Script.Net
         /// <summary>意图参数（按 Kind 约定顺序填充，字符串承载，服务端解析为对应类型）。</summary>
         public List<string> Args = new List<string>();
 
+#if GODOT_WEB
+        // 当前 Web 模板中 Guid.NewGuid() 在连续操作间重复。回执按连接原样回送，
+        // 同一页面的所有座位共享递增编号，避免拒绝回执撤销另一张牌的预演。
+        private static long _webSequence = System.DateTime.UtcNow.Ticks;
+#endif
+
         /// <summary>便捷构造：生成意图 id（客户端侧调用）。</summary>
         public static PlayerIntent Create(int playerId, Kind kind, params string[] args)
         {
             var intent = new PlayerIntent
             {
+#if GODOT_WEB
+                IntentId = "int_web_" + System.Threading.Interlocked.Increment(ref _webSequence),
+#else
                 IntentId = $"int_{System.Guid.NewGuid():N}",
+#endif
                 PlayerId = playerId,
                 IntentKind = kind,
             };

@@ -253,9 +253,10 @@ namespace Script.Tests
         [Scenario("SCN-LC019-ADMISSION-C416FF9E23") ]
         [Scenario("SCN-LC021-ADMISSION-C416FF9E23") ]
         [Scenario("SCN-LC022-ADMISSION-C416FF9E23") ]
-        public void TestLC_三张公开真实派遣被拒且不消耗费用()
+        [Scenario("SCN-LC005-PUBLIC-DEPLOY")]
+        public void TestLC_公开真实派遣被拒且不消耗费用()
         {
-            foreach (string id in new[] { "LC019", "LC021", "LC022" })
+            foreach (string id in new[] { "LC005", "LC019", "LC021", "LC022" })
             {
                 var g = BtFixture.Game(); var c = Hand(g, id); int mana = g.PlayerManager.GetAvailableMana(1);
                 Assert.IsFalse(g.PlayerActionService.DeployCovert(1, c.UID, JzWmFixture.Area(g)), id + "公开不可派遣");
@@ -613,10 +614,9 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-LC-GLOBAL-COMBAT-NO-TIMEOUT")]
-        public void TestLC关联_战斗伤害分配不得设置在线超时()
+        public void TestLC关联_战斗伤害分配到期判负不得代选()
         {
-            Assert.AreEqual(NetworkInputGateway.NoTimeoutSeconds,
-                NetworkInputGateway.TimeoutSecondsFor(ChoiceRequest.Kind.CombatStrength), "用户明确取消战斗分配伤害超时");
+            NetPhaseBTests.AssertDecisionDeadline(ChoiceRequest.Kind.CombatStrength);
         }
     }
 }

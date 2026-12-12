@@ -45,7 +45,7 @@
   },
   "councilCardsLoaded": 38,
   "councilCardsWithoutAbility": 0,
-  "nodeCount": 3789,
+  "nodeCount": 3794,
   "costMin": 0,
   "costMax": 19,
   "costOver20Queue": [],
@@ -29965,7 +29965,7 @@
         "ACTION.COMPLETION",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "f4992cf1afc20567",
+      "fingerprint": "3788f9395e47997c",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC013_mo.tres",
       "registered": true,
       "note": null
@@ -30176,7 +30176,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "96c6b7eb9ab8589c",
+      "fingerprint": "b43fddf6fdb58d64",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC015_qumoren.tres",
       "registered": true,
       "note": null
@@ -30765,7 +30765,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "5484b9e0a91a2364",
+      "fingerprint": "9ab40bb65642945a",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC022_yinluxianzi.tres",
       "registered": true,
       "note": null
@@ -31372,7 +31372,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "90a8fe9ca1f1b641",
+      "fingerprint": "bde3b6bebf754308",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC026_luotenikefu.tres",
       "registered": true,
       "note": null
@@ -31537,7 +31537,7 @@
         "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "eb9c301c5d347355",
+      "fingerprint": "f5326c04d1665f9a",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC028_xianxuenupu.tres",
       "registered": true,
       "note": null
@@ -31816,6 +31816,7 @@
       ],
       "fields": [
         "Target",
+        "CountTriggerUseOnPush",
         "MaxUsesPerTurn=1"
       ],
       "contractIds": [
@@ -31823,7 +31824,7 @@
         "EVENT.HISTORICAL_FACT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "2b0adf675878af50",
+      "fingerprint": "e3bb659d71832e33",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC031_huanlingshi.tres",
       "registered": true,
       "note": null
@@ -32152,7 +32153,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "b80e2ea93f99f530",
+      "fingerprint": "364792a0ba8d8f59",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC035_chuanmeimozhou.tres",
       "registered": true,
       "note": null
@@ -32634,7 +32635,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "1c8c7cfde4500c50",
+      "fingerprint": "f92c675a75713c22",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC040_anpushamingfudeshinv.tres",
       "registered": true,
       "note": null
@@ -33840,7 +33841,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "2c024f92d4f2c740",
+      "fingerprint": "49849f436414d147",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC053_mingzhongjiaopaihuiji.tres",
       "registered": true,
       "note": null
@@ -34396,7 +34397,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "47f5889fb5373be4",
+      "fingerprint": "1aa896b56b28148a",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC059_anquanbaoweibumen.tres",
       "registered": true,
       "note": null
@@ -34884,9 +34885,13 @@
       "verbs": [
         "PayOrSacrificeSelf"
       ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "1a6b0ff97e5a54d5",
+      "fields": [
+        "RequireSourceVersionUnchanged"
+      ],
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "21365a3f888da9d8",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC064_jieyan.tres",
       "registered": true,
       "note": null
@@ -34953,7 +34958,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "386c31b26de91a0b",
+      "fingerprint": "647972410a82fb4f",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC065_shenwenxianyiren.tres",
       "registered": true,
       "note": null
@@ -35319,9 +35324,13 @@
       "verbs": [
         "PrepareUpkeep"
       ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "4fbfc6fa26d34771",
+      "fields": [
+        "RequireSourceVersionUnchanged"
+      ],
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "3c0b43c7456bd3ea",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC068_agesiIV.tres",
       "registered": true,
       "note": null
@@ -37659,7 +37668,7 @@
       "contractIds": [
         "ACTION.COMPLETION"
       ],
-      "fingerprint": "97d33a79c9748ad8",
+      "fingerprint": "ad13e48bff7afae1",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC095_tanggeluni.tres",
       "registered": true,
       "note": null
@@ -37915,7 +37924,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "e25d1605ae13d2f0",
+      "fingerprint": "2dcf981527144abb",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC097_asiwang.tres",
       "registered": true,
       "note": null
@@ -38394,7 +38403,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "1cdd14588bae7ee1",
+      "fingerprint": "8c4230edf94bc27f",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC103_sangshilizhidehuajia.tres",
       "registered": true,
       "note": null
@@ -38413,10 +38422,10 @@
         "Gain"
       ],
       "fields": [
-        "Args=\u8D39\u7528\u51CF\u5C11,1,\u7EC4\u7EC7:\u68A6\u5883\u884C\u8005,\u4E00\u6B21\u6027,\u6253\u51FA,\u73B0\u8EAB"
+        "Args=\u8D39\u7528\u51CF\u5C11,1,\u7EC4\u7EC7:\u68A6\u5883\u884C\u8005,\u4E00\u6B21\u6027,\u6253\u51FA,\u73B0\u8EAB,,\u5339\u914D\u5373\u6D88\u8D39"
       ],
       "contractIds": [],
-      "fingerprint": "d9270a8c7f10ec4b",
+      "fingerprint": "198fa1d4d23b7691",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC103_sangshilizhidehuajia.tres",
       "registered": true,
       "note": null
@@ -38520,7 +38529,7 @@
       "contractIds": [
         "FILTER.CURRENT_KEYWORD"
       ],
-      "fingerprint": "ca624c7f060b9bb2",
+      "fingerprint": "09eaa1e8d1ce4b80",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC105_emenglingzhu.tres",
       "registered": true,
       "note": null
@@ -39366,7 +39375,7 @@
         "ActivateCondition=\u727A\u7272\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "e777bc53c6d68507",
+      "fingerprint": "862b42726d0c7390",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC112_heimao.tres",
       "registered": true,
       "note": null
@@ -39385,10 +39394,10 @@
         "Gain"
       ],
       "fields": [
-        "Args=\u8D39\u7528\u51CF\u5C11,1,\u6709\u57DF\u56FE\u6807,\u4E00\u6B21\u6027"
+        "Args=\u8D39\u7528\u51CF\u5C11,1,\u6709\u57DF\u56FE\u6807,\u4E00\u6B21\u6027,\u6253\u51FA,,\u5339\u914D\u5373\u6D88\u8D39"
       ],
       "contractIds": [],
-      "fingerprint": "33cc327d84969dbb",
+      "fingerprint": "46c19f9078240c0e",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC112_heimao.tres",
       "registered": true,
       "note": null
@@ -39677,7 +39686,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "6f3055caec8c869d",
+      "fingerprint": "36ba0474f746753f",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC115_beiyongzijin.tres",
       "registered": true,
       "note": null
@@ -39979,7 +39988,7 @@
       "contractIds": [
         "EVENT.HISTORICAL_FACT"
       ],
-      "fingerprint": "d2b247cf2caa5d00",
+      "fingerprint": "4afc026ea6e0badb",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC119_shoumiren.tres",
       "registered": true,
       "note": null
@@ -40437,7 +40446,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "06edcd2f57f24c53",
+      "fingerprint": "059b9197101941c2",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC123_yinhunzhezhudi.tres",
       "registered": true,
       "note": null
@@ -42499,7 +42508,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "728fa62fdaeae24b",
+      "fingerprint": "d9d5bb535a9412dc",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ013_mimengqiezei.tres",
       "registered": true,
       "note": null
@@ -42673,7 +42682,7 @@
       "contractIds": [
         "EVENT.HISTORICAL_FACT"
       ],
-      "fingerprint": "c294ac6d4510af16",
+      "fingerprint": "f6ac3f7ca5ad14ea",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ015_xianwangaobolong.tres",
       "registered": true,
       "note": null
@@ -43436,7 +43445,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "bd647b99cb834eee",
+      "fingerprint": "6ef8e9df2c5bd650",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ022_anyeyoulvezhe.tres",
       "registered": true,
       "note": null
@@ -43593,7 +43602,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "ce188d1d9d4c0e25",
+      "fingerprint": "b6fa0055c8775fa3",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ024_kadinazhuijiren.tres",
       "registered": true,
       "note": null
@@ -43884,7 +43893,7 @@
         "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "254d276d60a25c47",
+      "fingerprint": "2c0f6b34d0b3bac9",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ027_hadashaaifuluode.tres",
       "registered": true,
       "note": null
@@ -43903,13 +43912,13 @@
         "GainControl"
       ],
       "fields": [
-        "Args=\u76EE\u6807,\u76F4\u5230\u6765\u6E90\u79BB\u573A,,\u5974\u4EC6",
+        "Args=\u76EE\u6807,\u76F4\u5230\u6765\u6E90\u79BB\u573A,,\u5974\u4EC6,\u76EE\u6807\u7FFB\u9762\u7ED3\u675F",
         "RequireSourceVersionUnchanged"
       ],
       "contractIds": [
         "IDENTITY.SELECTED_OBJECT"
       ],
-      "fingerprint": "9f17f909fe76f920",
+      "fingerprint": "f669db7507452ce8",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ027_hadashaaifuluode.tres",
       "registered": true,
       "note": null
@@ -45870,7 +45879,7 @@
         "SETTLEMENT.LIFECYCLE",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "75a32aeedfc6d437",
+      "fingerprint": "3ca258c70ba58caf",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ046_biantongdiao.tres",
       "registered": true,
       "note": null
@@ -45922,7 +45931,7 @@
       "contractIds": [
         "ACTION.COMPLETION"
       ],
-      "fingerprint": "95b99de965a6e96a",
+      "fingerprint": "84263bb719214182",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ046_biantongdiao.tres",
       "registered": true,
       "note": null
@@ -45947,7 +45956,7 @@
       "contractIds": [
         "ACTION.COMPLETION"
       ],
-      "fingerprint": "3e4debc3c8f3f64a",
+      "fingerprint": "cb162dbb41bf84f2",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ046_biantongdiao.tres",
       "registered": true,
       "note": null
@@ -48012,7 +48021,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "4ac6f50ec26d9906",
+      "fingerprint": "16bac2dac7599224",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ068_qianxingfujizhe.tres",
       "registered": true,
       "note": null
@@ -48031,10 +48040,10 @@
         "EachPlayerPick"
       ],
       "fields": [
-        "Args=\u4E89\u593A\u533A,\u7C7B\u522B:\u89D2\u8272;\u671D\u5411:\u6B63\u9762,\u5FC5\u987B,\u521B\u4F24:1,\u76EE\u6807\u5730\u533A,,\u89E6\u53D1\u4E8B\u4EF6\u73A9\u5BB6"
+        "Args=\u76EE\u6807\u5730\u533A\u89D2\u8272,,\u5FC5\u987B,\u521B\u4F24:1,\u76EE\u6807\u5730\u533A,,\u89E6\u53D1\u4E8B\u4EF6\u73A9\u5BB6"
       ],
       "contractIds": [],
-      "fingerprint": "392b90f28e71f68d",
+      "fingerprint": "4a1690b614ffa06b",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ068_qianxingfujizhe.tres",
       "registered": true,
       "note": null
@@ -48054,7 +48063,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "3cc06cba0ac63350",
+      "fingerprint": "e298dd3e0612412e",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ068_qianxingfujizhe.tres",
       "registered": true,
       "note": null
@@ -48073,10 +48082,10 @@
         "EachPlayerPick"
       ],
       "fields": [
-        "Args=\u4E89\u593A\u533A,\u7C7B\u522B:\u89D2\u8272;\u671D\u5411:\u6B63\u9762,\u5FC5\u987B,\u521B\u4F24:1,\u76EE\u6807\u5730\u533A,,\u89E6\u53D1\u4E8B\u4EF6\u73A9\u5BB6"
+        "Args=\u76EE\u6807\u5730\u533A\u89D2\u8272,,\u5FC5\u987B,\u521B\u4F24:1,\u76EE\u6807\u5730\u533A,,\u89E6\u53D1\u4E8B\u4EF6\u73A9\u5BB6"
       ],
       "contractIds": [],
-      "fingerprint": "392b90f28e71f68d",
+      "fingerprint": "4a1690b614ffa06b",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ068_qianxingfujizhe.tres",
       "registered": true,
       "note": null
@@ -49167,9 +49176,13 @@
       "verbs": [
         "Uncover"
       ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "1888ffc4da4fd420",
+      "fields": [
+        "RequireSourceVersionUnchanged"
+      ],
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "3eb4fdbff368f997",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC002_chenganguohuangque.tres",
       "registered": true,
       "note": null
@@ -49548,6 +49561,86 @@
       "note": "\u5361\u9762\u5370\u5237\u503C\uFF08\u4E0D\u662F\u80FD\u529B\uFF0C\u4E0D\u53C2\u4E0E\u8986\u76D6\u4E49\u52A1\uFF1B\u6539\u52A8\u4F1A\u5F71\u54CD\u8BE5\u5361\u7684\u6307\u7EB9\uFF09"
     },
     {
+      "nodeId": "LC005@Effects/LC005_0_Public",
+      "cardUid": "LC005",
+      "kind": "ability",
+      "source": "player",
+      "effectId": "LC005_0_Public",
+      "cardRuleKey": null,
+      "nodePath": "Effects/LC005_0_Public",
+      "parentNode": null,
+      "timing": "Continuous",
+      "verbs": [],
+      "fields": [],
+      "contractIds": [],
+      "fingerprint": "2ea5362fa55277e4",
+      "resourcePath": "res://Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres",
+      "registered": true,
+      "note": null
+    },
+    {
+      "nodeId": "LC005@Effects/LC005_0_Renown",
+      "cardUid": "LC005",
+      "kind": "ability",
+      "source": "player",
+      "effectId": "LC005_0_Renown",
+      "cardRuleKey": null,
+      "nodePath": "Effects/LC005_0_Renown",
+      "parentNode": null,
+      "timing": "OnPowerCombatEnded",
+      "verbs": [
+        "PlaceToken"
+      ],
+      "fields": [],
+      "contractIds": [],
+      "fingerprint": "74be0834a8727c5b",
+      "resourcePath": "res://Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres",
+      "registered": true,
+      "note": null
+    },
+    {
+      "nodeId": "LC005@Effects/LC005_0_Renown/Actions/0",
+      "cardUid": "LC005",
+      "kind": "action",
+      "source": "player",
+      "effectId": "LC005_0_Renown",
+      "cardRuleKey": null,
+      "nodePath": "Effects/LC005_0_Renown/Actions/0",
+      "parentNode": "LC005@Effects/LC005_0_Renown",
+      "timing": null,
+      "verbs": [
+        "PlaceToken"
+      ],
+      "fields": [
+        "Args=\u52BF\u529B\u6807\u5FD7,1,\u58F0\u671B"
+      ],
+      "contractIds": [],
+      "fingerprint": "5db46a890d68ab6a",
+      "resourcePath": "res://Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres",
+      "registered": true,
+      "note": null
+    },
+    {
+      "nodeId": "LC005@Effects/LC005_0_RenownKeyword",
+      "cardUid": "LC005",
+      "kind": "ability",
+      "source": "player",
+      "effectId": "LC005_0_RenownKeyword",
+      "cardRuleKey": null,
+      "nodePath": "Effects/LC005_0_RenownKeyword",
+      "parentNode": null,
+      "timing": "Continuous",
+      "verbs": [],
+      "fields": [
+        "GrantsFame"
+      ],
+      "contractIds": [],
+      "fingerprint": "135776b09c177c9e",
+      "resourcePath": "res://Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres",
+      "registered": true,
+      "note": null
+    },
+    {
       "nodeId": "LC005@Effects/LC005_1_GrantDefenseMarkIfDivineLoyalty",
       "cardUid": "LC005",
       "kind": "ability",
@@ -49566,7 +49659,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "e5e2d09547046adb",
+      "fingerprint": "fe7408c0aabc4e69",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres",
       "registered": true,
       "note": null
@@ -49812,10 +49905,10 @@
         "ExtraCost"
       ],
       "contractIds": [],
-      "fingerprint": "a902014a04be9197",
+      "fingerprint": "5d4c0a2f22371f2f",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC008_pochu.tres",
       "registered": true,
-      "note": "\u989D\u5916\u8D39\u7528\uFF1ATapAnySubCategory"
+      "note": "\u989D\u5916\u8D39\u7528\uFF1ATapAnySubCategory\uFF1B\u672C\u65B9\u672A\u6A2A\u7F6E\u7684\u6B63\u9762\u50E7\u4FA3\uFF0C\u542B\u5730\u533A\u4E2D\u7684\u540C\u5B50\u7C7B\u522B\u9644\u5C5E"
     },
     {
       "nodeId": "LC008@Effects/LC008_2_DestroyNonHumanNonAngel",
@@ -50008,7 +50101,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "401527ce680a924e",
+      "fingerprint": "396d9e2d670d454c",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC010_shenggonghuijiaotang.tres",
       "registered": true,
       "note": null
@@ -50035,7 +50128,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "65772fae3351f346",
+      "fingerprint": "a529b3d053241301",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC010_shenggonghuijiaotang.tres",
       "registered": true,
       "note": null
@@ -50119,7 +50212,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "486b8559228da9b5",
+      "fingerprint": "0f88a6b5a539d78b",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC011_huangyezhanglao.tres",
       "registered": true,
       "note": null
@@ -50626,7 +50719,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "baed51db315aa72e",
+      "fingerprint": "bb9bea79c91853e4",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC015_lianyueheyi.tres",
       "registered": true,
       "note": null
@@ -50855,11 +50948,14 @@
         "Predict",
         "Seal"
       ],
-      "fields": [],
-      "contractIds": [
-        "ACTION.COMPLETION"
+      "fields": [
+        "RequireSourceVersionUnchanged"
       ],
-      "fingerprint": "7e92dd3a30021d7b",
+      "contractIds": [
+        "ACTION.COMPLETION",
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "dfb49cca4301b036",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC017_jianglian.tres",
       "registered": true,
       "note": null
@@ -51013,7 +51109,7 @@
         "EVENT.HISTORICAL_FACT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "3a90c9c2e8eb57a1",
+      "fingerprint": "13e8a3f08315f26f",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC018_fangbaogouzhuangtijiu.tres",
       "registered": true,
       "note": null
@@ -51093,12 +51189,13 @@
       ],
       "fields": [
         "Target",
-        "ActivateWindow=\u884C\u52A8"
+        "ActivateWindow=\u884C\u52A8",
+        "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "f19f89f442af43a5",
+      "fingerprint": "452f4817ba30d3f0",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC019_waikeyisheng.tres",
       "registered": true,
       "note": null
@@ -51360,9 +51457,10 @@
         "Target"
       ],
       "contractIds": [
+        "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "f0b28cc3190bf90e",
+      "fingerprint": "051d0b7eda7a3d87",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC023_angelujingji.tres",
       "registered": true,
       "note": null
@@ -51381,10 +51479,13 @@
         "Tap"
       ],
       "fields": [
-        "Args=\u81EA\u8EAB"
+        "Args=\u81EA\u8EAB",
+        "RequireSourceVersionUnchanged"
       ],
-      "contractIds": [],
-      "fingerprint": "2887ca9df05c11a9",
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "d1619cb6d582c94e",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC023_angelujingji.tres",
       "registered": true,
       "note": null
@@ -51650,8 +51751,10 @@
       "fields": [
         "ActivateWindow=\u884C\u52A8"
       ],
-      "contractIds": [],
-      "fingerprint": "af331ba39f93ef93",
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "bf8116386a6c7520",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC026_moluotuofujiweijiu.tres",
       "registered": true,
       "note": null
@@ -51670,10 +51773,13 @@
         "MoveToZone"
       ],
       "fields": [
-        "Args=\u81EA\u8EAB,\u624B\u724C"
+        "Args=\u81EA\u8EAB,\u624B\u724C,\u6B63\u9762,,,\u9501\u5B9A\u5893\u5730\u5BF9\u8C61",
+        "RequireSourceVersionUnchanged"
       ],
-      "contractIds": [],
-      "fingerprint": "19f832b3342b2c54",
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "acf77d8c12c45d54",
       "resourcePath": "res://Cards/Data/PlayerCards/LC/LC026_moluotuofujiweijiu.tres",
       "registered": true,
       "note": null
@@ -54953,7 +55059,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "a315d6c29e29463e",
+      "fingerprint": "1ddddfb2655600c5",
       "resourcePath": "res://Cards/Data/CouncilCards/JC/MSJC012_aifuluodejiazu.tres",
       "registered": true,
       "note": null
@@ -55022,7 +55128,7 @@
         "CHOICE.PROTOCOL",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "0fce7a8b1cf2e435",
+      "fingerprint": "67b33efdc6a5703c",
       "resourcePath": "res://Cards/Data/CouncilCards/JC/MSJC012_aifuluodejiazu.tres",
       "registered": true,
       "note": null
@@ -55416,7 +55522,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "da81fb3bd0021c9a",
+      "fingerprint": "bff4cbc278f450ea",
       "resourcePath": "res://Cards/Data/CouncilCards/JC/MSJC015_yinshi.tres",
       "registered": true,
       "note": null
@@ -55481,7 +55587,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "deadca1412f2e082",
+      "fingerprint": "7c6bf087317c0c9b",
       "resourcePath": "res://Cards/Data/CouncilCards/JC/MSJC015_yinshi.tres",
       "registered": true,
       "note": null
@@ -55500,10 +55606,11 @@
         "PlaceHandCardToArea"
       ],
       "fields": [
-        "Args=\u7C7B\u522B:\u89D2\u8272,\u6697\u85CF,\u76EE\u6807\u5730\u533A,\u5C55\u793A"
+        "Args=\u7C7B\u522B:\u89D2\u8272,\u6697\u85CF,\u76EE\u6807\u5730\u533A,\u5C55\u793A",
+        "Optional"
       ],
       "contractIds": [],
-      "fingerprint": "371c0a2f9f7f3b42",
+      "fingerprint": "3dc3a5fc3a2b9901",
       "resourcePath": "res://Cards/Data/CouncilCards/JC/MSJC015_yinshi.tres",
       "registered": true,
       "note": null
@@ -56623,7 +56730,7 @@
       "contractIds": [
         "CHOICE.PROTOCOL"
       ],
-      "fingerprint": "272ffd2d99759655",
+      "fingerprint": "6d165e052c0efef8",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC01_lianxihui.tres",
       "registered": true,
       "note": null
@@ -56818,7 +56925,7 @@
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [],
-      "fingerprint": "3e2a26b48ca43b8a",
+      "fingerprint": "f31a75ce3fa37404",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC03_jingchaju.tres",
       "registered": true,
       "note": null
@@ -56922,15 +57029,13 @@
         "Tap"
       ],
       "fields": [
-        "Target",
         "ActivateWindow=\u884C\u52A8",
         "ActivateCondition=\u6A2A\u7F6E\u672C\u89D2\u8272"
       ],
       "contractIds": [
-        "ACTION.COMPLETION",
-        "TARGET.ELIGIBILITY"
+        "ACTION.COMPLETION"
       ],
-      "fingerprint": "6f4ca2640b7abf8b",
+      "fingerprint": "e87865a950b83c4b",
       "resourcePath": "res://Cards/Data/CouncilCards/LC/MSLC04_shenggonghui.tres",
       "registered": true,
       "note": null
@@ -70490,7 +70595,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "2ef45036fd64e8de",
+      "fingerprint": "d09a52a0efe1e52a",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG001_yinyaotanqiuzhe.tres",
       "registered": true,
       "note": null
@@ -70592,7 +70697,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "989cae1bc708bd6a",
+      "fingerprint": "64bdf765a94cb45d",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG002_wuxiadesuofeiya.tres",
       "registered": true,
       "note": null
@@ -70635,7 +70740,7 @@
         "ActivateWindow=\u5FEB\u901F\u884C\u52A8"
       ],
       "contractIds": [],
-      "fingerprint": "5118b50ef2150d2a",
+      "fingerprint": "7265534d4d3046e1",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG002_wuxiadesuofeiya.tres",
       "registered": true,
       "note": null
@@ -71010,9 +71115,11 @@
       "parentNode": null,
       "timing": "Continuous",
       "verbs": [],
-      "fields": [],
+      "fields": [
+        "PrereqKind=CouncilMark"
+      ],
       "contractIds": [],
-      "fingerprint": "791dff34c0f086a9",
+      "fingerprint": "1d8dc36b77606c1b",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres",
       "registered": true,
       "note": null
@@ -71076,7 +71183,7 @@
         "PrereqKind=SelfUntapped"
       ],
       "contractIds": [],
-      "fingerprint": "79b23fecad34aa43",
+      "fingerprint": "a5dc0f0f7bfccd66",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres",
       "registered": true,
       "note": null
@@ -71469,7 +71576,7 @@
         "CHOICE.PROTOCOL",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "2078c1cab911dc03",
+      "fingerprint": "a77f35e152642db7",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG010_lingdixunchashi.tres",
       "registered": true,
       "note": null
@@ -71608,7 +71715,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "66c47e6db2a051cf",
+      "fingerprint": "3dda5a99f30ced02",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG011_yinhunshushi.tres",
       "registered": true,
       "note": null
@@ -71654,7 +71761,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "06e53f0dd3851461",
+      "fingerprint": "88874f5856445a44",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG011_yinhunshushi.tres",
       "registered": true,
       "note": null
@@ -71700,7 +71807,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "fc0c31a665416dbb",
+      "fingerprint": "ba92761d3d87fade",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG011_yinhunshushi.tres",
       "registered": true,
       "note": null
@@ -71891,7 +71998,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "f3354f3056ab3f22",
+      "fingerprint": "4e3193e885c0de08",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG013_malilindeboge.tres",
       "registered": true,
       "note": null
@@ -72508,7 +72615,7 @@
       "contractIds": [
         "FILTER.CURRENT_KEYWORD"
       ],
-      "fingerprint": "fc694ccf2f1dc2da",
+      "fingerprint": "d5feaac4f96fd250",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG017_zhuanjiayantaohui.tres",
       "registered": true,
       "note": null
@@ -73369,7 +73476,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "0393ecf75c8b8031",
+      "fingerprint": "e6d352b74586d8eb",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG024_jijingdeshangu.tres",
       "registered": true,
       "note": null
@@ -74275,7 +74382,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "9dc82adbd15ab74b",
+      "fingerprint": "2a91974c9a070d12",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG031_mizhicuimilakuiya.tres",
       "registered": true,
       "note": null
@@ -74637,7 +74744,7 @@
         "CHOICE.PROTOCOL",
         "EVENT.HISTORICAL_FACT"
       ],
-      "fingerprint": "def8164a25f56738",
+      "fingerprint": "c4138176992627a6",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG035_tongkudezhuanbian.tres",
       "registered": true,
       "note": null
@@ -75613,7 +75720,7 @@
         "ActivateWindow=\u884C\u52A8"
       ],
       "contractIds": [],
-      "fingerprint": "9514f2609235083b",
+      "fingerprint": "c6b996315e9f7f56",
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG045_toubantoutiao.tres",
       "registered": true,
       "note": null
@@ -75813,6 +75920,24 @@
       "resourcePath": "res://Cards/Data/PlayerCards/XG/XG047_shishuizhenghouqun.tres",
       "registered": true,
       "note": "\u5361\u9762\u5370\u5237\u503C\uFF08\u4E0D\u662F\u80FD\u529B\uFF0C\u4E0D\u53C2\u4E0E\u8986\u76D6\u4E49\u52A1\uFF1B\u6539\u52A8\u4F1A\u5F71\u54CD\u8BE5\u5361\u7684\u6307\u7EB9\uFF09"
+    },
+    {
+      "nodeId": "XG047@Effects/XG047_1_Withdraw",
+      "cardUid": "XG047",
+      "kind": "ability",
+      "source": "player",
+      "effectId": "XG047_1_Withdraw",
+      "cardRuleKey": null,
+      "nodePath": "Effects/XG047_1_Withdraw",
+      "parentNode": null,
+      "timing": "Continuous",
+      "verbs": [],
+      "fields": [],
+      "contractIds": [],
+      "fingerprint": "1b602c2e477e3ff3",
+      "resourcePath": "res://Cards/Data/PlayerCards/XG/XG047_shishuizhenghouqun.tres",
+      "registered": true,
+      "note": null
     },
     {
       "nodeId": "XG047@Effects/XG047_2_SkipResetAtAttachedArea",
@@ -76030,7 +76155,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "3ec10793aeabb610",
+      "fingerprint": "c52a213c2f2692a9",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ002_lunhuimiyi.tres",
       "registered": true,
       "note": null
@@ -76305,12 +76430,13 @@
       ],
       "fields": [
         "Target",
+        "CountTriggerUseOnPush",
         "MaxUsesPerTurn=1"
       ],
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "b7fbb2ec817245cf",
+      "fingerprint": "17d8023fd2c5294c",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ005_tianhuodejieliewa.tres",
       "registered": true,
       "note": null
@@ -76388,7 +76514,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "0eff3240fb6c79a6",
+      "fingerprint": "a9d7eef860d0669c",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ006_rumengdefeinandier.tres",
       "registered": true,
       "note": null
@@ -76757,7 +76883,7 @@
       "contractIds": [
         "IDENTITY.SELECTED_OBJECT"
       ],
-      "fingerprint": "2ada7d62f772b752",
+      "fingerprint": "17a8694892203728",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ010_xiewukexing.tres",
       "registered": true,
       "note": null
@@ -77566,7 +77692,7 @@
       "contractIds": [
         "IDENTITY.SELECTED_OBJECT"
       ],
-      "fingerprint": "d36b59d1e0fc231d",
+      "fingerprint": "d8c3e47aa75d0270",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ019_shanglihuashen.tres",
       "registered": true,
       "note": null
@@ -78705,7 +78831,7 @@
       "verbs": [],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "8701d2d3aabb464f",
+      "fingerprint": "6401391be2d419bc",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ030_awalongdaodemiwu.tres",
       "registered": true,
       "note": null
@@ -78728,7 +78854,7 @@
         "ActivateCondition=\u727A\u7272\u672C\u5361"
       ],
       "contractIds": [],
-      "fingerprint": "0ba9edb654d0d41d",
+      "fingerprint": "e5d236d416e71906",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ030_awalongdaodemiwu.tres",
       "registered": true,
       "note": null
@@ -78910,7 +79036,7 @@
       "contractIds": [
         "FILTER.CURRENT_KEYWORD"
       ],
-      "fingerprint": "284f8d570d5de01e",
+      "fingerprint": "3bbad926cc5953d4",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ031_molandazhujiao.tres",
       "registered": true,
       "note": null
@@ -79164,7 +79290,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "f960dcf004ddb76d",
+      "fingerprint": "c2db250b3d087d40",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ034_linggan.tres",
       "registered": true,
       "note": null
@@ -79406,8 +79532,10 @@
         "PlaceToken"
       ],
       "fields": [],
-      "contractIds": [],
-      "fingerprint": "0680a71fbed55c18",
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "9c996bd8db960bd3",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ037_yezonghuikanmenren.tres",
       "registered": true,
       "note": null
@@ -79426,10 +79554,13 @@
         "PlaceToken"
       ],
       "fields": [
-        "Args=\u52BF\u529B\u6807\u5FD7,1"
+        "Args=\u52BF\u529B\u6807\u5FD7,1,,\u6765\u6E90\u5F53\u524D\u5730\u533A",
+        "RequireSourceVersionUnchanged"
       ],
-      "contractIds": [],
-      "fingerprint": "96f0249a42da656d",
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "a4f4d2ccd4454abd",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ037_yezonghuikanmenren.tres",
       "registered": true,
       "note": null
@@ -80126,7 +80257,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "47453af80bffca16",
+      "fingerprint": "1923278d629ea1ea",
       "resourcePath": "res://Cards/Data/PlayerCards/XQ/XQ045_poluerchu.tres",
       "registered": true,
       "note": null

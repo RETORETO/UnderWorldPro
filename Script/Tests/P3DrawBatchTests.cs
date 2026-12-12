@@ -186,6 +186,7 @@ namespace Script.Tests
         // ==================== ③ JC080 端到端 ====================
 
         /// <summary>本方抓 2 张 → 在本地区放置 2 个本方势力标志（触发收集 → 堆叠 → 结算的完整链路）。</summary>
+        [Scenario("SCN-JC-ADMIT-080-DRAW")]
         public void TestJC080_抓牌按批放置本方标志()
         {
             var game = NewGame();
@@ -208,6 +209,7 @@ namespace Script.Tests
         }
 
         /// <summary>抓 1 张 → X=1；对手抓牌不触发（`TriggerBySelf`）。</summary>
+        [Scenario("SCN-JC-ADMIT-080-DRAW")]
         public void TestJC080_抓一张与本方判定()
         {
             var game = NewGame();

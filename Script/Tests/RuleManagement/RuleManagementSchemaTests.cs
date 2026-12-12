@@ -282,6 +282,37 @@ namespace Script.Tests
 
         // ───────────── F04：节点路径与覆盖范围不能退化成"能力 ID 存在" ─────────────
 
+        public void Test卡片验收承诺_秘社回合开始路径仅接受真实归属()
+        {
+            const string file = "MSJC016_songwangzhe.tres";
+            const string effect = "MSJC016_T_FirstUpkeepMillThree";
+            var export = new AbilityExportResult();
+            AbilityNodeExporter.ExportOneCouncilCard(file, AbilityNodeExporter.CouncilCardsRoot + "/JC/" + file, export);
+            var index = new RuleManagementArtifacts.RealAbilityIndex(export);
+            var all = RuleManagementStore.LoadExpectations(out _);
+            var row = CloneExpectation(all.Expectations.Single(x => x.CardUid == "MSJC016"
+                && x.EffectId == effect && x.NodePath == "TurnStart/" + effect));
+            var doc = new ExpectationDocument { SchemaVersion = 1, Expectations = new List<CardExpectationRecord> { row } };
+            var valid = RuleManagementValidator.ValidateExpectations(doc, index);
+            Assert.AreEqual(0, valid.Count, "秘社准备步骤触发应与真实导出路径一致：" + Dump(valid));
+
+            row.NodePath += "/Actions/999";
+            Assert.IsTrue(RuleManagementValidator.ValidateExpectations(doc, index).Any(x => x.Field == "nodePath"),
+                "合法根路径下不存在的动作仍不得通过");
+            row.NodePath = "TurnStart/" + effect;
+            row.EffectId = "MSJC016_1_MillTopOne";
+            Assert.IsTrue(RuleManagementValidator.ValidateExpectations(doc, index).Any(x => x.Field == "nodePath"),
+                "同卡另一真实能力不能冒用回合开始节点");
+            row.EffectId = effect;
+            row.CardRuleKey = "Option";
+            Assert.IsTrue(RuleManagementValidator.ValidateExpectations(doc).Any(x => x.Field == "nodePath"),
+                "秘社选项不能使用回合开始路径");
+            row.CardRuleKey = null;
+            row.CardUid = "JC016";
+            Assert.IsTrue(RuleManagementValidator.ValidateExpectations(doc).Any(x => x.Field == "nodePath"),
+                "玩家卡不能使用秘社回合开始路径");
+        }
+
         /// <summary>nodePath 指向不存在的分支必须拒绝（此前只验 `Effects/` 前缀）。</summary>
         public void Test卡片验收承诺_不存在的节点路径被拒绝()
         {

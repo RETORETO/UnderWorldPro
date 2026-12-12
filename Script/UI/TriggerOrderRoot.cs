@@ -160,12 +160,11 @@ namespace Script.UI
                     }
                 }
             }
-            GD.Print($"[触发排序] PickEntryAt 命中={(best != null ? best.NameLabel?.Text : "null")} pos={globalMouse}");
             return best;
         }
         private void DropEntryAt(Vector2 globalMouse)
         {
-            GD.Print($"[触发排序] 松开拖拽 落点={globalMouse}");
+            GD.Print("[触发排序] 松开拖拽 落点=" + VecText(globalMouse));
             var orderRect = OrderZoneContainer.GetGlobalRect();
 
             // 【2026-10·触发窗口改造】单机新排序窗口只有一个列表（DiscardZoneContainer == null）：

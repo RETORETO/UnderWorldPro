@@ -21,7 +21,7 @@ namespace Cards.Effects.PlayerCards.XG
                 EffectId = "XG035_2_SearchOnHostDeath", Timing = EffectTiming.OnCardDied, Scope = ZoneScope.AttachTarget,
                 CardText = "触发：当受此结附的角色死亡时，若本方秘社上有【隐秘】，你可以从本方牌库中寻找一张非人类角色牌，将其放置进场并位于本地区，然后洗牌。",
                 EventCardIsAttachHost = true, EventCardFilter = "类别:角色",
-                Condition = new EffectCondition { Predicate = "CouncilMarkAtLeast", Param = "隐秘,1" },
+                Condition = new EffectCondition { Predicate = "CouncilMarkAtLeast", Param = "隐秘,1", PredicateAtTriggerOnly = true },
                 Actions = new Array<EffectAction>
                 {
                     new EffectAction { Verb = ActionVerb.Search, Args = new Array<string>

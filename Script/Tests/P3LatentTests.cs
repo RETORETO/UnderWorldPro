@@ -134,6 +134,7 @@ namespace Script.Tests
 
         // ==================== ③ 群体伤害：本地区其他角色各 1 点（排除自身与别地区） ====================
 
+        [Scenario("SCN-JC-ADMIT-054-DAMAGE")]
         public void TestLatent_群体伤害只打本地区其他角色()
         {
             var game = NewGame();
@@ -166,6 +167,8 @@ namespace Script.Tests
 
         // ==================== ④ 链式：结束步骤潜伏 → 潜伏触发（JC054 的两条效果天然成链） ====================
 
+        [Scenario("SCN-JC-ADMIT-054-DAMAGE")]
+        [Scenario("SCN-JC-ADMIT-054-LATENT")]
         public void TestLatent_结束步骤潜伏触发伤害链()
         {
             var game = NewGame();

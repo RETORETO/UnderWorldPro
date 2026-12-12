@@ -64,6 +64,7 @@ namespace Cards.Effects.PlayerCards.LC
                 Condition = new EffectCondition
                 {
                     Predicate = "DomainLoyaltyAtLeast",
+                    PredicateAtTriggerOnly = true,
                     Param = "心,2",                  // 【心心】＝心灵领域 ≥ 2
                 },
                 Target = new TargetSpec

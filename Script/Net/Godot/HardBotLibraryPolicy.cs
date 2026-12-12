@@ -105,7 +105,7 @@ namespace Script.Net.Godot
             }
             if (card.CannotBePlayedNormally || card.PlayFromGraveyardOnly) value -= 14;
             if (card.CanPlayAsResponse() && cost <= mana) value += 4;
-            if (hand.Count < 3 && !card.HasUnconditionalInherentKeyword("非资产"))
+            if (hand.Count < 3 && IsAssetMaterial(instance))
                 value += 3 + (assets.Count < 4 ? card.Colors.Count(color => !assets.Any(a => a.PlayerTemplate?.Colors.Contains(color) == true)) * 3 : 0);
             bool loyalty = game.PlayerManager.CanPayLoyalty(seat, card);
             if (!loyalty) value -= Math.Min(10, 3 + cost);
@@ -198,11 +198,11 @@ namespace Script.Net.Godot
                 if (code == "BH011" && turn >= 3 && loyal && price <= developed + 1) return 31;
                 if (turn == 1 && card.Colors.Contains(CardColor.Green) && code is not ("BH007" or "JC014") &&
                     game.PlayerManager.GetColorLoyalty(seat).GetValueOrDefault(CardColor.Green) == 0 &&
-                    game.PlayerManager.HasEstablishAssetCharge(seat) && EstablishAssetEligibility.IsEligible(instance) &&
+                    game.PlayerManager.HasEstablishAssetCharge(seat) && IsAssetMaterial(instance) &&
                     hand.Any(row => row.PlayerTemplate?.UID?.StartsWith("BH007_", StringComparison.Ordinal) == true) &&
                     !hand.Any(row => row.PlayerTemplate?.Colors.Contains(CardColor.Green) == true &&
                         row.PlayerTemplate.UID?.StartsWith("BH007_", StringComparison.Ordinal) != true &&
-                        EstablishAssetEligibility.IsEligible(row))) return 30 - price;
+                        IsAssetMaterial(row))) return 30 - price;
             }
             if (archetype == "black-purple-criminals")
             {
@@ -319,13 +319,18 @@ namespace Script.Net.Godot
             return immediate + followup;
         }
 
+        // 取牌仍按本身的打法估值，缺资产时只给可消耗的材料额外加分。
+        private static bool IsAssetMaterial(CardInstance card) =>
+            EstablishAssetEligibility.IsEligible(card) && (card.IsPrintedEffectsSuppressed || card.TextBlanked ||
+                !BotTactics.HasGraveDuelPayoff(card.PlayerTemplate));
+
         private static bool GraveLoyaltyReserve(GameInitializer game, int seat, CardInstance candidate)
         {
-            if (!EstablishAssetEligibility.IsEligible(candidate)) return false;
+            if (!IsAssetMaterial(candidate)) return false;
             var hand = game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
             if (hand.Count == 0) return false;
             var material = hand.Concat(game.ZoneManager.GetZoneCards(CardZone.Deck, seat))
-                .Where(EstablishAssetEligibility.IsEligible).ToArray();
+                .Where(IsAssetMaterial).ToArray();
             var colors = game.PlayerManager.GetColorLoyalty(seat);
             var domains = game.PlayerManager.GetDomainLoyalty(seat);
             var ignored = game.EffectEngine.GetIgnoredLoyaltyColors(seat);

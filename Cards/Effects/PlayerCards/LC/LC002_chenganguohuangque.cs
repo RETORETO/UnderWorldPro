@@ -66,6 +66,7 @@ namespace Cards.Effects.PlayerCards.LC
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "LC002_4_FreeRevealOnBigEnemyEnter",
+                RequireSourceVersionUnchanged = true,
                 // 旁观进场（事件卡是"进场的那个敌方角色"，不是本卡自己）
                 Timing = EffectTiming.EnterTriggerOther,
                 ObserveCrossAreaMove = true,

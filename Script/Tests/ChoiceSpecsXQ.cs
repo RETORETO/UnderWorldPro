@@ -162,8 +162,7 @@ namespace Script.Tests
             yield return S("XQ045",
                     C("XQ045_1_DestroyCharacterWithSeals", EffectTiming.OnSorceryCast,
                         Script.Enums.TargetKind.Character, false,
-                        "『选择目标角色』同样由客户端拖卡指定；『有其他牌封印在其上』写成目标合法性"
-                            + "（`TargetRestriction.HasSealedCards`），不是第二问"))
+                        "客户端拖卡指定任一合法角色。结算时检查该目标当前是否有封印牌，无需二次选择。"))
                 .Verified("Test四张卡要么无窗要么客户端选目标",
                     note: "实测：Requests.Count=0，且身上有封印牌的目标确实被消灭");
         }

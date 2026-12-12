@@ -130,6 +130,7 @@ namespace Script.Tests
 
         // ==================== ② JC126：牌库顶 → 资产区（并可作为费用来源） ====================
 
+        [Scenario("SCN-JC126-ASSET")]
         public void TestZoneConvert_JC126牌库顶进资产区()
         {
             var game = NewGame();

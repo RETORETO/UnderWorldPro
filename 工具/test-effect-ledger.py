@@ -1,5 +1,6 @@
-"""台账生成器的元数据保留与准备触发切分回归：python -X utf8 工具/test-effect-ledger.py。"""
+"""台账生成器的元数据、能力切分及 R62 等效实现回归。运行 python -X utf8 工具/test-effect-ledger.py。"""
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -102,6 +103,88 @@ class EffectLedgerTests(unittest.TestCase):
             with patch.object(ledger, "ROOT", root):
                 implementations = ledger.index_impl()
             self.assertEqual(implementations["BH005_jihuaxunidaoshi"], implementations["ZHBH005_jihuaxunidaoshi"])
+
+
+class TieBreakLedgerTests(unittest.TestCase):
+    """只模拟输入文件。真实对抗行为由 SCN-TK007-TIE-BREAK 验证。"""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.files = {
+            "裁定记录.json": json.dumps({"rulings": [{"rulingId": "R62", "status": "Confirmed",
+                                                     "scope": {"affectedCards": ["TK007"]}}]}),
+            "CombatManager.cs": ("ResolveAreaCombatAsync() { ChoiceRequest.Kind.TieBreak; "
+                                 "_playerManager.ConsumeTieBreak(firstPlayer); }"),
+            "PlayerManager.cs": "public bool CanTieBreak() {} public void ConsumeTieBreak() { FirstPrivilegeCount--; }",
+            "EffectLedgerAuditTests.cs": ('[Scenario("SCN-TK007-TIE-BREAK")]\n'
+                                          'public void TestTK007_先手破平等效系统() {}'),
+        }
+
+    def implementations(self):
+        def read(path):
+            name = Path(path).name
+            if name not in self.files:
+                raise FileNotFoundError(name)
+            return self.files[name]
+
+        with patch.multiple(ledger, ROOT=self.root, read=read):
+            return ledger.index_impl()
+
+    def test_only_explicit_tk007_resource_gets_system_implementation(self):
+        implementations = self.implementations()
+        self.assertEqual({"TK007_xianshoubiaozhi": "CombatManager.cs + PlayerManager.cs"}, implementations)
+        cards = [(uid, "标志", [("", "触发")], implementations.get(uid, ""))
+                 for uid in ("TK007_xianshoubiaozhi", "TK008_other")]
+        text, counts, *_ = ledger.render_pack("TK", cards, {}, {}, "测试")
+        self.assertEqual(1, counts[ledger.ST_WIRED])
+        self.assertEqual(1, counts[ledger.ST_NOT_STARTED])
+        self.assertEqual(0, counts[ledger.ST_VERIFIED])
+        self.assertNotIn("SCN-TK007-TIE-BREAK", text)
+        self.assertIn("TK008 标志 | 触发 | ⬜ 未开始 | — | — |", text)
+
+    def test_absent_unconfirmed_or_unrelated_ruling_is_insufficient(self):
+        ruling = self.files.pop("裁定记录.json")
+        self.assertFalse(self.implementations())
+        for invalid in ('{"rulings":[]}', ruling.replace("R62", "R63"),
+                        ruling.replace("Confirmed", "NeedsRuling"), ruling.replace("TK007", "TK008")):
+            with self.subTest(ruling=invalid):
+                self.files["裁定记录.json"] = invalid
+                self.assertFalse(self.implementations())
+
+    def test_lost_consumer_or_detached_scenario_revokes_implementation(self):
+        for name, symbol in (
+            ("CombatManager.cs", "ChoiceRequest.Kind.TieBreak"),
+            ("CombatManager.cs", "_playerManager.ConsumeTieBreak(firstPlayer)"),
+            ("PlayerManager.cs", "CanTieBreak"),
+            ("PlayerManager.cs", "FirstPrivilegeCount--"),
+            ("EffectLedgerAuditTests.cs", "SCN-TK007-TIE-BREAK"),
+            ("EffectLedgerAuditTests.cs", "TestTK007_先手破平等效系统"),
+        ):
+            with self.subTest(symbol=symbol), patch.dict(self.files, {name: self.files[name].replace(symbol, "")}):
+                self.assertFalse(self.implementations())
+
+    def test_verified_row_needs_position_scenario_ruling_and_live_implementation(self):
+        row = ("| TK007-1 | TK007 先手标志 | 触发 | ✅ 已核查 | CombatManager.cs + PlayerManager.cs "
+               "| EffectLedgerAuditTests SCN-TK007-TIE-BREAK | R62 |\n")
+
+        def check(text):
+            (self.root / "玩家卡-TK.md").write_text(text, encoding="utf-8")
+            impl = self.implementations().get(ledger.TIE_BREAK_UID, "")
+            cards = [(ledger.TIE_BREAK_UID, "先手标志", [("", "触发")], impl)]
+            with patch.multiple(ledger, ROOT=self.root, LEDGER_DIR=self.root,
+                                collect=lambda: {"TK": cards}, index_tests=dict), \
+                    patch.object(ledger.sys, "argv", ["生成效果台账.py", "--check", "--pkg=TK"]), \
+                    patch("builtins.print"):
+                return ledger.main()
+
+        self.assertEqual(0, check(row))
+        for field in ("CombatManager.cs + PlayerManager.cs", "SCN-TK007-TIE-BREAK", "R62"):
+            with self.subTest(missing=field):
+                self.assertEqual(1, check(row.replace(field, "—")))
+        self.files.pop("CombatManager.cs")
+        self.assertEqual(1, check(row), "完整台账文字不能代替已缺失的生产实现")
 
 
 if __name__ == "__main__":

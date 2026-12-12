@@ -224,6 +224,7 @@ namespace Script.Tests
 
         /// <summary>端到端：JC004 进场 → 收集进场触发 → 排序窗 → 选本地区目标角色 → 入堆叠 → 结算。
         /// 目标未横置 → 走 `ElseBranch`：被横置。</summary>
+        [Scenario("SCN-JC-ADMIT-004")]
         public void TestK17_JC004进场触发端到端_未横置则横置()
         {
             var game = NewGame();
@@ -253,6 +254,7 @@ namespace Script.Tests
         }
 
         /// <summary>端到端：目标**已横置** → 走 `Actions`：移回其拥有者手牌。</summary>
+        [Scenario("SCN-JC-ADMIT-004")]
         public void TestK17_JC004进场触发端到端_已横置则移回手牌()
         {
             var game = NewGame();
@@ -286,6 +288,7 @@ namespace Script.Tests
         /// `CanTargetSelf=true` ⇒ 候选＝它自己 → 选自己 → 走 `ElseBranch` 横置自己。
         /// （修复前：候选为空 ⇒ 触发被当"无合法目标"跳过 ⇒ 玩家看不到任何效果。）
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-004")]
         public void TestK17_JC004网关路径_独自在场时取自身为目标()
         {
             var game = NewGame();

@@ -135,7 +135,7 @@ namespace Script.Tests
             Assert.AreEqual(1, e.Cost, "卡文数字费用 1");
 
             Assert.IsNotNull(e.CardCost, "『横置一个名为无知路人的本方角色』⇒ 牌作代价");
-            Assert.AreEqual("场上争夺区", e.CardCost.FromZone, "代价来自场上角色");
+            Assert.AreEqual("本方正面角色", e.CardCost.FromZone, "代价只接受本方正面角色");
             Assert.AreEqual("名称:无知路人", e.CardCost.Filter,
                 "『**名为**无知路人』⇒ 精确卡名（`卡名:` 才是包含匹配）");
             Assert.IsTrue(e.CardCost.UntappedOnly, "已横置的角色不能当代价");

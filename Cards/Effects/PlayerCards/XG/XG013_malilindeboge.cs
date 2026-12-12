@@ -51,6 +51,7 @@ namespace Cards.Effects.PlayerCards.XG
                 Condition = new EffectCondition
                 {
                     Predicate = "CouncilMarkAtLeast",
+                    PredicateAtTriggerOnly = true,
                     Param = $"{CouncilMarks.Secret},1",
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },

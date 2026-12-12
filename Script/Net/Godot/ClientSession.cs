@@ -251,6 +251,7 @@ namespace Script.Net.Godot
             if (!IsConnected) return;
             _helloSent = true;
             _lastHeartbeatTick = System.Environment.TickCount64;
+            WebDiagnostics.Mark("net.connected");
             OnConnected?.Invoke();
             // 【账号】必须先读偏好再取凭据：`EnsureLoaded` 负责"首次运行生成设备密钥"，
             // 漏了这一步就会发出空 GuestKey，服务端每次都当新游客 —— 表现为"卡组每次都不见了"。
@@ -306,6 +307,10 @@ namespace Script.Net.Godot
         {
             if (_disposed) return null;
             var intent = PlayerIntent.Create(MySeat, kind, args);
+#if GODOT_WEB
+            if (kind != PlayerIntent.Kind.ClockSync)
+                WebDiagnostics.Mark("intent.send", $"seat={MySeat} kind={kind} id={intent.IntentId}");
+#endif
             _transport.SendToServer(NetEnvelope.Wrap(NetEnvelope.Types.Intent, IntentSerializer.SerializeIntent(intent)));
             return intent.IntentId;
         }
@@ -315,6 +320,7 @@ namespace Script.Net.Godot
         {
             if (_disposed) return;
             if (result == null) return;
+            WebDiagnostics.Mark("choice.reply", $"seat={MySeat} id={result.RequestId} cancel={result.Cancelled}");
             _transport.SendToServer(NetEnvelope.Wrap(NetEnvelope.Types.ChoiceResult, ChoiceSerializer.SerializeResult(result)));
         }
 
@@ -372,6 +378,7 @@ namespace Script.Net.Godot
             if (_disconnectNotified) return;
             _disconnectNotified = true;
             GD.Print("[ClientSession] 与服务端的连接已断开（连接失败 / 被服务端关闭 / 主动断开）");
+            WebDiagnostics.Mark("net.disconnected");
             OnDisconnected?.Invoke();
         }
 
@@ -379,6 +386,7 @@ namespace Script.Net.Godot
 
         private void OnMessage(string _, string message)
         {
+            WebDiagnostics.Received();
             if (_disposed || string.IsNullOrEmpty(message)) return;
 
             // 对局通道（快照/决策请求/意图回执）：交给 ClientMatchView 做投影与分发（与单场路径同一实现），

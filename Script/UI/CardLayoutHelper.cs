@@ -309,9 +309,11 @@ namespace Script.UI
         /// <param name="container">争夺区容器（AreaSlot 的 Player1Area / Player2Area）。</param>
         /// <param name="areaZoneCards">争夺区桶内的卡 UI 全集（含形态角色）。</param>
         /// <param name="areaAttachSeals">结附/封印于该地区（无宿主卡）的附属与封印。</param>
+        /// <param name="orderMergedRow">合并后按快照中的暗藏者顺序重排同组槽位。</param>
         public static void LayoutAreaRow(Control container,
             System.Collections.Generic.List<Control> areaZoneCards,
-            System.Collections.Generic.List<Control> areaAttachSeals)
+            System.Collections.Generic.List<Control> areaAttachSeals,
+            System.Action<System.Collections.Generic.List<Control>> orderMergedRow = null)
         {
             if (container == null) return;
 
@@ -323,6 +325,8 @@ namespace Script.UI
                 foreach (var c in areaAttachSeals)
                     if (c != null && GodotObject.IsInstanceValid(c)) all.Add(c);
 
+            // 跨区洗混只改展示槽位，不改牌的规则区位或相对宿主。
+            if (areaAttachSeals != null) orderMergedRow?.Invoke(all);
             LayoutCardsEvenly(container, all);
         }
 

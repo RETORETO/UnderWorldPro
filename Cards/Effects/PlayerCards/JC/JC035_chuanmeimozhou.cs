@@ -35,7 +35,8 @@ namespace Cards.Effects.PlayerCards.JC
 
             e.Condition = new EffectCondition
             {
-                Predicate = "OpponentHandLe3",
+                Predicate = "Always",
+                BranchPredicate = "OpponentHandLe3", // 准备时收集，结算才查原触发席位对手的手牌。
             };
 
             e.Actions.Add(new EffectAction

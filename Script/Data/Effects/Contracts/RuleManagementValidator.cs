@@ -189,14 +189,14 @@ namespace Script.Data.Effects.Contracts
                 if (string.IsNullOrWhiteSpace(e.EffectId) && string.IsNullOrWhiteSpace(e.CardRuleKey))
                     v.Add(Make(id, "effectId", loc, "effectId 与 cardRuleKey 必须至少有一个"));
 
-                // 秘社节点由真实导出器生成于 Options/、Opening/、Static/。
+                // 秘社节点由真实导出器生成于 Options/、Opening/、Static/、TurnStart/。
                 // 此处仅放行这些格式；下方F04仍检查真实节点存在及AbilityKey归属，不借前缀免检。
                 bool council = e.CardUid?.StartsWith("MS", StringComparison.Ordinal) == true
                     || e.CardUid?.StartsWith("ZHMS", StringComparison.Ordinal) == true;
                 bool councilOption = council && e.CardRuleKey == "Option"
                     && Regex.IsMatch(e.NodePath ?? "", @"^Options/[0-9]+$");
                 bool councilEffect = council && string.IsNullOrWhiteSpace(e.CardRuleKey)
-                    && Regex.IsMatch(e.NodePath ?? "", @"^(?:Options/[0-9]+/Effects/|Opening/|Static/)[^/]+(?:/.*)?$");
+                    && Regex.IsMatch(e.NodePath ?? "", @"^(?:Options/[0-9]+/Effects/|Opening/|Static/|TurnStart/)[^/]+(?:/.*)?$");
                 if (string.IsNullOrWhiteSpace(e.NodePath))
                     v.Add(Make(id, "nodePath", loc, "nodePath 必填（真实结构路径）"));
                 else if (!string.IsNullOrWhiteSpace(e.CardRuleKey))

@@ -82,6 +82,7 @@ namespace Script.Tests
         // ==================== ② 按被检索卡自身 TargetRules 选宿主 ====================
 
         /// <summary>检索到 JC012（徽章，结附于本方秘社）→ 结附**本方秘社**（而非地区/对手秘社）。</summary>
+        [Scenario("SCN-JC-ADMIT-051-SEARCH")]
         public void TestJC051_检索到徽记结附本方秘社()
         {
             var game = NewGame();
@@ -294,6 +295,7 @@ namespace Script.Tests
         public void TestJC051_选宿主期间变版_不结附且不丢牌()
             => CheckSelectedCardIdentity(0);
 
+        [Scenario("SCN-JC-ADMIT-051-SEARCH")]
         public void TestJC051_选宿主期间离库回库_不结附新身份()
             => CheckSelectedCardIdentity(1);
 

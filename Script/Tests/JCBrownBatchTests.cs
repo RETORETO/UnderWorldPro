@@ -239,6 +239,8 @@ namespace Script.Tests
         /// 本条钉住**行为**：暗藏者确实能作为激活目标并被放上标记
         /// （同类漏项：JC066/JC069 都曾出现"不能以暗藏者为目标"）。
         /// </summary>
+        [Scenario("SCN-JC122-LOCK")]
+        [Scenario("SCN-JC123-LOCK")]
         public void TestBrown_JC122与JC123_锁定标记可放在暗藏者上()
         {
             foreach (var id in new[] { "JC122_hakeyadangsi", "JC123_yinhunzhezhudi" })
@@ -273,6 +275,7 @@ namespace Script.Tests
         /// 卡文「进场强制触发：每位玩家各牺牲一个附属」。构造：玩家 1 有 2 个附属、玩家 2 **没有**附属。
         /// 期望：玩家 1 失去 1 个（不是 2 个、也不是 0 个），玩家 2 跳过，流程不挂死。
         /// </summary>
+        [Scenario("SCN-JC113-SACRIFICE")]
         public void TestBrown_JC113_每位玩家各牺牲一个附属_一方无附属则跳过()
         {
             var game = NewGame(1);
@@ -355,6 +358,7 @@ namespace Script.Tests
         /// （本项目 `Icon`/`Attribute` 是两套集合，只写一边会出现"有图标不加战力"或"加战力但没图标"）。
         /// 本条钉住**战力只 +1**：`FoldIconAttributePairs` 对"成对两条"必须去重合并。
         /// </summary>
+        [Scenario("SCN-JC116-BLADE")]
         public void TestBrown_JC116_授予黑刀战力只加1()
         {
             var game = NewGame(1);

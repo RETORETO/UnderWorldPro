@@ -61,6 +61,7 @@ namespace Cards.Effects.PlayerCards.JC
                 CardText = "准备步骤强制触发：支付1，否则牺牲戒严。",
                 Timing = EffectTiming.OnTurnStarted,     // 准备步骤
                 Forced = true,                           // 卡文"强制触发"
+                RequireSourceVersionUnchanged = true,
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {

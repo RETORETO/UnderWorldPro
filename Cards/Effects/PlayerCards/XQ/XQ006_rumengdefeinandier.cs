@@ -7,18 +7,18 @@ namespace Cards.Effects.PlayerCards.XQ
 {
     /// <summary>
     /// XQ006 入梦的费南迪尔 效果（角色，人类/法师，帷幕守望，费用 6）。
-    /// 卡文：**领袖 灵体 触发：防止入梦的费南迪尔将受到的所有非战斗伤害。
+    /// 卡文：**领袖 灵体 持续：防止入梦的费南迪尔将受到的所有非战斗伤害。
     /// 进场触发：将目标位于相同地区且已横置的角色封印在本方秘社上。**
     ///
     /// 三段实现：
     ///  · 「领袖」＝ `KeywordEffects.Leader()`（既有词条）；
     ///  · 「灵体」＝ `ContinuousGrants{Kind="Keyword", Value="灵体"}`（既有词条，消费点 `DamageRules`）；
     ///  · 「防止…受到的所有**非战斗**伤害」＝ **持续型**静止规则 `StaticKind.PreventNonCombatDamage`（本批新增）：
-    ///    卡文用的是"触发："前缀，但它防的是"接下来会被打的伤害"，属**替代式/常驻**语义——
+    ///    原 XML 标为触发，卡图为持续。按持续规则在伤害前防止，不单独入栈。
     ///    写成一次性触发只会防住结算那一瞬间。故按持续规则实现（`Timing = Continuous`），
     ///    离场/失效由 `SetStaticRuleRegistrations(active:false)` 注销。
     ///    伤害维度由 `CardManager.CurrentDamageIsCombat` 提供（唯一置位点＝`CombatManager` 的战斗伤害分配），
-    ///    ⇒ **战斗伤害照常落地**，效果伤害/扣防御类伤害被防止；**创伤不是伤害**（13.1），本规则也不防。
+    ///    战斗伤害另由灵体按本地区双方魔法领域图标数量判定。创伤独立，防御属性变化也不属于伤害。
     ///  · 「进场触发：将目标位于相同地区且已横置的角色封印在本方秘社上」＝ `EnterTrigger`
     ///    ＋ 目标 `Character` ＋ `Restrictions{LocalZone, Tapped}` ＋ `Seal{"目标","本方秘社"}`
     ///    （宿主令牌 `本方秘社` 为本批新增：取来源卡控制者的秘社卡实例）。
@@ -64,8 +64,8 @@ namespace Cards.Effects.PlayerCards.XQ
                 },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Duration = "常驻",
-                CardText = "触发：防止入梦的费南迪尔将受到的所有非战斗伤害。",
-                FaqNote = "只防止**非战斗**伤害：战斗对抗分配的伤害照常落地；创伤不是伤害，也不在防止范围内。",
+                CardText = "持续：防止入梦的费南迪尔将受到的所有非战斗伤害。",
+                FaqNote = "本条持续防止非战斗伤害。战斗伤害由灵体另判，本地区本方魔法领域图标多于对手时防止。创伤不受这两条能力影响。",
             });
 
             // ④ 进场触发：把"同地区且已横置的角色"封印到本方秘社上

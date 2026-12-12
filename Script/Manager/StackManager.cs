@@ -14,6 +14,9 @@ public partial class StackManager : Node
     /// <summary>堆叠内容变化（增/删/清空）时触发，UI 订阅以刷新</summary>
     public event System.Action OnStackChanged;
     internal event System.Action<StackEntry> OnEntryPushed;
+    // 摘除尚未结算的条目与换局清栈是两个不同的终态。
+    internal event System.Action<StackEntry> OnEntryRemoved;
+    internal event System.Action OnEntriesCleared;
 
     // ─────────────────────────────────────────────────────────────
     // 【D16 统一收口】目标版本号登记
@@ -63,6 +66,7 @@ public partial class StackManager : Node
         _stack.Clear();
         // 【XQ044】换局/清空：结算中条目一并丢弃，否则新局第一份快照会带出上一局的幽灵条目。
         _resolving = null;
+        OnEntriesCleared?.Invoke();
         OnStackChanged?.Invoke();
     }
 
@@ -171,7 +175,12 @@ public partial class StackManager : Node
             _stack.RemoveAt(i);
             removed.Add(e);
         }
-        if (removed.Count > 0) OnStackChanged?.Invoke();
+        if (removed.Count > 0)
+        {
+            if (OnEntryRemoved != null)
+                foreach (var entry in removed) OnEntryRemoved?.Invoke(entry);
+            OnStackChanged?.Invoke();
+        }
         return removed;   // 顺序＝从栈顶往下（便于日志阅读）
     }
 
@@ -194,6 +203,7 @@ public partial class StackManager : Node
     {
         _stack.Clear();
         _resolving = null;   // 【XQ044】清空堆叠＝这一批不再展示
+        OnEntriesCleared?.Invoke();
         OnStackChanged?.Invoke();
     }
 
@@ -436,6 +446,18 @@ public partial class StackManager : Node
                 AssetSacrificeSeats = seats,
                 Attribute = action.RequirePredicate == "秘社是" ? action.RequireParam : null,
             };
+        }
+
+        if (action.Verb == ActionVerb.SacrificeTargetHostAttachmentToTerminate)
+        {
+            // 结算时才选择附属。只关联同一快照内的公开原卡和仍在场的正面宿主。
+            var cause = entry.CausePlay;
+            if (cause?.IsCard != true || cause.PlayFaceDown || Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(cause)
+                || string.IsNullOrEmpty(uid) || version < 0) return null;
+            int index = _stack.IndexOf(cause);
+            var subjectCard = _cardManager?.GetInstance(uid);
+            if (index < 0 || !CardManager.IsFaceUpAreaCharacter(subjectCard) || subjectCard.IsPlanFaceDown) return null;
+            return new StackBoardChangeSnap(action.Verb, uid, index, requiresSource, staleSource || subjectCard.VersionId != version);
         }
 
         if (action.Verb is ActionVerb.TerminateStackPlay or ActionVerb.TerminateSelectedStackEntry or

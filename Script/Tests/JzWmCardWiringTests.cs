@@ -310,6 +310,37 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.AreaZone,other.CurrentZone,"其他角色不牺牲");
         }
 
+        [Scenario("SCN-JZ035-SEIZED-HOST-RETURNS-TO-OWNER")]
+        public void TestJZ035_被夺控宿主由施术者牺牲并回到拥有者的原地区()
+        {
+            var game = BtFixture.Game();
+            var seizedHost = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JZ031"), 2);
+            var ownHost = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JZ031"), 1, 1);
+            string seizedArea = seizedHost.ZoneDetailId;
+            string ownArea = ownHost.ZoneDetailId;
+            JzRemainderCardTests.StackHadassahControl(game, seizedHost);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(1, seizedHost.ControllerId);
+            Assert.AreEqual(2, seizedHost.OwnerId);
+            Assert.IsTrue(seizedHost.HasSubCategory("奴仆"));
+
+            var deaths = new List<string>();
+            game.CardManager.OnCardDied += card => deaths.Add(card.UID);
+            Cast(game, Spell(game, "JZ035"));
+
+            Assert.AreEqual(2, deaths.Count);
+            Assert.IsTrue(deaths.Contains(seizedHost.UID));
+            Assert.IsTrue(deaths.Contains(ownHost.UID));
+            Assert.AreEqual(CardZone.AreaZone, seizedHost.CurrentZone);
+            Assert.AreEqual(CardZone.AreaZone, ownHost.CurrentZone);
+            Assert.AreEqual(seizedArea, seizedHost.ZoneDetailId);
+            Assert.AreEqual(ownArea, ownHost.ZoneDetailId);
+            Assert.AreEqual(2, seizedHost.ControllerId);
+            Assert.AreEqual(2, seizedHost.OwnerId);
+            Assert.AreEqual(1, ownHost.ControllerId);
+            Assert.IsFalse(seizedHost.HasSubCategory("奴仆"));
+        }
+
         [Scenario("SCN-JZ035-PARTIAL-SACRIFICE-BLOCKS-RETURN")]
         public void TestJZ035_部分宿主未实际牺牲则不执行回场段()
         {

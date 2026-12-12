@@ -164,6 +164,7 @@ namespace Script.Tests
         // ==================== ④ 端到端：JC133 正面进场 + 额外子类别 ====================
 
         /// <summary>JC133：墓地角色牌 → 正面进入所选地区，并**额外获得**「不死生物」（叠加不替换）。</summary>
+        [Scenario("SCN-JC133-REVIVE")]
         public void TestPutToArea_JC133正面进场与额外类别()
         {
             var game = NewGame();

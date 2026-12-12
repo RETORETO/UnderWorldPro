@@ -1205,6 +1205,27 @@ namespace Script.Tests
             return source;
         }
 
+        [Scenario("SCN-WM019-ATTACHED-CHARACTER-CURRENT-BLADES")]
+        public void TestWM019_附属区正面角色的黑白刀同时计入且纯附属不计()
+        {
+            var game = BtFixture.Game();
+            var source = AttachFireSuppression(game);
+            var child = game.CardManager.CreateCardInstance(Load("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(child, null, JzWmFixture.Area(game));
+            game.CardManager.AddCounter(child, "白刀", 1);
+            game.CardManager.AddCounter(child, "黑刀", 1);
+            var foe = JzWmFixture.Field(game, JzWmFixture.Probe("wm019-one-blade"), 2);
+            game.CardManager.AddCounter(foe, "白刀", 1);
+            var plain = game.CardManager.CreateCardInstance(Load("XG028"), 2);
+            game.ZoneManager.AttachAndRegister(plain, null, JzWmFixture.Area(game));
+            game.CardManager.AddCounter(plain, "黑刀", 1);
+            int hand = game.TurnManager.GetHandOf(1).Count;
+            game.TurnManager.EmitPoints.OnTurnStarted();
+            BtFixture.AssertStacked(game, source);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(hand + 1, game.TurnManager.GetHandOf(1).Count, "角色刀数二比一，走抓牌分支");
+        }
+
         [Scenario("SCN-WM019-BOUNDARY-0104B20AB3")]
         public void TestWM019_图标较多只入栈抓牌且结算沿用触发时分支()
         {

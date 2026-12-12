@@ -286,6 +286,39 @@ namespace Script.Tests
                 "——多重牺牲不开死亡批次，监听资格只由原子操作级作用域保证");
         }
 
+        // 宿主的离场链属于同一笔结算。普通附属送墓，御守则额外产生一笔角色死亡。
+        [Scenario("SCN-JC-DEC12-C12")]
+        public void TestDeathEntry_宿主先死仍听见御守死亡且共用一次排序()
+        {
+            foreach (bool ward in new[] { true, false })
+            {
+                var g = BtFixture.Game();
+                var template = DeathListener("jc121_host");
+                template.SubCategories.Add("人类");
+                var host = Field(g, template, 1, 0);
+                var attachment = BtFixture.Hand(g, ward ? "JC121_kongmingyushou" : "JC093_yuanlingzhouren");
+                g.ZoneManager.AttachAndRegister(attachment, host);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(host, attachment.AttachedTo);
+                Field(g, DeathListener("jc121_witness"), 1, 1);
+                var spell = BtFixture.Hand(g, "JC091_mousha");
+                g.TurnManager.SetTriggerView(null);
+                var probe = Attach(g);
+                Priority(g, 1);
+                Assert.IsTrue(g.TurnManager.PlayCard(1, spell.UID, targetCardUid: host.UID),
+                    g.TurnManager.LastPlayDenyReason);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(CardZone.Graveyard, host.CurrentZone);
+                Assert.AreEqual(CardZone.Graveyard, attachment.CurrentZone);
+                var windows = OrderWindows(probe);
+                Assert.AreEqual(1, windows.Count, "宿主离场与御守消灭应在原结算结束时统一排序");
+                Assert.AreEqual(ward ? 3 : 1, windows[0].OptionCount,
+                    "旁观者听见全部死亡，先死的宿主仍听见御守死亡。普通附属连带送墓不产生死亡");
+                Assert.IsFalse(g.TurnManager.IsAtomicLocked || g.CardManager.IsDeathBatchOpen);
+                Assert.IsNull(g.CardManager.CurrentDeathBatchListeners);
+            }
+        }
+
         // ==================== ③ 间接助手入口：真实卡 CQ031 ====================
 
         private const string Cq031 = "CQ031_shishaguaike";

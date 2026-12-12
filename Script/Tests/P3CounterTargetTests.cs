@@ -145,6 +145,7 @@ namespace Script.Tests
 
         // ==================== ④ 端到端：警犬移动到目标所在地区并获得黑眼 ====================
 
+        [Scenario("SCN-JC-ADMIT-069-MOVE")]
         public void TestCounterTarget_移动到目标所在地区并获黑眼()
         {
             var game = NewGame();
@@ -164,6 +165,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 黑眼是时效项：回合结束撤销 ====================
 
+        [Scenario("SCN-JC-ADMIT-069-MOVE")]
         public void TestCounterTarget_黑眼回合结束撤销()
         {
             var game = NewGame();
@@ -183,6 +185,7 @@ namespace Script.Tests
 
         // ==================== ⑥ 标志被移除后不再是合法目标（同一真相源复检） ====================
 
+        [Scenario("SCN-JC-ADMIT-069-MOVE")]
         public void TestCounterTarget_标志移除后不再合法()
         {
             var game = NewGame();
@@ -226,6 +229,7 @@ namespace Script.Tests
         /// 行为侧：现身触发的**候选集合**必须含警犬自身，并能把锁定标志放到自己身上；
         /// 第二能力是"有锁定标志者合法 / 无标志者不合法"——那是**筛选**，不是声明层排除自身。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-069-LOCK")]
         public void TestCounterTarget_JC069两条能力分别校验自身()
         {
             var game = NewGame();

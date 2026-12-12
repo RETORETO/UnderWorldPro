@@ -87,6 +87,7 @@ namespace Script.Tests
         /// 只枚举非争夺区 ⇒ "角色"那一半永远是 0 张。场上只有角色时 `HasLegalTarget`＝false ⇒ 能力恒置灰。
         /// 本用例锁：0 张附属、只有 1 个角色时该能力**可发动**。
         /// </summary>
+        [Scenario("SCN-MSJC013-TARGET")]
         public void TestJishizhe_没有附属只有角色也能发动()
         {
             var game = NewGame();
@@ -113,6 +114,7 @@ namespace Script.Tests
         /// 结附于秘社的附属是 **cat-2**（渲染在秘社旁、折叠成角标），争夺区角色是 cat-1。
         /// 按《选卡找卡UI优化方案》规则甲：候选里只要混进一张 cat-2 ⇒ **整单**走卡面选择窗。
         /// </summary>
+        [Scenario("SCN-MSJC013-TARGET")]
         public void TestJishizhe_角色与秘社附属同时候选要走选择窗()
         {
             var game = NewGame();
@@ -216,6 +218,7 @@ namespace Script.Tests
         /// 断言三件事：① 第一问是**目标地区**（卡文顺序）；② 第二问是**墓地卡**；③ 墓地候选按 cat-2 呈现。
         /// （旧实现由客户端先弹"请点场上高亮的卡"、目标却是墓地 ⇒ 玩家卡在点不动的窗上。）
         /// </summary>
+        [Scenario("SCN-MSJC016-RAISE")]
         public void TestSongwang_先选地区后选墓地卡且墓地走选择窗()
         {
             var game = NewGame();
@@ -273,6 +276,7 @@ namespace Script.Tests
         /// 本用例锁：① `GetCardCostCandidates(..., exclude=目标卡)` 候选不含目标卡（7 张封印候选里没有它）；
         /// ② 结算后 7 张真的进 `SealedCards`（不是秘社自封）；③ 目标卡正面进场到所选地区。
         /// </summary>
+        [Scenario("SCN-MSJC016-RAISE")]
         public void TestSongwang_七张封印排除目标卡且真封印到秘社()
         {
             var game = NewGame();
@@ -345,6 +349,7 @@ namespace Script.Tests
         /// 【B-MSJC017-2】用户实测："梦魇族群选择墓地的角色应当弹出 CAT2"。
         /// 服务端候选 + 呈现形态一起断言：候选恰 1 张灵体角色，形态＝卡面选择窗。
         /// </summary>
+        [Scenario("SCN-MSJC017-GRAVE")]
         public void TestMengyan_墓地候选必须走卡面选择窗()
         {
             var game = NewGame();
@@ -406,6 +411,7 @@ namespace Script.Tests
         ///  ③ `StackEntry.TargetCardUids` 与槽序对齐（两个 UID 都在，且顺序＝槽序）；
         ///  ④ `StackEntry.TargetAreaId` ＝**槽②所在地区**（玩家选谁就去谁那儿，入栈即锁定）。
         /// </summary>
+        [Scenario("SCN-MSJC014-MOVE")]
         public void TestShaobing_两个槽在入堆叠前逐槽询问且目的地由槽二决定()
         {
             var game = NewGame();
@@ -481,6 +487,7 @@ namespace Script.Tests
         /// 槽②暗藏者翻面（`SetCovert` 会 `BumpVersion`）⇒ 结算前 `PruneLostMultiTargets` 把它从 `TargetCardUids`
         /// 剔除 ⇒ `Move{"目标","目标2所在地区"}` 读不到槽②卡 ⇒ 目的地为空 ⇒ **不移动**（效果丢失）。
         /// </summary>
+        [Scenario("SCN-MSJC014-MOVE")]
         public void TestShaobing_暗藏者翻面则移动效果丢失()
         {
             var game = NewGame();
@@ -527,6 +534,7 @@ namespace Script.Tests
         /// `IsSpiritPrevention` 为 true 是伤害收口 `CardManager.DealDamageToInstance` 的唯一入口判据。
         /// 旧用例只锁了"剥夺"方向，授予方向没有任何锚点 ⇒ 这次一起补上。
         /// </summary>
+        [Scenario("SCN-MSJC010-SPIRIT")]
         public void TestMozu_授予灵体后确实防止伤害()
         {
             var game = NewGame();

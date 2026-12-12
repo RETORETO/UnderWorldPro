@@ -21,7 +21,7 @@ namespace Cards.Script.CouncilCards.LC
     ///     所以"卡文 2 条行动行、脚本 1 个选项"是**已登记的口径**，不是漏做。
     ///
     /// 实现要点（②「行动3，横置：横置一个本方僧侣 → 若该地区无势力标志则放本方标志」）：
-    ///  · 目标＝**本方僧侣角色**：`Kind = Character` ＋ `Friendly` ＋ `Filter = "子类别:僧侣"` ＋ `NeedsSelection`；
+    ///  · 结算时挑选本方正面僧侣，包括同子类别的地区附属，不套用目标保护。
     ///  · 先 `Tap{目标}`（这一步**无条件**，卡文"横置一个本方僧侣"是必做）；
     ///  · 再 `PlaceToken{势力标志, 1, "", 目标}`：落点选择器 `Args[3] = "目标"` ⇒ 放**该僧侣所在地区**
     ///    （秘社实例没有 `ZoneDetailId`，不指定落点会静默跳过）；
@@ -44,14 +44,8 @@ namespace Cards.Script.CouncilCards.LC
                 ActivateCondition = "横置本角色",
                 Cost = 3,
                 Forced = false,
-                Target = new TargetSpec
-                {
-                    Kind = TargetKind.Character,
-                    NeedsSelection = true,
-                    Restrictions = new Array<TargetRestriction> { TargetRestriction.Friendly },
-                    StructuredFilter = true,
-                    Filter = "子类别:僧侣",
-                },
+                Target = null,
+                ResolveFriendlyAreaCardFilter = "子类别:僧侣",
                 Actions = new Array<EffectAction>
                 {
                     // ① 横置该僧侣（无条件，必做）
@@ -66,7 +60,7 @@ namespace Cards.Script.CouncilCards.LC
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "『然后若其所在地区上没有势力标志』只管『放标志』这一步："
+                FaqNote = "结算时选择本方正面僧侣，包括地区上的僧侣附属。"
                           + "地区已有任何一方的势力标志时，僧侣仍会被横置，只是不放标志。",
             });
 

@@ -567,11 +567,7 @@ namespace Script.Tests
             // 行为：结算后真的抓一张
             int deckBefore = g.ZoneManager.GetZoneCards(CardZone.Deck, 1).Count;
             int handBefore = g.TurnManager.GetHandOf(1).Count;
-            // ⚠ 条件 `PlayedSorcery` 读的是**触发上下文卡**（`TriggerContextCard`，生产路径由收集器透传）；
-            //   直接调 `ResolveEffect` 时必须显式给，否则条件判假、动作整段不执行（不是 bug，是链路前置）。
-            g.EffectEngine.TriggerContextCard = mine;
             EffectEngine.Instance.ResolveEffect(Find(src.PlayerTemplate, eid), src, null, null);
-            g.EffectEngine.TriggerContextCard = null;
             Assert.AreEqual(deckBefore - 1, g.ZoneManager.GetZoneCards(CardZone.Deck, 1).Count,
                 "★牌库必须真的少一张（抓牌落地）");
             Assert.AreEqual(handBefore + 1, g.TurnManager.GetHandOf(1).Count, "手牌 +1");

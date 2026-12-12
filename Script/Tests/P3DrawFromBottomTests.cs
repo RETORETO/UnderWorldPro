@@ -95,6 +95,7 @@ namespace Script.Tests
 
         // ==================== ② 效果结算：牌库底两张进手牌、且**不广播 OnDraw** ====================
 
+        [Scenario("SCN-JC-ADMIT-049-TAKE")]
         public void TestDrawFromBottom_取牌不算抓牌_不广播OnDraw()
         {
             var game = NewGame();

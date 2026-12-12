@@ -39,7 +39,11 @@ namespace Cards.Effects.PlayerCards.LC
                 },
                 Actions = new Array<EffectAction>
                 {
-                    new EffectAction { Verb = ActionVerb.Tap, Args = new Array<string> { "自身" } },
+                    new EffectAction
+                    {
+                        Verb = ActionVerb.Tap, Args = new Array<string> { "自身" },
+                        RequireSourceVersionUnchanged = true,
+                    },
                     new EffectAction { Verb = ActionVerb.Tap, Args = new Array<string> { "目标" } },
                 },
                 Duration = "瞬时",

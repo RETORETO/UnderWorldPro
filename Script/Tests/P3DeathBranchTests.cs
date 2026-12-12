@@ -311,7 +311,7 @@ namespace Script.Tests
             // （列表二选一，**不是**数值输入框 —— 用户实测："选择框多了一个输入框，可能复用了错误的选择框"）
             Assert.AreEqual(1, gw.AskRequests, "吸血鬼死亡应弹一次『是否要求随机弃牌』选择框");
             Assert.AreEqual("要求随机弃牌", gw.LastLabelAt(0), "第一个选项＝要求随机弃牌");
-            Assert.AreEqual("由对手自选弃牌", gw.LastLabelAt(1), "第二个选项＝由对手自选弃牌");
+            Assert.AreEqual("由目标玩家自选弃牌", gw.LastLabelAt(1), "第二个选项＝由目标玩家自选弃牌");
             Assert.AreEqual(0, gw.HandRequests, "选『是』→ 走主分支（**随机**：不询问弃牌者）");
             Assert.AreEqual(hand2Before - 1, game.TurnManager.GetHandOf(2).Count, "P2 仍被随机弃掉 1 张");
         }

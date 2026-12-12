@@ -95,6 +95,7 @@ namespace Script.Tests
         // ==================== ② JC037：暗藏者数量缩放（并按翻面/离场实时重算） ====================
 
         /// 【B-JC037-1】报障原话：「上场后派遣暗藏，没有获得黑眼」——只写 `Icon` 通道时图标有、`调查` 数值恒 0。
+        [Scenario("SCN-JC-ADMIT-037-EYE")]
         public void TestScaled_JC037按暗藏者数缩放()
         {
             var game = NewGame();
@@ -169,6 +170,7 @@ namespace Script.Tests
 
         // ==================== ④ JC109：其上封印牌数缩放 ====================
 
+        [Scenario("SCN-JC109-BLADES")]
         public void TestScaled_JC109按封印牌缩放()
         {
             var game = NewGame();

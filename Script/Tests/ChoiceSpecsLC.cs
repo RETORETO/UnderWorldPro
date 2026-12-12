@@ -66,13 +66,17 @@ namespace Script.Tests
             yield return S("MSLC01",
                 E("MSLC01_1_PredictOne", EffectTiming.CouncilActivated, ChoiceRequest.Kind.Prediction, "第一行动种类为预测1"),
                 E("MSLC01_2_SearchRiotGolem", EffectTiming.CouncilActivated, ChoiceRequest.Kind.SelectDeckCard,
-                    "第二行动在结算中选择检索牌；地区并列行为待裁决"));
+                    "第二行动在结算中选择检索牌"),
+                E("MSLC01_2_SearchRiotGolem", EffectTiming.CouncilActivated, ChoiceRequest.Kind.SelectTarget,
+                    "最多敌方角色地区并列时，发动者在选牌后从并列地区中选择落点"));
             yield return S("MSLC02", E("MSLC02_1_AreaWonPayOneDraw", EffectTiming.OnAreaWon, null,
                 "赢取地区后可选择是否触发并支付1"));
             yield return S("MSLC03", E("MSLC03_2_GeneratePoliceToken", EffectTiming.CouncilActivated,
-                ChoiceRequest.Kind.SelectTarget, "发动时选择城市地区；支付通道选择待裁决"));
-            yield return S("MSLC04", C("MSLC04_2_TapMonkThenMark", EffectTiming.CouncilActivated,
-                TargetKind.Character, false));
+                ChoiceRequest.Kind.SelectTarget, "发动时选择城市地区"),
+                E("MSLC03_2_GeneratePoliceToken", EffectTiming.CouncilActivated, ChoiceRequest.Kind.ForceChoice,
+                    "两种支付渠道均可用时选择名誉点、费用或取消"));
+            yield return S("MSLC04", E("MSLC04_2_TapMonkThenMark", EffectTiming.CouncilActivated,
+                ChoiceRequest.Kind.SelectTarget, "结算时选择本方僧侣，不是宣告目标"));
             yield return S("MSLC05", E("MSLC05_1_GenerateDuskRealmToken", EffectTiming.CouncilActivated,
                 ChoiceRequest.Kind.SelectTarget, "发动时选择目标地区", optional: false));
             yield return S("MSLC06",

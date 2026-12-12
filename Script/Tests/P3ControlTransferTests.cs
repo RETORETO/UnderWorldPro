@@ -97,6 +97,7 @@ namespace Script.Tests
 
         // ==================== ③ 端到端：事务卡结算 → 获得控制权；回合结束 → 归还 ====================
 
+        [Scenario("SCN-JC129-CONTROL")]
         public void TestControl_获得控制权并在回合结束归还()
         {
             var game = NewGame();

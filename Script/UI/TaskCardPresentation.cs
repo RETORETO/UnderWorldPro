@@ -73,7 +73,7 @@ namespace Script.UI
                 },
             };
 
-        internal static void SetCost(TextureRect view, string cost, Color? color = null)
+        internal static void SetCost(Control view, string cost, Color? color = null)
         {
             if (view == null) return;
             var badge = view.GetNodeOrNull<Label>(CostBadgeName);

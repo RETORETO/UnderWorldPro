@@ -78,6 +78,8 @@ namespace Script.Net.Godot
         internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ReadOwnLibrary { get; init; }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
+        internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
+        internal BotBrain.IExploration Exploration { get; init; }
         internal bool CalibrationRules { get; init; }
 
         public string TagPrefix => string.IsNullOrEmpty(Tag) ? "SMARTBOT" : "SMARTBOT#" + Tag;
@@ -147,7 +149,8 @@ namespace Script.Net.Godot
             EnsureSubscribed();
 
             if (_autoPoll) _session.Poll();
-            if (_session.LinkFailed) return;
+            // During the result screen MatchView still holds the last actionable snapshot.
+            if (_session.LinkFailed || _room?.Phase == RoomPhase.Finished) return;
 
             if (InMatch)
             {
@@ -255,12 +258,16 @@ namespace Script.Net.Godot
                 ? (u, e) => false
                 : AbilityIsSafe;
 
+            var stats = ReadStatistics?.Invoke();
+            stats?.BeginDecision(snap, MySeat);
             var action = BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
                     Difficulty = Difficulty,
                     CalibrationRules = CalibrationRules,
+                    Exploration = Exploration,
+                    ObserveCandidate = stats == null ? null : stats.Candidate,
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
                     Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
                     OwnLibrary = ReadOwnLibrary?.Invoke(snap),
@@ -277,6 +284,7 @@ namespace Script.Net.Godot
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
             if (action == null) return;
+            stats?.Selected(action.Value);
             if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
             SendAction(action.Value);
         }
@@ -302,7 +310,7 @@ namespace Script.Net.Godot
 
         private void OnChoiceRequest(ChoiceRequest req)
         {
-            if (req == null || string.IsNullOrEmpty(req.RequestId)) return;
+            if (_room?.Phase == RoomPhase.Finished || req == null || string.IsNullOrEmpty(req.RequestId)) return;
             if (req.RequestId == _answeredRequestId) return;   // 事件与快照兜底两条路都会到 ⇒ 只答一次
             if (req.PlayerId > 0 && req.PlayerId != MySeat) return;   // 不是问本座位（快照里也能看到对方待决）
             Answer(req, _session.MatchView?.LastSnapshot);
@@ -350,6 +358,7 @@ namespace Script.Net.Godot
                 }
             }
             ObserveChoice?.Invoke(snap, req, result);
+            ReadStatistics?.Invoke()?.Choice(MySeat, req, result);
             _session.SendChoiceResult(result);
             ChoicesAnswered++;
             Log($"决策 {req.RequestKind} → {DescribeChoice(result)}");

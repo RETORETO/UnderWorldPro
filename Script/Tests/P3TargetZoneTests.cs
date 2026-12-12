@@ -102,6 +102,7 @@ namespace Script.Tests
         }
 
         /// <summary>端到端：JC107 消灭附属 / 消灭资产。</summary>
+        [Scenario("SCN-JC107-DESTROY")]
         public void TestK14_JC107_消灭附属或资产()
         {
             var game = NewGame();
@@ -353,6 +354,7 @@ namespace Script.Tests
 
         // ==================== ③ 结算：Bounce 到拥有者手牌 ====================
 
+        [Scenario("SCN-JC-ADMIT-086-BOUNCE")]
         public void TestK14_JC086_墓地角色牌回手()
         {
             var game = NewGame();
@@ -372,6 +374,7 @@ namespace Script.Tests
         // ==================== ④ 丢失判定：目标位置版本号变动 ====================
 
         /// <summary>入栈后目标离开墓地（版本号变动）→ 结算时判丢失、不结算（复用 D16）。</summary>
+        [Scenario("SCN-JC-ADMIT-086-BOUNCE")]
         public void TestK14_目标离开墓地即丢失()
         {
             var game = NewGame();
@@ -426,6 +429,7 @@ namespace Script.Tests
 
         // ==================== ⑥ 联机：SelectZoneCard 决策请求 ====================
 
+        [Scenario("SCN-JC-ADMIT-086-BOUNCE")]
         public void TestK14_联机下发SelectZoneCard请求()
         {
             var game = NewGame();

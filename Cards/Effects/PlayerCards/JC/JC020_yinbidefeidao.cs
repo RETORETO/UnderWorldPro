@@ -6,12 +6,12 @@ using Script.Enums;
 namespace Cards.Effects.PlayerCards.JC
 {
     /// <summary>
-    /// JC020 隐蔽的飞刀 效果（附属卡，结附于正面角色）。
+    /// JC020 隐蔽的飞刀 效果（附属卡，结附于本方正面角色）。
     /// 首次制作"结附于角色"的附属卡，走规范结附逻辑（ResolveEntry 结附角色→MoveToAttachedZone，
     /// CurrentZone=AttachedZone，ZoneDetailId=宿主角色所在地区）。
-    /// 两个激活效果均为快速行动、横置本附属为代价，且均为【本地区限定】（本地区=JC020 结附的角色所处地区）：
+    /// 两个激活效果均为快速行动，目标不分敌我，且均为【本地区限定】（本地区=JC020 结附的角色所处地区）：
     ///   效果A：横置本飞刀 → 横置本地区的一个目标暗藏者；
-    ///   效果B：横置并牺牲本飞刀 → 对本地区的一个目标角色造成 1 点伤害。
+    ///   效果B：牺牲本飞刀 → 对本地区的一个目标角色造成 1 点伤害。
     /// </summary>
     public static class JC020_yinbidefeidao_Effects
     {
@@ -20,12 +20,12 @@ namespace Cards.Effects.PlayerCards.JC
 
         private static void Build(PlayerCardData data)
         {
-            // ---- 打出目标：结附于正面角色 ----
-            // 最简 Make(Character)（无 Restrictions）：Kind=Character 自动排除暗藏者（暗藏者→Covert≠Character）。
-            // 不用额外 Restrictions，避免 TargetRules 分支把打出规则精筛复用污染到激活目标（设计隐患见需求实现对照）。
+            // ---- 打出目标：仅结附于本方正面角色 ----
+            // 本方限制只用于结附宿主，不作为两个激活能力的目标限制。
+            // 暗藏者不满足角色宿主资格。
             data.TargetRules = new Godot.Collections.Array<TargetRule>
             {
-                TargetRule.Make(TargetKind.Character),
+                TargetRule.Make(TargetKind.Character, TargetRestriction.Friendly),
             };
 
             // —— 效果A：快速行动，横置本飞刀 → 横置本地区的一个目标暗藏者 ——

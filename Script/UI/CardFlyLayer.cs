@@ -42,6 +42,9 @@ namespace Script.UI
         /// </summary>
         public const float DefaultDuration = 0.61f;
         public const float PlayDuration = 0.70f;
+        public const float PlayLiftScale = 1.22f;
+        // 缓出曲线在约 72% 的时间走完 92% 的距离，其余路程用于收回到目标尺寸。
+        internal const float LiftPeakDistance = 0.92f;
 
         /// <summary>
         /// 【2026-11-06·S5】错峰步长（秒）：同一批里**起点重合**的卡依次推迟这么久出发。
@@ -77,6 +80,7 @@ namespace Script.UI
             /// </summary>
             public float FromScale = 1f;
             public bool Settle;
+            public bool FadeOnSettle;
             public System.Func<Vector2> TrackTarget;
             public float FromRotation;
             public float? ToRotation;
@@ -93,6 +97,19 @@ namespace Script.UI
 
         /// <summary>正在飞的张数（诊断/测试用）。</summary>
         public int ActiveCount => _flights.Count;
+
+        internal bool ContinueAfterLanding(GhostCard ghost, System.Action continuation)
+        {
+            var flight = _flights.Find(item => item.Card == ghost);
+            if (flight == null) return false;
+            flight.KeepOnLand = true;
+            flight.OnLanded += continuation;
+            return true;
+        }
+
+        internal GhostCard FindMovingGhost(string stableKey)
+            => _flights.Find(item => item.Card is GhostCard ghost && ghost.SourceStableKey == stableKey)
+                ?.Card as GhostCard;
 
         internal Control TakeMovingCard(int stableId)
         {
@@ -169,12 +186,20 @@ namespace Script.UI
         public static bool LandingFaceUp(TransitionKind kind)
             => kind == TransitionKind.StackIn;
 
-        /// <summary>飞行进度曲线：smoothstep（起止速度都为 0）。用 smoothstep 而不是线性，
-        /// 是因为线性起步"突然开始动"，而卡牌从牌堆里出来应该是"被抽出来"的加速感。</summary>
+        /// <summary>二次缓出。半程走完 75% 的距离，到落点时速度降到零。</summary>
         public static float Progress(float t)
         {
             float x = Mathf.Clamp(t, 0f, 1f);
-            return x * x * (3f - 2f * x);
+            return x * (2f - x);
+        }
+
+        // 抬升飞行的坐标约定是未旋转、未缩放时的左上角。Godot 的 GlobalPosition
+        // 是变换后的局部原点，横置 90° 时与这个点不同。用父层坐标对齐卡心。
+        private void Place(Control card, Vector2 point, bool settle)
+        {
+            if (!settle) { card.GlobalPosition = point; return; }
+            var half = card.Size * 0.5f;
+            card.Position = GetGlobalTransform().AffineInverse() * (point + half) - half;
         }
 
         /// <summary>
@@ -215,6 +240,7 @@ namespace Script.UI
                 var f = _flights[i];
                 if (f.Card == null || !GodotObject.IsInstanceValid(f.Card))
                 {
+                    WebDiagnostics.Mark("flight.removed");
                     _flights.RemoveAt(i);
                     f.OnLanded?.Invoke();
                     continue;
@@ -231,21 +257,21 @@ namespace Script.UI
                 if (!f.Card.Visible)
                 {
                     f.Card.Visible = true;
-                    f.Card.GlobalPosition = f.From;
+                    Place(f.Card, f.From, f.Settle);
                 }
 
                 float t = Mathf.Clamp((f.Age - f.Delay) / Mathf.Max(0.05f, f.Duration), 0f, 1f);
 
                 var target = f.TrackTarget?.Invoke() ?? f.To;
-                const float settleAt = 0.71f;
-                var hover = target - new Vector2(0, 28);
-                f.Card.GlobalPosition = !f.Settle
-                    ? f.From.Lerp(target, Progress(t)) - new Vector2(0f, CardFlipAnim.Lift(t))
-                    : t <= settleAt
-                        ? f.From.Lerp(hover, Progress(t / settleAt))
-                        : hover.Lerp(target, Progress((t - settleAt) / (1f - settleAt)));
+                // 卡心、角度与大小共用同一缓出进度。按已走过的路程划分抬升和下降，
+                // 避免在抬升末尾先停止横移、再重新加速。
+                float travel = Progress(t);
+                float rise = Mathf.Min(1f, travel / LiftPeakDistance);
+                float descent = Mathf.Max(0f, (travel - LiftPeakDistance) / (1f - LiftPeakDistance));
+                float lift = f.Settle ? 48f * rise * (1f - descent) : CardFlipAnim.Lift(t);
+                Place(f.Card, f.From.Lerp(target, travel) - new Vector2(0f, lift), f.Settle);
                 if (f.ToRotation.HasValue)
-                    f.Card.RotationDegrees = Mathf.Lerp(f.FromRotation, f.ToRotation.Value, Progress(t));
+                    f.Card.RotationDegrees = Mathf.Lerp(f.FromRotation, f.ToRotation.Value, travel);
 
                 // 翻面与飞行同帧推进：中点换面（与 `CardUI.StepFlip` 同一套曲线，手感一致）
                 // 【2026-11-04·M5】同时按 `ToScale` 收放尺寸：洗回牌库时 140×196 → 100×140，
@@ -255,13 +281,12 @@ namespace Script.UI
                 // 必须受 `f.Flips` 约束。此前无条件套用 ⇒ "打出卡进堆叠"这种朝向压根没变的飞行
                 // 也被播了一次"翻面"，双方都看得到（用户真机：可见性没变的一方不该有翻面）。
                 // 判定与换面同源（都看 `Flips`），不另立条件，避免两处判断漂移。
-                float size = Mathf.Lerp(f.FromScale, f.ToScale, Progress(t));
+                float size = Mathf.Lerp(f.FromScale, f.ToScale, travel);
                 if (f.Settle)
                 {
-                    float lifted = Mathf.Max(f.FromScale, f.ToScale) * 1.08f;
-                    size = t <= settleAt
-                        ? Mathf.Lerp(f.FromScale, lifted, Progress(t / settleAt))
-                        : Mathf.Lerp(lifted, f.ToScale, Progress((t - settleAt) / (1f - settleAt)));
+                    float lifted = Mathf.Max(f.FromScale,
+                        Mathf.Max(Mathf.Min(f.FromScale, 1f), f.ToScale) * PlayLiftScale);
+                    size = Mathf.Lerp(Mathf.Lerp(f.FromScale, lifted, rise), f.ToScale, descent);
                 }
                 float ft = f.Flips ? FlipPhase(t, f.ToFaceUp, f.Duration) : 0f;   // 换面的视觉相位（见 FlipPhase）
                 float sx = f.Flips ? CardFlipAnim.SquashX(ft) : 1f;
@@ -277,11 +302,18 @@ namespace Script.UI
                         f.FaceApplied = true;
                     }
                 }
+                if (f.FadeOnSettle)
+                {
+                    var tint = f.Card.Modulate;
+                    tint.A = 1f - descent;
+                    f.Card.Modulate = tint;
+                }
 
                 if (t >= 1f)
                 {
                     // 【P2a】预测卡落地后要留在落点等快照校正（`KeepOnLand`），离场卡照旧自毁。
                     if (!f.KeepOnLand) f.Card.QueueFree();
+                    WebDiagnostics.Mark("flight.land", $"remaining={_flights.Count - 1}");
                     _flights.RemoveAt(i);
                     f.OnLanded?.Invoke();
                 }
@@ -304,7 +336,7 @@ namespace Script.UI
                           bool fromFaceUp, bool toFaceUp, float duration = DefaultDuration,
                           float toScale = 1f, float delay = 0f, bool keepOnLand = false,
                           System.Action onLanded = null, bool settle = false,
-                          System.Func<Vector2> trackTarget = null, float? toRotation = null)
+                          System.Func<Vector2> trackTarget = null, float? toRotation = null, bool fadeOnSettle = false)
         {
             if (card == null || !GodotObject.IsInstanceValid(card) || !card.IsInsideTree()) return false;
             if (!settle && !ShouldFly(from, to, fromFaceUp, toFaceUp)) return false;
@@ -319,10 +351,11 @@ namespace Script.UI
                 AddChild(card);
             }
 
-            card.ZAsRelative = true;      // 相对本层（430）⇒ 飞在牌堆面板与卡面之上
+            card.ZAsRelative = true;
             card.ZIndex = 0;
             card.MouseFilter = MouseFilterEnum.Ignore;
-            card.GlobalPosition = from;
+            if (settle) card.PivotOffset = card.Size * 0.5f;
+            Place(card, from, settle);
             if (card is GhostCard ghost) ghost.StopAnticipation();
 
             // 冻结自身的平滑归位，位置改由本层独占写入（否则 `CardUI._Process` 每帧会把卡拉回 TargetPosition）
@@ -332,6 +365,7 @@ namespace Script.UI
                 cui.CanDrag = false;
             }
 
+            WebDiagnostics.Mark("flight.start", $"active={_flights.Count + 1} settle={settle} fade={fadeOnSettle}");
             _flights.Add(new Flight
             {
                 Card = card,
@@ -352,6 +386,7 @@ namespace Script.UI
                 KeepOnLand = keepOnLand,
                 OnLanded = onLanded,
                 Settle = settle,
+                FadeOnSettle = fadeOnSettle,
                 TrackTarget = trackTarget,
                 FromRotation = card.RotationDegrees,
                 ToRotation = toRotation,

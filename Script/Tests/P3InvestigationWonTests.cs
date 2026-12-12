@@ -176,6 +176,7 @@ namespace Script.Tests
 
         // ==================== ② 端到端：赢得调查对抗 → 获得声望（直到回合结束） ====================
 
+        [Scenario("SCN-JC-ADMIT-072-RENOWN")]
         public void TestInvestigationWon_获胜则获得声望()
         {
             var game = NewGame();
@@ -266,6 +267,7 @@ namespace Script.Tests
         }
 
         /// <summary>平局且先手不可破平 → 无胜者 → 不广播、不触发。</summary>
+        [Scenario("SCN-JC-ADMIT-072-RENOWN")]
         public void TestInvestigationWon_平局不触发()
         {
             var game = NewGame();

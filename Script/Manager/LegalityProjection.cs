@@ -44,11 +44,12 @@ namespace Script.Manager
             // 【K14】补 资产区/墓地：供"消灭目标附属或资产"（JC107）等以资产/墓地为目标的卡选到目标。
             var candidates = new List<CardInstance>();
             candidates.AddRange(cm.GetAreaCards() ?? new List<CardInstance>());
+            candidates.AddRange(zm.GetZoneCards(CardZone.AttachedZone, 0));
+            zm.ApplyCovertDisplayOrder(candidates, card => card);
             foreach (var card in candidates)
-                if (card?.IsCovert == true && card.EffectiveControllerId != viewerPlayerId
+                if (CardManager.IsCovertOnFieldForPaidReveal(card) && card.EffectiveControllerId != viewerPlayerId
                     && CovertInspectRule.CanViewerSeeCardFace(card, viewerPlayerId, cm))
                     view.InspectableCovertUids.Add(card.UID);
-            candidates.AddRange(zm.GetZoneCards(CardZone.AttachedZone, 0));
             candidates.AddRange(zm.GetZoneCards(CardZone.CouncilZone, 0));
             candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 1));
             candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 2));
@@ -424,7 +425,8 @@ namespace Script.Manager
         /// <summary>该卡是否有"双方玩家都能够发动"的激活能力（判定唯一实现＝`ActivateEligibility.IsBothSidesActivatable`）。</summary>
         private static bool HasBothSidesAbility(CardInstance card)
         {
-            if (card == null) return false;
+            // 双方可发动的正面能力在潜伏后休眠。即使置灰，向对手发送效果 ID 也会暴露底牌。
+            if (card == null || card.IsCovert) return false;
             foreach (var e in EnumerateActivationEffects(card))
             {
                 if (e == null) continue;

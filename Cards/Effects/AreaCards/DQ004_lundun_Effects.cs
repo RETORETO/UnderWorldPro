@@ -15,9 +15,9 @@ namespace Cards.Effects.AreaCards
     ///    ①`Latent` + `MassInArea=true` ⇒ 对集合里**每一张**角色各翻面一次（含已是暗藏者＝无操作）；
     ///    ②`ShuffleCovert`（不带 `MassInArea`）⇒ **只执行一次**，把各地区的暗藏者分组洗混。
     ///    若不开 `MassSequential`，整条动作序列会对集合每张卡各跑一遍 ⇒ 洗混会被执行 N 次（错）。
-    ///  · 集合 = **全部争夺区**的所有角色（`AllAreas=true` + `IncludeCovert=true`），不需要玩家选目标。
+    ///  · 集合为各地区角色，含附属区内的角色和已有暗藏者，不需要玩家选目标。
     ///  · "洗混"＝随机重排同地区同玩家的暗藏者相对次序（`ZoneManager.ShuffleCovertInArea`）：
-    ///    归属/数量/状态不变，效果是拥有者再也无法凭位置认出哪张是哪张。
+    ///    R137 跨争夺区和地区附属区共同洗混，保留所属区、版本和原有检视许可。
     /// </summary>
     public static class DQ004_lundun_Effects
     {

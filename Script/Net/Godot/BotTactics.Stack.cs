@@ -25,6 +25,13 @@ namespace Script.Net.Godot
         private StackBoard ProjectedStack => _projectedStack ??= ProjectStack();
         private StackBoard _currentResponseBoard;
 
+        // 独立御守具有附属目标资格。只读正面公开模板，暗藏者不按原身份参与预测。
+        internal static bool MatchesStackAttachment(ZoneCardRef card)
+            => card != null && !card.IsCovert && (card.Zone == CardZone.AttachedZone
+                || card.Zone == CardZone.AreaZone && !card.IsHidden
+                    && Template(card) is { CharacterWhileAttached: true } template
+                    && template.CategoryFlag.HasFlag(CardCategory.Attachment));
+
         private int ProjectedBattleLoss(ZoneCardRef target, StackBoard board)
         {
             if (!Pending(target.ZoneDetailId, CombatType.Strength)) return 0;
@@ -134,7 +141,7 @@ namespace Script.Net.Godot
                     TargetKind.Character => row.Card.IsCovert ? sweep.IncludeCovert :
                         Character(row.Card) && (row.Card.Zone == CardZone.AreaZone ||
                             Template(row.Card)?.CategoryFlag.HasFlag(CardCategory.Character) == true),
-                    TargetKind.Attachment => row.Card.Zone == CardZone.AttachedZone,
+                    TargetKind.Attachment => MatchesStackAttachment(row.Card),
                     TargetKind.Covert => row.Card.Zone == CardZone.AreaZone && row.Card.IsCovert,
                     _ => false,
                 };
@@ -178,6 +185,8 @@ namespace Script.Net.Godot
                     if (!asset.Tapped) board.ThreatenedAssets.Add(asset.Card.Uid);
                 return assets.Length > 0;
             }
+            // 弥生还要在结算时选中并实际牺牲附属，不能把原卡当作必定被终止。
+            if (change.Verb == ActionVerb.SacrificeTargetHostAttachmentToTerminate) return false;
             if (change.Verb == ActionVerb.SpendShieldToTerminateCause)
             {
                 if (uid == null || !board.Cards.TryGetValue(uid, out var payer) ||
@@ -444,7 +453,7 @@ namespace Script.Net.Godot
             bool KindMatches(TargetKind kind) => kind switch
             {
                 TargetKind.Character => Character(card) && card.Zone == CardZone.AreaZone,
-                TargetKind.Attachment => card.Zone == CardZone.AttachedZone,
+                TargetKind.Attachment => MatchesStackAttachment(card),
                 TargetKind.Asset => card.Zone == CardZone.AssetZone,
                 _ => false,
             };

@@ -28,6 +28,6 @@ FirstStrikeInvestigation = 0
 FirstStrikeStrength = 0
 FirstStrikePower = 0
 Defense = 1
-Effects = Array[String](["进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。"])
+Effects = Array[String](["公开 声望 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。"])
 UID = "LC005_jiaotangzhishi"
 CardName = "教堂执事"

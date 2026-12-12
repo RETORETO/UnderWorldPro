@@ -181,6 +181,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 端到端：重置步骤真的不解横置（对照照常重置） ====================
 
+        [Scenario("SCN-JC108-RESET")]
         public void TestNoUntap_端到端重置步骤()
         {
             var game = NewGame();

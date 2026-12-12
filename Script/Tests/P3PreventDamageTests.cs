@@ -147,6 +147,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 期限＝本回合：回合结束护盾失效 ====================
 
+        [Scenario("SCN-JC-ADMIT-078-PREVENT")]
         public void TestPreventDamage_回合结束失效()
         {
             var game = NewGame();
@@ -187,6 +188,7 @@ namespace Script.Tests
 
         // ==================== ⑦ 端到端：走引擎结算挂上护盾 ====================
 
+        [Scenario("SCN-JC-ADMIT-078-PREVENT")]
         public void TestPreventDamage_端到端结算()
         {
             var game = NewGame();

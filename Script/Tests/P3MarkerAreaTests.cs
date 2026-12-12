@@ -220,6 +220,7 @@ namespace Script.Tests
 
         // ==================== ④ 端到端：清空地区势力标志 + 条件满足则消灭该地区所有角色 ====================
 
+        [Scenario("SCN-JC127-MARKS")]
         public void TestMarker_JC127清除标志与条件消灭()
         {
             var game = NewGame();
@@ -247,6 +248,7 @@ namespace Script.Tests
 
         // ==================== ⑤ 条件不满足 → 不消灭 ====================
 
+        [Scenario("SCN-JC127-MARKS")]
         public void TestMarker_JC127条件不满足则不消灭()
         {
             var game = NewGame();

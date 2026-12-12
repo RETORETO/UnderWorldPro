@@ -42,6 +42,7 @@ namespace Script.Net.Godot
             {
                 int mana = player.AvailableMana;
                 if (player.EstablishAssetCount > 0 && hand.FirstOrDefault(card => Template(card) is { } template &&
+                    (card.PrintedEffectsSuppressed || !HasGraveDuelPayoff(template)) &&
                     !template.HasUnconditionalInherentKeyword("非资产") &&
                     card.GrantedKeywords?.Contains("非资产") != true) is { } asset)
                 {
@@ -80,7 +81,9 @@ namespace Script.Net.Godot
                         .OrderBy(item => item.Payment.Cost).ToList();
                     var usedDiscounts = new HashSet<CostModSnap>();
                     var deployed = new HashSet<string>();
-                    for (int i = 0; i < 2; i++)
+                    // 安全余量已预留堆叠与调查的消耗。仅对后续主动出牌共用这份余量。
+                    int optionalBudget = Math.Min(deck, LibraryBudget());
+                    for (int i = 0; i < 3; i++)
                     {
                         int Cost((int Cost, CostModSnap[] Discounts) payment) =>
                             Math.Max(0, payment.Cost + payment.Discounts.Where(usedDiscounts.Contains).Sum(mod => mod.Amount));
@@ -90,8 +93,9 @@ namespace Script.Net.Godot
                         deployed.Add(string.IsNullOrEmpty(next.Card.UniqueField) ? next.Source.Uid : next.Card.UniqueField);
                         mana -= Cost(next.Payment);
                         usedDiscounts.UnionWith(next.Payment.Discounts);
-                        int income = Math.Min(deck, next.Income);
+                        int income = Math.Min(optionalBudget, next.Income);
                         projected += income - 1;
+                        optionalBudget -= income;
                         deck -= income;
                     }
                 }

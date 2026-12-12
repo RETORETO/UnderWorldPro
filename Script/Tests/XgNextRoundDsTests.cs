@@ -192,11 +192,11 @@ namespace Script.Tests
 
         /// <summary>
         /// 卡文两条激活能力：
-        ///  ·「行动，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。」（费用 0）
+        ///  ·「行动1，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。」（费用 1）
         ///  ·「行动5，横置：自你的牌库中寻找一张名为初拥的附属牌，将其结附在目标人类角色上，然后洗牌。」（费用 5）
         ///
         /// 断言面：宿主候选按子类别分开（吸血鬼能力指人类 ⇒ 拒绝且不扣费不横置）、
-        /// 实付（0 与 5）、按名命中（鲜血窗不含初拥，反之亦然）、附属真的结附在所选宿主上、取牌后各洗一次。
+        /// 实付（1 与 5）、按名命中（鲜血窗不含初拥，反之亦然）、附属真的结附在所选宿主上、取牌后各洗一次。
         /// </summary>
         [Scenario("SCN-XG010-TWO-ACTIVATIONS-HOSTS-AND-NAMES")]
         public void TestXG010_两条能力各验宿主候选实付按名命中与附属落位()
@@ -231,13 +231,13 @@ namespace Script.Tests
             Assert.IsFalse(source.IsTapped, "被拒不得横置");
             Assert.AreEqual(0, gateway.CountOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard), "被拒不得开检索窗");
 
-            // ② 费用 0 的能力：结附到吸血鬼，按名只命中「鲜血」
+            // ② 费用 1 的能力：结附到吸血鬼，按名只命中「鲜血」
             _ = game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
                 "XG010_1_SearchBlood", vampire.UID, -1);
             Pump(game);
             Assert.IsTrue(game.StackManager.Entries.Any(e => e.EffectDataEffect?.EffectId == "XG010_1_SearchBlood")
                     || gateway.CountOf(Script.Net.ChoiceRequest.Kind.SelectDeckCard) > 0,
-                "行动（费用 0）应经生产入口入栈并走到检索");
+                "行动（费用 1）应经生产入口入栈并走到检索");
             var bloodWindow = gateway.PendingRequestAt(0);
             Assert.IsNotNull(bloodWindow, "「自你的牌库中寻找」必须开检索窗");
             Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectDeckCard, bloodWindow.RequestKind);
@@ -247,7 +247,7 @@ namespace Script.Tests
             gateway.AnswerAt(0, blood.UID);
             Pump(game);
             Assert.AreEqual(vampire, blood.AttachedTo, "★「结附在目标吸血鬼角色上」⇒ 宿主＝所选角色");
-            Assert.AreEqual(mana0, game.PlayerManager.GetAvailableMana(1), "第一条能力不收费");
+            Assert.AreEqual(mana0 - 1, game.PlayerManager.GetAvailableMana(1), "第一条能力实付 1");
             Assert.IsTrue(source.IsTapped, "横置是发动条件");
             Assert.AreEqual(1, rng.Shuffles, "取牌后洗一次");
 
@@ -967,6 +967,54 @@ namespace Script.Tests
         // ============================================================
         // D3 · XG045 头版头条
         // ============================================================
+
+        [Scenario("SCN-XG045-ATTACHED-RENOWN-COST")]
+        public void TestXG045_附属区角色获授声望后可横置支付且失去声望者排除()
+        {
+            var game = BtFixture.Game();
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendEffectMode = true });
+            var paper = AttachToOwnCouncil(game, "XG", "XG045_toubantoutiao");
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 1);
+            game.ZoneManager.AttachAndRegister(child, null, JzWmFixture.Area(game));
+            var first = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC070_qianxinxiushi"), 1);
+            var second = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC080_kailagediyajiaoshou"), 1);
+            var denied = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC011_demositinidamofashi"), 1);
+            JzWmFixture.Settle(game);
+            game.PlayerManager.GrantTemporaryMana(1, 2);
+            Assert.IsTrue(denied.HasActiveKeyword("声望"));
+
+            void ChangeRenown(CardInstance target, int mode)
+            {
+                BtFixture.Action(game);
+                _ = game.TurnManager.ActivateAbilityWithChoicesAsync(1, paper.UID,
+                    "XG045_2_ChangeRenown", target.UID, -1);
+                var request = gateway.PendingRequestAt(0);
+                Assert.IsNotNull(request);
+                Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectEffectMode, request.RequestKind);
+                gateway.AnswerModeAt(0, mode);
+                Pump(game);
+            }
+
+            ChangeRenown(child, 0);
+            Assert.IsTrue(child.HasActiveKeyword("声望"));
+            paper.SetTapped(false);
+            ChangeRenown(denied, 1);
+            Assert.IsFalse(denied.HasActiveKeyword("声望"));
+            BtFixture.Action(game);
+            _ = game.TurnManager.ActivateAbilityWithChoicesAsync(1, paper.UID,
+                "XG045_3_TapRenownForExposure", null, -1);
+            var choice = gateway.PendingRequestAt(0);
+            Assert.IsNotNull(choice, "两名争夺区角色和一名地区附属角色满足三张代价");
+            Assert.AreEqual(Script.Net.ChoiceRequest.Kind.FieldMultiPick, choice.RequestKind);
+            Assert.IsTrue(OptionsOf(choice).Contains(child.UID));
+            Assert.IsFalse(OptionsOf(choice).Contains(denied.UID), "已失去声望者不可用印刷词条支付");
+            gateway.AnswerManyAt(0, first.UID, second.UID, child.UID);
+            Pump(game);
+            Assert.IsTrue(first.IsTapped && second.IsTapped && child.IsTapped);
+            Assert.IsFalse(denied.IsTapped);
+            Assert.AreEqual(1, CouncilMarks.CountFor(game.ZoneManager, 2, CouncilMarks.Exposed));
+            Assert.AreEqual(0, gateway.PendingCount);
+        }
 
         /// <summary>
         /// 卡文：「结附于本方秘社 行动1，横置：目标角色获得或失去声望直到本回合结束。

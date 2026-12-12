@@ -8,6 +8,8 @@ using Script.Enums;
 using Script.Game.Entities;
 using Script.Manager;
 using Script.Net;
+using Script.Net.Godot;
+using Script.UI;
 
 namespace Script.Tests
 {
@@ -405,6 +407,68 @@ namespace Script.Tests
         }
 
         // ==================== ③ 独有：夺控与翻正走同一持锁结算 ====================
+
+        [Scenario("SCN-JC082-UNIQUE-COUNCIL-LABELS")]
+        public void TestJC082_两本收藏冲突时客户端均显示附属于你的秘社()
+        {
+            var game = NewGame();
+            var tm = game.TurnManager;
+            var council = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1).Single();
+            var template = LoadAt(JcDir, "JC082_suoyazhishu");
+            game.ZoneManager.MoveToAsset(game.CardManager.CreateCardInstance(template, 1), 1);
+            game.PlayerManager.GrantTemporaryMana(1, 4);
+
+            CardInstance PlayBook()
+            {
+                BtFixture.Action(game);
+                var book = BtFixture.Hand(game, template.UID);
+                TestGateway.Install(game, new AutoAnswerGateway { ModeChoice = 1 });
+                var play = tm.PlayModeCardAsync(1, book.UID);
+                Assert.IsTrue(play.IsCompletedSuccessfully && play.Result, "从手牌选择收藏并打出");
+                BtFixture.AssertStacked(game, book);
+                return book;
+            }
+
+            var first = PlayBook();
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(council, first.AttachedTo);
+            var second = PlayBook();
+            GameSnapshot latest = null;
+            GameSnapshot offered = null;
+            tm.OnAsyncSettlementCompleted += () => latest = game.BuildSnapshotFor(1);
+            var gateway = new SacGateway
+            {
+                SnapshotCount = () =>
+                {
+                    offered = latest;
+                    return offered == null ? 0 : 1;
+                },
+            };
+            game.SetInputGateway(gateway);
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.IsTrue(tm.IsAtomicLocked);
+            var choice = gateway.PendingRequest;
+            Assert.IsTrue(choice?.Prompt?.StartsWith("独有") == true);
+            Assert.AreEqual(2, choice.OptionUids.Count);
+            Assert.IsTrue(choice.OptionUids.Contains(first.UID) && choice.OptionUids.Contains(second.UID));
+            Assert.IsNotNull(offered, "下发独有选择前应公布候选快照");
+
+            using var client = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            client.ApplySnapshot(SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(offered)));
+            var cards = choice.OptionUids.Select(uid => client.ClientCardManager.GetInstance(uid)).ToList();
+            Assert.AreEqual(PickPresentation.CardGridWindow, CardPickChannel.Decide(cards, choice.PlayerId, multiSelect: false));
+            foreach (var card in cards)
+            {
+                Assert.IsNotNull(card);
+                Assert.AreEqual(council.UID, card.AttachedTo?.UID, "选择请求送达时应已绑定秘社");
+                Assert.AreEqual("附属于你的秘社", CardZoneLabel.Describe(card, choice.PlayerId, null,
+                    client.ClientAreaManager.GetSlotIndex));
+            }
+            gateway.AnswerUid(second.UID);
+            Assert.AreEqual(CardZone.Graveyard, second.CurrentZone);
+            Assert.AreEqual(council, first.AttachedTo);
+            Assert.IsFalse(tm.IsAtomicLocked);
+        }
 
         /// <summary>
         /// 【红例】`TestUnique_夺控与翻正冲突走同一持锁结算`。

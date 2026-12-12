@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 527,
-    "methods": 5519,
-    "declared": 2257,
-    "distinctScenarios": 2236,
-    "sharedScenarios": 17,
+    "suites": 537,
+    "methods": 5707,
+    "declared": 2752,
+    "distinctScenarios": 2620,
+    "sharedScenarios": 98,
     "unboundReferenced": 0
   },
   "bindings": [
@@ -2906,6 +2906,36 @@
       "method": "Test\u6B7B\u4EA1\u8C13\u8BCD_\u6697\u85CF\u8005\u4E0D\u8BA1\u4E3A\u89D2\u8272"
     },
     {
+      "scenarioId": "SCN-DQ004-COVERT-ATTACHMENT-TARGET-PRIVACY",
+      "suite": "JzDualCategoryTargetTests",
+      "method": "TestDQ004_\u5730\u533A\u53CC\u7C7B\u522B\u6F5C\u4F0F\u540E\u53EA\u63A5\u53D7\u660E\u786E\u5305\u542B\u6697\u85CF\u8005\u7684\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-DQ004-MIXED-ZONES-ARENA-ORDER",
+      "suite": "ChoiceWindowContractsTests",
+      "method": "TestDQ004_\u8DE8\u533A\u6697\u85CF\u8005\u6D17\u6DF7\u540E\u5BA2\u6237\u7AEF\u6309\u6743\u5A01\u987A\u5E8F\u5C55\u793A"
+    },
+    {
+      "scenarioId": "SCN-DQ004-MIXED-ZONES-SHUFFLE",
+      "suite": "P3AreaWinTriggerEffectsTests",
+      "method": "TestDQ004_\u5730\u533A\u9644\u5C5E\u6F5C\u4F0F\u540E\u4E0E\u540C\u533A\u540C\u65B9\u6697\u85CF\u8005\u6D17\u6DF7"
+    },
+    {
+      "scenarioId": "SCN-DQ004-MIXED-ZONES-SNAPSHOT-PRIVACY",
+      "suite": "SnapshotDeltaTests",
+      "method": "TestDQ004_\u8DE8\u533A\u6D17\u6DF7\u5168\u91CF\u548C\u589E\u91CF\u4FDD\u5E8F\u4E14\u4EC5\u6388\u6743\u8005\u53EF\u89C1\u9644\u5C5E\u8EAB\u4EFD"
+    },
+    {
+      "scenarioId": "SCN-DQ010-PRIVATE-SEARCH-THEN-REVEAL-TOGETHER",
+      "suite": "P3AreaWinTriggerEffectsTests",
+      "method": "TestDQ010_\u53CC\u5E2D\u79C1\u9009\u540E\u540C\u65F6\u5C55\u793A\u518D\u5165\u624B\u53D6\u6D88\u548C\u65E0\u7F51\u5173\u4ECD\u6D17\u724C"
+    },
+    {
+      "scenarioId": "SCN-DQ020-ATTACHED-CHARACTER-CURRENT-EYES",
+      "suite": "P3AreaWinTriggerEffectsTests",
+      "method": "TestDQ020_\u9884\u6D4B\u6309\u53CC\u65B9\u6B63\u9762\u89D2\u8272\u773C\u6570\u52A0\u4E8C\u542B\u9053\u7956\u795E\u6392\u9664\u6697\u85CF\u548C\u7EAF\u9644\u5C5E"
+    },
+    {
       "scenarioId": "SCN-EFFECT-FACTS-JC031-TWO-DEATHS",
       "suite": "P3DeathBranchTests",
       "method": "TestJC031_\u540C\u4E00\u89D2\u8272\u518D\u6B21\u6B7B\u4EA1\u4E0D\u8986\u76D6\u7B2C\u4E00\u7B14\u89E6\u53D1\u7684\u4E8B\u5B9E"
@@ -2934,6 +2964,1281 @@
       "scenarioId": "SCN-HISTORICAL-UNIQUE-FIELD",
       "suite": "P5VictoryAndUniqueTests",
       "method": "Test\u5386\u53F2\u72EC\u6709\u89D2\u8272\u548C\u9644\u5C5E\u6309\u771F\u5B9E\u8EAB\u4EFD\u6BCF\u65B9\u4FDD\u7559\u4E00\u5F20"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-002",
+      "suite": "JcAdmissionATests",
+      "method": "Test\u73B0\u8EAB_\u6A2A\u7F6E\u6216\u88AD\u51FB\u53EA\u80FD\u5BF9\u672C\u5730\u533A\u89D2\u8272\u4E14\u6309\u5404\u81EA\u6570\u503C\u751F\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-003",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC003_\u8DE8\u533A\u6A2A\u7F6E\u6B63\u9762\u6216\u6697\u85CF\u8005\u4E14\u53EF\u9009\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-004",
+      "suite": "P3ConditionalBranchTests",
+      "method": "TestK17_JC004\u7F51\u5173\u8DEF\u5F84_\u72EC\u81EA\u5728\u573A\u65F6\u53D6\u81EA\u8EAB\u4E3A\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-004",
+      "suite": "P3ConditionalBranchTests",
+      "method": "TestK17_JC004\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF_\u5DF2\u6A2A\u7F6E\u5219\u79FB\u56DE\u624B\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-004",
+      "suite": "P3ConditionalBranchTests",
+      "method": "TestK17_JC004\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF_\u672A\u6A2A\u7F6E\u5219\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-005",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC005_\u65E0\u5FC3\u53EA\u9009\u7ED3\u9644\u89D2\u8272\u7684\u9644\u5C5E\u6709\u5FC3\u65F6\u53EF\u9009\u79D8\u793E\u9644\u5C5E\u4E14\u9501\u5BA3\u544A\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-006",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC006_\u65E0\u9886\u57DF\u4E0D\u80FD\u9009\u6709\u9886\u57DF\u7684\u6613\u4E3B\u89D2\u8272\u56DE\u62E5\u6709\u8005\u624B\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-007",
+      "suite": "P2SearchCardsTests",
+      "method": "TestJC007_\u6309\u8D39\u7528\u4E0E\u5B50\u7C7B\u522B\u68C0\u7D22\u5E76\u516C\u793A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-007",
+      "suite": "P2SearchCardsTests",
+      "method": "TestJC007_\u724C\u5E93\u65E0\u5339\u914D\u65F6\u4E0D\u53D6\u724C\u4F46\u4ECD\u6D17\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-008",
+      "suite": "P3PhaseGateTests",
+      "method": "TestK26_JC008\u6548\u679C\u843D\u5730\u4E0E\u65F6\u6548\u8FD8\u539F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-008",
+      "suite": "P3PhaseGateTests",
+      "method": "TestK26_\u4E8B\u52A1\u5361\u5728\u5206\u914D\u6218\u6597\u4F24\u5BB3\u9636\u6BB5\u4E0D\u53EF\u6253\u51FA"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-009",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC009_\u6253\u51FA\u540E\u5C01\u5370\u6613\u4E3B\u89D2\u8272\u518D\u904F\u5236\u4E14\u79D1\u7814\u6240\u79BB\u573A\u5F52\u8FD8\u62E5\u6709\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-009",
+      "suite": "P3ActionOutcomeTests",
+      "method": "TestOutcome_JC009\u5C01\u5370\u5931\u8D25\u5219\u4E0D\u904F\u5236"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-009",
+      "suite": "P3ActionOutcomeTests",
+      "method": "TestOutcome_JC009\u5C01\u5370\u6210\u529F\u5219\u904F\u5236"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-010",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC010_\u7075\u4F53\u6388\u4E88\u4E14\u53EA\u6D88\u706D\u5DF2\u6A2A\u7F6E\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-011-TAP",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC011_\u6A2A\u7F6E\u672C\u5730\u533A\u6240\u6709\u654C\u65B9\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-012-REBATE",
+      "suite": "BtCostChannelTests",
+      "method": "TestP06_\u5148\u6253\u51FA\u540E\u73B0\u8EAB\u53EA\u6D88\u8D39\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-012-REBATE",
+      "suite": "BtCostChannelTests",
+      "method": "TestP06_\u5148\u73B0\u8EAB\u540E\u6253\u51FA\u53EA\u6D88\u8D39\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-012-RESOLVE",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC012\u548C025_\u5FBD\u8BB0\u6A2A\u7F6E\u727A\u7272\u4ED8\u4E00\u8D39\u540E\u6A2A\u7F6E\u89D2\u8272\u6216\u5C55\u793A\u730E\u624B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-012-TAP",
+      "suite": "JC012Tests",
+      "method": "TestJC012_\u771F\u5B9E\u7B2C\u4E8C\u80FD\u529B\u5FC5\u987B\u652F\u4ED8\u4E00\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-014-PUBLIC",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC014_\u62D2\u7EDD\u79D8\u5BC6\u6D3E\u9063\u4E0D\u6263\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-016-DAMAGE",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC016_\u6740\u4F24\u4E00\u4EC5\u5728\u6709\u6548\u53C2\u6218\u65F6\u52A0\u5165\u5206\u914D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-016-KILL",
+      "suite": "P3KeywordsTests",
+      "method": "TestP3_\u6740\u4F24_\u6388\u4E88\u5C5E\u6027\u5E76\u53EF\u7D2F\u52A0"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-016-WITHDRAW",
+      "suite": "P3KeywordsTests",
+      "method": "TestP3_\u64A4\u56DE_\u89D2\u8272\u56DE\u624B\u724C\u800C\u975E\u724C\u5E93\u5E95"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-017",
+      "suite": "P3DestroyOnTargetTests",
+      "method": "TestDestroyOnTarget_JC017\u53EA\u6D88\u706D\u654C\u65B9\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-017",
+      "suite": "P3DestroyOnTargetTests",
+      "method": "TestDestroyOnTarget_JC017\u53EF\u6307\u5B9A\u5176\u4ED6\u5730\u533A\u7684\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-017",
+      "suite": "P3DestroyOnTargetTests",
+      "method": "TestDestroyOnTarget_\u96C6\u5408\u4E3A\u7A7A\u4E0D\u5F71\u54CD\u540E\u7EED\u52A8\u4F5C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-018-FAME",
+      "suite": "JCBugfixBatch2Tests",
+      "method": "TestB2_1A_\u5A01\u540D_\u6A2A\u7F6E\u4E0D\u89E6\u53D1_\u672A\u6A2A\u7F6E\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-019",
+      "suite": "P3GrantedAbilityTests",
+      "method": "TestGranted_JC019\u53EF\u4ECE\u624B\u724C\u7ED3\u9644\u5230\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-019",
+      "suite": "P3GrantedAbilityTests",
+      "method": "TestGranted_\u53D1\u52A8\u6A2A\u7F6E\u5BBF\u4E3B\u5E76\u9020\u6210\u4E0D\u53EF\u9632\u6B62\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-019",
+      "suite": "P3GrantedAbilityTests",
+      "method": "TestGranted_\u5BBF\u4E3B\u83B7\u5F97\u80FD\u529B\u4E0E\u9ED1\u5200"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-019",
+      "suite": "P3GrantedAbilityTests",
+      "method": "TestGranted_\u89E3\u9644\u540E\u80FD\u529B\u6536\u56DE"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-021",
+      "suite": "P3MultiTargetTests",
+      "method": "TestK15_\u591A\u76EE\u6807\u90E8\u5206\u4E22\u5931\u53EA\u8DF3\u8FC7\u4E22\u5931\u7684\u90A3\u4E2A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-021",
+      "suite": "P3MultiTargetTests",
+      "method": "TestK15_\u6253\u51FA_\u4E24\u4E2A\u89D2\u8272\u90FD\u79FB\u52A8"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-021",
+      "suite": "P3MultiTargetTests",
+      "method": "TestK15_\u6253\u51FA_\u975E\u6CD5\u7EC4\u5408\u88AB\u62D2\u4E14\u4E0D\u6263\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-021-PHASE",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC021_\u5408\u6CD5\u69FD\u7EC4\u5408\u5728\u5BF9\u6297\u524D\u4ECD\u4E0D\u5F97\u6253\u51FA"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-022-SPIRIT",
+      "suite": "P3SpiritKeywordTests",
+      "method": "TestSpirit_JC022\u9632\u6B62\u6218\u6597\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-023-POWER",
+      "suite": "P3CovertPowerExclusionTests",
+      "method": "TestCovertPower_\u6362\u533A\u540E\u8DDF\u968F\u65B0\u5730\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-023-POWER",
+      "suite": "P3CovertPowerExclusionTests",
+      "method": "TestCovertPower_\u7AEF\u5230\u7AEF\u52BF\u529B\u5BF9\u6297\u7FFB\u8F6C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-024-RETURN",
+      "suite": "P3StepPledgeTests",
+      "method": "TestJC024_\u53D1\u52A8\u540E\u7ED3\u7B97\u524D\u7FFB\u9762\u518D\u7FFB\u56DE_\u4E0D\u5F97\u6F5C\u4F0F\u65B0\u8EAB\u4EFD"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-024-RETURN",
+      "suite": "P3StepPledgeTests",
+      "method": "TestStepPledge_\u4E0B\u4E2A\u51C6\u5907\u6B65\u9AA4\u514D\u8D39\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-024-RETURN",
+      "suite": "P3StepPledgeTests",
+      "method": "TestStepPledge_\u6F5C\u4F0F\u540E\u7248\u672C\u53F7\u518D\u53D8\u5219\u4E0D\u518D\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-025-PAID",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC012\u548C025_\u5FBD\u8BB0\u6A2A\u7F6E\u727A\u7272\u4ED8\u4E00\u8D39\u540E\u6A2A\u7F6E\u89D2\u8272\u6216\u5C55\u793A\u730E\u624B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-025-REBATE",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC025\u548C042_\u8D39\u7528\u6309\u7EC4\u7EC7\u6216\u8840\u9886\u57DF\u547D\u4E2D\u4E14\u4E00\u6B21\u6D88\u8D39\u4E0D\u4E32\u901A\u9053"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-025-SEARCH",
+      "suite": "P2SearchCardsTests",
+      "method": "TestJC025_\u727A\u7272\u68C0\u7D22\u730E\u624B\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-026-SEARCH",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC026_\u68C0\u7D22\u88C5\u5907\u724C\u5E76\u5C55\u793A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-027",
+      "suite": "P4FormChangeTests",
+      "method": "TestForm_JC027\u5F62\u6001\u5230\u671F\u8FC1\u56DE\u9644\u5C5E\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-027",
+      "suite": "P4FormChangeTests",
+      "method": "TestForm_JC027\u6210\u4E3A\u89D2\u8272\u5E76\u56DE\u5408\u7ED3\u675F\u8FD8\u539F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-028",
+      "suite": "P4FormChangeTests",
+      "method": "TestForm_JC028\u76EE\u6807\u79BB\u573A\u5219\u4E0D\u56DE\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-028",
+      "suite": "P4FormChangeTests",
+      "method": "TestForm_JC028\u7AEF\u5230\u7AEF"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-032",
+      "suite": "P3UseLimitTests",
+      "method": "TestK23_JC032_\u68C0\u7D22\u5438\u8840\u9B3C\u6697\u85CF\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-033-REBATE",
+      "suite": "P3RevealCostTests",
+      "method": "TestRevealCost_\u4ED8\u8D39\u7FFB\u9762\u5C11\u4ED8\u4E00\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-033-REBATE",
+      "suite": "P3RevealCostTests",
+      "method": "TestRevealCost_\u6765\u6E90\u79BB\u573A\u540E\u5931\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-033-SEARCH",
+      "suite": "P3ActivationAreaTargetTests",
+      "method": "TestAreaTarget_JC033\u68C0\u7D22\u6697\u85CF\u8FDB\u573A\u5230\u76EE\u6807\u5730\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-034-PATH",
+      "suite": "P3PathUniquenessTests",
+      "method": "TestPath_JC034\u53EF\u7ED3\u9644\u672C\u65B9\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-034-PATH",
+      "suite": "P3PathUniquenessTests",
+      "method": "TestPath_\u5355\u673A\u7531\u73A9\u5BB6\u9009\u62E9\u727A\u7272\u54EA\u5F20"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-034-PATH",
+      "suite": "P3PathUniquenessTests",
+      "method": "TestPath_\u6697\u85CF\u9053\u9014\u4E0D\u5360\u540D\u989D_\u7FFB\u6B63\u540E\u6536\u655B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-036",
+      "suite": "P3EmbraceTests",
+      "method": "TestEmbrace_\u4EBA\u7C7B\u5224\u5B9A\u6309\u5B9E\u4F8B\u800C\u5370\u5237\u5224\u5B9A\u6309\u6A21\u578B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-036",
+      "suite": "P3EmbraceTests",
+      "method": "TestEmbrace_\u521D\u62E5\u79BB\u573A\u5F52\u8FD8\u63A7\u5236\u6743\u5E76\u8FD8\u539F\u7C7B\u522B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-036",
+      "suite": "P3EmbraceTests",
+      "method": "TestEmbrace_\u593A\u63A7\u5E76\u6539\u5199\u7C7B\u522B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-036",
+      "suite": "P3EmbraceTests",
+      "method": "TestEmbrace_\u5BBF\u4E3B\u7FFB\u9762\u4E3A\u6697\u85CF\u8005\u5219\u521D\u62E5\u88AB\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-037-EYE",
+      "suite": "P3ScaledGrantTests",
+      "method": "TestScaled_JC037\u6309\u6697\u85CF\u8005\u6570\u7F29\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-038-SAC",
+      "suite": "P3SacrificeCost2Tests",
+      "method": "TestSacrifice2_JC038\u53EF\u727A\u7272\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-038-SAC",
+      "suite": "P3SacrificeCost2Tests",
+      "method": "TestSacrifice2_JC038\u727A\u7272\u5974\u4EC6\u5E76\u4EE4\u5BF9\u624B\u5F03\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-038-STRIKE",
+      "suite": "P3StrikeStackingTests",
+      "method": "TestK13_\u5149\u73AF\u79BB\u573A\u5219\u6388\u4E88\u64A4\u9500"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-038-STRIKE",
+      "suite": "P3StrikeStackingTests",
+      "method": "TestK13_\u81EA\u5E26\u88AD\u51FB2\u52A0\u6388\u4E88\u88AD\u51FB1_\u5206\u522B\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-038-STRIKE",
+      "suite": "P3StrikeStackingTests",
+      "method": "TestK13_\u975E\u738B\u5EA7\u4F1A\u4E0D\u83B7\u5F97\u88AD\u51FB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-041-DISCARD",
+      "suite": "P3TwoPlayerDiscardTests",
+      "method": "TestTwoPlayerDiscard_\u5148\u624B\u4F18\u5148\u4E14\u4E25\u683C\u4E32\u884C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-041-DISCARD",
+      "suite": "P3TwoPlayerDiscardTests",
+      "method": "TestTwoPlayerDiscard_\u73B0\u8EAB\u89E6\u53D1\u53CC\u65B9\u5404\u5F03\u4E00\u5F20"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-041-WATER",
+      "suite": "P4WaterRevealTests",
+      "method": "TestWater_\u7AEF\u5230\u7AEF\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-041-WATER",
+      "suite": "P4WaterRevealTests",
+      "method": "TestWater_\u975E\u6C34\u57DF\u4E0D\u53EF\u53D1\u52A8"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-042",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC025\u548C042_\u8D39\u7528\u6309\u7EC4\u7EC7\u6216\u8840\u9886\u57DF\u547D\u4E2D\u4E14\u4E00\u6B21\u6D88\u8D39\u4E0D\u4E32\u901A\u9053"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-043",
+      "suite": "P3CompositeTargetTests",
+      "method": "TestCompositeTarget_\u5019\u9009\u4E3A\u4E24\u6761\u5E76\u96C6"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-043",
+      "suite": "P3CompositeTargetTests",
+      "method": "TestCompositeTarget_\u7AEF\u5230\u7AEF\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-044",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC044_\u5F3A\u5236\u8FDB\u573A\u6807\u5FD7\u53EF\u652F\u4ED8\u884C\u52A8\u904F\u5236\u4E00"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-044-COST",
+      "suite": "P3CounterCostTests",
+      "method": "TestCounterCost_\u6307\u5B9A\u975E\u6CD5\u5019\u9009\u5219\u62D2\u7EDD"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-044-COST",
+      "suite": "P3CounterCostTests",
+      "method": "TestCounterCost_\u652F\u4ED8\u540E\u5165\u5806\u53E0"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-046-KILL",
+      "suite": "CombatParticipationTests",
+      "method": "TestParticipation_\u6740\u4F24\u53EA\u7B97\u672C\u65B9\u4E14\u53EA\u7B97\u672C\u5730\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-047-HARM",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC047_\u6240\u9009\u5730\u533A\u89D2\u8272\u5404\u53D71\u70B9\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-048-TIME",
+      "suite": "P3HourglassTests",
+      "method": "TestHourglass_\u4E00\u6761\u6548\u679C\u6309\u987A\u5E8F\u653E\u6807\u5FD7\u5E76\u9020\u6210\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-048-TIME",
+      "suite": "P3HourglassTests",
+      "method": "TestHourglass_\u4E09\u4E2A\u6807\u5FD7\u5219\u727A\u7272\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-049-TAKE",
+      "suite": "P3DrawFromBottomTests",
+      "method": "TestDrawFromBottom_\u53D6\u724C\u4E0D\u7B97\u6293\u724C_\u4E0D\u5E7F\u64ADOnDraw"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-050-DESTROY",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC050_\u6D88\u706D\u6240\u9009\u5730\u533A\u5168\u90E8\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-051-LEADER",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-051-SEARCH",
+      "suite": "JC051Tests",
+      "method": "TestJC051_\u68C0\u7D22\u5230\u5FBD\u8BB0\u7ED3\u9644\u672C\u65B9\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-051-SEARCH",
+      "suite": "JC051Tests",
+      "method": "TestJC051_\u9009\u5BBF\u4E3B\u671F\u95F4\u79BB\u5E93\u56DE\u5E93_\u4E0D\u7ED3\u9644\u65B0\u8EAB\u4EFD"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-051-STAR",
+      "suite": "P3AuraFilterTests",
+      "method": "TestAuraFilter_\u6309\u7EC4\u7EC7"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-051-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-052-DESTROY",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC052_\u7248\u672C\u53F7\u4E0D\u540C\u7684\u81EA\u5DF1\u4F1A\u88AB\u8001\u89E6\u53D1\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-052-DESTROY",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC052_\u8FDB\u573A\u6D88\u706D\u672C\u5730\u533A\u5176\u4ED6\u89D2\u8272\u4E0E\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-052-LEADER",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-052-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-053-REDUCE",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC053_\u6A2A\u7F6E\u5B9E\u4ED8\u51CF\u4E00\u4E14\u4E24\u8DEF\u5171\u4EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-053-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-054-DAMAGE",
+      "suite": "P3LatentTests",
+      "method": "TestLatent_\u7ED3\u675F\u6B65\u9AA4\u6F5C\u4F0F\u89E6\u53D1\u4F24\u5BB3\u94FE"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-054-DAMAGE",
+      "suite": "P3LatentTests",
+      "method": "TestLatent_\u7FA4\u4F53\u4F24\u5BB3\u53EA\u6253\u672C\u5730\u533A\u5176\u4ED6\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-054-LATENT",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC054_\u79BB\u573A\u540E\u4E0D\u6F5C\u4F0F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-054-LATENT",
+      "suite": "P3LatentTests",
+      "method": "TestLatent_\u7ED3\u675F\u6B65\u9AA4\u6F5C\u4F0F\u89E6\u53D1\u4F24\u5BB3\u94FE"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-056-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-056-TAP",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC056_\u6A2A\u7F6E\u672C\u5730\u533A\u6240\u6709\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-058-DESTROY",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC058\u4E0E088_\u73B0\u8EAB\u5B9E\u9009\u672C\u533A\u5408\u6CD5\u76EE\u6807\u5E76\u590D\u6838\u7FFB\u9762"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-059-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-060-AURA",
+      "suite": "BtPrintedDomainTests",
+      "method": "TestT01_\u5370\u5237\u65E0\u9886\u57DF\u4F46\u5F53\u524D\u83B7\u5F97\u9886\u57DF\u4ECD\u53D7\u771F\u5B9E\u987E\u95EE\u5F71\u54CD"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-060-AURA",
+      "suite": "BtPrintedDomainTests",
+      "method": "TestT01_\u5370\u5237\u6709\u9886\u57DF\u4F46\u5F53\u524D\u88AB\u6291\u5236\u4E0D\u53D7\u771F\u5B9E\u987E\u95EE\u5F71\u54CD"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-061-ENTER",
+      "suite": "P3OptionalPayTests",
+      "method": "TestCostTiming_JC061\u53D6\u6D88\u9009\u76EE\u6807\u5219\u4E0D\u6263\u8D39\u4E0D\u5165\u5806\u53E0"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-061-ENTER",
+      "suite": "P3OptionalPayTests",
+      "method": "TestCostTiming_JC061\u652F\u4ED8\u7A97\u5728\u9009\u76EE\u6807\u4E4B\u540E\u4E14\u5F53\u65F6\u5806\u53E0\u4E3A\u7A7A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-061-ENTER",
+      "suite": "P3OptionalPayTests",
+      "method": "TestOptionalPay_\u8054\u673A_\u4E24\u9009\u9879\u56DE\u5305\u652F\u4ED8\u5219\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-061-MOVE",
+      "suite": "P3OptionalPayTests",
+      "method": "TestOptionalPay_JC061\u673A\u52A8\u524D\u7F00\u5DF2\u767B\u8BB0\u5E76\u5728\u5BF9\u6297\u524D\u6536\u96C6"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-061-MOVED",
+      "suite": "P3OptionalPayTests",
+      "method": "TestOptionalPay_JC061\u79FB\u52A8\u540E\u9488\u5BF9\u65B0\u5730\u533A\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-062-DRAW",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u5408\u5E76\u4E00\u4E2A\u7A97\u4E14\u786E\u8BA4\u540E\u624D\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-062-DRAW",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u65E0\u6697\u85CF\u8005\u4E5F\u53EF\u53EA\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-062-INSPECT",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u5408\u5E76\u4E00\u4E2A\u7A97\u4E14\u786E\u8BA4\u540E\u624D\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-062-INSPECT",
+      "suite": "P3MultiTargetTests",
+      "method": "TestK15_\u8054\u673A_JC062\u4E00\u4E2A\u7A97\u591A\u9009"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-BOUNCE",
+      "suite": "P3ModeBranchTests",
+      "method": "TestK16_\u6A21\u5F0F2_\u6697\u85CF\u8005\u56DE\u624B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-BOUNCE",
+      "suite": "P3ModeBranchTests",
+      "method": "TestK16_\u6A21\u5F0F2\u76EE\u6807\u7FFB\u9762\u5219\u6574\u5F20\u5931\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-CHOOSE",
+      "suite": "P3ModeBranchTests",
+      "method": "TestK16_\u8054\u673A_\u53D6\u6D88\u9009\u6A21\u5F0F\u5219\u4E0D\u6253\u51FA"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-CHOOSE",
+      "suite": "P3ModeBranchTests",
+      "method": "TestK16_\u8054\u673A_\u9009\u6A21\u5F0F\u540E\u5165\u5806\u53E0"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-LATENT",
+      "suite": "JzDualCategoryTargetTests",
+      "method": "TestJC063_\u9644\u5C5E\u5F62\u6001\u7A7A\u9E23\u5FA1\u5B88\u6F5C\u4F0F\u540E\u89E3\u9664\u7ED3\u9644\u5E76\u79FB\u5165\u540C\u5730\u533A\u4E89\u593A\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-063-LATENT",
+      "suite": "JzDualCategoryTargetTests",
+      "method": "TestJZ072\u548C073_\u516C\u5F00\u963B\u6B62\u624B\u724C\u6D3E\u9063\u4F46\u573A\u4E0A\u6F5C\u4F0F\u540E\u9690\u85CF\u8EAB\u4EFD\u89D2\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-064-BLOCK",
+      "suite": "P4MartialLawTests",
+      "method": "TestMartialLaw_\u6B63\u9762\u6253\u51FA\u88AB\u62D2"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-064-BLOCK",
+      "suite": "P4MartialLawTests",
+      "method": "TestMartialLaw_\u79D8\u5BC6\u6D3E\u9063\u4E0E\u653E\u7F6E\u8FDB\u573A\u653E\u884C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-064-BLOCK",
+      "suite": "P4MartialLawTests",
+      "method": "TestMartialLaw_\u79FB\u52A8\u8FDB\u5165\u88AB\u62D2"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-MIRROR",
+      "suite": "P3MirrorSealedIconsTests",
+      "method": "TestMirror_\u5C01\u5370\u540E\u83B7\u5F97\u5BF9\u5E94\u5C5E\u6027"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-MIRROR",
+      "suite": "P3MirrorSealedIconsTests",
+      "method": "TestMirror_\u5C01\u5370\u724C\u79BB\u573A\u540E\u64A4\u9500"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-MIRROR",
+      "suite": "P3MirrorSealedIconsTests",
+      "method": "TestMirror_\u975E\u89D2\u8272\u5C01\u5370\u724C\u4E0D\u955C\u50CF"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-SEAL",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC066_\u8FDB\u573A\u89E6\u53D1\u5019\u9009\u542B\u672C\u5730\u533A\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-SEAL",
+      "suite": "P3MirrorSealedIconsTests",
+      "method": "TestMirror_\u7AEF\u5230\u7AEF\u8FDB\u573A\u5C01\u5370\u540E\u955C\u50CF"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-066-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-EXTRA",
+      "suite": "P3ExtraPowerContestTests",
+      "method": "TestExtraPower_\u5224\u5B9A\u4E0E\u79BB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-EXTRA",
+      "suite": "P3ExtraPowerContestTests",
+      "method": "TestExtraPower_\u7AEF\u5230\u7AEF\u52BF\u529B\u6B65\u9AA4\u8DD1\u4E24\u6B21"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-LEADER",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-MARK",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-RENOWN",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-067-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-068-BLOCK",
+      "suite": "JC068Tests",
+      "method": "TestJC068_T3_\u6548\u679CB\u672A\u6A2A\u7F6E\u5C01\u9501\u5BF9\u624B\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-068-BLOCK",
+      "suite": "JC068Tests",
+      "method": "TestJC068_T4_\u6A2A\u7F6E\u89E3\u9664\u5C01\u9501\u7AD6\u7F6E\u6062\u590D"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-068-BLOCK",
+      "suite": "JC068Tests",
+      "method": "TestJC068_T5_\u672A\u7ED3\u9644\u4E0D\u751F\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-068-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-EQUIP",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC069_\u88C5\u5907\u53EF\u9009\u666E\u901A\u89D2\u8272\u4E0D\u80FD\u9009\u8B66\u72AC"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-LOCK",
+      "suite": "P3CounterTargetTests",
+      "method": "TestCounterTarget_JC069\u4E24\u6761\u80FD\u529B\u5206\u522B\u6821\u9A8C\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-LOCK",
+      "suite": "P3KeywordsTests",
+      "method": "TestP3_JC069\u73B0\u8EAB\u89E6\u53D1\u53EF\u6307\u5B9A\u4EFB\u610F\u5730\u533A\u7684\u89D2\u8272\u6216\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-MOVE",
+      "suite": "P3CounterTargetTests",
+      "method": "TestCounterTarget_\u6807\u5FD7\u79FB\u9664\u540E\u4E0D\u518D\u5408\u6CD5"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-MOVE",
+      "suite": "P3CounterTargetTests",
+      "method": "TestCounterTarget_\u79FB\u52A8\u5230\u76EE\u6807\u6240\u5728\u5730\u533A\u5E76\u83B7\u9ED1\u773C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-069-MOVE",
+      "suite": "P3CounterTargetTests",
+      "method": "TestCounterTarget_\u9ED1\u773C\u56DE\u5408\u7ED3\u675F\u64A4\u9500"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-070-MARK",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-070-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-070-RENOWN",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-071-DEFENSE",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC071_\u52A9\u9632\u9650\u672C\u5730\u533A\u5176\u4ED6\u672C\u65B9\u89D2\u8272\u4E14\u5B9E\u9645\u652F\u4ED8\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-072-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-072-RENOWN",
+      "suite": "CombatParticipationTests",
+      "method": "TestParticipation_\u6240\u53C2\u4E0E\u7684\u5BF9\u6297\u8981\u6C42\u81EA\u8EAB\u672A\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-072-RENOWN",
+      "suite": "P3InvestigationWonTests",
+      "method": "TestInvestigationWon_\u5E73\u5C40\u4E0D\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-072-RENOWN",
+      "suite": "P3InvestigationWonTests",
+      "method": "TestInvestigationWon_\u83B7\u80DC\u5219\u83B7\u5F97\u58F0\u671B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-073-GRANT",
+      "suite": "P3GrantToHostTests",
+      "method": "TestGrantToHost_\u5BBF\u4E3B\u83B7\u5F97\u767D\u773C\u4E0E\u5C4F\u969C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-073-GRANT",
+      "suite": "P3GrantToHostTests",
+      "method": "TestGrantToHost_\u751F\u4EA7\u8DEF\u5F84\u7ED3\u9644\u540E\u5168\u90E8\u5151\u73B0"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-074-GRANT",
+      "suite": "P3RulingBatchTests",
+      "method": "TestBatch_JC074\u9ED1\u773C\u4E8C\u8FDE\u4E0E\u58F0\u671B_\u56DE\u5408\u7ED3\u675F\u8FD8\u539F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-075-BOUNCE",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC075_\u8DE8\u533A\u9009\u672C\u65B9\u975E\u81EA\u8EAB\u5B9E\u4ED8\u4E8C\u6A2A\u7F6E\u56DE\u62E5\u6709\u8005\u624B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-075-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-076-DRAW",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC076_\u73B0\u8EAB\u6293\u4E00\u5F20\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-076-MARK",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-076-RENOWN",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-077-SPIRIT",
+      "suite": "P3DamageRedirectTests",
+      "method": "TestRedirect_\u627F\u53D7\u65B9\u7075\u4F53\u9632\u6B62\u4ECD\u751F\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-078-PREVENT",
+      "suite": "P3PreventDamageTests",
+      "method": "TestPreventDamage_\u56DE\u5408\u7ED3\u675F\u5931\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-078-PREVENT",
+      "suite": "P3PreventDamageTests",
+      "method": "TestPreventDamage_\u7AEF\u5230\u7AEF\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-078-PREVENT",
+      "suite": "P5VictoryAndUniqueTests",
+      "method": "TestRule_\u5149\u80FD\u76FE\u9632\u6B62\u666E\u901A\u4F24\u5BB3\u4F46\u4E0D\u9632\u521B\u4F24"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-079-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-079-SCORE",
+      "suite": "P3AreaWinTriggerTests",
+      "method": "TestAreaWinTrigger_\u654C\u65B9\u8D62\u53D6\u65F6\u56DE\u5E93\u5E95"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-079-SCORE",
+      "suite": "P3AreaWinTriggerTests",
+      "method": "TestAreaWinTrigger_\u672C\u65B9\u8D62\u53D6\u8FDB\u8BA1\u5206\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-079-SCORE",
+      "suite": "P3AreaWinTriggerTests",
+      "method": "TestAreaWinTrigger_\u7248\u672C\u53F7\u53D8\u5316\u5219\u4E0D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-DRAW",
+      "suite": "P3DrawBatchTests",
+      "method": "TestJC080_\u6293\u4E00\u5F20\u4E0E\u672C\u65B9\u5224\u5B9A"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-DRAW",
+      "suite": "P3DrawBatchTests",
+      "method": "TestJC080_\u6293\u724C\u6309\u6279\u653E\u7F6E\u672C\u65B9\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-MARK",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-PUBLIC",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u516C\u5F00_\u5B9E\u9645\u624B\u724C\u4E0D\u80FD\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-RENOWN",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u58F0\u671B_\u6B63\u9762\u672A\u6A2A\u7F6E\u5728\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u624D\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-080-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-ATTACH",
+      "suite": "JCEnginePathContractTests",
+      "method": "TestContract_\u767D\u540D\u5355_\u53EA\u7EA6\u675F\u9644\u5C5E\u4E14\u4EC5\u9650\u7ED3\u9644\u8DEF\u5F84"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-ATTACH",
+      "suite": "P4AttachWhitelistTests",
+      "method": "TestAttachWhitelist_PlayCard\u62D2\u7EDD\u975E\u6CD5\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-ATTACH",
+      "suite": "P4AttachWhitelistTests",
+      "method": "TestAttachWhitelist_\u6253\u51FA\u9636\u6BB5\u62E6\u622A\u975E\u6CD5\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-ATTACH",
+      "suite": "P4AttachWhitelistTests",
+      "method": "TestAttachWhitelist_\u6253\u51FA\u9636\u6BB5\u653E\u884C\u88C5\u5907\u4E0E\u795D\u798F\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-REDUCE",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_JC081\u5C55\u793A\u5408\u683C\u724C\u51CF\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-REDUCE",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_\u8054\u673A_JC081\u591A\u9009\u5C55\u793A\u51CF\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-REDUCE",
+      "suite": "P4RevealExtraCostTests",
+      "method": "TestRevealExtraCost_JC081\u4E0D\u5C55\u793A\u5219\u5168\u989D\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-REDUCE",
+      "suite": "P4RevealExtraCostTests",
+      "method": "TestRevealExtraCost_JC081\u5C55\u793A\u624B\u724C\u51CF\u514D\u73B0\u8EAB\u8D39\u7528"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-SPIRIT",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC081_\u9886\u57DF\u9886\u5148\u9632\u4F24\u5E73\u624B\u4E0D\u9632"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-081-UNIQUE",
+      "suite": "JcAdmissionBTests",
+      "method": "Test\u72EC\u6709\u548C\u9886\u8896_\u624B\u724C\u4E0D\u5360\u4F4D\u6A2A\u7F6E\u5360\u4F4D\u79BB\u573A\u91CA\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-084-ENEMY",
+      "suite": "P3PrereqKindTests",
+      "method": "TestPrereq_\u52BF\u529B\u6807\u5FD7\u9A71\u52A8\u56FE\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-084-OWN",
+      "suite": "P3PrereqKindTests",
+      "method": "TestPrereq_\u52BF\u529B\u6807\u5FD7\u9A71\u52A8\u56FE\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-085-GRAVE",
+      "suite": "P3GraveyardPlayTests",
+      "method": "TestGraveyardPlay_JC085\u53EF\u4ECE\u5893\u5730\u6253\u51FA"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-085-GRAVE",
+      "suite": "P3GraveyardPlayTests",
+      "method": "TestGraveyardPlay_\u8D39\u7528\u4E0D\u8DB3\u88AB\u62D2"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-085-GRAVE",
+      "suite": "P3GraveyardPlayTests",
+      "method": "TestGraveyardPlay_\u8D39\u7528\u7167\u5E38\u652F\u4ED8"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-085-STAR",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC085_\u8D44\u4EA7\u533A\u6B7B\u9886\u57DF\u65F6\u83B7\u5F97\u767D\u661F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-086-BOUNCE",
+      "suite": "P3TargetZoneTests",
+      "method": "TestK14_JC086_\u5893\u5730\u89D2\u8272\u724C\u56DE\u624B"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-086-BOUNCE",
+      "suite": "P3TargetZoneTests",
+      "method": "TestK14_\u76EE\u6807\u79BB\u5F00\u5893\u5730\u5373\u4E22\u5931"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-086-BOUNCE",
+      "suite": "P3TargetZoneTests",
+      "method": "TestK14_\u8054\u673A\u4E0B\u53D1SelectZoneCard\u8BF7\u6C42"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-087-LATENT",
+      "suite": "P3ActionOutcomeTests",
+      "method": "TestOutcome_JC087\u6F5C\u4F0F\u672A\u751F\u6548\u5219\u4E0D\u653E\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-087-LATENT",
+      "suite": "P3ActionOutcomeTests",
+      "method": "TestOutcome_JC087\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-087-WITHDRAW",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC087_\u654C\u65B9\u8D62\u533A\u65F6\u64A4\u56DE\u800C\u975E\u6F5C\u4F0F"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-088-DESTROY",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC058\u4E0E088_\u73B0\u8EAB\u5B9E\u9009\u672C\u533A\u5408\u6CD5\u76EE\u6807\u5E76\u590D\u6838\u7FFB\u9762"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-088-LATENT",
+      "suite": "JcAdmissionBTests",
+      "method": "TestJC088_\u5B9E\u4ED8\u4E8C\u6F5C\u4F0F\u4E14\u65E7\u884C\u52A8\u4E0D\u4F5C\u7528\u4E8E\u56DE\u573A\u65B0\u7248\u672C"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-089-HOST",
+      "suite": "JCBugfixBatch2Tests",
+      "method": "TestB2_4A_JC089\u51CF\u9632\u81F4\u6B7B_\u9632\u5FA11\u672A\u53D7\u4F24"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-089-HOST",
+      "suite": "P3RuntimeKeywordTests",
+      "method": "TestRuntimeKeyword_JC089\u5BBF\u4E3B\u51CF\u76CA\u4E0E\u5A01\u540D\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-089-HOST",
+      "suite": "P3RuntimeKeywordTests",
+      "method": "TestRuntimeKeyword_JC089\u79BB\u573A\u64A4\u9500"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-COUNCIL",
+      "suite": "JcAdmissionATests",
+      "method": "Test\u79D8\u793E\u7ED3\u9644_\u9010\u5F20\u6821\u9A8C\u53CC\u65B9\u5BBF\u4E3B\u4E0E\u6253\u51FA\u843D\u70B9"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-DOMAIN",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC001\u548C018\u548C030_\u5FE0\u8BDA\u9608\u503C\u4E0E\u9010\u70B9\u7F29\u653E\u968F\u8D44\u4EA7\u8FDB\u51FA\u91CD\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-FAME",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC011\u548C018\u548C023_\u58F0\u671B\u6216\u5A01\u540D\u6309\u6240\u5C5E\u65F6\u70B9\u53EA\u653E\u4E00\u679A\u4E14\u6A2A\u7F6E\u4E0D\u8BA1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-LEADER",
+      "suite": "JcAdmissionATests",
+      "method": "Test\u9886\u8896_\u4E0D\u540C\u8EAB\u4EFD\u4E5F\u5171\u4EAB\u540D\u989D\u4E14\u4E0D\u4E0E\u654C\u65B9\u51B2\u7A81"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-MANEUVER",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC014\u548C023_\u5BF9\u6297\u524D\u9009\u62E9\u5176\u4ED6\u5730\u533A\u79FB\u52A8"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-NO-GEAR",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC001\u548C030_\u62D2\u7EDD\u88C5\u5907\u4ECD\u5141\u8BB8\u975E\u88C5\u5907"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-RENOWN",
+      "suite": "JcAdmissionATests",
+      "method": "TestJC011\u548C018\u548C023_\u58F0\u671B\u6216\u5A01\u540D\u6309\u6240\u5C5E\u65F6\u70B9\u53EA\u653E\u4E00\u679A\u4E14\u6A2A\u7F6E\u4E0D\u8BA1"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-STRIKE",
+      "suite": "JcAdmissionATests",
+      "method": "Test\u73B0\u8EAB_\u6A2A\u7F6E\u6216\u88AD\u51FB\u53EA\u80FD\u5BF9\u672C\u5730\u533A\u89D2\u8272\u4E14\u6309\u5404\u81EA\u6570\u503C\u751F\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC-ADMIT-UNIQUE",
+      "suite": "JcAdmissionATests",
+      "method": "Test\u72EC\u6709_\u5404\u65B9\u53EF\u5404\u6709\u4E00\u5F20\u4E14\u540C\u8EAB\u4EFD\u7B2C\u4E8C\u5F20\u5FC5\u987B\u6536\u655B"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A01",
+      "suite": "JcSecondATests",
+      "method": "TestJC013\u548C028_\u53EF\u9009\u62E9\u5408\u683C\u81EA\u8EAB\u4F46\u727A\u7272\u540E\u65E7\u76EE\u6807\u4E22\u5931"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A02",
+      "suite": "JcSecondATests",
+      "method": "TestJC015_\u5148\u9009\u62E9\u76EE\u6807\u518D\u6A2A\u7F6E\u727A\u7272"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A03",
+      "suite": "JcRulingATests",
+      "method": "TestJC016_\u654C\u65B9\u6B63\u9762\u9644\u5C5E\u89D2\u8272\u538B\u5236\u56FE\u6807\u800C\u7EAF\u9644\u5C5E\u4E0E\u6697\u85CF\u4E0D\u538B\u5236"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A04",
+      "suite": "JcRulingATests",
+      "method": "TestJC020_\u7ED3\u9644\u4EC5\u672C\u65B9\u800C\u4E24\u9879\u884C\u52A8\u4ECD\u5141\u8BB8\u53CC\u65B9"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A05",
+      "suite": "JcSecondATests",
+      "method": "TestJC022_\u6218\u6597\u83B7\u80DC\u65F6\u786E\u8BA4\u53C2\u6218\u800C\u540E\u7EED\u6A2A\u7F6E\u79FB\u533A\u4E0D\u64A4\u9500\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A06",
+      "suite": "JcRulingATests",
+      "method": "TestJC024_\u673A\u52A8\u9501\u89E6\u53D1\u5E2D\u4F4D\u5E76\u5728\u7ED3\u7B97\u6536\u96C6\u5176\u4ED6\u6B63\u9762\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A07",
+      "suite": "JcSecondATests",
+      "method": "TestJC026_\u9996\u5F20\u6B63\u9762\u88C5\u5907\u6309\u5E2D\u4F4D\u8BB0\u5F55\u542B\u514D\u8D39\u4E0E\u5148\u6253\u540E\u767B\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A08",
+      "suite": "JcSecondATests",
+      "method": "TestJC031_\u653E\u5F03\u4E0D\u8BA1\u540C\u6279\u53EF\u9009\u4E00\u7B14\u5165\u6808\u5373\u8BA1\u4E14\u6309\u94AE\u6307\u5411\u76EE\u6807\u73A9\u5BB6"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A09",
+      "suite": "JcRulingATests",
+      "method": "TestJC034_\u4EC5\u6697\u85CF\u8840\u65CF\u4E0D\u6EE1\u8DB3\u800C\u6B63\u9762\u53C2\u6218\u8840\u65CF\u53EF\u4EE4\u5BF9\u624B\u5F03\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A10",
+      "suite": "JcSecondATests",
+      "method": "TestJC035_\u51C6\u5907\u53EF\u6536\u96C6\u7ED3\u7B97\u624D\u68C0\u67E5\u5BF9\u624B\u624B\u724C\u4E0A\u9650"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A11",
+      "suite": "JcSecondATests",
+      "method": "TestJC040_\u654C\u65B9\u4E00\u6B21\u5F03\u4E24\u5F20\u6613\u4E3B\u540E\u4ECD\u904F\u5236\u539F\u5BF9\u624B\u4E24\u6B21\u91CF"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-A12",
+      "suite": "JcSecondATests",
+      "method": "TestJC031_\u653E\u5F03\u4E0D\u8BA1\u540C\u6279\u53EF\u9009\u4E00\u7B14\u5165\u6808\u5373\u8BA1\u4E14\u6309\u94AE\u6307\u5411\u76EE\u6807\u73A9\u5BB6"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B01",
+      "suite": "JcRulingATests",
+      "method": "TestJC053_\u79FB\u9664\u654C\u65B9\u6807\u5FD7\u540E\u62BD\u724C\u9700\u8981\u4E8C\u8D39\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B02",
+      "suite": "JcRulingBTests",
+      "method": "TestJC046\u4E0E049_\u53D8\u8EAB\u4E2D\u7684\u5730\u7CBE\u53EF\u88AB\u727A\u7272\u4E14\u5230\u671F\u5931\u53BB\u8D44\u683C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B03",
+      "suite": "JcRulingBTests",
+      "method": "TestJC046\u4E0E065_\u5730\u533A\u9644\u5C5E\u7531\u89D2\u8272\u6C60\u8F6C\u5165\u540C\u533A\u6697\u85CF\u8005\u6C60"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B04",
+      "suite": "JcRulingBTests",
+      "method": "TestJC059_\u540C\u533A\u9644\u5C5E\u89D2\u8272\u968F\u6F5C\u4F0F\u6362\u63A7\u548C\u6765\u6E90\u79BB\u573A\u91CD\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B05",
+      "suite": "JcSecondATests",
+      "method": "TestJC064\u548C068_\u7EF4\u62A4\u53EA\u7D22\u53D6\u539F\u7248\u672C\u7684\u8D39\u7528"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B06",
+      "suite": "JcSecondATests",
+      "method": "TestJC065_\u76EE\u6807\u5BF9\u624B\u5DF2\u6709\u5C4F\u969C\u7981\u6B62\u6253\u51FA\u800C\u54CD\u5E94\u5C4F\u969C\u53EA\u963B\u6B62\u727A\u7272"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B07",
+      "suite": "JcRulingBTests",
+      "method": "TestJC077_\u5730\u7CBE\u53D8\u8EAB\u540E\u540C\u533A\u975E\u7075\u4F53\u4EE3\u53D7\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-B08",
+      "suite": "JcSecondATests",
+      "method": "TestJC083_\u6613\u4E3B\u540E\u539F\u89E6\u53D1\u5E2D\u4F4D\u9009\u6570\u5C55\u793A\u5E76\u5904\u7406\u5176\u81EA\u5DF1\u7684\u724C\u5E93"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C01",
+      "suite": "JcSecondCTests",
+      "method": "TestJC095_\u79FB\u8D70\u6216\u6362\u8FB9\u4ECD\u6309\u89E6\u53D1\u533A\u539F\u5E2D\u79FB\u9664\u548C\u653E\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C02",
+      "suite": "JcSecondCTests",
+      "method": "TestJC097_\u6536\u96C6\u65F6\u9501\u5893\u5730\u89D2\u8272\u6570\u5E76\u901A\u77E5\u63A0\u98DF\u65F6\u523B"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C03",
+      "suite": "JcRulingCTests",
+      "method": "TestJC099_\u5F02\u533A\u9644\u5C5E\u89D2\u8272\u5C01\u5370\u4E0E\u6765\u6E90\u72B6\u6001\u6539\u53D8\u65F6\u91CD\u5224\u9886\u57DF"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C04",
+      "suite": "JcRulingCTests",
+      "method": "TestJC101_\u7A7A\u767D\u7981\u7528\u5370\u5237\u7075\u4F53\u4E0E\u7981\u79FB\u52A8\u4F46\u4E0D\u62B9\u53BB\u80FD\u529B\u680F\u6216\u5916\u90E8\u6388\u4E88"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C05",
+      "suite": "JcSecondCTests",
+      "method": "TestJC103\u4E0EJC112_\u7B26\u5408\u6761\u4EF6\u7684\u514D\u8D39\u6253\u51FA\u540C\u65F6\u6D88\u8D39\u4E24\u6761\u4E00\u6B21\u6027\u51CF\u514D"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C06",
+      "suite": "JcRulingCTests",
+      "method": "TestJC105_\u7ED3\u9644\u7075\u4F53\u83B7\u5F97\u4E00\u6B21\u767D\u661F\u5E76\u8DDF\u968F\u8D44\u683C\u53D8\u5316"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C07",
+      "suite": "JcSecondCTests",
+      "method": "TestJC115_\u4E34\u65F6\u8D39\u7528\u540C\u4E00\u6B65\u9AA4\u6E05\u6808\u4FDD\u7559\u6B65\u9AA4\u672B\u6E05\u9664"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C08",
+      "suite": "JcSecondCTests",
+      "method": "TestJC119_\u540C\u4E00\u5B9E\u4F8B\u590D\u6D3B\u518D\u6B7B\u4EA1\u6392\u9664\u65E7\u56DE\u624B\u724C\u4E0E\u65B0\u6279\u6362\u7248\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C09",
+      "suite": "JcSecondCTests",
+      "method": "TestJC119_\u6B7B\u4EA1\u63A7\u5236\u8005\u9009\u5F02\u4E3B\u724C\u4E14\u5176\u4F59\u5404\u56DE\u62E5\u6709\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C10",
+      "suite": "JcSecondCTests",
+      "method": "TestJC119_\u6DF1\u6E0A\u7EC6\u8BED\u65E0\u9700\u796D\u54C1\u666E\u901A\u6253\u51FA\u4ECD\u9700"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C10",
+      "suite": "JcSecondCTests",
+      "method": "TestJC119_\u989D\u5916\u8D39\u7528\u5956\u52B1\u53EF\u4EE5\u58F0\u660E\u6216\u653E\u5F03\u4E14\u4E0D\u5B9E\u9645\u6263\u8D39"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C11",
+      "suite": "JcSecondBTests",
+      "method": "TestJC121_\u72EC\u7ACB\u5FA1\u5B88\u517C\u5177\u9644\u5C5E\u548C\u89D2\u8272\u8D44\u683C\u6CA1\u6709\u865A\u6784\u5BBF\u4E3B"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C12",
+      "suite": "DeathEntryMatrixTests",
+      "method": "TestDeathEntry_\u5BBF\u4E3B\u5148\u6B7B\u4ECD\u542C\u89C1\u5FA1\u5B88\u6B7B\u4EA1\u4E14\u5171\u7528\u4E00\u6B21\u6392\u5E8F"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C12",
+      "suite": "JcSecondBTests",
+      "method": "TestJC121_\u5BBF\u4E3B\u79BB\u573A\u6D88\u706D\u5FA1\u5B88\u72EC\u7ACB\u6B7B\u4EA1\u4E0E\u4FDD\u62A4\u5F52\u5E93\u8FB9\u754C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C13",
+      "suite": "JcSecondBTests",
+      "method": "TestJC121_\u5D4C\u5957\u9644\u5C5E\u8DDF\u968F\u7EDF\u8BA1\u53BB\u91CD\u9632\u73AF"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C14",
+      "suite": "JcRulingCTests",
+      "method": "TestJC123_\u9501\u5B9A\u9644\u5C5E\u89D2\u8272\u4E0E\u6697\u85CF\u8005\u5931\u661F\u4E14\u4E0E\u5931\u5200\u5E76\u5B58"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C15",
+      "suite": "JcRulingATests",
+      "method": "TestJC128_\u7B56\u7565\u4E0D\u4EAB\u53D7\u907F\u4E16\u5BC6\u7EA6\u7684\u9634\u8C0B\u52A0\u503C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C16",
+      "suite": "JcSecondBTests",
+      "method": "TestJC099_\u6301\u7EED\u53E5\u81EA\u6307\u4E0E\u8D44\u6E90\u540D\u4E00\u81F4"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D01",
+      "suite": "JcRulingBTests",
+      "method": "TestMSJC012_\u5E84\u56ED\u66FF\u6362\u4EBA\u7C7B\u5373\u65F6\u64A4\u9500\u4E14\u4FDD\u7559\u5176\u4ED6\u6765\u6E90"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D02",
+      "suite": "JcRulingBTests",
+      "method": "TestMSJC012_\u4E24\u9879\u5747\u6A2A\u7F6E\u4E09\u4E2A\u4E0D\u540C\u672C\u65B9\u6B63\u9762\u89D2\u8272\u4E14\u542B\u5408\u683C\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D03",
+      "suite": "JcSecondBTests",
+      "method": "TestMSJC013_\u53EA\u4E3A\u76F4\u63A5\u6D88\u706D\u6210\u529F\u7684\u724C\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D04",
+      "suite": "JcSecondBTests",
+      "method": "TestMSJC014_\u4EC5\u7B2C\u4E00\u9879\u6307\u5B9A\u654C\u65B9\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D05",
+      "suite": "JcSecondBTests",
+      "method": "TestMSJC015_\u5F00\u5C40\u89E6\u53D1\u4EC5\u5165\u6808\u4E00\u6B21\u7ED3\u7B97\u624D\u653E\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-D06",
+      "suite": "JcSecondBTests",
+      "method": "TestMSJC015_\u7ED3\u7B97\u53EF\u53D6\u6D88\u4E0D\u9000\u4EE3\u4EF7\u4EC5\u9009\u724C\u540E\u5411\u5BF9\u65B9\u5C55\u793A"
     },
     {
       "scenarioId": "SCN-JC013-1-TAP-ALREADY-TAPPED-CONTINUES",
@@ -3136,6 +4441,16 @@
       "method": "TestBug3d_JC082\u9009\u62E9\u501F\u9605\u5FC5\u987B\u5148\u9009\u4E00\u9879\u518D\u9009\u89D2\u8272\u76EE\u6807"
     },
     {
+      "scenarioId": "SCN-JC082-UNIQUE-COUNCIL-LABELS",
+      "suite": "RuleSacrificeLockTests",
+      "method": "TestJC082_\u4E24\u672C\u6536\u85CF\u51B2\u7A81\u65F6\u5BA2\u6237\u7AEF\u5747\u663E\u793A\u9644\u5C5E\u4E8E\u4F60\u7684\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-JC082-UNIQUE-COUNCIL-LABELS-ARENA",
+      "suite": "ChoiceWindowContractsTests",
+      "method": "TestJC082_\u72EC\u6709\u9009\u62E9\u7A97\u4E24\u672C\u7D22\u4E9A\u4E4B\u4E66\u5747\u6807\u6CE8\u9644\u5C5E\u4E8E\u4F60\u7684\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-JC082-UNIQUE-OLD-USER",
       "suite": "LcFeedbackRegressionTests",
       "method": "TestLC\u5173\u8054_\u65E7\u72EC\u6709\u89D2\u8272\u548C\u9644\u5C5E\u4ECD\u6309\u63A7\u5236\u8005\u5206\u522B\u8BA1\u6570"
@@ -3191,6 +4506,101 @@
       "method": "TestJC090_\u590D\u6D3B\u540E\u5F52\u654C\u65B9\u7684\u89D2\u8272\u6B7B\u4EA1\u4E0D\u89E6\u53D1"
     },
     {
+      "scenarioId": "SCN-JC091-HUMAN",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u884C\u52A8\u9636\u6BB5\u9650\u5236_\u540C\u4E00\u76EE\u6807\u9636\u6BB5\u5916\u62D2\u7EDD\u9636\u6BB5\u5185\u5B9E\u9645\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC092-PUBLIC",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u5893\u5730\u53CC\u69FD_\u516C\u5F00\u53EF\u4EE5\u6697\u85CF\u8FDB\u573A\u4E14\u6DF7\u4E71\u590D\u6D3B\u91CD\u65B0\u51B3\u5B9A\u843D\u70B9"
+    },
+    {
+      "scenarioId": "SCN-JC093-HOST",
+      "suite": "P3SacrificeCost2Tests",
+      "method": "TestSacrifice2_JC093\u6388\u4E88\u7ED3\u9644\u5BBF\u4E3B"
+    },
+    {
+      "scenarioId": "SCN-JC093-HOST",
+      "suite": "P3SacrificeCost2Tests",
+      "method": "TestSacrifice2_JC093\u6BCF\u56DE\u5408\u4E24\u6B21\u4E0A\u9650"
+    },
+    {
+      "scenarioId": "SCN-JC093-TARGET",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u4E0D\u53EF\u88C5\u5907_\u4E24\u4E2A\u88C5\u5907\u62D2\u7EDD\u4E14\u666E\u901A\u89D2\u8272\u4E0E\u975E\u88C5\u5907\u9644\u5C5E\u4E0D\u8BEF\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC094-LOCAL",
+      "suite": "P3SacrificeCostTests",
+      "method": "TestSacrifice_\u5019\u9009\u8FC7\u6EE4"
+    },
+    {
+      "scenarioId": "SCN-JC094-LOCAL",
+      "suite": "P3SacrificeCostTests",
+      "method": "TestSacrifice_\u7AEF\u5230\u7AEF\u727A\u7272\u5E76\u6D88\u706D\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-JC094-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC095-LEADER",
+      "suite": "JcAdmissionCTests",
+      "method": "TestJC095_\u5F02\u540D\u9886\u8896\u4E5F\u5171\u7528\u63A7\u5236\u8005\u9650\u989D"
+    },
+    {
+      "scenarioId": "SCN-JC095-RENOWN",
+      "suite": "JcAdmissionCTests",
+      "method": "TestJC095_\u58F0\u671B\u8FDB\u5165\u5730\u533A\u5BF9\u6297\u7ED3\u675F\u89E6\u53D1\u4E14\u6A2A\u7F6E\u4E0D\u8D21\u732E"
+    },
+    {
+      "scenarioId": "SCN-JC095-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC096-SELF",
+      "suite": "P3SacrificeCost2Tests",
+      "method": "TestSacrifice2_JC096\u53EF\u727A\u7272\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC096-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC097-STEALTH",
+      "suite": "P3KeywordsTests",
+      "method": "TestP3_\u9690\u533F_\u4E0D\u80FD\u6B63\u9762\u4ED8\u8D39\u6253\u51FA"
+    },
+    {
+      "scenarioId": "SCN-JC098-PUBLIC",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u516C\u5F00\u89D2\u8272_\u963B\u6B62\u771F\u5B9E\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC098-SKIP",
+      "suite": "JCBugfixBatch3Tests",
+      "method": "TestB3_1A_JC098\u57281\u5730\u533A_\u673A\u52A8\u8F6E\u540E\u76F4\u63A5\u8FDB1\u5730\u533A\u6218\u6597\u6B65\u9AA4"
+    },
+    {
+      "scenarioId": "SCN-JC098-SKIP",
+      "suite": "JCBugfixBatch3Tests",
+      "method": "TestB3_1B_JC098\u57282\u5730\u533A_1\u5730\u533A\u52BF\u529B\u540E\u76F4\u63A5\u8FDB2\u5730\u533A\u6218\u6597\u6B65\u9AA4"
+    },
+    {
+      "scenarioId": "SCN-JC099-SEAL",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC099_\u724C\u5E93\u9876\u4E00\u5F20\u5C01\u5370\u5728\u654C\u65B9\u89D2\u8272\u4E0A"
+    },
+    {
+      "scenarioId": "SCN-JC099-SPIRIT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7075\u4F53_\u5B9E\u9645\u9632\u4F24\u4E0E\u5931\u53BB\u5173\u952E\u8BCD\u65F6\u7684\u5BF9\u7167"
+    },
+    {
       "scenarioId": "SCN-JC100-2-HOST-LEFT-RETURNS",
       "suite": "RuleManagementScenarioGapTests",
       "method": "TestJC100\u5BBF\u4E3B\u79BB\u573A\u540E\u5C01\u5370\u5361\u56DE\u624B"
@@ -3231,6 +4641,21 @@
       "method": "TestJC100_\u7075\u4F53\u5728\u5F53\u524D\u5C42\u751F\u6548\u4E14\u88AB\u538B\u5236\u540E\u64A4\u56DE"
     },
     {
+      "scenarioId": "SCN-JC101-TARGET",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u4E0D\u53EF\u88C5\u5907_\u4E24\u4E2A\u88C5\u5907\u62D2\u7EDD\u4E14\u666E\u901A\u89D2\u8272\u4E0E\u975E\u88C5\u5907\u9644\u5C5E\u4E0D\u8BEF\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC102-DAMAGE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u884C\u52A8\u9636\u6BB5\u9650\u5236_\u540C\u4E00\u76EE\u6807\u9636\u6BB5\u5916\u62D2\u7EDD\u9636\u6BB5\u5185\u5B9E\u9645\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC104-PREDICT",
+      "suite": "JCRealCardChoiceTests",
+      "method": "TestJC104_EnterTrigger_PredictWindowIsInsideResolution"
+    },
+    {
       "scenarioId": "SCN-JC105-A-GRANT",
       "suite": "RuleManagementKeywordTests",
       "method": "TestJC105_\u8FD0\u884C\u671F\u6388\u4E88\u7075\u4F53\u4E5F\u7B97\u5F53\u524D\u5173\u952E\u8BCD"
@@ -3264,6 +4689,66 @@
       "scenarioId": "SCN-JC105-KW-SUPPRESSED",
       "suite": "RuleManagementKeywordTests",
       "method": "TestJC105_\u5931\u53BB\u7075\u4F53\u540E\u5149\u73AF\u64A4\u56DE_\u6062\u590D\u540E\u53EA\u4E00\u4EFD"
+    },
+    {
+      "scenarioId": "SCN-JC106-REWRITE",
+      "suite": "JCBugfixBatch4Tests",
+      "method": "TestB4_4C_JC106\u6B63\u5F0F\u6253\u51FA_\u76EE\u6807\u89D2\u8272\u83B7\u5F97\u7075\u4F53\u5E76\u514D\u4F24"
+    },
+    {
+      "scenarioId": "SCN-JC106-REWRITE",
+      "suite": "JCBugfixBatch4Tests",
+      "method": "TestB4_8B_JC105\u5149\u73AF\u767D\u661F_\u5FC5\u987B\u5148\u4E8EJC106\u6539\u5199\u751F\u6548"
+    },
+    {
+      "scenarioId": "SCN-JC106-REWRITE",
+      "suite": "JCBugfixBatch4Tests",
+      "method": "TestB4_8C_JC106\u91CD\u590D\u4F7F\u7528\u540C\u4E00\u76EE\u6807_\u6218\u6597\u4E0D\u7D2F\u52A0"
+    },
+    {
+      "scenarioId": "SCN-JC107-DESTROY",
+      "suite": "P3TargetZoneTests",
+      "method": "TestK14_JC107_\u6D88\u706D\u9644\u5C5E\u6216\u8D44\u4EA7"
+    },
+    {
+      "scenarioId": "SCN-JC108-RESET",
+      "suite": "P3NoUntapSealedTests",
+      "method": "TestNoUntap_\u7AEF\u5230\u7AEF\u91CD\u7F6E\u6B65\u9AA4"
+    },
+    {
+      "scenarioId": "SCN-JC108-SEAL",
+      "suite": "JCBugfixBatch3Tests",
+      "method": "TestB3_4B_JC108\u4EE5\u81EA\u8EAB\u4E3A\u76EE\u6807\u53D1\u52A8_\u724C\u5E93\u9876\u724C\u5C01\u5728\u81EA\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JC108-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC109-BLADES",
+      "suite": "JcAdmissionCTests",
+      "method": "TestJC109_\u4E24\u5F20\u5C01\u5370\u5E26\u6765\u4E24\u628A\u9ED1\u5200\u4E14\u9000\u56DE\u4E00\u5F20\u7ACB\u5373\u51CF\u5C11"
+    },
+    {
+      "scenarioId": "SCN-JC109-BLADES",
+      "suite": "P3ScaledGrantTests",
+      "method": "TestScaled_JC109\u6309\u5C01\u5370\u724C\u7F29\u653E"
+    },
+    {
+      "scenarioId": "SCN-JC109-SEARCH",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC109_\u7ECF\u5806\u53E0\u7ED3\u7B97\u4ECD\u5C01\u5370\u81EA\u5DF1"
+    },
+    {
+      "scenarioId": "SCN-JC109-SEARCH",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC109_\u7ED3\u675F\u6B65\u9AA4\u68C0\u7D22\u7075\u4F53\u89D2\u8272\u5E76\u5C01\u5370\u81EA\u5DF1"
+    },
+    {
+      "scenarioId": "SCN-JC109-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
     },
     {
       "scenarioId": "SCN-JC110-1-ILLEGAL-HOST-REJECTED",
@@ -3301,6 +4786,46 @@
       "method": "TestLC\u5173\u8054_\u65E7\u72EC\u6709\u89D2\u8272\u548C\u9644\u5C5E\u4ECD\u6309\u63A7\u5236\u8005\u5206\u522B\u8BA1\u6570"
     },
     {
+      "scenarioId": "SCN-JC111-EQUIPMENT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u4E0D\u53EF\u88C5\u5907_\u4E24\u4E2A\u88C5\u5907\u62D2\u7EDD\u4E14\u666E\u901A\u89D2\u8272\u4E0E\u975E\u88C5\u5907\u9644\u5C5E\u4E0D\u8BEF\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC111-PEEK",
+      "suite": "P3PlayerTargetTests",
+      "method": "TestK24_JC111\u68C0\u89C6\u76EE\u6807\u73A9\u5BB6\u724C\u5E93\u9876"
+    },
+    {
+      "scenarioId": "SCN-JC111-SHUFFLE",
+      "suite": "P3PlayerTargetTests",
+      "method": "TestK24_JC111\u6D17\u76EE\u6807\u73A9\u5BB6\u724C\u5E93"
+    },
+    {
+      "scenarioId": "SCN-JC111-SPIRIT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7075\u4F53_\u5B9E\u9645\u9632\u4F24\u4E0E\u5931\u53BB\u5173\u952E\u8BCD\u65F6\u7684\u5BF9\u7167"
+    },
+    {
+      "scenarioId": "SCN-JC112-EQUIPMENT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u4E0D\u53EF\u88C5\u5907_\u4E24\u4E2A\u88C5\u5907\u62D2\u7EDD\u4E14\u666E\u901A\u89D2\u8272\u4E0E\u975E\u88C5\u5907\u9644\u5C5E\u4E0D\u8BEF\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC112-PUBLIC",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u516C\u5F00\u89D2\u8272_\u963B\u6B62\u771F\u5B9E\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
+      "scenarioId": "SCN-JC113-SACRIFICE",
+      "suite": "JCBrownBatchTests",
+      "method": "TestBrown_JC113_\u6BCF\u4F4D\u73A9\u5BB6\u5404\u727A\u7272\u4E00\u4E2A\u9644\u5C5E_\u4E00\u65B9\u65E0\u9644\u5C5E\u5219\u8DF3\u8FC7"
+    },
+    {
+      "scenarioId": "SCN-JC113-SPIRIT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7075\u4F53_\u5B9E\u9645\u9632\u4F24\u4E0E\u5931\u53BB\u5173\u952E\u8BCD\u65F6\u7684\u5BF9\u7167"
+    },
+    {
       "scenarioId": "SCN-JC114-1-DECLINE",
       "suite": "RuleManagementActionOutcomeTests",
       "method": "TestJC114_\u9009\u62E9\u4E0D\u727A\u7272\u4E0D\u5F03\u724C_\u7ED3\u679C\u8BB0\u53D6\u6D88"
@@ -3314,6 +4839,26 @@
       "scenarioId": "SCN-JC114-1-SACRIFICE-FAILED-NO-DISCARD",
       "suite": "RuleManagementActionOutcomeTests",
       "method": "TestJC114_\u727A\u7272\u88AB\u9632\u6B62\u65F6\u4E0D\u5F03\u724C"
+    },
+    {
+      "scenarioId": "SCN-JC115-COUNCIL",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7ED3\u9644\u672C\u65B9\u79D8\u793E_\u6392\u9664\u5BF9\u65B9\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-JC116-BLADE",
+      "suite": "JCBrownBatchTests",
+      "method": "TestBrown_JC116_\u6388\u4E88\u9ED1\u5200\u6218\u529B\u53EA\u52A01"
+    },
+    {
+      "scenarioId": "SCN-JC116-TARGET",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u4E0D\u53EF\u88C5\u5907_\u4E24\u4E2A\u88C5\u5907\u62D2\u7EDD\u4E14\u666E\u901A\u89D2\u8272\u4E0E\u975E\u88C5\u5907\u9644\u5C5E\u4E0D\u8BEF\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC116-WITHDRAW",
+      "suite": "P3KeywordsTests",
+      "method": "TestP3_\u64A4\u56DE_\u9644\u5C5E\u56DE\u624B\u724C"
     },
     {
       "scenarioId": "SCN-JC117-1-ENEMY-REJECTED",
@@ -3331,6 +4876,26 @@
       "method": "TestJC117_\u5019\u9009\u4E0E\u6743\u5A01\u540C\u89E3\u672C\u65B9\u53CA\u5408\u6CD5\u76EE\u7684\u5730\u533A"
     },
     {
+      "scenarioId": "SCN-JC117-COUNCIL",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7ED3\u9644\u672C\u65B9\u79D8\u793E_\u6392\u9664\u5BF9\u65B9\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-JC118-SKIP",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u884C\u52A8\u9636\u6BB5\u9650\u5236_\u540C\u4E00\u76EE\u6807\u9636\u6BB5\u5916\u62D2\u7EDD\u9636\u6BB5\u5185\u5B9E\u9645\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JC119-PRIVATE",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC119_\u624B\u724C\u80CC\u9762\u671D\u4E0A\u5C01\u5370\u4E14\u5BF9\u5BF9\u624B\u9690\u85CF"
+    },
+    {
+      "scenarioId": "SCN-JC119-PRIVATE",
+      "suite": "P2MoreCardsTests",
+      "method": "TestJC119_\u8054\u673A\u7ECF\u7F51\u5173\u9009\u4E00\u5F20\u624B\u724C"
+    },
+    {
       "scenarioId": "SCN-JC119-QUEUED-VERSION-CHANGED",
       "suite": "P4KeeperTests",
       "method": "TestKeeper_\u5165\u961F\u540E\u7248\u672C\u53D8\u5316\u5219\u4E0D\u6253\u51FA"
@@ -3339,6 +4904,16 @@
       "scenarioId": "SCN-JC119-WAIT-VERSION-CHANGED",
       "suite": "P4KeeperTests",
       "method": "TestKeeper_\u9009\u5361\u7A97\u7B49\u5F85\u4E2D\u7248\u672C\u53D8\u5316\u5219\u4E0D\u767B\u8BB0"
+    },
+    {
+      "scenarioId": "SCN-JC120-ASSET",
+      "suite": "P3AreaWinTriggerTests",
+      "method": "TestAreaWinTrigger_JC120\u654C\u65B9\u8D62\u53D6\u4E0D\u843D\u5730"
+    },
+    {
+      "scenarioId": "SCN-JC120-ASSET",
+      "suite": "P3AreaWinTriggerTests",
+      "method": "TestAreaWinTrigger_JC120\u771F\u5B9E\u6253\u51FA\u7ED3\u9644\u540E\u672C\u65B9\u8D62\u53D6\u5FC5\u987B\u89E6\u53D1"
     },
     {
       "scenarioId": "SCN-JC121-ATTACHED-AS-CHARACTER-CANDIDATE",
@@ -3381,6 +4956,11 @@
       "method": "TestJC121_\u4E24\u79CD\u7FA4\u4F53\u6D88\u706D\u7684\u89D2\u8272\u7B5B\u9009\u90FD\u5305\u542B\u7ED3\u9644\u672C\u4F53"
     },
     {
+      "scenarioId": "SCN-JC121-PUBLIC",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u516C\u5F00\u89D2\u8272_\u963B\u6B62\u771F\u5B9E\u79D8\u5BC6\u6D3E\u9063"
+    },
+    {
       "scenarioId": "SCN-JC121-REDIRECT-HOST-DAMAGE",
       "suite": "P3DamageRedirectTests",
       "method": "TestRedirect_JC121\u7ED3\u9644\u5BBF\u4E3B"
@@ -3394,6 +4974,51 @@
       "scenarioId": "SCN-JC121-SACRIFICE-WINDOW-SPLIT",
       "suite": "JCBugfixBatch4Tests",
       "method": "TestJC121_\u89D2\u8272\u727A\u7272\u4E24\u6761\u8DEF\u5F84\u5747\u9009\u672C\u4F53\u4E14\u7A97\u53E3\u5206\u6D41\u6B63\u786E"
+    },
+    {
+      "scenarioId": "SCN-JC121-SPIRIT",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u7075\u4F53_\u5B9E\u9645\u9632\u4F24\u4E0E\u5931\u53BB\u5173\u952E\u8BCD\u65F6\u7684\u5BF9\u7167"
+    },
+    {
+      "scenarioId": "SCN-JC121-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC122-BLOCK",
+      "suite": "P3RulingBatchTests",
+      "method": "TestBatch_JC122\u9501\u5B9A\u6697\u85CF\u8005\u4E0D\u80FD\u73B0\u8EAB_\u6765\u6E90\u79BB\u573A\u540E\u653E\u884C"
+    },
+    {
+      "scenarioId": "SCN-JC122-BLOCK",
+      "suite": "P3RulingBatchTests",
+      "method": "TestBatch_JC122\u9501\u5B9A\u6697\u85CF\u8005\u7684\u6548\u679C\u73B0\u8EAB\u4E5F\u88AB\u62E6"
+    },
+    {
+      "scenarioId": "SCN-JC122-BLOCK",
+      "suite": "P3RulingBatchTests",
+      "method": "TestBatch_JC122\u9501\u5B9A\u89D2\u8272\u4E0D\u80FD\u88AB\u6548\u679C\u6F5C\u4F0F"
+    },
+    {
+      "scenarioId": "SCN-JC122-LOCK",
+      "suite": "JCBrownBatchTests",
+      "method": "TestBrown_JC122\u4E0EJC123_\u9501\u5B9A\u6807\u8BB0\u53EF\u653E\u5728\u6697\u85CF\u8005\u4E0A"
+    },
+    {
+      "scenarioId": "SCN-JC122-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC123-LOCK",
+      "suite": "JCBrownBatchTests",
+      "method": "TestBrown_JC122\u4E0EJC123_\u9501\u5B9A\u6807\u8BB0\u53EF\u653E\u5728\u6697\u85CF\u8005\u4E0A"
+    },
+    {
+      "scenarioId": "SCN-JC123-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
     },
     {
       "scenarioId": "SCN-JC124-DEATH-RETURN",
@@ -3416,6 +5041,56 @@
       "method": "TestJC124_\u518D\u6B21\u6B7B\u4EA1\u53EA\u56DE\u586B\u5F53\u6B21\u4E8B\u4EF6\u4E14\u65E7\u6761\u76EE\u4ECD\u5931\u6548"
     },
     {
+      "scenarioId": "SCN-JC124-STONE",
+      "suite": "P4PhilosopherStoneTests",
+      "method": "TestJC124_\u884C\u52A83\u653E\u7F6E\u54F2\u4EBA\u77F3\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JC124-UNIQUE",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u72EC\u6709\u89D2\u8272_\u6309\u63A7\u5236\u8005\u5206\u5F00\u9650\u5236\u5E76\u5904\u7406\u91CD\u590D\u8FDB\u573A"
+    },
+    {
+      "scenarioId": "SCN-JC125-UNLIMITED-COPIES",
+      "suite": "DeckCopyLimitTests",
+      "method": "TestJC125\u771F\u5B9E\u5361_\u6570\u636E\u56DE\u586B\u4E14\u53EF\u6295\u4EFB\u610F\u5F20"
+    },
+    {
+      "scenarioId": "SCN-JC125-UNLIMITED-COPIES",
+      "suite": "DeckCopyLimitTests",
+      "method": "Test\u670D\u52A1\u7AEF\u6821\u9A8C_JC125\u4E0D\u9650\u5F20\u6570\u901A\u8FC7"
+    },
+    {
+      "scenarioId": "SCN-JC126-ASSET",
+      "suite": "P3ZoneConvertTests",
+      "method": "TestZoneConvert_JC126\u724C\u5E93\u9876\u8FDB\u8D44\u4EA7\u533A"
+    },
+    {
+      "scenarioId": "SCN-JC127-MARKS",
+      "suite": "P3MarkerAreaTests",
+      "method": "TestMarker_JC127\u6761\u4EF6\u4E0D\u6EE1\u8DB3\u5219\u4E0D\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC127-MARKS",
+      "suite": "P3MarkerAreaTests",
+      "method": "TestMarker_JC127\u6E05\u9664\u6807\u5FD7\u4E0E\u6761\u4EF6\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-JC128-BRIBE",
+      "suite": "P3MultiSacrificeTests",
+      "method": "TestMultiSacrifice_JC128\u6807\u5FD7\u4E0D\u8DB3\u5FC5\u987B\u727A\u7272"
+    },
+    {
+      "scenarioId": "SCN-JC128-BRIBE",
+      "suite": "P3MultiSacrificeTests",
+      "method": "TestMultiSacrifice_JC128\u6807\u5FD7\u8DB3\u591F\u65F6\u9009\u62E9\u79FB\u9664\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JC129-CONTROL",
+      "suite": "P3ControlTransferTests",
+      "method": "TestControl_\u83B7\u5F97\u63A7\u5236\u6743\u5E76\u5728\u56DE\u5408\u7ED3\u675F\u5F52\u8FD8"
+    },
+    {
       "scenarioId": "SCN-JC130-1-DRAW-BLOCKED-NO-DISCARD",
       "suite": "RuleManagementActionOutcomeTests",
       "method": "TestJC130_\u7981\u6293\u72B6\u6001\u4E0D\u6293\u4E5F\u4E0D\u5F03_\u7ED3\u679C\u8BB0\u4E3A\u88AB\u7981"
@@ -3431,6 +5106,56 @@
       "method": "TestDrawFinishesBeforeThenDiscardChoice"
     },
     {
+      "scenarioId": "SCN-JC131-SEARCH",
+      "suite": "P2SearchCardsTests",
+      "method": "TestJC131_\u4EFB\u610F\u724C\u68C0\u7D22"
+    },
+    {
+      "scenarioId": "SCN-JC132-TAP",
+      "suite": "P3MassTests",
+      "method": "TestK2_JC132_\u6A2A\u7F6E\u6240\u9009\u5730\u533A\u6240\u6709\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JC133-CHAOS",
+      "suite": "JcAdmissionCTests",
+      "method": "Test\u5893\u5730\u53CC\u69FD_\u516C\u5F00\u53EF\u4EE5\u6697\u85CF\u8FDB\u573A\u4E14\u6DF7\u4E71\u590D\u6D3B\u91CD\u65B0\u51B3\u5B9A\u843D\u70B9"
+    },
+    {
+      "scenarioId": "SCN-JC133-REVIVE",
+      "suite": "P3PutToAreaTests",
+      "method": "TestPutToArea_JC133\u6B63\u9762\u8FDB\u573A\u4E0E\u989D\u5916\u7C7B\u522B"
+    },
+    {
+      "scenarioId": "SCN-JC134-SACRIFICE",
+      "suite": "P3MultiSacrificeTests",
+      "method": "TestMultiSacrifice_\u6BCF\u4F4D\u73A9\u5BB6\u727A\u7272\u4E00\u4E2A\u8D44\u4EA7"
+    },
+    {
+      "scenarioId": "SCN-JC134-TAPPED",
+      "suite": "JcAdmissionCTests",
+      "method": "TestJC134_\u771F\u5B9E\u4E8B\u52A1\u53EF\u727A\u7272\u6A2A\u7F6E\u8D44\u4EA7\u53E6\u4E00\u65B9\u65E0\u8D44\u4EA7"
+    },
+    {
+      "scenarioId": "SCN-JC135-EXTRA",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_JC135\u652F\u4ED8\u76EE\u6807\u5370\u5237\u8D39\u7528"
+    },
+    {
+      "scenarioId": "SCN-JC135-EXTRA",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_JC135\u7AEF\u5230\u7AEF\u6D88\u706D\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-JC135-EXTRA",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_JC135\u8D39\u7528\u4E0D\u8DB3\u88AB\u62D2"
+    },
+    {
+      "scenarioId": "SCN-JC135-EXTRA",
+      "suite": "P4ExtraCostTests",
+      "method": "TestK10_JC135\u96F6\u8D39\u9644\u5C5E\u4E0D\u652F\u4ED8\u989D\u5916\u8D39\u7528"
+    },
+    {
       "scenarioId": "SCN-JZ-AREA-ATTACHMENT-COVERT-MARKER",
       "suite": "JzDualCategoryTargetTests",
       "method": "TestJZ072\u548C073_\u516C\u5F00\u963B\u6B62\u624B\u724C\u6D3E\u9063\u4F46\u573A\u4E0A\u6F5C\u4F0F\u540E\u9690\u85CF\u8EAB\u4EFD\u89D2\u6807"
@@ -3444,6 +5169,11 @@
       "scenarioId": "SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL-UI",
       "suite": "GuiInputSmokeTests",
       "method": "TestGuiJZ072_\u53CC\u51FB\u5730\u533A\u6697\u85CF\u9644\u5C5E\u540E\u53D1\u8D77\u4ED8\u8D39\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-JZ-CITY-PLAY-GATE",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ043_JZ044_JZ045_JZ075_\u57CE\u5E02\u95E8\u7981\u5728\u6253\u51FA\u524D\u62D2\u7EDD\u975E\u57CE\u5E02\u4E14\u4E0D\u6263\u8D39"
     },
     {
       "scenarioId": "SCN-JZ-F01-EFFECT-REVEAL-ONE-ORDER-BATCH",
@@ -3598,6 +5328,11 @@
       "admissionProfile": "TURN_INSTANCE_LIMIT"
     },
     {
+      "scenarioId": "SCN-JZ009-PRINTED-COST-AND-CHARACTER",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ009_\u540C\u526F\u540D\u4E0D\u540C\u5370\u5237\u8D39\u7528\u53CA\u975E\u89D2\u8272\u5747\u4E0D\u8FDB\u5165\u5019\u9009"
+    },
+    {
       "scenarioId": "SCN-JZ009-VARIABLE-MANA-RAPTOR",
       "suite": "JzRemainderCardTests",
       "method": "TestJZ009_\u5148\u9009\u5E76\u652F\u4ED8X\u53EA\u68C0\u7D22\u5BF9\u5E94\u5370\u5237\u8D39\u7528\u7684\u731B\u79BD\u89D2\u8272"
@@ -3649,6 +5384,11 @@
       "method": "TestJZ013_\u654C\u65B9\u8D62\u5F97\u672C\u5730\u533A\u8C03\u67E5\u624D\u6293\u724C"
     },
     {
+      "scenarioId": "SCN-JZ013-INVESTIGATION-ORIGINAL-SEAT",
+      "suite": "JZCardBatchDTests",
+      "method": "TestJZ013_\u5165\u6808\u540E\u6613\u4E3B\u6216\u79BB\u5F00\u672C\u5730\u533A\u4ECD\u7531\u539F\u89E6\u53D1\u5E2D\u6293\u724C"
+    },
+    {
       "scenarioId": "SCN-JZ014-HAND-DISPLAY-AND-SEAT",
       "suite": "JzRemainderCardTests",
       "method": "TestJZ014_\u539F\u53D1\u52A8\u5E2D\u4F4D\u72EC\u4EAB\u624B\u724C\u5019\u9009\u4E14\u516C\u5F00\u5C55\u793A\u540E\u624D\u8FDB\u573A"
@@ -3672,6 +5412,11 @@
       "scenarioId": "SCN-JZ015-PLAY-ACTUAL-PAY",
       "suite": "JZCardBatchB3Tests",
       "method": "TestJZ015_\u6B63\u9762\u4ED9\u7075\u771F\u5B9E\u6253\u51FA\u6263\u51CF\u4E8C\u4E14\u8F6C\u9762\u64A4\u9500"
+    },
+    {
+      "scenarioId": "SCN-JZ015-WINTER-DEATH-BEFORE-SUMMER",
+      "suite": "JZCardBatchB3Tests",
+      "method": "TestJZ015_\u51DB\u51AC\u727A\u7272\u5965\u4F2F\u9F99\u5E76\u8F6C\u56DE\u76DB\u590F\u540E\u4ECD\u6293\u724C"
     },
     {
       "scenarioId": "SCN-JZ016-CONTROL-TRANSFER-SPAWN",
@@ -3769,6 +5514,11 @@
       "method": "TestJZ021_\u727A\u7272\u5019\u9009\u8D70CAT1\u6216CAT2\u4E14\u53D6\u6D88\u540E\u6062\u590D\u64CD\u4F5C"
     },
     {
+      "scenarioId": "SCN-JZ022-ENTER-RESOLUTION-HAND-THRESHOLD",
+      "suite": "Sys02EnterRevealTests",
+      "method": "TestJZ022_\u8FDB\u573A\u5165\u6808\u540E\u68C0\u67E5\u539F\u89E6\u53D1\u5E2D\u5BF9\u624B\u624B\u724C"
+    },
+    {
       "scenarioId": "SCN-JZ023-PAID-UNCOVER",
       "suite": "JzRemainderCardTests",
       "method": "TestJZ023_\u771F\u5B9E\u73B0\u8EAB\u9009\u81EA\u5DF1\u4E3A\u5F03\u724C\u76EE\u6807\u518D\u4ED8\u4E00\u8D39"
@@ -3787,6 +5537,11 @@
       "scenarioId": "SCN-JZ024-UNCOVER-REAL-SACRIFICE-NEG",
       "suite": "Sys02EnterRevealTests",
       "method": "TestJZ024_\u5BF9\u624B\u624B\u724C\u56DB\u5F20\u65F6\u4E0D\u727A\u7272"
+    },
+    {
+      "scenarioId": "SCN-JZ024-UNCOVER-RESOLUTION-HAND-THRESHOLD",
+      "suite": "Sys02EnterRevealTests",
+      "method": "TestJZ024_\u73B0\u8EAB\u5165\u6808\u540E\u68C0\u67E5\u539F\u89E6\u53D1\u5E2D\u5BF9\u624B\u624B\u724C"
     },
     {
       "scenarioId": "SCN-JZ025-ENTER-REAL-SEAL",
@@ -3827,6 +5582,21 @@
       "scenarioId": "SCN-JZ027-SOURCE-VERSION-BEFORE-CONTROL",
       "suite": "JzRemainderCardTests",
       "method": "TestJZ027_\u73B0\u8EAB\u593A\u63A7\u5165\u6808\u540E\u6765\u6E90\u6F5C\u4F0F\u5219\u4E0D\u593A\u63A7\u6216\u6388\u4E88\u5974\u4EC6"
+    },
+    {
+      "scenarioId": "SCN-JZ027-TARGET-FLIP-OVERLAPPING-CONTROL",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ027_\u76EE\u6807\u6F5C\u4F0F\u540E\u5176\u4ED6\u593A\u63A7\u6309\u5176\u671F\u9650\u7ED3\u675F\u4E14\u4E0D\u4F1A\u6062\u590D\u65E7\u5974\u4EC6\u6548\u679C"
+    },
+    {
+      "scenarioId": "SCN-JZ027-TARGET-FLIP-RETURNS-CONTROL",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ027_\u593A\u63A7\u540E\u76EE\u6807\u6F5C\u4F0F\u5F52\u8FD8\u63A7\u5236\u6743\u5E76\u64A4\u9500\u5974\u4EC6"
+    },
+    {
+      "scenarioId": "SCN-JZ027-TARGET-VERSION-BEFORE-CONTROL",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ027_\u76EE\u6807\u7FFB\u9762\u540E\u65E7\u89E6\u53D1\u4E0D\u5F97\u593A\u63A7"
     },
     {
       "scenarioId": "SCN-JZ028-DISCARD-SEARCH-TOP",
@@ -3872,6 +5642,11 @@
       "scenarioId": "SCN-JZ030-PUBLIC-KEYWORD",
       "suite": "JZCardBatchETests",
       "method": "TestJZ030_\u516C\u5F00\u662F\u6A21\u677F\u56FA\u6709\u8BCD\u6761"
+    },
+    {
+      "scenarioId": "SCN-JZ031-LOCAL-DEATH-MARK",
+      "suite": "JZCardBatchATests",
+      "method": "TestJZ031_\u6B7B\u4EA1\u89E6\u53D1\u653E\u672C\u65B9\u52BF\u529B\u6807\u5FD7"
     },
     {
       "scenarioId": "SCN-JZ032-ADMISSION-DESTROYED-AREA-FAME",
@@ -3925,6 +5700,11 @@
       "method": "TestJZ035_\u540C\u4E00\u7ED3\u7B97\u4E24\u540D\u5BBF\u4E3B\u5B9E\u9645\u64AD\u653E\u5165\u5893\u548C\u56DE\u539F\u5730\u533A"
     },
     {
+      "scenarioId": "SCN-JZ035-SEIZED-HOST-RETURNS-TO-OWNER",
+      "suite": "JzWmCardWiringTests",
+      "method": "TestJZ035_\u88AB\u593A\u63A7\u5BBF\u4E3B\u7531\u65BD\u672F\u8005\u727A\u7272\u5E76\u56DE\u5230\u62E5\u6709\u8005\u7684\u539F\u5730\u533A"
+    },
+    {
       "scenarioId": "SCN-JZ036-ATTACH-HOST-AREA",
       "suite": "Sys02NonHandPlayTests",
       "method": "TestJZ036_\u76EE\u6807\u9644\u5C5E\u65F6\u8BE5\u5730\u533A\u6309\u5BBF\u4E3B\u89D2\u8272\u6240\u5728\u5730"
@@ -3958,6 +5738,11 @@
       "scenarioId": "SCN-JZ036-SINGLE-CARD-OR-AREA",
       "suite": "JzRemainderCardTests",
       "method": "TestJZ036_\u9009\u4E00\u4E2A\u89D2\u8272\u9644\u5C5E\u6216\u5730\u533A\u5E76\u5728\u652F\u4ED8\u727A\u7272\u540E\u7D2F\u8BA1\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-JZ036-ZERO-COST-AND-LOST-TARGET",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ036_\u96F6\u5F20\u727A\u7272\u4ECD\u5224\u9608\u503C\u4F46\u54CD\u5E94\u4EE4\u76EE\u6807\u6362\u7248\u5219\u4E0D\u6BC1\u706D"
     },
     {
       "scenarioId": "SCN-JZ037-DESTROY-ALL-THEN-AREAS",
@@ -4095,9 +5880,19 @@
       "method": "Test\u673A\u52A8_\u771F\u5B9E\u6536\u96C6\u51FA\u6761\u76EE\u5E76\u5728\u7248\u672C\u53D8\u5316\u540E\u8DF3\u8FC7\u79FB\u52A8"
     },
     {
+      "scenarioId": "SCN-JZ048-LOCAL-CROOK-PREREQUISITE",
+      "suite": "JZCardBatchCTests",
+      "method": "TestJZ048_\u672C\u5730\u533A\u6709\u5176\u4ED6\u672C\u65B9\u7F6A\u72AF\u624D\u83B7\u5F97"
+    },
+    {
       "scenarioId": "SCN-JZ049-ENTER-REAL-MILL",
       "suite": "Sys02EnterRevealTests",
       "method": "TestJZ049_\u771F\u5B9E\u8FDB\u573A\u78E8\u76EE\u6807\u73A9\u5BB6\u4E24\u5F20"
+    },
+    {
+      "scenarioId": "SCN-JZ051-GRAVEYARD-PAYMENT-REPLIES",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ051_\u5893\u5730\u7A97\u53E3\u62D2\u7EDD\u9519\u8BEF\u6570\u91CF\u91CD\u590D\u5931\u6548\u53CA\u53D6\u6D88\u4E14\u6070\u597D\u4E09\u5F20\u624D\u652F\u4ED8"
     },
     {
       "scenarioId": "SCN-JZ051-GRAVEYARD-RETURN",
@@ -4129,6 +5924,11 @@
       "scenarioId": "SCN-JZ053-ENTER-REAL-RECUR",
       "suite": "Sys02EnterRevealTests",
       "method": "TestJZ053_\u771F\u5B9E\u8FDB\u573A\u4ECE\u5893\u5730\u53D6\u56DE\u6B7B\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-JZ053-LEAVE-GRAVE-ZOMBIE",
+      "suite": "JZCardBatchITests",
+      "method": "TestJZ053_\u89D2\u8272\u724C\u79BB\u5F00\u5893\u5730\u751F\u6210\u884C\u5C38"
     },
     {
       "scenarioId": "SCN-JZ054-TARGET-SACRIFICE-REAL",
@@ -4166,6 +5966,16 @@
       "method": "TestJZ057_\u540C\u4E00\u6765\u6E90\u4E24\u6B21\u53D1\u52A8\u53CA\u540C\u4E00\u4EE3\u4EF7\u5361\u518D\u6B7B\u4ECD\u6309\u5404\u6B21\u7C7B\u522B"
     },
     {
+      "scenarioId": "SCN-JZ058-JZ074-CURB-SETTLEMENT",
+      "suite": "JzRemainderCardTests",
+      "method": "TestJZ058_JZ074_\u96F6\u6807\u5FD7\u4E0D\u727A\u7272\u89D2\u8272\u4E14\u591A\u5730\u533A\u7531\u5BF9\u624B\u5206\u914D\u540E\u7EED\u7B97"
+    },
+    {
+      "scenarioId": "SCN-JZ060-LOCAL-DEATH-NIGHTMARE",
+      "suite": "JZCardBatchB3Tests",
+      "method": "TestJZ060_\u6B7B\u4EA1\u5728\u672C\u5730\u533A\u751F\u6210\u68A6\u9B47"
+    },
+    {
       "scenarioId": "SCN-JZ061-SEARCH-PUBLIC-DISPLAY-BEFORE-LANDING",
       "suite": "JzPackageAuditTests",
       "method": "TestJZ061_\u53CC\u7AEF\u89C2\u5BDF\u68C0\u7D22\u5C55\u793A\u4E0E\u5165\u624B"
@@ -4194,6 +6004,11 @@
       "scenarioId": "SCN-JZ062-STATIC-CANNOT-MOVE",
       "suite": "JZCardBatchCTests",
       "method": "TestJZ062_\u7ED3\u6784"
+    },
+    {
+      "scenarioId": "SCN-JZ063-LOCAL-EYE-TARGET",
+      "suite": "JZCardBatchMTests",
+      "method": "TestJZ063_\u8FDB\u573A\u4EC5\u9009\u62E9\u672C\u5730\u533A\u5B9E\u9645\u773C\u56FE\u6807\u4E14\u5C01\u5370\u53EF\u6B63\u5E38\u6253\u51FA"
     },
     {
       "scenarioId": "SCN-JZ063-SEALED-PLAY-UI",
@@ -4437,6 +6252,11 @@
       "method": "TestJZ074_\u5FEB\u901F\u884C\u52A8\u904F\u5236\u5BF9\u624B\u540E\u6293\u724C"
     },
     {
+      "scenarioId": "SCN-JZ075-UNTAPPED-SKIP-INVESTIGATION",
+      "suite": "JZCardBatchCTests",
+      "method": "TestJZ075_\u672A\u6A2A\u7F6E\u5219\u7565\u8FC7\u8C03\u67E5"
+    },
+    {
       "scenarioId": "SCN-JZ076-GRANT-GUARD-CROOK",
       "suite": "JZCardBatchGTests",
       "method": "TestJZ076_\u727A\u7272\u7684\u89D2\u8272\u5728\u522B\u5730\u533A_\u6807\u5FD7\u843D\u5728\u90A3\u4E2A\u5730\u533A"
@@ -4509,7 +6329,7 @@
     {
       "scenarioId": "SCN-LC-ADMISSION-PUBLIC-DEPLOY",
       "suite": "LcAdmissionCoverageTests",
-      "method": "TestLC_\u4E09\u5F20\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
+      "method": "TestLC_\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
     },
     {
       "scenarioId": "SCN-LC-COMBAT-GUARD-AND-RIGHT-CLICK",
@@ -4549,7 +6369,7 @@
     {
       "scenarioId": "SCN-LC-FIX-COMBAT-REAL-TIMER",
       "suite": "LcFixBoundaryTests",
-      "method": "TestLC\u5173\u8054_\u771F\u5B9E\u6218\u6597\u8BF7\u6C42\u5373\u4F7F\u914D\u7F6E\u8986\u76D6\u4E5F\u4E0D\u542F\u52A8\u5B9A\u65F6\u5668"
+      "method": "TestLC\u5173\u8054_\u771F\u5B9E\u6218\u6597\u8BF7\u6C42\u7B49\u5F85\u672C\u4EBA\u786E\u8BA4"
     },
     {
       "scenarioId": "SCN-LC-FIX-COUNCIL-POSITIVE",
@@ -4649,7 +6469,7 @@
     {
       "scenarioId": "SCN-LC-GLOBAL-COMBAT-NO-TIMEOUT",
       "suite": "LcAdmissionCoverageTests",
-      "method": "TestLC\u5173\u8054_\u6218\u6597\u4F24\u5BB3\u5206\u914D\u4E0D\u5F97\u8BBE\u7F6E\u5728\u7EBF\u8D85\u65F6"
+      "method": "TestLC\u5173\u8054_\u6218\u6597\u4F24\u5BB3\u5206\u914D\u5230\u671F\u5224\u8D1F\u4E0D\u5F97\u4EE3\u9009"
     },
     {
       "scenarioId": "SCN-LC-GLOBAL-TRAUMA-LAYOUT",
@@ -4743,6 +6563,11 @@
       "admissionProfile": "AREA_ARRIVAL_REVEAL"
     },
     {
+      "scenarioId": "SCN-LC002-UNCOVER-VERSION",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC002_\u9AD8\u8D39\u654C\u4EBA\u8FDB\u573A\u540E\u6362\u7248\u4E0D\u80FD\u6CBF\u7528\u65E7\u73B0\u8EAB"
+    },
+    {
       "scenarioId": "SCN-LC003-ADMISSION-354E48B9AE",
       "suite": "LCCardBatchATests",
       "method": "TestLC003_\u53EA\u8BA4\u526F\u540D\u731B\u79BD\u4E14\u6392\u9664\u81EA\u8EAB"
@@ -4816,6 +6641,21 @@
       "scenarioId": "SCN-LC005-ADMISSION-D35BA4C380",
       "suite": "LCCardBatchATests",
       "method": "TestLC005_\u8FDB\u573A\u7ED9\u76EE\u6807\u52A0\u9632"
+    },
+    {
+      "scenarioId": "SCN-LC005-ENTER-LOYALTY",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC005_\u8FDB\u573A\u65F6\u6709\u5723\u5373\u53EF\u7ED3\u7B97\u524D\u5931\u53BB\u4E0D\u62E6\u622A"
+    },
+    {
+      "scenarioId": "SCN-LC005-PUBLIC-DEPLOY",
+      "suite": "LcAdmissionCoverageTests",
+      "method": "TestLC_\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
+    },
+    {
+      "scenarioId": "SCN-LC005-RENOWN-EVENT",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC005_\u672A\u6A2A\u7F6E\u6709\u58F0\u671B\u5728\u5BF9\u6297\u7ED3\u675F\u83B7\u5F97\u52BF\u529B"
     },
     {
       "scenarioId": "SCN-LC006-ADMISSION-1F16276C93",
@@ -4923,6 +6763,11 @@
       "method": "TestLC008_\u771F\u5B9E\u6253\u51FA\u6D88\u706D\u975E\u4EBA\u7C7B\u975E\u5929\u4F7F"
     },
     {
+      "scenarioId": "SCN-LC008-MONK-ATTACHMENT",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC008_\u6A2A\u7F6E\u7EAF\u50E7\u4FA3\u9644\u5C5E\u51CF\u8D39\u4E14\u4E0D\u8BA4\u6697\u85CF\u50E7\u4FA3"
+    },
+    {
       "scenarioId": "SCN-LC009-ADMISSION-3CA7B49DFC",
       "suite": "LcAdmissionCoverageTests",
       "method": "TestLC009_\u771F\u5B9E\u6B7B\u4EA1\u63D0\u793A\u5E94\u4E3A\u56DE\u573A\u800C\u975E\u518D\u6B21\u727A\u7272"
@@ -4973,6 +6818,11 @@
       "method": "TestLC010_\u771F\u5B9E\u5165\u6808\u540E\u76EE\u6807\u4E22\u5931\u4ECD\u987B\u9884\u6D4B\u4E00"
     },
     {
+      "scenarioId": "SCN-LC010-MONK-COST",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC010_\u672C\u65B9\u6B63\u9762\u50E7\u4FA3\u89D2\u8272\u53EF\u542B\u5730\u533A\u9644\u5C5E\u89D2\u8272\u4F46\u4E0D\u542B\u7EAF\u9644\u5C5E\u548C\u6697\u85CF"
+    },
+    {
       "scenarioId": "SCN-LC010-SETTLEMENT-ACTIVATION-UI",
       "suite": "LcFeedbackUiTests",
       "method": "TestLC010_\u9644\u5C5E\u884C\u52A8\u7684\u9884\u6D4B\u7A97\u6301\u6709\u5C55\u793A\u76F4\u5230\u56DE\u7B54"
@@ -4986,6 +6836,11 @@
       "scenarioId": "SCN-LC011-ADMISSION-DA66D3CF69",
       "suite": "LCCardBatchB3Tests",
       "method": "TestLC011_\u884C\u4E3A_\u53EA\u8DF3\u6218\u6597\u4E0D\u8DF3\u5176\u4ED6"
+    },
+    {
+      "scenarioId": "SCN-LC011-INVESTIGATION-HISTORICAL",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC011_\u8C03\u67E5\u53C2\u4E0E\u53EA\u5728\u83B7\u80DC\u65F6\u68C0\u67E5\u4E14\u53EA\u7565\u8FC7\u539F\u5730\u533A\u6218\u6597"
     },
     {
       "scenarioId": "SCN-LC012-ADMISSION-E86C5AD25F",
@@ -5129,6 +6984,11 @@
       "method": "TestLC015_\u771F\u5B9E\u8FDB\u573A\u5E94\u76F4\u63A5\u5C01\u5370\u4E14\u4E0D\u5F39\u76EE\u6807\u6216\u53EF\u9009\u7A97"
     },
     {
+      "scenarioId": "SCN-LC015-PREPARE-GATE",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC015_\u51C6\u5907\u65F6\u5C01\u6709\u6C5F\u6708\u5373\u53EF\u53D6\u56DE\u7ED3\u7B97\u65F6\u7684\u5893\u5730\u96C6\u5408"
+    },
+    {
       "scenarioId": "SCN-LC016-ADMISSION-594DDD30D3",
       "suite": "LCCardBatchBTests",
       "method": "TestSearch_\u53BB\u5411\u5893\u5730"
@@ -5174,6 +7034,11 @@
       "method": "TestLC017_\u5893\u5730\u6CD5\u672F\u724C\u5C01\u5370\u5230\u6C5F\u83B2"
     },
     {
+      "scenarioId": "SCN-LC017-SEAL-SOURCE-VERSION",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC017_\u51C6\u5907\u89E6\u53D1\u540E\u6C5F\u83B2\u79BB\u573A\u518D\u56DE\u573A\u4E0D\u4E3A\u65B0\u7248\u672C\u5C01\u5370\u6216\u9884\u6D4B"
+    },
+    {
       "scenarioId": "SCN-LC017-SETTLEMENT-TWO-WINDOWS",
       "suite": "LcFeedbackUiTests",
       "method": "TestLC017_\u771F\u5B9E\u5C01\u5370\u9884\u6D4B\u8FDE\u7EED\u7A97\u53E3\u5C55\u793A\u5230\u6700\u7EC8\u5B8C\u6210"
@@ -5194,14 +7059,24 @@
       "method": "TestLC018_\u771F\u5B9E\u6784\u7B51\u6821\u9A8C\u4E0D\u5F97\u5141\u8BB8\u975E\u5E37\u5E55\u5B88\u671B\u79D8\u793E\u643A\u5E26"
     },
     {
+      "scenarioId": "SCN-LC018-DEATH-LOYALTY",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC018_\u593A\u63A7\u6B7B\u4EA1\u770B\u6B7B\u524D\u5E2D\u4F4D\u4E24\u5FC3\u4E14\u5165\u6808\u540E\u4E0D\u91CD\u9A8C"
+    },
+    {
       "scenarioId": "SCN-LC019-ADMISSION-C416FF9E23",
       "suite": "LcAdmissionCoverageTests",
-      "method": "TestLC_\u4E09\u5F20\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
+      "method": "TestLC_\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
     },
     {
       "scenarioId": "SCN-LC019-ADMISSION-E227230184",
       "suite": "LCCardBatchATests",
       "method": "TestLC019_\u53EA\u6E05\u76EE\u6807\u521B\u4F24"
+    },
+    {
+      "scenarioId": "SCN-LC019-TAP-COST",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC019_\u6A2A\u7F6E\u5E76\u4ED8\u4E8C\u624D\u5165\u6808\u5DF2\u6A2A\u7F6E\u62D2\u7EDD\u4E14\u4E0D\u6536\u8D39"
     },
     {
       "scenarioId": "SCN-LC020-ADMISSION-BA71EE003E",
@@ -5216,7 +7091,7 @@
     {
       "scenarioId": "SCN-LC021-ADMISSION-C416FF9E23",
       "suite": "LcAdmissionCoverageTests",
-      "method": "TestLC_\u4E09\u5F20\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
+      "method": "TestLC_\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
     },
     {
       "scenarioId": "SCN-LC022-ADMISSION-8CE7FA90FC",
@@ -5226,12 +7101,17 @@
     {
       "scenarioId": "SCN-LC022-ADMISSION-C416FF9E23",
       "suite": "LcAdmissionCoverageTests",
-      "method": "TestLC_\u4E09\u5F20\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
+      "method": "TestLC_\u516C\u5F00\u771F\u5B9E\u6D3E\u9063\u88AB\u62D2\u4E14\u4E0D\u6D88\u8017\u8D39\u7528"
     },
     {
       "scenarioId": "SCN-LC023-ADMISSION-2834579A40",
       "suite": "LCCardBatchATests",
       "method": "TestLC023_\u6A2A\u7F6E\u81EA\u8EAB\u4E0E\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-LC023-TAP-SOURCE-VERSION",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC023_\u73B0\u8EAB\u540E\u6765\u6E90\u6362\u7248\u53EA\u6A2A\u7F6E\u4ECD\u6709\u6548\u7684\u53E6\u4E00\u76EE\u6807"
     },
     {
       "scenarioId": "SCN-LC024-ADMISSION-36150A2EFC",
@@ -5272,6 +7152,11 @@
       "scenarioId": "SCN-LC026-ADMISSION-8BA5748013",
       "suite": "LCCardBatchB4Tests",
       "method": "TestLC026_3_\u4EE3\u4EF7_\u5DF2\u6A2A\u7F6E\u7684\u65E0\u77E5\u8DEF\u4EBA\u4E0D\u53EF\u7528"
+    },
+    {
+      "scenarioId": "SCN-LC026-GRAVE-SOURCE-VERSION",
+      "suite": "LcFixBoundaryTests",
+      "method": "TestLC026_\u5893\u5730\u884C\u52A8\u88AB\u846C\u793C\u54CD\u5E94\u540E\u4E0D\u80FD\u4ECE\u724C\u5E93\u56DE\u624B"
     },
     {
       "scenarioId": "SCN-LC027-ADMISSION-64D83E3898",
@@ -5464,6 +7349,281 @@
       "method": "TestMSCQ02_\u533A\u57DF\u724C\u4E0E\u53CC\u65B9\u573A\u4E0A\u724C\u7684\u65F6\u95F4\u6807\u5FD7\u5408\u8BA1_\u8BA1\u65F6\u4EBA\u653E\u7B2C\u56DB\u679A\u7ACB\u523B\u6BC1\u706D"
     },
     {
+      "scenarioId": "SCN-MSJC001-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC001-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC001-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC002-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC002-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC002-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC003-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC003-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC003-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC004-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC004-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC004-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC005-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC005-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC005-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC006-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC006-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC006-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC007-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC007-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC007-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC008-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC008-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21"
+    },
+    {
+      "scenarioId": "SCN-MSJC008-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC009-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293"
+    },
+    {
+      "scenarioId": "SCN-MSJC009-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u57FA\u7840\u79D8\u793E\u6784\u7B51_\u540C\u8272\u4E8C\u5341\u56DB\u548C\u4E8C\u5341\u4E94\u53CA\u65E0\u6D3E\u7CFB\u9650\u5236"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8C98\u7EC4_\u5C01\u5370\u661F\u9886\u57DF\u624B\u724C\u540E\u6293\u4E00\u5F20"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-DEPLOY",
+      "suite": "CouncilBatch3Tests",
+      "method": "TestMozu_\u7B2C\u4E09\u6761\u7B2C\u4E09\u7A97\u8BA9\u73A9\u5BB6\u9009\u8FDB\u573A\u724C"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-DEPLOY",
+      "suite": "CouncilBatch4Tests",
+      "method": "TestMozu_\u4E24\u5F20\u724C\u4EE3\u4EF7\u53EA\u5F39\u4E00\u4E2A\u7A97"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-SPIRIT",
+      "suite": "CouncilBatch4Tests",
+      "method": "TestMozu_\u5931\u53BB\u7075\u4F53\u540E\u4E0D\u518D\u9632\u6B62\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-MSJC010-SPIRIT",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestMozu_\u6388\u4E88\u7075\u4F53\u540E\u786E\u5B9E\u9632\u6B62\u4F24\u5BB3"
+    },
+    {
+      "scenarioId": "SCN-MSJC011-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u6267\u884C\u90E8_\u6307\u5B9A\u7B2C\u4E8C\u533A\u53EA\u7ED9\u672C\u65B9\u9ED1\u5200\u89D2\u8272\u64A4\u56DE"
+    },
+    {
+      "scenarioId": "SCN-MSJC011-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC011-KILL",
+      "suite": "CouncilBatch4Tests",
+      "method": "TestSPT_\u83B7\u5F97\u6740\u4F24\u8D70\u5C5E\u6027\u901A\u9053"
+    },
+    {
+      "scenarioId": "SCN-MSJC012-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC013-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8BA1\u65F6\u8005_\u4ED8\u4E8C\u8D39\u540E\u4EC5\u7ED9\u9009\u5B9A\u89D2\u8272\u6216\u79D8\u793E\u9644\u5C5E\u653E\u4E00\u4E2A\u65F6\u95F4\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-MSJC013-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8BA1\u65F6\u8005\u53CA\u9690\u58EB\u6784\u7B51_\u5916\u8272\u5341\u4E8C\u4E0E\u5341\u4E09"
+    },
+    {
+      "scenarioId": "SCN-MSJC013-TARGET",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestJishizhe_\u6CA1\u6709\u9644\u5C5E\u53EA\u6709\u89D2\u8272\u4E5F\u80FD\u53D1\u52A8"
+    },
+    {
+      "scenarioId": "SCN-MSJC013-TARGET",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestJishizhe_\u89D2\u8272\u4E0E\u79D8\u793E\u9644\u5C5E\u540C\u65F6\u5019\u9009\u8981\u8D70\u9009\u62E9\u7A97"
+    },
+    {
+      "scenarioId": "SCN-MSJC014-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC014-MOVE",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestShaobing_\u4E24\u4E2A\u69FD\u5728\u5165\u5806\u53E0\u524D\u9010\u69FD\u8BE2\u95EE\u4E14\u76EE\u7684\u5730\u7531\u69FD\u4E8C\u51B3\u5B9A"
+    },
+    {
+      "scenarioId": "SCN-MSJC014-MOVE",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestShaobing_\u6697\u85CF\u8005\u7FFB\u9762\u5219\u79FB\u52A8\u6548\u679C\u4E22\u5931"
+    },
+    {
+      "scenarioId": "SCN-MSJC015-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8BA1\u65F6\u8005\u53CA\u9690\u58EB\u6784\u7B51_\u5916\u8272\u5341\u4E8C\u4E0E\u5341\u4E09"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u9882\u4EA1\u8005_\u771F\u5B9E\u53D1\u724C\u8D77\u624B\u4E94\u5F20"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-MILL",
+      "suite": "CouncilBatch3Tests",
+      "method": "TestSongwang_\u78E8\u4E00\u5F20\u6210\u529F\u4E14\u8FD4\u56DEtrue"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-MILL",
+      "suite": "CouncilBatch3Tests",
+      "method": "TestSongwang_\u8D39\u7528\u4E0D\u8DB3\u8FD4\u56DEfalse"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-OPEN",
+      "suite": "CouncilEffectBatch2Tests",
+      "method": "TestMSJC016\u975E\u7B2C\u4E00\u56DE\u5408\u4E0D\u518D\u89E6\u53D1"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-OPEN",
+      "suite": "CouncilEffectBatch2Tests",
+      "method": "TestMSJC016\u9996\u4E2A\u51C6\u5907\u6B65\u9AA4\u89E6\u53D1\u5165\u5806\u53E0\u800C\u4E0D\u662F\u76F4\u63A5\u7ED3\u7B97"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-RAISE",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestSongwang_\u4E03\u5F20\u5C01\u5370\u6392\u9664\u76EE\u6807\u5361\u4E14\u771F\u5C01\u5370\u5230\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-MSJC016-RAISE",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestSongwang_\u5148\u9009\u5730\u533A\u540E\u9009\u5893\u5730\u5361\u4E14\u5893\u5730\u8D70\u9009\u62E9\u7A97"
+    },
+    {
+      "scenarioId": "SCN-MSJC017-ACT",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u68A6\u9B47\u65CF\u7FA4_\u5E95\u6293\u4E0D\u6539\u5148\u624B\u5C01\u9876\u548C\u5893\u5730\u7075\u4F53\u7F6E\u9876"
+    },
+    {
+      "scenarioId": "SCN-MSJC017-DECK",
+      "suite": "JcCouncilAdmissionTests",
+      "method": "Test\u8FDB\u9636\u79D8\u793E\u6784\u7B51_\u672C\u8272\u4E2D\u7ACB\u548C\u4F8B\u5916\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-MSJC017-GRAVE",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestMengyan_\u5893\u5730\u5019\u9009\u5FC5\u987B\u8D70\u5361\u9762\u9009\u62E9\u7A97"
+    },
+    {
       "scenarioId": "SCN-MSJZ01-RAPTOR-RECRUIT-AND-EQUIP",
       "suite": "JzRemainderCardTests",
       "method": "TestMSJZ01_\u6784\u7B51\u6309\u526F\u540D\u4E14\u727A\u7272\u8D44\u4EA7\u68C0\u7D22\u53CA\u4E0B\u4E00\u5F20\u88C5\u5907\u4F9D\u5BBF\u4E3B\u5224\u5B9A\u8D39\u7528"
@@ -5487,6 +7647,11 @@
       "scenarioId": "SCN-MSJZ02-SEASONAL-TRANSFORM",
       "suite": "JzRemainderCardTests",
       "method": "TestMSJZ02_\u7B2C\u56DB\u4F4D\u6B63\u9762\u4ED9\u7075\u5F3A\u5236\u8F6C\u53D8\u4E14\u51DB\u51AC\u65E0\u89D2\u8272\u65F6\u8F6C\u56DE"
+    },
+    {
+      "scenarioId": "SCN-MSJZ03-CHARACTER-AND-ATTACHMENT-TIME",
+      "suite": "JzRemainderCardTests",
+      "method": "TestMSJZ03_\u89D2\u8272\u4E0E\u9644\u5C5E\u76EE\u6807\u6309\u6240\u5728\u5730\u533A\u5408\u8BA1\u65F6\u95F4\u4E14\u4E0D\u7D2F\u8BA1\u5916\u533A"
     },
     {
       "scenarioId": "SCN-MSJZ03-TIME-AND-PRIEST",
@@ -5544,6 +7709,16 @@
       "method": "TestMSLC01_\u68C0\u7D22\u884C\u52A8\u56DE\u7B54\u540E\u624D\u8FDB\u573A\u5E76\u9000\u573A\u5C55\u793A"
     },
     {
+      "scenarioId": "SCN-MSLC01-TIED-AREAS",
+      "suite": "CouncilLcBatch1Tests",
+      "method": "TestMSLC01_\u68C0\u7D22\u516B\u4E5D\u540E\u53EA\u5728\u5E76\u5217\u6700\u591A\u5730\u533A\u9009\u843D\u70B9"
+    },
+    {
+      "scenarioId": "SCN-MSLC01-TIED-AREAS-UI",
+      "suite": "LcFeedbackUiTests",
+      "method": "TestMSLC01_\u68C0\u7D22\u540E\u5E76\u5217\u5730\u533A\u7EED\u7A97\u4FDD\u6301\u6761\u76EE"
+    },
+    {
       "scenarioId": "SCN-MSLC02-ADMISSION-5352EA42AC",
       "suite": "CouncilLcBatch1Tests",
       "method": "TestMSLC02_\u8D62\u53D6\u5730\u533A\u4F1A\u6536\u96C6\u79D8\u793E\u89E6\u53D1\u5E76\u6293\u724C"
@@ -5579,6 +7754,21 @@
       "method": "TestMSLC03_\u53EA\u5141\u8BB8\u7070\u548C\u4E2D\u7ACB"
     },
     {
+      "scenarioId": "SCN-MSLC03-FACE-UP-COUNT",
+      "suite": "CouncilLcBatch2Tests",
+      "method": "TestMSLC03_\u4E0E\u89C2\u5BDF\u5458\u5747\u7EDF\u8BA1\u9644\u5C5E\u89D2\u8272\u6392\u9664\u7EAF\u9644\u5C5E\u4E0E\u6697\u85CF"
+    },
+    {
+      "scenarioId": "SCN-MSLC03-PAYMENT-CHOICE",
+      "suite": "CouncilLcBatch2Tests",
+      "method": "TestMSLC03_\u8D39\u7528\u540D\u8A89\u90FD\u8DB3\u591F\u624D\u8BE2\u95EE\u53CA\u53D6\u6D88\u4E0D\u4ED8\u8D39"
+    },
+    {
+      "scenarioId": "SCN-MSLC03-PAYMENT-CHOICE-UI",
+      "suite": "LcFeedbackUiTests",
+      "method": "TestMSLC03_\u9009\u5730\u533A\u540E\u53EF\u70B9\u53D6\u6D88\u4E24\u8DEF\u5747\u4E0D\u652F\u4ED8"
+    },
+    {
       "scenarioId": "SCN-MSLC04-ADMISSION-1886AC889E",
       "suite": "CouncilLcBatch1Tests",
       "method": "TestMSLC04_\u5730\u533A\u5DF2\u6709\u6807\u5FD7\u65F6\u53EA\u6A2A\u7F6E\u4E0D\u653E\u6807\u5FD7"
@@ -5601,7 +7791,17 @@
     {
       "scenarioId": "SCN-MSLC04-LIVE-MONK-FILTER",
       "suite": "CouncilLcBatch1Tests",
-      "method": "TestMSLC04_\u771F\u5B9E\u53D1\u52A8\u62D2\u7EDD\u975E\u50E7\u4FA3\u4E14\u4E0D\u6A2A\u7F6E\u4E0D\u6263\u8D39\u4E0D\u5165\u6808"
+      "method": "TestMSLC04_\u7ED3\u7B97\u65F6\u624D\u9009\u62E9\u6B63\u9762\u50E7\u4FA3\u542B\u7EAF\u9644\u5C5E\u5E76\u5904\u7406\u5DF2\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-MSLC04-RESOLUTION-MONK",
+      "suite": "CouncilLcBatch1Tests",
+      "method": "TestMSLC04_\u7ED3\u7B97\u65F6\u624D\u9009\u62E9\u6B63\u9762\u50E7\u4FA3\u542B\u7EAF\u9644\u5C5E\u5E76\u5904\u7406\u5DF2\u6A2A\u7F6E"
+    },
+    {
+      "scenarioId": "SCN-MSLC04-RESOLUTION-MONK-UI",
+      "suite": "LcFeedbackUiTests",
+      "method": "TestMSLC04_\u7ED3\u7B97\u65F6\u70B9\u51FB\u5730\u533A\u6559\u5802\u540E\u91CA\u653E\u9501"
     },
     {
       "scenarioId": "SCN-MSLC05-ADMISSION-34B29452D4",
@@ -6077,6 +8277,11 @@
       "scenarioId": "SCN-TK004-TK013-ATTACH-RESTRICT",
       "suite": "CqTkThirdBatchTests",
       "method": "TestTk004_\u62E6\u6240\u6709\u9644\u5C5E\u800CTK013\u53EA\u62E6\u88C5\u5907"
+    },
+    {
+      "scenarioId": "SCN-TK007-TIE-BREAK",
+      "suite": "EffectLedgerAuditTests",
+      "method": "TestTK007_\u5148\u624B\u7834\u5E73\u7B49\u6548\u7CFB\u7EDF"
     },
     {
       "scenarioId": "SCN-TK008-SACRIFICE-THREE",
@@ -6847,6 +9052,11 @@
       "scenarioId": "SCN-WM018-NO-LOCK-WITHOUT-ATTACH",
       "suite": "WmGapCardTests",
       "method": "TestWM018_\u672A\u7ED3\u9644\u65F6\u4E0D\u5C01\u9501"
+    },
+    {
+      "scenarioId": "SCN-WM019-ATTACHED-CHARACTER-CURRENT-BLADES",
+      "suite": "WmAdmissionCoverageTests",
+      "method": "TestWM019_\u9644\u5C5E\u533A\u6B63\u9762\u89D2\u8272\u7684\u9ED1\u767D\u5200\u540C\u65F6\u8BA1\u5165\u4E14\u7EAF\u9644\u5C5E\u4E0D\u8BA1"
     },
     {
       "scenarioId": "SCN-WM019-BOUNDARY-0104B20AB3",
@@ -8815,7 +11025,7 @@
     {
       "scenarioId": "SCN-WM084-EACH-PLAYER-DISCONNECT-TIMEOUT",
       "suite": "Wm084ReconnectTests",
-      "method": "TestWM084_\u53D6\u76EE\u6807\u65F6\u771F\u5B9E\u65AD\u7EBF_\u5BBD\u9650\u5230\u671F\u53EA\u53D6\u6D88\u8BE5\u9879\u5E76\u7EE7\u7EED\u7ED3\u7B97",
+      "method": "TestWM084_\u53D6\u76EE\u6807\u65F6\u771F\u5B9E\u65AD\u7EBF_\u5230\u671F\u5224\u8D1F\u4E14\u4E0D\u7EED\u7B97",
       "admissionProfile": "WINDOW_CHAIN"
     },
     {
@@ -9275,9 +11485,24 @@
       "method": "TestXG_\u975E\u8D44\u4EA7\u771F\u5361\u5747\u88AB\u5EFA\u7ACB\u8D44\u4EA7\u5165\u53E3\u62D2\u7EDD"
     },
     {
+      "scenarioId": "SCN-XG001-ATTACHED-SPELL-DRAWS",
+      "suite": "XgStackAndResetTests",
+      "method": "Test\u606B\u5413\u4E4B\u77B3_\u6CD5\u672F\u9644\u5C5E\u4EAB\u53D7\u540C\u9886\u57DF\u51CF\u8D39\u5E76\u89E6\u53D1\u6293\u724C\u4F46\u4E0D\u590D\u5236"
+    },
+    {
       "scenarioId": "SCN-XG001-DRAW-ON-OWN-SORCERY",
       "suite": "Sys06PrimitiveBatchBTests",
       "method": "TestXG001_\u53EA\u5728\u672C\u65B9\u6253\u51FA\u6CD5\u672F\u65F6\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-XG002-ATTACHED-SPELL-BARRIER-PAYMENT",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG002_\u771F\u5B9E\u5F03\u6389\u6CD5\u672F\u9644\u5C5E\u540E\u7ED3\u7B97\u624D\u6A2A\u7F6E\u548C\u83B7\u5F97\u5C4F\u969C"
+    },
+    {
+      "scenarioId": "SCN-XG002-ATTACHED-SPELL-NOT-COPIED",
+      "suite": "XgStackAndResetTests",
+      "method": "Test\u606B\u5413\u4E4B\u77B3_\u6CD5\u672F\u9644\u5C5E\u4EAB\u53D7\u540C\u9886\u57DF\u51CF\u8D39\u5E76\u89E6\u53D1\u6293\u724C\u4F46\u4E0D\u590D\u5236"
     },
     {
       "scenarioId": "SCN-XG002-BARRIER-DISCARD",
@@ -9340,6 +11565,16 @@
       "method": "TestXG005_\u68C0\u7D22\u5E26\u5934\u8854\u7684\u5FB7\u83AB\u65AF\u63D0\u5C3C\u4E14\u6392\u9664\u540D\u79F0\u76F8\u4F3C\u724C"
     },
     {
+      "scenarioId": "SCN-XG006-ATTACHED-SPELL-DISCOUNT",
+      "suite": "XgStackAndResetTests",
+      "method": "Test\u606B\u5413\u4E4B\u77B3_\u6CD5\u672F\u9644\u5C5E\u4EAB\u53D7\u540C\u9886\u57DF\u51CF\u8D39\u5E76\u89E6\u53D1\u6293\u724C\u4F46\u4E0D\u590D\u5236"
+    },
+    {
+      "scenarioId": "SCN-XG006-NONASSET-ONLY-WHEN-EXPOSED",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG_\u66B4\u9732\u6761\u4EF6\u975E\u8D44\u4EA7\u6309\u672C\u65B9\u66B4\u9732\u5F00\u5173"
+    },
+    {
       "scenarioId": "SCN-XG006-REAL-PAYMENT-TAPPED-AND-GONE",
       "suite": "XgRoundTwoDsTests",
       "method": "TestXG006_\u4E09\u6001\u5B9E\u9645\u652F\u4ED8\u4E0E\u5F02\u9886\u57DF\u4E0D\u51CF\u8D39"
@@ -9390,6 +11625,11 @@
       "method": "TestXG010_\u4E24\u6761\u80FD\u529B\u5404\u9A8C\u5BBF\u4E3B\u5019\u9009\u5B9E\u4ED8\u6309\u540D\u547D\u4E2D\u4E0E\u9644\u5C5E\u843D\u4F4D"
     },
     {
+      "scenarioId": "SCN-XG011-STRIKE-LOCKS-SECRET-TIERS",
+      "suite": "Sys02EnterRevealTests",
+      "method": "TestXG011_\u771F\u5B9E\u73B0\u8EAB\u6309\u9690\u79D8\u6570\u5206\u6863\u88AD\u51FB"
+    },
+    {
       "scenarioId": "SCN-XG011-UNCOVER-REAL-STRIKE",
       "suite": "Sys02EnterRevealTests",
       "method": "TestXG011_\u771F\u5B9E\u73B0\u8EAB\u6309\u9690\u79D8\u6570\u5206\u6863\u88AD\u51FB"
@@ -9400,6 +11640,11 @@
       "method": "TestXG012_\u7ED3\u9644\u6388\u4E88\u9690\u79D8\u673A\u52A8\u4E0E\u91CD\u65B0\u7ED3\u9644\u64A4\u9500\u65E7\u5BBF\u4E3B"
     },
     {
+      "scenarioId": "SCN-XG013-ENTER-LOCKS-SECRET",
+      "suite": "Sys02EnterRevealTests",
+      "method": "TestXG013_\u53E6\u4E00\u4E2A\u672C\u65B9\u90AA\u6559\u5F92\u771F\u5B9E\u8FDB\u573A\u653E\u65F6\u95F4\u6807\u5FD7"
+    },
+    {
       "scenarioId": "SCN-XG013-ENTER-REAL-TIME-MARKER",
       "suite": "Sys02EnterRevealTests",
       "method": "TestXG013_\u53E6\u4E00\u4E2A\u672C\u65B9\u90AA\u6559\u5F92\u771F\u5B9E\u8FDB\u573A\u653E\u65F6\u95F4\u6807\u5FD7"
@@ -9408,6 +11653,11 @@
       "scenarioId": "SCN-XG013-ENTER-REAL-TIME-MARKER-NEG",
       "suite": "Sys02EnterRevealTests",
       "method": "TestXG013_\u65E0\u9690\u79D8\u65F6\u4E0D\u653E\u65F6\u95F4\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-XG013-SACRIFICE-ACTUAL-DISCOUNT",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG013_\u727A\u7272\u540E\u53EA\u51CF\u4E0B\u4E00\u5F20\u5339\u914D\u724C\u4E14\u53CC\u547D\u4E2D\u4E0D\u53E0\u51CF"
     },
     {
       "scenarioId": "SCN-XG013-SACRIFICE-DISCOUNT",
@@ -9458,6 +11708,16 @@
       "scenarioId": "SCN-XG016-MARKERS-BY-DESTROYED",
       "suite": "XgSecondBatchTests",
       "method": "TestXg016_\u5DF2\u6BC1\u706D\u5730\u533A\u6570\u51B3\u5B9A\u6807\u5FD7\u6570"
+    },
+    {
+      "scenarioId": "SCN-XG016-PREPARE-ATTACHMENT-MARKERS",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG016_\u51C6\u5907\u65F6\u53EF\u7ED9\u5B9E\u9645\u9644\u5C5E\u52A0\u5DF2\u6BC1\u706D\u5730\u533A\u6570\u7684\u65F6\u95F4\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-XG016-TIME-DEFENSE-CURRENT-CHARACTERS",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG016_\u4EC5\u6B63\u9762\u89D2\u8272\u6309\u65F6\u95F4\u6807\u5FD7\u8C03\u6574\u9632\u5FA1\u4E14\u8D44\u683C\u5931\u53BB\u65F6\u6E05\u9664"
     },
     {
       "scenarioId": "SCN-XG017-EXPOSED-RENOWN-POWER-CONTEST",
@@ -9526,6 +11786,11 @@
       "method": "TestXG020_\u9009\u6570\u524D\u4E0D\u5C01\u9501\u4E14\u9009\u6570\u540E\u53EA\u5C01\u654C\u65B9\u5370\u5237\u8D39\u7528"
     },
     {
+      "scenarioId": "SCN-XG020-POLITICIAN-ASSET-DUEL-BONUS",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG020_\u9690\u79D8\u52A0\u4E09\u53EA\u8BA4\u672C\u65B9\u8D44\u4EA7\u533A\u653F\u6CBB\u5BB6"
+    },
+    {
       "scenarioId": "SCN-XG021-4-SEARCH-RENOWN",
       "suite": "CqPlanAdvanceNp25Tests",
       "method": "TestNp25_XG021_\u727A\u7272\u540E\u6309\u63A8\u8FDB\u6570\u68C0\u7D22\u58F0\u671B\u89D2\u8272"
@@ -9539,6 +11804,16 @@
       "scenarioId": "SCN-XG021-NETWORK-PLAY-AND-ADVANCE-FOREIGN-OWNER",
       "suite": "XgRoundThreeGuiTests",
       "method": "TestNetXG021_\u5BF9\u624B\u62E5\u6709\u7684\u8BA1\u5212\u4ECE\u5DF1\u65B9\u624B\u724C\u6253\u51FA\u540E\u53EF\u63A8\u8FDB"
+    },
+    {
+      "scenarioId": "SCN-XG021-SACRIFICE-NO-LOYALTY",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG021_\u727A\u7272\u524D\u63A8\u8FDB\u6570\u4E25\u683C\u5927\u4E8E\u5370\u5237\u8D39\u624D\u53EF\u514D\u5FE0\u8BDA\u7F6E\u5165\u5730\u533A\u4E00"
+    },
+    {
+      "scenarioId": "SCN-XG021-SECRET-PLAN-AND-ADVANCE",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG021_\u79D8\u5BC6\u6253\u51FA\u53D6\u672C\u65B9\u9690\u79D8\u4E14\u53EF\u5B9E\u9645\u63A8\u8FDB"
     },
     {
       "scenarioId": "SCN-XG022-SECRET-SLOW-ENTRY",
@@ -9556,6 +11831,11 @@
       "method": "TestXG023_\u54CD\u5E94\u540E\u4FDD\u62A4\u73A9\u5BB6\u548C\u7ED3\u7B97\u65F6\u5893\u5730\u724C"
     },
     {
+      "scenarioId": "SCN-XG023-DUEL-THEN-PREDICTION",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG023_\u5148\u5BF9\u6297\u518D\u6309\u9690\u79D8\u7B49\u7EA7\u51B3\u5B9A\u662F\u5426\u9884\u6D4B\u4E00\u5F20"
+    },
+    {
       "scenarioId": "SCN-XG023-GRAVEYARD-TARGET-ADMISSION-AND-EXPIRY",
       "suite": "XgStackAndResetTests",
       "method": "TestXG023_\u771F\u5B9E\u846C\u793C\u5728\u5165\u6808\u548C\u7ED3\u7B97\u5747\u590D\u68C0\u5893\u5730\u5C4F\u969C\u4E14\u5230\u671F\u6062\u590D"
@@ -9567,6 +11847,11 @@
     },
     {
       "scenarioId": "SCN-XG024-ENTER-DRAW-OWN-SECRET",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG024_\u53EA\u6709\u672C\u65B9\u9690\u79D8\u5141\u8BB8\u8FDB\u573A\u89E6\u53D1\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-XG024-ENTER-LOCKS-SECRET",
       "suite": "XgStackAndResetTests",
       "method": "TestXG024_\u53EA\u6709\u672C\u65B9\u9690\u79D8\u5141\u8BB8\u8FDB\u573A\u89E6\u53D1\u6293\u724C"
     },
@@ -9627,6 +11912,11 @@
       "method": "TestXG027_\u4EC5\u654C\u65B9\u6B7B\u4EA1\u5165\u6808\u5E76\u4ECE\u5893\u5730\u4ED8\u8D39\u6697\u85CF\u8FDB\u5165\u6B7B\u4EA1\u5730\u533A"
     },
     {
+      "scenarioId": "SCN-XG027-SPIRIT-DAMAGE",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG027_\u672C\u65B9\u9886\u57DF\u9886\u5148\u65F6\u7075\u4F53\u9632\u6B62\u4F24\u5BB3\u4E14\u6301\u5E73\u4E0D\u9632"
+    },
+    {
       "scenarioId": "SCN-XG028-PREP-MILL-GRAVE-PICK-AND-UNTAP",
       "suite": "XgNextRoundDsTests",
       "method": "TestXG028_\u51C6\u5907\u78E8\u724C\u5893\u5730\u89D2\u8272\u5165\u624B\u4E0E\u9690\u79D8\u91CD\u7F6E\u72EC\u7ACB\u6BB5"
@@ -9667,9 +11957,19 @@
       "method": "TestXG031_\u6B63\u9762\u6253\u51FA\u53CA\u4ED8\u8D39\u73B0\u8EAB\u5747\u6309\u654C\u65B9\u5F53\u524D\u773C\u56FE\u6807\u89D2\u8272\u5B9E\u4ED8"
     },
     {
+      "scenarioId": "SCN-XG031-TAP-FOR-TRAUMA",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG031_\u65E0\u773C\u4E0D\u652F\u4ED8\u6A2A\u7F6E\u800C\u767D\u773C\u5408\u6CD5\u5E76\u5728\u7ED3\u7B97\u53D7\u521B"
+    },
+    {
       "scenarioId": "SCN-XG031-TRAUMA-ICON-TARGET",
       "suite": "Sys06PrimitiveBatchBTests",
       "method": "TestXG031_\u5BF9\u56FE\u6807\u89D2\u8272\u9020\u6210\u521B\u4F24"
+    },
+    {
+      "scenarioId": "SCN-XG032-DREAM-MOTHER-COPY-LIMIT",
+      "suite": "DeckCopyLimitTests",
+      "method": "TestXG032_\u4EC5\u68A6\u9B47\u4E3B\u6BCD\u5141\u8BB8\u56DB\u5F20\u8D1D\u5170\u4E39\u5A1C\u7684\u629A\u89E6"
     },
     {
       "scenarioId": "SCN-XG032-TAP-RESULT-OPTIONAL-RECOVERY",
@@ -9700,6 +12000,11 @@
       "scenarioId": "SCN-XG035-DEATH-AREA-AFTER-MOVE",
       "suite": "XgSharedRegressionTests",
       "method": "TestXG035_\u5BBF\u4E3B\u79FB\u533A\u540E\u6B7B\u4EA1\u65F6\u68C0\u7D22\u6309\u6B7B\u4EA1\u5730\u533A\u843D\u4F4D\u4E14\u65E0\u9700\u5FE0\u8BDA"
+    },
+    {
+      "scenarioId": "SCN-XG035-DEATH-LOCKS-SECRET",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG035_\u5BBF\u4E3B\u6B7B\u4EA1\u540E\u68C0\u7D22\u975E\u4EBA\u7C7B\u5E76\u5728\u539F\u5730\u533A\u8FDB\u573A"
     },
     {
       "scenarioId": "SCN-XG035-HOST-DEATH-SEARCH-AREA",
@@ -9842,6 +12147,11 @@
       "method": "TestNetXG044_\u653B\u51FB\u5E2D\u5206\u914D\u62A4\u536B\u4F24\u5BB3\u4E14\u4E24\u5E2D\u540C\u6B65\u8857\u5792\u79BB\u573A"
     },
     {
+      "scenarioId": "SCN-XG045-ATTACHED-RENOWN-COST",
+      "suite": "XgNextRoundDsTests",
+      "method": "TestXG045_\u9644\u5C5E\u533A\u89D2\u8272\u83B7\u6388\u58F0\u671B\u540E\u53EF\u6A2A\u7F6E\u652F\u4ED8\u4E14\u5931\u53BB\u58F0\u671B\u8005\u6392\u9664"
+    },
+    {
       "scenarioId": "SCN-XG045-RENOWN-MODES-ATTACH-SIDE-AND-TAP-COST",
       "suite": "XgNextRoundDsTests",
       "method": "TestXG045_\u4E24\u79CD\u58F0\u671B\u6A21\u5F0F\u9644\u5C5E\u6B63\u53CD\u4F8B\u4E0E\u4E09\u5F20\u6A2A\u7F6E\u4EE3\u4EF7"
@@ -9867,9 +12177,24 @@
       "method": "TestXG047_\u7ED3\u9644\u5730\u533A\u6B63\u80CC\u9762\u89D2\u8272\u7565\u8FC7\u91CD\u7F6E\u4E14\u79BB\u573A\u6062\u590D"
     },
     {
+      "scenarioId": "SCN-XG047-UNCONDITIONAL-WITHDRAW",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG047_\u65E0\u9690\u79D8\u65F6\u8D62\u533A\u4ECD\u64A4\u56DE\u800C\u666E\u901A\u9644\u5C5E\u56DE\u5E93"
+    },
+    {
+      "scenarioId": "SCN-XG048-ACTUAL-DUEL-PRINTED-BLADES",
+      "suite": "XgThirdBatchTests",
+      "method": "TestNp62_\u5C55\u793A\u7F6A\u72AF\u89D2\u8272\u724C\u6309\u81EA\u8EAB\u5370\u5237\u56FE\u6807\u6570\u52A0\u6210"
+    },
+    {
       "scenarioId": "SCN-XG048-ENTER-REAL-DUEL",
       "suite": "Sys02EnterRevealTests",
       "method": "TestXG048_\u771F\u5B9E\u7ED3\u9644\u8FDB\u573A\u53D1\u8D77\u9690\u79D8\u5BF9\u6297"
+    },
+    {
+      "scenarioId": "SCN-XG048-RUMOR-DISCARD-SECRET-GATE",
+      "suite": "XgSharedRegressionTests",
+      "method": "TestXG048_\u6548\u679C\u5F03\u724C\u53EA\u5728\u672C\u65B9\u9690\u79D8\u65F6\u6309\u4F20\u95FB\u5C01\u5370"
     },
     {
       "scenarioId": "SCN-XG048-SHOWN-OUTLAW-BONUS",
@@ -9885,6 +12210,11 @@
       "scenarioId": "SCN-XQ001-ADMISSION-A773059553",
       "suite": "XQCardBatchJTests",
       "method": "TestXQ001_\u5C01\u9501\u540C\u5730\u533A\u89D2\u8272\u4E14\u6A2A\u7F6E\u5373\u89E3\u9664"
+    },
+    {
+      "scenarioId": "SCN-XQ001-ATTACHED-LOCK",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ001_\u89D2\u8272\u9644\u5C5E\u884C\u52A8\u53CA\u5408\u6210\u89E6\u53D1\u540C\u53D7\u5730\u533A\u5C01\u9501"
     },
     {
       "scenarioId": "SCN-XQ002-1-SELF-SHUFFLED-NOT-PULLED-BACK",
@@ -9999,7 +12329,7 @@
     {
       "scenarioId": "SCN-XQ006-ADMISSION-B26E31ABFD",
       "suite": "XQCardBatchKTests",
-      "method": "TestXQ006_\u6218\u6597\u4F24\u5BB3\u4E0D\u88AB\u9632\u6B62"
+      "method": "TestXQ006_\u6218\u6597\u4F24\u5BB3\u53EA\u53D7\u7075\u4F53\u6761\u4EF6\u5F71\u54CD"
     },
     {
       "scenarioId": "SCN-XQ006-ADMISSION-CA798A3A7C",
@@ -10015,6 +12345,11 @@
       "scenarioId": "SCN-XQ007-ADMISSION-B7FFE2D80B",
       "suite": "XQCardBatchC2Tests",
       "method": "TestXQ007_\u727A\u7272\u540E\u672C\u5730\u533A\u9B54\u6CD5\u9886\u57DF\u89D2\u8272\u5370\u5237\u9632\u5FA1\u6210\u4E3A1"
+    },
+    {
+      "scenarioId": "SCN-XQ007-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u89D2\u8272\u7ED3\u9644\u6309\u672C\u65B9\u4E0E\u5438\u8840\u9B3C\u5206\u522B\u9650\u5236"
     },
     {
       "scenarioId": "SCN-XQ008-1-CLEANUP-ONCE",
@@ -10070,6 +12405,11 @@
       "scenarioId": "SCN-XQ008-ADMISSION-F48A887C42",
       "suite": "XQCardBatchBTests",
       "method": "TestXQ008_\u4EBA\u7C7B\u89D2\u8272\u4E0D\u662F\u5408\u6CD5\u76EE\u6807"
+    },
+    {
+      "scenarioId": "SCN-XQ008-LEDGER-PHASE",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ008_\u540C\u4E00\u5408\u6CD5\u76EE\u6807\u5728\u6293\u724C\u9636\u6BB5\u62D2\u7EDD\u800C\u5728\u884C\u52A8\u9636\u6BB5\u53EF\u6253\u51FA"
     },
     {
       "scenarioId": "SCN-XQ009-ADMISSION-0C796E4B32",
@@ -10145,6 +12485,11 @@
       "scenarioId": "SCN-XQ010-ADMISSION-CA798A3A7C",
       "suite": "XqAdmissionCoverageTests",
       "method": "TestXQ_\u5361\u9762\u8BCD\u6761\u9010\u5361\u67E5\u8BE2\u538B\u5236\u53CA\u6062\u590D"
+    },
+    {
+      "scenarioId": "SCN-XQ010-BATCH-SELF",
+      "suite": "XQCardBatchJTests",
+      "method": "TestXQ010_\u6697\u591C\u5BC6\u8C0B\u5F03\u4E24\u5F20\u9010\u5F20\u89E6\u53D1\u4E14\u65C1\u89C2\u53EA\u6709\u4E00\u6B21"
     },
     {
       "scenarioId": "SCN-XQ011-1-ALREADY-TAPPED-CONTINUES",
@@ -10247,6 +12592,11 @@
       "method": "TestXQ013_\u771F\u5B9E\u9053\u9014\u8D85\u9650\u7531\u63A7\u5236\u8005\u9009\u62E9\u727A\u7272"
     },
     {
+      "scenarioId": "SCN-XQ013-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-XQ014-ADMISSION-3BDAEEF821",
       "suite": "XQCardBatchC1Tests",
       "method": "TestXQ014_\u975E\u5438\u8840\u9B3C\u4E0D\u662F\u5408\u6CD5\u76EE\u6807"
@@ -10255,6 +12605,11 @@
       "scenarioId": "SCN-XQ014-ADMISSION-F98CDDD01A",
       "suite": "XQCardBatchC1Tests",
       "method": "TestXQ014_\u7ED3\u9644\u540E\u5BBF\u4E3B\u83B7\u5F97\u9632\u5FA1\u4E0E\u9ED1\u5200"
+    },
+    {
+      "scenarioId": "SCN-XQ014-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u89D2\u8272\u7ED3\u9644\u6309\u672C\u65B9\u4E0E\u5438\u8840\u9B3C\u5206\u522B\u9650\u5236"
     },
     {
       "scenarioId": "SCN-XQ015-ADMISSION-4A60DEB3D2",
@@ -10275,6 +12630,21 @@
       "scenarioId": "SCN-XQ015-ADMISSION-SUBTYPE-LIFECYCLE",
       "suite": "XqAdmissionCoverageTests",
       "method": "TestXQ015_\u975E\u4EBA\u7C7B\u5206\u652F\u89D2\u8272\u9650\u5B9A\u4E0E\u79BB\u573A\u6062\u590D"
+    },
+    {
+      "scenarioId": "SCN-XQ015-LEDGER-ELDER",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ015_\u8840\u65CF\u957F\u8001\u68C0\u7D22\u9876\u516D\u5F20\u53EA\u7EB3\u5165\u672C\u65B9\u5E84\u56ED\u6539\u5199\u7684\u4EBA\u7C7B"
+    },
+    {
+      "scenarioId": "SCN-XQ015-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
+      "scenarioId": "SCN-XQ015-LEDGER-LEGACY",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ015_\u5BB6\u65CF\u4F20\u627F\u68C0\u7D22\u6574\u5E93\u53EA\u7EB3\u5165\u672C\u65B9\u5E84\u56ED\u6539\u5199\u7684\u4EBA\u7C7B"
     },
     {
       "scenarioId": "SCN-XQ016-ADMISSION-5D602BBD3E",
@@ -10320,6 +12690,11 @@
       "scenarioId": "SCN-XQ018-ADMISSION-C6F6B43BA7",
       "suite": "XQCardBatchITests",
       "method": "TestXQ018_\u73B0\u8EAB\u9ED8\u8BA4\u653E\u7F6E\u4E00\u4E2A\u65F6\u95F4\u6807\u5FD7"
+    },
+    {
+      "scenarioId": "SCN-XQ019-ACTIVATE-ONLY",
+      "suite": "XQCardBatchJTests",
+      "method": "TestXQ019_\u54CD\u5E94\u964D\u81F3\u4E09\u679A\u4ECD\u8FDB\u573A\u4F46\u6362\u624B\u724C\u8EAB\u4EFD\u5931\u6548"
     },
     {
       "scenarioId": "SCN-XQ019-ADMISSION-20E01F8B23",
@@ -10587,6 +12962,16 @@
       "method": "TestXQ025_\u6A2A\u7F6E\u540E\u52A0\u4EF7\u5931\u6548"
     },
     {
+      "scenarioId": "SCN-XQ025-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u5730\u533A\u9644\u5C5E\u6307\u5B9A\u5730\u533A\u6253\u51FA\u4E14\u4E0D\u63A5\u53D7\u89D2\u8272\u5BBF\u4E3B"
+    },
+    {
+      "scenarioId": "SCN-XQ025-LEDGER-PAY",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ025_\u5411\u5BF9\u65B9\u76D1\u63A7\u7684\u5730\u533A\u79D8\u5BC6\u6D3E\u9063\u6309\u6A2A\u7F6E\u72B6\u6001\u5B9E\u4ED8"
+    },
+    {
       "scenarioId": "SCN-XQ026-ADMISSION-30ED72F844",
       "suite": "XQCardBatchMTests",
       "method": "TestXQ026_\u727A\u7272\u88AB\u963B\u6B62\u65F6\u7136\u540E\u4E0D\u6267\u884C"
@@ -10617,6 +13002,11 @@
       "method": "TestXQ026_\u6765\u6E90\u53D8\u7248\u4E0D\u80FD\u727A\u7272\u4E14\u4E0D\u6D88\u706D\u89D2\u8272"
     },
     {
+      "scenarioId": "SCN-XQ026-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-XQ027-ADMISSION-A8EB1B34DD",
       "suite": "XQCardBatchBTests",
       "method": "TestXQ027_\u6D88\u706D\u6240\u6709\u5730\u533A\u7684\u6240\u6709\u6697\u85CF\u8005"
@@ -10630,6 +13020,11 @@
       "scenarioId": "SCN-XQ028-ADMISSION-EA2F8B24B0",
       "suite": "XQCardBatchGTests",
       "method": "TestXQ028_\u627E\u5230\u4FEE\u884C\u724C\u5E76\u7F6E\u4E8E\u724C\u5E93\u9876"
+    },
+    {
+      "scenarioId": "SCN-XQ028-BLOCKED-SEARCH-NO-SHUFFLE",
+      "suite": "XQCardBatchGTests",
+      "method": "TestXQ028_\u7981\u6B62\u68C0\u7D22\u65F6\u4E0D\u5F00\u9009\u724C\u7A97\u4E14\u4E0D\u6D17\u724C"
     },
     {
       "scenarioId": "SCN-XQ029-ADMISSION-097BD6B1E8",
@@ -10752,6 +13147,21 @@
       "method": "TestXQ030_\u670D\u52A1\u7AEF\u5FEB\u7167\u4E0E\u5BA2\u6237\u7AEF\u6295\u5F71\u540C\u6E90\u4E00\u81F4"
     },
     {
+      "scenarioId": "SCN-XQ030-ATTACHED-DEFENSE-LOSS",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ030_\u9644\u5C5E\u533A\u6B63\u9762\u89D2\u8272\u52A0\u9632\u4E14\u5931\u53BB\u9ED1\u767D\u5200"
+    },
+    {
+      "scenarioId": "SCN-XQ030-DEATH-VERSION",
+      "suite": "XQCardBatchMTests",
+      "method": "TestXQ030_\u727A\u7272\u53EF\u56DE\u6536\u4F46\u6B7B\u4EA1\u540E\u518D\u5F03\u6216\u78E8\u5165\u5893\u4E0D\u53EF\u56DE\u6536"
+    },
+    {
+      "scenarioId": "SCN-XQ030-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-XQ031-1-GRANT",
       "suite": "XQCardBatchH2Tests",
       "method": "TestXQ031_\u672C\u65B9\u58F0\u671B\u89D2\u8272\u83B7\u5F97\u52A0\u6210\u800C\u975E\u58F0\u671B\u89D2\u8272\u4E0D\u53D7\u5F71\u54CD"
@@ -10795,6 +13205,11 @@
       "scenarioId": "SCN-XQ031-ADMISSION-E5B8161CF0",
       "suite": "XqAdmissionCoverageTests",
       "method": "TestXQ_\u4E09\u5F20\u58F0\u671B\u771F\u5B9E\u89E6\u53D1\u4E0E\u6A2A\u7F6E\u53CD\u4F8B"
+    },
+    {
+      "scenarioId": "SCN-XQ031-ATTACHED-RENOWN",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ031_\u5934\u7248\u5934\u6761\u6388\u4E88\u5730\u533A\u89D2\u8272\u58F0\u671B\u5E76\u89E6\u53D1\u4E0E\u56DE\u6536\u4E24\u4EFD\u5149\u73AF"
     },
     {
       "scenarioId": "SCN-XQ031-KW-LEADER",
@@ -10867,6 +13282,11 @@
       "method": "TestT03_\u54CD\u5E94\u7A97\u53E3\u524D\u5DF2\u6263\u6807\u5FD7\u5E76\u8FDB\u5165\u8BA1\u5206\u533A"
     },
     {
+      "scenarioId": "SCN-XQ032-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-XQ033-ADMISSION-104D7F96F6",
       "suite": "XqAdmissionCoverageTests",
       "method": "TestXQ030\u4E0E033_\u5931\u53BB\u56FE\u6807\u540E\u4E0D\u518D\u547D\u4E2D\u5F53\u524D\u56FE\u6807\u7B5B\u9009"
@@ -10890,6 +13310,11 @@
       "scenarioId": "SCN-XQ033-ADMISSION-PRINTED-LOST",
       "suite": "XqAdmissionCoverageTests",
       "method": "TestXQ033_\u5370\u5237\u5200\u88AB\u5931\u53BB\u540E\u4E0D\u547D\u4E2D"
+    },
+    {
+      "scenarioId": "SCN-XQ033-ATTACHED-AREA-CHARACTER",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ033_\u540C\u533A\u6301\u5200\u7684\u5730\u533A\u9644\u5C5E\u89D2\u8272\u4E5F\u6D17\u56DE\u724C\u5E93"
     },
     {
       "scenarioId": "SCN-XQ034-ADMISSION-07A4C0DB4C",
@@ -10920,6 +13345,11 @@
       "scenarioId": "SCN-XQ034-ADMISSION-B7137A2A33",
       "suite": "XQCardBatchJTests",
       "method": "TestXQ034_\u5F03\u6389\u65F6\u652F\u4ED8\u4E00\u6293\u4E00\u5F20"
+    },
+    {
+      "scenarioId": "SCN-XQ034-BATCH-SELF",
+      "suite": "XQCardBatchJTests",
+      "method": "TestXQ034_\u540C\u6279\u4E24\u5F20\u7075\u611F\u5206\u522B\u652F\u4ED8\u5E76\u6293\u724C"
     },
     {
       "scenarioId": "SCN-XQ035-ADMISSION-37F13455FB",
@@ -10975,6 +13405,11 @@
       "scenarioId": "SCN-XQ037-ADMISSION-A166DCE595",
       "suite": "XQCardBatchH3Tests",
       "method": "TestXQ037_\u672C\u5730\u533A\u6709\u672C\u65B9\u6807\u5FD7\u65F6\u51C0\u589E\u4E00\u4E2A"
+    },
+    {
+      "scenarioId": "SCN-XQ037-RESOLUTION-MARK",
+      "suite": "XQCardBatchH3Tests",
+      "method": "TestXQ037_\u7A7A\u5730\u533A\u8FDB\u573A\u6536\u96C6\u4E14\u7ED3\u7B97\u68C0\u67E5\u539F\u8EAB\u4EFD\u5F53\u524D\u5730\u533A"
     },
     {
       "scenarioId": "SCN-XQ038-ADMISSION-26233C0281",
@@ -11037,6 +13472,11 @@
       "method": "TestXQ039_\u5893\u5730\u89D2\u8272\u724C\u7F6E\u724C\u5E93\u9876"
     },
     {
+      "scenarioId": "SCN-XQ039-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u79D8\u793E\u9644\u5C5E\u53EA\u80FD\u9009\u62E9\u672C\u65B9\u79D8\u793E"
+    },
+    {
       "scenarioId": "SCN-XQ040-1-DRAW-BLOCKED-NO-SEAL",
       "suite": "RuleManagementActionOutcomeTests",
       "method": "TestXQ040_\u7981\u6293\u72B6\u6001\u4E0D\u5C01\u5370\u624B\u724C"
@@ -11092,6 +13532,11 @@
       "method": "TestXQ_\u5361\u9762\u8BCD\u6761\u9010\u5361\u67E5\u8BE2\u538B\u5236\u53CA\u6062\u590D"
     },
     {
+      "scenarioId": "SCN-XQ042-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u5730\u533A\u9644\u5C5E\u6307\u5B9A\u5730\u533A\u6253\u51FA\u4E14\u4E0D\u63A5\u53D7\u89D2\u8272\u5BBF\u4E3B"
+    },
+    {
       "scenarioId": "SCN-XQ043-A-ATTACHED-AREA-SCOPE",
       "suite": "XQCardBatchC2Tests",
       "method": "TestXQ043_\u53EA\u6539\u5199\u6240\u7ED3\u9644\u5730\u533A\u5185\u7684\u7075\u4F53"
@@ -11105,6 +13550,16 @@
       "scenarioId": "SCN-XQ043-ADMISSION-198F110AC7",
       "suite": "XQCardBatchC2Tests",
       "method": "TestXQ043_\u53EA\u6539\u5199\u6240\u7ED3\u9644\u5730\u533A\u5185\u7684\u7075\u4F53"
+    },
+    {
+      "scenarioId": "SCN-XQ043-ATTACHED-SPIRIT",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ043_\u7A7A\u9E23\u5FA1\u5B88\u7ED3\u9644\u89D2\u8272\u540E\u4ECD\u6309\u540C\u533A\u7075\u4F53\u8F6C\u6362"
+    },
+    {
+      "scenarioId": "SCN-XQ043-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u5730\u533A\u9644\u5C5E\u6307\u5B9A\u5730\u533A\u6253\u51FA\u4E14\u4E0D\u63A5\u53D7\u89D2\u8272\u5BBF\u4E3B"
     },
     {
       "scenarioId": "SCN-XQ044-1-CLEANUP-ONCE",
@@ -11154,12 +13609,17 @@
     {
       "scenarioId": "SCN-XQ045-ADMISSION-805554B556",
       "suite": "XQCardBatchBTests",
-      "method": "TestXQ045_\u65E0\u5C01\u5370\u89D2\u8272\u4E0D\u662F\u5408\u6CD5\u76EE\u6807"
+      "method": "TestXQ045_\u65E0\u5C01\u5370\u89D2\u8272\u53EF\u4F5C\u76EE\u6807\u4F46\u4E0D\u6D88\u706D"
     },
     {
       "scenarioId": "SCN-XQ045-ADMISSION-B566DFA085",
       "suite": "XQCardBatchBTests",
       "method": "TestXQ045_\u6D88\u706D\u6709\u5C01\u5370\u7684\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-XQ045-RESOLUTION-SEAL",
+      "suite": "XQCardBatchBTests",
+      "method": "TestXQ045_\u54CD\u5E94\u4E2D\u589E\u51CF\u5C01\u5370\u6309\u7ED3\u7B97\u65F6\u5224\u65AD"
     },
     {
       "scenarioId": "SCN-XQ046-ADMISSION-681C5A29C7",
@@ -11180,6 +13640,11 @@
       "scenarioId": "SCN-XQ047-ADMISSION-FED5B0898A",
       "suite": "XQCardBatchC1Tests",
       "method": "TestXQ047_\u884C\u52A82\u91CD\u65B0\u7ED3\u9644\u5230\u53E6\u4E00\u4E2A\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-XQ047-LEDGER-HOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ_\u89D2\u8272\u7ED3\u9644\u6309\u672C\u65B9\u4E0E\u5438\u8840\u9B3C\u5206\u522B\u9650\u5236"
     },
     {
       "scenarioId": "SCN-XQ048-ADMISSION-4AB8A4C9FA",
@@ -11225,6 +13690,11 @@
       "scenarioId": "SCN-XQ049-ADMISSION-812F19DF9E",
       "suite": "XQCardBatchETests",
       "method": "TestXQ049_\u5893\u5730\u65E0\u53EF\u653E\u56DE\u7684\u724C\u65F6\u4E0D\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-XQ049-LEDGER-LOST",
+      "suite": "XqAdmissionCoverageTests",
+      "method": "TestXQ049_\u5DF2\u5165\u6808\u540E\u5893\u5730\u76EE\u6807\u79BB\u5F00\u5219\u4E0D\u6293\u724C"
     },
     {
       "scenarioId": "SCN-XQ050-ADMISSION-314F9C3B27",
@@ -11297,6 +13767,11 @@
       "method": "TestZHJZ065_\u5C01\u5370\u6570\u53D8\u5316\u540E\u9632\u5FA1\u529B\u5B9E\u65F6\u8DDF\u968F"
     },
     {
+      "scenarioId": "SCN-ZHMSJZ02-ATTACHED-CHARACTER-PREVENTS-REVERT",
+      "suite": "JzRemainderCardTests",
+      "method": "TestZHMSJZ02_\u573A\u4E0A\u4ECD\u6709\u6B63\u9762\u5730\u533A\u9644\u5C5E\u89D2\u8272\u5219\u4E0D\u8F6C\u56DE"
+    },
+    {
       "scenarioId": "SCN-ZHWM026-LEAVE-REVERT-TO-FRONT",
       "suite": "WmAbilityEvidenceTests",
       "method": "TestZHWM026_\u80CC\u9762\u5F62\u6001\u79BB\u573A\u5373\u56DE\u9000\u5370\u5237\u9762\u4E14\u56DE\u573A\u53D8\u6210WM026"
@@ -11335,11 +13810,92 @@
   "sharedScenarios": [
     "SCN-BQ037-OPTIONAL-PRIVATE-UNCOVER \u2192 DrinkBloodBatchATests.TestBQ037_\u884C\u52A81\u79C1\u5BC6\u7B5B\u9009\u672C\u65B9\u6697\u85CF\u5438\u8840\u9B3C\u514D\u4ED8\u8D39\u514D\u5FE0\u8BDA\u73B0\u8EAB\u4E0E\u6BCF\u56DE\u5408\u4E00\u6B21 / DrinkBloodBatchATests.TestBQ037_\u653E\u5F03\u73B0\u8EAB\u4ECD\u6D88\u8017\u884C\u52A8\u8D39\u548C\u672C\u56DE\u5408\u53D1\u52A8\u6B21\u6570",
     "SCN-CONTRACT-TRANSFORM-COUNTERS \u2192 CardTransformTests.TestTransform_\u4FDD\u7559\u8EAB\u4EFD\u4E0E\u4F4D\u7F6E\u4E0E\u6807\u5FD7 / CardTransformTests.TestTransform_\u9644\u5C5E\u548C\u79D8\u793E\u8F6C\u53D8\u4E0E\u8F6C\u56DE\u5747\u4FDD\u7559\u6807\u5FD7",
+    "SCN-JC-ADMIT-004 \u2192 P3ConditionalBranchTests.TestK17_JC004\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF_\u672A\u6A2A\u7F6E\u5219\u6A2A\u7F6E / P3ConditionalBranchTests.TestK17_JC004\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF_\u5DF2\u6A2A\u7F6E\u5219\u79FB\u56DE\u624B\u724C / P3ConditionalBranchTests.TestK17_JC004\u7F51\u5173\u8DEF\u5F84_\u72EC\u81EA\u5728\u573A\u65F6\u53D6\u81EA\u8EAB\u4E3A\u76EE\u6807",
+    "SCN-JC-ADMIT-007 \u2192 P2SearchCardsTests.TestJC007_\u6309\u8D39\u7528\u4E0E\u5B50\u7C7B\u522B\u68C0\u7D22\u5E76\u516C\u793A / P2SearchCardsTests.TestJC007_\u724C\u5E93\u65E0\u5339\u914D\u65F6\u4E0D\u53D6\u724C\u4F46\u4ECD\u6D17\u724C",
+    "SCN-JC-ADMIT-008 \u2192 P3PhaseGateTests.TestK26_\u4E8B\u52A1\u5361\u5728\u5206\u914D\u6218\u6597\u4F24\u5BB3\u9636\u6BB5\u4E0D\u53EF\u6253\u51FA / P3PhaseGateTests.TestK26_JC008\u6548\u679C\u843D\u5730\u4E0E\u65F6\u6548\u8FD8\u539F",
+    "SCN-JC-ADMIT-009 \u2192 JcAdmissionATests.TestJC009_\u6253\u51FA\u540E\u5C01\u5370\u6613\u4E3B\u89D2\u8272\u518D\u904F\u5236\u4E14\u79D1\u7814\u6240\u79BB\u573A\u5F52\u8FD8\u62E5\u6709\u8005 / P3ActionOutcomeTests.TestOutcome_JC009\u5C01\u5370\u6210\u529F\u5219\u904F\u5236 / P3ActionOutcomeTests.TestOutcome_JC009\u5C01\u5370\u5931\u8D25\u5219\u4E0D\u904F\u5236",
+    "SCN-JC-ADMIT-012-REBATE \u2192 BtCostChannelTests.TestP06_\u5148\u6253\u51FA\u540E\u73B0\u8EAB\u53EA\u6D88\u8D39\u4E00\u6B21 / BtCostChannelTests.TestP06_\u5148\u73B0\u8EAB\u540E\u6253\u51FA\u53EA\u6D88\u8D39\u4E00\u6B21",
+    "SCN-JC-ADMIT-017 \u2192 P3DestroyOnTargetTests.TestDestroyOnTarget_JC017\u53EF\u6307\u5B9A\u5176\u4ED6\u5730\u533A\u7684\u89D2\u8272 / P3DestroyOnTargetTests.TestDestroyOnTarget_JC017\u53EA\u6D88\u706D\u654C\u65B9\u9644\u5C5E / P3DestroyOnTargetTests.TestDestroyOnTarget_\u96C6\u5408\u4E3A\u7A7A\u4E0D\u5F71\u54CD\u540E\u7EED\u52A8\u4F5C",
+    "SCN-JC-ADMIT-019 \u2192 P3GrantedAbilityTests.TestGranted_JC019\u53EF\u4ECE\u624B\u724C\u7ED3\u9644\u5230\u89D2\u8272 / P3GrantedAbilityTests.TestGranted_\u5BBF\u4E3B\u83B7\u5F97\u80FD\u529B\u4E0E\u9ED1\u5200 / P3GrantedAbilityTests.TestGranted_\u53D1\u52A8\u6A2A\u7F6E\u5BBF\u4E3B\u5E76\u9020\u6210\u4E0D\u53EF\u9632\u6B62\u4F24\u5BB3 / P3GrantedAbilityTests.TestGranted_\u89E3\u9644\u540E\u80FD\u529B\u6536\u56DE",
+    "SCN-JC-ADMIT-021 \u2192 P3MultiTargetTests.TestK15_\u6253\u51FA_\u4E24\u4E2A\u89D2\u8272\u90FD\u79FB\u52A8 / P3MultiTargetTests.TestK15_\u6253\u51FA_\u975E\u6CD5\u7EC4\u5408\u88AB\u62D2\u4E14\u4E0D\u6263\u8D39 / P3MultiTargetTests.TestK15_\u591A\u76EE\u6807\u90E8\u5206\u4E22\u5931\u53EA\u8DF3\u8FC7\u4E22\u5931\u7684\u90A3\u4E2A",
+    "SCN-JC-ADMIT-023-POWER \u2192 P3CovertPowerExclusionTests.TestCovertPower_\u6362\u533A\u540E\u8DDF\u968F\u65B0\u5730\u533A / P3CovertPowerExclusionTests.TestCovertPower_\u7AEF\u5230\u7AEF\u52BF\u529B\u5BF9\u6297\u7FFB\u8F6C",
+    "SCN-JC-ADMIT-024-RETURN \u2192 P3StepPledgeTests.TestJC024_\u53D1\u52A8\u540E\u7ED3\u7B97\u524D\u7FFB\u9762\u518D\u7FFB\u56DE_\u4E0D\u5F97\u6F5C\u4F0F\u65B0\u8EAB\u4EFD / P3StepPledgeTests.TestStepPledge_\u4E0B\u4E2A\u51C6\u5907\u6B65\u9AA4\u514D\u8D39\u73B0\u8EAB / P3StepPledgeTests.TestStepPledge_\u6F5C\u4F0F\u540E\u7248\u672C\u53F7\u518D\u53D8\u5219\u4E0D\u518D\u73B0\u8EAB",
+    "SCN-JC-ADMIT-027 \u2192 P4FormChangeTests.TestForm_JC027\u6210\u4E3A\u89D2\u8272\u5E76\u56DE\u5408\u7ED3\u675F\u8FD8\u539F / P4FormChangeTests.TestForm_JC027\u5F62\u6001\u5230\u671F\u8FC1\u56DE\u9644\u5C5E\u533A",
+    "SCN-JC-ADMIT-028 \u2192 P4FormChangeTests.TestForm_JC028\u7AEF\u5230\u7AEF / P4FormChangeTests.TestForm_JC028\u76EE\u6807\u79BB\u573A\u5219\u4E0D\u56DE\u573A",
+    "SCN-JC-ADMIT-033-REBATE \u2192 P3RevealCostTests.TestRevealCost_\u4ED8\u8D39\u7FFB\u9762\u5C11\u4ED8\u4E00\u8D39 / P3RevealCostTests.TestRevealCost_\u6765\u6E90\u79BB\u573A\u540E\u5931\u6548",
+    "SCN-JC-ADMIT-034-PATH \u2192 P3PathUniquenessTests.TestPath_JC034\u53EF\u7ED3\u9644\u672C\u65B9\u79D8\u793E / P3PathUniquenessTests.TestPath_\u5355\u673A\u7531\u73A9\u5BB6\u9009\u62E9\u727A\u7272\u54EA\u5F20 / P3PathUniquenessTests.TestPath_\u6697\u85CF\u9053\u9014\u4E0D\u5360\u540D\u989D_\u7FFB\u6B63\u540E\u6536\u655B",
+    "SCN-JC-ADMIT-036 \u2192 P3EmbraceTests.TestEmbrace_\u593A\u63A7\u5E76\u6539\u5199\u7C7B\u522B / P3EmbraceTests.TestEmbrace_\u521D\u62E5\u79BB\u573A\u5F52\u8FD8\u63A7\u5236\u6743\u5E76\u8FD8\u539F\u7C7B\u522B / P3EmbraceTests.TestEmbrace_\u5BBF\u4E3B\u7FFB\u9762\u4E3A\u6697\u85CF\u8005\u5219\u521D\u62E5\u88AB\u6D88\u706D / P3EmbraceTests.TestEmbrace_\u4EBA\u7C7B\u5224\u5B9A\u6309\u5B9E\u4F8B\u800C\u5370\u5237\u5224\u5B9A\u6309\u6A21\u578B",
+    "SCN-JC-ADMIT-038-SAC \u2192 P3SacrificeCost2Tests.TestSacrifice2_JC038\u727A\u7272\u5974\u4EC6\u5E76\u4EE4\u5BF9\u624B\u5F03\u724C / P3SacrificeCost2Tests.TestSacrifice2_JC038\u53EF\u727A\u7272\u81EA\u8EAB",
+    "SCN-JC-ADMIT-038-STRIKE \u2192 P3StrikeStackingTests.TestK13_\u81EA\u5E26\u88AD\u51FB2\u52A0\u6388\u4E88\u88AD\u51FB1_\u5206\u522B\u89E6\u53D1 / P3StrikeStackingTests.TestK13_\u975E\u738B\u5EA7\u4F1A\u4E0D\u83B7\u5F97\u88AD\u51FB / P3StrikeStackingTests.TestK13_\u5149\u73AF\u79BB\u573A\u5219\u6388\u4E88\u64A4\u9500",
+    "SCN-JC-ADMIT-041-DISCARD \u2192 P3TwoPlayerDiscardTests.TestTwoPlayerDiscard_\u73B0\u8EAB\u89E6\u53D1\u53CC\u65B9\u5404\u5F03\u4E00\u5F20 / P3TwoPlayerDiscardTests.TestTwoPlayerDiscard_\u5148\u624B\u4F18\u5148\u4E14\u4E25\u683C\u4E32\u884C",
+    "SCN-JC-ADMIT-041-WATER \u2192 P4WaterRevealTests.TestWater_\u975E\u6C34\u57DF\u4E0D\u53EF\u53D1\u52A8 / P4WaterRevealTests.TestWater_\u7AEF\u5230\u7AEF\u73B0\u8EAB",
+    "SCN-JC-ADMIT-043 \u2192 P3CompositeTargetTests.TestCompositeTarget_\u5019\u9009\u4E3A\u4E24\u6761\u5E76\u96C6 / P3CompositeTargetTests.TestCompositeTarget_\u7AEF\u5230\u7AEF\u6D88\u706D",
+    "SCN-JC-ADMIT-044-COST \u2192 P3CounterCostTests.TestCounterCost_\u652F\u4ED8\u540E\u5165\u5806\u53E0 / P3CounterCostTests.TestCounterCost_\u6307\u5B9A\u975E\u6CD5\u5019\u9009\u5219\u62D2\u7EDD",
+    "SCN-JC-ADMIT-048-TIME \u2192 P3HourglassTests.TestHourglass_\u4E00\u6761\u6548\u679C\u6309\u987A\u5E8F\u653E\u6807\u5FD7\u5E76\u9020\u6210\u4F24\u5BB3 / P3HourglassTests.TestHourglass_\u4E09\u4E2A\u6807\u5FD7\u5219\u727A\u7272\u81EA\u8EAB",
+    "SCN-JC-ADMIT-051-SEARCH \u2192 JC051Tests.TestJC051_\u68C0\u7D22\u5230\u5FBD\u8BB0\u7ED3\u9644\u672C\u65B9\u79D8\u793E / JC051Tests.TestJC051_\u9009\u5BBF\u4E3B\u671F\u95F4\u79BB\u5E93\u56DE\u5E93_\u4E0D\u7ED3\u9644\u65B0\u8EAB\u4EFD",
+    "SCN-JC-ADMIT-052-DESTROY \u2192 P3MassTests.TestK2_JC052_\u8FDB\u573A\u6D88\u706D\u672C\u5730\u533A\u5176\u4ED6\u89D2\u8272\u4E0E\u6697\u85CF\u8005 / P3MassTests.TestK2_JC052_\u7248\u672C\u53F7\u4E0D\u540C\u7684\u81EA\u5DF1\u4F1A\u88AB\u8001\u89E6\u53D1\u6D88\u706D",
+    "SCN-JC-ADMIT-054-DAMAGE \u2192 P3LatentTests.TestLatent_\u7FA4\u4F53\u4F24\u5BB3\u53EA\u6253\u672C\u5730\u533A\u5176\u4ED6\u89D2\u8272 / P3LatentTests.TestLatent_\u7ED3\u675F\u6B65\u9AA4\u6F5C\u4F0F\u89E6\u53D1\u4F24\u5BB3\u94FE",
+    "SCN-JC-ADMIT-054-LATENT \u2192 P2MoreCardsTests.TestJC054_\u79BB\u573A\u540E\u4E0D\u6F5C\u4F0F / P3LatentTests.TestLatent_\u7ED3\u675F\u6B65\u9AA4\u6F5C\u4F0F\u89E6\u53D1\u4F24\u5BB3\u94FE",
+    "SCN-JC-ADMIT-060-AURA \u2192 BtPrintedDomainTests.TestT01_\u5370\u5237\u65E0\u9886\u57DF\u4F46\u5F53\u524D\u83B7\u5F97\u9886\u57DF\u4ECD\u53D7\u771F\u5B9E\u987E\u95EE\u5F71\u54CD / BtPrintedDomainTests.TestT01_\u5370\u5237\u6709\u9886\u57DF\u4F46\u5F53\u524D\u88AB\u6291\u5236\u4E0D\u53D7\u771F\u5B9E\u987E\u95EE\u5F71\u54CD",
+    "SCN-JC-ADMIT-061-ENTER \u2192 P3OptionalPayTests.TestOptionalPay_\u8054\u673A_\u4E24\u9009\u9879\u56DE\u5305\u652F\u4ED8\u5219\u6D88\u706D / P3OptionalPayTests.TestCostTiming_JC061\u652F\u4ED8\u7A97\u5728\u9009\u76EE\u6807\u4E4B\u540E\u4E14\u5F53\u65F6\u5806\u53E0\u4E3A\u7A7A / P3OptionalPayTests.TestCostTiming_JC061\u53D6\u6D88\u9009\u76EE\u6807\u5219\u4E0D\u6263\u8D39\u4E0D\u5165\u5806\u53E0",
+    "SCN-JC-ADMIT-062-DRAW \u2192 P3InspectTests.TestInspect_JC062\u65E0\u6697\u85CF\u8005\u4E5F\u53EF\u53EA\u6293\u724C / P3InspectTests.TestInspect_JC062\u5408\u5E76\u4E00\u4E2A\u7A97\u4E14\u786E\u8BA4\u540E\u624D\u6293\u724C",
+    "SCN-JC-ADMIT-062-INSPECT \u2192 P3MultiTargetTests.TestK15_\u8054\u673A_JC062\u4E00\u4E2A\u7A97\u591A\u9009 / P3InspectTests.TestInspect_JC062\u5408\u5E76\u4E00\u4E2A\u7A97\u4E14\u786E\u8BA4\u540E\u624D\u6293\u724C",
+    "SCN-JC-ADMIT-063-BOUNCE \u2192 P3ModeBranchTests.TestK16_\u6A21\u5F0F2_\u6697\u85CF\u8005\u56DE\u624B / P3ModeBranchTests.TestK16_\u6A21\u5F0F2\u76EE\u6807\u7FFB\u9762\u5219\u6574\u5F20\u5931\u6548",
+    "SCN-JC-ADMIT-063-CHOOSE \u2192 P3ModeBranchTests.TestK16_\u8054\u673A_\u9009\u6A21\u5F0F\u540E\u5165\u5806\u53E0 / P3ModeBranchTests.TestK16_\u8054\u673A_\u53D6\u6D88\u9009\u6A21\u5F0F\u5219\u4E0D\u6253\u51FA",
+    "SCN-JC-ADMIT-063-LATENT \u2192 JzDualCategoryTargetTests.TestJZ072\u548C073_\u516C\u5F00\u963B\u6B62\u624B\u724C\u6D3E\u9063\u4F46\u573A\u4E0A\u6F5C\u4F0F\u540E\u9690\u85CF\u8EAB\u4EFD\u89D2\u6807 / JzDualCategoryTargetTests.TestJC063_\u9644\u5C5E\u5F62\u6001\u7A7A\u9E23\u5FA1\u5B88\u6F5C\u4F0F\u540E\u89E3\u9664\u7ED3\u9644\u5E76\u79FB\u5165\u540C\u5730\u533A\u4E89\u593A\u533A",
+    "SCN-JC-ADMIT-064-BLOCK \u2192 P4MartialLawTests.TestMartialLaw_\u6B63\u9762\u6253\u51FA\u88AB\u62D2 / P4MartialLawTests.TestMartialLaw_\u79FB\u52A8\u8FDB\u5165\u88AB\u62D2 / P4MartialLawTests.TestMartialLaw_\u79D8\u5BC6\u6D3E\u9063\u4E0E\u653E\u7F6E\u8FDB\u573A\u653E\u884C",
+    "SCN-JC-ADMIT-066-MIRROR \u2192 P3MirrorSealedIconsTests.TestMirror_\u5C01\u5370\u540E\u83B7\u5F97\u5BF9\u5E94\u5C5E\u6027 / P3MirrorSealedIconsTests.TestMirror_\u5C01\u5370\u724C\u79BB\u573A\u540E\u64A4\u9500 / P3MirrorSealedIconsTests.TestMirror_\u975E\u89D2\u8272\u5C01\u5370\u724C\u4E0D\u955C\u50CF",
+    "SCN-JC-ADMIT-066-SEAL \u2192 P2MoreCardsTests.TestJC066_\u8FDB\u573A\u89E6\u53D1\u5019\u9009\u542B\u672C\u5730\u533A\u6697\u85CF\u8005 / P3MirrorSealedIconsTests.TestMirror_\u7AEF\u5230\u7AEF\u8FDB\u573A\u5C01\u5370\u540E\u955C\u50CF",
+    "SCN-JC-ADMIT-067-EXTRA \u2192 P3ExtraPowerContestTests.TestExtraPower_\u5224\u5B9A\u4E0E\u79BB\u573A / P3ExtraPowerContestTests.TestExtraPower_\u7AEF\u5230\u7AEF\u52BF\u529B\u6B65\u9AA4\u8DD1\u4E24\u6B21",
+    "SCN-JC-ADMIT-068-BLOCK \u2192 JC068Tests.TestJC068_T3_\u6548\u679CB\u672A\u6A2A\u7F6E\u5C01\u9501\u5BF9\u624B\u6D3E\u9063 / JC068Tests.TestJC068_T4_\u6A2A\u7F6E\u89E3\u9664\u5C01\u9501\u7AD6\u7F6E\u6062\u590D / JC068Tests.TestJC068_T5_\u672A\u7ED3\u9644\u4E0D\u751F\u6548",
+    "SCN-JC-ADMIT-069-LOCK \u2192 P3KeywordsTests.TestP3_JC069\u73B0\u8EAB\u89E6\u53D1\u53EF\u6307\u5B9A\u4EFB\u610F\u5730\u533A\u7684\u89D2\u8272\u6216\u6697\u85CF\u8005 / P3CounterTargetTests.TestCounterTarget_JC069\u4E24\u6761\u80FD\u529B\u5206\u522B\u6821\u9A8C\u81EA\u8EAB",
+    "SCN-JC-ADMIT-069-MOVE \u2192 P3CounterTargetTests.TestCounterTarget_\u79FB\u52A8\u5230\u76EE\u6807\u6240\u5728\u5730\u533A\u5E76\u83B7\u9ED1\u773C / P3CounterTargetTests.TestCounterTarget_\u9ED1\u773C\u56DE\u5408\u7ED3\u675F\u64A4\u9500 / P3CounterTargetTests.TestCounterTarget_\u6807\u5FD7\u79FB\u9664\u540E\u4E0D\u518D\u5408\u6CD5",
+    "SCN-JC-ADMIT-072-RENOWN \u2192 P3InvestigationWonTests.TestInvestigationWon_\u83B7\u80DC\u5219\u83B7\u5F97\u58F0\u671B / P3InvestigationWonTests.TestInvestigationWon_\u5E73\u5C40\u4E0D\u89E6\u53D1 / CombatParticipationTests.TestParticipation_\u6240\u53C2\u4E0E\u7684\u5BF9\u6297\u8981\u6C42\u81EA\u8EAB\u672A\u6A2A\u7F6E",
+    "SCN-JC-ADMIT-073-GRANT \u2192 P3GrantToHostTests.TestGrantToHost_\u5BBF\u4E3B\u83B7\u5F97\u767D\u773C\u4E0E\u5C4F\u969C / P3GrantToHostTests.TestGrantToHost_\u751F\u4EA7\u8DEF\u5F84\u7ED3\u9644\u540E\u5168\u90E8\u5151\u73B0",
+    "SCN-JC-ADMIT-078-PREVENT \u2192 P3PreventDamageTests.TestPreventDamage_\u56DE\u5408\u7ED3\u675F\u5931\u6548 / P3PreventDamageTests.TestPreventDamage_\u7AEF\u5230\u7AEF\u7ED3\u7B97 / P5VictoryAndUniqueTests.TestRule_\u5149\u80FD\u76FE\u9632\u6B62\u666E\u901A\u4F24\u5BB3\u4F46\u4E0D\u9632\u521B\u4F24",
+    "SCN-JC-ADMIT-079-SCORE \u2192 P3AreaWinTriggerTests.TestAreaWinTrigger_\u672C\u65B9\u8D62\u53D6\u8FDB\u8BA1\u5206\u533A / P3AreaWinTriggerTests.TestAreaWinTrigger_\u654C\u65B9\u8D62\u53D6\u65F6\u56DE\u5E93\u5E95 / P3AreaWinTriggerTests.TestAreaWinTrigger_\u7248\u672C\u53F7\u53D8\u5316\u5219\u4E0D\u7ED3\u7B97",
+    "SCN-JC-ADMIT-080-DRAW \u2192 P3DrawBatchTests.TestJC080_\u6293\u724C\u6309\u6279\u653E\u7F6E\u672C\u65B9\u6807\u5FD7 / P3DrawBatchTests.TestJC080_\u6293\u4E00\u5F20\u4E0E\u672C\u65B9\u5224\u5B9A",
+    "SCN-JC-ADMIT-081-ATTACH \u2192 JCEnginePathContractTests.TestContract_\u767D\u540D\u5355_\u53EA\u7EA6\u675F\u9644\u5C5E\u4E14\u4EC5\u9650\u7ED3\u9644\u8DEF\u5F84 / P4AttachWhitelistTests.TestAttachWhitelist_\u6253\u51FA\u9636\u6BB5\u62E6\u622A\u975E\u6CD5\u9644\u5C5E / P4AttachWhitelistTests.TestAttachWhitelist_\u6253\u51FA\u9636\u6BB5\u653E\u884C\u88C5\u5907\u4E0E\u795D\u798F\u9644\u5C5E / P4AttachWhitelistTests.TestAttachWhitelist_PlayCard\u62D2\u7EDD\u975E\u6CD5\u76EE\u6807",
+    "SCN-JC-ADMIT-081-REDUCE \u2192 P4ExtraCostTests.TestK10_JC081\u5C55\u793A\u5408\u683C\u724C\u51CF\u8D39 / P4ExtraCostTests.TestK10_\u8054\u673A_JC081\u591A\u9009\u5C55\u793A\u51CF\u8D39 / P4RevealExtraCostTests.TestRevealExtraCost_JC081\u5C55\u793A\u624B\u724C\u51CF\u514D\u73B0\u8EAB\u8D39\u7528 / P4RevealExtraCostTests.TestRevealExtraCost_JC081\u4E0D\u5C55\u793A\u5219\u5168\u989D\u73B0\u8EAB",
+    "SCN-JC-ADMIT-085-GRAVE \u2192 P3GraveyardPlayTests.TestGraveyardPlay_JC085\u53EF\u4ECE\u5893\u5730\u6253\u51FA / P3GraveyardPlayTests.TestGraveyardPlay_\u8D39\u7528\u7167\u5E38\u652F\u4ED8 / P3GraveyardPlayTests.TestGraveyardPlay_\u8D39\u7528\u4E0D\u8DB3\u88AB\u62D2",
+    "SCN-JC-ADMIT-086-BOUNCE \u2192 P3TargetZoneTests.TestK14_JC086_\u5893\u5730\u89D2\u8272\u724C\u56DE\u624B / P3TargetZoneTests.TestK14_\u76EE\u6807\u79BB\u5F00\u5893\u5730\u5373\u4E22\u5931 / P3TargetZoneTests.TestK14_\u8054\u673A\u4E0B\u53D1SelectZoneCard\u8BF7\u6C42",
+    "SCN-JC-ADMIT-087-LATENT \u2192 P3ActionOutcomeTests.TestOutcome_JC087\u6F5C\u4F0F\u672A\u751F\u6548\u5219\u4E0D\u653E\u6807\u5FD7 / P3ActionOutcomeTests.TestOutcome_JC087\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF",
+    "SCN-JC-ADMIT-089-HOST \u2192 P3RuntimeKeywordTests.TestRuntimeKeyword_JC089\u5BBF\u4E3B\u51CF\u76CA\u4E0E\u5A01\u540D\u89E6\u53D1 / P3RuntimeKeywordTests.TestRuntimeKeyword_JC089\u79BB\u573A\u64A4\u9500 / JCBugfixBatch2Tests.TestB2_4A_JC089\u51CF\u9632\u81F4\u6B7B_\u9632\u5FA11\u672A\u53D7\u4F24",
+    "SCN-JC-DEC12-C10 \u2192 JcSecondCTests.TestJC119_\u6DF1\u6E0A\u7EC6\u8BED\u65E0\u9700\u796D\u54C1\u666E\u901A\u6253\u51FA\u4ECD\u9700 / JcSecondCTests.TestJC119_\u989D\u5916\u8D39\u7528\u5956\u52B1\u53EF\u4EE5\u58F0\u660E\u6216\u653E\u5F03\u4E14\u4E0D\u5B9E\u9645\u6263\u8D39",
+    "SCN-JC-DEC12-C12 \u2192 JcSecondBTests.TestJC121_\u5BBF\u4E3B\u79BB\u573A\u6D88\u706D\u5FA1\u5B88\u72EC\u7ACB\u6B7B\u4EA1\u4E0E\u4FDD\u62A4\u5F52\u5E93\u8FB9\u754C / DeathEntryMatrixTests.TestDeathEntry_\u5BBF\u4E3B\u5148\u6B7B\u4ECD\u542C\u89C1\u5FA1\u5B88\u6B7B\u4EA1\u4E14\u5171\u7528\u4E00\u6B21\u6392\u5E8F",
+    "SCN-JC093-HOST \u2192 P3SacrificeCost2Tests.TestSacrifice2_JC093\u6388\u4E88\u7ED3\u9644\u5BBF\u4E3B / P3SacrificeCost2Tests.TestSacrifice2_JC093\u6BCF\u56DE\u5408\u4E24\u6B21\u4E0A\u9650",
+    "SCN-JC094-LOCAL \u2192 P3SacrificeCostTests.TestSacrifice_\u5019\u9009\u8FC7\u6EE4 / P3SacrificeCostTests.TestSacrifice_\u7AEF\u5230\u7AEF\u727A\u7272\u5E76\u6D88\u706D\u76EE\u6807",
+    "SCN-JC098-SKIP \u2192 JCBugfixBatch3Tests.TestB3_1A_JC098\u57281\u5730\u533A_\u673A\u52A8\u8F6E\u540E\u76F4\u63A5\u8FDB1\u5730\u533A\u6218\u6597\u6B65\u9AA4 / JCBugfixBatch3Tests.TestB3_1B_JC098\u57282\u5730\u533A_1\u5730\u533A\u52BF\u529B\u540E\u76F4\u63A5\u8FDB2\u5730\u533A\u6218\u6597\u6B65\u9AA4",
+    "SCN-JC106-REWRITE \u2192 JCBugfixBatch4Tests.TestB4_8B_JC105\u5149\u73AF\u767D\u661F_\u5FC5\u987B\u5148\u4E8EJC106\u6539\u5199\u751F\u6548 / JCBugfixBatch4Tests.TestB4_4C_JC106\u6B63\u5F0F\u6253\u51FA_\u76EE\u6807\u89D2\u8272\u83B7\u5F97\u7075\u4F53\u5E76\u514D\u4F24 / JCBugfixBatch4Tests.TestB4_8C_JC106\u91CD\u590D\u4F7F\u7528\u540C\u4E00\u76EE\u6807_\u6218\u6597\u4E0D\u7D2F\u52A0",
+    "SCN-JC109-BLADES \u2192 JcAdmissionCTests.TestJC109_\u4E24\u5F20\u5C01\u5370\u5E26\u6765\u4E24\u628A\u9ED1\u5200\u4E14\u9000\u56DE\u4E00\u5F20\u7ACB\u5373\u51CF\u5C11 / P3ScaledGrantTests.TestScaled_JC109\u6309\u5C01\u5370\u724C\u7F29\u653E",
+    "SCN-JC109-SEARCH \u2192 P2MoreCardsTests.TestJC109_\u7ED3\u675F\u6B65\u9AA4\u68C0\u7D22\u7075\u4F53\u89D2\u8272\u5E76\u5C01\u5370\u81EA\u5DF1 / P2MoreCardsTests.TestJC109_\u7ECF\u5806\u53E0\u7ED3\u7B97\u4ECD\u5C01\u5370\u81EA\u5DF1",
+    "SCN-JC119-PRIVATE \u2192 P2MoreCardsTests.TestJC119_\u624B\u724C\u80CC\u9762\u671D\u4E0A\u5C01\u5370\u4E14\u5BF9\u5BF9\u624B\u9690\u85CF / P2MoreCardsTests.TestJC119_\u8054\u673A\u7ECF\u7F51\u5173\u9009\u4E00\u5F20\u624B\u724C",
+    "SCN-JC120-ASSET \u2192 P3AreaWinTriggerTests.TestAreaWinTrigger_JC120\u771F\u5B9E\u6253\u51FA\u7ED3\u9644\u540E\u672C\u65B9\u8D62\u53D6\u5FC5\u987B\u89E6\u53D1 / P3AreaWinTriggerTests.TestAreaWinTrigger_JC120\u654C\u65B9\u8D62\u53D6\u4E0D\u843D\u5730",
     "SCN-JC121-CANNOT-MOVE-UNATTACHED \u2192 P3AttachSelfTests.TestAttachSelf_\u672A\u7ED3\u9644\u65F6\u4E0D\u80FD\u79FB\u52A8 / P3AttachSelfTests.TestAttachSelf_\u7ED3\u9644\u4E8E\u89D2\u8272\u540E\u4E0D\u518D\u53D7\u4E0D\u80FD\u79FB\u52A8\u9650\u5236",
     "SCN-JC121-ENTER-ATTACH-SELF \u2192 P3AttachSelfTests.TestAttachSelf_\u8FDB\u573A\u7ED3\u9644\u5230\u672C\u5730\u533A\u672C\u65B9\u89D2\u8272 / P3AttachSelfTests.TestAttachSelf_\u65E0\u5408\u6CD5\u5BBF\u4E3B\u5219\u7559\u5728\u573A\u4E0A",
+    "SCN-JC122-BLOCK \u2192 P3RulingBatchTests.TestBatch_JC122\u9501\u5B9A\u6697\u85CF\u8005\u4E0D\u80FD\u73B0\u8EAB_\u6765\u6E90\u79BB\u573A\u540E\u653E\u884C / P3RulingBatchTests.TestBatch_JC122\u9501\u5B9A\u89D2\u8272\u4E0D\u80FD\u88AB\u6548\u679C\u6F5C\u4F0F / P3RulingBatchTests.TestBatch_JC122\u9501\u5B9A\u6697\u85CF\u8005\u7684\u6548\u679C\u73B0\u8EAB\u4E5F\u88AB\u62E6",
     "SCN-JC124-DEATH-RETURN \u2192 P4PhilosopherStoneTests.TestJC124_\u6807\u5FD7\u89D2\u8272\u6B7B\u4EA1\u540E\u56DE\u573A / P4PhilosopherStoneTests.TestJC124_\u54CD\u5E94\u671F\u95F4\u79BB\u5F00\u5893\u5730\u5E76\u8FD4\u56DE\u540E\u4E0D\u80FD\u590D\u6D3B\u65B0\u7248\u672C / P4PhilosopherStoneTests.TestJC124_\u4EFB\u610F\u73A9\u5BB6\u7684\u6807\u5FD7\u89D2\u8272\u6B7B\u4EA1\u90FD\u56DE\u573A",
+    "SCN-JC125-UNLIMITED-COPIES \u2192 DeckCopyLimitTests.TestJC125\u771F\u5B9E\u5361_\u6570\u636E\u56DE\u586B\u4E14\u53EF\u6295\u4EFB\u610F\u5F20 / DeckCopyLimitTests.Test\u670D\u52A1\u7AEF\u6821\u9A8C_JC125\u4E0D\u9650\u5F20\u6570\u901A\u8FC7",
+    "SCN-JC127-MARKS \u2192 P3MarkerAreaTests.TestMarker_JC127\u6E05\u9664\u6807\u5FD7\u4E0E\u6761\u4EF6\u6D88\u706D / P3MarkerAreaTests.TestMarker_JC127\u6761\u4EF6\u4E0D\u6EE1\u8DB3\u5219\u4E0D\u6D88\u706D",
+    "SCN-JC128-BRIBE \u2192 P3MultiSacrificeTests.TestMultiSacrifice_JC128\u6807\u5FD7\u4E0D\u8DB3\u5FC5\u987B\u727A\u7272 / P3MultiSacrificeTests.TestMultiSacrifice_JC128\u6807\u5FD7\u8DB3\u591F\u65F6\u9009\u62E9\u79FB\u9664\u6807\u5FD7",
+    "SCN-JC135-EXTRA \u2192 P4ExtraCostTests.TestK10_JC135\u96F6\u8D39\u9644\u5C5E\u4E0D\u652F\u4ED8\u989D\u5916\u8D39\u7528 / P4ExtraCostTests.TestK10_JC135\u652F\u4ED8\u76EE\u6807\u5370\u5237\u8D39\u7528 / P4ExtraCostTests.TestK10_JC135\u8D39\u7528\u4E0D\u8DB3\u88AB\u62D2 / P4ExtraCostTests.TestK10_JC135\u7AEF\u5230\u7AEF\u6D88\u706D\u9644\u5C5E",
     "SCN-JZ040-TARGET-AREA \u2192 JZCardBatchETests.TestJZ040_\u76EE\u6807\u6240\u5728\u5730\u533A\u6EE1\u56DB\u4E2A\u6807\u5FD7\u624D\u6BC1\u706D / JZCardBatchETests.TestJZ040_\u6307\u5B9A\u9644\u5C5E\u65F6\u4E5F\u6309\u76EE\u6807\u5730\u533A\u5408\u8BA1\u56DB\u4E2A\u6807\u5FD7",
     "SCN-LC-FEEDBACK-ALLOCATION-UNDO \u2192 LcFeedbackRegressionTests.TestLC\u6218\u6597_\u5207\u6362\u6A21\u5F0F\u4E14\u540CUID\u6295\u5F71\u91CD\u7ED1\u540E\u4ECD\u53EF\u53F3\u952E\u64A4\u9500\u4F24\u5BB3 / LcFeedbackRegressionTests.TestLC\u6218\u6597_\u81EA\u52A8\u5207\u6A21\u5F0F\u91CD\u7ED1\u540E\u4F24\u5BB3\u521B\u4F24\u786E\u8BA4\u4E0D\u91CD\u590D\u53D1\u9001\u540CUID",
+    "SCN-MSJC001-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC002-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC003-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC004-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC005-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC006-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC007-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC008-ACT \u2192 JcCouncilAdmissionTests.Test\u5148\u624B\u6807\u5FD7_\u6709\u6807\u5FD7\u6293\u4E00\u5F20\u4E22\u5931\u6807\u5FD7\u4E0D\u6293 / JcCouncilAdmissionTests.Test\u7EC4\u7EC7\u68C0\u7D22_\u53EA\u53D6\u540C\u7EC4\u7EC7\u72EC\u6709\u724C\u5E76\u62D2\u7EDD\u7B2C\u4E8C\u6B21",
+    "SCN-MSJC010-DEPLOY \u2192 CouncilBatch3Tests.TestMozu_\u7B2C\u4E09\u6761\u7B2C\u4E09\u7A97\u8BA9\u73A9\u5BB6\u9009\u8FDB\u573A\u724C / CouncilBatch4Tests.TestMozu_\u4E24\u5F20\u724C\u4EE3\u4EF7\u53EA\u5F39\u4E00\u4E2A\u7A97",
+    "SCN-MSJC010-SPIRIT \u2192 CouncilBatch4Tests.TestMozu_\u5931\u53BB\u7075\u4F53\u540E\u4E0D\u518D\u9632\u6B62\u4F24\u5BB3 / CouncilBatch5Tests.TestMozu_\u6388\u4E88\u7075\u4F53\u540E\u786E\u5B9E\u9632\u6B62\u4F24\u5BB3",
+    "SCN-MSJC013-TARGET \u2192 CouncilBatch5Tests.TestJishizhe_\u6CA1\u6709\u9644\u5C5E\u53EA\u6709\u89D2\u8272\u4E5F\u80FD\u53D1\u52A8 / CouncilBatch5Tests.TestJishizhe_\u89D2\u8272\u4E0E\u79D8\u793E\u9644\u5C5E\u540C\u65F6\u5019\u9009\u8981\u8D70\u9009\u62E9\u7A97",
+    "SCN-MSJC014-MOVE \u2192 CouncilBatch5Tests.TestShaobing_\u4E24\u4E2A\u69FD\u5728\u5165\u5806\u53E0\u524D\u9010\u69FD\u8BE2\u95EE\u4E14\u76EE\u7684\u5730\u7531\u69FD\u4E8C\u51B3\u5B9A / CouncilBatch5Tests.TestShaobing_\u6697\u85CF\u8005\u7FFB\u9762\u5219\u79FB\u52A8\u6548\u679C\u4E22\u5931",
+    "SCN-MSJC016-MILL \u2192 CouncilBatch3Tests.TestSongwang_\u78E8\u4E00\u5F20\u6210\u529F\u4E14\u8FD4\u56DEtrue / CouncilBatch3Tests.TestSongwang_\u8D39\u7528\u4E0D\u8DB3\u8FD4\u56DEfalse",
+    "SCN-MSJC016-OPEN \u2192 CouncilEffectBatch2Tests.TestMSJC016\u9996\u4E2A\u51C6\u5907\u6B65\u9AA4\u89E6\u53D1\u5165\u5806\u53E0\u800C\u4E0D\u662F\u76F4\u63A5\u7ED3\u7B97 / CouncilEffectBatch2Tests.TestMSJC016\u975E\u7B2C\u4E00\u56DE\u5408\u4E0D\u518D\u89E6\u53D1",
+    "SCN-MSJC016-RAISE \u2192 CouncilBatch5Tests.TestSongwang_\u5148\u9009\u5730\u533A\u540E\u9009\u5893\u5730\u5361\u4E14\u5893\u5730\u8D70\u9009\u62E9\u7A97 / CouncilBatch5Tests.TestSongwang_\u4E03\u5F20\u5C01\u5370\u6392\u9664\u76EE\u6807\u5361\u4E14\u771F\u5C01\u5370\u5230\u79D8\u793E",
     "SCN-WM-MODALITY-AUDIT \u2192 WmModalityAuditTests.TestWM\u5168\u5305_\u666E\u901A\u89E6\u53D1\u4E0D\u5F97\u6807\u5F3A\u5236 / WmModalityAuditTests.TestWM\u5168\u5305_\u5361\u9762\u660E\u793A\u5F3A\u5236\u7684\u5FC5\u987B\u5F3A\u5236\u4E14\u767B\u8BB0\u5728\u6848 / WmModalityAuditTests.TestWM\u8BEF\u5F3A\u5236\u5341\u4E00\u6761_\u4FEE\u590D\u540E\u5168\u90E8\u53EF\u653E\u5F03 / WmModalityAuditTests.TestWM046_\u5F15\u6587\u4E0E\u5361\u9762\u4E00\u81F4\u5305\u542B\u5F3A\u5236",
     "SCN-WM017-CHOICE-1200745561 \u2192 WMCardBatchKTests.TestWM017_\u9010\u69FD\u6D41\u7A0B_\u7B2C\u4E8C\u7A97\u6309\u7B2C\u4E00\u7A97\u89D2\u8272\u91CD\u7B97\u5019\u9009 / WMCardBatchKTests.TestWM017_\u9010\u69FD\u6D41\u7A0B_\u4EFB\u4E00\u7A97\u53D6\u6D88\u5219\u5361\u7559\u624B\u4E0D\u6263\u8D39",
     "SCN-WM022-BOUNDARY-49C345C620 \u2192 WmAdmissionCoverageTests.TestWM022_\u771F\u5B9E\u73B0\u8EAB\u8D62\u5F97\u9690\u6297\u540E\u53EF\u8BA9\u81EA\u5DF1\u6216\u5BF9\u624B\u81EA\u9009\u5F03\u724C / WmAdmissionCoverageTests.TestWM022_\u672C\u65B9\u5DF2\u83B7\u80DC\u8FC7\u5219\u968F\u540E\u73B0\u8EAB\u518D\u83B7\u80DC\u4E0D\u89E6\u53D1\u5F03\u724C",

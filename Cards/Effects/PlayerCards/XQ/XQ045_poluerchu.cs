@@ -14,10 +14,7 @@ namespace Cards.Effects.PlayerCards.XQ
     ///  · `PlayTiming = Response`（卡文"快速行动"）；**不设** `LimitToActionPhaseOnly`（与"快速"矛盾）。
     ///  · 目标＝**目标角色**，卡文没写"本地区/本方/另一个" ⇒ 不筛地区与阵营
     ///    （用户口径 2026-10-29：没写的限制不加），故 `AllAreas = true` 打开全场候选。
-    ///  · **"若有其他卡牌被封印在其上"是目标合法性，不是附加条件**：卡文把它写在"选择目标"之后、
-    ///    "消灭"之前，读法唯一 —— 不合法的目标根本选不出来（`TargetRestriction.HasSealedCards`）。
-    ///    ⚠ 不要写成 `Condition` 谓词：谓词在**结算时**还会再判一次，而封印牌在宿主死亡/离场时会被
-    ///    detach，那时判会得到"目标已不合法"的假象（XQ005 踩过同款坑，见 MEMORY.md）。
+    ///  · 打出时只要求合法角色。结算时检查该角色身上的封印，再决定是否消灭。
     ///  · 消灭是**强制**的（卡文无"你可以"）⇒ `Forced` 保持缺省 true（事务卡本身也没有放弃窗口）。
     /// </summary>
     public static class XQ045_poluerchu_Effects
@@ -37,17 +34,14 @@ namespace Cards.Effects.PlayerCards.XQ
                     Kind = TargetKind.Character,
                     NeedsSelection = true,
                     AllAreas = true,                   // 卡文未限定本地区
-                    Restrictions = new Array<TargetRestriction>
-                    {
-                        TargetRestriction.HasSealedCards,   // 「有其他卡牌被封印在其上」
-                    },
                 },
+                Condition = new EffectCondition { Predicate = "Always", BranchPredicate = "TargetHasSealedCards" },
                 Actions = new Array<EffectAction>
                 {
                     new EffectAction { Verb = ActionVerb.Destroy }
                 },
                 Duration = "瞬时",
-                FaqNote = "快速行动：消灭目标**身上有牌封印**的角色（不限地区、不限阵营）。",
+                FaqNote = "快速行动：选择任一合法角色。结算时若该角色身上有封印牌，消灭它。",
             });
         }
     }

@@ -283,6 +283,7 @@ namespace Script.Tests
 
         // ==================== ③ 端到端：本方赢取 → 圣婴进计分区、对照卡回库底 ====================
 
+        [Scenario("SCN-JC-ADMIT-079-SCORE")]
         public void TestAreaWinTrigger_本方赢取进计分区()
         {
             var game = NewGame(view: new PushAllTriggerView());
@@ -337,6 +338,7 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-JC120-ASSET")]
         public void TestAreaWinTrigger_JC120真实打出结附后本方赢取必须触发()
         {
             var game = NewGame(view: new AbandonTriggerView());
@@ -462,6 +464,7 @@ namespace Script.Tests
 
         // ==================== ④ 对照：敌方赢取该地区 → 圣婴回其拥有者牌库底 ====================
 
+        [Scenario("SCN-JC-ADMIT-079-SCORE")]
         public void TestAreaWinTrigger_敌方赢取时回库底()
         {
             var game = NewGame();
@@ -499,6 +502,7 @@ namespace Script.Tests
         }
 
         // ==================== ⑥ 结算前版本号已变 → 不结算（`RequireSourceVersionUnchanged`） ====================
+        [Scenario("SCN-JC-ADMIT-079-SCORE")]
         public void TestAreaWinTrigger_版本号变化则不结算()
         {
             var view = new HoldTriggerView();
@@ -618,6 +622,7 @@ namespace Script.Tests
         }
 
         /// <summary>敌方（非控制者）赢取该地区 → 条件不成立 → 庄严圣像照常回拥有者牌库底。</summary>
+        [Scenario("SCN-JC120-ASSET")]
         public void TestAreaWinTrigger_JC120敌方赢取不落地()
         {
             var game = NewGame(view: new PushAllTriggerView());

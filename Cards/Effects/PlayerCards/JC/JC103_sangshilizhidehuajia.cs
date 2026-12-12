@@ -33,7 +33,7 @@ namespace Cards.Effects.PlayerCards.JC
                     new EffectAction
                     {
                         Verb = ActionVerb.Gain,
-                        Args = new Array<string> { "费用减少", "1", "组织:梦境行者", "一次性", "打出,现身" },
+                        Args = new Array<string> { "费用减少", "1", "组织:梦境行者", "一次性", "打出,现身", "", "匹配即消费" },
                     },
                 },
                 Duration = "直到回合结束",

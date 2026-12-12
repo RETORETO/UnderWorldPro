@@ -8,7 +8,7 @@ namespace Cards.Effects.PlayerCards.LC
 {
     /// <summary>
     /// LC005 教堂执事 效果（角色，人类/僧侣，费用 1，防御 1；组织「圣贤」）。
-    /// 卡文：**若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。**
+    /// 卡文：公开 声望 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。
     ///
     /// 卡文在印刷时**没有写时机词**（既没有"进场触发"，也没有"持续"/"行动"）。用户 2026-11-07 拍板：
     /// **时机＝进场触发**（"LC005 正确，原语可扩"）。故本实现按 `EnterTrigger` 落。
@@ -39,6 +39,16 @@ namespace Cards.Effects.PlayerCards.LC
 
         private static void Build(PlayerCardData data)
         {
+            var pub = KeywordEffects.Public();
+            pub.EffectId = "LC005_0_Public";
+            data.EffectDataList.Add(pub);
+            var keyword = KeywordEffects.RenownKeyword();
+            keyword.EffectId = "LC005_0_RenownKeyword";
+            data.EffectDataList.Add(keyword);
+            var renown = KeywordEffects.Renown();
+            renown.EffectId = "LC005_0_Renown";
+            data.EffectDataList.Add(renown);
+
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "LC005_1_GrantDefenseMarkIfDivineLoyalty",
@@ -47,6 +57,7 @@ namespace Cards.Effects.PlayerCards.LC
                 Condition = new EffectCondition
                 {
                     Predicate = "DomainLoyaltyAtLeast",
+                    PredicateAtTriggerOnly = true,
                     Param = "圣,1",             // 「资产区具有【圣】」＝神圣领域忠诚 ≥ 1
                 },
                 Target = new TargetSpec

@@ -172,6 +172,7 @@ namespace Script.Tests
         /// ★负例：把 `EventCardMustBeSelf` 去掉，别的角色死也会引爆它（本用例抓不到，但 `JZ059` 的
         /// 同款门禁由结构断言守；此处守"死了之后确实放标志"这条行为）。
         /// </summary>
+        [Scenario("SCN-JZ031-LOCAL-DEATH-MARK")]
         public void TestJZ031_死亡触发放本方势力标志()
         {
             var game = NewGame();
@@ -354,7 +355,8 @@ namespace Script.Tests
             var tmpl = Load("JZ022_anyeyoulvezhe");
             var e = Find(tmpl, "JZ022_1_PlaceMarkerIfEnemyHandLow");
             Assert.IsNotNull(e, "应有『进场触发：若有敌方玩家的手牌数量少于或等于三张…』");
-            Assert.AreEqual("OpponentHandLe3", e.Condition?.Predicate, "条件＝敌方手牌≤3");
+            Assert.AreEqual("Always", e.Condition?.Predicate, "收集时只检查进场事件");
+            Assert.AreEqual("OpponentHandLe3", e.Condition?.BranchPredicate, "结算时检查敌方手牌≤3");
             Assert.AreEqual(TargetKind.None, e.Target.Kind, "卡文没有目标 ⇒ 必须显式 None（A57 陷阱）");
             Assert.AreEqual(ActionVerb.PlaceToken, e.Actions[0].Verb, "放势力标志");
         }

@@ -86,6 +86,9 @@ namespace Script.Tests
             ["PMCommandManager.cs::ExecuteKill"] = 1,
             ["TurnManager.cs::PlayCard"] = 2,
             ["TurnManager.cs::RevealCovert"] = 2,
+            // R176：宿主离场时御守随原操作即时消灭。沿用外层死亡监听快照，不另开或冲刷伤害批次。
+            // SCN-JC-DEC12-C12 覆盖 JC091 宿主与御守合并排序，以及保护、翻面、地区赢取。
+            ["ZoneManager.cs::DetachAttachmentsToGraveyard"] = 1,
         };
 
         public void TestDeathBatch_新增直接死亡调用必须登记归属()

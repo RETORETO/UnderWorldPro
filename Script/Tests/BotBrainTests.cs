@@ -1449,14 +1449,19 @@ namespace Script.Tests
             var spell = JzWmFixture.Probe("chain", "法术");
             spell.CategoryFlag = CardCategory.Sorcery;
             spell.Cost = 1;
+            var enchantment = JzWmFixture.Probe("enchantment", "法术");
+            enchantment.CategoryFlag = CardCategory.Attachment;
+            enchantment.Cost = 1;
             var filler = JzWmFixture.Probe("filler");
+            filler.CategoryFlag = CardCategory.Attachment;
+            filler.Cost = 1;
             var lockCard = new PlayerCardData { EffectDataList = { new EffectData
                 { StaticEffects = { new StaticEffect { Kind = StaticKind.BlockDrawOutsideDrawStep } } } } };
-            double Value(PlayerCardData top, bool loyaltyBlocked)
+            double Value(PlayerCardData top, bool loyaltyBlocked, PlayerCardData starter = null)
             {
                 var info = new BotOpponentInfo
                 {
-                    Hand = new[] { new BotKnownCard(spell, CardZone.Hand, null, 2, null) { BlockedByLoyalty = loyaltyBlocked } },
+                    Hand = new[] { new BotKnownCard(starter ?? spell, CardZone.Hand, null, 2, null) { BlockedByLoyalty = loyaltyBlocked } },
                     OpponentDeck = new[] { new BotKnownCard(spell, CardZone.Deck, null, 1, 1),
                         new BotKnownCard(top, CardZone.Deck, null, 1, 0) },
                 };
@@ -1465,6 +1470,10 @@ namespace Script.Tests
             double noChain = Value(filler, loyaltyBlocked: false);
             Assert.AreEqual(noChain, Value(spell, loyaltyBlocked: true));
             Assert.IsTrue(Value(spell, loyaltyBlocked: false) > noChain);
+            Assert.IsTrue(Value(enchantment, false) > noChain, "法术附属可承接事务打出的抓牌");
+            Assert.IsTrue(Value(spell, false, enchantment) > noChain, "法术附属能启动抓牌链");
+            Assert.AreEqual(noChain, Value(spell, true, enchantment), "忠诚不足的法术附属不能启动");
+            Assert.AreEqual(noChain, Value(spell, false, filler), "非术附属不能启动");
         }
 
         public void TestDrawLockPenalizesLostMixedDrawButKeepsTransfersAndAlternativeModes()
@@ -1937,12 +1946,14 @@ namespace Script.Tests
                 snap.AreaCards.Add(new ZoneCardRef { Uid = area, TemplateUid = "DQ024_bali" });
             FieldCardOf(snap, "winner", 1);
             snap.Zones.Last().CurrentPower = 2;
+            snap.Zones.Last().SubCategories.Add("僧侣");
             FieldCardOf(snap, "spare", 1);
             snap.Zones.Last().ZoneDetailId = "area2";
+            snap.Zones.Last().SubCategories.Add("僧侣");
+            snap.Zones.Last().Zone = CardZone.AttachedZone;
+            snap.Zones.Last().IsTapped = true;
             const string ability = "MSLC04_2_TapMonkThenMark";
-            AddAbility(snap, "council", ability, needsSelection: true);
-            snap.View.AbilityTargets.Add(new AbilityTargetSnap
-                { SourceUid = "council", EffectId = ability, TargetUids = { "winner", "spare" } });
+            AddAbility(snap, "council", ability);
             var context = new BotBrain.ActionContext
             {
                 Archetype = "white-anglican",
@@ -1950,7 +1961,13 @@ namespace Script.Tests
                 AbilityCost = (_, _) => 3,
             };
             BotBrain.PlannedAction Decide() => BotBrain.DecideAction(snap, 1, _ => 2, context: context).Value;
-            Assert.AreEqual("spare", Decide().Args[2]);
+            Assert.IsTrue(Decide().Args.SequenceEqual(new[] { "council", ability }));
+            var request = new ChoiceRequest
+            {
+                SourceUid = "council", SourceEffectId = ability, RequestKind = ChoiceRequest.Kind.SelectTarget,
+                OptionUids = { "winner", "spare" }, PlayerId = 1, ForceChoice = true,
+            };
+            Assert.AreEqual("spare", BotBrain.DecideChoice(request, snap, 1).SelectedUid);
             var mark = new AreaMarkSnap { AreaUid = "area2", P2 = 1 };
             snap.AreaMarks.Add(mark);
             Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind);
@@ -2819,6 +2836,27 @@ namespace Script.Tests
             Assert.AreEqual(Script.Manager.EffectEngine.DirectAskYesUid, BotBrain.DecideChoice(request, snap, 1).SelectedUid);
         }
 
+        public void TestSilverEngineCanUseSpellAttachmentThroughSorceryLockOnlyWithLegalHost()
+        {
+            var snap = Snap();
+            HandCard(snap, "silver").TemplateUid = JzWmFixture.Load("XG", "XG001_yinyaotanqiuzhe").UID;
+            var eye = JzWmFixture.Load("BQ", "BQ039_donghezhitong");
+            HandCard(snap, "eye").TemplateUid = eye.UID;
+            for (int i = 0; i < 2; i++)
+                snap.Zones.Add(new ZoneCardRef { Zone = CardZone.AssetZone, ZoneOwnerId = 1, Uid = "asset" + i,
+                    TemplateUid = eye.UID });
+            FieldCardOf(snap, "host", 2);
+            snap.Zones.Last().TemplateUid = "XQ022_zhouyiyuanbeilunxiensi";
+            var play = new PlayTargetSnap { SourceUid = "eye" };
+            snap.View.PlayTargets.Add(play);
+            double Score() => new BotTactics(snap, 1, "yellow-white-spells").RefillEngine("silver", null, 1, null);
+            double noHost = Score();
+            play.TargetUids.Add("host");
+            Assert.IsTrue(Score() > noHost, "事务禁令不影响法术附属打出并触发银钥探求者");
+            play.NormalPlayBlocked = true;
+            Assert.AreEqual(noHost, Score());
+        }
+
         public void TestBotCanCycleFreeShieldWithSilverEngine()
         {
             var snapshot = Snap();
@@ -2970,7 +3008,9 @@ namespace Script.Tests
             snapshot.Zones.Add(new ZoneCardRef { Uid = "plan", AttachedToUid = "council", ControllerId = 1,
                 Zone = CardZone.AttachedZone, Counters = { [GameMarkers.Advance] = 2 } });
             var opponent = new BotOpponentInfo { OwnTopCharacterCosts = new[] { -1, 4, 3 } };
-            var context = new BotBrain.ActionContext { Opponent = opponent, TemplateOf = _ => null };
+            var routeCandidates = new HashSet<string>();
+            var context = new BotBrain.ActionContext { Opponent = opponent, TemplateOf = _ => null,
+                ObserveCandidate = move => routeCandidates.Add(move.Key) };
             var planner = new BotTurnPlanner(snapshot, 1, 0, new List<ZoneCardRef>(), context,
                 new BotTactics(snapshot, 1, opponent: opponent));
             var asset = new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.EstablishAsset,
@@ -2983,6 +3023,15 @@ namespace Script.Tests
             Assert.AreEqual("play:other", planner.Select(other, 50).Value.Key);
             planner.Add(asset, 20);
             Assert.AreEqual("asset:fund", planner.Select(other, 50).Value.Key);
+            Assert.IsTrue(routeCandidates.Contains("asset:fund"));
+            Assert.IsFalse(routeCandidates.Contains("act:plan:finish"), "未来步骤不能计成当前候选");
+            snapshot.Zones[1].Counters[GameMarkers.Advance] = 3;
+            var ready = new BotTurnPlanner(snapshot, 1, 4, new List<ZoneCardRef>(), context,
+                new BotTactics(snapshot, 1, opponent: opponent));
+            ready.ConsiderGenesisFinish(new BotBrain.PlannedAction { Kind = PlayerIntent.Kind.ActivateAbility,
+                Key = "act:plan:finish", Args = new[] { "plan", "finish" } }, mayAdvance: false);
+            ready.Select(other, 500);
+            Assert.IsTrue(routeCandidates.Contains("act:plan:finish"), "即便落选也应记录规划产生的当下候选");
         }
 
         public void TestBotChoosesDuelStrengthAndSavesLibraryForInvestigation()

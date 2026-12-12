@@ -58,6 +58,7 @@ namespace Cards.Effects.PlayerCards.XQ
                 ContinuousPrereq = "常驻",
                 IsAura = true,
                 AuraFilterKeyword = "声望",
+                AuraTargetsFaceUpAreaCharacters = true,
                 // 卡文是「所有本方声望角色」（**没有"其他"**），莫兰大主教自己有【声望】⇒ 它也要拿这一份。
                 // `IsAura` 的缺省语义是"只给他者"（JC105「所有**其他**本方灵体角色」），故必须显式打开本开关；
                 // 不要改成"再写一条自授予效果"——那会变成双份 +1 防御。

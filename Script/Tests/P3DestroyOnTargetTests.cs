@@ -88,6 +88,7 @@ namespace Script.Tests
         /// 触发路径默认只枚举"来源卡所在地区"，必须显式 `AllAreas = true`；
         /// 本用例从**真实触发链路**取"服务端下发的候选"，断言另一地区的角色在候选里。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-017")]
         public void TestDestroyOnTarget_JC017可指定其他地区的角色()
         {
             var game = NewGame(2);
@@ -196,6 +197,7 @@ namespace Script.Tests
 
         // ==================== ② JC017 端到端：只消灭敌方附属，本方附属留存；目标获得屏障 ====================
 
+        [Scenario("SCN-JC-ADMIT-017")]
         public void TestDestroyOnTarget_JC017只消灭敌方附属()
         {
             var game = NewGame();
@@ -254,6 +256,7 @@ namespace Script.Tests
         }
 
         /// <summary>集合为空 → 什么都不做，且**不**阻断后续动作（JC017 的屏障照常授予）。</summary>
+        [Scenario("SCN-JC-ADMIT-017")]
         public void TestDestroyOnTarget_集合为空不影响后续动作()
         {
             var game = NewGame();

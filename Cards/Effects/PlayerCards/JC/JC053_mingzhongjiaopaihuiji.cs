@@ -9,7 +9,7 @@ namespace Cards.Effects.PlayerCards.JC
     /// JC053 鸣钟教派徽记 效果（附属 / 徽章，结附于本方秘社）。
     /// 卡文：结附于本方秘社
     ///      快速行动，横置：本回合中你下一张正面打出或翻面的【鸣钟教派】牌所需费用减少1。
-    ///      快速行动1，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。
+    ///      快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。
     ///
     /// 两条激活均以"横置本徽记"为代价（`ActivateCondition = "横置本角色"`，附属的"本角色"即本徽记）。
     ///  · ① 减费（P2 已交付）：`Gain 费用减少` + 过滤串 `组织:鸣钟教派` + `一次性`；
@@ -56,14 +56,14 @@ namespace Cards.Effects.PlayerCards.JC
                 FaqNote = "横置本徽记；下一张【鸣钟教派】牌费用 -1（一次性）。",
             });
 
-            // ② 快速行动1，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌
+            // ② 快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌
             data.EffectDataList.Add(new EffectData
             {
                 EffectId = "JC053_2_DrawIfEnemyMarkRemoved",
                 Timing = EffectTiming.AttachmentActivated,
                 ActivateWindow = "快速",
                 ActivateCondition = "横置本角色",
-                Cost = 1,                                  // 卡文"快速行动**1**"
+                Cost = 2,
                 Forced = false,
                 // 结算条件＝**发动前提**：本回合中敌方势力标志曾被移除（不满足 → 拒绝发动，见 ActivateAbility 2.2 步）
                 Condition = new EffectCondition { Predicate = "EnemyPowerMarkRemovedThisTurn" },
@@ -73,8 +73,8 @@ namespace Cards.Effects.PlayerCards.JC
                     new EffectAction { Verb = ActionVerb.Draw, Args = new Array<string> { "1" } },
                 },
                 Duration = "瞬时",
-                CardText = "快速行动1，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。",
-                FaqNote = "本回合中若有敌方势力标志曾被移除，横置本徽记并支付1 → 抓一张牌（条件不满足时不可发动）。",
+                CardText = "快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。",
+                FaqNote = "本回合中若有敌方势力标志曾被移除，横置本徽记并支付2 → 抓一张牌（条件不满足时不可发动）。",
             });
         }
     }

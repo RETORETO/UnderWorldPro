@@ -228,7 +228,7 @@ namespace Script.Tests
             var act = Find(tmpl, "XG002_3_BarrierByDiscardingSpell");
             Assert.IsNotNull(act, "应有『快速行动，弃一张法术牌』");
             Assert.AreEqual("快速行动", act.ActivateWindow, "快速行动窗口");
-            Assert.AreEqual("类别:事务;子类别:法术", act.CardCost?.Filter, "代价候选只认法术牌");
+            Assert.AreEqual("子类别:法术", act.CardCost?.Filter, "代价候选包括法术附属");
             Assert.IsTrue(act.CardCost.AsDiscard, "代价是『弃』（走唯一弃牌出口）");
             Assert.AreEqual(ActionVerb.Gain, act.Actions[0].Verb, "先获得屏障");
             Assert.AreEqual(ActionVerb.Tap, act.Actions[1].Verb, "再横置自身");
@@ -250,6 +250,9 @@ namespace Script.Tests
                 "★那张法术牌必须是合法代价（开局手牌里可能还有别的法术牌，故只判是否包含）");
             Assert.IsFalse(cands.Exists(c => ReferenceEquals(c, chr)), "角色牌不得出现在法术牌代价候选里");
             Assert.IsFalse(EffectEngine.Instance.IsLegalCardCost(host, spec, chr), "角色牌不能当『法术牌』代价");
+            var eyes = BtFixture.Hand(game, "BQ039_donghezhitong");
+            Assert.IsTrue(game.EffectEngine.GetCardCostCandidates(host, spec).Contains(eyes));
+            Assert.IsTrue(game.EffectEngine.IsLegalCardCost(host, spec, eyes));
         }
 
         // ==================== ⑤ XG013 另一个邪教徒（触发落点 / 牺牲候选） ====================

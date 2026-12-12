@@ -294,25 +294,31 @@ namespace Script.Net.Godot
                 EnemyHand > BattleDiscards(area, null, null) ? 30 : -30;
         }
 
+        internal double BestAnglicanMonk() =>
+            _cards.Where(card => card.ControllerId == _seat && card.SubCategories?.Contains("僧侣") == true)
+                .Select(card => AnglicanMonk(card.Uid)).DefaultIfEmpty(0).Max();
+
         internal double AnglicanMonk(string uid)
         {
             var monk = Find(uid);
-            if (monk == null || monk.ControllerId != _seat || !Character(monk) || monk.IsTapped ||
+            if (monk == null || monk.ControllerId != _seat || monk.IsCovert || monk.IsHidden ||
+                monk.Zone is not (CardZone.AreaZone or CardZone.AttachedZone) ||
                 string.IsNullOrEmpty(monk.ZoneDetailId)) return 0;
             string area = monk.ZoneDetailId;
             var (mine, enemy) = Marks(area);
             var (threshold, points) = Prize(area);
             if (mine + enemy != 0 || threshold <= 0) return 0;
             int margin = Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
-            int afterTap = margin - Stat(monk, CombatType.Power);
+            int Lost(CombatType kind) => monk.IsTapped ? 0 : Stat(monk, kind);
+            int afterTap = margin - Lost(CombatType.Power);
             int beforeClaim = Math.Max(0, margin);
             int afterClaim = 1 + Math.Max(0, afterTap);
             if (afterClaim < beforeClaim || afterTap < 0 && margin >= 0 ||
                 beforeClaim >= threshold && afterClaim >= threshold) return 0;
             int deficit = Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength);
-            if (ExpectedBattleLoss(area, deficit + Stat(monk, CombatType.Strength)) > ExpectedBattleLoss(area, deficit)) return 0;
+            if (ExpectedBattleLoss(area, deficit + Lost(CombatType.Strength)) > ExpectedBattleLoss(area, deficit)) return 0;
             double investigation = Total(area, _seat, CombatType.Investigation) - Total(area, 3 - _seat, CombatType.Investigation);
-            double tapLoss = investigation > 0 && investigation - Stat(monk, CombatType.Investigation) <= 0 ? 12 : 0;
+            double tapLoss = investigation > 0 && investigation - Lost(CombatType.Investigation) <= 0 ? 12 : 0;
             return 12 + points * 2 + (afterClaim >= threshold ? 24 : 0) - tapLoss;
         }
 
@@ -334,12 +340,37 @@ namespace Script.Net.Godot
             return cost;
         }
 
+        private bool CanFundAttachmentProtection(ZoneCardRef host)
+        {
+            var stack = _snapshot.Stack;
+            for (int i = (stack?.Count ?? 0) - 1; i >= 0; i--)
+            {
+                var trigger = stack[i];
+                if (trigger == null || trigger.Resolving || trigger.ControllerId != _seat || trigger.FaceDown ||
+                    trigger.BoardChange is not { Verb: ActionVerb.SacrificeTargetHostAttachmentToTerminate,
+                        AlreadyInvalid: false, CounterIndex: int index } protection ||
+                    protection.CardUid != host.Uid || index < 0 || index >= i) continue;
+                var cause = stack[index];
+                if (cause is not { IsCard: true, FaceDown: false, PlayFaceDown: false, Resolving: false } ||
+                    !IsEnemy(cause) || cause.IntrinsicTerminationProtection || cause.TerminationProtectors?.Count > 0 ||
+                    cause.BoardArrival?.AlreadyInvalid == true) continue;
+                return !_cards.Any(c => c.ControllerId == _seat && c.Zone == CardZone.AttachedZone &&
+                    c.AttachedToUid == host.Uid && !c.IsPlanFaceDown && !c.IsHidden && !HasBattleImmunity(c));
+            }
+            return false;
+        }
+
         internal double BloodServantReturn(string uid, string targetUid, bool ownOpenAction)
         {
             var source = Find(uid);
             var host = Find(targetUid);
             if (source == null || host == null || host.Uid == uid || host.ControllerId != _seat ||
-                !Character(host) || Template(source)?.HasUnconditionalInherentKeyword("永恒") == true || source.GrantedKeywords?.Contains("永恒") == true || !ActiveFieldCard(host)) return 0;
+                HasBattleImmunity(source) || host.IsHidden || host.IsCovert) return 0;
+            int income = DrawBlocked(_seat) ? 0 : _cards.Count(card => card.ControllerId == _seat &&
+                card.Uid != uid && ActiveFieldCard(card) && IsCard(card, "BQ030"));
+            // 候选已由快速行动的目标报价限定为吸血鬼，保护只补给触发时锁定的那一个。
+            if (CanFundAttachmentProtection(host)) return 110 + TraumaBoardValue(host) + income * 5;
+            if (!Character(host) || !ActiveFieldCard(host)) return 0;
             string area = source.ZoneDetailId;
             bool emergency = PendingLethalTargeting(source) || CanEscapeLowestCostDestruction(source) ||
                 Pending(area, CombatType.Strength) && BattleLoss(source) >= RemainingDefense(source);
@@ -348,8 +379,6 @@ namespace Script.Net.Godot
                 Pending(bearer.ZoneDetailId, CombatType.Strength));
             bool deny = discarders > 0 && EnemyHand > 0 && _stack.Length == 0 &&
                 (_phase == TurnManager.TurnPhase.StartDraw || ownOpenAction);
-            int income = DrawBlocked(_seat) ? 0 : _cards.Count(card => card.ControllerId == _seat &&
-                card.Uid != uid && ActiveFieldCard(card) && IsCard(card, "BQ030"));
             bool refill = income > 0 && LibraryBudget() >= income && discarders == 0 &&
                 (ownOpenAction || _phase >= TurnManager.TurnPhase.EndRecover) &&
                 _cards.Count(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat) < (_player?.HandLimit ?? 7);

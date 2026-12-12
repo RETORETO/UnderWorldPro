@@ -180,6 +180,7 @@ namespace Script.Tests
 
         // ==================== ② JC009：封印成功 → 遏制结算 ====================
 
+        [Scenario("SCN-JC-ADMIT-009")]
         public void TestOutcome_JC009封印成功则遏制()
         {
             var game = NewGame();
@@ -205,6 +206,7 @@ namespace Script.Tests
 
         // ==================== ③ JC009：封印失败 → 遏制整段跳过（FAQ 第二条） ====================
 
+        [Scenario("SCN-JC-ADMIT-009")]
         public void TestOutcome_JC009封印失败则不遏制()
         {
             var game = NewGame();
@@ -243,6 +245,7 @@ namespace Script.Tests
         }
 
         /// <summary>目标已是暗藏者 → 潜伏不生效 → **不放**标志（"若你如此做"不成立）。</summary>
+        [Scenario("SCN-JC-ADMIT-087-LATENT")]
         public void TestOutcome_JC087潜伏未生效则不放标志()
         {
             var game = NewGame();
@@ -307,6 +310,7 @@ namespace Script.Tests
             public void RemoveOrderEntries(List<Script.Data.Effects.StackEffectInstance> pushed) { }
         }
 
+        [Scenario("SCN-JC-ADMIT-087-LATENT")]
         public void TestOutcome_JC087进场触发端到端()
         {
             var game = NewGame();

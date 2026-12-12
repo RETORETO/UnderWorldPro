@@ -46,6 +46,8 @@ namespace Script.Manager
 
         // 抓牌等需要回合管理器参与的全局操作，由 GameInitializer 注入
         public TurnManager TurnManagerRef { get; set; }
+        // 在动作链通过版本、条件和从属检查后记录一次派发，避免异步动词调用同步实现时重记。
+        internal event System.Action<EffectData, ActionVerb> OnActionDispatched;
 
         // ==================== 持续效果注册表 ====================
         // 记录每张卡**每条效果**实际生效（已授予）的持续效果：键 = 卡 UID + "#" + 效果 Id
@@ -140,8 +142,8 @@ namespace Script.Manager
             public int ResetSerial = -1;
             public int TargetVersionId = -1;
             public string TargetUid;     // 受影响卡 UID（卡级修正）；玩家级修正时为空
-            public int PlayerId = -1;    // 玩家级修正（如费用-1/**控制权归还到谁**）时有效
-            public string Kind;          // Keyword / Icon / Attribute / Defense / CostMod / Control
+            public int PlayerId = -1;    // 玩家级修正（如费用-1）时有效
+            public string Kind;          // Keyword / Icon / Attribute / Defense / CostMod
             public string Value = "";
             public int Amount = 1;
             public int ExpireTurn;       // 到期回合（≤该回合结束时还原）
@@ -629,6 +631,13 @@ namespace Script.Manager
             _priorSegmentFailed = false;   // 【P1】新动作序列开始：清"前段未完整执行"标志
             _currentValue = dynValue;      // 【K1】本次结算的动态值 X（供动作参数 `$X` 替换）
             _hasCurrentValue = valueState == DynamicValueState.Ok;
+
+            if (!string.IsNullOrEmpty(data.ResolveFriendlyAreaCardFilter))
+            {
+                if (!BeginGatewayFlow(() => ResolveFriendlyAreaCardActionsAsync(data, source), callbackType: true))
+                    ResolveFriendlyAreaCardActionsAsync(data, source).GetAwaiter().GetResult();
+                return;
+            }
 
             // 【P3】一次性待触发承诺（卡文"…；在下一个准备步骤开始时…"）：在**动作序列执行之后**登记，
             // 因此"既做一件事、又留下承诺"的能力（JC024：先潜伏、再在下一个准备步骤免费现身）两者都成立；
@@ -1341,7 +1350,7 @@ namespace Script.Manager
             System.Collections.Generic.IList<TargetChoice> choices, int modeIndex, int targetPlayerId,
             bool optionalTargetSkipped = false)
         {
-            int chooser = source?.ControllerId ?? -1;
+            int chooser = EffectController(source);
             int min = System.Math.Max(0, data.ValueMin);
             int max = System.Math.Max(min, data.ValueMax);
             string prompt = $"{source?.PlayerTemplate?.CardName}：请选择一个数字（{min}～{max}）";
@@ -2233,7 +2242,11 @@ namespace Script.Manager
                         if (!ActionConditionMet(action, source, target, area)
                             || (action.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))) continue;
                         var resolved = SubstituteValueArgs(action, source, target);
-                        if (resolved != null) await ExecuteVerbAsync(resolved, source, target, data.Duration, area);
+                        if (resolved != null)
+                        {
+                            OnActionDispatched?.Invoke(data, resolved.Verb);
+                            await ExecuteVerbAsync(resolved, source, target, data.Duration, area);
+                        }
                         if (SettlementGeneration != generation) return;
                     }
                 }
@@ -2546,6 +2559,7 @@ namespace Script.Manager
                 }
                 var a = SubstituteValueArgs(raw, source, target);
                 if (a == null) continue;   // 【K1】`$X` → 本次动态值
+                OnActionDispatched?.Invoke(_currentEffectData, a.Verb);
                 ExecuteVerb(a, source, target, durationText, targetAreaId);
                 // 【K11】该动词请求了玩家输入（如 PayOptional）→ 挂起剩余动作，等回调续算
                 if (_pendingChain != null)
@@ -2838,12 +2852,6 @@ namespace Script.Manager
         /// </summary>
         private int _currentContextCardVersionId = -1;
 
-        /// <summary>
-        /// 【2026-10-29·JC119】"刚由封印回到手牌"的牌 → 其**回到手牌之后**的版本号。
-        /// 免费打出真正执行时比对：版本号已变（被弃/被移动/翻面…）⇒ 该效果丢失，不打出。
-        /// </summary>
-        private readonly System.Collections.Generic.Dictionary<string, int> _sealedReturnedVersionByUid
-            = new System.Collections.Generic.Dictionary<string, int>();
 
         // ==================== 【JC034·2026-10-30】持续能力「直接结算」通道 ====================
         // 用户口径（原文）："JC034 的弃牌效果需要改造成持续效果，满足条件直接弹出窗口给控制者是否让对手弃牌，
@@ -3384,6 +3392,8 @@ namespace Script.Manager
                 }
                 case "目标":
                     return target?.ZoneDetailId ?? "";
+                case "来源当前地区":
+                    return source?.ZoneDetailId ?? "";
                 case "所牺牲角色所在地区":
                     return _currentPaidSacrifice?.AreaUid ?? "";
                 case "目标地区":
@@ -3680,6 +3690,12 @@ namespace Script.Manager
             _priorSegmentFailed = false;   // 【P1】新动作序列开始：清"前段未完整执行"标志
             _hasCurrentValue = valueStateAsync == DynamicValueState.Ok;
 
+            if (!string.IsNullOrEmpty(data.ResolveFriendlyAreaCardFilter))
+            {
+                await ResolveFriendlyAreaCardActionsAsync(data, source);
+                return;
+            }
+
             // 【P3】一次性待触发承诺（异步路径同办）：动作序列执行**之后**登记（见同步路径说明）。
             // 【K2】群体动作（异步路径同办）：一次结算内对集合每张卡各执行一次动作序列
             if (MassTargetPool.IsMass(data))
@@ -3697,6 +3713,44 @@ namespace Script.Manager
             }
             await ExecuteActionsAsync(BindCapturedCoreAbility(data.Actions, null, coreTargets), source, target, data.Duration, targetAreaId);
             RegisterPendingFor(data, source);
+        }
+
+        // 结算时选择动作对象。跳过宣告取目标门禁，后续横置和从属动作仍走同一动作链。
+        private async System.Threading.Tasks.Task ResolveFriendlyAreaCardActionsAsync(EffectData data, CardInstance source)
+        {
+            int owner = EffectController(source);
+            var options = ZoneManagerRef.GetFaceUpAreaCards(owner)
+                .FindAll(c => DeckSearchFilter.Matches(data.ResolveFriendlyAreaCardFilter, c));
+            if (options.Count == 0) { MarkActionIneffective("Select", "没有符合条件的本方牌"); return; }
+            var selected = options[0];
+            if (HasGateway)
+            {
+                int generation = SettlementGeneration;
+                var versions = options.ToDictionary(c => c.UID, c => c.VersionId);
+                var request = new Script.Net.ChoiceRequest
+                {
+                    PlayerId = owner, SourceUid = source.UID, SourceEffectId = data.EffectId,
+                    RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget, ForceChoice = true,
+                    Prompt = $"请选择要横置的本方{data.ResolveFriendlyAreaCardFilter.Replace("子类别:", "")}",
+                };
+                foreach (var card in options)
+                {
+                    request.OptionUids.Add(card.UID);
+                    request.OptionLabels.Add(card.PlayerTemplate?.CardName ?? card.UID);
+                    request.OptionCardRefs.Add(global::ZoneManager.ProjectCard(card, card.CurrentZone, owner));
+                }
+                var reply = await AskAsync(owner, request);
+                if (generation != SettlementGeneration) return;
+                var live = ZoneManagerRef.GetFaceUpAreaCards(owner);
+                options.RemoveAll(c => !live.Contains(c) || c.VersionId != versions[c.UID]
+                    || !DeckSearchFilter.Matches(data.ResolveFriendlyAreaCardFilter, c));
+                if (options.Count == 0) { MarkActionIneffective("Select", "所选本方牌已失效"); return; }
+                // 强制选择超时按原候选顺序托管。明确选定后失效则不得擅换另一张。
+                selected = reply?.Cancelled == false && !string.IsNullOrEmpty(reply.SelectedUid)
+                    ? options.Find(c => c.UID == reply.SelectedUid) : options[0];
+                if (selected == null) { MarkActionIneffective("Select", "无效的本方牌"); return; }
+            }
+            await ExecuteActionsAsync(data.Actions, source, selected, data.Duration, selected.ZoneDetailId);
         }
 
         private async System.Threading.Tasks.Task ExecuteActionsAsync(Array<EffectAction> actions, CardInstance source,
@@ -3746,6 +3800,7 @@ namespace Script.Manager
                 }
                 var a = SubstituteValueArgs(raw, source, target);
                 if (a == null) continue;   // 【K1】`$X` → 本次动态值
+                OnActionDispatched?.Invoke(_currentEffectData, a.Verb);
                 await ExecuteVerbAsync(a, source, target, durationText, targetAreaId);
             }
         }
@@ -3778,7 +3833,8 @@ namespace Script.Manager
 
             // 【XQ 批B·2026-10-31】动作级可选（`EffectAction.Optional`）：先问来源控制者，选"不"→ 跳过本动作。
             // 必须在所有动词分支**之前**判（可选的是"要不要执行这个动作"，而不是某个动词内部的选项）。
-            if (action.Optional)
+            // 隐士的可选展示直接在选牌窗放弃，无须再弹一次是否执行。
+            if (action.Optional && action.Verb != ActionVerb.PlaceHandCardToArea)
             {
                 string councilSubject = ArgAt(action, 2, "自身");
                 if (action.Verb == ActionVerb.PlaceCounter && IsCouncilSetSubject(councilSubject)
@@ -4921,7 +4977,8 @@ namespace Script.Manager
             {
                 if (c == null) continue;
                 if (!c.CurrentZone.IsGraveyardLike()) continue;
-                if (c.DiedTurn < 0 || c.DiedTurn != turn) continue;
+                // 死亡离场完成时记录的版本。离墓后再弃、再磨不继承旧死亡身份。
+                if (c.DiedTurn < 0 || c.DiedTurn != turn || c.DeathCounterVersion != c.VersionId) continue;
                 if (c.PlayerTemplate == null) continue;
                 if ((c.PlayerTemplate.CategoryFlag & Script.Enums.CardCategory.Character) == 0) continue;
                 if (byOrganization)
@@ -6126,8 +6183,8 @@ namespace Script.Manager
                                 GD.Print($"[EffectEngine] ⚠ ShuffleIntoDeck 跳过：推不出地区（来源={srcSide}）");
                                 break;
                             }
-                            var bucket = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0, areaUid);
-                            if (bucket != null) foreach (var c in bucket) pool.Add(c);
+                            if (ZoneManagerRef != null)
+                                pool.AddRange(ZoneManagerRef.GetFaceUpAreaCharacters(0, areaUid));
                             break;
                         }
                         default:
@@ -6201,6 +6258,9 @@ namespace Script.Manager
                         // （见 `ResolveTokenPlacementAreas`），此时按集合逐个地区各放一次。
                         var areaUids = ResolveTokenPlacementAreas(action, source, target, targetAreaId);
                         int amt = (action.Args.Count > 1 && Script.IO.WebSafeText.TryParseInt(action.Args[1], out var p)) ? p : 1;
+                        // 移除后“然后放置等量”取实际移除数，不能沿用预检时的数量。
+                        if (action.ThenDependent && _lastActionVerb == nameof(ActionVerb.RemoveToken) && _hasLastActionAmount)
+                            amt = _lastActionAmount;
                         if (areaUids.Count > 0)
                         {
                             // 【去重·广播窗口】桶＝去重标签，键＝同一控制者 + 同一地区；
@@ -7095,14 +7155,13 @@ namespace Script.Manager
                     string areaUid = scope == "目标地区"
                         ? (targetAreaId ?? "")
                         : SourceAreaDeclaredAsLocal(source);
-                    if (source == null || source.ControllerId < 0 || string.IsNullOrEmpty(areaUid))
+                    int actor = EffectController(source);
+                    if (source == null || actor < 0 || string.IsNullOrEmpty(areaUid))
                     {
                         GD.Print($"[EffectEngine] ⚠ RemoveToken 跳过：无法确定地区（source={source?.PlayerTemplate?.CardName}, zone={source?.ZoneDetailId}, targetArea={targetAreaId}）");
                         break;
                     }
-                    int who = ArgAt(action, 2, "对手") == "自己"
-                        ? source.ControllerId
-                        : (source.ControllerId == 1 ? 2 : 1);
+                    int who = ArgAt(action, 2, "对手") == "自己" ? actor : (actor == 1 ? 2 : 1);
                     var areaMgr = TurnManagerRef?.AreaManagerRef;
                     if (areaMgr == null) { GD.Print("[EffectEngine] ⚠ RemoveToken 跳过：AreaManager 未注入"); break; }
                     int current = areaMgr.GetPowerMark(areaUid, who);
@@ -7219,7 +7278,7 @@ namespace Script.Manager
                 case ActionVerb.RevealTopAndTakeIfCostIs:
                 {
                     int want = Script.IO.WebSafeText.TryParseInt(ArgAt(action, 0, "0"), out var wantCost) ? wantCost : 0;
-                    int owner = source?.ControllerId ?? -1;
+                    int owner = EffectController(source);
                     var deck = TurnManagerRef?.GetDeckOf(owner);
                     if (deck == null || deck.Count == 0)
                     {
@@ -7436,17 +7495,7 @@ namespace Script.Manager
                 case ActionVerb.RevealSealedAndQueueFreePlay:
                 {
                     if (source == null || CM == null || TurnManagerRef == null) { GD.Print("[EffectEngine] ⚠ RevealSealedAndQueueFreePlay 跳过：依赖缺失"); break; }
-                    int owner = source.ControllerId;
-                    var hand = ZoneManagerRef?.GetZoneCards(CardZone.Hand, owner)
-                        ?? new System.Collections.Generic.List<CardInstance>();
-                    var candidates = new System.Collections.Generic.List<CardInstance>();
-                    foreach (var c in hand)
-                    {
-                        if (c == null || c.IsDying) continue;
-                        if (!string.Equals(c.ReturnedFromSealHostUid ?? "", source.UID, System.StringComparison.Ordinal)) continue;
-                        if (TurnManagerRef.HasQueuedFreePlay(c.UID)) continue;      // 已登记过（防重复）
-                        candidates.Add(c);
-                    }
+                    var candidates = CollectSealedReturnedCards(source, out int owner);
                     if (candidates.Count == 0)
                     {
                         GD.Print($"[EffectEngine] RevealSealedAndQueueFreePlay：{source.PlayerTemplate?.CardName} 没有『刚由封印回手』的牌 → 无事发生");
@@ -7587,7 +7636,7 @@ namespace Script.Manager
                             if (costVictims.Contains(c)) continue;
                             var ctmpl = c.PlayerTemplate;
                             if (ctmpl == null) continue;
-                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached;
+                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached || CardManager.IsStandaloneAreaAttachment(c);
                             // 【JC121·2026-11-28】角色筛选必须认「结附于角色但保留角色资格」的本体
                             // （空鸣御守住在附属区，卡文里的"角色"仍然是它）。与单体候选/复检同源。
                             bool isChar = (zone == CardZone.AreaZone
@@ -7649,7 +7698,7 @@ namespace Script.Manager
                             if (allVictims.Contains(c)) continue;
                             var ctmpl = c.PlayerTemplate;
                             if (ctmpl == null) continue;
-                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached;
+                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached || CardManager.IsStandaloneAreaAttachment(c);
                             // 【JC121·2026-11-28】与 `DestroyAllWithCostAtMost` 共用同一角色／附属资格：
                             // 结附于角色但保留角色资格的本体同样属于「所有角色」。
                             bool isChar = (zone == CardZone.AreaZone
@@ -7790,24 +7839,16 @@ namespace Script.Manager
                     { GD.Print("[EffectEngine] ⚠ GainControl 跳过：对象或来源控制者无效"); break; }
                     if (ArgAt(action, 1, "") == "直到来源离场")
                     {
-                        GainControlUntilSourceLeaves(source, subject, newController, ArgAt(action, 3, ""));
+                        ApplyControlEffect(subject, newController, source, ArgAt(action, 3, ""),
+                            endOnTargetFlip: ArgAt(action, 4, "") == "目标翻面结束");
                         break;
                     }
                     if (subject.ControllerId == newController)
                     { GD.Print($"[EffectEngine] GainControl 跳过：{subject.PlayerTemplate?.CardName} 已由玩家{newController} 控制"); break; }
                     string term = (action.Args != null && action.Args.Count > 1) ? action.Args[1] : "直到回合结束";
                     int original = subject.ControllerId;
-                    ZoneManagerRef?.ChangeController(subject, newController);
+                    ApplyControlEffect(subject, newController, expireTurn: term.Contains("回合结束") ? CurrentTurn : null);
                     GD.Print($"[EffectEngine] 👑 获得控制权：{subject.PlayerTemplate?.CardName} 由玩家{original} → 玩家{newController}（{term}）");
-                    if (term.Contains("回合结束"))
-                        RegisterTimedMod(new TimedMod
-                        {
-                            TargetUid = subject.UID,
-                            Kind = "Control",
-                            PlayerId = original,          // 到期归还给**原控制者**
-                            ExpireTurn = CurrentTurn,
-                        });
-                    Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
                     break;
                 }
 
@@ -8746,7 +8787,7 @@ namespace Script.Manager
         /// 【DQ020 洛杉矶】统计某玩家"所有正面角色"身上指定图标的**数量之和**（用户口径 2026-11-02：**含授予总值**）。
         ///
         /// 口径细节：
-        ///  · 只看**争夺区**、**由其操控**、**正面**（`!IsCovert`）的角色——暗藏者的效果休眠、不提供图标；
+        ///  · 按当前操控者和正面角色资格计入，含具角色资格的附属。暗藏者不提供图标。
         ///  · 单张卡的图标数 = **印刷值**（`PlayerCardData.Investigation` 等）＋ **7c 授予账本**（`GetAttribute`）；
         ///    例：「黑眼黑眼」= 2，光环授予一个【黑眼】= 3；
         ///  · 图标名 → 属性走唯一映射 `IconToAttribute`（黑眼=调查 / 白眼=先手调查 / 黑刀=战斗 / …）；
@@ -10182,7 +10223,7 @@ namespace Script.Manager
         /// <summary>
         /// 【P2·联机断链修复·JC119】守秘人②：**经网关**执行"展示封印牌 → 由控制者选一张免费打出"。
         /// 与单机分支（`ExecuteVerb` 的同名 case）**同一口径**：
-        ///  · 候选＝控制者手牌中"**刚由本卡封印回手**"（`ReturnedFromSealHostUid == source.UID`）且尚未登记过的牌；
+        ///  · 候选＝本次死亡事件中退回各自拥有者手牌、仍是同一版本且尚未登记过的牌；
         ///  · **先公开展示全部**（卡文"展示封印在守秘人上的所有牌"）；
         ///  · 下发 `SelectHandCard`（`ForceChoice=false` ⇒ 允许放弃＝一张都不打）；
         ///  · 回包**权威复检**（必须命中候选）→ **忠诚预检**（卡文"但仍需满足忠诚需求"）→
@@ -10193,8 +10234,8 @@ namespace Script.Manager
         private async System.Threading.Tasks.Task RevealSealedAndQueueFreePlayViaGatewayAsync(CardInstance source)
         {
             if (source == null || CM == null || TurnManagerRef == null || !HasGateway) return;
-            int owner = source.ControllerId;
-            var candidates = CollectSealedReturnedCards(source, owner);
+            var candidates = CollectSealedReturnedCards(source, out int owner);
+            var versions = candidates.ToDictionary(c => c.UID, c => c.VersionId);
             if (candidates.Count == 0)
             {
                 GD.Print($"[EffectEngine] RevealSealedAndQueueFreePlay（联机）：{source.PlayerTemplate?.CardName} 没有『刚由封印回手』的牌 → 无事发生");
@@ -10213,7 +10254,7 @@ namespace Script.Manager
             foreach (var c in candidates)
             {
                 req.OptionUids.Add(c.UID);
-                var refr = global::ZoneManager.ProjectCard(c, CardZone.Hand, owner);
+                var refr = global::ZoneManager.ProjectCard(c, CardZone.Hand, c.OwnerId);
                 if (refr != null) req.OptionCardRefs.Add(refr);
                 req.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
             }
@@ -10238,29 +10279,46 @@ namespace Script.Manager
             }
             // 【2026-10-29·JC119 用户口径】锁定"封印卡回到手牌后的版本号"：
             // 回包之后若该卡版本号已变（被弃/被移动/翻面…）⇒ 效果丢失，不登记免费打出。
-            int lockedVersion = _sealedReturnedVersionByUid.TryGetValue(picked.UID, out var lv) ? lv : -1;
-            if (lockedVersion >= 0 && picked.VersionId != lockedVersion)
+            int lockedVersion = versions[picked.UID];
+            if (picked.CurrentZone != CardZone.Hand || picked.VersionId != lockedVersion)
             {
                 GD.Print($"[EffectEngine] ⚑ [D16] 免费打出丢失：{picked.PlayerTemplate?.CardName} 版本号变化"
                          + $"（回手 {lockedVersion} → 现 {picked.VersionId}）→ 不打出");
                 return;
             }
-            TurnManagerRef.EnqueueFreePlay(owner, picked.UID, lockedVersion);
+            bool declareBonus = false;
+            if (picked.PlayerTemplate.ExtraCost is { Mandatory: false, Kind: ExtraCostKind.PayFixedMana or ExtraCostKind.TapOneSubCategory })
+            {
+                // 仅声明是否取得“若已支付”的奖励，不要求实际横置角色或扣费。
+                var bonus = new Script.Net.ChoiceRequest
+                {
+                    PlayerId = owner, SourceUid = picked.UID,
+                    RequestKind = Script.Net.ChoiceRequest.Kind.ForceChoice,
+                    Prompt = $"是否声明「{picked.PlayerTemplate.CardName}」的可选额外费用以获得对应效果？无需实际支付。",
+                    ForceChoice = false,
+                };
+                bonus.OptionUids.Add("pay"); bonus.OptionLabels.Add("声明并获得效果");
+                bonus.OptionUids.Add("skip"); bonus.OptionLabels.Add("不声明");
+                var choice = await AskAsync(owner, bonus);
+                if (choice == null || choice.Cancelled || choice.SelectedUid is not ("pay" or "skip")
+                    || picked.CurrentZone != CardZone.Hand || picked.VersionId != lockedVersion) return;
+                declareBonus = choice.SelectedUid == "pay";
+            }
+            TurnManagerRef.EnqueueFreePlay(owner, picked.UID, lockedVersion, fromReturnedSeal: true, declareBonus: declareBonus);
         }
 
         /// <summary>【JC119·共用】"刚由 <paramref name="source"/> 封印回手、且尚未登记免费打出"的手牌集合
         /// （单机/联机两条路径共用，避免口径分叉）。</summary>
-        private System.Collections.Generic.List<CardInstance> CollectSealedReturnedCards(CardInstance source, int owner)
+        private System.Collections.Generic.List<CardInstance> CollectSealedReturnedCards(CardInstance source, out int owner)
         {
             var result = new System.Collections.Generic.List<CardInstance>();
-            if (source == null || ZoneManagerRef == null || TurnManagerRef == null) return result;
-            foreach (var c in ZoneManagerRef.GetZoneCards(CardZone.Hand, owner))
+            var death = _currentDeathEvent ?? source?.LastSealReturnEvent;
+            owner = death?.ControllerId ?? EffectController(source);
+            if (death?.ReturnedSeals == null || death.CardUid != source?.UID || TurnManagerRef == null) return result;
+            foreach (var (c, version) in death.ReturnedSeals)
             {
-                if (c == null || c.IsDying) continue;
-                if (!string.Equals(c.ReturnedFromSealHostUid ?? "", source.UID, System.StringComparison.Ordinal)) continue;
-                if (TurnManagerRef.HasQueuedFreePlay(c.UID)) continue;   // 已登记过（防重复）
-                // 【2026-10-29·JC119】记录"封印卡回到手牌之后"的版本号（免费打出执行时比对）
-                _sealedReturnedVersionByUid[c.UID] = c.VersionId;
+                if (c == null || c.IsDying || c.CurrentZone != CardZone.Hand || c.VersionId != version) continue;
+                if (c.ReturnedFromSealHostUid != source.UID || TurnManagerRef.HasQueuedFreePlay(c.UID)) continue;
                 result.Add(c);
             }
             return result;
@@ -10654,7 +10712,7 @@ namespace Script.Manager
 
         /// <summary>
         /// 【秘社批次·联机】`PlaceHandCardToArea` 经网关请求 `SelectHandCard`：候选＝该玩家手牌中符合筛选的牌。
-        /// 回包必须命中本次下发的候选（fail-closed）；超时/非法 → **确定性兜底取首候选**（与单机无 UI 同款）。
+        /// 回包必须命中本次下发的候选。可选展示在放弃或超时时不展示、不置入。
         /// </summary>
         private async System.Threading.Tasks.Task PlaceHandCardToAreaViaGatewayAsync(EffectAction action,
             CardInstance source, CardInstance selected, string targetAreaId)
@@ -10715,7 +10773,7 @@ namespace Script.Manager
                 }
             }
 
-            if (alreadySelected && (settlement?.State == SettlementState.Aborted || picked.VersionId != versionAtDisplay
+            if ((alreadySelected || action.Optional) && (settlement?.State == SettlementState.Aborted || picked.VersionId != versionAtDisplay
                     || picked.CurrentZone != CardZone.Hand || !TurnManagerRef.GetHandOf(chooser).Contains(picked)))
             {
                 MarkActionIneffective("PlaceHandCardToArea", "展示期间所选手牌已失效");
@@ -10735,8 +10793,8 @@ namespace Script.Manager
                 PlayerId = chooser,
                 RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCard,
                 SourceUid = source.UID,
-                Prompt = "从手中选择一张牌（展示后置于目标地区）",
-                ForceChoice = true,
+                Prompt = action.Optional ? "可从手中选择一张角色牌展示并暗藏置入目标地区，或取消放弃" : "从手中选择一张牌（展示后置于目标地区）",
+                ForceChoice = !action.Optional,
             };
             foreach (var card in candidates)
             {
@@ -10747,11 +10805,12 @@ namespace Script.Manager
             }
 
             var result = await AskAsync(chooser, request);
-            if (result == null || result.Cancelled || string.IsNullOrEmpty(result.SelectedUid)) return candidates[0];
+            if (result == null || result.Cancelled || string.IsNullOrEmpty(result.SelectedUid))
+                return action.Optional ? null : candidates[0];
             var picked = candidates.Find(card => card.UID == result.SelectedUid);
             if (picked == null)
                 GD.PrintErr($"[EffectEngine] ⛔ PlaceHandCardToArea 回包 {result.SelectedUid} 不在本次合法候选中");
-            return picked ?? candidates[0];
+            return picked ?? (action.Optional ? null : candidates[0]);
         }
 
         private async System.Threading.Tasks.Task SearchViaGatewayAsync(EffectAction action, CardInstance source,
@@ -10766,9 +10825,18 @@ namespace Script.Manager
             string sourceAreaAtTrigger = _currentSourceAreaAtTrigger;
             var searchers = ResolveSearchSearchers(action, source);
             if (searchers.Count == 0) { GD.Print("[EffectEngine] ⚠ Search 跳过：来源控制者无效"); return; }
+            if (ArgAt(action, 2, "") == "同时展示")
+            {
+                if (IsDeckOnlySearchBlocked(action)) return;
+                var picks = new System.Collections.Generic.List<(int Seat, CardInstance Card, int Version)>();
+                foreach (int seat in searchers)
+                    await SearchViaGatewayForAsync(action, source, target, targetAreaId, seat, seat, sourceAreaAtTrigger, picks);
+                CompleteSimultaneousHandSearch(searchers, picks);
+                return;
+            }
             // 【UI 刷新·2026-11-02 复核】逐位之间**推一次快照**（`NotifyResolutionSettled` →
             // `MatchHost.PushSnapshot`）。此前一位都不推 ⇒ 联机"每位玩家各自检索"（DQ001 沉没的废墟 /
-            // DQ010 香港 / DQ021 墨尔本 / DQ027 失落的神庙 / DQ028 长滩）时，第一位玩家取牌 + 洗牌 + 落位
+            // DQ021 墨尔本 / DQ027 失落的神庙 / DQ028 长滩）时，第一位玩家取牌 + 洗牌 + 落位
             // 之后客户端仍是旧局面：第二位玩家打开检索窗看不到第一位已把牌拿走，第一位自己也看不到新手牌。
             //
             // **只在还有下一位要问时才推**（`i < searchers.Count - 1`）：
@@ -10809,6 +10877,23 @@ namespace Script.Manager
             return controller;
         }
 
+        // DQ010：等待另一席期间不揭牌、不移动、不洗牌，也不记录已选结果。
+        private void CompleteSimultaneousHandSearch(System.Collections.Generic.List<int> searchers,
+            System.Collections.Generic.List<(int Seat, CardInstance Card, int Version)> picks)
+        {
+            picks.RemoveAll(pick => pick.Card.VersionId != pick.Version || pick.Card.CurrentZone != CardZone.Deck
+                || !TurnManagerRef.GetDeckOf(pick.Seat).Contains(pick.Card));
+            foreach (var pick in picks) RevealCardPublicly(pick.Card, pick.Seat);
+            foreach (var pick in picks)
+            {
+                TurnManagerRef.RecordHistoryEffectDetail($"玩家 {pick.Seat} 选定 1 张检索牌");
+                TurnManagerRef.RecordHistoryPrivateDetail(pick.Seat, $"检索选择　《{EffectDisplayText.CardNameOf(pick.Card)}》");
+                TurnManagerRef.RemoveCardFromDeckOf(pick.Seat, pick.Card);
+                CM.MoveCardToHand(pick.Card);
+            }
+            foreach (int seat in searchers) TurnManagerRef.ShuffleDeckOf(seat);
+        }
+
         private static bool RevealSearchResultBeforeShuffle(string destination, string extra)
             => destination == "牌库顶" && extra == "展示后洗牌";
 
@@ -10816,7 +10901,8 @@ namespace Script.Manager
         /// `searcher`＝**牌库拥有者**（摘牌、洗牌都落在他身上）；`answerer`＝**作答者**（选择窗发给谁）。
         /// 两者默认同一人，只有卡文写「你从敌方牌库中寻找」时才分叉（见 `ResolveSearchAnswerer`）。</summary>
         private async System.Threading.Tasks.Task SearchViaGatewayForAsync(EffectAction action, CardInstance source,
-            CardInstance target, string targetAreaId, int searcher, int answerer, string sourceAreaAtTrigger)
+            CardInstance target, string targetAreaId, int searcher, int answerer, string sourceAreaAtTrigger,
+            System.Collections.Generic.List<(int Seat, CardInstance Card, int Version)> simultaneousPicks = null)
         {
             if (answerer <= 0) answerer = searcher;
             if (TurnManagerRef == null || !HasGateway || searcher <= 0) return;
@@ -10828,7 +10914,7 @@ namespace Script.Manager
                 : CardZone.Deck;
             void ShuffleSearchedDeck()
             {
-                if (!fromGrave) TurnManagerRef.ShuffleDeckOf(searcher);
+                if (!fromGrave && simultaneousPicks == null) TurnManagerRef.ShuffleDeckOf(searcher);
             }
             string dest = ArgAt(action, 1, "手牌");
             string extra = ArgAt(action, 2, "");
@@ -10865,7 +10951,8 @@ namespace Script.Manager
             {
                 GD.Print($"[EffectEngine] 🔍 检索：玩家{searcher} 未找到符合条件的牌");
                 if (restToGrave) MoveSearchRestToGraveyard(restPoolGw, null, searcher);
-                else if (!destOwnsShuffle || revealBeforeShuffle) ShuffleSearchedDeck();
+                // 零命中时不会再走置顶落位，已执行的牌库检索在这里完成洗牌。
+                else ShuffleSearchedDeck();
                 return;
             }
 
@@ -10934,6 +11021,11 @@ namespace Script.Manager
                     return;
                 }
             }
+            if (simultaneousPicks != null)
+            {
+                simultaneousPicks.Add((searcher, picked, picked.VersionId));
+                return;
+            }
             // 【JZ-T02·2026-11-23】卡文是「**展示该牌后**置于你的手中 / 暗藏放置」⇒ 公开展示必须**先于迁区**：
             // 旧实现先摘牌库 + 落地、最后才 `RevealCardPublicly` ⇒ 快照事件流里"迁区"排在"展示"之前，
             // 双端看到的是"牌先到手、再被公开"（JZ028 霍瓦特·爱弗罗德 / JZ061 暗夜访客 / MSJZ01 猛禽战术小组）。
@@ -10953,6 +11045,38 @@ namespace Script.Manager
                     }
                     return;
                 }
+            }
+            if (extra == "敌方角色最多地区")
+            {
+                var areas = AreasWithMostEnemyCharacters(source);
+                if (areas.Count > 1)
+                {
+                    int generation = SettlementGeneration;
+                    var landing = new Script.Net.ChoiceRequest
+                    {
+                        RequestKind = Script.Net.ChoiceRequest.Kind.SelectTarget, PlayerId = answerer,
+                        SourceUid = source.UID, ForceChoice = true, Prompt = "选择一个敌方角色并列最多的地区",
+                    };
+                    foreach (string area in areas)
+                    {
+                        landing.OptionUids.Add(area);
+                        landing.OptionLabels.Add(TurnManagerRef.AreaManagerRef.GetAreaInstance(area)?.AreaTemplate?.CardName ?? area);
+                    }
+                    var reply = await AskAsync(answerer, landing);
+                    if (generation != SettlementGeneration) return;
+                    var current = AreasWithMostEnemyCharacters(source);
+                    areas.RemoveAll(area => !current.Contains(area));
+                    if (reply?.Cancelled == false && areas.Contains(reply.SelectedUid)) targetAreaId = reply.SelectedUid;
+                    else targetAreaId = areas.FirstOrDefault();
+                }
+                else targetAreaId = areas.FirstOrDefault();
+                if (string.IsNullOrEmpty(targetAreaId) || !StillEligible(picked))
+                {
+                    MarkActionIneffective("Search", "检索牌或落点已失效");
+                    ShuffleSearchedDeck();
+                    return;
+                }
+                extra = ""; // 落点已经在当前原子段选好，按明确地区进场。
             }
             TurnManagerRef?.RecordHistoryEffectDetail($"玩家 {answerer} 选定 1 张检索牌");
             TurnManagerRef?.RecordHistoryPrivateDetail(answerer,
@@ -11147,6 +11271,13 @@ namespace Script.Manager
             if (TurnManagerRef == null) { GD.Print("[EffectEngine] ⚠ Search 跳过：TurnManagerRef 未注入"); return; }
             var searchers = ResolveSearchSearchers(action, source);
             if (searchers.Count == 0) { GD.Print("[EffectEngine] ⚠ Search 跳过：来源控制者无效"); return; }
+            if (ArgAt(action, 2, "") == "同时展示")
+            {
+                // 可选检索无决策渠道时两席都放弃，仍一起完成洗牌。
+                if (!IsDeckOnlySearchBlocked(action))
+                    CompleteSimultaneousHandSearch(searchers, new());
+                return;
+            }
             foreach (var pid in searchers) ResolveSearchFor(action, source, target, targetAreaId, pid);
         }
 
@@ -11653,12 +11784,11 @@ namespace Script.Manager
                 case "暗藏进场":
                 {
                     string areaUid = ResolveSearchArea(source, targetAreaId);
-                    // 【LC 秘社批1·2026-11-08·MSLC01③】`Args[2]`（附加）＝`"敌方角色最多地区"` ⇒ 落点由**卡文**指定
-                    // （"将该牌放置于敌方角色最多的地区"），不是玩家选地区。缺省空串 ⇒ 既有语义逐字不变。
+                    // 有网关时并列落点已由发动者指定。无网关时按地区顺序兜底。
                     if (extra == "触发时本地区")
                         areaUid = sourceAreaAtTrigger;
                     else if (extra == "敌方角色最多地区")
-                        areaUid = ResolveAreaWithMostEnemyCharacters(source);
+                        areaUid = AreasWithMostEnemyCharacters(source).FirstOrDefault();
                     // 【NP25·2026-11-20·XG021】`附加="地区一"` ⇒ 落点＝地图上的**第一个地区**（卡文「置于地区一」）。
                     // 与「敌方角色最多地区」同族：落点由**卡文**指定，不由玩家选，也不回落"来源所在地区"。
                     else if (extra == "地区一")
@@ -11778,76 +11908,39 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 【LC 秘社批1·2026-11-08·MSLC01③】检索去向『进场』的**落点＝敌方角色最多的地区**。
-        ///
-        /// 卡文出处：MSLC01 联席会议观察员「行动6…从你的牌库中寻找一张名为防暴构装体的角色牌，
-        /// 将该牌放置于**敌方角色最多的地区**，然后洗牌」——这是**由卡文指定的落点**，不是玩家选择，
-        /// 故不能靠 `NeedsAreaTarget`（那会让玩家自己挑地区，与卡面不符）。
-        ///
-        /// 口径：
-        ///  · 敌方＝来源卡的**对手**（秘社能力由控制者发动，"敌方"即其对面）；
-        ///  · 只数**争夺区**角色（`EffectiveCategoryFlag` 含【角色】，暗藏者计入），与
-        ///    `敌方角色多于本方` 谓词**同一份计数**（`CountAreaCharactersOf`），避免两处口径分叉；
-        ///  · 地区顺序取 `AreaManager.GetOrderedAreaUids()`（**确定性**）；平手取**先出现的地区**
-        ///    （K 个地区并列最多时不能随机——同一局同一输入必须同结果，便于复现与测试）；
-        ///  · 全场敌方角色为 0（理论上被 `敌方角色多于本方` 挡住，实际仍可能因响应变化）⇒
-        ///    返回首个地区（**不置动作无效**：牌仍要落地，"找不到最多"不等于"没得分"）。
+        /// 结算时检索成功才需要确定落点。顺序仅供无网关或超时下的强制选择兜底。
         /// </summary>
-        private string ResolveAreaWithMostEnemyCharacters(CardInstance source)
+        private System.Collections.Generic.List<string> AreasWithMostEnemyCharacters(CardInstance source)
         {
+            var best = new System.Collections.Generic.List<string>();
             var am = TurnManagerRef?.AreaManagerRef;
-            if (am == null || source == null)
-            {
-                GD.Print("[EffectEngine] ⚠ 落点『敌方角色最多地区』：AreaManager/来源缺失 → 推不出地区");
-                return "";
-            }
-            int foe = source.ControllerId == 1 ? 2 : 1;
-            string best = "";
-            int bestCount = -1;
+            if (am == null || source == null) return best;
+            int foe = 3 - EffectController(source);
+            int maximum = -1;
             foreach (var areaUid in am.GetOrderedAreaUids())
             {
                 if (string.IsNullOrEmpty(areaUid)) continue;
-                int n = CountAreaCharactersOf(foe, areaUid);
-                if (n > bestCount) { bestCount = n; best = areaUid; }
+                int count = CountAreaCharactersOf(foe, areaUid);
+                if (count < maximum) continue;
+                if (count > maximum) best.Clear();
+                maximum = count;
+                best.Add(areaUid);
             }
-            GD.Print($"[EffectEngine] 落点『敌方角色最多地区』：玩家{foe} 角色最多的地区＝{best}（{bestCount} 个）");
             return best;
         }
 
         /// <summary>
-        /// 【LC 秘社批1·2026-11-08】统计某玩家在**争夺区**的**角色**数量
-        /// （`EffectiveCategoryFlag` 含【角色】；暗藏者计入；`areaUid` 为空＝全部地区）。
-        /// 唯一消费者：谓词 `敌方角色多于本方` 与落点 `敌方角色最多地区`——两者必须同源，
-        /// 否则会出现"条件说敌方更多，落点却挑了个空地区"。
+        /// MSLC01 与 MSLC03 按控制者和正面角色身份计数，含保留角色身份的地区附属。
         /// </summary>
-        private int CountAreaCharactersOf(int playerId, string areaUid = null, string subCategory = null)
-        {
-            if (playerId <= 0) return 0;
-            var am = TurnManagerRef?.AreaManagerRef;
-            var zm = ZoneManagerRef;
-            if (am == null || zm == null) return 0;
-            var areas = string.IsNullOrEmpty(areaUid)
-                ? am.GetOrderedAreaUids()
-                : new System.Collections.Generic.List<string> { areaUid };
-            int count = 0;
-            foreach (var a in areas)
-            {
-                if (string.IsNullOrEmpty(a)) continue;
-                var cards = zm.GetZoneCards(CardZone.AreaZone, 0, a);
-                if (cards == null) continue;
-                foreach (var c in cards)
-                {
-                    if (c == null || c.IsDying) continue;
-                    if (c.ControllerId != playerId) continue;
-                    if ((c.EffectiveCategoryFlag & CardCategory.Character) == 0) continue;
-                    // 【JZ 秘社·2026-11-09】按子类别细分（"你操控四个或更多**仙灵**角色"）。
-                    // 子类别走 `HasSubCategory`（含运行期授予），不是只看印刷子类别——否则"成为仙灵"的效果不认账。
-                    if (!string.IsNullOrWhiteSpace(subCategory) && !c.HasSubCategory(subCategory)) continue;
-                    count++;
-                }
-            }
-            return count;
-        }
+        private int CountAreaCharactersOf(int playerId, string areaUid = null)
+            => playerId > 0 ? ZoneManagerRef?.GetFaceUpAreaCharacters(playerId, areaUid).Count ?? 0 : 0;
+
+        // WM027 的子类别判据单独保留原争夺区含暗藏口径。
+        private bool ControlsSubCategoryCharacter(int playerId, string subCategory)
+            => TurnManagerRef?.AreaManagerRef?.GetOrderedAreaUids().Any(area =>
+                !string.IsNullOrEmpty(area) && ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, playerId, area)
+                    .Any(card => card != null && !card.IsDying && (card.EffectiveCategoryFlag & CardCategory.Character) != 0
+                        && card.HasSubCategory(subCategory)) == true) == true;
 
         /// <summary>
         /// 【P2】把检索到的附属卡结附到场上的 `host`（`host == null` 时结附到本地区）。
@@ -12115,8 +12208,12 @@ namespace Script.Manager
 
         private static bool HasAttachmentAncestor(CardInstance host, CardInstance attachment)
         {
+            if (host == null || attachment == null) return false;
+            if (host == attachment) return true;
+            if (host.AttachedTo == null) return false;
+            var seen = new System.Collections.Generic.HashSet<string>();
             for (var ancestor = host; ancestor != null; ancestor = ancestor.AttachedTo)
-                if (ancestor == attachment) return true;
+                if (ancestor == attachment || !seen.Add(ancestor.UID)) return true;
             return false;
         }
 
@@ -12598,7 +12695,7 @@ namespace Script.Manager
                     if (amt < 0) subject.Revoke("Keyword", what, -amt);
                     else subject.Grant("Keyword", what, amt);
                     GD.Print($"[EffectEngine] ✓ {subject.PlayerTemplate?.CardName} 关键字 [{what}]×{amt}");
-                    if (timed) RegisterTimedMod(new TimedMod { TargetUid = subject.UID, Kind = "Keyword", Value = what, Amount = amt, ExpireTurn = CurrentTurn });
+                    if (timed) RegisterTimedMod(new TimedMod { TargetUid = subject.UID, Kind = "Keyword", Value = what, Amount = amt, ExpireTurn = CurrentTurn, ResetSerial = subject.StateResetSerial });
                     ReevaluateAurasAfterKeywordChange();
                     break;
 
@@ -12617,10 +12714,12 @@ namespace Script.Manager
                     // 暗藏者付费翻面（现身）同样可享受该减免）。
                     string gainScope = args.Count >= 5 && !string.IsNullOrWhiteSpace(args[4]) ? args[4].Trim() : "打出";
                     string hostFilter = args.Count >= 6 ? args[5] : "";
+                    bool consumeOnMatchingPlay = args.Count >= 7 && args[6] == "匹配即消费";
                     GD.Print($"[EffectEngine] Gain 费用减少 转交玩家{pid} 费用修正栈（{amt}，filter='{filter}'，{(consumeOnce ? "一次性" : "整回合")}，通道={gainScope}，timed={timed}）");
                     if (timed && pid >= 0)
                         ApplyCostModification(pid, amt, CurrentTurn, filter, consumeOnce,
-                            renewable: false, sourceUid: null, costScope: gainScope, attachmentHostFilter: hostFilter);
+                            renewable: false, sourceUid: null, costScope: gainScope, attachmentHostFilter: hostFilter,
+                            consumeOnMatchingPlay: consumeOnMatchingPlay);
                     else GD.Print($"[EffectEngine] ⚠ 费用减少未登记：timed={timed}, pid={pid}（需 Duration 含'回合结束'且控制者有效）");
                     break;
 
@@ -12670,7 +12769,7 @@ namespace Script.Manager
                         if (amt < 0)
                             RegisterTimedMod(new TimedMod { TargetUid = subject.UID, Kind = "KeywordSuppress", Value = what, Amount = 1, ExpireTurn = CurrentTurn });
                         else
-                            RegisterTimedMod(new TimedMod { TargetUid = subject.UID, Kind = "Keyword", Value = what, Amount = amt, ExpireTurn = CurrentTurn });
+                            RegisterTimedMod(new TimedMod { TargetUid = subject.UID, Kind = "Keyword", Value = what, Amount = amt, ExpireTurn = CurrentTurn, ResetSerial = subject.StateResetSerial });
                     }
                     ReevaluateAurasAfterKeywordChange();
                     break;
@@ -12729,14 +12828,21 @@ namespace Script.Manager
 
         /// <summary>
         /// 【P3】按群体主体写法收集授予对象。四种形态分两类：
-        ///  · 阵营型（本方/其他本方）＝ `CollectFriendlyCharacters`；
+        ///  · 阵营型（本方/其他本方），后者按触发席位取结算时正面角色（JC024）；
         ///  · **逐卡条件型**（有指示物标志/有封印牌）＝ 全场角色里按**目标自己**的卡面状态筛，不限阵营。
         /// 逐卡条件型刻意**排除暗藏者**：卡文写的是"角色"，暗藏者不是角色（也与光环 `IsAuraTargetEligible` 同口径）。
         /// </summary>
         private System.Collections.Generic.List<CardInstance> CollectMassGainSubjects(string subject, CardInstance source)
         {
-            if (subject == MassSubjectAllFriendly || subject == MassSubjectAllOtherFriendly)
-                return CollectFriendlyCharacters(source, excludeSource: subject == MassSubjectAllOtherFriendly);
+            if (subject == MassSubjectAllFriendly) return CollectFriendlyCharacters(source);
+            if (subject == MassSubjectAllOtherFriendly)
+            {
+                // JC024：阵营锁触发席位，结算才统计当时同阵营的其他正面角色（含附属区）。
+                int seat = EffectController(source);
+                var allies = seat > 0 ? ZoneManagerRef?.GetFaceUpAreaCharacters(seat) : null;
+                allies?.Remove(source);
+                return allies ?? new System.Collections.Generic.List<CardInstance>();
+            }
             if (subject == "本方核心角色与触手角色")
             {
                 int player = EffectController(source);
@@ -12775,7 +12881,7 @@ namespace Script.Manager
         /// 【P3】取"全场"由某控制者掌控的**角色**卡（供群体主体类动词使用；跨全部争夺区，不是"本地区"）。
         /// 暗藏者（背面）也算角色卡（`MapInstanceToTargetKind` 会映射为 Covert，故此处按**卡类别**判定）。
         /// </summary>
-        private System.Collections.Generic.List<CardInstance> CollectFriendlyCharacters(CardInstance source, bool excludeSource)
+        private System.Collections.Generic.List<CardInstance> CollectFriendlyCharacters(CardInstance source)
         {
             var result = new System.Collections.Generic.List<CardInstance>();
             int me = source?.ControllerId ?? -1;
@@ -12788,7 +12894,6 @@ namespace Script.Manager
                 if (c.ControllerId != me) continue;
                 if (c.CurrentZone != CardZone.AreaZone) continue;
                 if (c.PlayerTemplate == null || (c.PlayerTemplate.CategoryFlag & CardCategory.Character) == 0) continue;
-                if (excludeSource && c == source) continue;
                 result.Add(c);
             }
             return result;
@@ -13083,12 +13188,15 @@ namespace Script.Manager
         {
             ReturnWatchedDeaths(turn);
             _temporaryDeathTriggers.RemoveAll(entry => entry.Turn <= turn);
+            ExpireControlEffects(effect => effect.ExpireTurn <= turn);
             bool iconLossExpired = false;
             bool textBlankExpired = false;
+            bool keywordExpired = false;
             for (int i = _timedModStack.Count - 1; i >= 0; i--)
             {
                 var m = _timedModStack[i];
                 if (m.ExpireTurn > turn) continue;
+                keywordExpired |= m.Kind is "Keyword" or "KeywordSuppress" or "KeywordDenial";
 
                 if (m.Kind == "IconLoss" || m.Kind == "TextBlank")
                 {
@@ -13126,20 +13234,6 @@ namespace Script.Manager
                         GD.Print($"[EffectEngine] ⌛ 时效还原：玩家{m.PlayerId} 费用修正 +{m.Amount} 到期");
                     }
                     Script.Manager.UiNotificationBus.Instance?.NotifyCostModChanged();
-                }
-                else if (m.Kind == "Control")
-                {
-                    // 【P3】控制权归还（JC129"直到回合结束"）：把卡交回**原控制者**
-                    // （卡可能已离场/被夺控多次 → 找不到实例或已不属本次夺取者时跳过）。
-                    var ctrl = CM?.GetInstance(m.TargetUid);
-                    if (ctrl != null && m.PlayerId > 0)
-                    {
-                        ZoneManagerRef?.ChangeController(ctrl, m.PlayerId);
-                        GD.Print($"[EffectEngine] ⌛ 时效还原：{ctrl.PlayerTemplate?.CardName} 控制权归还玩家{m.PlayerId}");
-                        Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
-                    }
-                    else if (ctrl != null)
-                        GD.Print($"[EffectEngine] ⌛ 时效还原：控制权归还跳过（原控制者未记录，玩家{m.PlayerId}）");
                 }
                 else if (m.Kind == "DamageShield" || m.Kind == "DestructionProtection")
                 {
@@ -13231,6 +13325,8 @@ namespace Script.Manager
                 _timedModStack.RemoveAt(i);
             }
             if (textBlankExpired) ReapplySuppressions();
+            // 到期也会改变灵体等光环资格，在所有时效条目撤销后统一重算。
+            if (keywordExpired) ReevaluateAurasAfterKeywordChange();
             if (iconLossExpired)
             {
                 ReapplyIconSuppressions();
@@ -13246,6 +13342,21 @@ namespace Script.Manager
 
         /// <summary>【P3】当前回合号（以 `TurnManager.TurnCount` 为权威，缺注入时回退 `CurrentTurn`）。</summary>
         private int NowTurn => TurnManagerRef?.TurnCount ?? CurrentTurn;
+
+        // JC026 的“本回合第一张”属于打出席位，不属于某一张减费来源。
+        private readonly Dictionary<int, int> _equipmentPlayedTurn = new();
+
+        internal void RecordFaceUpEquipmentPlay(int playerId, CardInstance card)
+        {
+            if (card?.HasSubCategory("装备") != true) return;
+            _equipmentPlayedTurn[playerId] = NowTurn;
+            Script.Manager.UiNotificationBus.Instance?.NotifyCostModChanged();
+        }
+
+        private bool IsRenewableCostUsed(TimedMod mod)
+            => mod.Renewable && (mod.ConsumedTurn == NowTurn
+                || mod.FilterText == "子类别:装备" && mod.CostScope == "打出"
+                    && _equipmentPlayedTurn.TryGetValue(mod.PlayerId, out int turn) && turn == NowTurn);
 
         /// <summary>
         /// 「同名共享」使用记录：`控制者|卡名|EffectId` → 回合号。
@@ -13409,7 +13520,7 @@ namespace Script.Manager
                 // 【JC055②】组合通道：登记 "打出,现身"（或 "全部"）时两个通道都能享受该减免。
                 if (!ScopeMatchesChannel(m.CostScope, scope)) continue;
                 // 【P3】可再生的费用修正：本回合已消费 → 本回合内不生效（下回合自动恢复）
-                if (m.Renewable && m.ConsumedTurn == NowTurn) continue;
+                if (IsRenewableCostUsed(m)) continue;
                 if (!string.IsNullOrEmpty(m.AttachmentHostFilter)
                     && (attachmentHost == null || !DeckSearchFilter.Matches(m.AttachmentHostFilter, attachmentHost))) continue;
                 if (CostModFilter.Matches(m.FilterText, card, cardName, organization))
@@ -13439,7 +13550,7 @@ namespace Script.Manager
             var list = new System.Collections.Generic.List<Script.Net.CostModSnap>();
             foreach (var m in _timedModStack)
             {
-                if (m.Kind != "CostMod") continue;
+                if (m.Kind != "CostMod" || IsRenewableCostUsed(m)) continue;
                 list.Add(new Script.Net.CostModSnap
                 {
                     PlayerId = m.PlayerId,
@@ -13534,7 +13645,7 @@ namespace Script.Manager
             _activePrereqCards.Clear();
             _auraGrants.Clear();
             _timedModStack.Clear();
-            _sourceBoundControl.Clear();
+            _controlEffects.Clear();
             _placementDedupByTag.Clear();
             _pendingPrereqCards.Clear();
             _dynamicDefenseCards.Clear();
@@ -13576,6 +13687,7 @@ namespace Script.Manager
             AbortSettlement("换局");
             _areaAbilityUses.Clear();   // 【地区行动能力·2026-11】每回合次数分桶（换局即归零）
             _sameNameUsedTurnByKey.Clear();
+            _equipmentPlayedTurn.Clear();
             CurrentTurn = 1;
             GD.Print("[EffectEngine] ResetAll: 21 个静态注册表已清空, CurrentTurn=1");
         }
@@ -14026,6 +14138,8 @@ namespace Script.Manager
                 case "目标为本方子类别":
                     return source != null && target != null && EffectController(source) == target.ControllerId
                         && target.HasSubCategory(param);
+                case "目标正面印刷类别":
+                    return !string.IsNullOrWhiteSpace(param) && target?.HasStaticSubCategory(param.Trim()) == true;
                 case "目标具有类别":
                 case "目标具有子类别":
                 {
@@ -14136,8 +14250,8 @@ namespace Script.Manager
                 }
                 case "场上无正面角色":
                     return ZoneManagerRef != null && !ZoneManagerRef.GetZoneCards(CardZone.AreaZone, 0)
-                        .Any(card => card != null && !card.IsDying && !card.IsCovert
-                            && (card.EffectiveCategoryFlag & CardCategory.Character) != 0);
+                        .Concat(ZoneManagerRef.GetZoneCards(CardZone.AttachedZone, 0))
+                        .Any(card => CardManager.IsFaceUpAreaCharacter(card) && !card.IsDying);
                 case "秘社组织":
                 case "秘社为":
                 {
@@ -14718,7 +14832,8 @@ namespace Script.Manager
                     string wantSub = (param ?? "").Trim();
                     foreach (var c in CM.GetAllInstances())
                     {
-                        if (c == null || c.IsDying || c == source) continue;
+                        // JC034：暗藏者即使有印刷子类别，也不能充当参战的正面角色。
+                        if (!CardManager.IsFaceUpAreaCharacter(c) || c.IsDying || c == source) continue;
                         if (c.ControllerId != source.ControllerId) continue;                  // 只数"本方"
                         if (!string.IsNullOrEmpty(wantSub) && !c.HasSubCategory(wantSub)) continue;
                         if (!CombatManager.ParticipatedInCombat(c, source.ControllerId, triggeringAreaId)) continue;
@@ -14757,10 +14872,13 @@ namespace Script.Manager
                         GD.PrintErr($"[EffectEngine] ⚠ 条件「DomainLoyaltyAtLeast」的领域名「{domName}」无法解析 → 不满足（不猜）");
                         return false;
                     }
-                    var loyMap = pmL.GetDomainLoyalty(source.ControllerId);
+                    // 入墓可能已恢复拥有者。自身死亡的忠诚条件读死亡时原操控者。
+                    int seat = deathEvent?.CardUid == source.UID && deathEvent?.ControllerId > 0
+                        ? deathEvent.ControllerId : listenerFacts?.ControllerId ?? source.EffectiveControllerId;
+                    var loyMap = pmL.GetDomainLoyalty(seat);
                     loyMap.TryGetValue(wantDom, out int have);
                     bool okL = have >= needL;
-                    GD.Print($"[EffectEngine] 条件「DomainLoyaltyAtLeast({wantDom} ≥ {needL})」：玩家{source.ControllerId} 实际 {have} → {(okL ? "满足" : "不满足")}");
+                    GD.Print($"[EffectEngine] 条件「DomainLoyaltyAtLeast({wantDom} ≥ {needL})」：玩家{seat} 实际 {have} → {(okL ? "满足" : "不满足")}");
                     return okL;
                 }
 
@@ -14934,6 +15052,8 @@ namespace Script.Manager
                 // 计数与取值表达式 `计数:封印牌:自身` **同一字段**（`CardInstance.SealedCards.Count`），
                 // 不在这里重数 `SealedZone` —— 两处口径必然分叉（封印集合的真相源是宿主卡的 `SealedCards`）。
                 // `param` 形式：`"数量"`（缺省 1）；对象固定为**来源卡自身**（卡文写的是"此卡封印着"）。
+                case "TargetHasSealedCards":
+                    return target?.SealedCards?.Any(sc => sc != null && !sc.IsDying) == true;
                 case "SealedAtLeast":
                 {
                     if (source == null)
@@ -15180,7 +15300,7 @@ namespace Script.Manager
                         if (markParts.Length > 0 && !string.IsNullOrWhiteSpace(markParts[0])) markSide = markParts[0].Trim();
                         if (markParts.Length > 1 && Script.IO.WebSafeText.TryParseInt(markParts[1].Trim(), out int markParsed)) markNeed = markParsed;
                     }
-                    int markSelf = source.ControllerId;
+                    int markSelf = effectController > 0 ? effectController : source.EffectiveControllerId;
                     int markWho = markSide == "对手" ? (markSelf == 1 ? 2 : 1) : markSelf;
                     int markActual = markAreaMgr.GetPowerMark(markAreaUid, markWho);
                     bool markOk = markActual >= markNeed;
@@ -15224,8 +15344,7 @@ namespace Script.Manager
                 //
                 // 判定地区优先级：本次结算目标地区 → 目标卡所在地区 → 来源卡所在地区
                 // （秘社 `ZoneDetailId` 恒空，来源兜底只是 defensive）。
-                // 口径：只数**本方**（＝来源卡控制者）控制的角色；**暗藏者也算角色**
-                // （暗藏者是"处于暗藏者状态的角色"，与 `敌方角色多于本方` 同一口径）。
+                // 仅数本方正面角色，含保留角色资格的地区附属。
                 case "地区无本方角色":
                 {
                     string noAllyArea = triggeringAreaId;
@@ -15441,7 +15560,7 @@ namespace Script.Manager
 
 
                 // 【WM027-2·2026-11-30】"若你操控吸血鬼角色"（`param`＝子类别，`,` 多值＝OR）。
-                // 口径与 `敌方角色多于本方`／`敌方角色最多地区` 共用 `CountAreaCharactersOf`
+                // WM027 子类别分支独立于 LC 的正面角色计数。
                 // （争夺区、按**有效类别**含【角色】、**暗藏者计入**——暗藏的吸血鬼仍然是你操控的吸血鬼角色，
                 // 卡文没有"正面"限定）。与 `操控同名角色` 的分工：那条按**卡名**计数，本条按**子类别**。
                 case "操控子类别角色":
@@ -15457,7 +15576,7 @@ namespace Script.Manager
                     {
                         string sub = rawSub.Trim();
                         if (sub.Length == 0) continue;
-                        if (CountAreaCharactersOf(subOwner, null, sub) > 0)
+                        if (ControlsSubCategoryCharacter(subOwner, sub))
                         {
                             GD.Print($"[EffectEngine] 条件「操控子类别角色({sub})」：玩家{subOwner} → 满足");
                             return true;
@@ -15994,8 +16113,9 @@ namespace Script.Manager
             var zone = spec.RequireAsset
                 ? CardZone.AssetZone
                 : (spec.RequireAttachment ? CardZone.AttachedZone : CardZone.AreaZone);
-            var all = new System.Collections.Generic.List<CardInstance>(
-                zm.GetZoneCards(zone, source.ControllerId) ?? new System.Collections.Generic.List<CardInstance>());
+            var all = zone == CardZone.AttachedZone ? zm.GetFieldAttachments(source.ControllerId)
+                : new System.Collections.Generic.List<CardInstance>(
+                    zm.GetZoneCards(zone, source.ControllerId) ?? new System.Collections.Generic.List<CardInstance>());
             // 【JC121·2026-11-27】「牺牲一个**角色**」的候选必须包含"结附于角色但保留角色资格"的卡
             // （空鸣御守结附后住在附属区，但它本身仍是角色）。只并**角色**这一支：
             // 资产入口（`RequireAsset`）与附属入口（`RequireAttachment`）不并。
@@ -16022,7 +16142,7 @@ namespace Script.Manager
                 return candidate.CurrentZone == CardZone.AssetZone && candidate.ControllerId == source.ControllerId;
             if (spec.RequireAttachment)
             {
-                if (candidate.CurrentZone != CardZone.AttachedZone) return false;
+                if (candidate.CurrentZone != CardZone.AttachedZone && !CardManager.IsStandaloneAreaAttachment(candidate)) return false;
                 if (candidate.ControllerId != source.ControllerId) return false;
                 if (candidate.IsCovert && !spec.AllowCovert) return false;
                 if (spec.ExcludeSource && ReferenceEquals(candidate, source)) return false;
@@ -16047,14 +16167,16 @@ namespace Script.Manager
             // （空鸣御守结附后位于附属区，卡文里的"角色"仍然是它本身）。
             bool attachedCharacter = CardManager.IsAttachedCharacterQualified(candidate);
             if (candidate.CurrentZone != CardZone.AreaZone && !attachedCharacter) return false;   // 代价来源＝争夺区（∪ 角色资格附属）
-            if (candidate.ControllerId != source.ControllerId) return false;       // 只能牺牲自己的角色
+            if (candidate.EffectiveControllerId != source.EffectiveControllerId) return false; // 只能牺牲自己的角色
             if (spec.ExcludeSource && ReferenceEquals(candidate, source)) return false;
             if (spec.LocalZone && candidate.ZoneDetailId != source.ZoneDetailId) return false;
             // 暗藏者：口径＝除非卡文明确写"暗藏者"，否则不能牺牲（暗藏者本就不是"角色"的正面状态）
-            if (candidate.IsCovert && !spec.AllowCovert) return false;
-            // 角色判定：模板类别含角色（暗藏者也可能是角色牌，故上面已单独按 AllowCovert 把关）
-            var tmpl = candidate.PlayerTemplate;
-            if (tmpl == null || (tmpl.CategoryFlag & CardCategory.Character) == 0) return false;
+            if (candidate.IsCovert)
+            {
+                if (!spec.AllowCovert || candidate.PlayerTemplate == null
+                    || (candidate.PlayerTemplate.CategoryFlag & CardCategory.Character) == 0) return false;
+            }
+            else if (!CardManager.IsFaceUpAreaCharacter(candidate)) return false; // 含变身中的 JC027
             if (!string.IsNullOrWhiteSpace(spec.CardName)
                 && !DeckSearchFilter.Matches("名称:" + spec.CardName.Trim(), candidate)) return false;
             if (spec.RequireTapped && !candidate.IsTapped) return false;
@@ -16078,6 +16200,7 @@ namespace Script.Manager
         /// 运行期旗标在该状态下拿不到，故此类规则按**模板印刷**判定。</summary>
         public bool HasPrintedStaticKind(CardInstance card, StaticKind kind)
         {
+            if (card?.TextBlanked == true) return false;
             var list = card?.PlayerTemplate?.EffectDataList;
             if (list == null) return false;
             foreach (var e in list)
@@ -16139,6 +16262,13 @@ namespace Script.Manager
             string kind = ArgAt(action, 0, "角色");
             string who = ArgAt(action, 1, "每位玩家");
             string areaScope = ArgAt(action, 2, "任意");
+            // 目标对手响应获得屏障时，只有依赖这个玩家目标的牺牲段失效。
+            if (who == "目标玩家" && PlayerTargetPool.IsBarrierBlocking(
+                _currentTargetPlayerId, EffectController(source), CM.PlayerManagerRef))
+            {
+                MarkActionIneffective("SacrificeChoice", "目标玩家获得屏障");
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
             // 【JZ034·2026-11-27 用户口径】「牺牲**另一个本地区的**角色」——"本地区"必须以
             // **效果触发广播时**来源卡所在的地区为准，不能读 `source.ZoneDetailId`：
             // JZ034 进场瞬间被领袖规则判死（进墓地 ⇒ ZoneDetailId 清空）时，进场触发照样要能结算。
@@ -16573,7 +16703,8 @@ namespace Script.Manager
             EachPlayerPickCandidateOptions candOpts, EachPlayerPickState state, System.Action onAllDone)
         {
             // 【NP73】候选含附属时，文案要说清"角色或附属"——否则玩家在窗里看到附属会以为选错了。
-            string zoneLabel = candOpts?.IncludeAttached == true && zone == "争夺区" ? "争夺区角色或附属" : zone;
+            string zoneLabel = zone == "目标地区角色" ? "本地区角色"
+                : candOpts?.IncludeAttached == true && zone == "争夺区" ? "争夺区角色或附属" : zone;
             for (int i = startIndex; i < choosers.Count; i++)
             {
                 int playerId = choosers[i];
@@ -16688,6 +16819,23 @@ namespace Script.Manager
             if (zone == "自身封印区")
             {
                 return GetCardCostCandidates(source, new CardCostSpec { FromZone = "封印区", Filter = filter });
+            }
+            if (zone == "场上暗藏者")
+            {
+                return ZoneManagerRef.GetZoneCards(CardZone.AreaZone, playerId, null)
+                    .Concat(ZoneManagerRef.GetZoneCards(CardZone.AttachedZone, playerId, null))
+                    .Where(card => CardManager.IsCovertOnFieldForPaidReveal(card) && !card.IsDying
+                        && DeckSearchFilter.Matches(filter, card, useAreaCharacterIdentity: true))
+                    .ToList();
+            }
+            if (zone is "目标地区角色" or "地区角色")
+            {
+                bool otherAreas = areaScope == "其他地区";
+                bool targetOnly = zone == "目标地区角色" || areaScope == "目标地区";
+                if ((targetOnly || otherAreas) && string.IsNullOrEmpty(targetAreaId)) return result;
+                return ZoneManagerRef.GetFaceUpAreaCharacters(playerId, targetOnly ? targetAreaId : null)
+                    .FindAll(card => (!otherAreas || card.ZoneDetailId != targetAreaId)
+                        && DeckSearchFilter.Matches(filter, card, useAreaCharacterIdentity: true));
             }
 
             var cardZone = zone switch
@@ -17239,7 +17387,7 @@ namespace Script.Manager
         /// <summary>
         /// 【DQ004 伦敦】"…然后若有玩家在同一地区操控多个暗藏者，则将这些暗藏者**洗混**。"
         /// 洗混＝在该地区区域内**随机重排**这些暗藏者的相对次序（归属/数量/状态不变），
-        /// 唯一效果是拥有者无法再凭位置认出哪张是哪张（`ZoneManager.ShuffleCovertInArea`）。
+        /// 争夺区与地区附属区共用排列，保留原有检视许可（`ZoneManager.ShuffleCovertInArea`）。
         /// `Args[0]`：`所有地区`（缺省）/ `本地区`（＝本次结算的目标地区）。
         /// </summary>
         private void ResolveShuffleCovert(EffectAction action, CardInstance source, string targetAreaId)
@@ -17309,20 +17457,18 @@ namespace Script.Manager
                 if (c == null || c.IsDying) continue;
                 if (!string.IsNullOrEmpty(excludeUid)
                     && string.Equals(c.UID, excludeUid, System.StringComparison.Ordinal)) continue;
-                if (c.ControllerId != playerId) continue;
-                bool isAttachment = c.CurrentZone == CardZone.AttachedZone || c.CurrentZone == CardZone.AreaZone && c.IsAttached;
-                bool isCharacter = c.CurrentZone == CardZone.AreaZone && !c.IsCovert
-                        && (c.PlayerTemplate?.CategoryFlag & CardCategory.Character) != 0
-                    || CardManager.IsAttachedCharacterQualified(c);
+                if (c.EffectiveControllerId != playerId) continue;
+                bool isAttachment = c.CurrentZone == CardZone.AttachedZone || c.CurrentZone == CardZone.AreaZone && c.IsAttached
+                    || CardManager.IsStandaloneAreaAttachment(c);
+                bool isCharacter = CardManager.IsFaceUpAreaCharacter(c);
+                bool isCovert = CardManager.IsCovertOnFieldForPaidReveal(c);
                 bool ok = kind switch
                 {
                     "资产" => c.CurrentZone == CardZone.AssetZone,
                     "附属" => isAttachment,
                     "角色或附属" => isCharacter || isAttachment,
-                    "角色或暗藏者" => isCharacter || c.CurrentZone == CardZone.AreaZone && c.IsCovert,
-                    "暗藏者" => c.CurrentZone == CardZone.AreaZone && c.IsCovert,
-                    // 【JC121·2026-11-27】「牺牲/选择一张**角色**」：结附于角色但保留角色资格的卡（空鸣御守）也算，
-                    // 与代价侧 `IsLegalSacrifice` 同一判据（`CardManager.IsAttachedCharacterQualified`）。
+                    "角色或暗藏者" => isCharacter || isCovert,
+                    "暗藏者" => isCovert,
                     _ => isCharacter,
                 };
                 if (!ok) continue;
@@ -17796,6 +17942,10 @@ namespace Script.Manager
                         if (IsLegalCardCost(source, spec, c)) result.Add(c);
                     break;
                 }
+                case "本方正面角色":
+                    foreach (var c in zm.GetFaceUpAreaCharacters(payer))
+                        if (IsLegalCardCost(source, spec, c)) result.Add(c);
+                    break;
                 case "场上争夺区":
                 {
                     foreach (var c in zm.GetZoneCards(CardZone.AreaZone, payer)
@@ -17819,8 +17969,7 @@ namespace Script.Manager
                 case "本方附属":
                 case "本方正面附属":
                 {
-                    foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, payer)
-                                 ?? new System.Collections.Generic.List<CardInstance>())
+                    foreach (var c in zm.GetFieldAttachments(payer))
                         if (IsLegalCardCost(source, spec, c)) result.Add(c);
                     break;
                 }
@@ -17860,7 +18009,10 @@ namespace Script.Manager
             // 【XQ 批N·2026-11-08·XQ035】「你墓地中的**另一张**角色牌」——来源卡自己也在那片墓地，
             // 必须把它摘掉（否则"封印自己 → 自己回场"）。缺省 false ⇒ 既有卡一个都不受影响。
             if (spec.ExcludeSource && ReferenceEquals(candidate, source)) return false;
-            if (!string.IsNullOrWhiteSpace(spec.Filter) && !DeckSearchFilter.Matches(spec.Filter, candidate))
+            bool fieldCharacter = spec.FromZone?.Trim() == "本方正面角色";
+            if (!string.IsNullOrWhiteSpace(spec.Filter) && !DeckSearchFilter.Matches(spec.Filter, candidate,
+                    keywordMatches: fieldCharacter ? candidate.HasCurrentKeyword : null,
+                    useAreaCharacterIdentity: fieldCharacter))
                 return false;
             // 【LC 批B2·2026-11-07·LC010】候选限定来源卡**所在地区**（"横置一个**本地区**的本方僧侣角色"）。
             // 放在 `IsLegalCardCost` 里是因为候选收集（`GetCardCostCandidates`）与权威复检**都调它**
@@ -17885,11 +18037,14 @@ namespace Script.Manager
             {
                 case "墓地": return candidate.CurrentZone.IsGraveyardLike();
                 case "手牌": return candidate.CurrentZone == CardZone.Hand;
+                case "本方正面角色": return CardManager.IsFaceUpAreaCharacter(candidate)
+                    && candidate.EffectiveControllerId == source.EffectiveControllerId;
                 case "场上争夺区": return candidate.CurrentZone == CardZone.AreaZone;
                 case "场上附属": return candidate.CurrentZone == CardZone.AttachedZone && candidate.AttachedTo == null;
                 case "本方附属":
                 case "本方正面附属":
-                    return source.EffectiveControllerId > 0 && candidate.CurrentZone == CardZone.AttachedZone
+                    return source.EffectiveControllerId > 0 && (candidate.CurrentZone == CardZone.AttachedZone
+                            || CardManager.IsStandaloneAreaAttachment(candidate))
                         && candidate.EffectiveControllerId == source.EffectiveControllerId
                         && !candidate.IsCovert && (zone == "本方附属" || !SecretPlanRule.IsFaceDown(candidate));
                 case "结附于本方角色的附属":
@@ -18525,124 +18680,53 @@ namespace Script.Manager
 
         // ==================== 【秘社批次·静态子类别授予 CouncilStaticGrant】 ====================
 
-        /// <summary>已施加的"秘社静态子类别授予"记录：秘社 UID → 被授予卡 UID → 授予的子类别。</summary>
-        private readonly System.Collections.Generic.Dictionary<string,
-            System.Collections.Generic.Dictionary<string, string>> _councilStaticGrants
-            = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, string>>();
+        // 只登记来源。目标资格在查询有效类别时计算，避免潜伏、换控、庄园改写后残留，
+        // 也不会在撤销时删掉来自印刷或其他能力的同名类别。
+        private readonly System.Collections.Generic.List<(CardInstance Council, CouncilStaticGrant Rule)>
+            _councilStaticGrants = new();
 
-        /// <summary>该卡当前是否是秘社、且在场（秘社区）。</summary>
-        private static bool IsCouncilOnField(CardInstance card)
-            => card != null && card.CouncilTemplate != null && card.CurrentZone == CardZone.CouncilZone;
-
-        /// <summary>
-        /// 【秘社批次】重算**全部秘社的静态子类别授予**（MSJC012 爱弗罗德家族"所有印刷费用≤2 的本方人类角色
-        /// 额外具有奴仆类别"）。与光环同款纪律：**幂等**、差量补授/撤销、随任意移动重算。
-        ///
-        /// 消费点：装配层 `GameInitializer` 的 `ZoneManager.OnPostMove` 钩子（联机服务端/headless 同样生效）。
-        /// 授予落点＝`CardInstance.CurrentSubCategories`（**叠加**，印刷类别不变；离场 `ResetToBaseState` 会被清，
-        /// 故本方法在每次移动后重算即可自愈）。
-        /// </summary>
         public void ReevaluateCouncilStaticGrants()
         {
+            _councilStaticGrants.Clear();
             var zm = ZoneManagerRef;
-            if (zm == null || CM == null) return;
-
-            foreach (var pid in new[] { 1, 2 })
+            if (zm == null) return;
+            for (int pid = 1; pid <= 2; pid++)
             {
-                // 1) 该玩家的**每一张**秘社实例（秘社区理论上只有 1 张，但换秘社/重开局的短暂状态下
-                //    可能同时存在多张；早期实现只取第一张 ⇒ 若第一张是别的秘社，本秘社的静态授予会被整块跳过，
-                //    实测表现为"新加的秘社静态规则完全不生效"）。
-                var councils = zm.GetZoneCards(CardZone.CouncilZone, pid)
-                               ?? new System.Collections.Generic.List<CardInstance>();
+                var councils = zm.GetZoneCards(CardZone.CouncilZone, pid);
+                if (councils == null) continue;
                 foreach (var council in councils)
                 {
-                    if (council?.CouncilTemplate == null) continue;
-                    ReevaluateCouncilStaticGrantsFor(council);
+                    var effects = council?.CouncilTemplate?.StaticEffectList;
+                    if (effects == null) continue;
+                    foreach (var e in effects)
+                    {
+                        var rule = e?.CouncilStatic;
+                        if (rule == null || string.IsNullOrEmpty(rule.GrantSubCategory)) continue;
+                        if (!string.IsNullOrWhiteSpace(rule.RequireAbilityUsed)
+                            && council.GetAbilityUsesThisGame(rule.RequireAbilityUsed) <= 0) continue;
+                        _councilStaticGrants.Add((council, rule));
+                    }
                 }
             }
             Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
         }
 
-        /// <summary>重算**单张**秘社的静态子类别授予（逐秘社调用；`ReevaluateCouncilStaticGrants` 对所有秘社遍历）。</summary>
-        private void ReevaluateCouncilStaticGrantsFor(CardInstance council)
+        private bool MatchesCouncilStaticRule(CardInstance council, CouncilStaticGrant rule, CardInstance card)
         {
-            var zm = ZoneManagerRef;
-            if (zm == null || CM == null || council?.CouncilTemplate == null) return;
-            int pid = council.ControllerId;
-
+            // 死亡广播前仍在场，死亡时的类别快照也要含这项授予。代价候选另行排除 IsDying。
+            if (council.CurrentZone != CardZone.CouncilZone || rule.LocalZoneOnly
+                || card.EffectiveControllerId != council.EffectiveControllerId
+                || !CardManager.IsFaceUpAreaCharacter(card)) return false;
+            if (rule.FilterByCategory && (card.EffectiveCategoryFlag & rule.TargetCategoryFlag) == 0) return false;
+            if (rule.FilterByMaxCost && card.PlayerTemplate.Cost > rule.MaxCost) return false;
+            if (!rule.FilterBySubCategories) return true;
+            // 条件看庄园等改写后的当前类别，排除秘社自身的派生项，避免循环查询。
+            return rule.TargetSubCategories?.Any(required => GetNonCouncilSubCategoryOverride(card, required) switch
             {
-                var rules = new System.Collections.Generic.List<CouncilStaticGrant>();
-                foreach (var e in council.CouncilTemplate.StaticEffectList ?? new Godot.Collections.Array<EffectData>())
-                {
-                    var rule = e?.CouncilStatic;
-                    if (rule == null) continue;
-                    // 【MSWM01·2026-12-01】"行动4，横置：本局游戏中…" —— 该授予要等那条能力本局发动过才生效。
-                    if (!string.IsNullOrWhiteSpace(rule.RequireAbilityUsed)
-                        && council.GetAbilityUsesThisGame(rule.RequireAbilityUsed) <= 0)
-                        continue;
-                    rules.Add(rule);
-                }
-
-                if (!_councilStaticGrants.TryGetValue(council.UID, out var grantedTo))
-                {
-                    grantedTo = new System.Collections.Generic.Dictionary<string, string>();
-                    _councilStaticGrants[council.UID] = grantedTo;
-                }
-
-                // 3) 撤销失效者（来源不在秘社区 / 卡已离场 / 不再符合筛选）
-                foreach (var tUid in new System.Collections.Generic.List<string>(grantedTo.Keys))
-                {
-                    var t = CM.GetInstance(tUid);
-                    var rule = MatchCouncilStaticRule(rules, t);
-                    bool stillValid = IsCouncilOnField(council) && t != null
-                        && t.CurrentZone == CardZone.AreaZone && rule != null;
-                    if (stillValid) continue;
-                    if (t != null && t.HasSubCategory(grantedTo[tUid]))
-                        t.Revoke("SubCategory", grantedTo[tUid], 1);
-                    GD.Print($"[EffectEngine] ⟳ 秘社静态授予撤销：{council.CouncilTemplate?.CardName} → {t?.PlayerTemplate?.CardName ?? tUid}");
-                    grantedTo.Remove(tUid);
-                }
-
-                // 4) 补授（含自愈：换区会清运行期授予，登记表与实况不一致时要补回）
-                if (!IsCouncilOnField(council)) return;
-                foreach (var t in zm.GetZoneCards(CardZone.AreaZone, pid) ?? new System.Collections.Generic.List<CardInstance>())
-                {
-                    if (t == null) continue;
-                    var rule = MatchCouncilStaticRule(rules, t);
-                    if (rule == null) continue;
-                    if (grantedTo.ContainsKey(t.UID) && t.HasSubCategory(rule.GrantSubCategory)) continue;
-                    t.Grant("SubCategory", rule.GrantSubCategory, 1);
-                    grantedTo[t.UID] = rule.GrantSubCategory;
-                    GD.Print($"[EffectEngine] ✦ 秘社静态授予：{council.CouncilTemplate?.CardName} → " +
-                             $"{t.PlayerTemplate?.CardName} += 子类别「{rule.GrantSubCategory}」");
-                }
-            }
-            Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
-        }
-
-        /// <summary>该卡命中哪一条秘社静态授予规则（都不命中 → null）。各 `FilterByXxx` 之间为 AND。</summary>
-        private static CouncilStaticGrant MatchCouncilStaticRule(System.Collections.Generic.List<CouncilStaticGrant> rules, CardInstance card)
-        {
-            if (rules == null || card == null || card.PlayerTemplate == null) return null;
-            if (string.IsNullOrEmpty(card.PlayerTemplate.UID)) return null;
-            foreach (var r in rules)
-            {
-                if (r == null || string.IsNullOrEmpty(r.GrantSubCategory)) continue;
-                var tmpl = card.PlayerTemplate;
-                if (r.FilterByCategory && (tmpl.CategoryFlag & r.TargetCategoryFlag) == 0) continue;
-                if (r.FilterByMaxCost && tmpl.Cost > r.MaxCost) continue;
-                if (r.FilterBySubCategories)
-                {
-                    bool hit = false;
-                    if (r.TargetSubCategories != null)
-                        foreach (var s in r.TargetSubCategories)
-                            if (card.HasSubCategory(s) || card.HasStaticSubCategory(s)) { hit = true; break; }
-                    if (!hit) continue;
-                }
-                if (r.LocalZoneOnly) continue;   // 当前无卡使用；如需启用请连 LocalZone 判定一起实现（fail-closed）
-                return r;
-            }
-            return null;
+                SubCategoryOverride.Added => true,
+                SubCategoryOverride.Removed => false,
+                _ => card.CurrentSubCategories.Contains(required),
+            }) == true;
         }
 
         /// <summary>【P3·K3】**伤害改由某卡承受**（JC077 庇佑圣灵 / JC121 空鸣御守，持续效果）：        /// 返回**应承受本次伤害的卡**（null＝不重定向，伤害照原样落在 `victim` 上）。
@@ -18673,11 +18757,10 @@ namespace Script.Manager
                 if (spec.Victim == DamageRedirectVictim.FriendlyNonSpiritLocal)
                 {
                     if (src.CurrentZone != CardZone.AreaZone) continue;      // 须在争夺区（"位于本地区"）
-                    if (victim.ControllerId != src.ControllerId) continue;   // "本方角色"
+                    if (victim.EffectiveControllerId != src.EffectiveControllerId) continue;
                     if (victim.ZoneDetailId != src.ZoneDetailId) continue;   // "位于本地区"
                     if (DamageRules.IsSpirit(victim)) continue;              // "非灵体"
-                    var vt = victim.PlayerTemplate;
-                    if (vt == null || (vt.CategoryFlag & CardCategory.Character) == 0) continue;   // 角色
+                    if (!CardManager.IsFaceUpAreaCharacter(victim)) continue;
                     return src;
                 }
             }
@@ -18853,6 +18936,9 @@ namespace Script.Manager
             try
             {
                 ReapplySuppressionsCore();
+                // 关键词光环可能早于文本重算执行，解附时尤其要按恢复后的印刷关键词补回。
+                if (formerlyBlanked.Length != _textBlankedCards.Count || formerlyBlanked.Any(uid => !_textBlankedCards.Contains(uid)))
+                    ReevaluateAurasAfterKeywordChange();
                 // 只有改变封印计数来源的文本状态时，才需要重新判定秘社封印数量门槛。
                 foreach (int seat in formerlyBlanked.Where(uid => !_textBlankedCards.Contains(uid))
                     .Concat(_textBlankedCards.Where(uid => !formerlyBlanked.Contains(uid)))
@@ -18889,7 +18975,7 @@ namespace Script.Manager
             }
             if (_domainSuppressors.Count == 0 && _textBlankSuppressors.Count == 0) return;
 
-            var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0)
+            var field = ZoneManagerRef?.GetFaceUpAreaCharacters(0)
                 ?? new System.Collections.Generic.List<CardInstance>();
             // 4)【P3·K20】"印刷文本框视作空白"（JC101）：对象与领域抑制**同一 victim**，故复用同一匹配，
             //    命中即 `UnregisterPersistent`（该卡的持续效果全部停止＝**失去效果**）并记录，供下次还原时重注册。
@@ -18915,10 +19001,8 @@ namespace Script.Manager
                 {
                     if (c == null || c.IsDying) continue;
                     if (blankSpec.DomainSuppression.Victim != DomainSuppressionVictim.EnemyCharacterWithSealedCards) continue;
-                    if (c.ControllerId == src.ControllerId) continue;
+                    if (c.EffectiveControllerId == src.EffectiveControllerId) continue;
                     if (c.SealedCards == null || c.SealedCards.Count == 0) continue;
-                    var ct = c.PlayerTemplate;
-                    if (ct == null || (ct.CategoryFlag & CardCategory.Character) == 0) continue;
                     ApplyTextBlank(c);
                 }
             }
@@ -18939,10 +19023,8 @@ namespace Script.Manager
                 {
                     if (c == null || c.IsDying) continue;
                     if (spec.Victim != DomainSuppressionVictim.EnemyCharacterWithSealedCards) continue;
-                    if (c.ControllerId == src.ControllerId) continue;                       // "敌方"
+                    if (c.EffectiveControllerId == src.EffectiveControllerId) continue;    // "敌方"
                     if (c.SealedCards == null || c.SealedCards.Count == 0) continue;        // "其上有牌封印"
-                    var ct = c.PlayerTemplate;
-                    if (ct == null || (ct.CategoryFlag & CardCategory.Character) == 0) continue;   // "角色"
                     ApplyDomainSuppression(c);
                 }
             }
@@ -18959,6 +19041,13 @@ namespace Script.Manager
             _textBlankedCards.Add(card.UID);
             card.TextBlanked = true;   // 【S09】同步派生状态给静态纯函数（可见性授权判定用）
             UnregisterPersistent(card);
+            // 关键词账本是集合。注销自身印刷授予时，同名的外部授予仍须按各自期限生效。
+            foreach (var m in _timedModStack)
+                if (m.Kind == "Keyword" && m.TargetUid == card.UID && m.ResetSerial == card.StateResetSerial && m.Amount > 0)
+                    card.Grant("Keyword", m.Value, m.Amount);
+            foreach (var grant in _continuousRegistry.Values.Where(rec => rec.TargetUid == card.UID).SelectMany(rec => rec.Grants))
+                if (grant.Kind == "Keyword" && grant.Amount > 0)
+                    card.Grant(grant.Kind, grant.Value, grant.Amount);
             if (!_reapplyingSuppressions && ZoneManager.IsCouncilSpiritAnchorCountSource(card))
                 ReevaluatePrereqs(card.EffectiveControllerId);
             GD.Print($"[EffectEngine] ⊘ 文本视作空白：{card.PlayerTemplate?.CardName} 失去效果（已注册的持续效果停止）");
@@ -19202,16 +19291,8 @@ namespace Script.Manager
         /// <summary>某地区内**可获得地区级持续授予**的卡：正面朝上的角色（暗藏者不获得持续规则）。</summary>
         private System.Collections.Generic.List<CardInstance> AreaWideGrantTargets(string areaUid)
         {
-            var result = new System.Collections.Generic.List<CardInstance>();
-            var zm = ZoneManagerRef;
-            if (zm == null || string.IsNullOrEmpty(areaUid)) return result;
-            foreach (var c in zm.GetZoneCards(CardZone.AreaZone, 0, areaUid))
-            {
-                if (c == null || c.IsDying || c.IsCovert) continue;
-                if ((c.PlayerTemplate?.CategoryFlag & CardCategory.Character) == 0) continue;
-                result.Add(c);
-            }
-            return result;
+            if (ZoneManagerRef == null || string.IsNullOrEmpty(areaUid)) return new();
+            return ZoneManagerRef.GetFaceUpAreaCharacters(0, areaUid);
         }
 
         /// <summary>【DQ018】**地区卡授予的激活能力**重算（幂等）。键＝`地区UID + "#areawide#" + 效果Id`，
@@ -19356,17 +19437,20 @@ namespace Script.Manager
             }
             if (specs.Count == 0) return;
 
-            // 3) 逐张场上卡：命中任一规格 → 施加失去层（清该类型的全部正贡献；标志实体与印刷/授予记录都不动）
+            // 仅显式指定角色范围的规格需要检查附属区。每条规格独立判定朝向、阵营和标记。
             var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0)
                 ?? new System.Collections.Generic.List<CardInstance>();
+            if (ZoneManagerRef != null && specs.Any(s => s.Spec.FaceUpAreaCharactersOnly || s.Spec.AreaCharactersAndCovert))
+                field.AddRange(ZoneManagerRef.GetZoneCards(CardZone.AttachedZone, 0));
             foreach (var c in field)
             {
                 if (c == null || c.IsDying) continue;
-                IconSuppressionSpec hit = null;
-                foreach (var s in specs) if (MatchesIconSuppression(s.Spec, c, s.SourceController)) { hit = s.Spec; break; }
-                if (hit == null) continue;
+                // 迷雾与朱迪可同时命中，不能因刀图标的失去层先登记就漏掉星图标。
+                var icons = specs.Where(s => MatchesIconSuppression(s.Spec, c, s.SourceController))
+                    .SelectMany(s => s.Spec.Icons).Distinct().ToArray();
+                if (icons.Length == 0) continue;
                 var applied = new System.Collections.Generic.List<EffectGrant>();
-                foreach (var icon in hit.Icons)
+                foreach (var icon in icons)
                 {
                     string attr = IconToAttribute(icon);
                     if (string.IsNullOrEmpty(attr)) continue;
@@ -19386,7 +19470,7 @@ namespace Script.Manager
                 if (applied.Count > 0)
                 {
                     _iconSuppressionApplied[c.UID] = applied;
-                    GD.Print($"[EffectEngine] ⊘ 持续失去图标：{c.PlayerTemplate?.CardName} 失去 [{string.Join(",", hit.Icons)}]");
+                    GD.Print($"[EffectEngine] ⊘ 持续失去图标：{c.PlayerTemplate?.CardName} 失去 [{string.Join(",", icons)}]");
                 }
             }
             Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
@@ -19396,6 +19480,13 @@ namespace Script.Manager
         private static bool MatchesIconSuppression(IconSuppressionSpec spec, CardInstance card, int sourceController = -1)
         {
             if (spec == null || card == null) return false;
+            if (spec.AreaCharactersAndCovert)
+            {
+                if (!CardManager.IsFaceUpAreaCharacter(card) && !CardManager.IsCovertOnFieldForPaidReveal(card))
+                    return false;
+            }
+            else if (spec.FaceUpAreaCharactersOnly ? !CardManager.IsFaceUpAreaCharacter(card) : card.CurrentZone != CardZone.AreaZone)
+                return false;
             // 【XQ 批M·2026-11-04】"所有**本方**角色…"（XQ030）：`AllyOnly` 时只作用于来源卡控制者的卡。
             // 缺省 false ⇒ 旧行为逐字不变（JC123 是全场的，不限归属）。
             if (spec.AllyOnly && sourceController >= 0 && card.ControllerId != sourceController) return false;
@@ -19461,14 +19552,18 @@ namespace Script.Manager
             }
             if (entries.Count == 0) return;
 
-            // 3) 逐张场上**正面角色**判定是否命中；命中则登记一条 7e 改写
+            // 3) 地区关键词改写也检查附属区，仅保留仍具角色资格的附属。
             var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0)
                 ?? new System.Collections.Generic.List<CardInstance>();
+            if (ZoneManagerRef != null && entries.Any(e => e.Spec.Victim == IconRewriteVictim.CharactersInAttachedAreaWithKeyword))
+                field.AddRange(ZoneManagerRef.GetZoneCards(CardZone.AttachedZone, 0));
             foreach (var c in field)
             {
                 if (c == null || c.IsDying || c.IsCovert) continue;    // "角色"＝正面角色（暗藏者不是角色）
                 foreach (var (src, spec) in entries)
                 {
+                    if (c.CurrentZone == CardZone.AttachedZone && spec.Victim != IconRewriteVictim.CharactersInAttachedAreaWithKeyword)
+                        continue;
                     if (!MatchesIconRewriteVictim(spec, c, src)) continue;
 
                     var srcIcons = new System.Collections.Generic.List<string>();
@@ -19539,10 +19634,7 @@ namespace Script.Manager
                 case IconRewriteVictim.CharactersInAttachedAreaOfSubCategory:
                     return card.HasSubCategory(param) && IsInSourceArea(card, src);
                 case IconRewriteVictim.CharactersInAttachedAreaWithKeyword:
-                    // 关键字读**运行期账本**（`HasKeyword`）。【S04】查过：这与 `HasActiveKeyword` 在本批
-                    // 可观察范围内等价（失去＝Revoke+Suppress，账本已清），故**不动**已测分支；
-                    // 若将来出现"光环授予灵体"或"禁止获得灵体"的卡，两读法才会分叉，届时按改动纪律报批。
-                    return card.HasKeyword(param) && IsInSourceArea(card, src);
+                    return CardManager.IsFaceUpAreaCharacter(card) && card.HasCurrentKeyword(param) && IsInSourceArea(card, src);
                 case IconRewriteVictim.AllyCharactersOfColorOrSubCategory:
                 {
                     if (card.EffectiveControllerId != src.EffectiveControllerId) return false;
@@ -19756,8 +19848,8 @@ namespace Script.Manager
         public bool IsUntapBlocked(CardInstance card)
         {
             if (card == null || !card.IsTapped) return false;
-            if (card.CurrentZone == CardZone.AreaZone && !string.IsNullOrEmpty(card.ZoneDetailId)
-                && (card.IsCovert || (card.EffectiveCategoryFlag & CardCategory.Character) != 0)
+            if (!string.IsNullOrEmpty(card.ZoneDetailId)
+                && (CardManager.IsFaceUpAreaCharacter(card) || CardManager.IsCovertOnFieldForPaidReveal(card))
                 && ZoneManagerRef?.GetZoneCards(CardZone.AttachedZone, 0).Any(source =>
                     source.AttachedTo == null && source.ZoneDetailId == card.ZoneDetailId && !source.IsDying && !IsTextBlank(source)
                     && EffectsOf(source).Any(effect => effect?.SkipAttachedAreaReset == true
@@ -20041,20 +20133,8 @@ namespace Script.Manager
         /// 用户口径："作为费用支付的角色只能横置发动效果的玩家自己的"。</summary>
         public System.Collections.Generic.List<CardInstance> GetAreaTapCostCandidates(string areaUid, int playerId)
         {
-            var list = new System.Collections.Generic.List<CardInstance>();
-            if (string.IsNullOrEmpty(areaUid) || playerId <= 0) return list;
-            var zm = ZoneManagerRef;
-            if (zm == null) return list;
-            foreach (var c in zm.GetAreaCardsBySlot(areaUid))
-            {
-                if (c == null || c.IsDying) continue;
-                if (c.IsCovert) continue;                                   // 背面卡不提供能力，也不作为代价
-                if ((c.EffectiveCategoryFlag & CardCategory.Character) == 0) continue;
-                if (c.IsTapped) continue;
-                if (c.ControllerId != playerId) continue;                   // 只横置发动者自己的
-                list.Add(c);
-            }
-            return list;
+            if (ZoneManagerRef == null || string.IsNullOrEmpty(areaUid) || playerId <= 0) return new();
+            return ZoneManagerRef.GetFaceUpAreaCharacters(playerId, areaUid).FindAll(card => !card.IsTapped);
         }
 
         /// <summary>从该地区的模板里取第一条 `AreaActivated` 效果（无则 null）。</summary>
@@ -20704,6 +20784,16 @@ namespace Script.Manager
 
         public SubCategoryOverride GetOwnedSubCategoryOverride(CardInstance card, string sub)
         {
+            var existing = GetNonCouncilSubCategoryOverride(card, sub);
+            if (existing != SubCategoryOverride.None || card?.PlayerTemplate == null) return existing;
+            foreach (var (council, rule) in _councilStaticGrants)
+                if (rule.GrantSubCategory == sub && MatchesCouncilStaticRule(council, rule, card))
+                    return SubCategoryOverride.Added;
+            return SubCategoryOverride.None;
+        }
+
+        private SubCategoryOverride GetNonCouncilSubCategoryOverride(CardInstance card, string sub)
+        {
             var overlay = GetPrintedOwnedSubCategoryOverride(card, sub);
             if (overlay != SubCategoryOverride.None || card?.PlayerTemplate == null
                 || (card.EffectiveCategoryFlag & CardCategory.Character) == 0) return overlay;
@@ -20755,6 +20845,10 @@ namespace Script.Manager
         {
             var list = new System.Collections.Generic.List<string>();
             var spec = FindOwnedCategoryRule(card);
+            foreach (var (_, rule) in _councilStaticGrants)
+                if (!list.Contains(rule.GrantSubCategory)
+                    && GetOwnedSubCategoryOverride(card, rule.GrantSubCategory) == SubCategoryOverride.Added)
+                    list.Add(rule.GrantSubCategory);
             foreach (var grant in _matchOwnedCategoryGrants)
                 if (!list.Contains(grant.Category)
                     && GetOwnedSubCategoryOverride(card, grant.Category) == SubCategoryOverride.Added)
@@ -20957,11 +21051,7 @@ namespace Script.Manager
         public CardInstance FindAbilityLockSource(CardInstance card, string kind)
         {
             if (card == null || _abilityLocks.Count == 0) return null;
-            if (card.CurrentZone != CardZone.AreaZone) return null;
-            if (card.PlayerTemplate?.CategoryFlag != CardCategory.Character) return null;
-            // 卡文写的是**角色**：暗藏者（背面朝上）不是"角色"，没有正面能力框 ⇒ 不在封锁范围。
-            // 与"参与对抗"系列同一口径（暗藏者不提供能力值、不发动能力）。
-            if (card.IsCovert) return null;
+            if (!CardManager.IsFaceUpAreaCharacter(card)) return null;
             string area = card.ZoneDetailId ?? "";
             if (area.Length == 0) return null;
             foreach (var entry in _abilityLocks)
@@ -21501,6 +21591,9 @@ namespace Script.Manager
             string detailOverride = null)
         {
             if (card == null || e == null) return false;
+            // 声望按当前角色资格触发。纯附属即便获得关键词也不能代替角色参与。
+            if (e.Timing == EffectTiming.OnPowerCombatEnded && e.Condition?.Predicate == "RenownMajorityInSameArea")
+                return CardManager.IsFaceUpAreaCharacter(card) && !card.IsDying;
             ZoneScope scope = (e.Scope == ZoneScope.Specified) ? GetDefaultScope(card) : e.Scope;
             if (scope == ZoneScope.AreaOrSealedOnCharacter)
                 return card.CurrentZone == CardZone.AreaZone
@@ -21691,7 +21784,7 @@ namespace Script.Manager
                 if (spec.Kind == PrereqKind.NoEnemyCharacterInArea)
                 {
                     // 【P3·B】前提：来源卡所在地区**没有敌方角色**（JC016 执行部精锐）。
-                    // "角色"＝争夺区正面角色（`TargetKind.Character`）；暗藏者不算角色。
+                    // 含附属区中的正面角色，排除濒死、暗藏及纯附属。
                     string area = card.ZoneDetailId;
                     if (string.IsNullOrEmpty(area)) return false;
                     var zm = ZoneManagerRef;
@@ -21700,13 +21793,8 @@ namespace Script.Manager
                         GD.PushWarning("[EffectEngine] 持续前提 NoEnemyCharacterInArea 需要 ZoneManager，但未注入 → 判为不满足");
                         return false;
                     }
-                    foreach (var c in zm.GetZoneCards(CardZone.AreaZone, 0, area))
-                    {
-                        if (c == null || c.IsDying) continue;
-                        if (c.ControllerId == card.ControllerId) continue;      // 只关心敌方
-                        if (CardManager.MapInstanceToTargetKind(c) == TargetKind.Character) return false;
-                    }
-                    return true;
+                    return !zm.GetFaceUpAreaCharacters(0, area)
+                        .Any(other => other.EffectiveControllerId != card.EffectiveControllerId);
                 }
                 if (spec.Kind == PrereqKind.AreaMarkOwner)
                 {
@@ -22070,10 +22158,7 @@ namespace Script.Manager
                         }
                         foreach (var c in all)
                         {
-                            if (c == null || c.IsDying) continue;
-                            if (c.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone)) continue;
-                            if (c.PlayerTemplate == null) continue;
-                            if ((c.EffectiveCategoryFlag & CardCategory.Character) == 0) continue;
+                            if (!CardManager.IsFaceUpAreaCharacter(c) || c.IsDying) continue;
                             bool friendly = c.ControllerId == srcOwner;
                             if (side == "本方" && !friendly) continue;
                             if (side == "敌方" && friendly) continue;
@@ -22383,6 +22468,13 @@ namespace Script.Manager
             bool targetAttachments = auraEffect.AuraTargetsAttachments || auraEffect.AuraAttachedToAreaOnly;
             CardZone zone = targetAttachments ? CardZone.AttachedZone : CardZone.AreaZone;
             int ownerFilter = auraEffect.AuraRelation == "本方" ? srcController : 0;
+            if (auraEffect.AuraTargetsFaceUpAreaCharacters) return zm.GetFaceUpAreaCharacters(ownerFilter);
+            if (auraEffect.AuraTargetsAttachments && !auraEffect.AuraAttachedToAreaOnly)
+            {
+                var attachments = zm.GetFieldAttachments(ownerFilter);
+                if (auraEffect.AuraTargetsAssets) attachments.AddRange(zm.GetZoneCards(CardZone.AssetZone, ownerFilter));
+                return attachments;
+            }
             if (auraEffect.AuraTargetsAssets)
             {
                 var assets = zm.GetZoneCards(CardZone.AssetZone, ownerFilter);
@@ -22495,7 +22587,9 @@ namespace Script.Manager
             }
             else if (targetAttachments)
             {
-                if (t.CurrentZone != CardZone.AttachedZone || t.IsDying || t.IsPlanFaceDown) return false;
+                if (t.IsDying || t.IsPlanFaceDown) return false;
+                if (t.CurrentZone != CardZone.AttachedZone
+                    && (auraEffect.AuraAttachedToAreaOnly || !CardManager.IsStandaloneAreaAttachment(t))) return false;
                 if ((t.EffectiveCategoryFlag & CardCategory.Attachment) == 0) return false;
                 if (auraEffect.AuraAttachedToAreaOnly && t.AttachedTo != null) return false;
             }
@@ -22894,7 +22988,7 @@ namespace Script.Manager
         /// </summary>
         public static string GetAttachSubCategoryWhitelist(CardInstance target)
         {
-            if (target == null) return null;
+            if (target == null || target.TextBlanked) return null;
             // 【用户口径·2026-09】背面朝上的卡（暗藏者）**不提供**持续/静止规则 ⇒ 其"只受装备与祝福结附"
             // 也随之失效（与 `RegisterPersistent` 的暗藏门禁同口径；本判定读印刷规则，故必须在此单独判一次）。
             if (target.IsCovert) return null;
@@ -22946,7 +23040,7 @@ namespace Script.Manager
         /// </summary>
         public static string GetCannotBeAttachedScope(CardInstance target)
         {
-            if (target == null) return null;
+            if (target == null || target.TextBlanked) return null;
             if (target.IsCovert) return null;
             foreach (var e in target.EffectiveEffects)
             {
@@ -22965,6 +23059,8 @@ namespace Script.Manager
         public static bool IsAttachmentBlocked(CardInstance attachment, CardInstance host)
         {
             if (attachment == null || host == null) return false;
+            if ((attachment.EffectiveCategoryFlag & CardCategory.Attachment) != 0
+                && HasAttachmentAncestor(host, attachment)) return true;
             if (GetCannotBeAttachedScope(host) is "任意" or "所有")
                 return (attachment.EffectiveCategoryFlag & CardCategory.Attachment) != 0;
             return attachment.HasSubCategory("装备") && host.HasStaticFlag(StaticKind.CannotBeAttached);
@@ -23401,9 +23497,10 @@ namespace Script.Manager
             bool optionalTargetSkipped = false, int? variableMana = null,
             int targetVersionAtSelection = -1, string tapCostUid = null, int tapCostVersion = -1, StackEntry chosenStackEntry = null,
             System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null,
-            CoreAbilityTargetDeclaration coreTargets = null)
+            CoreAbilityTargetDeclaration coreTargets = null, bool? payWithRenown = null)
         {
             bool ok = false;   // 【2026-11-01】门禁/代价任一项不通过 ⇒ false（供路由层回填失败原因）
+            if (!string.IsNullOrEmpty(data.ResolveFriendlyAreaCardFilter) && target != null) return false;
             if (data.Timing is not (EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated or EffectTiming.ManeuverTrigger or EffectTiming.CouncilActivated))
             {
                 GD.PrintErr($"[EffectEngine] ActivateAbility 收到非激活类 Timing={data.Timing}");
@@ -23795,6 +23892,10 @@ namespace Script.Manager
                 if (cardCostUids != null)
                 {
                     if (tapCostCard != null && cardCostUids.Distinct().Count() != need) return false;
+                    // 正面角色多选在付费前复检，直调入口也不得以重复、少选或超选绕过网关。
+                    if (data.CardCost.Mandatory && data.CardCost.FromZone?.Trim() == "本方正面角色"
+                        && cardCostUids.Count > 0 && (cardCostUids.Count != need || cardCostUids.Distinct().Count() != need))
+                        return false;
                     foreach (var uid in cardCostUids)
                     {
                         if (cand.Find(c => string.Equals(c.UID, uid, System.StringComparison.Ordinal)) == null)
@@ -23907,10 +24008,16 @@ namespace Script.Manager
                 || pm == null || variableMana.Value > pm.GetAvailableMana(payerId) - data.Cost)) return false;
             int cost = data.Cost + (data.VariableManaCost ? variableMana.Value : 0);
             if (!HasRenown(payerId, data.RenownCost)) return false;
-            // 【LC 秘社批2·2026-11-08·MSLC03】「支付 N【名誉点】**或** M」：先试名誉点，够了就**不扣费用**。
-            // 门禁 `ActivateEligibility` 用同一判据（`HasRenown`）决定按钮亮不亮，两处必须同源，
-            // 否则会出现"按钮亮着、点了被拒"（或反过来：明明付得起却点不了）。
-            if (data.RenownAltCost > 0 && HasRenown(payerId, data.RenownCost + data.RenownAltCost))
+            // 两路均可支付时拒绝未指定的直连请求。所选支付渠道失效时不擅自改用另一种。
+            if (data.RenownAltCost > 0)
+            {
+                bool canRenown = HasRenown(payerId, data.RenownCost + data.RenownAltCost);
+                bool canMana = pm != null && pm.GetAvailableMana(payerId) >= cost;
+                if (!payWithRenown.HasValue && canRenown == canMana) return false;
+                payWithRenown ??= canRenown;
+                if (payWithRenown.Value ? !canRenown : !canMana) return false;
+            }
+            if (data.RenownAltCost > 0 && payWithRenown == true)
             {
                 if (!SpendRenown(payerId, data.RenownAltCost))
                 {

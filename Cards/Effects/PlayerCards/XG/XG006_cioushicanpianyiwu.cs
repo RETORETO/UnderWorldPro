@@ -13,6 +13,8 @@ namespace Cards.Effects.PlayerCards.XG
         {
             var nonAsset = KeywordEffects.NonAsset();
             nonAsset.EffectId = "XG006_1_NonAsset";
+            nonAsset.CardText = "【暴露】非资产";
+            nonAsset.PrereqSpec = new ContinuousPrereqSpec { Kind = PrereqKind.CouncilMark, Param = "暴露", Amount = 1 };
             data.EffectDataList.Add(nonAsset);
             data.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Council, TargetRestriction.Friendly) };
             data.EffectDataList.Add(new EffectData
@@ -29,7 +31,7 @@ namespace Cards.Effects.PlayerCards.XG
                 PrereqSpec = new ContinuousPrereqSpec { Kind = PrereqKind.SelfUntapped },
                 ContinuousCostMod = new ContinuousCostModSpec
                 {
-                    Amount = 1, PerTurn = false, Filter = "类别:事务;子类别:法术",
+                    Amount = 1, PerTurn = false, Filter = "子类别:法术",
                     RequireRememberedMagicDomain = true, CostScope = "打出",
                 },
             });

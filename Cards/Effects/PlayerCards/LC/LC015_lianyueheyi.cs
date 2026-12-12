@@ -91,7 +91,7 @@ namespace Cards.Effects.PlayerCards.LC
                 EffectId = "LC015_6_ReturnSpellsOnPrepareStep",
                 Timing = EffectTiming.OnTurnStarted,
                 Forced = false,
-                Condition = new EffectCondition { Predicate = "封印有", Param = "江月" },
+                Condition = new EffectCondition { Predicate = "封印有", Param = "江月", PredicateAtTriggerOnly = true },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {

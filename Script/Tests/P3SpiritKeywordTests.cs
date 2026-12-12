@@ -117,6 +117,7 @@ namespace Script.Tests
         /// 用户场景：本地区我方只有 JC022（1 个领域图标），对方只有 JC016（**无领域图标**，`[-1]` 哨兵不计），
         /// 战斗失败后被分配伤害 ⇒ 必须被灵体**完全防止**。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-022-SPIRIT")]
         public void TestSpirit_JC022防止战斗伤害()
         {
             var game = NewGame();

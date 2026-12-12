@@ -37,7 +37,7 @@
   "excludedKinds": [
     {
       "kind": "action",
-      "count": 1159
+      "count": 1160
     },
     {
       "kind": "card",
@@ -47,10 +47,10 @@
   "note": "\u0060action\u0060\uFF0F\u0060card\u0060 \u4E0D\u662F\u8986\u76D6\u5355\u5143\uFF1A\u627F\u8BFA\u53EF\u6307\u5411\u67D0\u4E2A\u52A8\u4F5C\u8DEF\u5F84\uFF0C\u8986\u76D6\u5224\u5B9A\u6309\u8282\u70B9\u7956\u5148\u5173\u7CFB\u7B97\uFF1B\u6392\u9664\u8FD9\u4EF6\u4E8B\u5FC5\u987B\u53EF\u89C1\uFF0C\u5426\u5219\u8282\u70B9\u603B\u6570\u4F1A\u88AB\u8BEF\u8BFB\u3002",
   "counts": {
     "cards": 705,
-    "nodes": 1963,
-    "integrated": 1623,
+    "nodes": 1967,
+    "integrated": 1954,
     "missingBinding": 0,
-    "pending": 340,
+    "pending": 13,
     "byPackage": [
       {
         "package": "BH",
@@ -76,9 +76,9 @@
       {
         "package": "JC",
         "cards": 135,
-        "integrated": 43,
+        "integrated": 282,
         "missingBinding": 0,
-        "pending": 239
+        "pending": 0
       },
       {
         "package": "JZ",
@@ -90,7 +90,7 @@
       {
         "package": "LC",
         "cards": 30,
-        "integrated": 74,
+        "integrated": 77,
         "missingBinding": 0,
         "pending": 0
       },
@@ -111,9 +111,9 @@
       {
         "package": "MSJC",
         "cards": 17,
-        "integrated": 0,
+        "integrated": 88,
         "missingBinding": 0,
-        "pending": 88
+        "pending": 0
       },
       {
         "package": "MSJZ",
@@ -153,7 +153,7 @@
       {
         "package": "XG",
         "cards": 48,
-        "integrated": 140,
+        "integrated": 141,
         "missingBinding": 0,
         "pending": 0
       },
@@ -9815,25 +9815,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC001_A_CannotBeAttached",
           "kind": "ability",
           "abilityKey": "JC001_A_CannotBeAttached",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC001-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC001_B_WhiteEye",
           "kind": "ability",
           "abilityKey": "JC001_B_WhiteEye",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC001-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9843,17 +9847,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC002_EnterTap",
           "kind": "ability",
           "abilityKey": "JC002_EnterTap",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC002-ADMIT-ENTERTAP"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9863,17 +9869,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC003_1_Tap",
           "kind": "ability",
           "abilityKey": "JC003_1_Tap",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC003-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9883,17 +9891,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC004_1_TapOrBounceLocalCharacter",
           "kind": "ability",
           "abilityKey": "JC004_1_TapOrBounceLocalCharacter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC004-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9903,17 +9913,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC005_1_DestroyAttachment",
           "kind": "ability",
           "abilityKey": "JC005_1_DestroyAttachment",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC005-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9923,17 +9935,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC006_1_BounceDomainCharacter",
           "kind": "ability",
           "abilityKey": "JC006_1_BounceDomainCharacter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC006-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9943,17 +9957,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC007_1_SearchSpellOrBook",
           "kind": "ability",
           "abilityKey": "JC007_1_SearchSpellOrBook",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC007-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9963,17 +9979,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC008_1_GainDefenseAndBlackBlade",
           "kind": "ability",
           "abilityKey": "JC008_1_GainDefenseAndBlackBlade",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC008-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -9983,17 +10001,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC009_1_SealTargetThenCurb",
           "kind": "ability",
           "abilityKey": "JC009_1_SealTargetThenCurb",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC009-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10003,33 +10023,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC010-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC010_1_DestroyTapped",
           "kind": "ability",
           "abilityKey": "JC010_1_DestroyTapped",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC010-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC010_A_Keywords",
           "kind": "ability",
           "abilityKey": "JC010_A_Keywords",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC010-ADMIT-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10039,49 +10065,59 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC011-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC011_1_TapAllEnemyInArea",
           "kind": "ability",
           "abilityKey": "JC011_1_TapAllEnemyInArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC011-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC011_A_Leader",
           "kind": "ability",
           "abilityKey": "JC011_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC011-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC011_B2_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC011_B2_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC011-ADMIT-B2"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC011_B_Renown",
           "kind": "ability",
           "abilityKey": "JC011_B_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC011-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10091,33 +10127,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC012-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC012_1_CostReduce",
           "kind": "ability",
           "abilityKey": "JC012_1_CostReduce",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC012-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC012_2_Tap",
           "kind": "ability",
           "abilityKey": "JC012_2_Tap",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC012-ADMIT-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10138,7 +10180,8 @@
           "abilityKey": "JC013_1_TapThenDestroySealed",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC013-1"
+            "EXP-JC013-1",
+            "EXP-JC013-DEC12-A01"
           ],
           "unboundScenarios": []
         },
@@ -10169,25 +10212,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC014_1_Public",
           "kind": "ability",
           "abilityKey": "JC014_1_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC014-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC014_3_Maneuver",
           "kind": "ability",
           "abilityKey": "JC014_3_Maneuver",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC014-ADMIT-3"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10197,17 +10244,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC015_QuMoRen_Activate",
           "kind": "ability",
           "abilityKey": "JC015_QuMoRen_Activate",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC015-DEC12-A02"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10217,33 +10266,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC016_A_Withdraw",
           "kind": "ability",
           "abilityKey": "JC016_A_Withdraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC016-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC016_B_Kill1",
           "kind": "ability",
           "abilityKey": "JC016_B_Kill1",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC016-ADMIT-B"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC016_C_NoEnemyInAreaIcons",
           "kind": "ability",
           "abilityKey": "JC016_C_NoEnemyInAreaIcons",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC016-DEC12-A03-C"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10253,17 +10308,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC017_1_DestroyEnemyAttachmentsThenBarrier",
           "kind": "ability",
           "abilityKey": "JC017_1_DestroyEnemyAttachmentsThenBarrier",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC017-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10273,33 +10330,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC018_A_XinLingHeiDao",
           "kind": "ability",
           "abilityKey": "JC018_A_XinLingHeiDao",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC018-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC018_B0_WeiMingKeyword",
           "kind": "ability",
           "abilityKey": "JC018_B0_WeiMingKeyword",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC018-ADMIT-B0"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC018_B_WeiMing",
           "kind": "ability",
           "abilityKey": "JC018_B_WeiMing",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC018-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10309,25 +10372,31 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC019_1_GrantBlackBladeAndAbility",
           "kind": "ability",
           "abilityKey": "JC019_1_GrantBlackBladeAndAbility",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC019-ADMIT-1",
+            "EXP-JC019-ADMIT-GRANTED"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC019_1_GrantBlackBladeAndAbility/GrantedAbility",
           "kind": "ability",
           "abilityKey": "JC019_G_HostActivatedSmite",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC019-ADMIT-1",
+            "EXP-JC019-ADMIT-GRANTED"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10337,25 +10406,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC020_1_TapCovert",
           "kind": "ability",
           "abilityKey": "JC020_1_TapCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC020-DEC12-A04-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC020_2_DealDamage",
           "kind": "ability",
           "abilityKey": "JC020_2_DealDamage",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC020-DEC12-A04-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10365,17 +10438,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC021_1_MoveTargetsToChosenArea",
           "kind": "ability",
           "abilityKey": "JC021_1_MoveTargetsToChosenArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC021-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10385,25 +10460,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC022_A_DrawOnCombatWonInSameArea",
           "kind": "ability",
           "abilityKey": "JC022_A_DrawOnCombatWonInSameArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC022-DEC12-A05"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC022_S_Spirit",
           "kind": "ability",
           "abilityKey": "JC022_S_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC022-ADMIT-S"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10413,65 +10492,79 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 7,
         "missingBinding": 0,
-        "pending": 7
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_A_Leader",
           "kind": "ability",
           "abilityKey": "JC023_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_B0_WeiMingKeyword",
           "kind": "ability",
           "abilityKey": "JC023_B0_WeiMingKeyword",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-B0"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_B_WeiMing",
           "kind": "ability",
           "abilityKey": "JC023_B_WeiMing",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-B"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_C_Maneuver",
           "kind": "ability",
           "abilityKey": "JC023_C_Maneuver",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-C"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_D_Strike2",
           "kind": "ability",
           "abilityKey": "JC023_D_Strike2",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-D"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC023_E_ExcludeEnemyCovertPower",
           "kind": "ability",
           "abilityKey": "JC023_E_ExcludeEnemyCovertPower",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC023-ADMIT-E"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10481,41 +10574,49 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC024-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC024_1_ManeuverToOtherAllies",
           "kind": "ability",
           "abilityKey": "JC024_1_ManeuverToOtherAllies",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC024-DEC12-A06-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC024_2_LatentThenFreeUncoverNextPrepare",
           "kind": "ability",
           "abilityKey": "JC024_2_LatentThenFreeUncoverNextPrepare",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC024-ADMIT-2"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC024_A_Leader",
           "kind": "ability",
           "abilityKey": "JC024_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC024-ADMIT-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10525,33 +10626,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC025-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC025_1_CostReduce",
           "kind": "ability",
           "abilityKey": "JC025_1_CostReduce",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC025-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC025_2_SearchHunter",
           "kind": "ability",
           "abilityKey": "JC025_2_SearchHunter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC025-ADMIT-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10561,33 +10668,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC026-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC026_1_FirstEquipmentCostMinusOnePerTurn",
           "kind": "ability",
           "abilityKey": "JC026_1_FirstEquipmentCostMinusOnePerTurn",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC026-DEC12-A07"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC026_2_SearchEquipment",
           "kind": "ability",
           "abilityKey": "JC026_2_SearchEquipment",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC026-ADMIT-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10597,17 +10710,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC027_A_BecomeGoblinCharacter",
           "kind": "ability",
           "abilityKey": "JC027_A_BecomeGoblinCharacter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC027-ADMIT-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10617,25 +10732,31 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC028_A_ReturnAsBloodAttachment",
           "kind": "ability",
           "abilityKey": "JC028_A_ReturnAsBloodAttachment",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC028-ADMIT-FORM",
+            "EXP-JC028-DEC12-A01"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC028_A_ReturnAsBloodAttachment/FormChange/Effects/0",
           "kind": "ability",
           "abilityKey": "JC028_FormA_GrantHostDefenseAndBlade",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC028-ADMIT-FORM",
+            "EXP-JC028-DEC12-A01"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10645,17 +10766,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC029_1_Strike1",
           "kind": "ability",
           "abilityKey": "JC029_1_Strike1",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC029-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10665,33 +10788,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC030_A_Strike",
           "kind": "ability",
           "abilityKey": "JC030_A_Strike",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC030-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC030_B_CannotBeAttached",
           "kind": "ability",
           "abilityKey": "JC030_B_CannotBeAttached",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC030-ADMIT-B"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC030_C_BloodEyes",
           "kind": "ability",
           "abilityKey": "JC030_C_BloodEyes",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC030-ADMIT-C"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10712,7 +10841,9 @@
           "abilityKey": "JC031_1_DiscardOnAllyDeath",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC031-1"
+            "EXP-JC031-1",
+            "EXP-JC031-DEC12-A08",
+            "EXP-JC031-DEC12-A12"
           ],
           "unboundScenarios": []
         }
@@ -10723,17 +10854,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC032_1_SearchVampireCovert",
           "kind": "ability",
           "abilityKey": "JC032_1_SearchVampireCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC032-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10743,25 +10876,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC033_A_RevealCostMinusOne",
           "kind": "ability",
           "abilityKey": "JC033_A_RevealCostMinusOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC033-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC033_B_SacrificeSearchVampireToTargetArea",
           "kind": "ability",
           "abilityKey": "JC033_B_SacrificeSearchVampireToTargetArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC033-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10771,33 +10908,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC034-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC034_A_UniquePathAtMostOne",
           "kind": "ability",
           "abilityKey": "JC034_A_UniquePathAtMostOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC034-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC034_C_CombatWonDiscardIfAllyVampire",
           "kind": "ability",
           "abilityKey": "JC034_C_CombatWonDiscardIfAllyVampire",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC034-DEC12-A09-C"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10807,17 +10950,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC035_Prepare_PlacePowerMark",
           "kind": "ability",
           "abilityKey": "JC035_Prepare_PlacePowerMark",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC035-DEC12-A10"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10827,17 +10972,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC036_A_EmbraceHost",
           "kind": "ability",
           "abilityKey": "JC036_A_EmbraceHost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC036-ADMIT-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10847,33 +10994,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC037-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC037_A_Leader",
           "kind": "ability",
           "abilityKey": "JC037_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC037-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC037_B_BlackEyePerCovert",
           "kind": "ability",
           "abilityKey": "JC037_B_BlackEyePerCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC037-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10883,41 +11036,49 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC038-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC038_A_Leader",
           "kind": "ability",
           "abilityKey": "JC038_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC038-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC038_B_AuraStrike1ToCourt",
           "kind": "ability",
           "abilityKey": "JC038_B_AuraStrike1ToCourt",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC038-ADMIT-B"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC038_C_SacrificeVampireOrServant",
           "kind": "ability",
           "abilityKey": "JC038_C_SacrificeVampireOrServant",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC038-ADMIT-C"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10969,25 +11130,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC040-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC040_1_CurbByDiscardCount",
           "kind": "ability",
           "abilityKey": "JC040_1_CurbByDiscardCount",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC040-DEC12-A11"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -10997,25 +11162,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC041_1_EachPlayerDiscardsOne",
           "kind": "ability",
           "abilityKey": "JC041_1_EachPlayerDiscardsOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC041-ADMIT-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC041_A_RevealSelfFromCovertInWater",
           "kind": "ability",
           "abilityKey": "JC041_A_RevealSelfFromCovertInWater",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC041-ADMIT-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11025,17 +11194,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC042_1_CostReduce2",
           "kind": "ability",
           "abilityKey": "JC042_1_CostReduce2",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC042-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11045,17 +11216,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC043_1_DestroyAttachmentOnCouncilOrArea",
           "kind": "ability",
           "abilityKey": "JC043_1_DestroyAttachmentOnCouncilOrArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC043-ADMIT-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11065,25 +11238,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC044_A_TimeMarker1",
           "kind": "ability",
           "abilityKey": "JC044_A_TimeMarker1",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC044-ADMIT-A"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC044_B_RemoveTimeMarkerToCurb",
           "kind": "ability",
           "abilityKey": "JC044_B_RemoveTimeMarkerToCurb",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC044-ADMIT-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11125,25 +11302,30 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC046_A_Kill2",
           "kind": "ability",
           "abilityKey": "JC046_A_Kill2",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC046-ADMIT-KILL"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC046_B_UncoverEachPlayerSacrificesCharacter",
           "kind": "ability",
           "abilityKey": "JC046_B_UncoverEachPlayerSacrificesCharacter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC046-DEC12-B02-B",
+            "EXP-JC046-DEC12-B03-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11153,17 +11335,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC047_1_DamageAllInChosenArea",
           "kind": "ability",
           "abilityKey": "JC047_1_DamageAllInChosenArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC047-ADMIT-HARM"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11173,17 +11357,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC048_1_PreparePlaceDamageSacrifice",
           "kind": "ability",
           "abilityKey": "JC048_1_PreparePlaceDamageSacrifice",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC048-ADMIT-TIME"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11193,25 +11379,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/ExtraCost",
           "kind": "cardRule",
           "abilityKey": "ExtraCost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC049-DEC12-B02-CARDS-EXTRACOST"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC049_A_TakeBottomTwoToHand",
           "kind": "ability",
           "abilityKey": "JC049_A_TakeBottomTwoToHand",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC049-ADMIT-TAKE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11221,17 +11411,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC050_1_DestroyAllInChosenArea",
           "kind": "ability",
           "abilityKey": "JC050_1_DestroyAllInChosenArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC050-ADMIT-DESTROY"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11241,41 +11433,49 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC051-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC051_1_SearchEmblemAttach",
           "kind": "ability",
           "abilityKey": "JC051_1_SearchEmblemAttach",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC051-ADMIT-SEARCH"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC051_A_Leader",
           "kind": "ability",
           "abilityKey": "JC051_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC051-ADMIT-LEADER"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC051_B_AuraWhiteStarToSect",
           "kind": "ability",
           "abilityKey": "JC051_B_AuraWhiteStarToSect",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC051-ADMIT-STAR"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11285,33 +11485,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC052-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC052_1_DestroyAllOthersInArea",
           "kind": "ability",
           "abilityKey": "JC052_1_DestroyAllOthersInArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC052-ADMIT-DESTROY"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC052_A_Leader",
           "kind": "ability",
           "abilityKey": "JC052_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC052-ADMIT-LEADER"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11321,33 +11527,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC053-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC053_1_CostReduce",
           "kind": "ability",
           "abilityKey": "JC053_1_CostReduce",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC053-ADMIT-REDUCE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC053_2_DrawIfEnemyMarkRemoved",
           "kind": "ability",
           "abilityKey": "JC053_2_DrawIfEnemyMarkRemoved",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC053-DEC12-B01-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11357,25 +11569,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC054_1_DamageAllOthersInAreaOnLatent",
           "kind": "ability",
           "abilityKey": "JC054_1_DamageAllOthersInAreaOnLatent",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC054-ADMIT-DAMAGE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC054_2_EndStepLatent",
           "kind": "ability",
           "abilityKey": "JC054_2_EndStepLatent",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC054-ADMIT-LATENT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11427,25 +11643,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC056_1_TapAllCovert",
           "kind": "ability",
           "abilityKey": "JC056_1_TapAllCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC056-ADMIT-TAP"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC056_A_Public",
           "kind": "ability",
           "abilityKey": "JC056_A_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC056-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11487,17 +11707,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC058_1_DestroyCovert",
           "kind": "ability",
           "abilityKey": "JC058_1_DestroyCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC058-ADMIT-DESTROY"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11507,25 +11729,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC059_0_Public",
           "kind": "ability",
           "abilityKey": "JC059_0_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC059-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC059_A_AuraDefenseLocalZone",
           "kind": "ability",
           "abilityKey": "JC059_A_AuraDefenseLocalZone",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC059-DEC12-B04-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11535,17 +11761,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC060_Aura",
           "kind": "ability",
           "abilityKey": "JC060_Aura",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC060-ADMIT-AURA"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11555,33 +11783,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC061_0_Maneuver",
           "kind": "ability",
           "abilityKey": "JC061_0_Maneuver",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC061-ADMIT-MOVE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC061_1_PayToDestroyCovertOnEnter",
           "kind": "ability",
           "abilityKey": "JC061_1_PayToDestroyCovertOnEnter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC061-ADMIT-ENTER"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC061_2_PayToDestroyCovertOnMove",
           "kind": "ability",
           "abilityKey": "JC061_2_PayToDestroyCovertOnMove",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC061-ADMIT-MOVED"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11591,25 +11825,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC062_1_InspectUpToTwoCoverts",
           "kind": "ability",
           "abilityKey": "JC062_1_InspectUpToTwoCoverts",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC062-ADMIT-INSPECT"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC062_2_DrawOne",
           "kind": "ability",
           "abilityKey": "JC062_2_DrawOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC062-ADMIT-DRAW"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11619,33 +11857,43 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC063_1_TapOrBounceByMode",
           "kind": "ability",
           "abilityKey": "JC063_1_TapOrBounceByMode",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC063-ADMIT-BOUNCE",
+            "EXP-JC063-ADMIT-CHOOSE",
+            "EXP-JC063-ADMIT-LATENT"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC063_1_TapOrBounceByMode/Modes/0",
           "kind": "mode",
           "abilityKey": "JC063_1_TapOrBounceByMode",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC063-ADMIT-CHOOSE",
+            "EXP-JC063-ADMIT-LATENT"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC063_1_TapOrBounceByMode/Modes/1",
           "kind": "mode",
           "abilityKey": "JC063_1_TapOrBounceByMode",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC063-ADMIT-BOUNCE",
+            "EXP-JC063-ADMIT-CHOOSE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11655,25 +11903,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC064_A_BlockNonOrgEntry",
           "kind": "ability",
           "abilityKey": "JC064_A_BlockNonOrgEntry",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC064-ADMIT-BLOCK"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC064_B_UpkeepPayOrSacrifice",
           "kind": "ability",
           "abilityKey": "JC064_B_UpkeepPayOrSacrifice",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC064-DEC12-B05"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11683,17 +11935,20 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC065_A_OpponentSacrificesCovertInArea",
           "kind": "ability",
           "abilityKey": "JC065_A_OpponentSacrificesCovertInArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC065-DEC12-B03-A",
+            "EXP-JC065-DEC12-B06"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11703,33 +11958,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC066-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC066_1_SealTarget",
           "kind": "ability",
           "abilityKey": "JC066_1_SealTarget",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC066-ADMIT-SEAL"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC066_2_MirrorSealedIcons",
           "kind": "ability",
           "abilityKey": "JC066_2_MirrorSealedIcons",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC066-ADMIT-MIRROR"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11739,57 +12000,69 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 6,
         "missingBinding": 0,
-        "pending": 6
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC067_A_Leader",
           "kind": "ability",
           "abilityKey": "JC067_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-LEADER"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC067_B_Public",
           "kind": "ability",
           "abilityKey": "JC067_B_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC067_C2_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC067_C2_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-MARK"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC067_C_Renown",
           "kind": "ability",
           "abilityKey": "JC067_C_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-RENOWN"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC067_D_ExtraPowerContest",
           "kind": "ability",
           "abilityKey": "JC067_D_ExtraPowerContest",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC067-ADMIT-EXTRA"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11799,33 +12072,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC068-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC068_A_Upkeep",
           "kind": "ability",
           "abilityKey": "JC068_A_Upkeep",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC068-DEC12-B05"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC068_B_BlockDeployCovert",
           "kind": "ability",
           "abilityKey": "JC068_B_BlockDeployCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC068-ADMIT-BLOCK"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11835,33 +12114,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC069_1_UncoverPlaceLockMarker",
           "kind": "ability",
           "abilityKey": "JC069_1_UncoverPlaceLockMarker",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC069-ADMIT-LOCK"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC069_2_MoveToLockedThenGainDarkEye",
           "kind": "ability",
           "abilityKey": "JC069_2_MoveToLockedThenGainDarkEye",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC069-ADMIT-MOVE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC069_A_CannotBeAttached",
           "kind": "ability",
           "abilityKey": "JC069_A_CannotBeAttached",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC069-ADMIT-EQUIP"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11871,33 +12156,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC070_0_Public",
           "kind": "ability",
           "abilityKey": "JC070_0_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC070-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC070_0_Renown",
           "kind": "ability",
           "abilityKey": "JC070_0_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC070-ADMIT-RENOWN"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC070_0_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC070_0_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC070-ADMIT-MARK"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11907,17 +12198,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC071_1_DefenseUp",
           "kind": "ability",
           "abilityKey": "JC071_1_DefenseUp",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC071-ADMIT-DEFENSE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11927,25 +12220,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC072_1_RenownOnInvestigationWon",
           "kind": "ability",
           "abilityKey": "JC072_1_RenownOnInvestigationWon",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC072-ADMIT-RENOWN"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC072_A_Public",
           "kind": "ability",
           "abilityKey": "JC072_A_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC072-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11955,17 +12252,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC073_A_GrantWhiteEyeAndBarrierToHost",
           "kind": "ability",
           "abilityKey": "JC073_A_GrantWhiteEyeAndBarrierToHost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC073-ADMIT-GRANT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11975,17 +12274,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC074_A_BlackEye2AndRenown",
           "kind": "ability",
           "abilityKey": "JC074_A_BlackEye2AndRenown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC074-ADMIT-GRANT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -11995,25 +12296,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC075_1_Public",
           "kind": "ability",
           "abilityKey": "JC075_1_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC075-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC075_2_ReturnAlly",
           "kind": "ability",
           "abilityKey": "JC075_2_ReturnAlly",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC075-ADMIT-BOUNCE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12023,33 +12328,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC076_2_UncoverDraw",
           "kind": "ability",
           "abilityKey": "JC076_2_UncoverDraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC076-ADMIT-DRAW"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC076_A2_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC076_A2_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC076-ADMIT-MARK"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC076_A_Renown",
           "kind": "ability",
           "abilityKey": "JC076_A_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC076-ADMIT-RENOWN"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12059,25 +12370,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC077_A_Spirit",
           "kind": "ability",
           "abilityKey": "JC077_A_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC077-ADMIT-SPIRIT"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC077_B_RedirectFriendlyDamageToSelf",
           "kind": "ability",
           "abilityKey": "JC077_B_RedirectFriendlyDamageToSelf",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC077-DEC12-B07-B"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12087,17 +12402,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC078_A_PreventAllDamage",
           "kind": "ability",
           "abilityKey": "JC078_A_PreventAllDamage",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC078-ADMIT-PREVENT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12107,25 +12424,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC079_0_Public",
           "kind": "ability",
           "abilityKey": "JC079_0_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC079-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC079_A_WinAreaToScorePile",
           "kind": "ability",
           "abilityKey": "JC079_A_WinAreaToScorePile",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC079-ADMIT-SCORE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12135,49 +12456,59 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC080-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC080_0_Public",
           "kind": "ability",
           "abilityKey": "JC080_0_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC080-ADMIT-PUBLIC"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC080_0_Renown",
           "kind": "ability",
           "abilityKey": "JC080_0_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC080-ADMIT-RENOWN"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC080_0_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC080_0_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC080-ADMIT-MARK"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC080_1_PlaceMarksOnDraw",
           "kind": "ability",
           "abilityKey": "JC080_1_PlaceMarksOnDraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC080-ADMIT-DRAW"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12187,41 +12518,49 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/ExtraCost",
           "kind": "cardRule",
           "abilityKey": "ExtraCost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC081-ADMIT-REDUCE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC081-ADMIT-UNIQUE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC081_A_Spirit",
           "kind": "ability",
           "abilityKey": "JC081_A_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC081-ADMIT-SPIRIT"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC081_C_OnlyEquipAndBlessingAttachments",
           "kind": "ability",
           "abilityKey": "JC081_C_OnlyEquipAndBlessingAttachments",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC081-ADMIT-ATTACH"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12304,7 +12643,8 @@
           "abilityKey": "JC083_A_GuessTopDeckCost",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC083-A"
+            "EXP-JC083-A",
+            "EXP-JC083-DEC12-B08"
           ],
           "unboundScenarios": []
         }
@@ -12315,25 +12655,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC084_A_OwnMarkWhiteStar",
           "kind": "ability",
           "abilityKey": "JC084_A_OwnMarkWhiteStar",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC084-ADMIT-OWN"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC084_B_EnemyMarkWhiteEye",
           "kind": "ability",
           "abilityKey": "JC084_B_EnemyMarkWhiteEye",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC084-ADMIT-ENEMY"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12343,25 +12687,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/PlayableFromGraveyard",
           "kind": "cardRule",
           "abilityKey": "PlayableFromGraveyard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC085-ADMIT-GRAVE"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC085_1_WhiteStar",
           "kind": "ability",
           "abilityKey": "JC085_1_WhiteStar",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC085-ADMIT-STAR"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12371,17 +12719,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC086_1_GraveyardToHand",
           "kind": "ability",
           "abilityKey": "JC086_1_GraveyardToHand",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC086-ADMIT-BOUNCE"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12391,25 +12741,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC087_1_LatentAllyThenPlaceMark",
           "kind": "ability",
           "abilityKey": "JC087_1_LatentAllyThenPlaceMark",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC087-ADMIT-WITHDRAW"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC087_A_Withdraw",
           "kind": "ability",
           "abilityKey": "JC087_A_Withdraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC087-ADMIT-LATENT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12419,25 +12773,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC088_1_DestroyCheapCharacter",
           "kind": "ability",
           "abilityKey": "JC088_1_DestroyCheapCharacter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC088-ADMIT-DESTROY"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC088_2_Latent",
           "kind": "ability",
           "abilityKey": "JC088_2_Latent",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC088-ADMIT-LATENT"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12447,17 +12805,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC089_A_CursedHostGrants",
           "kind": "ability",
           "abilityKey": "JC089_A_CursedHostGrants",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC089-ADMIT-HOST"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12489,17 +12849,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC091_1_DestroyHuman",
           "kind": "ability",
           "abilityKey": "JC091_1_DestroyHuman",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC091-ADMIT-JC091_1_DestroyHuman"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12509,17 +12871,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC092_1_ReviveGraveyardCharacterCovert",
           "kind": "ability",
           "abilityKey": "JC092_1_ReviveGraveyardCharacterCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC092-ADMIT-JC092_1_ReviveGraveyardCharacterCovert"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12529,17 +12893,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC093_1_SacrificeGrantHostBladeStar",
           "kind": "ability",
           "abilityKey": "JC093_1_SacrificeGrantHostBladeStar",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC093-ADMIT-JC093_1_SacrificeGrantHostBladeStar"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12549,25 +12915,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC094-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC094_1_SacrificeAllyDestroyTarget",
           "kind": "ability",
           "abilityKey": "JC094_1_SacrificeAllyDestroyTarget",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC094-ADMIT-JC094_1_SacrificeAllyDestroyTarget"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12577,49 +12947,59 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC095-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC095_1_MoveEnemyMarksToSelf",
           "kind": "ability",
           "abilityKey": "JC095_1_MoveEnemyMarksToSelf",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC095-DEC12-C01"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC095_A_Leader",
           "kind": "ability",
           "abilityKey": "JC095_A_Leader",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC095-ADMIT-JC095_A_Leader"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC095_B2_RenownTrigger",
           "kind": "ability",
           "abilityKey": "JC095_B2_RenownTrigger",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC095-ADMIT-JC095_B2_RenownTrigger"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC095_B_Renown",
           "kind": "ability",
           "abilityKey": "JC095_B_Renown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC095-ADMIT-JC095_B_Renown"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12629,25 +13009,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC096-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC096_1_SacrificeThenDraw",
           "kind": "ability",
           "abilityKey": "JC096_1_SacrificeThenDraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC096-ADMIT-JC096_1_SacrificeThenDraw"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12657,25 +13041,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC097_1_StrikeByGraveyardCharacters",
           "kind": "ability",
           "abilityKey": "JC097_1_StrikeByGraveyardCharacters",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC097-DEC12-C02"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC097_A_Stealth",
           "kind": "ability",
           "abilityKey": "JC097_A_Stealth",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC097-ADMIT-JC097_A_Stealth"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12685,25 +13073,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC098_0_Public",
           "kind": "ability",
           "abilityKey": "JC098_0_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC098-ADMIT-JC098_0_Public"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC098_A_SkipInvestigationStep",
           "kind": "ability",
           "abilityKey": "JC098_A_SkipInvestigationStep",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC098-ADMIT-JC098_A_SkipInvestigationStep"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12713,33 +13105,40 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC099_2_SealDeckTopOnEnemy",
           "kind": "ability",
           "abilityKey": "JC099_2_SealDeckTopOnEnemy",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC099-ADMIT-JC099_2_SealDeckTopOnEnemy"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC099_3_SealedEnemyLoseDomains",
           "kind": "ability",
           "abilityKey": "JC099_3_SealedEnemyLoseDomains",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC099-DEC12-C03-3",
+            "EXP-JC099-DEC12-C16"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC099_A_Spirit",
           "kind": "ability",
           "abilityKey": "JC099_A_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC099-ADMIT-JC099_A_Spirit"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12791,17 +13190,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC101_1_BlankTextAndSuppressDomains",
           "kind": "ability",
           "abilityKey": "JC101_1_BlankTextAndSuppressDomains",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC101-DEC12-C04-1"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12811,17 +13212,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC102_1_DealDamage",
           "kind": "ability",
           "abilityKey": "JC102_1_DealDamage",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC102-ADMIT-JC102_1_DealDamage"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12831,17 +13234,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC103_1_CostReduce",
           "kind": "ability",
           "abilityKey": "JC103_1_CostReduce",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC103-DEC12-C05"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12851,17 +13256,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC104_1_Predict3",
           "kind": "ability",
           "abilityKey": "JC104_1_Predict3",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC104-ADMIT-JC104_1_Predict3"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12882,7 +13289,8 @@
           "abilityKey": "JC105_A_AuraWhiteStarToSpirits",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC105-A"
+            "EXP-JC105-A",
+            "EXP-JC105-DEC12-C06-A"
           ],
           "unboundScenarios": []
         },
@@ -12913,17 +13321,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC106_1_ReplaceStarsToBladeAndGainSpirit",
           "kind": "ability",
           "abilityKey": "JC106_1_ReplaceStarsToBladeAndGainSpirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC106-ADMIT-JC106_1_ReplaceStarsToBladeAndGainSpirit"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12933,17 +13343,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC107_1_DestroyAttachmentOrAsset",
           "kind": "ability",
           "abilityKey": "JC107_1_DestroyAttachmentOrAsset",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC107-DEC12-C11"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12953,33 +13365,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC108-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC108_1_SealDeckTop",
           "kind": "ability",
           "abilityKey": "JC108_1_SealDeckTop",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC108-ADMIT-JC108_1_SealDeckTop"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC108_2_NoUntapSealedEnemyCharacters",
           "kind": "ability",
           "abilityKey": "JC108_2_NoUntapSealedEnemyCharacters",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC108-ADMIT-JC108_2_NoUntapSealedEnemyCharacters"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -12989,33 +13407,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC109-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC109_1_EndStepSealSpirit",
           "kind": "ability",
           "abilityKey": "JC109_1_EndStepSealSpirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC109-ADMIT-JC109_1_EndStepSealSpirit"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC109_2_BlackBladePerSealed",
           "kind": "ability",
           "abilityKey": "JC109_2_BlackBladePerSealed",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC109-ADMIT-JC109_2_BlackBladePerSealed"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13097,41 +13521,49 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC111_1_InspectTopOfTargetPlayer",
           "kind": "ability",
           "abilityKey": "JC111_1_InspectTopOfTargetPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC111-ADMIT-JC111_1_InspectTopOfTargetPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC111_2_ShuffleTargetPlayerDeck",
           "kind": "ability",
           "abilityKey": "JC111_2_ShuffleTargetPlayerDeck",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC111-ADMIT-JC111_2_ShuffleTargetPlayerDeck"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC111_A_Spirit",
           "kind": "ability",
           "abilityKey": "JC111_A_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC111-ADMIT-JC111_A_Spirit"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC111_B_CannotBeAttached",
           "kind": "ability",
           "abilityKey": "JC111_B_CannotBeAttached",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC111-ADMIT-JC111_B_CannotBeAttached"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13141,33 +13573,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC112_1_CostReduceDomainCard",
           "kind": "ability",
           "abilityKey": "JC112_1_CostReduceDomainCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC112-DEC12-C05"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC112_A_Public",
           "kind": "ability",
           "abilityKey": "JC112_A_Public",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC112-ADMIT-JC112_A_Public"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC112_B_CannotBeAttached",
           "kind": "ability",
           "abilityKey": "JC112_B_CannotBeAttached",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC112-ADMIT-JC112_B_CannotBeAttached"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13177,25 +13615,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC113_A_EnterEachPlayerSacrificesAttachment",
           "kind": "ability",
           "abilityKey": "JC113_A_EnterEachPlayerSacrificesAttachment",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC113-DEC12-C11"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC113_B_Spirit",
           "kind": "ability",
           "abilityKey": "JC113_B_Spirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC113-ADMIT-JC113_B_Spirit"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13227,17 +13669,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC115_A_TapForTemporaryMana",
           "kind": "ability",
           "abilityKey": "JC115_A_TapForTemporaryMana",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC115-DEC12-C07"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13247,25 +13691,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC116_A_Withdraw",
           "kind": "ability",
           "abilityKey": "JC116_A_Withdraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC116-ADMIT-JC116_A_Withdraw"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC116_B_GrantBlackBladeToHost",
           "kind": "ability",
           "abilityKey": "JC116_B_GrantBlackBladeToHost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC116-ADMIT-JC116_B_GrantBlackBladeToHost"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13297,17 +13745,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC118_1_SkipAllCombatsInAreaThisTurn",
           "kind": "ability",
           "abilityKey": "JC118_1_SkipAllCombatsInAreaThisTurn",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC118-ADMIT-JC118_1_SkipAllCombatsInAreaThisTurn"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13317,25 +13767,31 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC119_1_SealHandFaceDown",
           "kind": "ability",
           "abilityKey": "JC119_1_SealHandFaceDown",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC119-ADMIT-JC119_1_SealHandFaceDown"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC119_2_RevealSealedAndFreePlayOne",
           "kind": "ability",
           "abilityKey": "JC119_2_RevealSealedAndFreePlayOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC119-DEC12-C08",
+            "EXP-JC119-DEC12-C09",
+            "EXP-JC119-DEC12-C10"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13345,17 +13801,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC120_A_WinAreaToAsset",
           "kind": "ability",
           "abilityKey": "JC120_A_WinAreaToAsset",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC120-ADMIT-JC120_A_WinAreaToAsset"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13376,6 +13834,7 @@
           "abilityKey": "UniqueField",
           "state": "Integrated",
           "coveredBy": [
+            "EXP-JC121-ADMIT-UniqueField",
             "EXP-JC121-HISTORICAL-UniqueField"
           ],
           "unboundScenarios": []
@@ -13386,7 +13845,8 @@
           "abilityKey": "JC121_0_Public",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC121-0-PUBLIC"
+            "EXP-JC121-0-PUBLIC",
+            "EXP-JC121-ADMIT-JC121_0_Public"
           ],
           "unboundScenarios": []
         },
@@ -13396,7 +13856,9 @@
           "abilityKey": "JC121_A_Spirit",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC121-A-SPIRIT"
+            "EXP-JC121-A-SPIRIT",
+            "EXP-JC121-ADMIT-JC121_A_Spirit",
+            "EXP-JC121-DEC12-C04-A"
           ],
           "unboundScenarios": []
         },
@@ -13416,7 +13878,10 @@
           "abilityKey": "JC121_C_EnterAttachToLocalAlly",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC121-C-ENTER-ATTACH-SELF"
+            "EXP-JC121-C-ENTER-ATTACH-SELF",
+            "EXP-JC121-DEC12-C11",
+            "EXP-JC121-DEC12-C12",
+            "EXP-JC121-DEC12-C13"
           ],
           "unboundScenarios": []
         },
@@ -13426,7 +13891,8 @@
           "abilityKey": "JC121_D_CannotMoveWhileUnattached",
           "state": "Integrated",
           "coveredBy": [
-            "EXP-JC121-D-CANNOT-MOVE-UNATTACHED"
+            "EXP-JC121-D-CANNOT-MOVE-UNATTACHED",
+            "EXP-JC121-DEC12-C04-D"
           ],
           "unboundScenarios": []
         }
@@ -13437,33 +13903,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC122-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC122_1_PlaceLockMarker",
           "kind": "ability",
           "abilityKey": "JC122_1_PlaceLockMarker",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC122-ADMIT-JC122_1_PlaceLockMarker"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC122_2_NoRevealForLockedCovert",
           "kind": "ability",
           "abilityKey": "JC122_2_NoRevealForLockedCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC122-ADMIT-JC122_2_NoRevealForLockedCovert"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13473,33 +13945,39 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 3
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC123-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC123_1_PlaceLockMarker",
           "kind": "ability",
           "abilityKey": "JC123_1_PlaceLockMarker",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC123-ADMIT-JC123_1_PlaceLockMarker"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC123_2_LockedLoseStarIcons",
           "kind": "ability",
           "abilityKey": "JC123_2_LockedLoseStarIcons",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC123-DEC12-C14-2"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13509,25 +13987,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 1,
+        "integrated": 3,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UniqueField",
           "kind": "cardRule",
           "abilityKey": "UniqueField",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC124-ADMIT-UniqueField"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC124_1_PlacePhilosopherStone",
           "kind": "ability",
           "abilityKey": "JC124_1_PlacePhilosopherStone",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC124-ADMIT-JC124_1_PlacePhilosopherStone"
+          ],
           "unboundScenarios": []
         },
         {
@@ -13547,17 +14029,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/UnlimitedDeckCopies",
           "kind": "cardRule",
           "abilityKey": "UnlimitedDeckCopies",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC125-ADMIT-UnlimitedDeckCopies"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13567,17 +14051,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC126_1_DeckTopToAsset",
           "kind": "ability",
           "abilityKey": "JC126_1_DeckTopToAsset",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC126-ADMIT-JC126_1_DeckTopToAsset"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13587,17 +14073,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC127_1_ClearPowerMarksThenDestroyAll",
           "kind": "ability",
           "abilityKey": "JC127_1_ClearPowerMarksThenDestroyAll",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC127-ADMIT-JC127_1_ClearPowerMarksThenDestroyAll"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13607,17 +14095,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC128_A_BribeOrSacrifice",
           "kind": "ability",
           "abilityKey": "JC128_A_BribeOrSacrifice",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC128-DEC12-C15-A"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13627,17 +14117,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC129_1_GainControlUntilEndOfTurn",
           "kind": "ability",
           "abilityKey": "JC129_1_GainControlUntilEndOfTurn",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC129-ADMIT-JC129_1_GainControlUntilEndOfTurn"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13669,17 +14161,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC131_1_SearchAny",
           "kind": "ability",
           "abilityKey": "JC131_1_SearchAny",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC131-ADMIT-JC131_1_SearchAny"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13689,17 +14183,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC132_1_TapAllInChosenArea",
           "kind": "ability",
           "abilityKey": "JC132_1_TapAllInChosenArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC132-ADMIT-JC132_1_TapAllInChosenArea"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13709,17 +14205,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC133_1_ReviveGraveyardCharacterFaceUp",
           "kind": "ability",
           "abilityKey": "JC133_1_ReviveGraveyardCharacterFaceUp",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC133-ADMIT-JC133_1_ReviveGraveyardCharacterFaceUp"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13729,17 +14227,19 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 1,
         "missingBinding": 0,
-        "pending": 1
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Effects/JC134_A_EachPlayerSacrificesAsset",
           "kind": "ability",
           "abilityKey": "JC134_A_EachPlayerSacrificesAsset",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC134-ADMIT-JC134_A_EachPlayerSacrificesAsset"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -13749,25 +14249,29 @@
       "package": "JC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/ExtraCost",
           "kind": "cardRule",
           "abilityKey": "ExtraCost",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC135-ADMIT-ExtraCost"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Effects/JC135_1_DestroyAttachmentCostX",
           "kind": "ability",
           "abilityKey": "JC135_1_DestroyAttachmentCostX",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-JC135-DEC12-C11"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -16642,11 +17146,41 @@
       "package": "LC",
       "scopeStatus": "Managed",
       "counts": {
-        "integrated": 1,
+        "integrated": 4,
         "missingBinding": 0,
         "pending": 0
       },
       "nodes": [
+        {
+          "path": "Effects/LC005_0_Public",
+          "kind": "ability",
+          "abilityKey": "LC005_0_Public",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-LC005-PUBLIC-DEPLOY-PUBLIC"
+          ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/LC005_0_Renown",
+          "kind": "ability",
+          "abilityKey": "LC005_0_Renown",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-LC005-RENOWN-EVENT-RENOWN"
+          ],
+          "unboundScenarios": []
+        },
+        {
+          "path": "Effects/LC005_0_RenownKeyword",
+          "kind": "ability",
+          "abilityKey": "LC005_0_RenownKeyword",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-LC005-RENOWN-EVENT-RENOWNKEYWORD"
+          ],
+          "unboundScenarios": []
+        },
         {
           "path": "Effects/LC005_1_GrantDefenseMarkIfDivineLoyalty",
           "kind": "ability",
@@ -17962,49 +18496,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC001-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC001-ADMIT-Options-0",
+            "EXP-MSJC001-ADMIT-Options-0-Effects-MSJC001_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC001_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC001_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC001-ADMIT-Options-0-Effects-MSJC001_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC001-ADMIT-Options-1",
+            "EXP-MSJC001-ADMIT-Options-1-Effects-MSJC001_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC001_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC001_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC001-ADMIT-Options-1-Effects-MSJC001_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18014,49 +18560,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC002-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC002-ADMIT-Options-0",
+            "EXP-MSJC002-ADMIT-Options-0-Effects-MSJC002_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC002_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC002_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC002-ADMIT-Options-0-Effects-MSJC002_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC002-ADMIT-Options-1",
+            "EXP-MSJC002-ADMIT-Options-1-Effects-MSJC002_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC002_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC002_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC002-ADMIT-Options-1-Effects-MSJC002_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18066,49 +18624,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC003-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC003-ADMIT-Options-0",
+            "EXP-MSJC003-ADMIT-Options-0-Effects-MSJC003_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC003_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC003_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC003-ADMIT-Options-0-Effects-MSJC003_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC003-ADMIT-Options-1",
+            "EXP-MSJC003-ADMIT-Options-1-Effects-MSJC003_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC003_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC003_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC003-ADMIT-Options-1-Effects-MSJC003_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18118,49 +18688,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC004-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC004-ADMIT-Options-0",
+            "EXP-MSJC004-ADMIT-Options-0-Effects-MSJC004_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC004_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC004_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC004-ADMIT-Options-0-Effects-MSJC004_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC004-ADMIT-Options-1",
+            "EXP-MSJC004-ADMIT-Options-1-Effects-MSJC004_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC004_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC004_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC004-ADMIT-Options-1-Effects-MSJC004_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18170,49 +18752,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC005-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC005-ADMIT-Options-0",
+            "EXP-MSJC005-ADMIT-Options-0-Effects-MSJC005_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC005_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC005_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC005-ADMIT-Options-0-Effects-MSJC005_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC005-ADMIT-Options-1",
+            "EXP-MSJC005-ADMIT-Options-1-Effects-MSJC005_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC005_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC005_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC005-ADMIT-Options-1-Effects-MSJC005_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18222,49 +18816,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC006-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC006-ADMIT-Options-0",
+            "EXP-MSJC006-ADMIT-Options-0-Effects-MSJC006_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC006_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC006_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC006-ADMIT-Options-0-Effects-MSJC006_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC006-ADMIT-Options-1",
+            "EXP-MSJC006-ADMIT-Options-1-Effects-MSJC006_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC006_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC006_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC006-ADMIT-Options-1-Effects-MSJC006_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18274,49 +18880,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC007-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC007-ADMIT-Options-0",
+            "EXP-MSJC007-ADMIT-Options-0-Effects-MSJC007_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC007_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC007_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC007-ADMIT-Options-0-Effects-MSJC007_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC007-ADMIT-Options-1",
+            "EXP-MSJC007-ADMIT-Options-1-Effects-MSJC007_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC007_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC007_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC007-ADMIT-Options-1-Effects-MSJC007_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18326,49 +18944,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC008-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC008-ADMIT-Options-0",
+            "EXP-MSJC008-ADMIT-Options-0-Effects-MSJC008_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC008_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC008_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC008-ADMIT-Options-0-Effects-MSJC008_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC008-ADMIT-Options-1",
+            "EXP-MSJC008-ADMIT-Options-1-Effects-MSJC008_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC008_2_SearchUniqueCard",
           "kind": "ability",
           "abilityKey": "MSJC008_2_SearchUniqueCard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC008-ADMIT-Options-1-Effects-MSJC008_2_SearchUniqueCard"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18378,25 +19008,30 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 2,
         "missingBinding": 0,
-        "pending": 2
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC009-ADMIT-Options-0",
+            "EXP-MSJC009-ADMIT-Options-0-Effects-MSJC009_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC009_1_DrawIfFirstPlayer",
           "kind": "ability",
           "abilityKey": "MSJC009_1_DrawIfFirstPlayer",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC009-ADMIT-Options-0-Effects-MSJC009_1_DrawIfFirstPlayer"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18406,73 +19041,93 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 8,
         "missingBinding": 0,
-        "pending": 8
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-0",
+            "EXP-MSJC010-ADMIT-Options-0-Effects-MSJC010_1_SealStarFromHand"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC010_1_SealStarFromHand",
           "kind": "ability",
           "abilityKey": "MSJC010_1_SealStarFromHand",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-0-Effects-MSJC010_1_SealStarFromHand"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-1",
+            "EXP-MSJC010-ADMIT-Options-1-Effects-MSJC010_2a_GrantSpirit",
+            "EXP-MSJC010-ADMIT-Options-1-Effects-MSJC010_2b_RemoveSpirit"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC010_2a_GrantSpirit",
           "kind": "ability",
           "abilityKey": "MSJC010_2a_GrantSpirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-1-Effects-MSJC010_2a_GrantSpirit"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC010_2b_RemoveSpirit",
           "kind": "ability",
           "abilityKey": "MSJC010_2b_RemoveSpirit",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-1-Effects-MSJC010_2b_RemoveSpirit"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/2",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-2",
+            "EXP-MSJC010-ADMIT-Options-2-Effects-MSJC010_3_UnsealCharacterToArea"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/2/Effects/MSJC010_3_UnsealCharacterToArea",
           "kind": "ability",
           "abilityKey": "MSJC010_3_UnsealCharacterToArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC010-ADMIT-Options-2-Effects-MSJC010_3_UnsealCharacterToArea"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18482,49 +19137,61 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC011-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC011-ADMIT-Options-0",
+            "EXP-MSJC011-ADMIT-Options-0-Effects-MSJC011_1_GrantKill1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC011_1_GrantKill1",
           "kind": "ability",
           "abilityKey": "MSJC011_1_GrantKill1",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC011-ADMIT-Options-0-Effects-MSJC011_1_GrantKill1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC011-ADMIT-Options-1",
+            "EXP-MSJC011-ADMIT-Options-1-Effects-MSJC011_2_GrantWithdrawInArea"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC011_2_GrantWithdrawInArea",
           "kind": "ability",
           "abilityKey": "MSJC011_2_GrantWithdrawInArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC011-ADMIT-Options-1-Effects-MSJC011_2_GrantWithdrawInArea"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18534,57 +19201,71 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 6,
         "missingBinding": 0,
-        "pending": 6
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-DEC12-D02-1",
+            "EXP-MSJC012-DEC12-D02-OPTIONS-0"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC012_1_TapThreeServantsDraw",
           "kind": "ability",
           "abilityKey": "MSJC012_1_TapThreeServantsDraw",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-DEC12-D02-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-DEC12-D02-2",
+            "EXP-MSJC012-DEC12-D02-OPTIONS-1"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC012_2_TapThreeVampiresDiscard",
           "kind": "ability",
           "abilityKey": "MSJC012_2_TapThreeVampiresDiscard",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-DEC12-D02-2"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Static/MSJC012_S_Cost2HumansAreServants",
           "kind": "ability",
           "abilityKey": "MSJC012_S_Cost2HumansAreServants",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC012-DEC12-D01-S"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18594,49 +19275,60 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC013-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC013-ADMIT-Options-0",
+            "EXP-MSJC013-ADMIT-Options-0-Effects-MSJC013_1_PlaceTimeCounter"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC013_1_PlaceTimeCounter",
           "kind": "ability",
           "abilityKey": "MSJC013_1_PlaceTimeCounter",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC013-ADMIT-Options-0-Effects-MSJC013_1_PlaceTimeCounter"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC013-DEC12-D03"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC013_2_DestroyTimeMarked",
           "kind": "ability",
           "abilityKey": "MSJC013_2_DestroyTimeMarked",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC013-DEC12-D03"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18646,49 +19338,60 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 5,
         "missingBinding": 0,
-        "pending": 5
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC014-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC014-DEC12-D04"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC014_1_LockEnemyCovert",
           "kind": "ability",
           "abilityKey": "MSJC014_1_LockEnemyCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC014-DEC12-D04"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC014-ADMIT-Options-1",
+            "EXP-MSJC014-ADMIT-Options-1-Effects-MSJC014_2_MoveToLockedArea"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC014_2_MoveToLockedArea",
           "kind": "ability",
           "abilityKey": "MSJC014_2_MoveToLockedArea",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC014-ADMIT-Options-1-Effects-MSJC014_2_MoveToLockedArea"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18698,41 +19401,49 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 4,
         "missingBinding": 0,
-        "pending": 4
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC015-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Opening/MSJC015_S_OpeningSecretMarker",
           "kind": "ability",
           "abilityKey": "MSJC015_S_OpeningSecretMarker",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC015-DEC12-D05"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC015-DEC12-D06"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC015_1_DeployHandCharacterCovert",
           "kind": "ability",
           "abilityKey": "MSJC015_1_DeployHandCharacterCovert",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC015-DEC12-D06"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18742,65 +19453,81 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 7,
         "missingBinding": 0,
-        "pending": 7
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Cards/StartingHandSize",
           "kind": "cardRule",
           "abilityKey": "StartingHandSize",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Cards-StartingHandSize"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Options-0",
+            "EXP-MSJC016-ADMIT-Options-0-Effects-MSJC016_1_MillTopOne"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC016_1_MillTopOne",
           "kind": "ability",
           "abilityKey": "MSJC016_1_MillTopOne",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Options-0-Effects-MSJC016_1_MillTopOne"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Options-1",
+            "EXP-MSJC016-ADMIT-Options-1-Effects-MSJC016_2_SealSevenThenReanimate"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC016_2_SealSevenThenReanimate",
           "kind": "ability",
           "abilityKey": "MSJC016_2_SealSevenThenReanimate",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-Options-1-Effects-MSJC016_2_SealSevenThenReanimate"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "TurnStart/MSJC016_T_FirstUpkeepMillThree",
           "kind": "ability",
           "abilityKey": "MSJC016_T_FirstUpkeepMillThree",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC016-ADMIT-TurnStart-MSJC016_T_FirstUpkeepMillThree"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -18810,57 +19537,71 @@
       "package": "MSJC",
       "scopeStatus": "\u672A\u767B\u8BB0",
       "counts": {
-        "integrated": 0,
+        "integrated": 6,
         "missingBinding": 0,
-        "pending": 6
+        "pending": 0
       },
       "nodes": [
         {
           "path": "Cards/DeckRestriction",
           "kind": "cardRule",
           "abilityKey": "DeckRestriction",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Cards-DeckRestriction"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Cards/DrawFromBottom",
           "kind": "cardRule",
           "abilityKey": "DrawFromBottom",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Cards-DrawFromBottom"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Options-0",
+            "EXP-MSJC017-ADMIT-Options-0-Effects-MSJC017_1_SealDeckTopOnTarget"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/0/Effects/MSJC017_1_SealDeckTopOnTarget",
           "kind": "ability",
           "abilityKey": "MSJC017_1_SealDeckTopOnTarget",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Options-0-Effects-MSJC017_1_SealDeckTopOnTarget"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1",
           "kind": "mode",
           "abilityKey": "Option",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Options-1",
+            "EXP-MSJC017-ADMIT-Options-1-Effects-MSJC017_2_SpiritGraveyardToDeckTop"
+          ],
           "unboundScenarios": []
         },
         {
           "path": "Options/1/Effects/MSJC017_2_SpiritGraveyardToDeckTop",
           "kind": "ability",
           "abilityKey": "MSJC017_2_SpiritGraveyardToDeckTop",
-          "state": "Pending",
-          "coveredBy": [],
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-MSJC017-ADMIT-Options-1-Effects-MSJC017_2_SpiritGraveyardToDeckTop"
+          ],
           "unboundScenarios": []
         }
       ]
@@ -26040,11 +26781,21 @@
       "package": "XG",
       "scopeStatus": "Managed",
       "counts": {
-        "integrated": 1,
+        "integrated": 2,
         "missingBinding": 0,
         "pending": 0
       },
       "nodes": [
+        {
+          "path": "Effects/XG047_1_Withdraw",
+          "kind": "ability",
+          "abilityKey": "XG047_1_Withdraw",
+          "state": "Integrated",
+          "coveredBy": [
+            "EXP-XG047-UNCONDITIONAL-WITHDRAW-WITHDRAW"
+          ],
+          "unboundScenarios": []
+        },
         {
           "path": "Effects/XG047_2_SkipResetAtAttachedArea",
           "kind": "ability",

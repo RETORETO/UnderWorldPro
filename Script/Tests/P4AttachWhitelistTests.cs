@@ -161,6 +161,7 @@ namespace Script.Tests
 
         // ==================== ③ 打出阶段拦截（CardManager.IsLegalPlayTarget） ====================
 
+        [Scenario("SCN-JC-ADMIT-081-ATTACH")]
         public void TestAttachWhitelist_打出阶段拦截非法附属()
         {
             var game = NewGame();
@@ -173,6 +174,7 @@ namespace Script.Tests
             Assert.IsFalse(game.CardManager.IsLegalPlayTarget(curse, jc081), "【诅咒】附属不能以 JC081 为打出目标");
         }
 
+        [Scenario("SCN-JC-ADMIT-081-ATTACH")]
         public void TestAttachWhitelist_打出阶段放行装备与祝福附属()
         {
             var game = NewGame();
@@ -197,6 +199,7 @@ namespace Script.Tests
 
         // ==================== ④ 权威路径：PlayCard 在入堆叠前拒绝非法目标 ====================
 
+        [Scenario("SCN-JC-ADMIT-081-ATTACH")]
         public void TestAttachWhitelist_PlayCard拒绝非法目标()
         {
             var game = NewGame();

@@ -219,6 +219,7 @@ namespace Script.Tests
 
         // ==================== ④ 每位玩家牺牲一个资产（JC134） ====================
 
+        [Scenario("SCN-JC134-SACRIFICE")]
         public void TestMultiSacrifice_每位玩家牺牲一个资产()
         {
             var game = NewGame();
@@ -244,6 +245,7 @@ namespace Script.Tests
 
         // ==================== ④b JC128 替罪羊：标志够则问、不够必须牺牲、无角色则什么都不付出 ====================
 
+        [Scenario("SCN-JC128-BRIBE")]
         public void TestMultiSacrifice_JC128标志不足必须牺牲()
         {
             var game = NewGame();
@@ -262,6 +264,7 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, victim.CurrentZone, "标志不足 3 → 必须牺牲一个角色");
         }
 
+        [Scenario("SCN-JC128-BRIBE")]
         public void TestMultiSacrifice_JC128标志足够时选择移除标志()
         {
             var game = NewGame();

@@ -232,6 +232,7 @@ namespace Script.Tests
 
         // ==================== ⑦ 承受方的"灵体防止"照常生效（落地时判定） ====================
 
+        [Scenario("SCN-JC-ADMIT-077-SPIRIT")]
         public void TestRedirect_承受方灵体防止仍生效()
         {
             var game = NewGame();

@@ -98,6 +98,7 @@ namespace Script.Tests
         /// 本用例锁定：① 打出目标含秘社且限本方；② 本方秘社实例是合法打出目标。
         /// </summary>
         /// 【B-JC034-1】报障原话：「无法打出」。根因＝`TargetRules` 为空：`IsLegalPlayTarget` **逐条**裁决，空表 ⇒ 任何目标都不合法。
+        [Scenario("SCN-JC-ADMIT-034-PATH")]
         public void TestPath_JC034可结附本方秘社()
         {
             var tmpl = Load("JC034_xinshouzhidao");
@@ -140,6 +141,7 @@ namespace Script.Tests
 
         // ==================== ③ 单机有 UI：按玩家选择牺牲 ====================
 
+        [Scenario("SCN-JC-ADMIT-034-PATH")]
         public void TestPath_单机由玩家选择牺牲哪张()
         {
             var game = NewGame();
@@ -168,6 +170,7 @@ namespace Script.Tests
         ///  · 翻正（现身/被效果揭示）后才重新计入 ⇒ `CardManager.RevealCard` 补一次 `PathRule` 收敛
         ///    （`PathRule` 的常规消费点是 `OnPostMove`，原地翻面不会触发它）。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-034-PATH")]
         public void TestPath_暗藏道途不占名额_翻正后收敛()
         {
             var game = NewGame();

@@ -21,8 +21,7 @@ namespace Cards.Effects.PlayerCards.XQ
     /// 消费点（已在批2 接线，本卡只是把声明接上）：
     ///  · `ActivateEligibility`（"行动"）—— 被封锁的角色**不生成激活候选**（不是点了才失败）；
     ///  · `TriggerRegistry`（"触发"）—— 被封锁的卡**根本不入堆叠**（"发动不了"≠"发动了没效果"）。
-    ///  · 只封**争夺区正面角色**：暗藏者没有正面能力框（卡文"角色"不含暗藏者），
-    ///    附属/秘社卡也不在范围内（`IsAbilityLocked` 里按 `CategoryFlag == Character` 收口）。
+    ///  · 只封同区正面角色，含仍具角色资格的附属。暗藏者、纯附属及秘社不受影响。
     /// </summary>
     public static class XQ001_lianhuijinyinshi_Effects
     {

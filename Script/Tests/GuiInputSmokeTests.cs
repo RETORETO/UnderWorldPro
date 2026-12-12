@@ -109,7 +109,6 @@ namespace Script.Tests
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
-                rig.Host.Gateway.TimeoutProvider = _ => 5;
                 SettleStartupChoices(rig);
                 return rig;
             }
@@ -513,6 +512,18 @@ namespace Script.Tests
             => rig.Host.Game.ZoneManager.GetZoneCards(Script.Enums.CardZone.Hand, 1)
                 .FirstOrDefault(c => c?.PlayerTemplate != null);
 
+        // 场上点选与角标用例需要真实角色。随机起手的 JC007 等会在进场时另开触发排序窗。
+        private static Script.Game.Entities.CardInstance FieldTargetInHand(Rig rig)
+        {
+            var card = BtFixture.Hand(rig.Host.Game, "JC071_awalongyinshi");
+            Assert.AreEqual(Script.Enums.CardCategory.Character, card.PlayerTemplate.CategoryFlag);
+            rig.Host.PushSnapshot();
+            Assert.IsTrue(PumpUntilArena(rig.Arena,
+                () => rig.Arena.CardUIForTest(card.UID)?.Instance?.CurrentZone == Script.Enums.CardZone.Hand, 15000),
+                "布场前应有可渲染的真实手牌角色");
+            return card;
+        }
+
         private static void CleanupStatic()
         {
             LocalMatchLauncher.StopIfRunning();
@@ -690,11 +701,8 @@ namespace Script.Tests
                 var areaUid = rig.Host.Game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "服务端应至少有一个地区");
 
-                // 取手牌一张**角色卡**（真模板；合成 UID="TS_..." 渲染不出来）。
-                // 必须是角色：附属/事务卡 `MoveToArea` 后走的是 `RebuildAttachmentsAndSeals` 分支，
-                // 与"争夺区角色"的排版路径不同，会把几何断言变成假红（实测随机洗切踩到过）。
-                var handCard = PickHandCharacter(rig);
-                Assert.IsTrue(handCard != null, "前置：开局手牌里应有角色卡（随机洗切 ⇒ 按类别挑，不取第一张）");
+                var handCard = FieldTargetInHand(rig);
+                Assert.IsNotNull(handCard, "前置：应有一张可移入争夺区的真实角色");
                 string uid = handCard.UID;
 
                 // 服务端挪进争夺区 + 推快照（缺 PushSnapshot 客户端投影 CurrentZone 会停在 Hand）
@@ -773,24 +781,23 @@ namespace Script.Tests
             try
             {
                 rig = StartRig();
+                AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
                 var areaUid = rig.Host.Game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "服务端应至少有一个地区");
 
-                // 取手牌一张作争夺区目标（真模板；合成 UID 客户端渲染不出。不取"第一张"：随机洗切会让类别漂移）
-                var handCard = PickHandCard(rig);
-                Assert.IsTrue(handCard != null, "前置：开局手牌应至少有一张卡");
+                var handCard = rig.Host.Game.CardManager.CreateCardInstance(JzWmFixture.Load("JC", "JC071_awalongyinshi"), 1);
+                Assert.IsNotNull(handCard, "前置：应有一张可移入争夺区的真实角色");
                 string fieldUid = handCard.UID;
 
                 rig.Host.Game.ZoneManager.MoveToArea(handCard, areaUid, 1);
                 rig.Host.PushSnapshot();
-                SettleStartupChoices(rig);
-
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => rig.Arena.CardUIForTest(fieldUid)?.Instance?.CurrentZone == Script.Enums.CardZone.AreaZone, 15000),
                     "推快照后客户端投影应把卡同步成争夺区");
+                SettleStartupChoices(rig);
                 var ui = rig.Arena.CardUIForTest(fieldUid);
                 Assert.IsTrue(ui != null && GodotObject.IsInstanceValid(ui), "卡 UI 节点应有效");
                 PumpCardToTarget(ui);   // 换区动画收敛到地区槽（否则命中探针拿到的是手牌起点坐标）
@@ -811,6 +818,7 @@ namespace Script.Tests
                 var win = FindWindow<TargetSelectionWindow>(rig.Arena);
 
                 // 卡必须被点亮（几何命中的前提：合法目标在 `_activationLegalCardUids` 里）
+                ui = WaitForHighlightedFieldCard(rig.Arena, areaUid, fieldUid);
                 Assert.IsTrue(ui.IsTargetHighlighted,
                     $"争夺区卡「{handCard.PlayerTemplate?.CardName}」应被点亮为可选目标");
 
@@ -834,6 +842,22 @@ namespace Script.Tests
             }
         }
 
+        // 请求下发前后可能重建节点。只在当前登记的卡已挂到地区槽、点亮并移动到位后读取点击坐标。
+        private static CardUI WaitForHighlightedFieldCard(ArenaOl arena, string areaUid, string fieldUid)
+        {
+            Assert.IsTrue(PumpUntilArena(arena, () =>
+            {
+                var live = arena.CardUIForTest(fieldUid);
+                var slot = arena.AreaSlotForTest(areaUid);
+                if (live == null || !GodotObject.IsInstanceValid(live) || slot == null
+                    || live.Instance?.CurrentZone != Script.Enums.CardZone.AreaZone
+                    || !slot.IsAncestorOf(live) || !live.IsTargetHighlighted) return false;
+                PumpCardToTarget(live);
+                return slot.GetGlobalRect().HasPoint(live.GetVisualGlobalRect().GetCenter());
+            }, 15000), $"当前目标 {fieldUid} 应在地区槽内点亮");
+            return arena.CardUIForTest(fieldUid);
+        }
+
         // ==================== 用例⑤：取消目标·观测口状态断言 ====================
 
         /// <summary>
@@ -849,22 +873,22 @@ namespace Script.Tests
             try
             {
                 rig = StartRig();
+                AdvanceToFirstTurn(rig);
                 Assert.IsTrue(rig.Arena.SwitchViewSeat(1), "应能切回 P1 视角");
                 PumpArena(rig.Arena, 200);
 
                 var areaUid = rig.Host.Game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "服务端应至少有一个地区");
 
-                var handCard = PickHandCard(rig);
-                Assert.IsTrue(handCard != null, "前置：开局手牌应至少有一张卡");
+                var handCard = rig.Host.Game.CardManager.CreateCardInstance(JzWmFixture.Load("JC", "JC071_awalongyinshi"), 1);
+                Assert.IsNotNull(handCard, "前置：应有一张可移入争夺区的真实角色");
                 string fieldUid = handCard.UID;
                 rig.Host.Game.ZoneManager.MoveToArea(handCard, areaUid, 1);
                 rig.Host.PushSnapshot();
-                SettleStartupChoices(rig);
-
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => rig.Arena.CardUIForTest(fieldUid)?.Instance?.CurrentZone == Script.Enums.CardZone.AreaZone, 15000),
                     "推快照后客户端投影应把卡同步成争夺区");
+                SettleStartupChoices(rig);
                 var ui = rig.Arena.CardUIForTest(fieldUid);
                 PumpCardToTarget(ui);   // 换区动画收敛到地区槽
 
@@ -887,6 +911,7 @@ namespace Script.Tests
                 var win = FindWindow<TargetSelectionWindow>(rig.Arena);
 
                 // 进入后：状态机激活 + 合法目标集非空（观测口断言，不用间接推断）
+                ui = WaitForHighlightedFieldCard(rig.Arena, areaUid, fieldUid);
                 Assert.IsTrue(rig.Arena.ActivationTargetActiveForTest, "下发选目标后状态机应激活");
                 Assert.AreEqual(1, rig.Arena.ActivationLegalCardCountForTest, "合法目标集应恰含这张卡");
                 Assert.IsTrue(ui.IsTargetHighlighted, "目标卡应被点亮");
@@ -899,6 +924,8 @@ namespace Script.Tests
                     () => !rig.Arena.ActivationTargetActiveForTest, 15000),
                     "选中回包后选目标状态机应复位");
                 Assert.AreEqual(0, rig.Arena.ActivationLegalCardCountForTest, "复位后合法目标集应清空");
+                ui = rig.Arena.CardUIForTest(fieldUid);
+                Assert.IsNotNull(ui, "复位后目标卡仍应在场上");
                 Assert.IsFalse(ui.IsTargetHighlighted, "复位后目标卡高亮应清除");
                 Assert.IsFalse(win.Visible, "选目标窗完成后应隐藏");
             }
@@ -1421,13 +1448,18 @@ namespace Script.Tests
 
                 var areas = game.AreaManager.GetOrderedAreaUids();
                 Assert.IsTrue(areas.Count >= 2, "至少要有两个地区（一个同区、一个异区）");
-                string a0 = areas[0];
+                // DQ022 会给本区所有角色授予灵体，不能作为验证普通伤害的落点。
+                int localIndex = areas.FindIndex(uid => WorldDeckManager.AreaNumberOf(
+                    game.AreaManager.GetAreaInstance(uid)?.AreaTemplate?.UID) != "DQ022");
+                Assert.IsTrue(localIndex >= 0, "需要一个不授予灵体的地区");
+                int otherIndex = localIndex == 0 ? 1 : 0;
+                string a0 = areas[localIndex];
 
                 // 固定实卡，避免随机卡组的领袖、同名独有或灵体让测试误测规则牺牲。
-                var actor = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM030_kuangrexinzhong"), 1, 0);
-                var mate = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM039_PSCjingshenfenxishi"), 1, 0);
-                var foe = JzWmFixture.Field(game, JzWmFixture.Load("LC", "LC001_xibier"), 2, 0);
-                var far = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM011_yataiqutouzibuzhuguan"), 2, 1);
+                var actor = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM030_kuangrexinzhong"), 1, localIndex);
+                var mate = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM039_PSCjingshenfenxishi"), 1, localIndex);
+                var foe = JzWmFixture.Field(game, JzWmFixture.Load("LC", "LC001_xibier"), 2, localIndex);
+                var far = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM011_yataiqutouzibuzhuguan"), 2, otherIndex);
                 int expected = JzWmFixture.Count(game, actor, "计数:图标:黑刀,白刀:自身");
                 Assert.IsTrue(expected > 0, "出手角色须有刀图标");
                 Assert.IsTrue(foe.CurrentDefense > expected && !Script.Manager.DamageRules.IsSpirit(foe));
@@ -4210,9 +4242,9 @@ namespace Script.Tests
                 var areaUid = game.AreaManager.GetOrderedAreaUids().FirstOrDefault();
                 Assert.IsFalse(string.IsNullOrEmpty(areaUid), "服务端应至少有一个地区");
 
-                // 真实角色卡（从牌库取一张真模板，不造探针）：放到争夺区并给两类指示物
-                var target = PickHandCharacter(rig);
-                Assert.IsTrue(target != null, "前置：应能从牌库补一张角色卡");
+                // 放到争夺区并给两类指示物。
+                var target = FieldTargetInHand(rig);
+                Assert.IsNotNull(target, "前置：应有一张可移入争夺区的真实角色");
                 game.ZoneManager.MoveToArea(target, areaUid, 1);
                 game.CardManager.AddCounter(target, "时间标志", 1);
                 game.CardManager.AddCounter(target, "锁定标志", 1);

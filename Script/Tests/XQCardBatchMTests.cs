@@ -845,6 +845,36 @@ namespace Script.Tests
                 "来源已牺牲不得整条失效：结算仍把本回合死亡的真实圣贤回手");
         }
 
+        [Scenario("SCN-XQ030-DEATH-VERSION")]
+        public void TestXQ030_牺牲可回收但死亡后再弃或磨入墓不可回收()
+        {
+            var game = NewGame();
+            var area = game.AreaManager.GetOrderedAreaUids()[0];
+            var sage = LoadReal("LC", "LC007_xianrenhunpo");
+            var sacrificed = OnField(game, sage, 2, area);
+            var discarded = OnField(game, sage, 1, area);
+            var milled = OnField(game, sage, 2, area);
+            game.CardManager.ResolveDeath(sacrificed, CardManager.DeathCause.Sacrifice);
+            game.CardManager.ResolveDeath(discarded, CardManager.DeathCause.Destroy);
+            game.CardManager.ResolveDeath(milled, CardManager.DeathCause.Destroy);
+            game.CardManager.ReturnCardToHand(discarded);
+            game.TurnManager.DiscardCards(1, new[] { discarded });
+            game.ZoneManager.MoveToDeckBottom(milled, 2, false);
+            game.CardManager.MoveCardToGraveyard(milled);
+            Assert.AreEqual(CardZone.Graveyard, discarded.CurrentZone, "弃入墓地");
+            Assert.AreEqual(CardZone.Graveyard, milled.CurrentZone, "牌库进入墓地");
+
+            var mist = AttachToCouncil(game, "XQ030_awalongdaodemiwu", Council(game, 1));
+            game.PlayerManager.GrantTemporaryMana(1, 4);
+            game.TurnManager.PriorityPlayerId = 1;
+            var effect = Find(mist.PlayerTemplate, "XQ030_B_ReturnDiedSagesToHand");
+            Assert.IsTrue(game.EffectEngine.ActivateAbility(mist, effect, null), "牺牲迷雾发动");
+            ResolveStack(game);
+            Assert.AreEqual(CardZone.Hand, sacrificed.CurrentZone, "牺牲也是死亡");
+            Assert.AreEqual(CardZone.Graveyard, discarded.CurrentZone, "离墓再弃不回收");
+            Assert.AreEqual(CardZone.Graveyard, milled.CurrentZone, "离墓再磨不回收");
+        }
+
         // ==================== ⑤ XQ026 行为 ====================
 
         /// <summary>卡名输入窗：说出角色牌名 ⇒ 记在通缉令上；说不出（不在候选里）⇒ 不发动（fail-closed）。</summary>

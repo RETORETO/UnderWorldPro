@@ -2157,6 +2157,1201 @@
       "status": "Confirmed",
       "confirmedAt": "2026-12-11",
       "supersedes": []
+    },
+    {
+      "rulingId": "R104",
+      "decision": "JZ027以某个角色A为目标，夺控前这个角色A翻面，因为版本号更新JZ027的夺控效果不结算。如果获得控制权后才翻面，也会因为翻面后刷新状态归还控制权",
+      "decisionNormalized": "JZ027 锁定夺控目标的身份和版本，夺控结算前目标潜伏换版则旧能力不生效。夺控生效后目标潜伏刷新身份时，结束这笔夺控及其奴仆授予，根据尚存控制关系还原操控权。",
+      "scope": { "kind": "Card", "cardUid": "JZ027", "branch": "夺控目标在结算前后潜伏", "affectedCards": ["JZ027"] },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "B1 · JZ027 哈达莎·爱弗罗德",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R105",
+      "decision": "是会有两个触发效果发动进入堆叠的",
+      "decisionNormalized": "仪式雕像为合格宿主的死亡触发追加一次。原死亡触发及额外一份分别处理选择、排序和入栈。",
+      "scope": { "kind": "Card", "cardUid": "JZ038", "branch": "宿主死亡触发的额外次数", "affectedCards": ["JZ038"] },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "B5 · JZ038 仪式雕像",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R106",
+      "decision": "先手并不会突然转移，不存在结算时先手改变了的情况，现在这样就可以",
+      "decisionNormalized": "MSJZ02 保留现行先手条件及支付流程。先手在正常回合推进时更新。",
+      "scope": { "kind": "Card", "cardUid": "MSJZ02", "branch": "盛夏王廷生成斗士的先手门禁", "affectedCards": ["MSJZ02"] },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "MSJZ02 盛夏王廷",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R107",
+      "decision": "也需要搜索附属区",
+      "decisionNormalized": "凛冬王廷在牺牲段完成后扫描双方争夺区与附属区。具有角色身份的正面在场牌留下时维持凛冬，暗藏者和纯附属不妨碍转回。",
+      "scope": { "kind": "Card", "cardUid": "ZHMSJZ02", "branch": "凛冬王廷转回盛夏的场上角色范围", "affectedCards": ["ZHMSJZ02", "MSJZ02"] },
+      "sourceDocument": "文档/进度与核查/规则契约/JZ待裁定-2026-12-11.md",
+      "sourceAnchor": "ZHMSJZ02 凛冬王廷",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R108",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "联会禁音使未横置时，按同地区当前正面角色资格封锁行动和触发，含具角色资格的附属，排除暗藏者及纯附属。",
+      "scope": {"kind":"Card","cardUid":"XQ001","branch":"A1 · XQ001","affectedCards":["XQ001"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A1 · XQ001",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R109",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "轮回秘仪由对手按遏制规则移除其势力，所选玩家只决定洗回哪一方墓地。保持既有执行，校正说明。",
+      "scope": {"kind":"Card","cardUid":"XQ002","branch":"A2 · XQ002","affectedCards":["XQ002"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A2 · XQ002",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R110",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "入梦的费南迪尔在非战斗伤害落地前防止该伤害，此能力不额外入栈。战斗伤害另按灵体处理，创伤独立。",
+      "scope": {"kind":"Card","cardUid":"XQ006","branch":"A3 · XQ006","affectedCards":["XQ006"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A3 · XQ006",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R111",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "一批弃牌对旁观弃牌触发只广播一次。被弃牌按弃牌前手牌身份逐张检查自身触发，入墓后结算。邪物克星须由敌方致因，灵感逐张决定是否支付一。",
+      "scope": {"kind":"Branch","branch":"A4 · XQ010／034","affectedCards":["XQ010","XQ034"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A4 · XQ010／034",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R112",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "熵力化身只在发动时要求场上有至少四个时间标志，入栈后标志减少不阻止进场。结算仍需原手牌身份。",
+      "scope": {"kind":"Card","cardUid":"XQ019","branch":"A5 · XQ019","affectedCards":["XQ019"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A5 · XQ019",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R113",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "阿瓦隆岛的迷雾的防御加成和失去黑白刀覆盖本方所有正面角色，包括仍具角色资格的附属。失去层先于图标转换。",
+      "scope": {"kind":"Card","cardUid":"XQ030","branch":"A6a · XQ030","affectedCards":["XQ030"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A6a · XQ030",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R114",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "阿瓦隆岛的迷雾只回收本回合死亡后仍保持那次入墓身份的圣贤角色。牺牲属于死亡，离墓后以弃牌或磨牌等方式再次入墓的身份不沿用先前的死亡记录。",
+      "scope": {"kind":"Card","cardUid":"XQ030","branch":"A6b · XQ030","affectedCards":["XQ030"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A6b · XQ030",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R115",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "声望光环按当前声望、角色资格、阵营、地区和来源排除条件处理，包含仍具角色资格的正面附属。莫兰大主教授予防御加一和屏障，资格丧失时撤回。声望对抗统计及触发含符合条件的未横置附属角色。",
+      "scope": {"kind":"Branch","branch":"A7 · XQ031、XG017、XG045（丙）","affectedCards":["XQ031","XG017","XG045"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A7 · XQ031、XG017、XG045（丙）",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R116",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "夜总会看门人进场即可收集。结算时原身份仍有效才检查其当前地区有无原触发席的势力，并在同一地区为该席加一。换版则跳过。",
+      "scope": {"kind":"Card","cardUid":"XQ037","branch":"A8 · XQ037","affectedCards":["XQ037"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A8 · XQ037",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R117",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "具现化的转换作用于同地区所有正面灵体角色，包括结附后仍具角色资格的附属，不含纯附属。",
+      "scope": {"kind":"Card","cardUid":"XQ043","branch":"A9 · XQ043","affectedCards":["XQ043"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A9 · XQ043",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R118",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "破颅而出可指定任一合法角色，结算时按该目标当前是否有卡封印在其上决定是否消灭，仍须通过目标身份复检。",
+      "scope": {"kind":"Card","cardUid":"XQ045","branch":"A10 · XQ045","affectedCards":["XQ045"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "A10 · XQ045",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R119",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "教堂执事保留 R21 的进场触发，并具公开与声望，受公开派遣限制且参与声望判定。",
+      "scope": {"kind":"Card","cardUid":"LC005","branch":"T01 LC005","affectedCards":["LC005"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T01 LC005",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R120",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "外科医生发动移除创伤的行动须支付二并横置，已横置不可再发动。",
+      "scope": {"kind":"Card","cardUid":"LC019","branch":"T02 LC019","affectedCards":["LC019"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T02 LC019",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R121",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "联席会议观察员按角色名称含“防暴构装体”检索，八与九均可找到。同步游戏内说明。",
+      "scope": {"kind":"Card","cardUid":"MSLC01","branch":"T03 MSLC01","affectedCards":["MSLC01"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T03 MSLC01",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R122",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "联席会议观察员检索时，敌方角色最多的地区若并列，由发动者从并列地区中选择，唯一时自动确定，检索落地后洗牌。",
+      "scope": {"kind":"Card","cardUid":"MSLC01","branch":"T04 MSLC01","affectedCards":["MSLC01"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T04 MSLC01",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R123",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "洛杉矶警察局生成警察时若可付二名誉或三费用，由发动者选择一种。只有一路可付时自动选该路，取消不付费。",
+      "scope": {"kind":"Card","cardUid":"MSLC03","branch":"T05 MSLC03 冻结","affectedCards":["MSLC03"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T05 MSLC03 冻结",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R124",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "程安国的免费现身触发只适用于原版本。保留免费用和忠诚复检，响应中现身再潜伏的新版本不沿用原触发。",
+      "scope": {"kind":"Card","cardUid":"LC002","branch":"T06 LC002 冻结","affectedCards":["LC002"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T06 LC002 冻结",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R125",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "教堂执事进场与防暴构装体，九死亡时按事件操控者分别检查圣一及心二。合法入栈后不因资产或操控权变化重新判定。",
+      "scope": {"kind":"Branch","branch":"T07 LC005、LC018 冻结后者","affectedCards":["LC005","LC018"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T07 LC005、LC018 冻结后者",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R126",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "破除的横置减费与圣公会的僧侣选择包含本方正面的僧侣附属，暗藏者不算。破除的代价还要求未横置。",
+      "scope": {"kind":"Branch","branch":"T08 LC008 冻结、MSLC04","affectedCards":["LC008","MSLC04"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T08 LC008 冻结、MSLC04",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R127",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "圣公会教堂横置代价须为同地区本方未横置的正面僧侣角色，含具有角色资格的附属，不含纯附属和暗藏者。",
+      "scope": {"kind":"Card","cardUid":"LC010","branch":"T09 LC010 冻结","affectedCards":["LC010"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T09 LC010 冻结",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R128",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "莲月合一准备触发仅在收集时要求江月封印在其上。结算读取墓地现有法术或阴牌，不再要求江月仍被封印。",
+      "scope": {"kind":"Card","cardUid":"LC015","branch":"T10 LC015 冻结","affectedCards":["LC015"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T10 LC015 冻结",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R129",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "联席会议观察员与洛杉矶警察局的地区人数按当前操控者统计争夺区及附属区内的有效正面角色，排除纯附属、暗藏者和濒死者。适用于总数、最多地区和目标城市无己方角色检查。",
+      "scope": {"kind":"Branch","branch":"T11 MSLC01、MSLC03 冻结后者","affectedCards":["MSLC01","MSLC03"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T11 MSLC01、MSLC03 冻结后者",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R130",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "圣公会在宣告时付三并横置秘社，结算时非目标选择本方僧侣，横置后检查其地区是否无势力标志。已横置按 R02 处理。",
+      "scope": {"kind":"Card","cardUid":"MSLC04","branch":"T12 MSLC04","affectedCards":["MSLC04"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "T12 MSLC04",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R131",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "XG001 抓牌、XG002 弃法术及 XG006 同领域减费均可使用法术附属，包括 BQ039。XG002 复制仅限法术事务，沿用 R46 的独立复制效果。",
+      "scope": {"kind":"Branch","branch":"甲 · XG001、002、006","affectedCards":["XG001","XG002","XG006"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "甲 · XG001、002、006",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R132",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "XG011、013、024、035 在触发收集时判定隐秘标志门槛。三档袭击在现身时独立判定，响应中隐秘减少不影响已入栈的袭击、时间标志、抓牌或检索。",
+      "scope": {"kind":"Branch","branch":"乙 · XG011、013、024、035","affectedCards":["XG011","XG013","XG024","XG035"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "乙 · XG011、013、024、035",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R133",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "仅在选择梦魇主母为秘社时，构筑允许同名贝兰丹娜的抚触不限张。其他秘社沿用同名张数限制，保持对局规则不变。",
+      "scope": {"kind":"Branch","branch":"丁 · XG032","affectedCards":["XG032","MSWM04"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "丁 · XG032",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R134",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "磁欧石残片遗物仅在本方秘社有暴露标志时具有非资产。无暴露时可建立资产，选领域和减费不受此前缀限制。",
+      "scope": {"kind":"Card","cardUid":"XG006","branch":"戊 · XG006","affectedCards":["XG006"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "戊 · XG006",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R135",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "领地巡查使检索鲜血需付一并横置，检索初拥仍付五并横置。",
+      "scope": {"kind":"Card","cardUid":"XG010","branch":"己 · XG010","affectedCards":["XG010"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "己 · XG010",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R136",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "嗜睡症候群具有独立的撤回，保留隐秘加三和地区重置限制。",
+      "scope": {"kind":"Card","cardUid":"XG047","branch":"庚 · XG047","affectedCards":["XG047"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "庚 · XG047",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R137",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "伦敦将同地区同操控者的暗藏者混合洗牌并同步显示顺序，含仍在附属区的暗藏者。保留实际区域、宿主及身份版本，避免从原位置辨认。",
+      "scope": {"kind":"Branch","branch":"D1 · DQ004 伦敦","affectedCards":["DQ004"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "D1 · DQ004 伦敦",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R138",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "香港允许各席先后私选附属。全部选择完成前不得公开结果，随后同时展示、入手，各自洗牌。取消检索仍洗牌。",
+      "scope": {"kind":"Branch","branch":"D2 · DQ010 香港","affectedCards":["DQ010"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "D2 · DQ010 香港",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R139",
+      "decision": "你的预期全部正确，可以修改",
+      "decisionNormalized": "洛杉矶 DQ020 统计所操控正面角色的当前黑眼及白眼总数加二进行预测。火力压制按同一角色范围比较双方黑刀和白刀总数。两者均含仍具角色资格的附属，排除暗藏者及纯附属。",
+      "scope": {"kind":"Branch","branch":"D3 · DQ020 洛杉矶、WM019","affectedCards":["DQ020","WM019"]},
+      "sourceDocument": "文档/进度与核查/规则契约/剩余卡包待裁定-2026-12-12.md",
+      "sourceAnchor": "D3 · DQ020 洛杉矶、WM019",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R140",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "执行部精锐判断本地区敌方角色时计入附属区仍具角色资格的正面角色，排除暗藏、濒死及纯附属。存在此类敌方角色时不获得白眼和黑星。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A03",
+        "affectedCards": [
+          "JC016"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A03]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R141",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "隐蔽的飞刀打出时只能结附于目标本方正面角色。横置暗藏者和对角色造成伤害的行动仍可选择同地区双方对象。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A04",
+        "affectedCards": [
+          "JC020"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A04]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R142",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "董事局进场授予机动时以原触发操控者为准，结算时取其他本方正面角色，包含合格附属角色，排除暗藏者，持续至回合末。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A06",
+        "affectedCards": [
+          "JC024"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A06]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R143",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "心兽之道只认实际参与本次战斗的本方吸血鬼角色。暗藏者的底牌类别不可满足条件，其他既有参战条件与持续结算方式保持。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A09",
+        "affectedCards": [
+          "JC034"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A09]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R144",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "鸣钟教派徽记第二项快速行动支付二并横置。第一项减费行动费用不变。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B01",
+        "affectedCards": [
+          "JC053"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B01]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R145",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "无面屠戮者的牺牲效果和深渊细语的额外牺牲代价按当前角色资格判断。花园地精像变身期间可选，恢复为纯附属后不可选。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B02",
+        "affectedCards": [
+          "JC046",
+          "JC049"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B02]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R146",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "附属区的双类别角色正面时可被无面屠戮者要求牺牲，潜伏后只进入审问嫌疑人的同地区暗藏者候选，现身后恢复角色资格。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B03",
+        "affectedCards": [
+          "JC046",
+          "JC065"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B03]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R147",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "安全保卫部门使本地区所有其他本方正面角色获得一点防御，包括仍具角色资格的附属。离区或失格撤回。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B04",
+        "affectedCards": [
+          "JC059"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B04]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R148",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "庇佑圣灵代受按当前角色资格判断，包含变身中的花园地精像。保持同区、同方、非灵体且只代受一次。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B07",
+        "affectedCards": [
+          "JC077"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B07]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R149",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "徘徊的鬼魂未横置时令有封印牌的敌方正面角色失去魔法领域，包含合格附属角色。解封或来源横置后恢复。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C03",
+        "affectedCards": [
+          "JC099"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C03]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R150",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "直视深渊的文本空白使印刷能力和静止限制失效，包括空鸣御守的印刷灵体和未结附禁移动。保留外部授予、已发动条目和能力栏，解附后恢复。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C04",
+        "affectedCards": [
+          "JC101",
+          "JC121"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C04]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R151",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "噩梦领主授予其他本方当前灵体角色一个白星，包含仍具角色资格的附属。失格撤回，重算不得叠加。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C06",
+        "affectedCards": [
+          "JC105"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C06]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R152",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "饮魂者朱迪令被锁定的角色和暗藏者失去所有黑星和白星，包含附属区内符合条件者。纯附属不受影响，失去锁定或来源离场后恢复。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C14",
+        "affectedCards": [
+          "JC123"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C14]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R153",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "替罪羊按卡图为事务·策略，不计作阴谋。原始转录留存，其他效果不变。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C15",
+        "affectedCards": [
+          "JC128"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C15]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R154",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "爱弗罗德家族仅按印刷值判断费用不超过二。以当前本方有效正面人类角色为奴仆授予对象，含合格附属，改类、换控、潜伏或离场后重算。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D01",
+        "affectedCards": [
+          "MSJC012"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D01]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R155",
+      "decision": "图文冲突，影响玩法（3）角色资格、光环及暗藏者（13）这两章节裁定全对，可以开始修改",
+      "decisionNormalized": "爱弗罗德家族两项横置代价均选三个不同的未横置本方正面角色，按当前奴仆或吸血鬼类别筛选。含合格附属角色，排除暗藏者。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D02",
+        "affectedCards": [
+          "MSJC012"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D02]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R156",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC013、JC028 像 BQ071 一样，宣告时合格就可选自身。支付后旧目标丢失，不作用于新版本。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A01",
+        "affectedCards": [
+          "JC013",
+          "JC028"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A01]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R157",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC015 沿用先选后付。无目标或取消不支付，统一 FAQ 说明。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A02",
+        "affectedCards": [
+          "JC015"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A02]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R158",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC022 收集时锁参战与胜利事实，入栈后不重判已经结束的战斗。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A05",
+        "affectedCards": [
+          "JC022"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A05]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R159",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC026 按玩家本回合首次实际正面打出统计。免费也占，取消、检索和直接结附不占。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A07",
+        "affectedCards": [
+          "JC026"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A07]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R160",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC031 成功入栈即计次，放弃不计，同批多次死亡可选先发动哪条。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A08",
+        "affectedCards": [
+          "JC031"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A08]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R161",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC035 准备时可收集，结算看原对手当时是否至多三张。四变三可获益，三变四不可。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A10",
+        "affectedCards": [
+          "JC035"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A10]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R162",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC040 收集时固定原席位、弃牌人和数量，每批一次，结算不改向。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A11",
+        "affectedCards": [
+          "JC040"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A11]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R163",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC031 写成目标玩家自选弃牌，说明吸血鬼死亡可选随机，保留现有分支。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A12",
+        "affectedCards": [
+          "JC031"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A12]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R164",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC013、JC045 仅精确化这两条验收描述。保留禁装备和每个时间标志加一个黑星。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · A13",
+        "affectedCards": [
+          "JC013",
+          "JC045"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[A13]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R165",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC064、JC068 维护绑定原版本。离场或换版后不收费用，不牺牲或横置新版本。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B05",
+        "affectedCards": [
+          "JC064",
+          "JC068"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B05]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R166",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC065 同时指定玩家。已有屏障不能指定，响应才获得屏障则牺牲段失效。独立的遏制 1 继续。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B06",
+        "affectedCards": [
+          "JC065"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B06]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R167",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC083 原触发控制者选数和处理自己的牌库。保留 0–20。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · B08",
+        "affectedCards": [
+          "JC083"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[B08]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R168",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC095 按触发时地区和席位移除，放置数取实际移除数。原地区换版失效。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C01",
+        "affectedCards": [
+          "JC095"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C01]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R169",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC097 按袭击规则收集时锁 X，正常发入栈事件。保留 X 为零不发。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C02",
+        "affectedCards": [
+          "JC097"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C02]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R170",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC103、JC112 免费打出也消耗“下一张”。现身通道只限 JC103。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C05",
+        "affectedCards": [
+          "JC103",
+          "JC112"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C05]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R171",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC115 保留步骤末清空，统一 FAQ。若本卡是例外，单独指定。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C07",
+        "affectedCards": [
+          "JC115"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C07]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R172",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC119 只展示本次死亡前实际封印的牌，按本次回手版本选择，上次留下的牌不得复用。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C08",
+        "affectedCards": [
+          "JC119"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C08]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R173",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC119 展示本次全部封牌。死亡时控制者可从中打出一张，包括异主牌，仍须满足忠诚和目标条件。其余各回拥有者手。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C09",
+        "affectedCards": [
+          "JC119"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C09]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R174",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC119、JC049 免费用点和额外费用。涉及可选额外费用时，允许声明取得对应奖励，仍校验忠诚和真正目标。普通打出照常支付。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C10",
+        "affectedCards": [
+          "JC119",
+          "JC049"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C10]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R175",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC121、JC107、JC113、JC135 按 FAQ，独自正面在场也具角色、附属两种资格，不虚构宿主。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C11",
+        "affectedCards": [
+          "JC121",
+          "JC107",
+          "JC113",
+          "JC135"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C11]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R176",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC121 普通宿主离场按消灭御守处理，保留地区及角色死亡事件。翻面不重复，赢取地区沿用专门归库流程。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C12",
+        "affectedCards": [
+          "JC121"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C12]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R177",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC121 结附链逐层跟随并统计，去重防环。保留御守现有主动移动裁定。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C13",
+        "affectedCards": [
+          "JC121"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C13]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R178",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC099 仅统一游戏内自指为徘徊的鬼魂。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · C16",
+        "affectedCards": [
+          "JC099"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[C16]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R179",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "MSJC013 只按因此法实际消灭的数量抓。全被保护抓零，不重复算连带脱落。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D03",
+        "affectedCards": [
+          "MSJC013"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D03]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R180",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "MSJC014 正文优先。只改 FAQ，第二项参照可含角色或暗藏者，翻面版锁保留。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D04",
+        "affectedCards": [
+          "MSJC014"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D04]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R181",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "MSJC015 文案标触发，保留已有调度后一次入栈、可响应的行为，不能重复触发。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D05",
+        "affectedCards": [
+          "MSJC015"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D05]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R182",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "MSJC015 结算可选零或一。放弃或超时不展示、不置入、不退支付，选一才让对手确认。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · D06",
+        "affectedCards": [
+          "MSJC015"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "[D06]",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R183",
+      "decision": "剩余裁定也全部正确，可修改",
+      "decisionNormalized": "JC082 仅校正 EXP-JC082-B 说明及卡文引用，写清收藏为快速行动，支付 2 并横置。不改玩法。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC · E01",
+        "affectedCards": [
+          "JC082"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/JC待裁定-2026-12-12.md",
+      "sourceAnchor": "| E01 |",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R184",
+      "decision": "部分卡有服务器超时逻辑。查找一下哪些卡有，实际上我们不需要超时逻辑，玩家需要选择的时候超时直接判负",
+      "decisionNormalized": "服务器所有玩家选择统一使用对局行动时限，默认三分钟。等待席超时直接判负，禁止超时自动取消、跳过或代选。掉线不续时，时限内重连沿用原请求。战斗分配不另设时限，WM084 不再继续后续选择，MSJC015 主动放弃仍不展示、不置入、不退支付。",
+      "scope": {
+        "kind": "Global",
+        "branch": "服务端等待选择与终局",
+        "affectedCards": [
+          "WM084",
+          "CQ014",
+          "MSJC015",
+          "LC007",
+          "LC021",
+          "LC022",
+          "LC030"
+        ],
+        "forbiddenChanges": [
+          "不得将超时转换成选择结果继续结算",
+          "不得改变玩家主动放弃的原有语义"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/服务端选择超时核查-2026-12-12.md",
+      "sourceAnchor": "R184 玩家选择超时判负",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-12",
+      "contractIds": [
+        "CHOICE.PROTOCOL",
+        "SETTLEMENT.LIFECYCLE"
+      ],
+      "expectationIds": [
+        "EXP-WM084-EACH-PLAYER-ITEMS",
+        "EXP-CQ014-TOKENS-BY-AREA",
+        "EXP-MSJC015-DEC12-D06"
+      ],
+      "supersedes": [
+        "R25",
+        "R97",
+        "R182"
+      ]
     }
   ]
 }

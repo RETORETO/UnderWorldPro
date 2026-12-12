@@ -153,6 +153,7 @@ namespace Script.Tests
             Assert.IsTrue(unit.IsCovert, "登记承诺本身**不**现身");
         }
 
+        [Scenario("SCN-JC-ADMIT-024-RETURN")]
         public void TestJC024_发动后结算前翻面再翻回_不得潜伏新身份()
         {
             var game = NewGame();
@@ -177,6 +178,7 @@ namespace Script.Tests
 
         // ==================== ③ 兑现：下一个准备步骤 → 免费现身（不扣费） ====================
 
+        [Scenario("SCN-JC-ADMIT-024-RETURN")]
         public void TestStepPledge_下个准备步骤免费现身()
         {
             var game = NewGame();
@@ -338,6 +340,7 @@ namespace Script.Tests
         /// 卡文"令其现身"指的是**当初潜伏的那一个状态**；登记时锁定「潜伏之后」的版本号
         /// （不是潜伏前的），兑现时与当期版本号不一致即丢弃。本用例用最小口径（直接 `BumpVersion`）锁这一条。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-024-RETURN")]
         public void TestStepPledge_潜伏后版本号再变则不再现身()
         {
             var game = NewGame();

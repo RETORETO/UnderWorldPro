@@ -333,6 +333,15 @@ namespace Script.Manager
                 ? (ctx?.EffectiveContextCard?.UID ?? "")
                 : (ctx?.ContextCard?.UID ?? "");
 
+        private bool IsGrantedTriggerLocked(CardInstance card, string keyword)
+        {
+            var locker = EE?.FindAbilityLockSource(card, "触发");
+            if (locker == null) return false;
+            GD.Print($"[Trigger] ⛔ {card.PlayerTemplate?.CardName} 跳过运行期授予的【{keyword}】触发："
+                   + $"本地区「触发」能力被『{locker.PlayerTemplate?.CardName}』封锁（地区 {card.ZoneDetailId}）");
+            return true;
+        }
+
         /// <summary>
         /// 【触发目标地区扩写·2026-11-11 用户裁定"可以扩写"】该效果是否需要**选一个地区目标**。
         ///
@@ -939,7 +948,8 @@ namespace Script.Manager
                 //   · 死亡触发：卡进入墓地之后才有窗口 → 角色卡（默认生效区=争夺区）不会被误杀；
                 //   · 进场即死：进场触发窗口打开时卡已在墓地 → 同样照常收集。
                 // 旁观者（反应类，如 XG001 看别人打出事务）不是事件主体，仍按实时区域判定。
-                bool isEventSubject = (ctx.SourceCard == null || card == ctx.SourceCard);
+                bool discardedSelf = evt == GameEvent.OnDiscard && ctx.DiscardedCards?.Contains(card) == true;
+                bool isEventSubject = ctx.SourceCard == null || card == ctx.SourceCard || discardedSelf;
                 // 【SYS-01 补项·2026-11-24】同批同时死亡：**非事件主体**（＝监听者）按批次开始那一刻的
                 // 离场前事实判监听资格。已经在本批里先离场的监听者（此刻在墓地）凭快照仍算"在争夺区"，
                 // 收集结果因此与冲刷顺序无关；事件主体自身仍用发点带来的"死亡时区域"。
@@ -1211,7 +1221,10 @@ namespace Script.Manager
                     }
                     // 【2026-11-28·成为目标】事件卡优先取 `CauseCard`（"指定了目标的那张牌"）：
                     // 该字段只有 `OnBecomeTarget` 会填，其余时机为 null ⇒ 行为逐字不变。
-                    if (!MatchesEventCardGate(data, card, ctx.CauseCard ?? ctx.EffectiveContextCard, ctx)) continue;
+                    // 一批只广播一次。仅自指触发改用各自的事件卡，旁观效果仍读批次上下文。
+                    bool discardSelfTrigger = discardedSelf && data.EventCardMustBeSelf;
+                    var effectContextCard = discardSelfTrigger ? card : conditionCard;
+                    if (!MatchesEventCardGate(data, card, ctx.CauseCard ?? effectContextCard, ctx)) continue;
                     // 【2026-11-28·成为目标】事件**主体**门禁（"本方吸血鬼/法师"这类，与事件卡分开）
                     if (!MatchesEventSubjectGate(data, card, ctx)) continue;
 
@@ -1269,7 +1282,7 @@ namespace Script.Manager
                     int condPlayerId = (isDuelParticipant && !UsesEventPlayerSemantics(data.Condition?.Predicate))
                         ? card.ControllerId
                         : ctx.TriggeringPlayerId;
-                    if (EE == null || !EE.EvaluateCondition(data.Condition?.Predicate, card, conditionCard, conditionCard, condPlayerId, ctx.TargetAreaId, data.Condition?.Param, ctx.CausePlayerId, batchFacts, deathEvent: ctx.DeathVersion))
+                    if (EE == null || !EE.EvaluateCondition(data.Condition?.Predicate, card, effectContextCard, effectContextCard, condPlayerId, ctx.TargetAreaId, data.Condition?.Param, ctx.CausePlayerId, batchFacts, deathEvent: ctx.DeathVersion))
                     {
                         skippedCond++;
                         GD.Print($"[Trigger] 触发条件不满足（EffectId={data.EffectId}, 来源={tmpl.CardName}, 事件={evt}），跳过");
@@ -1365,7 +1378,7 @@ namespace Script.Manager
                         }
                         else
                         {
-                            var st = EE.EvaluateDynamicValue(data, card, conditionCard, ctx.TargetAreaId,
+                            var st = EE.EvaluateDynamicValue(data, card, effectContextCard, ctx.TargetAreaId,
                                 ctx.ExtraInt, out int collectedValue, out string dynReason);
                             if (st == EffectEngine.DynamicValueState.Blocked)
                             {
@@ -1405,7 +1418,7 @@ namespace Script.Manager
                         ControllerId = listenerControllerId,
                         EffectDataRef = data,
                         CheckTargetsBeforeTriggerOrder = targetsAtDispatch,
-                        TargetCardUid = EventCardUidFor(data, ctx),
+                        TargetCardUid = discardSelfTrigger ? card.UID : EventCardUidFor(data, ctx),
                         CausePlay = ctx.CausePlay,
                         CapturedSpellCopy = spellCopy,
                         HasValidTarget = true,
@@ -1466,7 +1479,8 @@ namespace Script.Manager
                 // 授予的没有 `EffectData`，故按 `GrantedStrikeAmounts` 逐条合成（一条 = 一次授予的点数）。
                 // 例：袭击2（自带）+ 授予袭击1 ⇒ 两条：袭击2、袭击1；两次授予袭击1 ⇒ 两条袭击1。
                 // 仅在"现身触发"且该卡是事件主体时合成（现身袭击＝该角色自己现身）。
-                if (timing == EffectTiming.UncoverTrigger && card == ctx.SourceCard)
+                if (timing == EffectTiming.UncoverTrigger && card == ctx.SourceCard
+                    && card.GrantedStrikeAmounts.Count > 0 && !IsGrantedTriggerLocked(card, "袭击"))
                 {
                     var grantedStrikes = card.GrantedStrikeAmounts;
                     for (int gi = 0; gi < grantedStrikes.Count; gi++)
@@ -1504,6 +1518,7 @@ namespace Script.Manager
                     if (template == null || template.Timing != timing) continue;
                     if (!card.HasKeyword(kv.Key)) continue;                    // 未被授予（运行期关键字集合）
                     if (FamousKeywordRule.IsFamousAbility(template)) continue;
+                    if (IsGrantedTriggerLocked(card, kv.Key)) continue;
                     // ⚠ 用 `HasUnconditionalInherentKeyword` 而**不是** `HasInherentKeyword`：
                     // 后者只看 `ContinuousGrants`、**完全不看 `PrereqSpec`**，于是"自己持续授予自己"的
                     // 带前提词条被误判成"卡面印刷词条、已由上方扫描收集"——而上方的 `EffectDataList` 扫描

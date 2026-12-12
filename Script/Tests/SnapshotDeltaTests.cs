@@ -628,6 +628,70 @@ namespace Script.Tests
 
         // ==================== 7) 真实链路：增量还原 == 服务端过滤后快照 ====================
 
+        [Scenario("SCN-DQ004-MIXED-ZONES-SNAPSHOT-PRIVACY")]
+        public void TestDQ004_跨区洗混全量和增量保序且仅授权者可见附属身份()
+        {
+            var game = NewGame(421);
+            game.PlayerActionService.SetupInitialAreas(2);
+            string area = JzWmFixture.Area(game);
+            var ordinary = JzWmFixture.Field(game, JzWmFixture.Load("XQ", "XQ022_zhouyiyuanbeilunxiensi"));
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 1);
+            game.ZoneManager.AttachAndRegister(child, null, area);
+            bool ShowsAbility(GameSnapshot s) => s.View.ActivationAbilities.Exists(a =>
+                a.SourceUid == ordinary.UID && a.EffectId == "XQ022_2_TapOrUntapSelfBothSides");
+            Assert.IsTrue(ShowsAbility(game.BuildSnapshotFor(2)), "正面时敌方能看到双方都可发动的能力");
+            ordinary.SetCovert(true);
+            child.SetCovert(true);
+            var interrogate = BtFixture.Hand(game, "LC028_xingxun", 2);
+            var ritual = BtFixture.Hand(game, "JZ036_xueji", 2);
+            var loop = new LoopbackTransport();
+            loop.Start();
+            var inbox = new List<string>();
+            loop.RegisterSession("other", payload => inbox.Add(payload));
+            var host = new MatchHost("dq004", game, loop);
+            host.StartServing();
+            try
+            {
+                host.BindSeat(2, "other");
+                host.PushSnapshot();
+                Assert.AreEqual(2, game.ZoneManager.ShuffleCovertInArea(area, 1, new WmFeedbackD5Tests.FixedShuffleRng()));
+                host.PushSnapshot();
+                Assert.IsTrue(inbox[1].StartsWith(SnapshotSerializer.DeltaPrefix, StringComparison.Ordinal));
+                var stream = new SnapshotStreamAssembler();
+                Assert.IsTrue(stream.TryAccept(inbox[0], out var before));
+                Assert.IsTrue(stream.TryAccept(inbox[1], out var delta));
+                var full = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(game.BuildSnapshotFor(2)));
+                var owner = game.BuildSnapshotFor(1);
+                bool ChildFirst(GameSnapshot s) => s.Zones.FindIndex(r => r.Uid == child.UID)
+                    < s.Zones.FindIndex(r => r.Uid == ordinary.UID);
+                Assert.IsFalse(ChildFirst(before));
+                Assert.IsTrue(ChildFirst(delta) && ChildFirst(full) && ChildFirst(owner));
+                foreach (var snapshot in new[] { before, delta, full })
+                {
+                    Assert.IsFalse(ShowsAbility(snapshot), "对手不能从置灰能力识别暗藏者");
+                    var concealed = snapshot.Zones.Find(r => r.Uid == child.UID);
+                    Assert.IsTrue(concealed.IsHidden && concealed.IsCovert && string.IsNullOrEmpty(concealed.TemplateUid));
+                    Assert.IsTrue(string.IsNullOrEmpty(concealed.BaseTemplateUid) && string.IsNullOrEmpty(concealed.AttachedToUid));
+                    Assert.IsTrue(concealed.Zone == CardZone.AreaZone && !concealed.IsAttached);
+                    var hiddenTargets = snapshot.View.PlayTargets.Find(row => row.SourceUid == interrogate.UID).TargetUids;
+                    Assert.IsTrue(hiddenTargets.Contains(child.UID) && hiddenTargets.Contains(ordinary.UID));
+                    Assert.AreEqual(ChildFirst(snapshot), hiddenTargets.IndexOf(child.UID) < hiddenTargets.IndexOf(ordinary.UID));
+                    var visibleTargets = snapshot.View.PlayTargets.Find(row => row.SourceUid == ritual.UID).TargetUids;
+                    Assert.IsFalse(visibleTargets.Contains(child.UID) || visibleTargets.Contains(ordinary.UID));
+                }
+                var known = owner.Zones.Find(r => r.Uid == child.UID);
+                Assert.AreEqual(CardZone.AttachedZone, known.Zone);
+                Assert.AreEqual(child.PlayerTemplate.UID, known.TemplateUid);
+                var inspector = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC057"), 2);
+                Assert.AreEqual(known.TemplateUid, game.BuildSnapshotFor(2).Zones.Find(r => r.Uid == child.UID).TemplateUid);
+                inspector.SetTapped(true);
+                Assert.IsTrue(game.BuildSnapshotFor(2).Zones.Find(r => r.Uid == child.UID).IsHidden);
+                ordinary.SetCovert(false);
+                Assert.IsTrue(ShowsAbility(game.BuildSnapshotFor(2)), "翻回正面恢复对手的能力投影");
+            }
+            finally { host.StopServing(); }
+        }
+
         public void Test真实链路增量还原与服务端过滤后快照一致()
         {
             var loop = new LoopbackTransport();

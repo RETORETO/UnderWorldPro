@@ -10,8 +10,7 @@ namespace Cards.Effects.PlayerCards.JZ
     /// 卡文：**进场触发：若有敌方玩家的手牌数量少于或等于三张，则在本地区上放置一个本方势力标志。**
     ///
     /// 实现（零新原语）：
-    ///  · 条件＝`Predicate="OpponentHandLe3"`（既有谓词：敌方手牌 ≤3；**在结算时实时求值**，
-    ///    进场后对手可能因响应而改变手牌数，故不能提前快照）；
+    ///  · `BranchPredicate="OpponentHandLe3"` 在结算时读取原触发席对手的当前手牌数。
     ///  · 「在本地区上放置一个本方势力标志」＝`PlaceToken{"势力标志","1"}`（缺省落点＝效果来源所在地区，
     ///    即本卡进场落点）。
     /// </summary>
@@ -27,7 +26,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 EffectId = "JZ022_1_PlaceMarkerIfEnemyHandLow",
                 Timing = EffectTiming.EnterTrigger,
                 Forced = false,
-                Condition = new EffectCondition { Predicate = "OpponentHandLe3" },
+                Condition = new EffectCondition { BranchPredicate = "OpponentHandLe3" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
                 Actions = new Array<EffectAction>
                 {
@@ -39,7 +38,7 @@ namespace Cards.Effects.PlayerCards.JZ
                 },
                 Duration = "瞬时",
                 CardText = "进场触发：若有敌方玩家的手牌数量少于或等于三张，则在本地区上放置一个本方势力标志。",
-                FaqNote = "条件按**结算时**对手手牌数判定（不是进场那一刻的快照）；不满足则整条效果不结算、不入堆叠。",
+                FaqNote = "进场时收集触发；结算时仅在原触发玩家的对手手牌不超过三张时放置势力标志。",
             });
         }
     }

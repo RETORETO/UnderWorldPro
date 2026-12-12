@@ -230,6 +230,7 @@ public partial class TurnManager
         // Gateway callbacks can finish synchronously while the rest of an entry still has to run.
         if (!_publicHistoryInline)
         {
+            if (_publicHistorySettlement != null) OnStackEntryFinished?.Invoke(_publicHistorySettlement);
             AppendPublicStackResult(PublicHistoryKind.Resolved, _publicHistorySettlement);
             _publicHistorySettlement = null;
         }

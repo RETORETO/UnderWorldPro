@@ -148,6 +148,7 @@ namespace Script.Tests
 
         // ==================== ② JC052 端到端：本地区其他角色与暗藏者全灭 ====================
 
+        [Scenario("SCN-JC-ADMIT-052-DESTROY")]
         public void TestK2_JC052_进场消灭本地区其他角色与暗藏者()
         {
             var game = NewGame(2);
@@ -184,6 +185,7 @@ namespace Script.Tests
         /// 两个进场触发都结算，**进场 A 应当消灭 JC052**（A 是版本号更老的 JC052 发动的）"。
         /// 即"其他角色"里的"其他"＝**与收集该触发时同一张卡**；版本已变则现存这张"自己"可被消灭。
         /// </summary>
+        [Scenario("SCN-JC-ADMIT-052-DESTROY")]
         public void TestK2_JC052_版本号不同的自己会被老触发消灭()
         {
             var game = NewGame(1);
@@ -298,6 +300,7 @@ namespace Script.Tests
             Assert.AreEqual(ActionVerb.Destroy, e.Actions[0].Verb, "动作为消灭");
         }
 
+        [Scenario("SCN-JC-ADMIT-050-DESTROY")]
         public void TestK2_JC050_消灭所选地区全部角色()
         {
             var game = NewGame(2);
@@ -325,6 +328,7 @@ namespace Script.Tests
         // ==================== ④ 其余群体卡：JC011 / JC056 / JC132 / JC047 ====================
 
         /// <summary>JC011 现身触发：横置本地区所有**敌方**角色（本方不受影响、他地区不受影响）。</summary>
+        [Scenario("SCN-JC-ADMIT-011-TAP")]
         public void TestK2_JC011_横置本地区所有敌方角色()
         {
             var game = NewGame(2);
@@ -360,6 +364,7 @@ namespace Script.Tests
         }
 
         /// <summary>JC056 进场触发：横置本地区所有**暗藏者**（角色不受影响）。</summary>
+        [Scenario("SCN-JC-ADMIT-056-TAP")]
         public void TestK2_JC056_横置本地区所有暗藏者()
         {
             var game = NewGame();
@@ -395,6 +400,7 @@ namespace Script.Tests
         }
 
         /// <summary>JC132 行动：选地区 → 横置该地区所有角色。</summary>
+        [Scenario("SCN-JC132-TAP")]
         public void TestK2_JC132_横置所选地区所有角色()
         {
             var game = NewGame(2);
@@ -416,6 +422,7 @@ namespace Script.Tests
         }
 
         /// <summary>JC047 行动：选地区 → 对该地区所有角色各造成 1 点伤害。</summary>
+        [Scenario("SCN-JC-ADMIT-047-HARM")]
         public void TestK2_JC047_所选地区角色各受1点伤害()
         {
             var game = NewGame(2);

@@ -156,7 +156,7 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 二选一费用：名誉点够 ⇒ 不扣普通费用；只有 1 点名誉点 ⇒ 走 3 费用。
+        /// 只有一种渠道可支付时自动选择该渠道。
         /// ★负例：把 `RenownAltCost` 置 0 ⇒ 名誉点那侧永远走费用，第一条断言红。
         /// </summary>
         [Scenario("SCN-MSLC03-ADMISSION-7D6AF53224")]
@@ -169,7 +169,7 @@ namespace Script.Tests
             var game = NewGame();
             var council = PutCouncil(game, c);
             EnterActionStep(game, 1);
-            GiveAssets(game, 1, 5);
+            GiveAssets(game, 1, 1);
             game.CardManager.AddCounter(council, EffectEngine.RenownMarker, 2);
 
             // 「目标**城市**地区」：把首个地区标成城市（`AreaHasSubCategory` 先读实例授予）
@@ -201,10 +201,68 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 生成警察指示物角色：空地区 ⇒ 生成一个**角色**（不是空壳卡）；地区已有本方角色 ⇒ 不生成。
-        /// ★负例：把 `RequirePredicate` 去掉 ⇒ 第二条（已有本方角色）也会生成，断言红；
-        ///        把 TK003 的 `CategoryFlag` 退回 0 ⇒ 第一条"是角色"红。
+        /// 两路可付时应等待明确选择，取消、超时与错误输入均不扣款。
         /// </summary>
+        [Scenario("SCN-MSLC03-PAYMENT-CHOICE")]
+        public void TestMSLC03_费用名誉都足够才询问及取消不付费()
+        {
+            foreach (string mode in new[] { "pay-renown", "pay-mana", "cancel", "timeout", "invalid" })
+            {
+                var game = NewGame();
+                var council = PutCouncil(game, Load("MSLC03_jingchaju"));
+                var ability = council.CouncilTemplate.ActivationOptions[0].EffectDataList[0];
+                EnterActionStep(game);
+                GiveAssets(game, 1, 4);
+                game.CardManager.AddCounter(council, EffectEngine.RenownMarker, 2);
+                string city = FirstArea(game);
+                game.AreaManager.GetAreaInstance(city).Grant("SubCategory", "城市", 1);
+                int before = game.PlayerManager.GetAvailableMana(1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                Assert.IsFalse(game.EffectEngine.ActivateAbility(council, ability, null, -1, null, city),
+                    "两路可用时无支付选择不得由底层自动扣款");
+                var task = game.TurnManager.ActivateAbilityWithChoicesAsync(1, council.UID, ability.EffectId, null, -1);
+                Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectTarget, gateway.PendingRequestAt(0)?.RequestKind);
+                gateway.AnswerAt(0, city);
+                var request = gateway.PendingRequestAt(0);
+                Assert.AreEqual(Script.Net.ChoiceRequest.Kind.ForceChoice, request?.RequestKind);
+                Assert.AreEqual(1, request.PlayerId);
+                Assert.IsTrue(game.TurnManager.IsAtomicLocked);
+                Assert.IsFalse(council.IsTapped);
+                Assert.AreEqual(before, game.PlayerManager.GetAvailableMana(1));
+                if (mode == "timeout") gateway.CancelAt(0);
+                else gateway.AnswerAt(0, mode);
+                bool ok = mode is "pay-mana" or "pay-renown";
+                Assert.IsTrue(task.IsCompletedSuccessfully);
+                Assert.AreEqual(ok, task.Result);
+                Assert.AreEqual(ok, council.IsTapped);
+                Assert.AreEqual(!ok, game.StackManager.IsEmpty);
+                Assert.AreEqual(mode == "pay-renown" ? 0 : 2, game.EffectEngine.GetRenown(1));
+                Assert.AreEqual(before - (mode == "pay-mana" ? 3 : 0), game.PlayerManager.GetAvailableMana(1));
+                Assert.IsFalse(game.TurnManager.IsAtomicLocked);
+            }
+        }
+
+        [Scenario("SCN-MSLC03-FACE-UP-COUNT")]
+        public void TestMSLC03_与观察员均统计附属角色排除纯附属与暗藏()
+        {
+            foreach (bool isRole in new[] { false, true })
+            {
+                var game = NewGame();
+                var council = PutCouncil(game, Load("MSLC03_jingchaju"));
+                string area = FirstArea(game);
+                var resident = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(isRole ? "JZ072" : "LC010"), 1);
+                game.ZoneManager.AttachAndRegister(resident, null, area);
+                var hidden = game.CardManager.CreateCardInstance(Probe("lc-hidden-ally"), 1);
+                hidden.SetCovert(true);
+                game.ZoneManager.MoveToArea(hidden, area, 1);
+                var observer = PutCouncil(game, Load("MSLC01_lianxihui"), 2);
+                Assert.AreEqual(isRole, game.EffectEngine.EvaluateCondition("敌方角色多于本方", observer, null));
+                game.EffectEngine.ResolveEffect(council.CouncilTemplate.ActivationOptions[0].EffectDataList[0], council, null, area, -1);
+                Assert.AreEqual(!isRole, FindTokenInArea(game, area, MSLC03_jingchaju.PoliceTokenUid) != null);
+            }
+        }
+
+
         [Scenario("SCN-MSLC03-ADMISSION-CBCCD8379E")]
         public void TestMSLC03_生成警察指示物角色()
         {

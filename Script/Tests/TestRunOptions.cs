@@ -30,6 +30,8 @@ namespace Script.Tests
         public bool ListOnly;
         public int Repeat = 1;
         public string[] BotPair;
+        public string ExploreCard;
+        public int? ExploreSeat;
         public bool BotFull;
         public bool BotCalibration;
         public Script.Net.Godot.BotDifficulty[] BotDifficulties;
@@ -154,6 +156,22 @@ namespace Script.Tests
                         o.BotPair = pair;
                         break;
 
+                    case "bot-explore":
+                        if (string.IsNullOrEmpty(val) || !System.Text.RegularExpressions.Regex.IsMatch(val, @"\A[A-Z]{2,4}[0-9]{2,4}\z"))
+                        {
+                            o.Error = "--bot-explore 需要牌号，例如 WM008 或 XQ033";
+                            return o;
+                        }
+                        o.ExploreCard = val;
+                        break;
+                    case "bot-explore-seat":
+                        if (val is not ("1" or "2"))
+                        {
+                            o.Error = "--bot-explore-seat 需要座位 1 或 2";
+                            return o;
+                        }
+                        o.ExploreSeat = val == "1" ? 1 : 2;
+                        break;
                     case "bot-full":
                         o.BotFull = true;
                         break;
@@ -208,6 +226,10 @@ namespace Script.Tests
                         return o;
                 }
             }
+            if (o.ExploreSeat != null && o.ExploreCard == null)
+                o.Error = "--bot-explore-seat 需要 --bot-explore";
+            if (o.ExploreCard != null && (o.BotPair == null || o.BotCalibration || o.BotDifficulties != null))
+                o.Error = "探索需要 --bot-pair，使用普通难度和生产规则，不能与校准或难度参数共用";
             return o;
         }
 

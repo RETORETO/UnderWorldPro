@@ -124,6 +124,7 @@ namespace Script.UI
         /// <summary>动画抬层前的原层级（Apply 记、Settle/Cancel 还原）。</summary>
         public int MoveSavedZ { get; set; }
         public bool MoveZApplied { get; set; }
+        private float MoveSpeed => MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
 
         /// <summary>
         /// 【2026-11-06·S5】错峰起跑等待时间（秒）。`CardMoveAnim.ApplyAt` 写入：
@@ -528,7 +529,7 @@ namespace Script.UI
         private void StepZoneScale(float delta)
         {
             if (!_zoneScaling) return;
-            _zoneScale = CardZoneScaleAnim.Step(_zoneScale, delta, ReturnSpeed, _restScale);
+            _zoneScale = CardZoneScaleAnim.Step(_zoneScale, delta, MoveSpeed, _restScale);
             if (CardZoneScaleAnim.Arrived(_zoneScale, _restScale))
             {
                 _zoneScale = _restScale;
@@ -797,8 +798,7 @@ namespace Script.UI
             if (GlobalPosition.DistanceTo(goal) > CardMoveAnim.ArriveEpsilon)
             {
                 // 【2026-10-21】系数改为帧率无关（60fps 下与旧的固定 0.15 逐帧一致）
-                float speed = MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
-                GlobalPosition = GlobalPosition.Lerp(goal, CardMoveAnim.StepFactor(speed, delta));
+                GlobalPosition = GlobalPosition.Lerp(goal, CardMoveAnim.StepFactor(MoveSpeed, delta));
             }
             else
             {
@@ -876,6 +876,11 @@ namespace Script.UI
         {            // 【2026-09 诊断】"卡有高亮但双击完全没日志"（用户实测，单机）：需要区分
             // "事件压根没到卡 UI（被上层遮挡/吞掉）"与"到了但链路静默 return"。
             // 故对**可发动的场上卡**记一条左键日志（量极小：只在高亮激活卡上落笔）。
+            if (!KeepPrintedFace && GetNodeOrNull<BattleCounters>("__CardCounters")?.HandleInput(@event) == true)
+            {
+                AcceptEvent();
+                return;
+            }
             if (@event is InputEventMouseButton diagMouse && diagMouse.ButtonIndex == MouseButton.Left
                 && diagMouse.Pressed && CanActivate && _instance != null)
             {
@@ -1018,11 +1023,8 @@ namespace Script.UI
 
             // 费用（2026-08-11）：若当前控制者享有玩家级费用修正（如 JC012 下一张帷幕守望牌-1），
             // 实时显示减后费用，并以绿色提示"可减费"。减费由 EffectEngine 费用修正栈驱动，TurnManager 读取。
+            RefreshStats();
             RefreshCostReduction();
-
-            // 能力值（使用动态值）——与 `RefreshStats` 同一函数来源，保证"调/战/势"三项对称
-            if (_investigationLabel != null)
-                _investigationLabel.Text = "调 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Investigation));
 
             // 实例ID（inst_xx，用于调试/规则定位，唯一标识一张卡实例）
             if (_instanceIdLabel != null)
@@ -1032,15 +1034,6 @@ namespace Script.UI
             if (_categoryLabel != null)
                 _categoryLabel.Text = CategoryText(instance.EffectiveCategoryFlag);
 
-            // 子类型（静态模板 + 运行时授予），如"子类型：鸟/魔宠"
-            RefreshSubCategoriesLabel();
-            RefreshMagicDomainsLabel();
-            if (_combatLabel != null)
-                _combatLabel.Text = "战 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Strength));
-            if (_powerLabel != null) _powerLabel.Text = "势 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Power));
-            if (_defenseLabel != null)
-                _defenseLabel.Text = instance.HasDefense ? "防 " + SafeNum(instance.CurrentDefense) : "无防";
-
             // ---------- 加载正面卡图 ----------
             // 【A-2·2026-11-08】一律走 `CardArtStore`：编辑器/桌面/测试下它有缓存时**同步回调**
             // （行为与原来的直接 Load 一致）；Web 导出里卡图不在包内，它会在下载到货后回调补贴。
@@ -1048,12 +1041,14 @@ namespace Script.UI
             {
                 TaskCardPresentation.SetOrientation(_frontface, template.IsTaskArea ? false : null);
                 TaskCardPresentation.SetOrientation(_cardImage, template.IsTaskArea ? false : null);
-                if (!template.IsTaskArea) TaskCardPresentation.SetCost(_frontface, null);
+                if (KeepPrintedFace && !template.IsTaskArea) TaskCardPresentation.SetCost(_frontface, null);
                 string imagePath = ResolveCardImagePath(template.UID);
                 CardArtStore.Request(imagePath, texture =>
                 {
                     if (texture == null) return;
-                    if (!GodotObject.IsInstanceValid(this)) return;          // 卡已重建/回收
+                    if (!GodotObject.IsInstanceValid(this) || _instance != instance) return;
+                    if (!KeepPrintedFace) texture = BattleCardPlate.FitArt(texture);
+                    _plate?.SetArtWidth(texture.GetWidth());
                     if (_frontface != null && GodotObject.IsInstanceValid(_frontface))
                     {
                         TaskCardPresentation.SetTexture(_frontface, texture);
@@ -1081,21 +1076,19 @@ namespace Script.UI
             SetFace(true);
         }
 
-    public void RefreshStats()
-    {
-        if (!GodotObject.IsInstanceValid(this)) return;   // 节点已释放（QueueFree 后）则不刷新
-        if (_instance == null || _instance.PlayerTemplate == null) return;
-            // 【2026-09·JC051 用户口径】**三项数值完全对称**：调/战/势一律读**地区合计逐卡同一函数**
-            // `AreaStatsCalculator.ValueOf(card, type, playerManager)`（其内部按 `IsFirstPlayer` 判先手）：
-            //   先手回合 ＝ 基础值 ＋【先手值】＋ 临时授予（调查/战斗/势力）＋【先手值】临时先手授予（白眼/白刀/白星）
-            //   后手回合 ＝ 基础值 ＋ 临时授予
-            // 于是不再需要" (先手+N) / (调查+N)" 之类文本标签（数值里已含，标签会造成"数字＋标签"双计的错觉）。
+        public void RefreshStats()
+        {
+            if (!GodotObject.IsInstanceValid(this) || _instance?.PlayerTemplate == null) return;
+            RefreshSubCategoriesLabel();
+            RefreshMagicDomainsLabel();
+            if (!KeepPrintedFace)
+            {
+                RefreshBattlePlate();
+                return;
+            }
+
             if (_investigationLabel != null) _investigationLabel.Text = "调 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Investigation));
             if (_combatLabel != null) _combatLabel.Text = "战 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Strength));
-            // 子类型随持续效果授予/撤销刷新（如 JC030 在场获得"吸血鬼"）
-            RefreshSubCategoriesLabel();
-            // 魔法领域随光环授予/撤销刷新（如 JC060 给无领域角色加"心"=心灵领域）
-            RefreshMagicDomainsLabel();
             if (_powerLabel != null) _powerLabel.Text = "势 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Power));
             if (_defenseLabel != null && _instance.HasDefense) _defenseLabel.Text = "防 " + SafeNum(_instance.CurrentDefense);
         }
@@ -1188,7 +1181,8 @@ namespace Script.UI
                 _costLabel.Text = "—";
                 _costLabel.Modulate = Colors.White;
             }
-            if (tmpl.IsTaskArea) TaskCardPresentation.SetCost(_frontface, _costLabel.Text, _costLabel.Modulate);
+            if (_plate != null) TaskCardPresentation.SetCost(_plate, _costLabel.Text, _costLabel.Modulate);
+            else if (tmpl.IsTaskArea) TaskCardPresentation.SetCost(_frontface, _costLabel.Text, _costLabel.Modulate);
         }
 
         /// <summary>当前是否为正面朝上（持久状态，供 PM 命令 flip 判断）</summary>
@@ -1277,10 +1271,11 @@ namespace Script.UI
             if (_subCategoriesLabel != null) _subCategoriesLabel.Visible = hint;
             if (_magicDomainsLabel != null) _magicDomainsLabel.Visible = hint;
 
-            // 【2026-10-20·第二批·用户口径】"调/战/势/防"只在**争夺区**与**附属/封印区**显示，
-            // 其余区域（手牌/牌库/墓地/资产/分数/检视窗）只留费用。见 `ZoneShowsStatValues`。
-            bool stats = isFaceUp && _instance != null && ZoneShowsStatValues(_instance.CurrentZone);
-            if (_costLabel != null) _costLabel.Visible = isFaceUp && _instance?.PlayerTemplate?.IsTaskArea != true;
+            // 战场牌显示框内数值，悬浮镜像保留原先按区域显示标签的规则。
+            if (_plate != null) _plate.Visible = isFaceUp;
+            if (!KeepPrintedFace && GetNodeOrNull<BattleCounters>("__CardCounters") is { } counters) counters.Visible = isFaceUp;
+            bool stats = KeepPrintedFace && isFaceUp && _instance != null && ZoneShowsStatValues(_instance.CurrentZone);
+            if (_costLabel != null) _costLabel.Visible = KeepPrintedFace && isFaceUp && _instance?.PlayerTemplate?.IsTaskArea != true;
             if (_investigationLabel != null) _investigationLabel.Visible = stats;
             if (_combatLabel != null) _combatLabel.Visible = stats;
             if (_powerLabel != null) _powerLabel.Visible = stats;

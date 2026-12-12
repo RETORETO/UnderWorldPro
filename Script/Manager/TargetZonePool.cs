@@ -115,6 +115,7 @@ namespace Script.Manager
                 for (int p = 1; p <= 2; p++)
                 {
                     var cards = zone == CardZone.Graveyard ? zm.GetGraveyardCardsForEffect(sourceController, p)
+                        : kind == TargetKind.Attachment ? zm.GetFieldAttachments(p)
                         : zm.GetZoneCards(zone.Value, p);
                     foreach (var c in cards)
                     {
@@ -198,8 +199,8 @@ namespace Script.Manager
             // （结附于地区：JZ072/JZ073；结附于角色：JC121）——`GetAreaCards()` 只扫 `AreaZone`，
             // 扫不到它们 ⇒ 可发动性判定与客户端候选都会漏（表现为"目标角色的效果选不到、按钮还置灰"）。
             // 与 `TurnManager.AppendAreaZoneCandidates` 的补充枚举同一判据（`IsAttachedCharacterQualified`）。
-            if (zm != null && (spec.Kind == TargetKind.Character || spec.KindAlt == TargetKind.Character
-                               || (spec.SpecAlt != null && AnyAreaKind(spec.SpecAlt))))
+            // 上方 AnyAreaKind 已限定为角色或暗藏者，两者都要枚举地区附属并复检朝向。
+            if (zm != null)
             {
                 foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, 0))
                 {
@@ -212,6 +213,7 @@ namespace Script.Manager
                     if (!Matches(spec, c, sourceController, pm)) continue;
                     result.Add(c);
                 }
+                zm.ApplyCovertDisplayOrder(result, card => card);
             }
             return result;
         }

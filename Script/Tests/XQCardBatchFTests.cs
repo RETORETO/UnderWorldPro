@@ -229,6 +229,12 @@ namespace Script.Tests
             int grave1Before = GraveCount(game, 1);
             int grave2Before = GraveCount(game, 2);
 
+            var area = Area(game, 0);
+            var otherArea = Area(game, 1);
+            game.AreaManager.AddPowerMark(area, 1, 1);
+            game.AreaManager.AddPowerMark(otherArea, 2, 1);
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 1), "前置：本方势力在地区一");
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(otherArea, 2), "前置：对方势力在地区二，避免同区抵销");
             // 锁定"目标玩家＝自己（P1）"后结算
             game.EffectEngine.ResolveSorcery(card, null, -1, "", null, -1, new List<int> { 1 });
 
@@ -237,6 +243,8 @@ namespace Script.Tests
                 "自己的牌库 +2：墓地那张 + 轮回秘仪自身（事务卡不再被拽进墓地）");
             Assert.AreEqual(grave2Before, GraveCount(game, 2), "对手墓地不动");
             Assert.AreEqual(deck2Before, DeckCount(game, 2), "对手牌库不动");
+            Assert.AreEqual(1, game.AreaManager.GetPowerMark(area, 1), "选自己的墓地也不移除本方势力");
+            Assert.AreEqual(0, game.AreaManager.GetPowerMark(otherArea, 2), "遏制仍由对手移除自己的势力");
         }
 
         // ==================== ② XQ033 慈悲（目标地区上具［黑刀］**或**［白刀］的角色洗回牌库） ====================

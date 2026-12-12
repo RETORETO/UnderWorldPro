@@ -49,6 +49,7 @@ namespace Cards.Effects.PlayerCards.JC
                 Timing = EffectTiming.Continuous,
                 ContinuousPrereq = "常驻",
                 IsAura = true,
+                AuraTargetsFaceUpAreaCharacters = true,
                 AuraFilterKeyword = "灵体",   // 【P3·E】按关键词筛选
                 ContinuousEffect = "所有其他本方灵体角色获得［白星］",
                 ContinuousGrants = new Array<EffectGrant>

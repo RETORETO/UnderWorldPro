@@ -276,13 +276,50 @@ namespace Script.Tests
             string ui = Read("Script/UI/CardUI.cs");
             Assert.IsTrue(ui.Contains("CardMoveAnim.Settle(this)"), "到位时必须还原动画层级");
             Assert.IsTrue(ui.Contains("CardMoveAnim.Cancel(this)"), "拖拽/冻结时必须清理动画状态");
-            Assert.IsTrue(ui.Contains("CardMoveAnim.StepFactor(ReturnSpeed, delta)"),
+            Assert.IsTrue(ui.Contains("CardMoveAnim.StepFactor(MoveSpeed, delta)") && ui.Contains("Step(_zoneScale, delta, MoveSpeed, _restScale)"),
                 "平滑归位必须用帧率无关系数");
         }
 
         // ============================================================
         // ⑦ 【2026-11-04·M2】牌库进出：飞行投影层（缺口②③）
         // ============================================================
+
+        public void TestFly_水平位移抬升与放大按同一个进度减速()
+        {
+            Node host = GameManager.Instance;
+            Assert.IsNotNull(host);
+            var layer = new CardFlyLayer();
+            host.AddChild(layer);
+            try
+            {
+                var ghost = GhostCard.Create(null, false);
+                layer.AddChild(ghost);
+                var start = new Vector2(100, 150);
+                var end = start + new Vector2(500, 0);
+                Assert.IsTrue(layer.Adopt(ghost, start, end, false, false, duration: 1f,
+                    keepOnLand: true, settle: true, toRotation: 90f));
+                float previous = 0f;
+                float step = 1f;
+                for (int frame = 1; frame <= 20; frame++)
+                {
+                    layer._Process(0.05f);
+                    Vector2 center = CardLayoutHelper.VisualGlobalRect(ghost).GetCenter();
+                    float distance = (center.X - start.X - ghost.Size.X / 2f) / 500f;
+                    Assert.IsTrue(distance > previous && distance - previous < step, "卡心应全程移动且先快后慢");
+                    float lift = distance <= CardFlyLayer.LiftPeakDistance
+                        ? distance / CardFlyLayer.LiftPeakDistance
+                        : (1f - distance) / (1f - CardFlyLayer.LiftPeakDistance);
+                    float zoom = (ghost.Scale.X - 1f) / (CardFlyLayer.PlayLiftScale - 1f);
+                    Assert.IsTrue(Mathf.Abs(zoom - lift) < 0.001f, "放大和收回进度应与卡心位移同步");
+                    Assert.IsTrue(Mathf.Abs(center.Y - (start.Y + ghost.Size.Y / 2f - lift * 48f)) < 0.01f,
+                        "抬升高度也应使用相同进度");
+                    Assert.IsTrue(Mathf.IsEqualApprox(ghost.Scale.X, ghost.Scale.Y), "横置时也要保持等比缩放");
+                    step = distance - previous;
+                    previous = distance;
+                }
+            }
+            finally { layer.Free(); }
+        }
 
         public void TestFly_判定曲线与层级()
         {
@@ -294,15 +331,21 @@ namespace Script.Tests
             Assert.IsTrue(CardFlyLayer.ShouldFly(new Vector2(0, 0), new Vector2(0, 40), true, true),
                 "位移够远要飞");
 
-            // smoothstep：两端导数为 0、中点 0.5、全程单调
+            // 缓出：前半段覆盖大部分距离，后半段连续减速。
             Assert.IsTrue(Mathf.Abs(CardFlyLayer.Progress(0f)) < 1e-4f, "t=0 未起步");
             Assert.IsTrue(Mathf.Abs(CardFlyLayer.Progress(1f) - 1f) < 1e-4f, "t=1 到位");
-            Assert.IsTrue(Mathf.Abs(CardFlyLayer.Progress(0.5f) - 0.5f) < 1e-4f, "smoothstep 中点应为 0.5");
+            Assert.IsTrue(Mathf.Abs(CardFlyLayer.Progress(0.5f) - 0.75f) < 1e-4f, "前半段应移动约 75%");
+            float previousStep = 1f;
             float prev = -1f;
             for (int i = 0; i <= 20; i++)
             {
                 float v = CardFlyLayer.Progress(i / 20f);
                 Assert.IsTrue(v >= prev - 1e-5f, "进度必须单调不减");
+                if (i > 0)
+                {
+                    Assert.IsTrue(v - prev < previousStep, "等时间隔位移应持续减小");
+                    previousStep = v - prev;
+                }
                 prev = v;
             }
 
