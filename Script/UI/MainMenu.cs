@@ -9,6 +9,8 @@ public partial class MainMenu : Control
     private Button _startButton;
     private Button _deckButton;
     private Button _quitButton;
+    private Button _settingsButton;
+    private SettingsWindow _settings;
     private Button _onlineButton;   // 【增量 B】联机对战（大厅页）
     private Button _hostButton;     // 【增量 D】建立主机（本进程内嵌服务端 + 自动建房）
 
@@ -33,6 +35,8 @@ public partial class MainMenu : Control
         _startButton = GetNode<Button>("ButtonContainer/StartButton");
         _deckButton = GetNode<Button>("ButtonContainer/DeckButton");
         _quitButton = GetNode<Button>("ButtonContainer/QuitButton");
+        _settingsButton = GetNode<Button>("ButtonContainer/SettingsButton");
+        _settingsButton.Pressed += OpenSettings;
         // 联机入口：场景里可能尚未加该按钮（旧场景），故用 GetNodeOrNull 容错
         _onlineButton = GetNodeOrNull<Button>("ButtonContainer/OnlineButton");
         // 建立主机入口：同样容错（旧场景/未加节点的场合不报错）
@@ -153,6 +157,16 @@ public partial class MainMenu : Control
         }
     }
 
+    private void OpenSettings()
+    {
+        if (_settings == null)
+        {
+            _settings = new SettingsWindow { Name = "SettingsWindow", Visible = false };
+            AddChild(_settings);
+        }
+        WindowCenter.PopupCentered(_settings);
+    }
+
     private void ApplyTheme()
     {
         var backdrop = new Control
@@ -166,7 +180,7 @@ public partial class MainMenu : Control
         BackdropHelper.AttachCoverOver(backdrop, UITheme.Background, "res://Assets/Backdrops/scene_04.jpg");
 
         var challengeButton = GetNode<Button>("ButtonContainer/ChallengeButton");
-        foreach (var button in new[] { _onlineButton, challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _quitButton })
+        foreach (var button in new[] { _onlineButton, challengeButton, _deckButton, _startButton, _hostButton, _accountButton, _settingsButton, _quitButton })
         {
             if (button == null) continue;
             button.CustomMinimumSize = new Vector2(0f, 58f);
@@ -178,7 +192,7 @@ public partial class MainMenu : Control
 
         UITheme.ApplyFeaturedButton(_onlineButton);
         UITheme.ApplyPrimaryButton(_deckButton, shellFeedback: true);
-        foreach (var button in new[] { challengeButton, _startButton, _hostButton, _accountButton })
+        foreach (var button in new[] { challengeButton, _startButton, _hostButton, _accountButton, _settingsButton })
             UITheme.ApplySecondaryButton(button, shellFeedback: true);
         UITheme.ApplyDangerButton(_quitButton, shellFeedback: true);
 
@@ -534,7 +548,7 @@ public partial class MainMenu : Control
     private void OnQuitPressed()
     {
         GD.Print("退出游戏");
-        GetTree().Quit();
+        GameSfx.QuitFromMenu(GetTree());
     }
 
     // 临时提示方法（可用于未完成功能）

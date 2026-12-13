@@ -11,10 +11,29 @@ namespace Script.UI
         private readonly Dictionary<string, ulong> _last = new();
         private readonly List<AudioStreamPlayer> _voices = new();
         private bool _disconnected;
+        private bool _quitting;
+        private const string BusName = "GameSFX";
+        private const string SettingsPath = "user://audio.cfg";
+        internal const int DefaultVolume = 100;
+        internal const int MaxVolume = 200;
+        private AudioEffectAmplify _gain;
+        private int _volume = DefaultVolume;
+        internal static int VolumePercent => _current?._volume ?? DefaultVolume;
 
         public override void _Ready()
         {
             _current = this;
+            // Keep gain before the limiter so simultaneous cues cannot overload the master.
+            int bus = AudioServer.BusCount;
+            AudioServer.AddBus();
+            AudioServer.SetBusName(bus, BusName);
+            AudioServer.SetBusSend(bus, "Master");
+            _gain = new AudioEffectAmplify();
+            AudioServer.AddBusEffect(bus, _gain);
+            AudioServer.AddBusEffect(bus, new AudioEffectHardLimiter { CeilingDb = -1f });
+            var config = new ConfigFile();
+            if (config.Load(SettingsPath) == Error.Ok)
+                SetVolume((int)config.GetValue("audio", "sfx_percent", DefaultVolume));
             ProcessMode = ProcessModeEnum.Always;
             GetTree().NodeAdded += WatchWindow;
             GetTree().NodeRemoved += UnwatchWindow;
@@ -25,6 +44,50 @@ namespace Script.UI
             GetTree().NodeAdded -= WatchWindow;
             GetTree().NodeRemoved -= UnwatchWindow;
             if (_current == this) _current = null;
+            StopVoices();
+            int bus = AudioServer.GetBusIndex(BusName);
+            if (bus > 0) AudioServer.RemoveBus(bus);
+        }
+
+        internal static void SetVolume(int percent)
+        {
+            if (_current == null) return;
+            percent = Mathf.Clamp(percent, 0, MaxVolume);
+            _current._volume = percent;
+            _current._gain.VolumeLinear = Mathf.Max(1, percent) / 100f;
+            AudioServer.SetBusMute(AudioServer.GetBusIndex(BusName), percent == 0);
+        }
+
+        internal static bool SaveVolume()
+        {
+            var config = new ConfigFile();
+            config.SetValue("audio", "sfx_percent", VolumePercent);
+            return config.Save(SettingsPath) == Error.Ok;
+        }
+
+        private void StopVoices()
+        {
+            foreach (var voice in _voices)
+            {
+                voice.Stop();
+                voice.Stream = null;
+            }
+            _clips.Clear();
+            _last.Clear();
+        }
+
+        // AudioServer 在后续混音周期释放播放对象。等到 _ExitTree 才停止，退出时可能仍有 WAV 在用。
+        public static void QuitFromMenu(SceneTree tree)
+        {
+            if (_current == null || _current._voices.Count == 0)
+            {
+                tree.Quit();
+                return;
+            }
+            if (_current._quitting) return;
+            _current._quitting = true;
+            _current.StopVoices();
+            tree.CreateTimer(0.05, ignoreTimeScale: true).Timeout += () => tree.Quit();
         }
 
         // Modal windows own their input viewport, so root _Input alone misses clicks there.
@@ -63,6 +126,7 @@ namespace Script.UI
 
         private void EmitClip(string id, float pitch)
         {
+            if (_quitting || _volume == 0) return;
             ulong now = Time.GetTicksMsec();
             ulong interval = id switch
             {
@@ -86,13 +150,22 @@ namespace Script.UI
             if (voice == null)
             {
                 if (_voices.Count >= 12) return;
-                voice = new AudioStreamPlayer();
+                // Web sample playback bypasses bus effects. Use the same mixer on all platforms.
+                voice = new AudioStreamPlayer { Bus = BusName, PlaybackType = AudioServer.PlaybackType.Stream };
                 AddChild(voice);
                 _voices.Add(voice);
             }
             voice.Stream = clip;
             voice.PitchScale = pitch;
-            voice.VolumeDb = id == "mouse_click" ? -5f : -3f;
+            voice.VolumeDb = id switch
+            {
+                "mouse_click" => 7f,
+                "card_draw" => 9f,
+                "ui_confirm" or "pass_manual" or "card_pick" or "target_pick" => 6f,
+                "damage_apply" => 0f,
+                "input_ready" or "turn_start" or "match_win" or "match_loss" => 2f,
+                _ => 4f
+            };
             voice.Play();
         }
     }

@@ -113,6 +113,10 @@ text = "建立主机"
 layout_mode = 2
 text = "登录"
 
+[node name="SettingsButton" type="Button" parent="ButtonContainer"]
+layout_mode = 2
+text = "设置"
+
 [node name="QuitButton" type="Button" parent="ButtonContainer" unique_id=1746600572]
 layout_mode = 2
 text = "退出游戏"
