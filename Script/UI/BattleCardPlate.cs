@@ -1,16 +1,21 @@
 using Godot;
 using Script.IO;
-using System.Collections.Generic;
 
 namespace Script.UI
 {
-    // 以 140×196 的战场牌面为坐标系。遮罩只绘制在正面子节点，绝不改写共享卡图。
+    // 以各类卡的标准尺寸绘制，缩放跟随卡面，保留悬浮预览使用的原图。
     internal partial class BattleCardPlate : Control
     {
         private static readonly Color Ink = new("241e1b");
-        private static readonly Color Paper = new("f2eee4");
-        private readonly int[] _values = new int[4];
-        private bool _task, _shield, _gem, _token, _dual, _council, _land, _wide;
+        // JC130《深入研究》文字框中央、内缘与压边采样。
+        private static readonly Color Paper = new("efe6d2");
+        private static readonly Color Edge = new("dccaaa");
+        private static readonly Color Rim = new("b0916e");
+        private readonly int[] _values = new int[3];
+        private bool _task, _token, _dual, _council, _land, _wide;
+        private Script.Game.Entities.CardInstance _card;
+        private Texture2D _shieldArt;
+        private Vector2 _design;
         private float _top, _bottom;
         private bool _printedShield, _symbol;
         private int _seat;
@@ -22,6 +27,23 @@ namespace Script.UI
             MouseFilter = MouseFilterEnum.Ignore;
         }
 
+        // 墓地与堆叠区会直接改 Size，资产区只改祖先 Scale。这里只换算局部尺寸。
+        internal static Vector2 LocalScale(Control host, Vector2 design)
+            => host.Size.X > 0 && host.Size.Y > 0 ? host.Size / design : Vector2.One;
+
+        private void FitHost()
+        {
+            if (_design != Vector2.Zero) Scale = LocalScale(GetParent<Control>(), _design);
+        }
+
+        public override void _EnterTree()
+        {
+            GetParent<Control>().Resized += FitHost;
+            FitHost();
+        }
+
+        public override void _ExitTree() => GetParent<Control>().Resized -= FitHost;
+
         internal static BattleCardPlate Attach(Control host)
         {
             var plate = host.GetNodeOrNull<BattleCardPlate>("BattleCardPlate");
@@ -29,7 +51,7 @@ namespace Script.UI
             {
                 plate = new BattleCardPlate();
                 host.AddChild(plate);
-                plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                if (host is Label) plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             }
             return plate;
         }
@@ -40,16 +62,31 @@ namespace Script.UI
             {
                 if (_task) return new Rect2(96, 53, 32, 112);
                 float y = _top + (HasStats ? 20 : 2);
-                return new Rect2(16, y, 108, Mathf.Clamp(_bottom-4-y, 16, 48));
+                // 多领域时在图标上方滚动。单领域可继续使用两个角标之间的空间。
+                if (_card.MagicDomains.Count > 1 && !_dual)
+                    return new Rect2(16, y, 108, Mathf.Max(16, Mathf.Floor((_bottom-16-y)/16)*16));
+                float left = _card.HasDefense ? (_token ? 33 : 26) : 16;
+                float right = _card.MagicDomains.Count > 0 ? (_token ? 101 : 110) : 124;
+                return new Rect2(left, y, right-left, Mathf.Clamp(_bottom-4-y, 16, 48));
             }
         }
 
-        internal void SetCouncil() { _council = true; QueueRedraw(); }
-        internal void SetLand(bool task) { _land = true; _task = task; QueueRedraw(); }
+        private void SetDesign(Vector2 size)
+        {
+            Size = _design = size;
+            FitHost();
+            QueueRedraw();
+        }
+
+        internal void SetCouncil() { _council = true; SetDesign(new(100,140)); }
+        internal void SetLand(bool task) { _land = true; _task = task; SetDesign(new(196,140)); }
         internal void SetArtWidth(int width) { _wide = width == 449; QueueRedraw(); }
 
-        internal void SetCard(Script.Data.Cards.PlayerCardData tmpl, bool shield, bool gem, int inv, int combat, int power, int defense)
+        internal void SetCard(Script.Game.Entities.CardInstance card, int inv, int combat, int power)
         {
+            _card = card;
+            var tmpl = card.PlayerTemplate;
+            SetDesign(new(140,196));
             _task = tmpl.IsTaskArea;
             _token = tmpl.UID?.StartsWith("TK", System.StringComparison.Ordinal) == true;
             _dual = !string.IsNullOrEmpty(tmpl.AlternateFormUid);
@@ -65,13 +102,17 @@ namespace Script.UI
             };
             _bottom = _token ? 179 : 182;
             _printedShield = tmpl.HasDefense;
-            _shield = shield;
-            _gem = _token ? code is "TK001" or "TK002" or "TK005" or "TK006" or "TK009" or "TK010" : gem;
-            HasStats = inv != 0 || combat != 0 || power != 0 || shield;
+            if (card.HasDefense && _shieldArt == null)
+                CardArtStore.Request("res://Cards/Image/PlayerCards/JC/JC001_tonglingmaotouying.webp", texture =>
+                {
+                    if (!IsInstanceValid(this)) return;
+                    _shieldArt = texture;
+                    QueueRedraw();
+                });
+            HasStats = inv != 0 || combat != 0 || power != 0;
             _values[0] = inv;
             _values[1] = combat;
             _values[2] = power;
-            _values[3] = defense;
             QueueRedraw();
         }
 
@@ -129,31 +170,84 @@ namespace Script.UI
             if (_dual)
                 DrawColoredPolygon(new Vector2[] { new(11,21), new(115,21), new(129,31),
                     new(129,42), new(117,47), new(11,47) }, Paper);
-            float l = _token ? 0 : _wide ? 8 : 10, r = 140 - l;
-            float top = _top;
+            float left = _token ? 0 : _wide ? 8 : 10;
             float bottom = _wide ? 184 : _bottom;
-            var points = new List<Vector2> { new(l,top), new(r-6,top), new(r,top+3),
-                new(r,bottom-9) };
-            if (_gem) points.Add(new(r-6,bottom-10));
-            points.Add(new(r-(_gem ? 14 : 2),bottom-2));
-            points.Add(new(70,bottom+1));
-            if (_printedShield && _token)
+            DrawPaper(left, _top, bottom);
+            if (HasStats) DrawValues(new Rect2(12,_top+1,116,19));
+            DrawCorners(bottom);
+        }
+
+        // JC130 原图为 400×560，文字框范围 x=30..370、y=359..520。
+        private void DrawPaper(float l, float t, float b)
+        {
+            float r = 140-l;
+            Vector2[] edge = { new(l,t),new(r,t),new(r,b-7),new(r-1,b-4),
+                new(r-4,b-2),new(105,b),new(70,b+1),new(35,b),new(l+4,b-2),
+                new(l+1,b-4),new(l,b-7) };
+            DrawColoredPolygon(edge, Paper);
+            var center = new Vector2(70,(t+b)/2);
+            for (int i=0; i<edge.Length; i++)
             {
-                points.Add(new(36,bottom));
-                points.Add(new(26,191));
-                points.Add(new(11,189));
-                points.Add(new(6,bottom));
+                var a = edge[i];
+                var z = edge[(i+1)%edge.Length];
+                DrawPolygon(new[] { a,z,z.Lerp(center,.16f),a.Lerp(center,.16f) },
+                    new[] { Rim,Rim,Paper,Paper });
             }
-            else if (_printedShield)
+            DrawPolyline(edge, Edge, .65f, true);
+        }
+
+        private void DrawCorners(float bottom)
+        {
+            float x = _token ? 21 : _wide ? 11 : 14;
+            float y = bottom-2;
+            if (_printedShield)
+                DrawColoredPolygon(new Vector2[] { new(x-10,y-9),new(x,y-13),new(x+10,y-9),
+                    new(x+9,y+4),new(x,y+12),new(x-9,y+4) }, Edge);
+            if (_card.HasDefense) DrawShield(new Vector2(x,y));
+
+            float gemX = _token ? 116 : _wide ? 128 : 125;
+            var printed = _card.PlayerTemplate.MagicDomains;
+            if (printed != null)
+                foreach (var domain in printed)
+                {
+                    if (DeckFilterIcons.DomainName(domain) == null) continue;
+                    DrawColoredPolygon(new Vector2[] { new(gemX-13,y),new(gemX,y-13),
+                        new(gemX+13,y),new(gemX,y+13) }, Edge);
+                    break;
+                }
+            int slot = 0;
+            int count = _card.MagicDomains.Count;
+            float side = count > 1 ? 26 : 34;
+            float step = Mathf.Min(23, (gemX - x - 23) / Mathf.Max(1, count-1));
+            foreach (var domain in _card.MagicDomains)
             {
-                // 覆盖旧防御盾，避免动态防御和印刷值同时出现。
-                points.AddRange(new Vector2[] { new(l+12,bottom), new(l+10,186),
-                    new(l+3,191), new(l-3,186), new(l-5,180), new(l-5,172), new(l,170) });
+                var icon = DeckFilterIcons.DomainIcon(domain);
+                if (icon == null) continue;
+                DrawTextureRect(icon, new Rect2(gemX-side/2-slot*step, y-side/2, side, side), false);
+                slot++;
             }
-            else points.Add(new(l+3,bottom-2));
-            if (!_printedShield || _token) points.Add(new(l,bottom-6));
-            DrawColoredPolygon(points.ToArray(), Paper);
-            if (HasStats) DrawValues(new Rect2(12,top+1,116,19));
+        }
+
+        // 按 JC001 原图像素裁出银盾轮廓，内层盖掉印刷数字，复用卡图缓存。
+        private void DrawShield(Vector2 center)
+        {
+            Vector2[] source = { new(16,494),new(39,485),new(62,494),new(61,516),
+                new(57,529),new(50,538),new(39,545),new(28,538),new(21,529),new(17,516) };
+            var points = new Vector2[source.Length];
+            var uv = new Vector2[source.Length];
+            for (int i=0; i<source.Length; i++)
+            {
+                points[i] = center+(source[i]-new Vector2(39,515))*.45f;
+                uv[i] = source[i]/new Vector2(400,560);
+            }
+            DrawColoredPolygon(points, _shieldArt == null ? Edge : Colors.White, uv, _shieldArt);
+            for (int i=0; i<points.Length; i++) points[i] = center+(points[i]-center)*.79f;
+            DrawColoredPolygon(points,new Color("413c37"));
+            var font = GetThemeDefaultFont();
+            var value = WebSafeText.Int(_card.CurrentDefense);
+            int size = value.Length == 1 ? 15 : value.Length == 2 ? 12 : 9;
+            DrawString(font,center+new Vector2(-10,(font.GetAscent(size)-font.GetDescent(size))/2-1),
+                value,HorizontalAlignment.Center,20,size,Colors.White);
         }
 
         private void DrawValues(Rect2 rect)
@@ -161,10 +255,10 @@ namespace Script.UI
             var font = GetThemeDefaultFont();
             int size = 15;
             float width = 0;
-            var texts = new string[4];
-            for (int i = 0; i < 4; i++)
+            var texts = new string[3];
+            for (int i = 0; i < 3; i++)
             {
-                if (i == 3 ? !_shield : _seat == 0 && _values[i] == 0) continue;
+                if (_seat == 0 && _values[i] == 0) continue;
                 texts[i] = WebSafeText.Int(_values[i]);
                 width += 21 + font.GetStringSize(texts[i], fontSize: size).X;
             }
@@ -172,16 +266,11 @@ namespace Script.UI
             float scale = Mathf.Min(1, rect.Size.X / width);
             DrawSetTransform(rect.GetCenter(), 0, Vector2.One * scale);
             float x = -width / 2;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 3; i++)
             {
                 if (texts[i] == null) continue;
                 var icon = DeckFilterIcons.AttrIcon(i);
-                if (icon != null)
-                {
-                    DrawTextureRect(icon, new Rect2(x, -10, 20, 20), false);
-                    // 黑盾素材内印有固定的 1，数字统一使用右侧的实时值。
-                    if (i == 3) DrawRect(new Rect2(x+7,-5,6,9), Ink);
-                }
+                if (icon != null) DrawTextureRect(icon, new Rect2(x, -10, 20, 20), false);
                 x += 18;
                 DrawString(font, new Vector2(x, (font.GetAscent(size)-font.GetDescent(size))/2),
                     texts[i], HorizontalAlignment.Left, -1, size, Ink);

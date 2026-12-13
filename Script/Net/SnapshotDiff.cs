@@ -135,7 +135,17 @@ namespace Script.Net
             || p.CurrentInvestigation != n.CurrentInvestigation
             || p.CurrentStrength != n.CurrentStrength
             || p.CurrentPower != n.CurrentPower || p.CurrentDefense != n.CurrentDefense
+            || !SameDomains(p.MagicDomains, n.MagicDomains)
             || !SameCounters(p.Counters, n.Counters);
+
+        private static bool SameDomains(List<Script.Enums.MagicDomain> a, List<Script.Enums.MagicDomain> b)
+        {
+            if ((a?.Count ?? 0) != (b?.Count ?? 0)) return false;
+            if (a != null)
+                for (int i = 0; i < a.Count; i++)
+                    if (a[i] != b[i]) return false;
+            return true;
+        }
 
         /// <summary>
         /// 指示物表是否相同（**与枚举顺序无关**：底层是 `Dictionary`，顺序随增删历史漂移，

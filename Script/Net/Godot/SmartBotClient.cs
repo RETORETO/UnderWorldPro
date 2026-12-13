@@ -180,7 +180,7 @@ namespace Script.Net.Godot
             if (_roomId == null) return;
             if (_deckSentRoom != _roomId) { SendDeck(); return; }
             if (_readySentRoom != _roomId && _room != null && _room.Phase != RoomPhase.InMatch) { SetReady(); return; }
-            if (_isHost && _startSentRoom != _roomId && _room != null && _room.SeatsReadyForStart()) { StartMatch(); return; }
+            if (_isHost && _startSentRoom != _roomId && _room?.Phase == RoomPhase.Ready) { StartMatch(); return; }
         }
 
         /// <summary>订阅客户端对局视图事件（幂等）。</summary>

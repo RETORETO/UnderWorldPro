@@ -184,7 +184,7 @@ namespace Script.Net.Godot
             ClientCardManager = clientCard;
 
             ClientDeckManager = new DeckManager();
-            ClientDeckManager.Initialize(ClientCardManager, new Script.Game.SeededRandomSource(1));
+            ClientDeckManager.Initialize(ClientCardManager, new Script.Game.SeededRandomSource());
             ClientZoneManager = new ZoneManager();
             ClientZoneManager.Initialize(ClientCardManager, ClientDeckManager);
             ClientCardManager.SetZoneManager(ClientZoneManager);

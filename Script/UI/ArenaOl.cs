@@ -13397,6 +13397,9 @@ namespace Script.UI
               .Append(Script.IO.WebSafeText.Int(AreaStatsCalculator.ValueOf(inst, CombatManager.CombatType.Strength, pm))).Append('/')
               .Append(Script.IO.WebSafeText.Int(AreaStatsCalculator.ValueOf(inst, CombatManager.CombatType.Power, pm))).Append('/')
               .Append(Script.IO.WebSafeText.Int(inst.CurrentDefense)).Append('|');
+            foreach (var domain in inst.MagicDomains)
+                sb.Append(Script.IO.WebSafeText.Int((int)domain)).Append('/');
+            sb.Append('|');
             if (includeCounters && inst.Counters?.Count > 0)
                 foreach (var text in CardBadges.BuildCounterTexts(inst)) sb.Append(text).Append('/');
         }

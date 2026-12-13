@@ -193,6 +193,10 @@ namespace Script.UI.Online
             difficulty.AddItem("中等", (int)BotDifficulty.Medium);
             difficulty.AddItem("困难", (int)BotDifficulty.Hard);
             var launcher = LocalMatchLauncher.Instance;
+            // --wp-auto=botmatchhard 复测 Web 跨页面起手牌，普通玩家仍由下拉框选择难度。
+            if (seat == 2 && launcher != null && LocalMatchLauncher.AutoBotSeat2 &&
+                string.Equals(WebPerfParams.AutoEnter, "botmatchhard", System.StringComparison.OrdinalIgnoreCase))
+                launcher.Seat2BotDifficulty = BotDifficulty.Hard;
             var current = seat == 1 ? launcher?.Seat1BotDifficulty : launcher?.Seat2BotDifficulty;
             difficulty.Select(difficulty.GetItemIndex((int)(current ?? BotDifficulty.Normal)));
             difficulty.ItemSelected += index =>

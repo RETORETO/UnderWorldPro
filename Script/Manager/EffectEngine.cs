@@ -11398,18 +11398,13 @@ namespace Script.Manager
                 if (HasArg(action, "展示")) RevealCardPublicly(picked, searcher);
                 if (!fromGrave) TurnManagerRef.RemoveCardFromDeckOf(picked.OwnerId, picked);
                 // 【NP25·2026-11-20·BH032】其余牌按随机顺序置底（**不洗整库**：卡文只要求这 N-1 张换到底部）。
-                // 随机源＝固定种子的局部 PRNG（座位＋张数决定），保证 headless 可复现、又不会每次同序。
+                // 使用本局随机流，连续检索会推进状态，固定种子测试仍可重放。
                 if (restToBottom && restPool != null)
                 {
                     var rest = new System.Collections.Generic.List<CardInstance>();
                     foreach (var c in restPool)
                         if (c != null && c != picked && c.CurrentZone == CardZone.Deck) rest.Add(c);
-                    var rng = new System.Random(searcher * 7919 + rest.Count * 131);
-                    for (int i = rest.Count - 1; i > 0; i--)
-                    {
-                        int j = rng.Next(i + 1);
-                        var tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
-                    }
+                    TurnManagerRef.RandomSource.Shuffle(rest);
                     foreach (var c in rest) TurnManagerRef.ReturnCardToDeck(searcher, c.UID, toTop: false);
                     GD.Print($"[EffectEngine] 检索：其余 {rest.Count} 张按随机顺序置于牌库底（不洗整库）");
                 }

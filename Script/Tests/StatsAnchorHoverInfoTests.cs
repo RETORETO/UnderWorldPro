@@ -75,6 +75,66 @@ namespace Script.Tests
             }
         }
 
+        public void TestBattlePlate_墓地和堆叠尺寸跟随卡图()
+        {
+            var ui = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            var host = AttachForTest(ui);
+            try
+            {
+                var inst = new Script.Game.Entities.CardInstance(GD.Load<PlayerCardData>(PlayerCardTres), "scale_test");
+                inst.AddCounter("时间标志", 2);
+                ui.Setup(inst);
+                var plate = ui.GetNode<BattleCardPlate>("BattleCardPlate");
+                var rows = ui.GetNode<BattleCounters>("__CardCounters");
+                var original = rows.Position;
+                ui.CustomMinimumSize = new Vector2(100,140);
+                ui.Size = ui.CustomMinimumSize;
+                Assert.IsTrue((plate.Size * plate.Scale).IsEqualApprox(ui.Size), "墓地竖卡");
+                Assert.IsTrue(rows.Position.IsEqualApprox(original * (100f/140)), "标志位置");
+                Assert.IsTrue(rows.Scale.IsEqualApprox(plate.Scale), "标志尺寸");
+                ui.Size = new Vector2(140,196);
+                Assert.IsTrue(plate.Scale.IsEqualApprox(Vector2.One), "回到正常大小");
+                var art = new TextureRect { Size = new Vector2(196,140) };
+                ui.AddChild(art);
+                var land = BattleCardPlate.Attach(art);
+                land.SetLand(false);
+                art.Size = new Vector2(140,100);
+                Assert.IsTrue((land.Size * land.Scale).IsEqualApprox(art.Size), "堆叠横版地区");
+            }
+            finally { DetachForTest(host, ui); }
+        }
+
+        public void TestBattlePlate_仅领域变化也刷新()
+        {
+            var before = new Script.Net.GameSnapshot();
+            var after = new Script.Net.GameSnapshot();
+            before.Zones.Add(new Script.Net.ZoneCardRef { Uid = "a" });
+            after.Zones.Add(new Script.Net.ZoneCardRef { Uid = "a" });
+            after.Zones[0].MagicDomains.Add(Script.Enums.MagicDomain.Mind);
+            Assert.AreEqual(1, Script.Net.SnapshotDiff.Diff(before, after).Count);
+            Assert.AreEqual(1, Script.Net.SnapshotDiff.Diff(after, before).Count);
+        }
+
+        public void TestBattlePlate_防御不占能力行且标志避开多领域()
+        {
+            var host = new Control { Size = new Vector2(140,196) };
+            try
+            {
+                var card = new Script.Game.Entities.CardInstance(GD.Load<PlayerCardData>(PlayerCardTres), "corners");
+                var plate = BattleCardPlate.Attach(host);
+                card.CurrentDefense = 12;
+                plate.SetCard(card, 0, 0, 0);
+                Assert.IsFalse(plate.HasStats, "防御单独绘在盾框");
+                Assert.IsTrue(plate.CounterBounds.Position.X >= 26, "避开左下角");
+                card.MagicDomains.Clear();
+                card.MagicDomains.Add(Script.Enums.MagicDomain.Mind);
+                card.MagicDomains.Add(Script.Enums.MagicDomain.Death);
+                plate.SetCard(card, 1, 0, 0);
+                Assert.IsTrue(plate.CounterBounds.End.Y <= 166, "多领域图标上方保留滚动空间");
+            }
+            finally { host.Free(); }
+        }
+
         public void TestBattlePlate_天空的教诲只裁战场副本()
         {
             var art = GD.Load<Texture2D>("res://Cards/Image/PlayerCards/JC/JC074_tiankongdejiaohui.webp");

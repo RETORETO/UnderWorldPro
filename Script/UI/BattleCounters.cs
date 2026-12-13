@@ -10,6 +10,22 @@ namespace Script.UI
         private bool _scrolling, _dragThumb;
         private const int RowHeight = 16;
         private float ThumbHeight => Mathf.Max(6, Size.Y * Size.Y / (Size.Y + _limit));
+        private Vector2 _origin;
+
+        private void FitHost()
+        {
+            var host = GetParent<Control>();
+            Scale = BattleCardPlate.LocalScale(host, host is CardUI ? new(140,196) : new(100,140));
+            Position = _origin * Scale;
+        }
+
+        public override void _EnterTree()
+        {
+            GetParent<Control>().Resized += FitHost;
+            FitHost();
+        }
+
+        public override void _ExitTree() => GetParent<Control>().Resized -= FitHost;
 
         internal static void Apply(Control host, IReadOnlyList<string> texts)
         {
@@ -33,7 +49,8 @@ namespace Script.UI
                 host.AddChild(window);
             }
             var bounds = host is CardUI card ? card.CounterBounds : new Rect2(4,88,92,32);
-            window.Position = bounds.Position;
+            window._origin = bounds.Position;
+            window.FitHost();
             window.Size = bounds.Size;
             window.Visible = host is CardUI ui ? ui.VisualFaceUp : ((CouncilCardUI)host).IsFaceUp;
             window.SetRows(texts);
@@ -96,7 +113,7 @@ namespace Script.UI
             if (ev is InputEventMouseMotion motion && _scrolling)
             {
                 float ratio = _dragThumb ? _limit / (Size.Y - ThumbHeight) : -1;
-                _scroll = Mathf.Clamp(_scroll + motion.Relative.Y * ratio, 0, _limit);
+                _scroll = Mathf.Clamp(_scroll + motion.Relative.Y * ratio / Scale.Y, 0, _limit);
             }
             else if (ev is InputEventMouseButton button)
             {
@@ -105,12 +122,13 @@ namespace Script.UI
                     _scrolling = false;
                     return true;
                 }
-                if (!button.Pressed || !GetRect().HasPoint(button.Position)) return false;
+                Vector2 local = GetTransform().AffineInverse() * button.Position;
+                if (!button.Pressed || !new Rect2(Vector2.Zero, Size).HasPoint(local)) return false;
                 if (button.ButtonIndex == MouseButton.Left)
                 {
                     if (button.DoubleClick) return false;
                     _scrolling = true;
-                    _dragThumb = button.Position.X >= GetRect().End.X - 7;
+                    _dragThumb = local.X >= Size.X - 7;
                 }
                 else if (button.ButtonIndex == MouseButton.WheelUp) _scroll = Mathf.Max(0, _scroll - RowHeight);
                 else if (button.ButtonIndex == MouseButton.WheelDown) _scroll = Mathf.Min(_limit, _scroll + RowHeight);

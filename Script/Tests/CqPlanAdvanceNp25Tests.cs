@@ -481,6 +481,18 @@ namespace Script.Tests
 
         // ==================== 6 · BH032：牌库顶 X 张 + 其余置底 ====================
 
+        private sealed class BottomShuffleProbe : Script.Game.IRandomSource
+        {
+            public int ShuffledCount;
+            public int Next(int maxExclusive) => 0;
+            public int Next(int minInclusive, int maxExclusive) => minInclusive;
+            public void Shuffle<T>(IList<T> cards)
+            {
+                ShuffledCount = cards.Count;
+                if (cards.Count == 2) (cards[0], cards[1]) = (cards[1], cards[0]);
+            }
+        }
+
         /// <summary>
         /// BH032 ④：牺牲后从**牌库顶 X 张**里找「费用 ≤ X 的角色牌」进场到目标地区，其余按随机顺序置于牌库底。
         ///
@@ -502,12 +514,16 @@ namespace Script.Tests
             var outside = game.CardManager.CreateCardInstance(Probe("T_np25_bh_out", CardCategory.Character), 1);
             outside.PlayerTemplate.Cost = 1;
 
-            // 牌库顺序（顶→底）：inside, alsoInside, outside …（后放的在上）
+            var third = game.CardManager.CreateCardInstance(Probe("T_np25_bh_in3", CardCategory.Character), 1);
+            third.PlayerTemplate.Cost = 5;
             ToDeckTop(game, outside, 1);
+            ToDeckTop(game, third, 1);
             ToDeckTop(game, alsoInside, 1);
             ToDeckTop(game, inside, 1);
 
-            Advance(game, plan, 2);   // X=2 ⇒ 只翻牌库顶 2 张 ⇒ 命中 inside（费用 2 ≤ 2），alsoInside 在范围内但…
+            Advance(game, plan, 3); // 顶三张仅 inside 符合费用要求。
+            var random = new BottomShuffleProbe();
+            game.TurnManager.SetRandomSource(random);
             int deckBefore = game.ZoneManager.GetZoneCards(CardZone.Deck, 1).Count;
             var eff = Find(plan.PlayerTemplate, "BH032_4_SacrificeTopDeckSearch");
             Assert.IsTrue(game.EffectEngine.ActivateAbility(plan, eff, null, -1, null, targetArea),
@@ -521,6 +537,8 @@ namespace Script.Tests
                 "牌库少一张（取走的）");
 
             var deck = game.ZoneManager.GetZoneCards(CardZone.Deck, 1);
+            Assert.AreEqual(2, random.ShuffledCount, "仅用本局随机源洗混两张余牌");
+            Assert.AreEqual(third.UID, deck[deck.Count - 2].UID, "置底顺序遵循注入的随机源");
             Assert.AreEqual(alsoInside.UID, deck[deck.Count - 1].UID,
                 "★范围内没被取走的 alsoInside 被置到**牌库底**（最后一张）");
             Assert.AreEqual(outside.UID, deck[0].UID,

@@ -62,10 +62,26 @@ namespace Script.Game
         /// <param name="seed">指定种子；传 null 则自动生成一个并记录。</param>
         public SeededRandomSource(int? seed = null)
         {
-            // 未指定时用 Guid 派生种子：比 Environment.TickCount 更不容易在
-            // 短时间内连续创建多个实例时撞种子。
-            Seed = SeedOverride ?? seed ?? Guid.NewGuid().GetHashCode();
+            Seed = SeedOverride ?? seed ?? NewSeed();
             _rng = new Random(Seed);
+        }
+
+        private static int NewSeed()
+        {
+#if GODOT_WEB
+            // 当前 Web 模板在新页面中会重复 Guid 序列。每次建局直接取浏览器熵，
+            // 避免 System.Random(int) 将正负种子映射到相同的序列。
+            var value = Godot.JavaScriptBridge.Eval(
+                "globalThis.crypto.getRandomValues(new Uint32Array(1))[0] >>> 1", true);
+            if (value.VariantType is Godot.Variant.Type.Float or Godot.Variant.Type.Int)
+                return (int)value.AsDouble();
+
+            // 某些内嵌浏览器禁用 JS 桥，不能把空返回值转成固定的 0。
+            return unchecked((int)(Godot.Time.GetUnixTimeFromSystem() * 1000.0 % int.MaxValue)
+                ^ (int)Godot.Time.GetTicksUsec()) & int.MaxValue;
+#else
+            return Guid.NewGuid().GetHashCode();
+#endif
         }
 
         public int Next(int maxExclusive)

@@ -1,5 +1,4 @@
 using Godot;
-using Script.Enums;
 
 namespace Script.UI
 {
@@ -11,7 +10,6 @@ namespace Script.UI
         private void RefreshBattlePlate()
         {
             if (KeepPrintedFace || _frontface == null) return;
-            var tmpl = _instance.PlayerTemplate;
             // 转变仅旋转卡图。数值与费用留在正向的卡体上，位于拖拽蒙版下方。
             if (_plate == null)
             {
@@ -19,11 +17,10 @@ namespace Script.UI
                 MoveChild(_plate, _frontface.GetIndex() + 1);
                 _plate.Visible = VisualFaceUp;
             }
-            _plate.SetCard(tmpl, _instance.HasDefense,
-                (tmpl.CategoryFlag & CardCategory.Character) != 0 || tmpl.MagicDomains?.Count > 0,
+            _plate.SetCard(_instance,
                 ComputeDisplayed(CombatManager.CombatType.Investigation),
                 ComputeDisplayed(CombatManager.CombatType.Strength),
-                ComputeDisplayed(CombatManager.CombatType.Power), _instance.CurrentDefense);
+                ComputeDisplayed(CombatManager.CombatType.Power));
             BattleCounters.Apply(this, CardBadges.BuildCounterTexts(_instance));
         }
     }
