@@ -29,7 +29,8 @@
 # 任何位置的 pck 都不入库（内容已含全部资源）
 *.pck
 # 若把 export_path 改到子目录，这些目录名也一并忽略
-/build/
+/build/*
+!/build/.gdignore
 /export/
 /dist/
 /release/
@@ -106,7 +107,8 @@ desktop.ini
 # -----------------------------------------------------------------------------
 # 一键联机脚本（一键联机三开.bat / start_online_3.ps1）产出的进程日志。
 # Godot 自身 file_logging 也写入 user://logs/（即下方 godot_userdata 目录）。
-/logs/
+/logs/*
+!/logs/.gdignore
 
 # Godot user:// 目录的本地重定向（联机三开用的 clientA / clientB 独立用户目录）。
 # 内含 online_client.cfg（本机昵称/IP）、shader_cache（着色器缓存）等

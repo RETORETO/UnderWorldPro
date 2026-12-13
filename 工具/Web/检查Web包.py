@@ -122,19 +122,42 @@ def main():
         print('%-46s %12d %12s  %s' % (base, size, want if want else '-', verdict))
 
     print('\n【关键判定】')
+    # 资源过滤与 C# 编译是独立步骤，必须同时检查 PCK 路径和程序集元数据。
+    forbidden = re.compile(
+        r'^(?:Script/(?:Tests|Tools)/|packages/|规则/|Cards/(?:card_templates|subtitle_import)\.json|Decks/.*全量测试\.json|'
+        r'Scenes/(?:TestsRunner|Net/(?:NetEntry|NetServer))\.tscn|'
+        r'Script/Net/Godot/(?:LoadBotRunner|NetMatchEntry|NetMatchDemo|NetServerEntry|NetBotClient|BotMemoryDiagnostic)\.cs)'
+        r'|-(?:TestsRunner|NetEntry|NetServer)\.scn$')
+    leaks = [name for name, _, _ in entries if forbidden.search(name)]
+    # 部署脚本会上传整个目录，包括引擎给外置图片生成的 .import 文件。
+    root = os.path.dirname(os.path.abspath(pck))
+    if os.path.isfile(os.path.join(root, 'index.html')):
+        for folder, _, files in os.walk(root):
+            for file in files:
+                if file.lower().endswith(('.import', '.cs', '.cs.uid', '.pdb', '.tscn', '.ps1', '.py', '.sh')):
+                    leaks.append(os.path.relpath(os.path.join(folder, file), root))
     # 1) 游戏程序集是否完整
     uw = [e for e in mono if e[0].endswith('/UWPro.dll')]
+    size_invalid = False
     if not uw:
         print('  [致命] pck 里没有 .godot/mono/publish/wasm32/UWPro.dll')
     else:
         _, off, size = uw[0]
         blob = d[off:off + size]
+        # .NET #Strings 堆中的标识符以 NUL 结束，避免把注释或较长名称算成类型。
+        for symbol in ('Script.Tests', 'TestsRunner', 'AccountTests', 'LoadBotRunner',
+                       'NetMatchEntry', 'NetMatchDemo', 'NetServerEntry', 'NetBotClient',
+                       'BotMemoryDiagnostic', 'CardIndexRunner', 'CardExportRunner',
+                       'CardTresToJson', 'EquivalenceProjectionRunner'):
+            if symbol.encode('ascii') + b'\0' in blob:
+                leaks.insert(0, 'UWPro.dll/' + symbol)
         has_cls = b'GodotPlugins.Game' in blob
         has_init = b'InitializeFromGameProject' in blob
         print('  UWPro.dll 大小 = %d 字节' % size)
         print('    含类名 GodotPlugins.Game       : %s' % ('是' if has_cls else '否'))
         print('    含方法 InitializeFromGameProject: %s' % ('是' if has_init else '否'))
-        if size < 100000 or not (has_cls and has_init):
+        size_invalid = size < 100000 or not (has_cls and has_init)
+        if size_invalid:
             print('    [致命] 游戏程序集不完整 —— 引擎会报')
             print('           ".NET: Couldn\'t find class \'GodotPlugins.Game.Main\'."')
             print('    修复：UWPro.csproj 的 web 分支加 <PublishTrimmed>false</PublishTrimmed>')
@@ -154,7 +177,11 @@ def main():
     for k, v in agg.most_common(6):
         print('  %-40s %8.1f MB' % (k, v / 1048576.0))
 
-    return 0 if not bad else 2
+    if leaks:
+        print('  [失败] Web 发布包含 %d 个测试或开发条目，最多显示 20 个：' % len(leaks), '、'.join(leaks[:20]))
+    elif uw and not size_invalid:
+        print('  [通过] 未发现测试场景、全量测试卡组或开发入口。')
+    return 2 if bad or leaks or not uw or size_invalid else 0
 
 
 if __name__ == '__main__':

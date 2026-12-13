@@ -27,6 +27,8 @@
          这样：① 官方引擎 / headless 测试路径与 2026-10-10 之前完全一致（不再出现 CS8805）；
               ② Web 导出路径仍满足魔改版要求。
          回退方案：若 Web 构建实测不接受条件化 Exe，可改为无条件 `<OutputType>Exe</OutputType>`。 -->
+    <!-- 本地 Web 内存验收可在导出前设置环境变量 WebBotCheck=true。 -->
+    <DefineConstants Condition="'$(GodotTargetPlatform)' == 'web' and '$(WebBotCheck)' != 'true'">$(DefineConstants);UWPRO_WEB_RELEASE</DefineConstants>
     <OutputType Condition=" '$(GodotTargetPlatform)' == 'web' ">Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
@@ -103,6 +105,11 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'web' ">
+    <!-- Godot 的资源过滤不会影响 C# 编译。卡效运行时仍引用 CardIndexBuilder。 -->
+    <Compile Remove="Script/Tests/**/*.cs;Script/Tools/**/*.cs" />
+    <Compile Include="Script/Tools/CardIndexBuilder.cs" />
+    <Compile Remove="Script/Net/Godot/LoadBotRunner.cs;Script/Net/Godot/NetMatchEntry.cs;Script/Net/Godot/NetMatchDemo.cs;Script/Net/Godot/NetServerEntry.cs;Script/Net/Godot/NetBotClient.cs" />
+    <Compile Remove="Script/Net/Godot/BotMemoryDiagnostic.cs" Condition="'$(WebBotCheck)' != 'true'" />
     <TrimmerRootAssembly Include="System.Private.CoreLib" />
     <TrimmerRootAssembly Include="System.Runtime" />
     <TrimmerRootAssembly Include="UWPro" />
