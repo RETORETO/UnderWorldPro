@@ -44,7 +44,7 @@ namespace Script.Tests
 
         // ==================== 装配 ====================
 
-        private sealed class Rig
+        private sealed class Rig : System.IDisposable
         {
             public LocalMatchLauncher Launcher;
             public ArenaOl Arena;
@@ -104,6 +104,8 @@ namespace Script.Tests
                 Assert.IsTrue(room != null, "大厅里应能按房间号找到本局房间");
                 Assert.IsTrue(room.Match is MatchHost, "房间的对局宿主应是 MatchHost");
                 rig.Host = (MatchHost)room.Match;
+                // 每个用例开头的 Sync 会推一份相同快照，绕过零变化快捷路径，避免空等 15 秒。
+                rig.Arena.ForceNextRebuildForTest = true;
                 return rig;
             }
             catch
@@ -174,8 +176,11 @@ namespace Script.Tests
                 Sync(rig);
                 Assert.AreEqual(1, rig.Arena.ViewSeatForTest, "本用例前提是视角＝座位1（分区名的座位后缀才确定）");
 
-                var p1Before = rig.Arena.CardUIForTest(HandUids(rig, 2).FirstOrDefault());
-                var p2Hand = HandUids(rig, 2);
+                var p1Before = HandUids(rig, 1).ToDictionary(uid => uid, uid => rig.Arena.CardUIForTest(uid));
+                // 客户端只拿到对手占位 UID，不能用服务端真实牌号查显示节点。
+                var p2Hand = rig.Launcher.Seat1.MatchView.ClientZoneManager.GetZoneCards(CardZone.Hand, 2)
+                    .ToDictionary(card => card.UID, card => rig.Arena.CardUIForTest(card.UID));
+                Assert.IsTrue(p2Hand.Count > 0, "应能看到对手手牌占位");
 
                 int count = rig.Arena.RebuildCountForTest;
                 rig.Host.Game.TurnManager.DrawCardsForPlayer(1, 1);
@@ -189,17 +194,139 @@ namespace Script.Tests
                     $"其余 {TotalParts - 1} 个分区应跳过（实际跳过 {rig.Arena.LastSkippedPartsForTest} 个）");
 
                 // 对手手牌节点必须原封不动 —— 它是最容易被"顺手整桌重建"波及的一区。
-                if (p2Hand.Count > 0)
-                {
-                    foreach (var uid in p2Hand)
-                    {
-                        if (string.IsNullOrEmpty(uid) || p1Before == null) continue;
-                        Assert.IsNotNull(rig.Arena.CardUIForTest(uid),
-                            $"对手手牌 {uid} 抽牌后仍须在册（跳过分区不得连带清掉它的节点）");
-                    }
-                }
+                foreach (var pair in p1Before)
+                    Assert.IsTrue(pair.Value != null && ReferenceEquals(pair.Value, rig.Arena.CardUIForTest(pair.Key)),
+                        $"抽牌不能替换原有手牌 {pair.Key}");
+                foreach (var pair in p2Hand)
+                    Assert.IsTrue(pair.Value != null && ReferenceEquals(pair.Value, rig.Arena.CardUIForTest(pair.Key)),
+                        $"抽牌不能替换对手的手牌占位 {pair.Key}");
             }
             finally { rig?.Dispose(); }
+        }
+
+        public void Test地区换位赢取和补位_保留未离场槽位与独立分数映射()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            var manager = game.AreaManager;
+            var areas = manager.GetOrderedAreaInstances();
+            Assert.IsTrue(areas.Count >= 3, "至少需要三个地区");
+            var a = areas[0];
+            var b = areas[1];
+            var c = areas[2];
+            var first = rig.Arena.AreaSlotForTest(a.UID);
+            var second = rig.Arena.AreaSlotForTest(b.UID);
+            var third = rig.Arena.AreaSlotForTest(c.UID);
+            var face = first.GetAreaCardUI();
+            var role = FirstHandCard(rig, 1);
+            game.ZoneManager.MoveToArea(role, a.UID, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var roleUi = rig.Arena.CardUIForTest(role.UID);
+            Assert.IsNotNull(roleUi, "地区内应已有角色");
+
+            manager.RegisterArea(a.UID, 2, a);
+            manager.RegisterArea(b.UID, 1, b);
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(first, rig.Arena.AreaSlotForTest(a.UID))
+                && ReferenceEquals(second, rig.Arena.AreaSlotForTest(b.UID)), "纯换位应保留槽位");
+            Assert.IsTrue(first.AreaIndex == 2 && first.GetIndex() == 1 && first.Name.ToString() == "AreaSlot_2"
+                && second.AreaIndex == 1 && second.GetIndex() == 0 && second.Name.ToString() == "AreaSlot_1",
+                "交换后场景顺序、名字与地区序号必须一致");
+            Assert.IsTrue(ReferenceEquals(face, first.GetAreaCardUI())
+                && ReferenceEquals(roleUi, rig.Arena.CardUIForTest(role.UID)), "换位保留地区卡和角色节点");
+
+            manager.UnregisterArea(b.UID);
+            manager.ShiftSlotIndicesFrom(1);
+            game.ZoneManager.MoveToScore(b, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var score = rig.Arena.AnyCardUIForTest(b.UID);
+            Assert.IsTrue(score is AreaCardUI && !second.IsInsideTree() && second.IsQueuedForDeletion(),
+                "被赢取的地区应转入分数区，旧槽位退出");
+            Assert.IsTrue(first.AreaIndex == 1 && third.AreaIndex == 2
+                && ReferenceEquals(first, rig.Arena.AreaSlotForTest(a.UID)), "移除后剩余槽位原地前移");
+
+            var next = manager.DrawNewArea();
+            Assert.IsNotNull(next, "牌库应能补位");
+            manager.RegisterArea(next.UID, areas.Count, next);
+            Sync(rig);
+            Assert.IsNotNull(rig.Arena.AreaSlotForTest(next.UID), "补位应创建新槽位");
+            Assert.IsTrue(ReferenceEquals(third, rig.Arena.AreaSlotForTest(c.UID))
+                && ReferenceEquals(score, rig.Arena.AnyCardUIForTest(b.UID)), "补位不得替换留场槽位或分数区卡牌");
+            Assert.IsFalse(rig.Arena.LastRebuiltPartsForTest.Contains("Score", StringComparison.Ordinal),
+                "仅补位无需重建分数区");
+            AssertNoInvalidMap(rig, "地区换位、赢取、补位");
+            CompareWithFullRebuild(rig, "地区换位、赢取、补位");
+        }
+
+        public void Test争夺区横置与换区保留未移动角色()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            Assert.IsTrue(areas.Count >= 2, "需要两个地区");
+            var first = FirstHandCharacter(rig, 1);
+            Assert.IsNotNull(first, "需要一张可横置的角色卡");
+            game.ZoneManager.MoveToArea(first, areas[0], 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var kept = rig.Arena.CardUIForTest(first.UID);
+            Assert.IsNotNull(kept, "角色应已在场");
+
+            var second = FirstHandCard(rig, 1);
+            game.ZoneManager.MoveToArea(second, areas[0], 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var moved = rig.Arena.CardUIForTest(second.UID);
+            Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)), "同排新增不能替换已有角色");
+            Assert.IsTrue(moved != null && moved.GetParent() == kept.GetParent(), "两张卡应在同一半区");
+
+            first.SetTapped(true);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)) && kept.IsTapped,
+                "横置必须原地更新");
+            Assert.IsTrue(ReferenceEquals(moved, rig.Arena.CardUIForTest(second.UID)), "横置不应替换同排其他卡");
+            game.ZoneManager.MoveToArea(second, areas[1], 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var after = rig.Arena.CardUIForTest(second.UID);
+            Assert.IsTrue(after != null && after.GetParent() != kept.GetParent(), "换区后应挂在新的地区");
+            Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)), "换区不能替换留在原地的卡");
+            AssertNoInvalidMap(rig, "争夺区换区");
+            CompareWithFullRebuild(rig, "争夺区横置与换区");
+        }
+
+        public void Test资产横置和墓地追加保留原节点()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            var asset = FirstHandCard(rig, 1);
+            game.ZoneManager.MoveToAsset(asset, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var original = rig.Arena.CardUIForTest(asset.UID);
+            Assert.IsNotNull(original, "资产需要已渲染");
+            asset.IsTapped = true;
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(original, rig.Arena.CardUIForTest(asset.UID)) && original.IsTapped,
+                "横置资产要原地更新");
+            game.ZoneManager.MoveToGraveyard(asset, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var grave = rig.Arena.AnyCardUIForTest(asset.UID) as CardUI;
+            Assert.IsTrue(grave != null && !grave.IsTapped && !grave.CanDrag, "墓地卡立置且不可拖动");
+            game.ZoneManager.MoveToGraveyard(FirstHandCard(rig, 1), 1);
+            game.ZoneManager.MoveToGraveyard(FirstHandCard(rig, 2), 2);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(grave, rig.Arena.AnyCardUIForTest(asset.UID)), "追加墓地卡应保留原节点");
+            CompareWithFullRebuild(rig, "资产横置、双方墓地追加");
         }
 
         /// <summary>
@@ -249,7 +376,7 @@ namespace Script.Tests
                 // 墓地卡只登记在 `_graveyardCardUIMap`（见 `RegisterGraveyardCardUI` 的注释），
                 // 主表残留 ＝ 映射指向了被争夺区容器清掉的旧节点 ⇒ `SyncSmoothTargets` / `ApplyAll`
                 // 拿到无效节点后静默跳过（表现：这张卡永不跟着排版走、也不会飞）。
-                // 这条同时钉住 `ClearContainerCards` 里的摘映射：争夺区容器是它清的，不是玩家区分区清的那条路。
+                // 最后一张角色离开后，空半区仍须清掉旧映射。
                 rig.Host.Game.ZoneManager.MoveToArea(inst, areaUid, 1);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 Sync(rig);
@@ -396,7 +523,7 @@ namespace Script.Tests
         ///
         /// 同时钉住第二批的两条**顺序**约束（它们是"造得出来但跑不对"的那类错）：
         ///  · `Council` 必须先于 `AttachSeal`（后者按 `_councilCardUIMap` 找秘社宿主）；
-        ///  · `Areas` 必须先于 `Score`（`RebuildAreas` 里 `_areaCardUIMap.Clear()` 会连分数区那份一起清，后者负责写回）。
+        ///  · `Areas` 必须先于 `Score`（先撤旧槽，再登记赢取的卡）。
         /// </summary>
         public void Test源码契约_排版必须在所有分区重放之后()
         {
@@ -427,19 +554,13 @@ namespace Script.Tests
             int areas = method.IndexOf("RebuildAreas(", StringComparison.Ordinal);
             int score = method.IndexOf("RebuildScoreZone(", StringComparison.Ordinal);
             Assert.IsTrue(areas > 0 && score > areas,
-                "🔴 Areas 必须在 Score 之前（Areas 里 `_areaCardUIMap.Clear()` 会连分数区那份一起清，Score 负责写回）");
+                "🔴 Areas 必须在 Score 之前（先撤旧槽，再登记赢取的卡）");
         }
 
         /// <summary>
-        /// ⑦ 卡进争夺区 ⇒ 该地区的调查/战斗/势力变了 ⇒ `Areas` **必须**重放，并**连带**下游三区。
-        ///
-        /// 这条同时钉两件事，都是第二批最容易做错的地方：
-        ///  ① 统计数字进地区签名 —— 不然地区不重放，`RefreshStatsLabels`（只有 `Setup` 会调）
-        ///     就永远不会再跑，玩家看到"我打了卡，地区上的数字没变"；
-        ///  ② 依赖用代数传播 —— 地区重放会把槽位整批换新（里面的争夺区卡节点一起销毁），
-        ///     而争夺区自己的签名一点没变 ⇒ 只有代数能把它拉起来。
+        /// ⑦ 地区数值改变时，复用槽位并刷新统计。
         /// </summary>
-        public void Test争夺区进出_地区签名含统计且连带下游()
+        public void Test争夺区进出_更新地区统计且保留槽位()
         {
             Rig rig = null;
             try
@@ -453,7 +574,7 @@ namespace Script.Tests
                 // 随便拿一张手牌进去，统计三元组可能一点不变 ⇒ 这条用例就白测了。
                 // 🔴 必须挑"三项统计至少一项非 0"的角色卡：统计口径是**未横置**角色的
                 // 调查+战斗+势力之和（`AreaStatsCalculator.ValueOf`），三项全 0 的纯触发型角色
-                // 进争夺区后统计**一点不变** ⇒ 地区签名不变 ⇒ 本用例偶发红（实测出现过一次）。
+                // 进争夺区后统计不变，无法验证标签刷新。
                 var inst = FirstHandCharacter(rig, 1);
                 Assert.IsNotNull(inst, "前置条件：座位1 手牌里应有一张角色卡（否则进争夺区不改变地区统计）");
                 static int StatSum(Script.Game.Entities.CardInstance c) =>
@@ -463,20 +584,16 @@ namespace Script.Tests
                     var better = FirstHandCharacter(rig, 1, c => StatSum(c) > 0);
                     if (better != null) inst = better;
                 }
-                // 【2026-12-01·全量红例】手牌是随机发的，可能全是"三项全 0"的纯触发型角色：
-                // 它们进争夺区改变不了地区统计 ⇒ 签名不变 ⇒ 用例以「地区必须重放」的形式假红
-                // （远程全量实际重放 `Hand1+AreaZone+AttachSeal`，就是这一支）。本用例测的是
-                // "统计有没有进签名"，不是某张卡的印刷统计 ⇒ 兜底把一项设为 1，制造必然会变的统计。
-                // `CurrentXxx` 是实例字段，`AreaStatsCalculator` 直接读它；此时还没拍 `slotsBefore`，
-                // 所以客户端看到的是"0 → 1"的变化。
+                // 全零角色不能验证统计刷新，给测试实例补一点调查。
                 if (StatSum(inst) <= 0)
                 {
                     inst.CurrentInvestigation = 1;
                     Godot.GD.Print($"[PartialRebuild] 布景兜底：{inst.PlayerTemplate?.CardName} 三项统计全 0 ⇒ 设为调查 1");
                 }
                 Assert.IsTrue(StatSum(inst) > 0,
-                    "前置条件：进争夺区的角色至少要有一项统计非 0（否则地区签名不变，本用例白测）");
+                    "前置条件：进争夺区的角色至少要有一项统计非 0（否则无法验证统计刷新）");
 
+                var originalSlot = rig.Arena.AreaSlotForTest(areaUid);
                 string slotsBefore = rig.Arena.AreaSlotsFingerprintForTest;
 
                 rig.Host.Game.ZoneManager.MoveToArea(inst, areaUid, 1);
@@ -484,25 +601,27 @@ namespace Script.Tests
                 Sync(rig);
 
                 string parts = rig.Arena.LastRebuiltPartsForTest;
-                Assert.IsTrue(parts.Contains("Areas", StringComparison.Ordinal),
-                    $"卡进争夺区会改变该地区的调查/战斗/势力 ⇒ 地区必须重放（实际重放 {parts}）");
+                Assert.IsFalse(parts.Contains("Areas", StringComparison.Ordinal),
+                    $"统计变化不应销毁槽位（实际 {parts}）");
                 Assert.IsTrue(parts.Contains("AreaZone", StringComparison.Ordinal),
-                    $"地区重放会销毁槽位里的争夺区卡节点 ⇒ AreaZone 必须连带重放（实际 {parts}）");
+                    $"新进场的角色必须渲染（实际 {parts}）");
                 Assert.IsTrue(parts.Contains("AttachSeal", StringComparison.Ordinal),
-                    $"AttachSeal 挂在槽位子树里 ⇒ 必须连带重放（实际 {parts}）");
-                Assert.IsTrue(parts.Contains("Score", StringComparison.Ordinal),
-                    $"`_areaCardUIMap.Clear()` 连分数区那份地区卡键一起清 ⇒ Score 必须连带重放（实际 {parts}）");
+                    $"争夺区重建后必须更新附属（实际 {parts}）");
+                Assert.IsFalse(parts.Contains("Score", StringComparison.Ordinal),
+                    $"地区结构没变，无须重建分数区（实际 {parts}）");
                 Assert.IsFalse(parts.Contains("Council", StringComparison.Ordinal),
                     $"秘社内容没变 ⇒ 不该重放（实际 {parts}）");
 
-                // 统计数字真的跟着变了（这是"统计进签名"的**结果**，不是签名本身的功效）
+                // 槽位保持原引用，统计文案必须改变。
+                Assert.IsTrue(originalSlot != null && ReferenceEquals(originalSlot, rig.Arena.AreaSlotForTest(areaUid)),
+                    "数值刷新应保留原地区槽位");
                 string slotsAfter = rig.Arena.AreaSlotsFingerprintForTest;
                 Assert.AreNotEqual(slotsBefore, slotsAfter,
                     "卡进争夺区后地区槽位的统计文案必须变化（没变 ⇒ `RefreshStatsLabels` 没跑或被签名挡掉了）");
 
                 CompareWithFullRebuild(rig, "手牌→争夺区（含地区统计变化）");
 
-                // 再撤回来：统计要回落，且同样的连带重放要发生
+                // 再撤回来，统计要回落。
                 rig.Host.Game.ZoneManager.MoveToHand(inst, 1);
                 rig.Host.Game.TurnManager?.ExitAtomicWhenIdle();
                 Sync(rig);
@@ -537,8 +656,8 @@ namespace Script.Tests
 
             string score = MethodWindow(src, "private string SigScore(");
             Assert.IsTrue(score.Length > 0, "找不到 SigScore（改名了就更新本用例）");
-            Assert.IsTrue(score.Contains("Gen(RebuildPart.Areas)", StringComparison.Ordinal),
-                "🔴 Score 签名必须串地区代数：`RebuildAreas` 里 `_areaCardUIMap.Clear()` 会连分数区那份一起清");
+            Assert.IsFalse(score.Contains("Gen(RebuildPart.Areas)", StringComparison.Ordinal),
+                "分数区独立管理映射，地区换位不得触发重建");
 
             // 反向：地区签名**不得**串自己的代数（那会让它每份快照都重放，7-1 等于没做）
             string areas = MethodWindow(src, "private string SigAreas(");
@@ -726,7 +845,7 @@ namespace Script.Tests
         ///  ① 每张卡：身份 / 挂载点 / 可见性 / 旋转（横置视觉）/ 折叠缩放 / 蒙版；
         ///  ② **节点级**（按路径遍历）：能抓"同一个 uid 两个节点"（附件自清失效）与"挂错容器"——
         ///     这两类在按 uid 查表时**完全看不见**；
-        ///  ③ 地区槽位：数量 / 顺序 / 地区 UID / 两行统计（统计只在 `Setup` 里算 ⇒ 这是地区分区的关键项）；
+        ///  ③ 地区槽位：数量 / 顺序 / 地区 UID / 两行统计（含原地刷新）；
         ///  ④ 世界牌堆数量（20 张封顶，节点指纹看不出 25→24）。
         ///
         /// 刻意**不含坐标**：headless 下 `ArrangeAreas` 的 anchor 不跑帧，位移在两端都是常量，比了没意义。
@@ -797,17 +916,23 @@ namespace Script.Tests
             return null;
         }
 
-        /// <summary>手牌里第一张**角色卡**（地区统计只算角色/附属/暗藏者）。</summary>
+        /// <summary>随机起手没有合适角色时，从本座位牌库取一张，并先同步到手牌。</summary>
         private static Script.Game.Entities.CardInstance FirstHandCharacter(
             Rig rig, int seat, Func<Script.Game.Entities.CardInstance, bool> extra = null)
         {
-            var hand = rig.Host.Game.ZoneManager.GetZoneCards(CardZone.Hand, seat);
-            if (hand == null) return null;
-            foreach (var c in hand)
-                if (c != null && !string.IsNullOrEmpty(c.UID)
-                    && (c.EffectiveCategoryFlag & CardCategory.Character) != 0
-                    && (extra == null || extra(c))) return c;
-            return null;
+            bool Matches(Script.Game.Entities.CardInstance c) =>
+                c != null && !string.IsNullOrEmpty(c.UID)
+                && (c.EffectiveCategoryFlag & CardCategory.Character) != 0
+                && (extra == null || extra(c));
+            var game = rig.Host.Game;
+            var card = game.ZoneManager.GetZoneCards(CardZone.Hand, seat)?.FirstOrDefault(Matches);
+            if (card != null) return card;
+            card = game.ZoneManager.GetZoneCards(CardZone.Deck, seat)?.FirstOrDefault(Matches);
+            if (card == null) return null;
+            game.ZoneManager.MoveToHand(card, seat);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            return card;
         }
 
         private static string FirstAreaUid(Rig rig)

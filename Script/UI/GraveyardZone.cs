@@ -51,6 +51,15 @@ public partial class GraveyardZone : Control
     /// <summary>逐张加入墓地时是否打印日志（默认关闭，见 `AddCard` 的注释）。</summary>
     public static bool VerboseLog { get; set; }
 
+    // 调用方已完成节点增删，整批只排版一次。
+    internal void SetOrderedCards(List<CardUI> ordered)
+    {
+        _graveyardCards.Clear();
+        _graveyardCards.AddRange(ordered);
+        ArrangeCards();
+        UpdateCount();
+    }
+
     public void Clear()
     {
         // 【7-1·第二批】先摘后销毁：`QueueFree` 是延迟释放，同帧内重建时旧卡仍挂在容器下，
@@ -105,7 +114,9 @@ public partial class GraveyardZone : Control
 
     public void SetHeadquarters(bool isHeadquarters)
     {
-        _zoneName = isHeadquarters ? "集团总部" : "墓地";
+        string name = isHeadquarters ? "集团总部" : "墓地";
+        if (_zoneName == name) return;
+        _zoneName = name;
         UpdateCount();
     }
 

@@ -5934,9 +5934,7 @@ namespace Script.UI
         /// <summary>
         /// 地区槽位指纹：数量 / 顺序 / 每个槽位的地区 UID / 两行统计（可见性 + 文案）。
         ///
-        /// 为什么统计必须在这儿：`AreaSlot.RefreshStatsLabels()` **只有 `Setup` 会调**
-        /// （卡进出争夺区、横置变化都不会单独刷它）⇒ 指纹里不带统计，就守不住
-        /// "统计没进地区签名 ⇒ 地区跳过 ⇒ 数字停在旧值"这个最可能的回归。
+        /// 复用槽位后，统计仍须与全量重建一致。
         /// </summary>
         internal string AreaSlotsFingerprintForTest
         {
@@ -5986,8 +5984,9 @@ namespace Script.UI
                         // 但它已经不算"当前 UI 状态"了（headless 手泵帧根本不执行删除队列）。
                         if (GodotObject.IsInstanceValid(child) && child.IsQueuedForDeletion()) continue;
                         string name = child.Name.ToString();
-                        // 自动名带实例 ID（不稳定）⇒ 换成"该父节点下第几个自动名节点"
-                        string seg = (string.IsNullOrEmpty(name) || name.StartsWith("@", StringComparison.Ordinal))
+                        // 同一排卡的第一个实例可能叫 CardUI，也可能因旧节点尚未释放而带 @。
+                        // 按兄弟顺序比较所有卡，保留父路径、UID 和实际顺序。
+                        string seg = (child is CardUI || string.IsNullOrEmpty(name) || name.StartsWith("@", StringComparison.Ordinal))
                             ? "#" + autoIdx++
                             : name;
                         string childPath = path + "/" + seg;
@@ -6506,6 +6505,16 @@ namespace Script.UI
             // 否则"签名看到 A、渲染看到 B"就成了签名不完备的经典来源。
             var areaInstances = _matchClient?.ClientAreaManager?.GetOrderedAreaInstances();
             if (BeginPart(RebuildPart.Areas, SigAreas(areaInstances), forceAll)) RebuildAreas(areaInstances);
+            else
+            {
+                // 槽位身份没变时只更新数字和描边，不推进地区代数。
+                foreach (var slot in _areaSlots)
+                {
+                    slot.SetStatsDependencies(zone, _matchClient.ClientPlayerManager);
+                    slot.RefreshStatsLabels();
+                }
+                ApplyMaskAreaHighlights(MaskAreaTint(MaskOf(_viewSeat)));
+            }
             Mark("地区");
 
             // 争夺区角色/暗藏卡：ZoneManager 的 AreaZone 桶，按地区 + 控制者归属到对应 AreaSlot 的争夺区
@@ -6519,7 +6528,7 @@ namespace Script.UI
 
             // P2：秘社区 / 附属封印区 / 分数区 / 堆叠 / 势力标记（与单机 Arena 对齐）
             // 【7-1·第二批】顺序不得调整：Council 先于 AttachSeal（后者按 `_councilCardUIMap` 找秘社宿主），
-            // Areas 先于 Score（`RebuildAreas` 里 `_areaCardUIMap.Clear()` 会连分数区那份一起清掉，Score 之后写回）。
+            // 地区先于分数区，赢取的卡由分数区登记新节点。
             if (BeginPart(RebuildPart.Council, SigCouncil(snap), forceAll)) RebuildCouncils(snap);
             if (BeginPart(RebuildPart.AttachSeal, SigAttachSeal(), forceAll)) RebuildAttachmentsAndSeals();
             if (BeginPart(RebuildPart.Score, SigScore(), forceAll)) RebuildScoreZone(snap);
@@ -7174,41 +7183,90 @@ namespace Script.UI
                 if (child is CardUI c && GodotObject.IsInstanceValid(c)) c.QueueFree();
         }
 
-        // 【7-1】原 `RebuildGraveyards` / `RebuildAssets`（双方一把梭）已由 `RebuildGraveyardPart`
-        // / `RebuildAssetPart` 取代 —— 后者带签名比对，且把"摘映射"与"清节点"绑在一起。
-        // 联合版本一旦被别处再调一次，就会绕过签名把整段重建掉（白费一次 76ms），故直接删除而不是留着。
-
-        private void RebuildGraveyardInto(GraveyardZone graveZone, System.Collections.Generic.List<CardInstance> instances)
+        // 仅复用原容器中仍登记在当前视角映射里的节点。跨区、切视角、强制全量都重新创建。
+        // 先按引用摘掉旧映射，避免后处理的来源区误删已在目标区登记的同 UID 新节点。
+        private sealed class PlayerCards
         {
-            if (graveZone == null || instances == null) return;
-            foreach (var inst in instances)
+            private readonly Control _parent;
+            private readonly Dictionary<string, CardUI> _previous = new();
+            private readonly HashSet<CardUI> _unused = new();
+            private readonly PackedScene _scene;
+            private int _nextIndex;
+
+            public PlayerCards(Control parent, Dictionary<string, CardUI> map, PackedScene scene)
             {
-                if (inst == null || inst.PlayerTemplate == null || inst.IsHidden) continue;   // 墓地只放玩家卡（占位除外）
-                var ui = _cardUIScene.Instantiate<CardUI>();
+                _parent = parent;
+                _scene = scene;
+                foreach (var child in parent.GetChildren())
+                    if (child is CardUI card) _unused.Add(card);
+                foreach (var pair in map)
+                    if (_unused.Contains(pair.Value)) _previous.Add(pair.Key, pair.Value);
+                foreach (var uid in _previous.Keys) map.Remove(uid);
+                _nextIndex = parent.GetChildCount() - _unused.Count;
+            }
+
+            public CardUI Take(CardInstance inst, bool hidden = false)
+            {
+                if (_previous.Remove(inst.UID, out var ui) && !ui.IsQueuedForDeletion()
+                    && ReferenceEquals(ui.Instance, hidden ? null : inst))
+                {
+                    _unused.Remove(ui);
+                    ui.Visible = true;
+                    // 目标高亮和翻面共用 Modulate，不能覆盖进行中的颜色。
+                    if (!ui.IsTargetHighlighted && !ui.IsFlipping) ui.Modulate = Colors.White;
+                    ui.ResetCollapseScale();
+                    ui.SetSelected(false);
+                    CardCountBadge.Clear(ui);
+                }
+                else
+                {
+                    ui = _scene.Instantiate<CardUI>();
+                    _parent.AddChild(ui);
+                }
+                // 按快照顺序排列，旧卡可能尚未移除。排完后再清理遗留节点。
+                if (ui.GetIndex() != _nextIndex) _parent.MoveChild(ui, _nextIndex);
+                _nextIndex++;
+                return ui;
+            }
+
+            public void Finish()
+            {
+                foreach (var ui in _unused)
+                {
+                    _parent.RemoveChild(ui);
+                    if (!ui.IsQueuedForDeletion()) ui.QueueFree();
+                }
+            }
+        }
+
+        private void RebuildGraveyardInto(GraveyardZone graveZone, List<CardInstance> instances)
+        {
+            var pool = new PlayerCards(graveZone, _graveyardCardUIMap, _cardUIScene);
+            var ordered = new List<CardUI>();
+            foreach (var inst in instances ?? new List<CardInstance>())
+            {
+                if (inst?.PlayerTemplate == null || inst.IsHidden) continue;
+                var ui = pool.Take(inst);
                 SetupCardUI(ui, inst);
-                graveZone.AddCard(ui);
-                // 【2026-11-04·M1】登记到墓地专表：① 让"进场/复活"两端都拿得到起点位置；
-                // ② 补上此前缺失的"墓地行动"双击订阅（见 RegisterGraveyardCardUI 的注释）。
+                ui.SetTapped(false);
+                ui.SetExternalCostMod(null);
+                ui.CanDrag = false;
+                ordered.Add(ui);
                 RegisterGraveyardCardUI(inst, ui);
             }
+            pool.Finish();
+            graveZone.SetOrderedCards(ordered);
         }
 
         private void RebuildAssetsInto(Control container, System.Collections.Generic.List<CardInstance> instances)
         {
             if (container == null) return;
-            // 清空容器旧卡（立即移除+释放，避免延迟 QueueFree 残留）
-            // 【7-1】同上：统一走 `ClearContainerCards`（含摘映射）。
-            ClearContainerCards(container);
-            if (instances == null) return;
-
-            // 收集本容器所有资产卡，统一交共享排版平铺（与单机 ArrangeContainerCards 一致）：
-            // 容器宽 400px、卡宽 100、间距 20 → 超 3 张自动折叠重叠，右卡压左卡，不再横向溢出。
+            var pool = new PlayerCards(container, _cardUIMap, _cardUIScene);
             var cards = new System.Collections.Generic.List<Control>();
-            foreach (var inst in instances)
+            foreach (var inst in instances ?? new List<CardInstance>())
             {
                 if (inst?.PlayerTemplate == null) continue;
-                var ui = _cardUIScene.Instantiate<CardUI>();
-                container.AddChild(ui);
+                var ui = pool.Take(inst);
                 SetupCardUI(ui, inst);
                 // 【2026-11-20·用户口径】资产区卡与牌库/墓地同尺寸（100×140）：
                 // 逻辑尺寸仍 140×196，只把**静止缩放**记成 0.714 —— 换区尺寸过渡
@@ -7225,90 +7283,60 @@ namespace Script.UI
             // 用户口径「资产区的折叠UI回退，但是也要支持hover显示所有资产卡」——
             // 「叠成一摞＋×N」读不出有几张、也点不到具体某张；层叠平铺本身就能一眼数清。
             // 悬停整块资产区仍由 `TickPilePeek` 弹卡列表面板（这部分**保留**）。
+            pool.Finish();
             CardLayoutHelper.LayoutStacked(container, cards);
-            for (int i = 0; i < cards.Count; i++)
-                if (cards[i] is CardUI uiClear) CardCountBadge.Clear(uiClear);
         }
 
         /// <summary>
-        /// 重建争夺区角色/暗藏卡：把 AreaZone 桶的卡按所在地区(ZoneDetailId) + 控制者(ControllerId)
-        /// 归属到对应 AreaSlot 的争夺区容器（P1→Player1Area，P2→Player2Area），
-        /// 同步正背面(暗藏卡背面)与横置状态，并用共享排版均匀平铺。
-        /// 解决"派遣暗藏/出牌到争夺区后 UI 无体现"。
+        /// 按地区和实际控制者分组。只复用同一半区的角色，跨区移动交给原有姿态动画衔接。
         /// </summary>
-        private void RebuildAreaZoneCards(System.Collections.Generic.List<CardInstance> areaZoneCards)
+        private void RebuildAreaZoneCards(List<CardInstance> areaZoneCards)
         {
-            // 0) 清空争夺区角色 UI 登记（供 RebuildAttachmentsAndSeals 的统一平铺序列使用）
-            _areaRoleGroups.Clear();
+            // 附属与角色共用父节点，必须先按旧引用移除附属，避免把刚变成角色的附属当旧角色复用。
+            ClearAttachmentNodes();
+            var pools = new Dictionary<Control, PlayerCards>();
+            void Prepare(Control container)
+            {
+                if (container != null && _areaRoleGroups.ContainsKey(container))
+                    pools[container] = new PlayerCards(container, _cardUIMap, _cardUIScene);
+            }
 
-            // 1) 清空每个 AreaSlot 争夺区容器的旧角色卡 UI
+            // 先摘除所有原半区的映射，再登记新位置。最后一张卡离开后也要清理空行。
             foreach (var slot in _areaSlots)
             {
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
-                ClearContainerCards(slot.Player1Area);
-                ClearContainerCards(slot.Player2Area);
+                Prepare(slot.Player1Area);
+                Prepare(slot.Player2Area);
             }
+            _areaRoleGroups.Clear();
 
-            if (areaZoneCards == null) return;
-
-            // 2) 按 (地区UID, 容器) 分组，方便每容器均匀平铺
-            var groups = new Dictionary<Control, System.Collections.Generic.List<Control>>();
-            foreach (var inst in areaZoneCards)
+            foreach (var inst in areaZoneCards ?? new List<CardInstance>())
             {
-                if (inst?.PlayerTemplate == null) continue;   // 只渲染玩家卡（角色/暗藏者）
-                if (string.IsNullOrEmpty(inst.ZoneDetailId)) continue;
+                if (inst?.PlayerTemplate == null || string.IsNullOrEmpty(inst.ZoneDetailId)) continue;
                 var slot = _areaSlots.Find(s => s != null && s.AreaUID == inst.ZoneDetailId);
                 if (slot == null) continue;
-                var container = AreaHalf(slot, SeatForAreaHalf(inst));   // 【P1】【B-1】视角归一 + 有效控制者
+                var container = AreaHalf(slot, SeatForAreaHalf(inst));
                 if (container == null) continue;
+                if (!pools.TryGetValue(container, out var pool))
+                    pools[container] = pool = new PlayerCards(container, _cardUIMap, _cardUIScene);
 
-                var ui = _cardUIScene.Instantiate<CardUI>();
-                container.AddChild(ui);
+                var ui = pool.Take(inst);
                 SetupCardUI(ui, inst);
                 ui.SetExternalCostMod(ComputeClientCostMod(inst));
-                // 朝向不在此处理：`SetupCardUI` 已按 `CardFaceRule.IsFaceUp(inst, _viewSeat)` 收口
-                // （暗藏/隐藏占位/背面封印/牌库同一条规则）。原先这里另有 `SetFace(!inst.IsCovert)`，
-                // 2026-11-03（M0）删除，避免两套口径漂移。
-                ui.SetTapped(inst.IsTapped);     // 同步横置（使用费用/攻击后）
-                ui.CanDrag = false;              // 争夺区只读展示（联机下后续再接入攻击/横置意图）
-                RegisterOnlineCardUI(inst, ui);
-
-                if (!groups.TryGetValue(container, out var list)) { list = new System.Collections.Generic.List<Control>(); groups[container] = list; }
-                list.Add(ui);
-            }
-
-            // 3) 各容器均匀平铺（含横置旋转视觉宽度）
-            foreach (var kv in groups)
-                CardLayoutHelper.LayoutCardsEvenly(kv.Key, kv.Value);
-
-            // 4) 登记"争夺区角色 UI 全集"，供步骤 RebuildAttachmentsAndSeals 的统一平铺序列使用
-            //    （含形态角色：CurrentZone==AreaZone 但 IsAttached==true，绝不能被过滤掉）
-            foreach (var kv in groups)
-            {
-                if (kv.Value == null || kv.Value.Count == 0) continue;
-                _areaRoleGroups[kv.Key] = kv.Value;
-            }
-        }
-
-        /// <summary>清空容器下的 CardUI 子节点（立即移除+释放，避免延迟 QueueFree 残留）。</summary>
-        /// <remarks>
-        /// 【7-1】顺手摘掉这些节点在 UI 映射里的登记：分区重建后不再有 `ClearAllUI` 的全量兜底。
-        ///
-        /// 现状说明（别被"删了也不红"误导）：当前路径下 `RebuildAreas` 每份快照都整批换新槽位、
-        /// 换之前已把争夺区容器摘干净 ⇒ 本调用**暂时不可达**（反向验证确实不红）。
-        /// 但第二批把地区/争夺区也分区化后，槽位不再每份换新，这里就成为唯一摘映射的地方 ——
-        /// 保留它是为了让第二批只需要改"要不要重放"，不用再回头补清理。
-        /// </remarks>
-        private void ClearContainerCards(Control container)
-        {
-            if (container == null) return;
-            UnmapCardsIn(container);
-            foreach (Node child in container.GetChildren())
-                if (child is CardUI oc && GodotObject.IsInstanceValid(oc))
+                ui.SetTapped(inst.IsTapped);
+                ui.CanDrag = false;
+                if (inst.IsHidden)
                 {
-                    container.RemoveChild(oc);
-                    oc.QueueFree();
+                    ui.SetPaidRevealBlocked(false);
+                    ui.SetActivatableHighlight(false);
                 }
+                RegisterOnlineCardUI(inst, ui);
+                if (!_areaRoleGroups.TryGetValue(container, out var row))
+                    _areaRoleGroups[container] = row = new List<Control>();
+                row.Add(ui);
+            }
+            foreach (var pool in pools.Values) pool.Finish();
+            // SigAttachSeal 包含 AreaZone 代数，随后必走 LayoutAreaRow，合并地区附属后只排版一次。
         }
 
         // ==================== P2：四区域 UI / 堆叠 / 势力标记 / 剩余交互 ====================
@@ -7495,10 +7523,7 @@ namespace Script.UI
             return image;
         }
 
-        /// <summary>重建附属/封印区（AttachedZone / SealedZone）：挂到宿主卡同容器并相对宿主对齐。
-        /// 全量重建语义：宿主卡已由 RebuildAreaZoneCards / RebuildCouncils 先行渲染，此处只补附属/封印卡。
-        /// 注意：必须"先 AddChild 再 Setup"（Setup 在 AddChild 前会被 _Ready 的默认 SetFace(false) 覆盖成卡背）。</summary>
-        private void RebuildAttachmentsAndSeals()
+        private void ClearAttachmentNodes()
         {
             // 【7-1·第二批】先自清上一次建的附属/封印节点（理由见 `_attachSealUis` 的注释）：
             // 本分区可能在上游（地区/争夺区/秘社）全都跳过时**单独重放**，那时容器里上一次建的附件节点
@@ -7516,7 +7541,14 @@ namespace Script.UI
                 }
                 _attachSealUis.Clear();
             }
+        }
 
+        /// <summary>重建附属/封印区（AttachedZone / SealedZone）：挂到宿主卡同容器并相对宿主对齐。
+        /// 全量重建语义：宿主卡已由 RebuildAreaZoneCards / RebuildCouncils 先行渲染，此处只补附属/封印卡。
+        /// 注意：必须"先 AddChild 再 Setup"（Setup 在 AddChild 前会被 _Ready 的默认 SetFace(false) 覆盖成卡背）。</summary>
+        private void RebuildAttachmentsAndSeals()
+        {
+            ClearAttachmentNodes();
             var zone = _matchClient?.ClientZoneManager;
             if (zone == null) return;
 
@@ -7823,6 +7855,14 @@ namespace Script.UI
             CardBadges.ApplyFor(hostUi, inst);
         }
 
+        // 槽位与分数区共享查询表。跨区时目标节点可能已登记，只能按节点引用删除旧登记。
+        private void UnmapAreaCard(AreaCardUI card)
+        {
+            if (GodotObject.IsInstanceValid(card) && !string.IsNullOrEmpty(card.InstanceUid)
+                && _areaCardUIMap.TryGetValue(card.InstanceUid, out var current) && ReferenceEquals(current, card))
+                _areaCardUIMap.Remove(card.InstanceUid);
+        }
+
         /// <summary>重建分数区（ScoreZone）：渲染赢取地区/计分卡，并从快照刷新双方胜利分数。</summary>
         private void RebuildScoreZone(GameSnapshot snap)
         {
@@ -7838,6 +7878,7 @@ namespace Script.UI
                 foreach (Node child in container.GetChildren())
                     if (child is CardUI || child is AreaCardUI)
                     {
+                        if (child is AreaCardUI oldArea) UnmapAreaCard(oldArea);
                         container.RemoveChild(child);
                         child.QueueFree();
                     }
@@ -12876,75 +12917,69 @@ namespace Script.UI
         {
             if (_matchClient?.ClientAreaManager == null) return;
 
-            // 清空旧槽位
-            // 【7-1】🔴 槽位被整批换新 ⇒ 挂在它下面的**争夺区卡节点会一起消失**，
-            // 而它们登记在 `_cardUIMap`（主表）里。改造前每份快照都 `ClearAllUI` 全清映射所以看不出，
-            // 分区化后没有那道兜底 ⇒ 必须在这里显式摘掉，否则主表指向已释放节点。
-            // （这也是"争夺区不是独立分区、它挂在地区槽位上"的直接证据。）
+            if (_areasContent == null) return;
+            var wanted = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (areaInstances != null)
+                for (int i = 0; i < areaInstances.Count; i++)
+                    if (areaInstances[i]?.AreaTemplate != null)
+                        wanted[areaInstances[i].UID] = i;
+
+            // 先释放旧名称，避免互换槽位时 Godot 自动改名。留场子树不离开场景树。
+            var kept = new Dictionary<string, AreaSlot>(StringComparer.Ordinal);
             foreach (var slot in _areaSlots)
             {
                 if (slot == null || !GodotObject.IsInstanceValid(slot)) continue;
+                var card = slot.GetAreaCardUI();
+                if (wanted.TryGetValue(slot.AreaUID, out int index)
+                    && slot.Data?.UID == areaInstances[index].AreaTemplate.UID
+                    && !slot.IsQueuedForDeletion() && slot.GetParent() == _areasContent
+                    && GodotObject.IsInstanceValid(card) && !card.IsQueuedForDeletion()
+                    && slot.IsAncestorOf(card))
+                {
+                    if (slot.AreaIndex != index + 1) slot.Name = $"MovingArea_{slot.AreaIndex}";
+                    kept.Add(slot.AreaUID, slot);
+                    continue;
+                }
+                UnmapAreaCard(card);
                 UnmapCardsIn(slot.Player1Area);
                 UnmapCardsIn(slot.Player2Area);
-                // 【7-1·第二批】先摘后销毁，不能只 `QueueFree`：`QueueFree` 是**延迟**释放，同帧内旧槽位
-                // 仍挂在 `_areasContainer` 下 ⇒ 新槽位想叫 `AreaSlot_1` 会与它撞名、被 Godot 自动改成
-                // `AreaSlot_4`，名字一路漂移（headless 手泵帧根本不会执行删除队列，现象更明显）。
-                var slotParent = slot.GetParent();
-                if (slotParent != null) slotParent.RemoveChild(slot);
+                slot.GetParent()?.RemoveChild(slot);
                 slot.QueueFree();
             }
+
             _areaSlots.Clear();
-            // 【7-1】地区卡表同样要清：槽位与分数区各自持有一个 `AreaCardUI` 节点（见 `RebuildScoreZone`
-            // 的登记注释），槽位整批换新后旧键全部作废。改造前由 `ClearAllUI` 清，分区化后归这里——
-            // 与改造前同序（清 → 槽位写 → 分数区写），故 `CardMoveAnim.ApplyArea` 拿到的仍是本份节点。
-            // ⚠️ 覆盖缺口（如实记录）：孤儿键只在"地区被赢走 ⇒ 不再有槽位"时才产生，
-            // 而本批守门不造赢取流程（那需要整套结算链）⇒ 反向验证删掉本行**不红**。
-            // 该路径的状态正确性由 `DeckBottomOrderTests` 覆盖；这里的残留最多让 `ApplyArea` 漏一次起点
-            // （它拿无效节点会静默跳过），不会让卡显示错位。仍保留：成本为零，且第二批地区分区化后必需。
-            _areaCardUIMap.Clear();
-            if (_areasContent != null)
-                foreach (Node child in _areasContent.GetChildren())
-                {
-                    // 【7-1·第二批】同上：只 `QueueFree` 会让待删节点继续占着名字与子节点下标
-                    _areasContent.RemoveChild(child);
-                    child.QueueFree();
-                }
-
-            if (_areasContent == null) return;
-            if (areaInstances == null) { ArrangeAreas(); return; }
-
-            for (int i = 0; i < areaInstances.Count; i++)
+            for (int i = 0; i < (areaInstances?.Count ?? 0); i++)
             {
                 var inst = areaInstances[i];
                 if (inst?.AreaTemplate == null) continue;
-                var slot = _areaSlotScene.Instantiate<AreaSlot>();
-                _areasContent.AddChild(slot);
-                slot.Name = $"AreaSlot_{i + 1}";
-                // 【对齐单机】注入统计依赖（客户端投影的 Zone/Player Manager）→ 地区"调查/战斗/势力"统计可显示。
-                // AreaStatsCalculator 只依赖这两个 Manager，且客户端 PlayerManager 已注入投影 ZoneManager
-                // 并已由快照设置先手（SetFirstPlayer），故统计与单机同源同值。
-                slot.SetStatsDependencies(_matchClient?.ClientZoneManager, _matchClient?.ClientPlayerManager);
-                // 【P1】镜像视图：地区"调查/战斗/势力"统计与势力标记文案跟着座位换半边（必须在 Setup 之前设，
-                // Setup 末尾会 RefreshStatsLabels 一次）
+                bool reuse = kept.TryGetValue(inst.UID, out var slot);
+                if (!reuse)
+                {
+                    slot = _areaSlotScene.Instantiate<AreaSlot>();
+                    _areasContent.AddChild(slot);
+                    slot.OnAreaDoubleClicked = OnOnlineAreaDoubleClicked;
+                }
+                slot.SetStatsDependencies(_matchClient.ClientZoneManager, _matchClient.ClientPlayerManager);
                 slot.MirrorSeats = ViewMirrored;
-                bool isTask = (inst.AreaTemplate.Category & CardCategory.Quest) != 0;
-                slot.Setup(inst, i + 1, isTask, _areaCardUIScene);
-                // 【2026-11-04·M4】登记槽位内的地区卡面（键＝地区实例 UID）：
-                // 赢取 / 被替换时它会在分数区或世界牌堆重建，靠这张表才能"从原位飞过去"。
+                if (!reuse || slot.AreaIndex != i + 1) slot.Name = $"AreaSlot_{i + 1}";
+                if (reuse)
+                {
+                    if (slot.AreaIndex != i + 1) slot.SetAreaIndex(i + 1);
+                    slot.RefreshStatsLabels();
+                    // 新布局和 ApplyArea 将按本次快照设置终点，不沿用上一次换位的目标。
+                    slot.GetAreaCardUI().SmoothTarget = null;
+                }
+                else
+                {
+                    bool isTask = (inst.AreaTemplate.Category & CardCategory.Quest) != 0;
+                    slot.Setup(inst, i + 1, isTask, _areaCardUIScene);
+                }
+                if (slot.GetIndex() != _areaSlots.Count) _areasContent.MoveChild(slot, _areaSlots.Count);
                 var areaUi = slot.GetAreaCardUI();
-                if (areaUi != null && GodotObject.IsInstanceValid(areaUi) && !string.IsNullOrEmpty(inst.UID))
-                    _areaCardUIMap[inst.UID] = areaUi;
-                // 【地区行动能力·2026-11】双击地区＝发动该地区的「行动」能力（DQ014/DQ019）。
-                // 挂在槽位创建处（而不是每次刷新高亮时重设）：`ClearOnlineAreaHighlights` 只清
-                // `OnAreaClicked/OnAreaRightClicked`，本回调与之互不干扰，设一次即可长期有效。
-                slot.OnAreaDoubleClicked = OnOnlineAreaDoubleClicked;
-                // 【2026-11-07·用户口径】蒙版按座位隔离后，槽位是**每次快照重建的新实例** ⇒ 描边必须在这里
-                // 按"当前视角那一份蒙版"补回来。用户口径：只有**秘密派遣**给争夺区描紫框，
-                // 建立资产不再给地区描边（见 `SyncMaskGuides`）。
-                var areaMaskTint = MaskAreaTint(MaskOf(_viewSeat));
-                if (areaMaskTint.HasValue) slot.SetMaskHighlight(true, areaMaskTint.Value);
+                if (GodotObject.IsInstanceValid(areaUi)) _areaCardUIMap[inst.UID] = areaUi;
                 _areaSlots.Add(slot);
             }
+            ApplyMaskAreaHighlights(MaskAreaTint(MaskOf(_viewSeat)));
             ArrangeAreas();
             _pmPad?.SetAreaCount(_areaSlots.Count);   // PM 面板的"地区"下拉跟着重建（否则新增地区后选不到）
         }
@@ -13126,25 +13161,16 @@ namespace Script.UI
 
         private void RebuildInto(Control container, System.Collections.Generic.IEnumerable<CardInstance> instances)
         {
-            if (container == null || instances == null) return;
-            // 重建前先立即清空容器旧 CardUI 子节点（移除并释放），
-            // 避免 QueueFree 延迟释放导致旧卡（如建立资产后被移走的卡）仍残留在容器里、被 ArrangeAll 排布显示。
-            // 【7-1】统一走 `ClearContainerCards`：它同时摘掉这些节点在 UI 映射里的登记
-            // （分区重建后没有 `ClearAllUI` 全量兜底，漏摘就是"映射指向已释放节点"）。
-            ClearContainerCards(container);
-
-            // 【P1】视角归一：本方手牌容器恒在下方，故用映射判断"这是本地手牌"
+            var pool = new PlayerCards(container, _cardUIMap, _cardUIScene);
             bool isLocalHand = container == HandCtr(_viewSeat);
             if (isLocalHand) { _localHand = container; _localHandOwner = _viewSeat; }
-            foreach (var inst in instances)
+            foreach (var inst in instances ?? System.Array.Empty<CardInstance>())
             {
-                // 【7-1】判重口径＝"本次重建是否已为它建过"（`_rebuiltUids`），不是"映射里有没有"。
                 if (inst == null || _rebuiltUids.Contains(inst.UID)) continue;
                 // 【Phase B 信息隔离】隐藏区占位（对手手牌）：只画卡背、不参与交互与减费显示。
                 if (inst.IsHidden)
                 {
-                    var hiddenUi = _cardUIScene.Instantiate<CardUI>();
-                    container.AddChild(hiddenUi);
+                    var hiddenUi = pool.Take(inst, hidden: true);
                     hiddenUi.Setup(null);
                     hiddenUi.SetFace(false);
                     hiddenUi.CanDrag = false;
@@ -13155,8 +13181,8 @@ namespace Script.UI
                 // CardUI 只支持玩家卡（PlayerCardData）；地区卡/秘社卡 PlayerTemplate 为 null，跳过避免误报/背面
                 if (inst.PlayerTemplate == null) continue;
                 _rebuiltUids.Add(inst.UID);
-                var ui = _cardUIScene.Instantiate<CardUI>();
-                container.AddChild(ui);
+                var ui = pool.Take(inst);
+                ui.SetTapped(false);
                 SetupCardUI(ui, inst);
                 ui.SetExternalCostMod(ComputeClientCostMod(inst));   // 手牌减费提示（快照投影，仅展示）
                 // 输入隔离：仅本地玩家的手牌可拖拽出牌/派遣/资产；对手手牌只读展示
@@ -13169,11 +13195,14 @@ namespace Script.UI
                 if (isLocalHand) ApplyOnlineMaskToOneCard(ui);
                 if (isLocalHand)
                 {
+                    ui.CardDragStarted -= BeginHandTargetArrow;
+                    ui.CardDragEnded -= OnLocalHandCardDragEnded;
                     ui.CardDragStarted += BeginHandTargetArrow;
                     ui.CardDragEnded += OnLocalHandCardDragEnded;
                 }
                 RegisterOnlineCardUI(inst, ui);
             }
+            pool.Finish();
         }
 
         // ==================== 【2026-11-08·7-1】分区脏重建 ====================
@@ -13183,9 +13212,7 @@ namespace Script.UI
         // 改造前的做法是每份快照整桌 `ClearAllUI` + 逐区重建，等于"没变也跟着重跑"。
         //
         // 🔴 红线（顺位表 §三 + 用户 2026-11-08 批准口径）：
-        //   ① 签名**只决定"要不要重放这个区"**，分区内部**仍然从权威状态全量构建**
-        //      （清掉本区节点 → 重建）。**禁止**做"上一状态 + 差分"的推理 ——
-        //      那正是 N-4 方案② 不可枚举的根源（差分不完备无法证明，只能赌）。
+        //   ① 签名决定是否重放。玩家区按权威列表顺序复用同容器节点，跨区仍重新创建。
         //   ② `ArrangeAll` / `SyncSmoothTargets` **不分区**，恒在所有分区重放之后执行（幂等）。
         //   ③ 分区清理**只能清本容器的节点**，且必须同步摘掉它们在 UI 映射里的登记
         //      （整桌清空时代 `ClearAllUI` 兜底，分区化后没有兜底了）。
@@ -13200,8 +13227,8 @@ namespace Script.UI
         ///
         /// | 上游重放 | 必须连带重放 | 为什么 |
         /// |---|---|---|
-        /// | `Areas` | `AreaZone` / `Score` / `AttachSeal` | 槽位整批换新 ⇒ 挂在槽位里的争夺区卡节点被销毁；`RebuildAreas` 里 `_areaCardUIMap.Clear()` 把分数区那份地区卡键也清了 |
-        /// | `AreaZone` | `AttachSeal` | 争夺区容器被 `ClearContainerCards` 整清 ⇒ 结附/封印于地区的节点随之销毁；`_areaRoleGroups` 全换新 |
+        /// | `Areas` | `AreaZone` / `AttachSeal` | 地区替换或换位后，更新角色及附属的归属与位置 |
+        /// | `AreaZone` | `AttachSeal` | 复用角色前先移除附属节点，随后按最新角色顺序合并排版 |
         /// | `Council` | `AttachSeal` | 秘社卡节点整批换新 ⇒ 结附秘社卡的附属在重放时读的 `hostUi` 是**旧**节点（已释放） |
         ///
         /// 🔴 依赖用 `_partGen`（代数）表达，**不用 if 链**：上游重放即 `Gen(上游)++`，
@@ -13332,15 +13359,13 @@ namespace Script.UI
             return sb.ToString();
         }
 
-        /// <summary>墓地分区签名：墓地只跑 `SetupCardUI`（不设横置/费用/角标）⇒ 只需身份 + 朝向。</summary>
-        private string SigGraveyard(System.Collections.Generic.List<CardInstance> g1,
-                                    System.Collections.Generic.List<CardInstance> g2)
+        private readonly string[] _graveSignatures = new string[2];
+
+        private string SigGraveyard(List<CardInstance> list)
         {
             var sb = new System.Text.StringBuilder(64);
             sb.Append('v').Append(_viewSeat).Append('|');
-            AppendGraveSig(sb, g1);
-            sb.Append('#');
-            AppendGraveSig(sb, g2);
+            AppendGraveSig(sb, list);
             return sb.ToString();
         }
 
@@ -13470,67 +13495,32 @@ namespace Script.UI
         }
 
         /// <summary>
-        /// 【7-1·第二批】地区集合（数量 / UID）与本份快照不一致 ⇒ 必须进卡片层重建。
-        ///
-        /// 为 A1 的"零变化 ⇒ 卡片节点不动"快捷路径补的门禁（调用点见 `TryApplySnapshot`）。
-        /// 只比**槽位身份集合**、不比内容与统计：后者由 `Areas` 分区签名负责；
-        /// 这里只解决"地区增删根本进不到卡片层"这一类（`AreaManager` 注册表不在 `ZoneManager` 的桶里，
-        /// 它的变化不产生 `cmds`、也不进 `CardVisualChange`）。
-        ///
-        /// 🔴 数据源用**快照里的** `AreaCards`，不用 `ClientAreaManager`：本判据在快照应用**之前**执行，
-        /// 那时客户端投影可能还是上一份的状态（用它就永远判不出"这次多了两个地区"）。
-        /// 也比对顺序：地区的槽位顺序由 `GetOrderedAreaInstances()` 按 `SlotIndex` 排，快照里不保证同序，
-        /// 顺序漂移不是这一层要管的事（`Areas` 分区签名会管）。
+        /// 地区不属于玩家卡桶。按快照槽号核对顺序，避免只换位时被零变化快捷路径跳过。
         /// </summary>
         private bool AreaSetChanged(GameSnapshot next)
         {
-            var refs = next?.AreaCards;
-            int expected = 0;
-            if (refs != null)
-                foreach (var r in refs)
-                    if (r != null && !string.IsNullOrEmpty(r.Uid)) expected++;
-            if (expected != _areaSlots.Count) return true;
-            if (refs == null) return false;
-            foreach (var r in refs)
-            {
-                if (r == null || string.IsNullOrEmpty(r.Uid)) continue;
-                bool found = false;
-                foreach (var slot in _areaSlots)
-                    if (slot != null && GodotObject.IsInstanceValid(slot)
-                        && string.Equals(slot.AreaUID, r.Uid, StringComparison.Ordinal))
-                    { found = true; break; }
-                if (!found) return true;
-            }
-            return false;
+            int count = 0;
+            if (next?.AreaCards != null)
+                foreach (var area in next.AreaCards)
+                {
+                    if (area == null || string.IsNullOrEmpty(area.Uid)) continue;
+                    count++;
+                    if (!Script.IO.WebSafeText.TryParseInt(area.ZoneDetailId, out int index) || index < 1 || index > _areaSlots.Count)
+                        return true;
+                    var slot = _areaSlots[index - 1];
+                    if (!GodotObject.IsInstanceValid(slot) || slot.AreaUID != area.Uid
+                        || slot.Data?.UID != area.TemplateUid) return true;
+                }
+            return count != _areaSlots.Count;
         }
 
         /// <summary>
-        /// 地区分区签名：顺序/索引 / 地区身份 / 镜像 / 蒙版落点描边 / **双方三项统计**。
-        ///
-        /// 🔴 统计数字必须进签名：`AreaSlot.RefreshStatsLabels()` 全仓**只有 `Setup` 会调**
-        /// （卡进出争夺区、横置变化都不会单独刷它）⇒ 地区分区一跳过，那三行数字就永久停在旧值，
-        /// 而玩家看到的正是"我打了卡，地区上的调查/战斗/势力没变"。这里直接读
-        /// `AreaStatsCalculator.GetAreaStats` 的**结果**（与 `RefreshStatsLabels` 同一个函数），
-        /// 不自己按卡面重算一遍规则 —— 免得 UI 侧出现第二套统计口径。
+        /// 地区结构只看顺序、实例、模板和镜像。
         /// </summary>
         private string SigAreas(System.Collections.Generic.List<CardInstance> areaInstances)
         {
             var sb = new System.Text.StringBuilder(96);
             sb.Append('m').Append(ViewMirrored ? '1' : '0').Append(':');
-            var tint = MaskAreaTint(MaskOf(_viewSeat));
-            // 【Web 红线】原来这里用 `R.ToString("F2")` 拼蒙版色。**标准数值格式串 `F2` 同样要取
-            // `NumberFormatInfo.NumberDecimalSeparator`**（浮点格式化即便值是正数也躲不开），
-            // 与"负整数取 NegativeSign"是同一条全球化/ICU 路径 ⇒ wasm 上会直接 abort。
-            // 本签名**每份快照都会算一次**，属于最容易把浏览器拖死的位置之一。
-            // 改成"量化到 1/100 的整数"后走 `WebSafeText.Int`：精度与 `F2` 一致（都是两位小数），
-            // 比较语义不变（同一个 tint ⇒ 同一串），且全程纯整数算术。
-            sb.Append(tint.HasValue
-                ? Script.IO.WebSafeText.Int((int)(tint.Value.R * 100f + 0.5f)) + "/"
-                  + Script.IO.WebSafeText.Int((int)(tint.Value.G * 100f + 0.5f)) + "/"
-                  + Script.IO.WebSafeText.Int((int)(tint.Value.B * 100f + 0.5f))
-                : "-").Append('|');
-            var zm = _matchClient?.ClientZoneManager;
-            var pm = _matchClient?.ClientPlayerManager;
             if (areaInstances != null)
             {
                 for (int i = 0; i < areaInstances.Count; i++)
@@ -13539,19 +13529,6 @@ namespace Script.UI
                     if (inst?.AreaTemplate == null) continue;
                     // 索引也要进：`ApplyAreaBackdrop` 按序号取场景图，序号一变同一个地区也得换背景。
                     sb.Append(i).Append(':').Append(inst.UID).Append(':').Append(inst.AreaTemplate.UID).Append(':');
-                    if (zm != null && pm != null)
-                    {
-                        var s1 = AreaStatsCalculator.GetAreaStats(zm, pm, inst.UID, 1);
-                        var s2 = AreaStatsCalculator.GetAreaStats(zm, pm, inst.UID, 2);
-                        // 签名串本身不上屏，但 `StringBuilder.Append(int)` 对**负数**同样要取
-                        // `NumberFormatInfo.NegativeSign` ⇒ wasm 上会 abort（见 `WebSafeText` 类头）。
-                        sb.Append(Script.IO.WebSafeText.Int(s1.inv)).Append(',')
-                          .Append(Script.IO.WebSafeText.Int(s1.bat)).Append(',')
-                          .Append(Script.IO.WebSafeText.Int(s1.pow)).Append('/')
-                          .Append(Script.IO.WebSafeText.Int(s2.inv)).Append(',')
-                          .Append(Script.IO.WebSafeText.Int(s2.bat)).Append(',')
-                          .Append(Script.IO.WebSafeText.Int(s2.pow));
-                    }
                     sb.Append(';');
                 }
             }
@@ -13575,7 +13552,8 @@ namespace Script.UI
                     // 过滤条件与 `RebuildAreaZoneCards` **同源**：只渲染玩家卡、必须能对应到一个地区槽位。
                     if (inst?.PlayerTemplate == null) continue;
                     if (string.IsNullOrEmpty(inst.ZoneDetailId)) continue;
-                    sb.Append(inst.ZoneDetailId).Append('>').Append(SeatForAreaHalf(inst)).Append(':');
+                    sb.Append(inst.ZoneDetailId).Append('>').Append(SeatForAreaHalf(inst)).Append(':')
+                      .Append(inst.IsTransformed ? '1' : '0').Append(':');
                     AppendCardSig(sb, inst);
                 }
             }
@@ -13662,16 +13640,12 @@ namespace Script.UI
         }
 
         /// <summary>
-        /// 分数区签名：上游地区代数 + 每座位 / 卡类型（玩家卡 vs 赢来的地区卡）/ 身份 / 朝向 / 角标。
-        ///
-        /// 地区代数必须串进来：`RebuildAreas` 里 `_areaCardUIMap.Clear()` 会把**分数区那份**地区卡键
-        /// 一起清掉（两张同 uid 的 `AreaCardUI`，槽位一张、分数区一张），清完只有分数区重放才会写回。
-        /// 不串代数 ⇒ 地区变了、分数区跳过 ⇒ 映射里那几张地区卡永久缺失（赢取动画拿不到起点）。
+        /// 分数区独立登记和释放地区卡，仅在本区内容或视角变化时刷新。
         /// </summary>
         private string SigScore()
         {
             var sb = new System.Text.StringBuilder(128);
-            sb.Append('a').Append(Gen(RebuildPart.Areas)).Append('|');
+            sb.Append(_viewSeat).Append('|');
             var zone = _matchClient?.ClientZoneManager;
             if (zone == null) return sb.ToString();
             for (int p = 1; p <= 2; p++)
@@ -13761,7 +13735,6 @@ namespace Script.UI
             if (container == null) return;
             if (!PartDirty(part, SigHand(seat, list), forceAll)) { _partSkipped++; return; }
             NotePart(part);
-            UnmapCardsIn(container);
             RebuildInto(container, list);
         }
 
@@ -13773,7 +13746,6 @@ namespace Script.UI
             if (container == null) return;
             if (!PartDirty(part, SigAsset(seat, list), forceAll)) { _partSkipped++; return; }
             NotePart(part);
-            UnmapCardsIn(container);
             RebuildAssetsInto(container, list);
         }
 
@@ -13797,18 +13769,16 @@ namespace Script.UI
                 GD.PushWarning("[ArenaOl] 墓地容器缺失/已释放，本次跳过墓地分区（不记签名，下轮重试）");
                 return;
             }
-            if (!PartDirty(RebuildPart.Graveyard, SigGraveyard(g1, g2), forceAll)) { _partSkipped++; return; }
+            var first = SigGraveyard(g1);
+            var second = SigGraveyard(g2);
+            bool updateFirst = forceAll || first != _graveSignatures[0];
+            bool updateSecond = forceAll || second != _graveSignatures[1];
+            if (!updateFirst && !updateSecond) { _partSkipped++; return; }
+            if (updateFirst) RebuildGraveyardInto(GraveZoneOf(1), g1);
+            if (updateSecond) RebuildGraveyardInto(GraveZoneOf(2), g2);
+            _graveSignatures[0] = first;
+            _graveSignatures[1] = second;
             NotePart(RebuildPart.Graveyard);
-            // 先摘映射再 Clear：清空映射是安全的（墓地卡只登记在 `_graveyardCardUIMap`，
-            // 见 `RegisterGraveyardCardUI`），但走统一入口可避免以后有人给墓地卡再挂一张表时漏掉。
-            UnmapCardsIn(_p1GraveZone);
-            UnmapCardsIn(_p2GraveZone);
-            _p1GraveZone.Clear();
-            _p1GraveZone.Initialize(_cardUIScene);
-            _p2GraveZone.Clear();
-            _p2GraveZone.Initialize(_cardUIScene);
-            RebuildGraveyardInto(GraveZoneOf(1), g1);   // 【P1】视角归一
-            RebuildGraveyardInto(GraveZoneOf(2), g2);
         }
 
         private void ClearAllUI()

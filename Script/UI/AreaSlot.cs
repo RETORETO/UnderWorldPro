@@ -637,6 +637,8 @@ public partial class AreaSlot : Control
              + "|" + (_player2StatsLabel == null ? "-"
                 : (_player2StatsLabel.Visible ? "1" : "0") + _player2StatsLabel.Text);
 
+    private (bool Mirrored, (int, int, int) P1, (int, int, int) P2)? _shownStats;
+
         /// <summary>
         /// 刷新两个玩家的地区能力统计 Label。
         /// 在以下时机由 Arena 调用：卡进入/离开地区、地区内卡横置变化、先手玩家切换。
@@ -649,6 +651,10 @@ public partial class AreaSlot : Control
         // 统计规则统一委托 AreaStatsCalculator（与 CombatManager 结算共用同一份逻辑，避免规则漂移）
         var p1 = AreaStatsCalculator.GetAreaStats(_zoneManager, _playerManager, _areaUID, 1);
         var p2 = AreaStatsCalculator.GetAreaStats(_zoneManager, _playerManager, _areaUID, 2);
+
+        var current = (MirrorSeats, p1, p2);
+        if (_shownStats == current) return;
+        _shownStats = current;
 
         // 【P1】镜像视图（本地=座位2）：Player1Area 里画的是座位2 的卡 ⇒ 数字也必须取座位2 的
         if (MirrorSeats)

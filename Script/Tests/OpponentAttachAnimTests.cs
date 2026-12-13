@@ -176,7 +176,12 @@ namespace Script.Tests
                 var attUiBefore = rig.Arena.CardUIForTest(att.UID);
                 Assert.IsNotNull(attUiBefore, "前置条件：手牌里的附属应有 UI 节点");
 
+                // 同步泵只调用 Arena._Process，若两张牌都来自牌库，它们可能还停在同一起点。
+                // 先推进子节点到位，再验证下一次结附的真实起点。
+                for (int i = 0; i < 60; i++)
+                    ChoiceLifecycleTests.AdvancePresentation(rig.Arena, 1.0 / 60.0);
                 Vector2 fromPos = attUiBefore.GlobalPosition;
+                Assert.IsTrue(fromPos.DistanceTo(hostUi.GlobalPosition) > 40f, "手牌与宿主必须先分开");
                 GD.Print($"[B3][进场前] att={att.UID}(stable={att.StableId}) 手牌位=({fromPos.X:F0},{fromPos.Y:F0}) "
                     + $"宿主={host.UID} 宿主位=({hostUi.GlobalPosition.X:F0},{hostUi.GlobalPosition.Y:F0})");
 

@@ -417,11 +417,14 @@ namespace Script.Tests
                 Assert.IsFalse(card.Visible, "未到点仍不可见");
                 Assert.IsTrue(card.GlobalPosition.DistanceTo(from) < 0.5f, "延迟期间位置必须钉在起点");
 
-                layer._Process(0.06);   // 累计 0.11 > 0.10
+                layer._Process(0.05);   // 累计 0.10 秒，正好到达起跑时刻
                 Assert.IsTrue(card.Visible, "到点必须现身");
-                // 现身那一帧已经走了 10ms（约 0.2% 行程 ≈ 1px），只要还在起点附近即可
-                Assert.IsTrue(card.GlobalPosition.DistanceTo(from) < 8f,
-                    $"现身位置必须在起点（实得距起点 {card.GlobalPosition.DistanceTo(from):F1}px）—— 不能从半路冒出来");
+                Assert.IsTrue(card.GlobalPosition.DistanceTo(from) < 0.5f, "起跑时必须位于起点");
+                // 下一帧已飞 10ms，按二次缓出和抬升检查实际位置。
+                layer._Process(0.01);
+                float t = 0.01f / CardFlyLayer.DefaultDuration;
+                var expected = from.Lerp(to, t * (2f - t)) - new Vector2(0f, CardFlipAnim.Lift(t));
+                Assert.IsTrue(card.GlobalPosition.DistanceTo(expected) < 0.5f, "延迟时间不得计入飞行进度");
                 Assert.IsTrue(card.GlobalPosition.DistanceTo(to) > 400f, "此时应刚起步，远未到终点");
                 Assert.IsTrue(layer.ActiveCount == 1, "此时仍在飞行中");
             }

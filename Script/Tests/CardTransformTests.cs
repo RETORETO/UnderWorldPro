@@ -28,14 +28,21 @@ namespace Script.Tests
 
         // ==================== 装配 ====================
 
-        private static GameInitializer NewGame(int areas = 2)
+        // 这棵测试节点树没有挂入 SceneTree，退出时由用例同步释放根节点及其十个子管理器。
+        private sealed class TestGame : System.IDisposable
         {
-            var game = new GameInitializer { DebugSeed = 4127 };
-            game.InitializeAll();
-            game.StartMatch();
-            game.PlayerActionService.SetupInitialAreas(areas);
-            game.TurnManager.SetTriggerView(new AbandonTriggerView());
-            return game;
+            private readonly GameInitializer _game = new() { DebugSeed = 4127 };
+
+            public GameInitializer Start()
+            {
+                _game.InitializeAll();
+                _game.StartMatch();
+                _game.PlayerActionService.SetupInitialAreas(2);
+                _game.TurnManager.SetTriggerView(new AbandonTriggerView());
+                return _game;
+            }
+
+            public void Dispose() => _game.Free();
         }
 
         /// <summary>印刷面探针：费用 1、人类角色。</summary>
@@ -106,7 +113,8 @@ namespace Script.Tests
         /// <summary>换面后：卡名/费用/子类别/属性全部切到另一面（"失去原来的效果、获得新的效果"的物质基础）。</summary>
         public void TestTransform_换面后卡面数据整体切换()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var front = FrontProbe("TR_A");
             var back = BackProbe("TR_B");
             var card = OnField(game, front, 1, FirstArea(game));
@@ -126,7 +134,8 @@ namespace Script.Tests
         /// <summary>口径"转变卡再次转变则变回原来的卡"：第二次转变不指定面 ⇒ 回印刷面。</summary>
         public void TestTransform_再次转变变回印刷面()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var front = FrontProbe("TR_C");
             var back = BackProbe("TR_D");
             var card = OnField(game, front, 1, FirstArea(game));
@@ -143,7 +152,8 @@ namespace Script.Tests
         [Scenario("SCN-CONTRACT-TRANSFORM-COUNTERS")]
         public void TestTransform_保留身份与位置与标志()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             string area = FirstArea(game);
             var front = FrontProbe("TR_E");
             front.Defense = 3; // 保留的创伤不能使印刷面在转回后立即死亡。
@@ -172,7 +182,8 @@ namespace Script.Tests
         [Scenario("SCN-CONTRACT-TRANSFORM-COUNTERS")]
         public void TestTransform_附属和秘社转变与转回均保留标志()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var front = FrontProbe("TR_AttachFront");
             var back = BackProbe("TR_AttachBack");
             front.CategoryFlag = back.CategoryFlag = CardCategory.Attachment;
@@ -204,7 +215,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_无另一面时不生效()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var card = OnField(game, FrontProbe("TR_G"), 1, FirstArea(game));
 
             Assert.IsFalse(game.CardManager.TransformCard(card), "没有 `AlternateForm*` 的卡不得转变");
@@ -218,7 +230,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_已在目标面时不再变化()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var back = BackProbe("TR_H");
             var card = OnField(game, FrontProbe("TR_I"), 1, FirstArea(game));
 
@@ -235,7 +248,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_快照携带当前面印刷面与标记()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var back = BackProbe("TR_J");
             var card = OnField(game, FrontProbe("TR_K"), 1, FirstArea(game));
 
@@ -261,7 +275,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_客户端重建按快照还原()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var front = Godot.ResourceLoader.Load<PlayerCardData>(
                 "res://Cards/Data/PlayerCards/TK/TK009_zhongbaijisi.tres");
             var back = Godot.ResourceLoader.Load<PlayerCardData>(TokenPath);
@@ -295,7 +310,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_动词_自身按卡面声明找另一面()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var tmpl = FrontProbe("TR_N");
             tmpl.AlternateFormPath = TokenPath;
 
@@ -324,7 +340,8 @@ namespace Script.Tests
         /// </summary>
         public void TestTransform_动词_无另一面时随后动作被阻断()
         {
-            var game = NewGame();
+            using var fixture = new TestGame();
+            var game = fixture.Start();
             var card = OnField(game, FrontProbe("TR_O"), 1, FirstArea(game));
             int handBefore = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
 

@@ -102,9 +102,7 @@ namespace Script.Tests
         }
 
         /// <summary>
-        /// 分区签名 `SigAreas`：每份快照都算一次，且里面既有**双方三项统计**（可为负）
-        /// 又有**蒙版色**（原先 `ToString("F2")`，浮点格式化同样必崩）。
-        /// 这里只切这个方法的源码来断言 —— 同文件里其它 `F2` 都在"调试日志开关打开才跑"的分支上。
+        /// 地区结构签名不拼接统计值，数值标签使用安全整数格式。
         /// </summary>
         public void Test契约_分区签名不得使用浮点格式串()
         {
@@ -115,8 +113,10 @@ namespace Script.Tests
             Assert.IsFalse(body.Contains("ToString(\"F2\")"),
                 "SigAreas 不得用 ToString(\"F2\")：浮点格式串要取 NumberDecimalSeparator ⇒ Web 上 abort");
             Assert.IsFalse(body.Contains(":F2}"), "SigAreas 不得用 :F2 插值格式");
-            Assert.IsTrue(body.Contains("WebSafeText.Int(s1.inv)"), "地区统计（座位1 调查）必须走 WebSafeText.Int");
-            Assert.IsTrue(body.Contains("WebSafeText.Int(s2.pow)"), "地区统计（座位2 势力）必须走 WebSafeText.Int");
+            Assert.IsFalse(body.Contains("GetAreaStats("), "统计不参与地区结构签名");
+            string slot = StripCommentLines(Read("res://Script/UI/AreaSlot.cs"));
+            foreach (var stat in new[] { "inv", "bat", "pow" })
+                Assert.IsTrue(slot.Contains("WebSafeText.Int(s." + stat + ")"), "地区统计必须走 WebSafeText.Int");
         }
 
         /// <summary>
