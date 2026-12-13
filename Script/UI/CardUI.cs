@@ -968,6 +968,7 @@ namespace Script.UI
         public void BeginDrag()
         {
             if (!CanDrag || _isDragging) return;
+            GameSfx.Play("card_pick");
             _isDragging = true;
             CardMoveAnim.Cancel(this);   // 【2026-10-21】拖拽优先：先结束未完成的换区位移
             if (UsesHandTargetArrow)
@@ -1304,6 +1305,7 @@ namespace Script.UI
                     ZIndex = 0;
                     TargetPosition = _initialGlobalPosition;
                 }
+                GameSfx.Play("card_return");
                 GD.Print($"[CardUI] 拖拽取消");
             }
         }

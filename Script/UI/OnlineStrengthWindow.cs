@@ -208,6 +208,7 @@ namespace Script.UI
             }
             else if (left <= 0) return false;
 
+            GameSfx.Play("target_pick", delta < 0 ? 0.87f : 1f);
             pool[inst] = pool.GetValueOrDefault(inst, 0) + delta;
             if (pool[inst] <= 0) pool.Remove(inst);      // 归零就删键，避免"0 分配的卡"参与并集
             RefreshCardDisplay(inst.UID);

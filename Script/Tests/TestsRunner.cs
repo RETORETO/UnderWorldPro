@@ -211,6 +211,7 @@ namespace Script.Tests
                 new ZeroDiffSnapshotPresentationTests(),// 【批5·第3条】零变化快照也必须对账本地预测（否则卡卡在手牌区外）
                 new ArenaMoveMatrixProbeTests(),       // 【D2】端到端区域矩阵：7 桶逐格断言"看得见位移"
                 new CardStableIdTests(),               // 不透明稳定身份 StableId：赋予/透传/隐藏替换不漂移（A2）
+                new MatchSoundsTests(),
                 new CardVisualChangeTests(),           // 视觉变化判据（控制权转移/翻面/横置/封印）
                 new CardPoseLedgerTests(),             // 【A3】姿态账本：跨重建存活 / 剪枝 / 身份未知不入账
                 new CardFlipAnimTests(),               // UI 契约：朝向唯一真源 / 翻面曲线 / 视角分流 / 悬浮让位（M0）

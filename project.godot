@@ -28,6 +28,7 @@ boot_splash/bg_color=Color(0.06, 0.06, 0.09, 1)
 ; 在 Web 上实测会触发原生层 abort（RuntimeError: unreachable）。
 ; 现在它是纯静态类 Script/Web/WebPerfParams.cs，由需要它的场景按需惰性解析。
 WebFontFallback="*res://Script/Web/WebFontFallback.cs"
+GameSfx="*res://Script/UI/GameSfx.cs"
 GameManager="*res://Script/Manager/GameManager.cs"
 CardManager="*res://Script/Manager/CardManager.cs"
 PlayerManager="*res://Script/Manager/PlayerManager.cs"

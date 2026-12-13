@@ -194,6 +194,8 @@ namespace Script.UI
         private Control _stackContainer;      // 堆叠区容器
         private Label _resultLabel;           // 游戏结束结算文字（由服务端权威结果驱动）
         /// <summary>是否已展示本局结果（避免后续快照刷新把结算文字刷掉）。</summary>
+        private readonly MatchSounds _matchSounds = new();
+        private bool _prioritySoundPending;
         private bool _matchResultShown;
         private Button _concedeButton;        // 投降按钮
         private ChoicePromptPanel _choicePromptPanel;   // 联机决策面板（收到 ChoiceRequest 时弹出）
@@ -1123,6 +1125,8 @@ namespace Script.UI
         /// <param name="winnerSeat">获胜座位（1/2）；0 表示无胜者（服务端中止）。</param>
         public void ShowMatchResult(int winnerSeat)
         {
+            if (!_matchResultShown && winnerSeat > 0)
+                GameSfx.Play(winnerSeat == _viewSeat ? "match_win" : "match_loss");
             _matchResultShown = true;
             _lastClock = null;
             if (_actionClockBar != null && GodotObject.IsInstanceValid(_actionClockBar)) _actionClockBar.Visible = false;
@@ -3364,6 +3368,13 @@ namespace Script.UI
             }
 
             // 【对齐单机】决策请求改用单机同款窗口（调查/战斗/破平/支付横置/触发排序/选目标），失败再退回通用决策面板
+            _prioritySoundPending = false;
+            GameSfx.Play(request.RequestKind switch
+            {
+                ChoiceRequest.Kind.CombatStrength => "combat_assign",
+                ChoiceRequest.Kind.CombatInvestigation => "investigation",
+                _ => "input_ready"
+            });
             if (TryOpenOnlineDecisionWindow(request)) return;
 
             // 【2026-09 修复·用户实测"JC021 发动、选择地区后，后续目标选择框没有弹出"】
@@ -4518,6 +4529,7 @@ namespace Script.UI
             AddChild(win);
             win.Configure(req.AreaNo, (CombatManager.CombatType)req.CombatTypeValue, confirmed =>
             {
+                if (confirmed) GameSfx.Play("tie_break");
                 ReplyChoice(new Script.Net.ChoiceResult
                 {
                     RequestId = req.RequestId,
@@ -6216,6 +6228,7 @@ namespace Script.UI
             if (string.IsNullOrEmpty(text)) text = "操作被拒绝。";
             if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow) && !_noticeWindow.IsQueuedForDeletion())
                 return;   // 同屏只保留一个提示（已关闭、等帧末回收的那一个不算）
+            GameSfx.Play("ui_reject");
             _noticeWindowOpen = true;
             var notice = new OnlineNoticeWindow();
             _noticeWindow = notice;
@@ -12274,6 +12287,15 @@ namespace Script.UI
                 GD.Print($"[动画][出队] 入队累计={_snapshotQueue.EnqueueCount} 合并丢弃={_snapshotQueue.CoalescedCount}"
                     + $" 基准={(prev == null ? "空(首帧)" : "有")}");
 
+            if (!_matchResultShown)
+            {
+                _matchSounds.Apply(prev, next, _viewSeat, static id => GameSfx.Play(id));
+                if (prev == null || next.PriorityPlayerId != _viewSeat || next.PendingInput != null)
+                    _prioritySoundPending = false;
+                else if (prev.PriorityPlayerId != _viewSeat)
+                    _prioritySoundPending = true;
+            }
+
             // 【2026-10-21】先算差异：只有**结构变化**（增/删/换区）才播位移动画。
             // 否则每份快照都整桌重建，即使内容没变也会让所有卡"抖一下"（旧位==新位时位移为 0，
             // 靠 `CardMoveAnim.MinDistance` 也能过滤，但先生成字典再逐张比对是纯浪费）。
@@ -14002,6 +14024,7 @@ namespace Script.UI
             bool ok = SendIntentWithSeat(seat, PlayerIntent.Kind.Pass);
             // 【2026-11-07·用户口径】让过＝行动步骤结束，蒙版立刻退出（不等下一帧守卫）。
             // 只退"被让过的那一位"——空格可能替**另一个座位**让过（行动权优先），那不该动当前视角的蒙版。
+            if (ok) GameSfx.Play("pass_manual");
             if (ok && seat == _viewSeat) ExitOnlineMask("让过");
             return ok;
         }
@@ -14169,6 +14192,7 @@ namespace Script.UI
         private void ShowChoiceRejectNotice(Script.Net.ChoiceAck ack)
         {
             if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow) && !_noticeWindow.IsQueuedForDeletion()) return;
+            GameSfx.Play("ui_reject");
             _noticeWindowOpen = true;
             var ackNotice = new OnlineNoticeWindow();
             _noticeWindow = ackNotice;
@@ -14199,7 +14223,7 @@ namespace Script.UI
         {
             if (PassBlockedByLocalModal("让过")) return;
             if (_matchClient == null || !IsLocalPlayer(playerId)) return;   // 输入隔离：只操作本地玩家
-            SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass);
+            if (SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass)) GameSfx.Play("pass_manual");
             // 【2026-12-04·用户口径】让过＝行动步骤结束，蒙版立刻退出（与空格让过、结束回合同一口径）。
             // 这里原来漏了这句：点「让过」按钮后蒙版只能等下一帧守卫收，若投影迟一拍就会残留高亮/提示窗。
             if (playerId == _viewSeat) ExitOnlineMask("让过按钮");
@@ -14210,7 +14234,7 @@ namespace Script.UI
         {
             if (PassBlockedByLocalModal("结束回合")) return;
             if (_matchClient == null || !IsLocalPlayer(playerId)) return;   // 输入隔离：只操作本地玩家
-            SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass);
+            if (SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass)) GameSfx.Play("pass_manual");
             // 【2026-11-07·用户口径】结束回合＝行动步骤结束，蒙版立刻退出（与空格让过同一口径）
             if (playerId == _viewSeat) ExitOnlineMask("结束回合");
         }
@@ -14579,6 +14603,18 @@ namespace Script.UI
                 });
         }
 
+        private void NotifyManualPriority()
+        {
+            if (!_prioritySoundPending || _matchResultShown || PhaseInputLocked || _snapshotQueue.HasPending) return;
+            var s = _snapshotQueue.Applied;
+            if (s == null || s.ActionWindowLocked || s.PendingInput != null) return;
+            _prioritySoundPending = false;
+            if (s.TurnCount > 0 && s.PriorityPlayerId == _viewSeat && !s.Players.Exists(p => p.IsGameOver)
+                && (!TurnManager.IsAutoAdvanceStep((TurnManager.TurnPhase)s.CurrentPhase) || s.Stack.Count > 0)
+                && LocalMatchLauncher.Instance?.BothSeatsAreBots != true)
+                GameSfx.Play("input_ready");
+        }
+
         /// <summary>
         /// 每帧驱动（在快照泵之后调用）：**逐座位**推进，谁持行动权、谁开着，就替谁上行一次让过。
         ///
@@ -14604,6 +14640,7 @@ namespace Script.UI
             bool any = false;
             for (int seat = 1; seat <= 2 && !any; seat++)
                 any = AutoPassOf(seat).Any;
+            if (!ViewAutoPass.Any) NotifyManualPriority();
             if (!any) return;
 
             // 【注意】这里**不能**调 `PassBlockedByLocalModal`：它在被阻塞时会打一条日志，
@@ -14691,6 +14728,11 @@ namespace Script.UI
                     deployCovertBlocked: cpm != null && cpm.IsDeployCovertBlockedProjected(seat));
                 should = AutoPassRule.ShouldSmartPass(hasPriority, blocked, false, view != null,
                     hasOtherAction, hasPlayable, hasBasicAction, tm.CurrentPhase, ownStackTop, advancesToEmptyContest);
+            }
+            if (seat == _viewSeat)
+            {
+                if (should) _prioritySoundPending = false;
+                else if (!blocked && hasPriority) NotifyManualPriority();
             }
             if (!should) return;
 
@@ -15516,6 +15558,7 @@ namespace Script.UI
                 || cardUI.GetVisualGlobalRect().HasPoint(dropPos))
             {
                 GD.Print($"[ArenaOl] 拖回手牌区，取消出牌：{tmpl.CardName}");
+                GameSfx.Play("card_return");
                 ExitOnlineMask("拖回手牌区取消");
                 return;
             }
@@ -15527,6 +15570,7 @@ namespace Script.UI
                 if (string.IsNullOrEmpty(areaUid))
                 {
                     GD.Print("[ArenaOl] 派遣暗藏需拖到己方争夺区（服务端将拒绝非法落点）");
+                    GameSfx.Play("ui_reject");
                     ExitOnlineMask("派遣暗藏落点非法");
                     return;
                 }

@@ -409,6 +409,7 @@ namespace Script.UI
         /// </summary>
         public void PickFromArena(string targetCardUid)
         {
+            GameSfx.Play("target_pick");
             _pickedUid = targetCardUid;
             if (ConfirmButton != null)
             {

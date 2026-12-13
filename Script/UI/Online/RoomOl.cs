@@ -333,6 +333,10 @@ namespace Script.UI.Online
         private void OnRoomState(RoomState state)
         {
             if (state == null) return;
+            int other = 3 - state.ViewerSeat;
+            if (_room != null && _room.RoomId == state.RoomId && other is 1 or 2
+                && _room.SeatState(other)?.PlayerName == null && state.SeatState(other)?.PlayerName != null)
+                GameSfx.Play("lobby_join");
             _room = state;
 
             // 开局：切到战场页（由 OnlineArenaEntry 负责挂 ArenaOl 并 attach 本会话）
