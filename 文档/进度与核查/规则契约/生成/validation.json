@@ -33186,6 +33186,15 @@
       "TestGreenOpeningPrioritizesBoxerAndKeepsPoetWithAnOpener",
       "TestLockingHarvestUsesSocietyRunawayCounter"
     ],
+    "BotAutoDeckTests": [
+      "TestAlternateFaceTokenAndInsufficientPoolGiveReasons",
+      "TestIndexedPoolHasOnePrimaryDeckOrAnExplicitExclusion"
+    ],
+    "BotBlueProtectionTests": [
+      "TestBlueDoesNotDuplicateAnExistingPayment",
+      "TestBlueFundsProtectedHostAndActuallyTerminatesTheTargetingCard",
+      "TestBlueRequiresLivePublicCauseAndOriginalHostVersion"
+    ],
     "BotBrainTests": [
       "TestActionAbilityTakesProjectedTarget",
       "TestActionAbilityWithoutCandidateIsSkipped",
@@ -33327,6 +33336,7 @@
       "TestInformedBotForecastsOnlyAffordableGraveyardRoutesWithMatchingTargets",
       "TestInformedBotReservesItsOnlyUnconditionalCounterForAKnownFollowUp",
       "TestInformedDuelUsesOpponentSelectionToKeepBetterHandCard",
+      "TestJz019DoesNotSpendWithOnlyAnAreaAndNoCharacter",
       "TestLibraryBudgetReservesPendingDrawsAndRespectsSkippedContests",
       "TestLossChoicesKeepUsefulCardsWithoutAnEffectTemplate",
       "TestLowestCostDestructionProjectionOnlyThreatensEligibleCharacters",
@@ -33402,9 +33412,62 @@
     "BotBugScreenTests": [
       "TestBotMatchesForStallsAndAuthorityErrors"
     ],
+    "BotDecisionStatisticsTests": [
+      "TestChoiceReceiptUsesAuthorityAckAndMatchingRequest",
+      "TestCountsFullCandidateSetBeforeTraceLimitWithoutChangingDecision",
+      "TestDeckTransferIsNotAlwaysADrawAndDisposeStopsCounting",
+      "TestOpportunityIsSeparateFromBlockedTargetMissingAndLowPriority"
+    ],
     "BotDeckCatalogTests": [
       "TestRosterDecksPassRoomValidation",
       "TestSpecialDeckChoicesArePreserved"
+    ],
+    "BotEffectStatisticsTests": [
+      "TestCounterspellTerminatesOriginalAndResolvesItself",
+      "TestDeclinedTriggerDoesNotCountAsPlayedOrResolved",
+      "TestLostTargetIsSkippedAndClearingDoesNotCountAsTermination",
+      "TestPendingTriggerFinishesOnceAndCountsOnlyDispatchedActions"
+    ],
+    "BotExperimentTests": [
+      "TestAssetBiasChangesOnlyTheDecisionAtAnAuthorizedWindow",
+      "TestChoiceSeatAndOutOfOrderRepeat",
+      "TestExperimentCannotMixCalibrationExplorationOrMissingSeats",
+      "TestIndependentSeatParametersAndFrozenDecks",
+      "TestRejectInvalidDeckInputsBeforeRunning",
+      "TestUnlistedProfileUsesGenericWithoutChangingRoster"
+    ],
+    "BotExplorationTests": [
+      "TestAnnouncedHandPlacementRequiresAnEligibleCardInOwnHand",
+      "TestAreaRestrictionsFilterOrdinaryAndExplorationCandidates",
+      "TestBH004RejectsWrongStackKindAndRequiresExposedOpposingAttachment",
+      "TestCooperationUsesOnlyOwnChoicesAndCannotDiscardHiddenCards",
+      "TestDeployCostProjectionFiltersEachAreaAndAllowsDiscountToZero",
+      "TestExplorationReordersExistingOffersAndKeepsModeAndTargetPermissions",
+      "TestExplorationRequiresEnoughDistinctProjectedMaterials",
+      "TestExplorerRequiresPairAndForbidsCalibrationAndHigherDifficulty",
+      "TestFilteredShieldIsAnOpportunityBeforeItIsACandidate",
+      "TestLC002DeployPreparesButDoesNotSatisfyReveal",
+      "TestNoExplorationInNormalContextOrUnrequestedMulligan",
+      "TestPaymentVariantsShareActionKeyAndCannotExceedProjectedBudget",
+      "TestPoolProbeKeepsGoalAndChoosesUsefulAssetBeforePassing",
+      "TestPublicCovertBackIsTargetableOnlyWhenQuoted",
+      "TestSealedTransferNeedsBothSourceSealAndAnotherHost",
+      "TestSupportSeatDoesNotSpendAnUnscoredShield",
+      "TestTargetedExplorationPreparesThenChoosesOnlyMatchingSourceZoneAndMode",
+      "TestWM008OnlyRespondsToProjectedUnprotectedEnemySpell",
+      "TestWM089NegativeGateRequiresBlockedPlayProjectionAndNeverSubmits",
+      "TestXG041RequiresMarkersAndRoutesRealIntentToAllocation",
+      "TestXQ033UsesFinalIconsAndDoesNotInspectHiddenTargets"
+    ],
+    "BotHandForecastTests": [
+      "TestGraveDuelDirectArrivalIsReservedEvenWhenItIsTheOnlyMaterial",
+      "TestHardAcquisitionPrefersExpendableMaterialWithoutBanningTheGraveRole",
+      "TestOptionalRefillsShareOneSafeBudgetAfterQueuedDraws",
+      "TestThreeAffordableSpellsCountForRecoveryButAFourthDoesNot"
+    ],
+    "BotPaymentReserveTests": [
+      "TestMaterialChoiceKeepsOnlyCounterEvenWhenManaCostIsZero",
+      "TestResponseLossIncludesTapSacrificeRenownAndSubstitutes"
     ],
     "BotPlayProfileTests": [
       "TestCharacterWithoutEffectIsNotEffectless",
@@ -33421,8 +33484,25 @@
       "TestSorceryWithCastEffectIsPlayable",
       "TestSorceryWithoutCastEffectIsEffectless"
     ],
+    "BotPoolTests": [
+      "TestOnlyExportAnIsolatedPool",
+      "TestRegisteredPoolAndGeneratedDecks"
+    ],
+    "BotReleaseTests": [
+      "TestEveryBoundDeckAndLevelIsFrozen",
+      "TestInvalidReleaseCannotChangeSeatOrDifficulty"
+    ],
     "BotRosterMatchTests": [
       "TestAllBoundDecksTakeTurnsWithoutHumanInput"
+    ],
+    "BotScoringTests": [
+      "TestAssetParameterChangesTheWinnerWithoutChangingAuthorization",
+      "TestDrawContributionUsesTheControllerAndLibraryBudget",
+      "TestEachContestParameterChangesAreaChoiceAndResets",
+      "TestResponseContributionDistinguishesPaymentVariantsAndResets"
+    ],
+    "BotTrainingGateTests": [
+      "TestCandidateGate"
     ],
     "BotUpstreamParityTests": [
       "TestAssetActionKeepsANativeGraveReturnCard",
@@ -33793,6 +33873,7 @@
       "TestEmptyUidReturnsNull",
       "TestInstancePrefersCouncilTemplate",
       "TestPlayerUsesUidPrefix",
+      "TestPublicCovertUsesPackagedBackOnly",
       "TestSnapshotCarriesSourceArtPath"
     ],
     "CardArtStoreTests": [
@@ -33942,6 +34023,7 @@
       "TestTap_\u9996\u6B21\u6392\u7248\u4E0D\u64AD\u8FC7\u6E21_\u76F4\u63A5\u5230\u4F4D"
     ],
     "CardTemplateLookupTests": [
+      "Test\u53CC\u7AEF\u5EFA\u5E93\u53CA\u6838\u5FC3\u533A\u53D6\u6A21\u677F\u4E0D\u91CD\u590D\u52A0\u8F7D",
       "Test\u5951\u7EA6_\u5BA2\u6237\u7AEF\u5EFA\u5B8C\u6A21\u677F\u5E93\u5FC5\u987B\u767B\u8BB0\u7ED9\u67E5\u8868",
       "Test\u5951\u7EA6_\u6309UID\u67E5\u8BE2\u5FC5\u987B\u5148\u67E5\u767B\u8BB0\u8868",
       "Test\u5951\u7EA6_\u8FD0\u884C\u671F\u6A21\u677F\u52A0\u8F7D\u5FC5\u987B\u8D70\u7EDF\u4E00\u5165\u53E3",
@@ -37606,7 +37688,8 @@
       "TestWhitelist_\u7A7A\u5361\u7EC4\u4E0Enull\u5B89\u5168",
       "TestWhitelist_\u989D\u5EA612_\u767D\u540D\u5355\u4E0E\u4E2D\u7ACB\u4E0D\u8BA1\u6570",
       "TestWhitelist_\u989D\u5EA612_\u8FB9\u754C",
-      "Test\u4EFB\u9009\u4E00\u8272\u5141\u8BB8\u7EAF\u4E2D\u7ACB\u5E76\u9010\u989C\u8272\u7EDF\u8BA1\u591A\u8272\u724C\u4E0E\u5E76\u5217\u6700\u5C11"
+      "Test\u4EFB\u9009\u4E00\u8272\u5141\u8BB8\u7EAF\u4E2D\u7ACB\u5E76\u9010\u989C\u8272\u7EDF\u8BA1\u591A\u8272\u724C\u4E0E\u5E76\u5217\u6700\u5C11",
+      "Test\u4FEE\u683C\u65AF\u6309\u5B8C\u6574\u5B50\u7C7B\u522B\u7EDF\u8BA1\u547D\u4EE4\u5E76\u517C\u5BB9\u82F1\u6587\u5927\u5C0F\u5199"
     ],
     "P5FlowOptimizationTests": [
       "TestAutoAdvance_\u6062\u590D\u6B65\u9AA4\u7684\u5806\u53E0\u6E05\u7A7A\u540E\u76F4\u63A5\u6362\u56DE\u5408",
@@ -38284,7 +38367,11 @@
       "Test\u6E90\u7801\u5951\u7EA6_\u4E24\u4E2A\u7ED3\u7B97\u6536\u5C3E\u70B9\u90FD\u5FC5\u987B\u91CD\u7B97\u72B6\u6001\u89E6\u53D1"
     ],
     "StatsAnchorHoverInfoTests": [
+      "TestBattlePlate_\u4EC5\u9886\u57DF\u53D8\u5316\u4E5F\u5237\u65B0",
+      "TestBattlePlate_\u5893\u5730\u548C\u5806\u53E0\u5C3A\u5BF8\u8DDF\u968F\u5361\u56FE",
+      "TestBattlePlate_\u5929\u7A7A\u7684\u6559\u8BF2\u53EA\u88C1\u6218\u573A\u526F\u672C",
       "TestBattlePlate_\u8D39\u7528\u6807\u5FD7\u7FFB\u9762\u4E0E\u60AC\u6D6E\u9694\u79BB",
+      "TestBattlePlate_\u9632\u5FA1\u4E0D\u5360\u80FD\u529B\u884C\u4E14\u6807\u5FD7\u907F\u5F00\u591A\u9886\u57DF",
       "TestCouncil_\u63D0\u793A\u6587\u5B57\u53EA\u7559\u5B9E\u4F8B\u7F16\u53F7",
       "TestHover_\u5F00\u5173\u5173\u95ED\u65F6\u4E0D\u52A0\u6D4B\u8BD5\u4FE1\u606F\u5757\u5C3A\u5BF8\u4E0E\u65E7\u7248\u4E00\u81F4",
       "TestHover_\u5F00\u5173\u6253\u5F00\u65F6\u663E\u793A\u7F16\u53F7\u7C7B\u522B\u5B50\u7C7B\u578B\u9886\u57DF\u4E14\u9762\u677F\u52A0\u9AD8",
@@ -38769,6 +38856,8 @@
       "Test\u5951\u7EA6_\u5E27\u5185\u5F02\u5E38\u515C\u5E95\u53EA\u5728Web\u541E\u6389",
       "Test\u5951\u7EA6_\u65E5\u5FD7\u4E0D\u5F97\u65E0\u6761\u4EF6\u683C\u5F0F\u5316\u5411\u91CF\u4E0E\u6D6E\u70B9",
       "Test\u5951\u7EA6_\u6A2A\u7F6E\u5361\u91C7\u6837\u65E5\u5FD7\u5FC5\u987B\u5148\u5224\u5F00\u5173\u4E14\u4E0D\u8D70\u6D6E\u70B9",
+      "Test\u5951\u7EA6_\u8054\u673A\u6FC0\u6D3B\u672A\u9009\u73A9\u5BB6\u548C\u6A21\u5F0F\u7684\u8D1F\u503C\u65E5\u5FD7\u5B89\u5168",
+      "Test\u5951\u7EA6_\u89E6\u53D1\u5165\u6808\u524D\u76EE\u6807\u7248\u672C\u672A\u767B\u8BB0\u4E5F\u80FD\u8F93\u51FA\u65E5\u5FD7",
       "Test\u5951\u7EA6_\u9010\u5361\u7B7E\u540D\u8D39\u7528\u4FEE\u6B63\u5FC5\u987B\u8D70\u5B89\u5168\u5199\u6CD5",
       "Test\u5B89\u5168\u5199\u6CD5_\u6D6E\u70B9\u4E0D\u5E26\u591A\u4F59\u5C0F\u6570\u70B9",
       "Test\u5B89\u5168\u5199\u6CD5_\u8D1F\u503C\u53EF\u539F\u6837\u8F93\u51FA",
