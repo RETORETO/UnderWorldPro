@@ -1,0 +1,20 @@
+[
+  {"Key":"CQ006|CQ006_4a_TokenOnSorceryPlayed|AreaZone|trigger","Opponent":"green-black-renown","Swap":{"JC015":"BQ108","JC019":"WM083","WM018":"BQ109"}},
+  {"Key":"CQ009|CQ009_2_ReanimateFromGraveIfWonDuelThisTurn|AreaZone|trigger","Opponent":"red-monastery","Swap":{"BH015":"JC001","BH016":"JZ002","BQ033":"WM001","CQ008":"JC003","JC031":"WM083"}},
+  {"Key":"CQ010|CQ010_3_PrepareStepTokenIfMostCardsInHand|AreaZone|trigger","Opponent":"auto-JC109"},
+  {"Key":"CQ013|CQ013_1_DestroyOrPlaceMark|AreaZone|trigger","Opponent":"white-anglican"},
+  {"Council":"MSJC014","Key":"CQ018|CQ018_1_LockMarkerIfSentinel|DuelShown|trigger","Opponent":"auto-JC109","Swap":{"BQ042":"WM083"}},
+  {"Key":"CQ021|CQ021_4_DeathDrawByIconCount|AreaZone|trigger","Opponent":"auto-JC127"},
+  {"Key":"CQ027|CQ027_4_PrepareStepGraveCardToDeckBottom|AreaZone|trigger","Opponent":"auto-JC109","Swap":{"JC085":"JC001","JC092":"JC003","JC093":"JZ002"}},
+  {"Key":"CQ029|CQ029_4_BarrierOnOtherUniqueAllyEnter|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"CQ032|CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare|AreaZone|trigger","Opponent":"red-monastery","Swap":{"BH046":"WM083","JC100":"WM001","JC104":"JC001","JC105":"JZ002","JC110":"JC003"}},
+  {"Key":"CQ036|CQ036_1_BlackBladeOnSorceryPlayed|AreaZone|trigger","Opponent":"green-black-renown","Swap":{"BQ001":"BQ108","BQ002":"BQ109","LC018":"WM083"}},
+  {"Key":"JC012|JC012_2_Tap|AttachedZone|activate","Opponent":"red-monastery"},
+  {"Key":"JC048|JC048_1_PreparePlaceDamageSacrifice|AttachedZone|trigger","Opponent":"red-monastery"},
+  {"Key":"JC127|JC127_1_ClearPowerMarksThenDestroyAll|Hand|play","Opponent":"red-monastery"},
+  {"Key":"JZ044|JZ044_1_EnterLatentCriminalThenDraw|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"LC002|LC002_1_WeiMing|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"WM024|WM024_2_UncoverStrikePerExposed|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"WM067|WM067_3_QuickSealOntoIconCharacter|AreaZone|activate","Opponent":"auto-JC109"},
+  {"Key":"XQ006|XQ006_2_SealTappedCharacterOntoCouncil|AreaZone|trigger","Opponent":"red-monastery"}
+]

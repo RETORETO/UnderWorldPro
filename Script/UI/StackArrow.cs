@@ -23,6 +23,7 @@ namespace Script.UI
 
         public void SetColor(Color color)
         {
+            if (_color == color) return;
             _color = color;
             QueueRedraw();
         }

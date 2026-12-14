@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Linq;
+using System.Collections.Generic;
 using Script.Enums;
 using Script.Data.Effects;
 
@@ -104,6 +105,7 @@ namespace Script.Net
 
         /// <summary>同一结算内的公开换区。初次同步只建立水位。</summary>
         public List<PublicZoneMoveSnap> PublicZoneMoves = new List<PublicZoneMoveSnap>();
+        public int DeckShuffleSeq; // 每局归零，仅记录牌库洗混次数，不携带牌序或卡牌身份。
         public List<CovertShuffleSnap> CovertShuffles = new List<CovertShuffleSnap>();
         public List<DeckRepositionSnap> DeckRepositions = new List<DeckRepositionSnap>();
 
@@ -120,6 +122,46 @@ namespace Script.Net
         /// （该路径在 P0/P1 之后输入已补齐，同样一致）。
         /// </summary>
         public GameViewSnap View;
+
+        internal GameSnapshot ShallowCopy() => (GameSnapshot)MemberwiseClone();
+
+        // 只用于已按座位过滤的视图。新增可变引用字段时必须在对应的 CopyForLocal
+        // 中复制，避免服务端与两个客户端共享集合或牌实例。
+        internal GameSnapshot CopyForLocal() =>
+            CopyWithOwnedProjection(Zones?.ConvertAll(x => x?.CopyForLocal()),
+                WorldDeckCards?.ConvertAll(x => x?.CopyForLocal()),
+                Stack?.ConvertAll(x => x?.CopyForLocal()), PublicHistory?.ConvertAll(x => x?.CopyForLocal()));
+
+        // 仅接收尚未发布、由当前座位独占的区域、堆叠与历史列表。其它字段仍逐一隔离。
+        internal GameSnapshot CopyWithOwnedProjection(List<ZoneCardRef> zones, List<ZoneCardRef> world,
+            List<StackEntrySnap> stack, List<PublicHistoryEvent> history)
+        {
+            var copy = ShallowCopy();
+            copy.Players = Players?.ConvertAll(x => x?.CopyForLocal());
+            copy.Zones = zones;
+            copy.CoreAreaPlayers = CoreAreaPlayers == null ? null : new(CoreAreaPlayers);
+            copy.CoreRestMarks = CoreRestMarks == null ? null : new(CoreRestMarks);
+            copy.HeadquartersPlayers = HeadquartersPlayers == null ? null : new(HeadquartersPlayers);
+            copy.Stack = stack;
+            copy.WorldDeckCards = world;
+            copy.AreaMarks = AreaMarks?.ConvertAll(x => x?.CopyForLocal());
+            copy.AreaCards = AreaCards?.ConvertAll(x => x?.CopyForLocal());
+            copy.SkippedAreaContests = SkippedAreaContests == null ? null : new(SkippedAreaContests);
+            copy.TaskAreaWins = TaskAreaWins == null ? null : new(TaskAreaWins);
+            copy.PendingInput = PendingInput?.CopyForLocal();
+            copy.Random = Random?.CopyForLocal();
+            copy.CostMods = CostMods?.ConvertAll(x => x?.CopyForLocal());
+            copy.InvestigationCards = InvestigationCards?.ConvertAll(x => x?.CopyForLocal());
+            copy.DeckTopPeekPlayers = DeckTopPeekPlayers == null ? null : new(DeckTopPeekPlayers);
+            copy.DeckTopReveal = DeckTopReveal?.CopyForLocal();
+            copy.RevealLog = RevealLog?.ConvertAll(x => x?.CopyForLocal());
+            copy.PublicHistory = history;
+            copy.PublicZoneMoves = PublicZoneMoves?.ConvertAll(x => x?.CopyForLocal());
+            copy.CovertShuffles = CovertShuffles?.ConvertAll(x => x?.CopyForLocal());
+            copy.DeckRepositions = DeckRepositions?.ConvertAll(x => x?.CopyForLocal());
+            copy.View = View?.CopyForLocal();
+            return copy;
+        }
     }
 
     /// <summary>
@@ -137,6 +179,13 @@ namespace Script.Net
         public ZoneCardRef Card;
         /// <summary>补充说明（如"来自牌库顶"）；空＝无。</summary>
         public string Note;
+
+        internal RevealEventSnap CopyForLocal()
+        {
+            var copy = (RevealEventSnap)MemberwiseClone();
+            copy.Card = Card?.CopyForLocal();
+            return copy;
+        }
     }
 
     /// <summary>【P2】一条能力级合法目标投影（激活类效果：来源卡 + EffectId → 目标卡 UID）。</summary>
@@ -145,6 +194,13 @@ namespace Script.Net
         public string SourceUid;
         public string EffectId;
         public List<string> TargetUids = new List<string>();
+
+        internal AbilityTargetSnap CopyForLocal()
+        {
+            var copy = (AbilityTargetSnap)MemberwiseClone();
+            copy.TargetUids = TargetUids == null ? null : new(TargetUids);
+            return copy;
+        }
     }
 
     /// <summary>【P2】一条打出级合法目标投影（手牌 → 目标卡 UID）。</summary>
@@ -170,6 +226,16 @@ namespace Script.Net
         /// <summary>服务端常规打出前置门禁的结果，与具体目标和费用无关。</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public bool NormalPlayBlocked;
+
+        internal PlayTargetSnap CopyForLocal()
+        {
+            var copy = (PlayTargetSnap)MemberwiseClone();
+            copy.TargetUids = TargetUids == null ? null : new(TargetUids);
+            copy.LegalAreaUids = LegalAreaUids == null ? null : new(LegalAreaUids);
+            copy.TargetCosts = TargetCosts == null ? null : new(TargetCosts);
+            copy.SacrificeDiscount = SacrificeDiscount == null ? null : SacrificeDiscount with { Candidates = SacrificeDiscount.Candidates?.ToList() };
+            return copy;
+        }
     }
 
     public sealed record SacrificeDiscountSnap(int BaseCost, int PerCard, List<string> Candidates);
@@ -239,6 +305,15 @@ namespace Script.Net
         /// 于是"费用不足""不在你的行动步骤""牌作代价不足"全被伪装成"无合法目标"，用户只能反复报同一个症状。
         /// </summary>
         public string BlockReason;
+
+        internal ActivationAbilitySnap CopyForLocal()
+        {
+            var copy = (ActivationAbilitySnap)MemberwiseClone();
+            copy.FixedPayment = FixedPayment == null ? null : new(FixedPayment);
+            copy.PaymentOptions = PaymentOptions?.ConvertAll(o => o == null ? null : o with { Candidates = o.Candidates?.ToList() });
+            copy.LegalAreaUids = LegalAreaUids == null ? null : new(LegalAreaUids);
+            return copy;
+        }
     }
 
     /// <summary>只公布洗混组和张数，动画不依赖任何卡牌身份。</summary>
@@ -248,6 +323,8 @@ namespace Script.Net
         public string AreaUid;
         public int ControllerId;
         public int Count;
+
+        internal CovertShuffleSnap CopyForLocal() => (CovertShuffleSnap)MemberwiseClone();
     }
 
     /// <summary>牌库内端点换位的公开表现，只携带座位和方向。</summary>
@@ -256,6 +333,8 @@ namespace Script.Net
         public long Seq;
         public int Seat;
         public bool ToTop;
+
+        internal DeckRepositionSnap CopyForLocal() => (DeckRepositionSnap)MemberwiseClone();
     }
 
     /// <summary>展示用的真实公开目的地区位。</summary>
@@ -266,6 +345,8 @@ namespace Script.Net
         public CardZone Zone;
         public int Seat;
         public string AreaUid;
+
+        internal PublicZoneMoveSnap CopyForLocal() => (PublicZoneMoveSnap)MemberwiseClone();
     }
 
     /// <summary>服务端用生产规则函数计算的查看者操作合法性。</summary>
@@ -360,6 +441,30 @@ namespace Script.Net
         /// 本投影只是把它的结论下发给客户端点亮/置灰；提交后服务端仍会复检一次。
         /// </summary>
         public List<string> AdvancePlanUids = new List<string>();
+
+        internal GameViewSnap CopyForLocal()
+        {
+            var copy = (GameViewSnap)MemberwiseClone();
+            copy.InspectableCovertUids = InspectableCovertUids == null ? null : new(InspectableCovertUids);
+            copy.QuickPlayUids = QuickPlayUids == null ? null : new(QuickPlayUids);
+            copy.OpponentQuickResponses = OpponentQuickResponses?.ConvertAll(q => q == null ? null : q with { Restrictions = q.Restrictions?.Clone() as int[] });
+            copy.StackAuraGrants = StackAuraGrants == null ? null : new(StackAuraGrants);
+            copy.ActivatableUids = ActivatableUids == null ? null : new(ActivatableUids);
+            copy.PaidRevealBlockedUids = PaidRevealBlockedUids == null ? null : new(PaidRevealBlockedUids);
+            copy.BasicPaidRevealQuotes = BasicPaidRevealQuotes == null ? null : new(BasicPaidRevealQuotes);
+            copy.DeployCosts = DeployCosts == null ? null : new(DeployCosts);
+            copy.AbilityTargets = AbilityTargets?.ConvertAll(x => x?.CopyForLocal());
+            copy.PlayTargets = PlayTargets?.ConvertAll(x => x?.CopyForLocal());
+            copy.SealedPlayUids = SealedPlayUids == null ? null : new(SealedPlayUids);
+            copy.GraveyardPlayUids = GraveyardPlayUids == null ? null : new(GraveyardPlayUids);
+            copy.AssetPlayUids = AssetPlayUids == null ? null : new(AssetPlayUids);
+            copy.CorePlayUids = CorePlayUids == null ? null : new(CorePlayUids);
+            copy.AssetPlayBlockReasons = AssetPlayBlockReasons == null ? null : new(AssetPlayBlockReasons);
+            copy.ActivationAbilities = ActivationAbilities?.ConvertAll(x => x?.CopyForLocal());
+            copy.AreaAbilities = AreaAbilities?.ConvertAll(x => x?.CopyForLocal());
+            copy.AdvancePlanUids = AdvancePlanUids == null ? null : new(AdvancePlanUids);
+            return copy;
+        }
     }
 
     /// <summary>
@@ -380,6 +485,8 @@ namespace Script.Net
         /// <summary>本回合该查看者已发动次数 / 上限（0 上限表示未声明）。</summary>
         public int UsesThisTurn;
         public int MaxUsesPerTurn;
+
+        internal AreaAbilitySnap CopyForLocal() => (AreaAbilitySnap)MemberwiseClone();
     }
 
     /// <summary>一条玩家级费用修正的快照投影（纯数据，对应 EffectEngine.TimedMod 中 Kind==CostMod 的条目）。</summary>
@@ -392,6 +499,8 @@ namespace Script.Net
         public string AffectedCardUid; // 精确实例修正，只投影给该玩家
         public bool ConsumeOnce;   // 一次性（"下一张"）
         public int ExpireTurn;     // 到期回合
+
+        internal CostModSnap CopyForLocal() => (CostModSnap)MemberwiseClone();
     }
 
     public class PlayerSnapshot
@@ -429,11 +538,88 @@ namespace Script.Net
 
         /// <summary>【2026-11-05】本步骤剩余**建立资产**次数（同上，缺省 -1 ＝ 未下发）。</summary>
         public int EstablishAssetCount = -1;
+
+        internal PlayerSnapshot CopyForLocal() => (PlayerSnapshot)MemberwiseClone();
     }
 
     /// <summary>一张卡在某一时刻的运行时状态投影（纯数据）。</summary>
     public class ZoneCardRef
     {
+        // 默认空集合延迟到首次公开访问。显式 null 在指纹中与空集合不同，不能被 getter 改写。
+        // 指纹和本地还原可通过 Existing 只读访问，避免为每个占位或未使用的能力分配集合。
+        internal struct Deferred<T> where T : class, new()
+        {
+            // 每张区域牌有多组延迟集合。用私有哨兵区分显式 null 与尚未分配，
+            // 每组只需一个引用。哨兵始终留在内部，不能跨快照暴露可写集合。
+            private static readonly T ExplicitNull = new();
+            private T _value;
+            internal readonly T Existing => ReferenceEquals(_value, ExplicitNull) ? null : _value;
+            internal readonly bool IsDeferred => _value == null;
+            internal T Value
+            {
+                get
+                {
+                    _value ??= new T();
+                    return Existing;
+                }
+                set => _value = value ?? ExplicitNull;
+            }
+
+            internal readonly Deferred<T> Copy(System.Func<T, T> clone)
+            {
+                if (Existing == null) return this;
+                var value = clone(Existing);
+                return value == null ? default : new Deferred<T> { Value = value };
+            }
+        }
+        internal Deferred<List<MagicDomain>> _magicDomains;
+        internal Deferred<List<int>> _staticFlags;
+        internal Deferred<List<string>> _subCategories;
+        // Most zone entries have no grants, counters or usage history. Reads by
+        // filters and hashing must leave the optional storage unallocated.
+        private sealed class ExtraFields
+        {
+            internal Deferred<List<string>> _removedSubCategories;
+            internal Deferred<List<string>> _grantedKeywords;
+            internal Deferred<List<string>> _grantedIcons;
+            internal Deferred<Dictionary<string, int>> _grantedAttributes;
+            internal Deferred<Dictionary<string, int>> _counters;
+            internal Deferred<List<string>> _usedAbilityIds;
+            internal Deferred<List<int>> _usedAbilityCounts;
+            internal Deferred<List<string>> _usedAbilityIdsGame;
+            internal Deferred<List<int>> _usedAbilityCountsGame;
+            internal Deferred<List<string>> _opportunityIds;
+
+            internal ExtraFields Clone()
+            {
+                var copy = new ExtraFields();
+                copy._removedSubCategories = _removedSubCategories.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._grantedKeywords = _grantedKeywords.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._grantedIcons = _grantedIcons.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._grantedAttributes = _grantedAttributes.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._counters = _counters.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._usedAbilityIds = _usedAbilityIds.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._usedAbilityCounts = _usedAbilityCounts.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._usedAbilityIdsGame = _usedAbilityIdsGame.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._usedAbilityCountsGame = _usedAbilityCountsGame.Copy(static x => x.Count == 0 ? null : new(x));
+                copy._opportunityIds = _opportunityIds.Copy(static x => x.Count == 0 ? null : new(x));
+                return copy;
+            }
+        }
+
+        private ExtraFields _extra;
+        private ExtraFields Extra => _extra ??= new();
+        internal Deferred<List<string>> _removedSubCategories => _extra?._removedSubCategories ?? default;
+        internal Deferred<List<string>> _grantedKeywords => _extra?._grantedKeywords ?? default;
+        internal Deferred<List<string>> _grantedIcons => _extra?._grantedIcons ?? default;
+        internal Deferred<Dictionary<string, int>> _grantedAttributes => _extra?._grantedAttributes ?? default;
+        internal Deferred<Dictionary<string, int>> _counters => _extra?._counters ?? default;
+        internal Deferred<List<string>> _usedAbilityIds => _extra?._usedAbilityIds ?? default;
+        internal Deferred<List<int>> _usedAbilityCounts => _extra?._usedAbilityCounts ?? default;
+        internal Deferred<List<string>> _usedAbilityIdsGame => _extra?._usedAbilityIdsGame ?? default;
+        internal Deferred<List<int>> _usedAbilityCountsGame => _extra?._usedAbilityCountsGame ?? default;
+        internal Deferred<List<string>> _opportunityIds => _extra?._opportunityIds ?? default;
+
         public string Uid;
 
         /// <summary>
@@ -506,7 +692,7 @@ namespace Script.Net
 /// <summary>【2026-09·JC051】本卡控制者最近一次重算时是否为先手玩家（服务端算；客户端算显示值时要用）。</summary>
 
         public int CurrentDefense;
-        public List<MagicDomain> MagicDomains = new List<MagicDomain>();
+        public List<MagicDomain> MagicDomains { get => _magicDomains.Value; set => _magicDomains.Value = value; }
 
         // ---- 【P1·运行时状态投影补全】----
         // 背景：客户端不运行 EffectEngine，因此凡"由持续/静止效果在服务端写入实例"的状态，
@@ -515,15 +701,15 @@ namespace Script.Net
         /// <summary>静止/禁止标记（`Script.Data.Effects.StaticKind` 的整数值，如 CannotBeAttached=0）。
         /// 用 int 承载以免 Net/ 直接依赖 Manager 层枚举类型（对齐 CurrentPhase 的既有约定）。
         /// 消费点：`CardManager.IsLegalPlayTarget` 的"不能被装备结附"拦截。</summary>
-        public List<int> StaticFlags = new List<int>();
+        public List<int> StaticFlags { get => _staticFlags.Value; set => _staticFlags.Value = value; }
         /// <summary>当前实际子类别（模板固有 + 运行时授予，如 JC030 授予"吸血鬼"）。
         /// 消费点：`CardInstance.HasSubCategory` / `TargetRestriction.CurrentSubCategory` / 卡面子类别显示。</summary>
-        public List<string> SubCategories = new List<string>();
+        public List<string> SubCategories { get => _subCategories.Value; set => _subCategories.Value = value; }
         /// <summary>【P3·K4】被"改写掉"的子类别（JC036 初拥把宿主的人类类别改为吸血鬼）。
         /// 客户端 `RestoreProjectedState` 重建当前集合时按"（模板固有 ∪ SubCategories）− 本表"计算——
         /// **不能**只靠"模板固有即成立"的并集，否则客户端会多出服务端已失去的类别，导致两端判定分叉。
         /// 注：**印刷类别**（`HasStaticSubCategory`，读模型数据）不受本表影响。</summary>
-        public List<string> RemovedSubCategories = new List<string>();
+        public List<string> RemovedSubCategories { get => Extra._removedSubCategories.Value; set => Extra._removedSubCategories.Value = value; }
         /// <summary>【P3·K4】**实例级形态覆盖**的类别位（`CardCategory` 整数值；0＝未覆盖；JC027"成为一个地精角色"）。
         /// 消费点：客户端 `CardInstance.EffectiveCategoryFlag` / 本地目标合法性判定，保证与服务端同解。</summary>
         public int CategoryFlagOverride;
@@ -533,14 +719,14 @@ namespace Script.Net
         /// <summary>【P3·K4】形态是否**失活了印刷效果**（JC028"损失了原有的效果"）。</summary>
         public bool PrintedEffectsSuppressed;
         /// <summary>运行时授予的关键字（如持续效果授予的【公开】）。消费点：`HasKeyword` / `HasPublicKeyword`。</summary>
-        public List<string> GrantedKeywords = new List<string>();
+        public List<string> GrantedKeywords { get => Extra._grantedKeywords.Value; set => Extra._grantedKeywords.Value = value; }
         public bool? SpiritActive;
         public bool ShieldTriggerBlocked;
         /// <summary>运行时授予的图标。消费点：`HasIcon` 与卡面图标显示。</summary>
-        public List<string> GrantedIcons = new List<string>();
+        public List<string> GrantedIcons { get => Extra._grantedIcons.Value; set => Extra._grantedIcons.Value = value; }
         /// <summary>运行时授予的属性计数（"先手调查"/"调查"/"战斗"等）。
         /// 消费点：`CardInstance.GetAttribute`（如 `AreaStatsCalculator` 的白眼先手调查加成）。</summary>
-        public Dictionary<string, int> GrantedAttributes = new Dictionary<string, int>();
+        public Dictionary<string, int> GrantedAttributes { get => Extra._grantedAttributes.Value; set => Extra._grantedAttributes.Value = value; }
         /// <summary>先手调查/先手战斗当前值（模板固有 + 运行时授予，Grant 已折入）。
         /// 消费点：CardUI 白眼标签等读取 `CurrentFirstStrike*` 的展示。</summary>
         public int CurrentFirstStrikeInvestigation;
@@ -577,7 +763,7 @@ namespace Script.Net
         /// 客户端要用它在卡面角标上显示「时间标志×2」；不下行则联机端永远看不到指示物。
         /// 隐藏占位（`IsHidden`）为空表——不泄露身份即不泄露指示物。
         /// </summary>
-        public Dictionary<string, int> Counters = new Dictionary<string, int>();
+        public Dictionary<string, int> Counters { get => Extra._counters.Value; set => Extra._counters.Value = value; }
 
         // ---- 【转变·2026-11-08】同一张卡的双面身份 ----
         /// <summary>印刷面模板 UID（未转变时与 <see cref="TemplateUid"/> 相同）。
@@ -610,18 +796,18 @@ namespace Script.Net
         /// EffectId 列表。客户端 `ActivateEligibility.CanActivate` 需要它来判断"每回合一次/两次"是否已用满，
         /// 否则客户端会给出与服务端相反的"可发动"高亮。
         /// </summary>
-        public List<string> UsedAbilityIds = new List<string>();
+        public List<string> UsedAbilityIds { get => Extra._usedAbilityIds.Value; set => Extra._usedAbilityIds.Value = value; }
         /// <summary>与 <see cref="UsedAbilityIds"/> 同序的已使用次数（&gt;0 才会下发）。</summary>
-        public List<int> UsedAbilityCounts = new List<int>();
+        public List<int> UsedAbilityCounts { get => Extra._usedAbilityCounts.Value; set => Extra._usedAbilityCounts.Value = value; }
 
         /// <summary>
         /// 【A57】本局"每能力"使用次数的投影（与 <see cref="UsedAbilityCountsGame"/> **同序一一对应**）：
         /// "该能力每局游戏只能发动一次"（秘社 MSJC001 行动4）——**不随回合重置**，
         /// 客户端 `ActivateEligibility.CanActivate` 要读同一份真值，否则"本局已用过却仍高亮可发动"。
         /// </summary>
-        public List<string> UsedAbilityIdsGame = new List<string>();
+        public List<string> UsedAbilityIdsGame { get => Extra._usedAbilityIdsGame.Value; set => Extra._usedAbilityIdsGame.Value = value; }
         /// <summary>与 <see cref="UsedAbilityIdsGame"/> 同序的本局已使用次数（&gt;0 才会下发）。</summary>
-        public List<int> UsedAbilityCountsGame = new List<int>();
+        public List<int> UsedAbilityCountsGame { get => Extra._usedAbilityCountsGame.Value; set => Extra._usedAbilityCountsGame.Value = value; }
 
         /// <summary>
         /// 【P05·2026-11-13】"本回合中，当**你**赢得**下一次**X时…"的**机会态**投影
@@ -629,7 +815,19 @@ namespace Script.Net
         /// 与 <see cref="UsedAbilityIds"/> 同款理由：客户端在收集/高亮侧要读同一份真值，
         /// 否则"服务端还有待兑现机会、客户端以为已被消费"。
         /// </summary>
-        public List<string> OpportunityIds = new List<string>();
+        public List<string> OpportunityIds { get => Extra._opportunityIds.Value; set => Extra._opportunityIds.Value = value; }
+
+        internal ZoneCardRef CopyForLocal()
+        {
+            var copy = (ZoneCardRef)MemberwiseClone();
+            copy._extra = _extra?.Clone();
+            copy._magicDomains = _magicDomains.Copy(static x => x.Count == 0 ? null : new(x));
+            copy._staticFlags = _staticFlags.Copy(static x => x.Count == 0 ? null : new(x));
+            copy._subCategories = _subCategories.Copy(static x => x.Count == 0 ? null : new(x));
+            copy.IconLossAttrs = IconLossAttrs == null ? null : new(IconLossAttrs);
+            copy.FinalIconCounts = FinalIconCounts == null ? null : new(FinalIconCounts);
+            return copy;
+        }
     }
 
     [System.Flags]
@@ -741,7 +939,9 @@ namespace Script.Net
         /// </summary>
         public string SourceArtPath;
         /// <summary>堆叠条目的目标引用（客户端据此绘制"条目 → 目标"箭头）。</summary>
-        public List<StackTargetSnap> Targets = new List<StackTargetSnap>();
+        public StackEntrySnap() : this(new List<StackTargetSnap>()) { }
+        internal StackEntrySnap(List<StackTargetSnap> targets) => Targets = targets;
+        public List<StackTargetSnap> Targets;
 
         /// <summary>
         /// 【2026-11-30·秘密计划堆叠脱敏】本条以「**秘密打出**」方式入栈（`StackEntry.PlayFaceDown`）。
@@ -777,6 +977,29 @@ namespace Script.Net
         /// 旧服务端不下发本字段 ⇒ 默认 false，行为与改动前完全一致。
         /// </summary>
         public bool Resolving;
+
+        internal StackEntrySnap CopyForLocal()
+        {
+            var copy = (StackEntrySnap)MemberwiseClone();
+            copy.BoardChange = CopyChange(BoardChange);
+            // Steps are immutable records. Only a sweep carries mutable nested collections.
+            copy.BoardSteps = BoardSteps?.ConvertAll(s => s?.Change?.Sweep == null ? s :
+                s with { Change = CopyChange(s.Change) });
+            copy.TerminationProtectors = TerminationProtectors == null ? null : new(TerminationProtectors);
+            copy.OrderedLibraryAccess = OrderedLibraryAccess == null ? null : new(OrderedLibraryAccess);
+            copy.Targets = Targets?.ConvertAll(x => x?.CopyForLocal());
+            return copy;
+        }
+
+        private static StackBoardChangeSnap CopyChange(StackBoardChangeSnap change)
+        {
+            if (change?.Sweep is not { } sweep) return change;
+            return change with { Sweep = sweep with
+            {
+                Restrictions = sweep.Restrictions?.ToArray(),
+                Actions = sweep.Actions?.ToList()
+            }};
+        }
     }
 
     /// <summary>堆叠条目目标引用的纯数据投影（对应 StackTargetRef）。</summary>
@@ -791,6 +1014,8 @@ namespace Script.Net
         /// <summary>【2026-11-05】这一条目标由谁做出选择（0＝回落条目 `ControllerId`）；
         /// "每位玩家各选一次"类效果（DQ029）据此**逐条**着色（红方选的画红、蓝方选的画蓝）。</summary>
         public int Seat;
+
+        internal StackTargetSnap CopyForLocal() => (StackTargetSnap)MemberwiseClone();
     }
 
     /// <summary>某地区的势力标记快照（第三批：p1=玩家1标记数，p2=玩家2标记数）。</summary>
@@ -801,5 +1026,7 @@ namespace Script.Net
         public int P2;
         public int? P1ForClaim;
         public int? P2ForClaim;
+
+        internal AreaMarkSnap CopyForLocal() => (AreaMarkSnap)MemberwiseClone();
     }
 }

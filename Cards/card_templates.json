@@ -11275,16 +11275,12 @@
           "EffectId": "JC012_2_Tap",
           "ActivateWindow": "\u5FEB\u901F",
           "ActivateCondition": "\u6A2A\u7F6E\u672C\u89D2\u8272,\u727A\u7272\u672C\u89D2\u8272",
-          "Cost": 0,
+          "Cost": 1,
           "Timing": "AttachmentActivated",
           "Duration": "\u77AC\u65F6",
           "Actions": [
             {
               "Verb": "Tap",
-              "Args": []
-            },
-            {
-              "Verb": "Sacrifice",
               "Args": []
             }
           ]

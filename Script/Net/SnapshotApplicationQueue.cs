@@ -24,6 +24,9 @@ namespace Script.Net
         /// <summary>已应用的最新快照（尚未应用过任何快照时为 null）。</summary>
         public GameSnapshot Applied => _applied;
 
+        // 阶段横幅收包即显示，动画尚未落地时也要以最近收到的一帧为准。
+        internal GameSnapshot Latest => _pending ?? _applied;
+
         /// <summary>是否有待应用快照。</summary>
         public bool HasPending => _pending != null;
 

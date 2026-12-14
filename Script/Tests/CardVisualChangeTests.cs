@@ -165,7 +165,7 @@ namespace Script.Tests
             Assert.IsFalse(string.IsNullOrEmpty(ol), "必须能读到 ArenaOl.cs");
 
             int animateAt = ol.IndexOf("bool animate =", System.StringComparison.Ordinal);
-            int earlyExit = ol.IndexOf("if (cmds.Count == 0 && !animate", System.StringComparison.Ordinal);
+            int earlyExit = ol.IndexOf("if (!animate && publicMoves.Count == 0", System.StringComparison.Ordinal);
 
             Assert.IsTrue(animateAt >= 0, "必须先算出 animate（结构变化 ∨ 视觉状态变化）");
             int animateLineEnd = ol.IndexOf('\n', animateAt);

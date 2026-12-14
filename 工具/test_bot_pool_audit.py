@@ -84,7 +84,8 @@ class PoolAuditTests(unittest.TestCase):
         key = self.task["Key"]
         job = dict(Id="unit", Input=dict(ExploreCard="WM008", ExploreEffect=self.task["Effect"], ExploreZone="Hand",
                    ExploreBranch="play", Seed=1, ExploreSeat=1, FirstPlayer=2, Full=False, Seats=[{"Id": "a"}, {"Id": "b"}]))
-        row = dict(Id="unit", OK=True, Assembly="same", Report="test", ReportSha256="sha", Pending=0, Unacknowledged=0)
+        row = dict(Id="unit", OK=True, Assembly="same", Report="test", ReportSha256="sha", Pending=0, Unacknowledged=0,
+                   Rejections=0, NoOps=0)
         manifest = dict(Plan=dict(Purpose="exploration"), Runtime=dict(AssemblySha256="dll"), Jobs=[job], Rows=[row])
         match = dict(self.match, DeckSha256=["a", "b"], ActionsSha256="1", DecisionsSha256="2", Outcome="checkpoint")
         with tempfile.TemporaryDirectory() as folder, patch.object(review.batch, "manifest_data", return_value=manifest), \
@@ -94,6 +95,7 @@ class PoolAuditTests(unittest.TestCase):
             errors = []
             runs, _, duplicates = review.collect([first, first], {key: self.task}, "same", errors)
             self.assertEqual((1, 1, []), (len(runs), duplicates, errors))
+            self.assertEqual((0, 0), (runs[0]["拒绝"], runs[0]["无效操作"]))
             self.assertEqual(1, review.rates(runs)["新增分支"])
             blocks = review.hundred_blocks(runs * 101)
             self.assertEqual([1, 0], [r["新增命中"] for r in blocks])

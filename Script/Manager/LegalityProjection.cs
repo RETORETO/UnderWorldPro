@@ -30,6 +30,10 @@ namespace Script.Manager
         {
             if (cm == null || pm == null || tm == null || zm == null || viewerPlayerId <= 0) return null;
 
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var legalAudit = new FrameAuditSpan("audit.legal");
+#endif
+            using var projection = (tm.EffectEngineRef ?? EffectEngine.Instance)?.BeginLegalityProjection();
             var view = new GameViewSnap
             {
                 ViewerPlayerId = viewerPlayerId,
@@ -42,24 +46,40 @@ namespace Script.Manager
             // 与单机 `Arena.BeginSorceryTargetSelection` / 联机事务卡选目标窗口的候选范围一致，
             // 由服务端统一决定，客户端不再各自枚举。
             // 【K14】补 资产区/墓地：供"消灭目标附属或资产"（JC107）等以资产/墓地为目标的卡选到目标。
-            var candidates = new List<CardInstance>();
-            candidates.AddRange(cm.GetAreaCards() ?? new List<CardInstance>());
-            candidates.AddRange(zm.GetZoneCards(CardZone.AttachedZone, 0));
+            var areaCards = cm.GetAreaCards() ?? new List<CardInstance>();
+            var attachments = zm.GetZoneCards(CardZone.AttachedZone, 0);
+            var councils = zm.GetZoneCards(CardZone.CouncilZone, 0);
+            var assets1 = zm.GetZoneCards(CardZone.AssetZone, 1);
+            var assets2 = zm.GetZoneCards(CardZone.AssetZone, 2);
+            var assets = viewerPlayerId switch
+            {
+                1 => assets1,
+                2 => assets2,
+                _ => zm.GetZoneCards(CardZone.AssetZone, viewerPlayerId),
+            };
+            var handCards = zm.GetZoneCards(CardZone.Hand, viewerPlayerId);
+            var graveyard = zm.GetGraveyardCards(viewerPlayerId);
+            // 暗藏排序只改候选副本，发动列表保留原区域顺序。
+            // Read each bucket once per projection. Keep the unfiltered graveyard
+            // for activation checks, and apply headquarters privacy to targets only.
+            var firstGrave = viewerPlayerId == 1 ? graveyard : zm.GetGraveyardCards(1);
+            var secondGrave = viewerPlayerId == 2 ? graveyard : zm.GetGraveyardCards(2);
+            var stackCards = zm.GetZoneCards(CardZone.Stack, 0);
+            var candidates = new List<CardInstance>(areaCards.Count + attachments.Count + councils.Count
+                + assets1.Count + assets2.Count + firstGrave.Count + secondGrave.Count + stackCards.Count);
+            candidates.AddRange(areaCards);
+            candidates.AddRange(attachments);
             zm.ApplyCovertDisplayOrder(candidates, card => card);
             foreach (var card in candidates)
                 if (CardManager.IsCovertOnFieldForPaidReveal(card) && card.EffectiveControllerId != viewerPlayerId
                     && CovertInspectRule.CanViewerSeeCardFace(card, viewerPlayerId, cm))
                     view.InspectableCovertUids.Add(card.UID);
-            candidates.AddRange(zm.GetZoneCards(CardZone.CouncilZone, 0));
-            candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 1));
-            candidates.AddRange(zm.GetZoneCards(CardZone.AssetZone, 2));
-            candidates.AddRange(zm.GetGraveyardCardsForEffect(viewerPlayerId, 1));
-            candidates.AddRange(zm.GetGraveyardCardsForEffect(viewerPlayerId, 2));
-            // 【XQ004·2026-11-11】**堆叠区**：XQ004 抹除现实「终止目标堆叠中的卡牌」的目标就是
-            // 响应窗口里还没结算的卡本体。漏了这一块 ⇒ 服务端投影 `PlayTargets` 恒空 ⇒
-            // 客户端判"无合法目标"，玩家明明看见堆叠上有卡却打不出（用户实测）。
-            // `playerId = 0` ⇒ 不过滤控制者：双方堆叠卡都可被终止（堆叠是公开区）。
-            candidates.AddRange(zm.GetZoneCards(CardZone.Stack, 0));
+            candidates.AddRange(councils);
+            candidates.AddRange(assets1);
+            candidates.AddRange(assets2);
+            ZoneManager.AppendGraveyardTargets(candidates, firstGrave, viewerPlayerId);
+            ZoneManager.AppendGraveyardTargets(candidates, secondGrave, viewerPlayerId);
+            candidates.AddRange(stackCards);
 
             if (includeQuickResponseForecast && tm.CanEnterBasicActionMask(viewerPlayerId))
             {
@@ -91,7 +111,7 @@ namespace Script.Manager
             // 【K27】"墓地行动"（`PlayableFromGraveyard`）：墓地中声明该标志的卡**同为可打出源**
             // （"就如同其在你的手上一样"）→ 也为其枚举合法卡目标，供客户端拖拽/选择。
             var playSources = new List<CardInstance>();
-            playSources.AddRange(zm.GetZoneCards(CardZone.Hand, viewerPlayerId));
+            playSources.AddRange(handCards);
             var core = zm.GetCoreCharacter(viewerPlayerId);
             if (tm.TryQuoteCorePlayForProjection(viewerPlayerId, core, out var coreQuote))
             {
@@ -110,7 +130,7 @@ namespace Script.Manager
                    && (c.PlayerTemplate.PlayableFromGraveyard
                        || tm.EffectEngineRef?.HasPlaySourcePermission(c, viewerPlayerId) == true);
 
-            foreach (var gy in zm.GetGraveyardCards(viewerPlayerId))
+            foreach (var gy in graveyard)
                 if (GraveyardSourceAuthorized(gy))
                 {
                     // 字段语义＝「该查看者**实际**可从墓地打出的卡」（两种来源合一），
@@ -119,7 +139,8 @@ namespace Script.Manager
                     playSources.Add(gy);
                 }
 
-            foreach (var sealedCard in zm.GetZoneCards(CardZone.SealedZone, 0))
+            var sealedCards = zm.GetZoneCards(CardZone.SealedZone, 0);
+            foreach (var sealedCard in sealedCards)
                 if (tm.EffectEngineRef?.HasPlaySourcePermission(sealedCard, viewerPlayerId) == true)
                 {
                     view.SealedPlayUids.Add(sealedCard.UID);
@@ -130,7 +151,7 @@ namespace Script.Manager
             // 「若你操控超能力者，可从本方资产区打出」）。与墓地/封印同一条权威判据，结论逐座位投影
             // （`AssetPlayUids`）。同时把它并入 `playSources` ⇒ 下面的 `PlayTargets` 会为它枚举合法卡目标
             // （WM086 的目标是「你墓地中的装备附属牌」，客户端必须从投影里拿到候选，不能自己算）。
-            foreach (var asset in zm.GetZoneCards(CardZone.AssetZone, viewerPlayerId))
+            foreach (var asset in assets)
                 if (tm.EffectEngineRef?.HasPlaySourcePermission(asset, viewerPlayerId) == true)
                 {
                     view.AssetPlayUids.Add(asset.UID);
@@ -173,23 +194,26 @@ namespace Script.Manager
                 if (quoteNormalPlay && !entry.NormalPlayBlocked) entry.SacrificeDiscount = tm.QuoteSacrificeDiscount(viewerPlayerId, hand);
                 if (hand == core && view.CorePlayUids.Contains(hand.UID))
                     entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
+                view.PlayTargets.Add(entry);
+                // 费用和可选地区仍需投影，只有卡牌目标枚举可以跳过。
+                if (!hand.PlayerTemplate.GetRequiresTarget()) continue;
+                int actingPlayerId = hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1;
                 foreach (var t in candidates)
                 {
                     if (t == null || t == hand) continue;
                     if (t.IsDying) continue;   // 【触发语义】正在死亡的卡不再是合法目标（与 GetLocalZoneTargets 同判据）
-                    if (cm.IsLegalPlayTarget(hand, t,
-                            hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1))
+                    if (cm.IsLegalRequiredPlayTarget(hand, t, actingPlayerId))
                     {
                         entry.TargetUids.Add(t.UID);
                         if (quoteNormalPlay && !entry.NormalPlayBlocked && tm.QuoteTargetPayment(viewerPlayerId, hand, t) is int amount)
                             (entry.TargetCosts ??= new Dictionary<string, int>())[t.UID] = amount;
                     }
                 }
-                view.PlayTargets.Add(entry);
             }
 
             // ---------- 2) 可发动 + 3) 激活类效果的合法目标 ----------
-            foreach (var card in EnumerateViewerFieldCards(cm, zm, viewerPlayerId))
+            foreach (var card in EnumerateViewerFieldCards(sealedCards, viewerPlayerId, areaCards, attachments,
+                councils, handCards, graveyard, assets))
             {
                 if (card.ControllerId == viewerPlayerId && CardManager.IsCovertOnFieldForPaidReveal(card))
                 {
@@ -206,8 +230,7 @@ namespace Script.Manager
                 // （`Build(viewerPlayerId)`），而"双方可发动"的卡（XQ022）不属于查看者时，
                 // 若发动者仍取 `PriorityPlayerId`，那么"优先权在 P1"时 P2 那份投影也会把它标成可发动
                 // ⇒ P2 视角亮绿框却按不动（用户实测：F1/F2 切视角后 XQ022 高亮不随视角更新）。
-                bool activatable = ActivateEligibility.CanActivate(card, tm, pm, cm, viewerPlayerId);
-                if (activatable) view.ActivatableUids.Add(card.UID);
+                bool activatable = false;
 
                 // 【WM010·2026-11-30】**付费推进**：判据与 `TurnManager.AdvancePlan` 同一份
                 //（`CanAdvancePlan` 已含阶段/行动权/原子锁/归属秘社/费用），客户端只做成员判断。
@@ -221,8 +244,10 @@ namespace Script.Manager
                 // 客户端拿不到"运行期授予"表（服务端 EffectEngine 才有），
                 // 故必须把结论（含 EffectId）下发，否则客户端的 `GetAllActivateAbilities` 只有模板项
                 // ⇒ JC019 授予宿主的能力在客户端**不可见**（拖拽起手直接 return false）。
-                bool canDrag = ActivateEligibility.CanDragActivate(card, out var dragAbility);
-                foreach (var e in EnumerateActivationEffects(card))
+                var abilities = ActivateEligibility.GetAllActivateAbilities(card);
+                bool canDrag = ActivateEligibility.TryFindDragAbility(abilities, out var dragAbility);
+                var effects = card.PlayerTemplate != null ? abilities : EnumerateActivationEffects(card);
+                foreach (var e in effects)
                 {
                     if (e == null) continue;
                     // 【2026-11-01 收敛】**不再**用"前置不满足就不下发"来表达置灰（那只是 12 条门禁里的 1 条）：
@@ -231,8 +256,11 @@ namespace Script.Manager
                     // 时序门禁照实反映（不放宽）：最终态快照在锁外生成，锁内快照对应"玩家本就该冻结"的时刻。
                     bool effectActivatable = ActivateEligibility.CheckActivateEffect(
                         card, e, tm, pm, cm, out string blockReason, viewerPlayerId);
-                    if (!effectActivatable)
-                        Godot.GD.Print($"[LegalityProjection] 能力不可发动（置灰）：{card.PlayerTemplate?.CardName ?? card.CouncilTemplate?.CardName} {e.EffectId} → {blockReason}");
+                    // 同一判据同时供卡牌高亮和逐能力置灰使用。运行期授予的机动触发
+                    // 仍须下发，但不计入玩家卡的主动能力（与 CanActivate 一致）。
+                    if (effectActivatable && (card.PlayerTemplate == null ||
+                        e.Timing is EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated))
+                        activatable = true;
                     var engine = tm.EffectEngineRef ?? EffectEngine.Instance;
                     int payer = ActivateEligibility.IsBothSidesActivatable(e) ? viewerPlayerId : card.ControllerId;
                     bool useRenown = effectActivatable && e.RenownAltCost > 0 &&
@@ -271,6 +299,7 @@ namespace Script.Manager
                     }
                     if (entry.TargetUids.Count > 0) view.AbilityTargets.Add(entry);
                 }
+                if (activatable) view.ActivatableUids.Add(card.UID);
             }
 
             // ---------- 4) 地区行动能力（双击地区发动）----------
@@ -281,7 +310,7 @@ namespace Script.Manager
             var am = tm.AreaManagerRef;
             if (ee != null && am != null)
             {
-                var areaUids = am.GetOrderedAreaUids();
+                var areaUids = playAreas;
                 if (areaUids != null)
                 {
                     foreach (var areaUid in areaUids)
@@ -425,21 +454,23 @@ namespace Script.Manager
         /// 可发动性仍由 `ActivateEligibility.CanActivate` 逐条判定（它已按 `IsBothSidesActivatable`
         /// 放行"发动者≠控制者"），这里只解决"卡根本没被枚举到"。
         /// </summary>
-        private static IEnumerable<CardInstance> EnumerateViewerFieldCards(CardManager cm, ZoneManager zm, int viewerPlayerId)
+        private static IEnumerable<CardInstance> EnumerateViewerFieldCards(List<CardInstance> sealedCards, int viewerPlayerId,
+            List<CardInstance> areaCards, List<CardInstance> attachments, List<CardInstance> councils,
+            List<CardInstance> handCards, List<CardInstance> graveyard, List<CardInstance> assets)
         {
-            foreach (var c in cm.GetAreaCards() ?? new List<CardInstance>())
+            foreach (var c in areaCards)
                 if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.AttachedZone, 0))
+            foreach (var c in attachments)
                 if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.CouncilZone, 0))
+            foreach (var c in councils)
                 if (c != null && (c.ControllerId == viewerPlayerId || HasBothSidesAbility(c))) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.SealedZone, viewerPlayerId))
-                if (ActivateEligibility.HasCharacterSealScopedActivation(c)) yield return c;
-            foreach (var c in zm.GetGraveyardCards(viewerPlayerId))
+            foreach (var c in sealedCards)
+                if (c.ControllerId == viewerPlayerId && ActivateEligibility.HasCharacterSealScopedActivation(c)) yield return c;
+            foreach (var c in graveyard)
                 if (ActivateEligibility.HasGraveyardScopedActivation(c)) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.AssetZone, viewerPlayerId))
+            foreach (var c in assets)
                 if (ActivateEligibility.HasAssetScopedActivation(c)) yield return c;
-            foreach (var c in zm.GetZoneCards(CardZone.Hand, viewerPlayerId))
+            foreach (var c in handCards)
                 if (ActivateEligibility.HasHandScopedActivation(c)) yield return c;
         }
 

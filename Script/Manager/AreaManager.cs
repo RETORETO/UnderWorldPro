@@ -40,6 +40,7 @@ public partial class AreaManager : Node
     private WorldDeckManager _worldDeckManager;
     private ZoneManager _zoneManager;
     private StackManager _stackManager;
+    private PlayerManager _playerManager;
 
     /// <summary>【P1】触发广播封装层（由 GameInitializer 注入）：用于 OnAreaWon / OnMarkerPlaced 发点。</summary>
     private Script.Manager.TriggerEmitPoints _triggerEmitPoints;
@@ -172,11 +173,13 @@ public partial class AreaManager : Node
     // ============================================================
     // 初始化
     // ============================================================
-    public void Initialize(WorldDeckManager worldDeckManager, ZoneManager zoneManager, StackManager stackManager)
+    public void Initialize(WorldDeckManager worldDeckManager, ZoneManager zoneManager, StackManager stackManager,
+        PlayerManager playerManager = null)
     {
         _worldDeckManager = worldDeckManager;
         _zoneManager = zoneManager;
         _stackManager = stackManager;
+        _playerManager = playerManager;
         GD.Print("✅ AreaManager 初始化完成");
     }
 
@@ -294,6 +297,8 @@ public partial class AreaManager : Node
     /// </summary>
     public void TryStartAreaWin(StackManager stackManager)
     {
+        // JC079 等先于赢区条目计分并结束游戏。终局清栈不能被当作新的空栈赢区窗口。
+        if (_playerManager?.IsGameOver == true) return;
         if (stackManager == null || !stackManager.IsEmpty) return;
 
         // 【NP74·2026-11-21】先兑现"效果指定赢取"的排队请求（CQ033 ②「你赢得本地区」）。
@@ -318,6 +323,7 @@ public partial class AreaManager : Node
     /// </summary>
     public void RequestAreaWin(string areaUid, int winnerId)
     {
+        if (_playerManager?.IsGameOver == true) return;
         if (string.IsNullOrEmpty(areaUid) || winnerId < 1)
         {
             GD.PrintErr($"[AreaManager] ⚠ 赢取请求参数非法：地区='{areaUid}'，赢取者=P{winnerId} → 忽略");

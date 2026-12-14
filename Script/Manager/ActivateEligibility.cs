@@ -698,6 +698,11 @@ namespace Script.Manager
         /// </summary>
         public static bool CanDragActivate(CardInstance card, out EffectData ability)
         {
+            return TryFindDragAbility(GetAllActivateAbilities(card), out ability);
+        }
+
+        internal static bool TryFindDragAbility(List<EffectData> abilities, out EffectData ability)
+        {
             ability = null;
             // 【2026-11-04·用户口径"同时兼容拖拽取目标和双击激活效果"】
             // 旧口径要求"整张卡恰好 1 条能力"，理由是拖拽会吞掉左键、多能力卡只能靠双击列表。
@@ -707,7 +712,7 @@ namespace Script.Manager
             // 用户实例：JC019 结附 JC024 后，宿主同时拥有『潜伏自身』与『对本地区非人类造成1点伤害』，
             // 旧判据把拖拽整个禁掉 ⇒ 用户读作"结附后 JC024 的效果用不了"。
             int draggable = 0;
-            foreach (var e in GetAllActivateAbilities(card))
+            foreach (var e in abilities)
             {
                 if (!IsDraggableAbility(e)) continue;
                 draggable++;

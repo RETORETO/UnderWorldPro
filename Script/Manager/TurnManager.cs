@@ -1004,6 +1004,7 @@ public partial class TurnManager : Node
         if (_deckManager == null) return;
         if (playerId == 1) _deckManager.ShufflePlayer1();
         else _deckManager.ShufflePlayer2();
+        _deckShuffleSeq++;
         GD.Print($"[TurnManager] 🔀 玩家{playerId} 牌库已洗牌（剩余 {_deckManager.GetPlayer1DeckCount()} / {_deckManager.GetPlayer2DeckCount()}）");
     }
 
@@ -1271,6 +1272,7 @@ public partial class TurnManager : Node
         _pendingSorceryCleanup.Clear();
         ResetPublicHistory();
         _publicZoneMoves.Clear();
+        _deckShuffleSeq = 0;
         _covertShuffles.Clear();
         _deckRepositions.Clear();
         _resolveDeferred = false;
@@ -2333,7 +2335,10 @@ public partial class TurnManager : Node
                         continue;
                     }
                     var candsSlot = ActivationSlotCandidates(ability, si, source, playerId);
-                    candsSlot.RemoveAll(u => slotPicksBuffer.Contains(u));   // 两张槽不能选同一张卡
+                    // 入口有一组解，不代表任一个前缀都有解。哨兵的第一槽不能占用后槽唯一锁定者。
+                    var remaining = RequiredActivationSlots(ability, source, playerId, si + 1);
+                    candsSlot.RemoveAll(u => slotPicksBuffer.Contains(u) ||
+                        !CanAssignActivationSlots(remaining, slotPicksBuffer, u));
                     if (candsSlot.Count == 0)
                     {
                         if (slot.Optional || slot.Spec.MayOmitTargetWhenEmpty) { slotPicksBuffer.Add(""); continue; }
@@ -5959,6 +5964,10 @@ public partial class TurnManager : Node
                 ControllerId = entry.WinnerId,
                 EffectDataRef = e,
                 WinnerId = entry.WinnerId,
+                GateEvent = nameof(EffectTiming.AreaWinTrigger),
+                GateSourceZone = wonInst.CurrentZone,
+                GateSourceVersion = wonInst.VersionId,
+                GateEventCardUid = wonInst.UID,
                 TargetAreaId = entry.WonAreaUid,
                 SourceAreaAtTrigger = entry.WonAreaUid,
                 // 【地区卡批次2·2026-11·DQ009】声明 `Target{Kind=Area}` 的赢取触发要在入堆叠前
@@ -6123,6 +6132,8 @@ public partial class TurnManager : Node
             EndAtomicSection();
         }
 
+        if (_activeSealPlay == null && NeedsExtraCostPlayChoice(tmpl, instance))
+            return await PlayAfterTargetSelectionAsync(playerId, cardUid, null, null, freePlay, choices);
         bool ok = PlayCard(playerId, cardUid, null, null, choices, -1, null, null, freePlay, freePlay);
         GD.Print($"[K15 多目标·联机] 确认通过 → PlayCard={ok}（{MultiTargetSlots.Describe(effect, choices, _cardManager)}）");
         // 联机：本流程异步于意图处理返回，完成后主动通知服务端下发最新快照
@@ -6203,6 +6214,8 @@ public partial class TurnManager : Node
             EndAtomicSection();
         }
 
+        if (_activeSealPlay == null && NeedsExtraCostPlayChoice(instance.PlayerTemplate, instance))
+            return await PlayAfterTargetSelectionAsync(playerId, instance.UID, null, null, freePlay, choices);
         bool ok = PlayCard(playerId, instance.UID, null, null, choices, -1, null, null, freePlay, freePlay);
         GD.Print($"[K15 多目标·联机] 一个窗多选确认 → PlayCard={ok}（{MultiTargetSlots.Describe(effect, choices, _cardManager)}）");
         OnAsyncSettlementCompleted?.Invoke();
@@ -6224,13 +6237,24 @@ public partial class TurnManager : Node
     /// 无合法牺牲对象 ⇒ **该卡不能打出**（A21）；完成后触发 `OnAsyncSettlementCompleted`（联机据此下发快照）。
     /// 返回 true＝已完成一次打出（成功入堆叠）；false＝被取消/校验失败/无合法候选。
     /// </summary>
-    public async System.Threading.Tasks.Task<bool> PlayWithExtraCostAsync(int playerId, string cardUid,
+    public System.Threading.Tasks.Task<bool> PlayWithExtraCostAsync(int playerId, string cardUid,
         string targetUid, string targetCardUid, bool freePlay = false)
+    {
+        // CQ003 等卡同时有目标组合与额外费用。沿用原有多目标确认，随后选择费用，
+        // 由同一次 PlayCard 在扣费前复核目标、费用与行动权。
+        var tmpl = _cardManager?.GetInstance(cardUid)?.PlayerTemplate;
+        if (HasGateway && MultiTargetSlots.FindMultiTargetEffect(tmpl, EffectTiming.OnSorceryCast) != null)
+            return PlayMultiTargetCardAsync(playerId, cardUid, freePlay);
+        return PlayAfterTargetSelectionAsync(playerId, cardUid, targetUid, targetCardUid, freePlay, null);
+    }
+
+    private async System.Threading.Tasks.Task<bool> PlayAfterTargetSelectionAsync(int playerId, string cardUid,
+        string targetUid, string targetCardUid, bool freePlay, System.Collections.Generic.List<TargetChoice> multiChoices)
     {
         var instance = _cardManager?.GetInstance(cardUid);
         var tmpl = instance?.PlayerTemplate;
         if (tmpl == null || tmpl.ExtraCost == null || !HasGateway)
-            return PlayCard(playerId, cardUid, targetUid, targetCardUid, null, -1, null, null, freePlay, freePlay);   // 无额外费用 / 无网关：退回既有路径
+            return PlayCard(playerId, cardUid, targetUid, targetCardUid, multiChoices, -1, null, null, freePlay, freePlay);
 
         string extraSacrificeUid = null;
         var extraRevealUids = new System.Collections.Generic.List<string>();
@@ -6490,7 +6514,7 @@ public partial class TurnManager : Node
             return false;
         }
 
-        bool ok = PlayCard(playerId, cardUid, targetUid, targetCardUid, null, -1,
+        bool ok = PlayCard(playerId, cardUid, targetUid, targetCardUid, multiChoices, -1,
             extraSacrificeUid, extraRevealUids.Count > 0 ? extraRevealUids : null, freePlay, freePlay, extraCounterAllocation: extraCounterAllocation);
         GD.Print($"[K10 额外费用·联机] 选择完成 → PlayCard={ok}（牺牲={extraSacrificeUid ?? "无"}，展示={extraRevealUids.Count} 张）");
         OnAsyncSettlementCompleted?.Invoke();
@@ -7955,27 +7979,39 @@ public partial class TurnManager : Node
     internal bool CanFillActivationCardSlots(EffectData ability, CardInstance source, int playerId)
     {
         if (!MultiTargetSlots.IsMultiTarget(ability)) return true;
+        return CanAssignActivationSlots(RequiredActivationSlots(ability, source, playerId, 0));
+    }
+
+    private List<List<string>> RequiredActivationSlots(EffectData ability, CardInstance source, int playerId, int start)
+    {
         var slots = new List<List<string>>();
+        for (int i = start; i < ability.TargetSlots.Count; i++)
+        {
+            var slot = ability.TargetSlots[i];
+            if (slot?.Spec == null || slot.Optional || slot.Spec.MayOmitTargetWhenEmpty ||
+                MultiTargetSlots.IsAreaSlot(slot) || MultiTargetSlots.IsPlayerSlot(slot)) continue;
+            slots.Add(ActivationSlotCandidates(ability, i, source, playerId));
+        }
+        return slots;
+    }
+
+    private static bool CanAssignActivationSlots(List<List<string>> slots, List<string> picked = null, string proposed = null)
+    {
+        if (slots.Count == 0) return true;
         var owners = new Dictionary<string, int>();
         bool Assign(int index, HashSet<string> seen)
         {
             foreach (var uid in slots[index])
             {
-                if (!seen.Add(uid)) continue;
+                if (uid == proposed || picked?.Contains(uid) == true || !seen.Add(uid)) continue;
                 if (owners.TryGetValue(uid, out int previous) && !Assign(previous, seen)) continue;
                 owners[uid] = index;
                 return true;
             }
             return false;
         }
-        for (int i = 0; i < ability.TargetSlots.Count; i++)
-        {
-            var slot = ability.TargetSlots[i];
-            if (slot?.Spec == null || slot.Optional || slot.Spec.MayOmitTargetWhenEmpty ||
-                MultiTargetSlots.IsAreaSlot(slot) || MultiTargetSlots.IsPlayerSlot(slot)) continue;
-            slots.Add(ActivationSlotCandidates(ability, i, source, playerId));
-            if (!Assign(slots.Count - 1, new HashSet<string>())) return false;
-        }
+        for (int i = 0; i < slots.Count; i++)
+            if (!Assign(i, new HashSet<string>())) return false;
         return true;
     }
 
@@ -11024,6 +11060,7 @@ public partial class TurnManager : Node
     private readonly List<Script.Net.PublicZoneMoveSnap> _publicZoneMoves = new();
     private long _publicZoneMoveSeq;
     private readonly List<Script.Net.CovertShuffleSnap> _covertShuffles = new();
+    private int _deckShuffleSeq;
     private long _covertShuffleSeq;
     private readonly List<Script.Net.DeckRepositionSnap> _deckRepositions = new();
     private long _deckRepositionSeq;
@@ -11090,8 +11127,12 @@ public partial class TurnManager : Node
 
     // ==================== C/S 化 P1-A：回合状态快照导出 ====================
     /// <summary>导出整局状态快照（聚合 ZoneManager + StackManager + 本类回合字段）。</summary>
-    public Script.Net.GameSnapshot ToSnapshot()
+    public Script.Net.GameSnapshot ToSnapshot() => ProjectTurn(false);
+
+    internal Script.Net.GameSnapshot ProjectTurn(bool forPlayers)
     {
+        // 同一次同步投影的区域、堆叠与双方玩家读取同一份持续规则。返回前释放。
+        using var projection = EE?.BeginLegalityProjection();
         var snap = new Script.Net.GameSnapshot
         {
             TurnCount = TurnCount,
@@ -11105,13 +11146,14 @@ public partial class TurnManager : Node
             GraveyardLocked = EE?.IsGraveyardLocked() == true,
             OwnDeckSearchBlocked = EE?.IsOwnDeckSearchBlocked() == true,
             ActionWindowLocked = IsAtomicLocked,
-            Zones = _zoneManager?.ToSnapshot() ?? new System.Collections.Generic.List<Script.Net.ZoneCardRef>(),
+            Zones = _zoneManager?.ProjectZones(forPlayers) ?? new System.Collections.Generic.List<Script.Net.ZoneCardRef>(),
             Stack = StackManagerRef?.ToSnapshot() ?? new System.Collections.Generic.List<Script.Net.StackEntrySnap>(),
             // 【2026-11-03·DQ011】公开展示的滚动事件流（公开信息，按玩家过滤时原样保留）
             RevealLog = new System.Collections.Generic.List<Script.Net.RevealEventSnap>(_revealLog),
             PublicHistoryMatchId = _publicHistoryMatchId,
             PublicHistory = new List<Script.Net.PublicHistoryEvent>(_publicHistory),
             PublicZoneMoves = new List<Script.Net.PublicZoneMoveSnap>(_publicZoneMoves),
+            DeckShuffleSeq = _deckShuffleSeq,
             CovertShuffles = new List<Script.Net.CovertShuffleSnap>(_covertShuffles),
             DeckRepositions = new List<Script.Net.DeckRepositionSnap>(_deckRepositions),
         };

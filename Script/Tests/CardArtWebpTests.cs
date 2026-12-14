@@ -244,24 +244,24 @@ namespace Script.Tests
 
         /// <summary>
         /// 源码契约：卡图路径解析里不得再写字面量 `.jpg`。
-        /// `CardUI` 里允许**唯一一处** `card_back.jpg`（UI 卡背贴图，不是卡图；
-        /// 2026-11-20 从 `Cards/Image/CardBack.jpg` 迁到 `Assets/CardBacks/card_back.jpg`）。
+        /// UI 卡背与暗藏占位共用打包贴图，仅允许在 `CardArtPath.CardBack` 声明一次。
         /// </summary>
         public void TestNoJpgLiteralInCardArtResolvers()
         {
             string artPath = StripCommentLines(Read("res://Script/UI/CardArtPath.cs"));
-            Assert.IsFalse(artPath.Contains(".jpg", System.StringComparison.Ordinal),
-                "CardArtPath 里不得出现 .jpg 字面量（扩展名唯一真源是 CardArtPath.Ext）");
+            Assert.AreEqual(1, CountOccurrences(artPath, ".jpg"),
+                "CardArtPath 里只允许卡背常量出现一次 .jpg，卡面必须走 CardArtPath.Ext");
+            Assert.AreEqual("res://Assets/CardBacks/card_back.jpg", CardArtPath.CardBack,
+                "卡背必须使用 Assets 下的打包贴图");
+            Assert.IsNotNull(ResourceLoader.Load<Texture2D>(CardArtPath.CardBack), "卡背贴图必须能加载");
             Assert.IsTrue(artPath.Contains("public const string Ext = \".webp\"", System.StringComparison.Ordinal),
                 "CardArtPath.Ext 必须仍是 \".webp\"");
 
             string cardUi = StripCommentLines(Read("res://Script/UI/CardUI.cs"));
-            int jpgHits = CountOccurrences(cardUi, ".jpg");
-            Assert.AreEqual(1, jpgHits,
-                $"CardUI 里只允许出现 1 处 .jpg（card_back.jpg 卡背贴图），实际 {jpgHits} 处 —— "
-                + "卡图路径必须走 CardArtPath.Ext");
-            Assert.IsTrue(cardUi.Contains("Assets/CardBacks/card_back.jpg", System.StringComparison.Ordinal),
-                "唯一保留的 .jpg 应当是 Assets/CardBacks/card_back.jpg（卡背贴图）");
+            Assert.IsFalse(cardUi.Contains(".jpg", System.StringComparison.Ordinal),
+                "CardUI 里不得出现 .jpg 字面量，卡面必须走 CardArtPath.Ext");
+            Assert.IsTrue(cardUi.Contains("CardArtPath.CardBack", System.StringComparison.Ordinal),
+                "CardUI 应复用 CardArtPath.CardBack");
         }
 
         /// <summary>

@@ -73,6 +73,8 @@ namespace Script.UI
                 },
             };
 
+        private static StyleBoxFlat _costPlate;
+
         internal static void SetCost(Control view, string cost, Color? color = null)
         {
             if (view == null) return;
@@ -94,10 +96,13 @@ namespace Script.UI
                     MouseFilter = Control.MouseFilterEnum.Ignore,
                     TooltipText = "打出费用",
                 };
-                var plate = new StyleBoxFlat { BgColor = UITheme.Background, BorderColor = UITheme.Gold };
-                plate.SetBorderWidthAll(2);
-                plate.SetCornerRadiusAll(12);
-                badge.AddThemeStyleboxOverride("normal", plate);
+                if (!GodotObject.IsInstanceValid(_costPlate))
+                {
+                    _costPlate = new StyleBoxFlat { BgColor = UITheme.Background, BorderColor = UITheme.Gold };
+                    _costPlate.SetBorderWidthAll(2);
+                    _costPlate.SetCornerRadiusAll(12);
+                }
+                badge.AddThemeStyleboxOverride("normal", _costPlate);
                 badge.AddThemeFontSizeOverride("font_size", 16);
                 view.AddChild(badge);
             }

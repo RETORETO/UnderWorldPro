@@ -101,6 +101,28 @@ namespace Script.Tests
             Assert.IsTrue(CardArtStore.CachedCount == 0, "失败路径不得写进纹理缓存");
         }
 
+        public void Test共享下载只计一次且能单独撤销回调()
+        {
+            const string path = "res://Cards/Image/PlayerCards/ZZ/test.webp";
+            CardArtStore.Clear();
+            CardArtStore.ForceWebForTests(true, "https://example.invalid", true, true);
+            try
+            {
+                int cancelled = 0, delivered = 0;
+                System.Action<Texture2D> callback = _ => cancelled++;
+                CardArtStore.Request(path, callback);
+                CardArtStore.Request(path, _ => delivered++);
+                Assert.AreEqual(1, CardArtStore.PendingCount);
+                CardArtStore.Unsubscribe(path, callback);
+                using var texture = new ImageTexture();
+                CardArtStore.DeliverForTests(path, texture);
+                Assert.AreEqual(0, cancelled);
+                Assert.AreEqual(1, delivered);
+                Assert.AreEqual(0, CardArtStore.PendingCount);
+            }
+            finally { CardArtStore.Clear(); }
+        }
+
         public void TestGetNullOrEmptyIsSafe()
         {
             CardArtStore.Clear();

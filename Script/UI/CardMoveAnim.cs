@@ -340,6 +340,15 @@ namespace Script.UI
                 if (card is CardUI invUi && invUi.IsInverted != old.Inverted)
                     invUi.BeginArtInvertFrom(old.Inverted ? 180f : 0f);
 
+                // 不动、不翻面且不变尺寸的留场牌无需逐个查祖先、窗口或错峰队列。
+                // 横置和倒置已在上方独立启动，保留 ApplyAt 的旧延迟清理语义。
+                if (!Diagnose && old.Pos.DistanceTo(goal) < MinDistance &&
+                    (card is not CardUI still || (old.FaceUp == still.IsFaceUp &&
+                     !CardZoneScaleAnim.ShouldScale(old.Scale, still.RestVisualScale))))
+                {
+                    SetMoveDelay(card, 0f);
+                    continue;
+                }
                 var flags = BuildFlags(card);
                 float delay = CardFlyLayer.StaggerDelay(usedStarts, old.Pos);
                 bool moved = ApplyAt(card, old.Pos, goal, flags, delay);
@@ -446,8 +455,9 @@ namespace Script.UI
             if (card is CardUI cui)
             {
                 if (cui.MoveZApplied) return;
-                cui.MoveSavedZ = card.ZIndex;
+                cui.MoveSavedZ = cui.RestingZ;
                 cui.MoveZApplied = true;
+                if (cui.IsHandContext) return;
             }
             else if (card is CouncilCardUI cci)
             {
@@ -464,7 +474,8 @@ namespace Script.UI
             if (card is CardUI cui)
             {
                 if (!cui.MoveZApplied) return;
-                card.ZIndex = cui.MoveSavedZ;
+                if (cui.IsHandContext) cui.SetHandOrder(cui.MoveSavedZ);
+                else card.ZIndex = cui.MoveSavedZ;
                 cui.MoveZApplied = false;
             }
             else if (card is CouncilCardUI cci)

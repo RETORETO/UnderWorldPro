@@ -239,10 +239,16 @@ public partial class MainMenu : Control
 
 #if !UWPRO_WEB_RELEASE
     private BotMemoryDiagnostic _botCheck;
+    private RadioRun _radioCheck;
 #endif
     public override void _Process(double delta)
     {
 #if !UWPRO_WEB_RELEASE
+        if (_radioCheck != null)
+        {
+            if (_radioCheck.Tick(this)) _radioCheck = null;
+            return;
+        }
         if (_botCheck != null)
         {
             if (_botCheck.Tick()) _botCheck = null;
@@ -349,6 +355,11 @@ public partial class MainMenu : Control
         // 改用纯序数比较 StringComparison.OrdinalIgnoreCase（不需要 ICU 数据）。
         string target = WebPerfParams.AutoEnter;
 #if !UWPRO_WEB_RELEASE
+        if (target == "radio90")
+        {
+            _radioCheck = new RadioRun();
+            return;
+        }
         if (target == "botcheck")
         {
             _botCheck = new BotMemoryDiagnostic();

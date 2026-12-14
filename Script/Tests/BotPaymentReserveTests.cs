@@ -10,6 +10,18 @@ namespace Script.Tests
 {
     public class BotPaymentReserveTests : TestRunner
     {
+        public void TestBudgetReleasesRepeatedMaterialsWhenBacktracking()
+        {
+            var options = new BotTactics.WindowSpend[]
+            {
+                new("first", "a", 1, 12, Materials: new ActivationPaymentSnap[]
+                    { new("shared", ActionVerb.Discard), new("shared", ActionVerb.Discard), new("first", ActionVerb.Discard) }),
+                new("shared", "b", 1, 10),
+                new("other", "c", 1, 9, Payload: "first"),
+            };
+            Assert.AreEqual(new BotTactics.WindowBudget(2, 19), BotTactics.PlanWindowBudget(options, 2));
+        }
+
         public void TestMaterialChoiceKeepsOnlyCounterEvenWhenManaCostIsZero()
         {
             var counter = JzWmFixture.Load("WM", "WM008_niuqumingyun");

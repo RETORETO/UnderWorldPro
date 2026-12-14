@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 using Script.IO;
 
 namespace Script.UI
@@ -12,9 +13,17 @@ namespace Script.UI
         private static readonly Color Edge = new("dccaaa");
         private static readonly Color Rim = new("b0916e");
         private readonly int[] _values = new int[3];
+        private readonly int[] _measured = new int[3];
+        private readonly float[] _widths = new float[3];
+        private Font _measuredFont;
+        private readonly string[] _statText = new string[3];
         private bool _task, _token, _dual, _council, _land, _wide;
         private Script.Game.Entities.CardInstance _card;
         private Texture2D _shieldArt;
+        private string _templateId;
+        private bool _defense, _printedGem;
+        private int _defenseValue;
+        private readonly List<Script.Enums.MagicDomain> _domains = new(3);
         private Vector2 _design;
         private float _top, _bottom;
         private bool _printedShield, _symbol;
@@ -73,6 +82,7 @@ namespace Script.UI
 
         private void SetDesign(Vector2 size)
         {
+            if (_design == size) return;
             Size = _design = size;
             FitHost();
             QueueRedraw();
@@ -80,16 +90,44 @@ namespace Script.UI
 
         internal void SetCouncil() { _council = true; SetDesign(new(100,140)); }
         internal void SetLand(bool task) { _land = true; _task = task; SetDesign(new(196,140)); }
-        internal void SetArtWidth(int width) { _wide = width == 449; QueueRedraw(); }
+        internal void SetArtWidth(int width)
+        {
+            if (_wide == (width == 449)) return;
+            _wide = width == 449;
+            QueueRedraw();
+        }
 
         internal void SetCard(Script.Game.Entities.CardInstance card, int inv, int combat, int power)
         {
             _card = card;
             var tmpl = card.PlayerTemplate;
+            bool gem = false;
+            if (tmpl.MagicDomains is { } printed)
+                foreach (var domain in printed)
+                    if (DeckFilterIcons.DomainName(domain) != null) { gem = true; break; }
+            bool token = tmpl.UID?.StartsWith("TK", System.StringComparison.Ordinal) == true;
+            bool dual = !string.IsNullOrEmpty(tmpl.AlternateFormUid);
+            // The instance can be mutated in place. Compare the actual painted values.
+            if (_design != Vector2.Zero && _templateId == tmpl.UID && _task == tmpl.IsTaskArea &&
+                _dual == dual && _printedShield == tmpl.HasDefense && _printedGem == gem &&
+                _defense == card.HasDefense && _defenseValue == card.CurrentDefense &&
+                _values[0] == inv && _values[1] == combat && _values[2] == power &&
+                _domains.Count == card.MagicDomains.Count && (!_defense || _shieldArt != null))
+            {
+                int i = 0;
+                while (i < _domains.Count && _domains[i] == card.MagicDomains[i]) i++;
+                if (i == _domains.Count) return;
+            }
+            _templateId = tmpl.UID;
+            _printedGem = gem;
+            _defense = card.HasDefense;
+            _defenseValue = card.CurrentDefense;
+            _domains.Clear();
+            _domains.AddRange(card.MagicDomains);
             SetDesign(new(140,196));
             _task = tmpl.IsTaskArea;
-            _token = tmpl.UID?.StartsWith("TK", System.StringComparison.Ordinal) == true;
-            _dual = !string.IsNullOrEmpty(tmpl.AlternateFormUid);
+            _token = token;
+            _dual = dual;
             // 指示物采用无侧边框版式，部分早期印刷的图框高度不同。
             string code = _token && tmpl.UID.Length >= 5 ? tmpl.UID[..5] : "";
             _symbol = code is "TK007" or "TK011";
@@ -118,6 +156,7 @@ namespace Script.UI
 
         internal void SetArea(int seat, int inv, int combat, int power)
         {
+            if (_seat == seat && _values[0] == inv && _values[1] == combat && _values[2] == power) return;
             _seat = seat;
             _values[0] = inv;
             _values[1] = combat;
@@ -172,77 +211,248 @@ namespace Script.UI
                     new(129,42), new(117,47), new(11,47) }, Paper);
             float left = _token ? 0 : _wide ? 8 : 10;
             float bottom = _wide ? 184 : _bottom;
-            DrawPaper(left, _top, bottom);
-            if (HasStats) DrawValues(new Rect2(12,_top+1,116,19));
-            DrawCorners(bottom);
+            DrawPlate(left, bottom);
         }
 
         // JC130 原图为 400×560，文字框范围 x=30..370、y=359..520。
-        private void DrawPaper(float l, float t, float b)
+        // Only the fixed printed layouts use these buffers. No cards, textures or RIDs are retained.
+        private sealed class PaperGeometry
         {
-            float r = 140-l;
-            Vector2[] edge = { new(l,t),new(r,t),new(r,b-7),new(r-1,b-4),
-                new(r-4,b-2),new(105,b),new(70,b+1),new(35,b),new(l+4,b-2),
-                new(l+1,b-4),new(l,b-7) };
-            DrawColoredPolygon(edge, Paper);
-            var center = new Vector2(70,(t+b)/2);
-            for (int i=0; i<edge.Length; i++)
+            internal readonly Vector2[] Points;
+            internal readonly Color[] Colors;
+            internal readonly int[] Indices;
+
+            internal PaperGeometry(float l, float t, float b, CornerGeometry corners)
             {
-                var a = edge[i];
-                var z = edge[(i+1)%edge.Length];
-                DrawPolygon(new[] { a,z,z.Lerp(center,.16f),a.Lerp(center,.16f) },
-                    new[] { Rim,Rim,Paper,Paper });
+                float r = 140-l;
+                var EdgePoints = new Vector2[] { new(l,t),new(r,t),new(r,b-7),new(r-1,b-4),
+                    new(r-4,b-2),new(105,b),new(70,b+1),new(35,b),new(l+4,b-2),
+                    new(l+1,b-4),new(l,b-7) };
+                int n = EdgePoints.Length;
+                int center = 2*n;
+                int start = center + 1;
+                int outline = start + (corners?.Points.Length ?? 0);
+                Points = new Vector2[outline + 3*n];
+                Colors = new Color[Points.Length];
+                int outlineIndex = 9*n + (corners?.Indices.Length ?? 0);
+                Indices = new int[outlineIndex + 12*(n-1)];
+                if (corners != null)
+                {
+                    corners.Points.CopyTo(Points, start);
+                    corners.Tints.CopyTo(Colors, start);
+                    for (int i = 0; i < corners.Indices.Length; i++)
+                        Indices[9*n+i] = start + corners.Indices[i];
+                }
+                Points[center] = new Vector2(70,(t+b)/2);
+                Colors[center] = Paper;
+                // Two triangles for each rim segment and one for the opaque inner fan.
+                int k = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int next = (i+1)%n;
+                    Points[i] = EdgePoints[i];
+                    Points[n+i] = Points[i].Lerp(Points[center], .16f);
+                    Colors[i] = Rim;
+                    Colors[n+i] = Paper;
+                    Indices[k++] = i; Indices[k++] = next; Indices[k++] = n+next;
+                    Indices[k++] = i; Indices[k++] = n+next; Indices[k++] = n+i;
+                    Indices[k++] = n+i; Indices[k++] = n+next; Indices[k++] = center;
+                }
+                // Preserve the open left edge of the original path. A translucent
+                // fringe on either side approximates the antialiased hairline.
+                k = outlineIndex;
+                for (int i = 0; i < n; i++)
+                {
+                    var before = EdgePoints[i == 0 ? 0 : i-1];
+                    var after = EdgePoints[i == n-1 ? i : i+1];
+                    var a = (EdgePoints[i] - before).Normalized();
+                    var bDir = (after - EdgePoints[i]).Normalized();
+                    var tangent = (a + bDir).Normalized();
+                    var normal = new Vector2(-tangent.Y, tangent.X);
+                    var offset = normal * (.95f / Mathf.Max(.5f, tangent.Dot(i == 0 ? bDir : a)));
+                    int p = outline + 3*i;
+                    Points[p] = EdgePoints[i] - offset;
+                    Points[p+1] = EdgePoints[i];
+                    Points[p+2] = EdgePoints[i] + offset;
+                    Colors[p] = Colors[p+2] = new Color(Edge, 0);
+                    Colors[p+1] = new Color(Edge, .68f);
+                    if (i == n-1) break;
+                    for (int j = p; j < p+2; j++)
+                    {
+                        Indices[k++] = j; Indices[k++] = j+3; Indices[k++] = j+4;
+                        Indices[k++] = j; Indices[k++] = j+4; Indices[k++] = j+1;
+                    }
+                }
             }
-            DrawPolyline(edge, Edge, .65f, true);
         }
 
-        private void DrawCorners(float bottom)
+        private static readonly Dictionary<(float, float, float, CornerGeometry), PaperGeometry> Papers = new();
+
+        private void DrawPaper(float l, float t, float b, CornerGeometry corners)
+        {
+            if (!Papers.TryGetValue((l,t,b,corners), out var paper))
+                Papers[(l,t,b,corners)] = paper = new PaperGeometry(l,t,b,corners);
+            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), paper.Indices, paper.Points, paper.Colors);
+        }
+
+        // Cache geometry for the finite printed layouts only. Texture ownership stays with the plate.
+        private sealed class CornerGeometry
+        {
+            internal readonly Vector2[] Points, Ring, UV;
+            internal readonly Color[] Tints;
+            internal readonly int[] Indices, RingIndices;
+            private static readonly Vector2[] Shield =
+            {
+                new(16,494),new(39,485),new(62,494),new(61,516),new(57,529),
+                new(50,538),new(39,545),new(28,538),new(21,529),new(17,516)
+            };
+
+            internal CornerGeometry(Vector2 center, float gemX, bool printed, bool gem, bool defense)
+            {
+                float x = center.X, y = center.Y;
+                var vertices = new List<Vector2>();
+                var colors = new List<Color>();
+                var triangles = new List<int>();
+                void Add(Color tint, params Vector2[] polygon)
+                {
+                    int start = vertices.Count;
+                    vertices.AddRange(polygon);
+                    for (int i = 0; i < polygon.Length; i++) colors.Add(tint);
+                    for (int i = 2; i < polygon.Length; i++)
+                    {
+                        triangles.Add(start);
+                        triangles.Add(start+i-1);
+                        triangles.Add(start+i);
+                    }
+                }
+
+                if (printed) Add(Edge, new(x-10,y-9),new(x,y-13),new(x+10,y-9),
+                    new(x+9,y+4),new(x,y+12),new(x-9,y+4));
+                if (gem) Add(Edge, new(gemX-13,y),new(gemX,y-13),new(gemX+13,y),new(gemX,y+13));
+                if (defense)
+                {
+                    // Keep only the silver border of JC001. The opaque center joins the corner batch.
+                    int n = Shield.Length;
+                    Ring = new Vector2[2*n];
+                    UV = new Vector2[2*n];
+                    RingIndices = new int[6*n];
+                    var origin = new Vector2(39,515);
+                    var size = new Vector2(400,560);
+                    for (int i = 0, k = 0; i < n; i++)
+                    {
+                        var delta = Shield[i]-origin;
+                        Ring[i] = center+delta*.45f;
+                        Ring[n+i] = center+delta*(.45f*.79f);
+                        UV[i] = Shield[i]/size;
+                        UV[n+i] = (origin+delta*.79f)/size;
+                        int next = (i+1)%n;
+                        RingIndices[k++] = i; RingIndices[k++] = next; RingIndices[k++] = n+next;
+                        RingIndices[k++] = i; RingIndices[k++] = n+next; RingIndices[k++] = n+i;
+                    }
+                    Add(new Color("413c37"), Ring[n..]);
+                }
+                Points = vertices.ToArray();
+                Tints = colors.ToArray();
+                Indices = triangles.ToArray();
+            }
+        }
+
+        private static readonly Dictionary<(Vector2, float, bool, bool, bool), CornerGeometry> Corners = new();
+        private static readonly Color[] PlainBorder = { Edge }, SilverBorder = { Colors.White };
+
+        // 原始 128px 图标之间保留透明间隔。只缓存一张图集，缺图或压缩格式不支持时
+        // 仍用原图逐张绘制。组卡器及预览的纹理与尺寸不变。
+        private const int IconSize = 128, Pitch = IconSize + 2;
+        private static ImageTexture _icons;
+        private static bool _triedIcons;
+
+        internal static Rect2I IconRegion(int index) =>
+            new(index % 4 * Pitch + 1, index / 4 * Pitch + 1, IconSize, IconSize);
+
+        internal static ImageTexture BuildIcons()
+        {
+            using var atlas = Image.CreateEmpty(4 * Pitch, 2 * Pitch, false, Image.Format.Rgba8);
+            atlas.Fill(new Color(0, 0, 0, 0));
+            for (int i = 0; i < 8; i++)
+            {
+                var texture = i < 3 ? DeckFilterIcons.AttrIcon(i)
+                    : DeckFilterIcons.DomainIcon((Script.Enums.MagicDomain)(i - 3));
+                using var image = texture?.GetImage();
+                if (image == null || image.IsCompressed() || image.GetSize() != new Vector2I(IconSize, IconSize))
+                    return null;
+                if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
+                atlas.BlitRect(image, new Rect2I(Vector2I.Zero, image.GetSize()), IconRegion(i).Position);
+            }
+            return ImageTexture.CreateFromImage(atlas);
+        }
+
+        private bool DrawIcon(int index, Rect2 rect)
+        {
+            if (!_triedIcons)
+            {
+                _triedIcons = true;
+                _icons = BuildIcons();
+            }
+            if (_icons != null)
+            {
+                DrawTextureRectRegion(_icons, rect, IconRegion(index));
+                return true;
+            }
+            var icon = index < 3 ? DeckFilterIcons.AttrIcon(index)
+                : DeckFilterIcons.DomainIcon((Script.Enums.MagicDomain)(index - 3));
+            if (icon == null) return false;
+            DrawTextureRect(icon, rect, false);
+            return true;
+        }
+
+        private void DrawPlate(float left, float bottom)
         {
             float x = _token ? 21 : _wide ? 11 : 14;
             float y = bottom-2;
-            if (_printedShield)
-                DrawColoredPolygon(new Vector2[] { new(x-10,y-9),new(x,y-13),new(x+10,y-9),
-                    new(x+9,y+4),new(x,y+12),new(x-9,y+4) }, Edge);
-            if (_card.HasDefense) DrawShield(new Vector2(x,y));
-
             float gemX = _token ? 116 : _wide ? 128 : 125;
-            var printed = _card.PlayerTemplate.MagicDomains;
-            if (printed != null)
+            bool gem = false;
+            if (_card.PlayerTemplate.MagicDomains is { } printed)
                 foreach (var domain in printed)
-                {
-                    if (DeckFilterIcons.DomainName(domain) == null) continue;
-                    DrawColoredPolygon(new Vector2[] { new(gemX-13,y),new(gemX,y-13),
-                        new(gemX+13,y),new(gemX,y+13) }, Edge);
-                    break;
-                }
+                    if (DeckFilterIcons.DomainName(domain) != null) { gem = true; break; }
+            var center = new Vector2(x,y);
+            bool defense = _card.HasDefense;
+            var key = (center, gemX, _printedShield, gem, defense);
+            if (!Corners.TryGetValue(key, out var corners))
+                Corners[key] = corners = new CornerGeometry(center, gemX, _printedShield, gem, defense);
+            // 无防御时角标与描边同色，可和底板合成一组顶点。盾心需覆盖描边，单独保留。
+            bool merge = !defense && corners.Indices.Length != 0 && _top + 22 < bottom - 22;
+            DrawPaper(left, _top, bottom, merge ? corners : null);
+            // When the corners are merged, both icon rows are disjoint. Submit
+            // the domain atlas immediately before the stat icons, ahead of text.
+            if (merge) DrawDomains(x, gemX, y);
+            if (HasStats) DrawValues(new Rect2(12,_top+1,116,19));
+            if (!merge && corners.Indices.Length != 0)
+                RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), corners.Indices, corners.Points, corners.Tints);
+            if (defense)
+            {
+                RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), corners.RingIndices, corners.Ring,
+                    _shieldArt == null ? PlainBorder : SilverBorder, corners.UV, texture: _shieldArt?.GetRid() ?? default);
+                DrawDefense(center);
+            }
+
+            if (!merge) DrawDomains(x, gemX, y);
+        }
+
+        private void DrawDomains(float x, float gemX, float y)
+        {
             int slot = 0;
             int count = _card.MagicDomains.Count;
             float side = count > 1 ? 26 : 34;
             float step = Mathf.Min(23, (gemX - x - 23) / Mathf.Max(1, count-1));
             foreach (var domain in _card.MagicDomains)
             {
-                var icon = DeckFilterIcons.DomainIcon(domain);
-                if (icon == null) continue;
-                DrawTextureRect(icon, new Rect2(gemX-side/2-slot*step, y-side/2, side, side), false);
-                slot++;
+                if ((uint)domain < 5 && DrawIcon(3 + (int)domain,
+                    new Rect2(gemX-side/2-slot*step, y-side/2, side, side))) slot++;
             }
         }
 
-        // 按 JC001 原图像素裁出银盾轮廓，内层盖掉印刷数字，复用卡图缓存。
-        private void DrawShield(Vector2 center)
+        private void DrawDefense(Vector2 center)
         {
-            Vector2[] source = { new(16,494),new(39,485),new(62,494),new(61,516),
-                new(57,529),new(50,538),new(39,545),new(28,538),new(21,529),new(17,516) };
-            var points = new Vector2[source.Length];
-            var uv = new Vector2[source.Length];
-            for (int i=0; i<source.Length; i++)
-            {
-                points[i] = center+(source[i]-new Vector2(39,515))*.45f;
-                uv[i] = source[i]/new Vector2(400,560);
-            }
-            DrawColoredPolygon(points, _shieldArt == null ? Edge : Colors.White, uv, _shieldArt);
-            for (int i=0; i<points.Length; i++) points[i] = center+(points[i]-center)*.79f;
-            DrawColoredPolygon(points,new Color("413c37"));
             var font = GetThemeDefaultFont();
             var value = WebSafeText.Int(_card.CurrentDefense);
             int size = value.Length == 1 ? 15 : value.Length == 2 ? 12 : 9;
@@ -254,27 +464,44 @@ namespace Script.UI
         {
             var font = GetThemeDefaultFont();
             int size = 15;
+            if (_measuredFont != font)
+            {
+                _measuredFont = font;
+                System.Array.Clear(_statText);
+            }
             float width = 0;
-            var texts = new string[3];
+            System.Span<float> widths = stackalloc float[3];
             for (int i = 0; i < 3; i++)
             {
                 if (_seat == 0 && _values[i] == 0) continue;
-                texts[i] = WebSafeText.Int(_values[i]);
-                width += 21 + font.GetStringSize(texts[i], fontSize: size).X;
+                if (_statText[i] == null || _measured[i] != _values[i])
+                {
+                    _measured[i] = _values[i];
+                    _statText[i] = WebSafeText.Int(_values[i]);
+                    _widths[i] = font.GetStringSize(_statText[i], fontSize: size).X;
+                }
+                widths[i] = _widths[i];
+                width += 21 + widths[i];
             }
             if (width == 0) return;
             float scale = Mathf.Min(1, rect.Size.X / width);
             DrawSetTransform(rect.GetCenter(), 0, Vector2.One * scale);
+            float baseline = (font.GetAscent(size)-font.GetDescent(size))/2;
             float x = -width / 2;
             for (int i = 0; i < 3; i++)
             {
-                if (texts[i] == null) continue;
-                var icon = DeckFilterIcons.AttrIcon(i);
-                if (icon != null) DrawTextureRect(icon, new Rect2(x, -10, 20, 20), false);
-                x += 18;
-                DrawString(font, new Vector2(x, (font.GetAscent(size)-font.GetDescent(size))/2),
-                    texts[i], HorizontalAlignment.Left, -1, size, Ink);
-                x += 3 + font.GetStringSize(texts[i], fontSize: size).X;
+                if (_seat == 0 && _values[i] == 0) continue;
+                DrawIcon(i, new Rect2(x, -10, 20, 20));
+                float advance = widths[i];
+                widths[i] = x + 18;
+                x += 21 + advance;
+            }
+            // Adjacent number glyphs can share a font draw batch.
+            for (int i = 0; i < 3; i++)
+            {
+                if (_seat == 0 && _values[i] == 0) continue;
+                DrawString(font, new Vector2(widths[i], baseline),
+                    _statText[i], HorizontalAlignment.Left, -1, size, Ink);
             }
             DrawSetTransform(Vector2.Zero);
         }

@@ -65,8 +65,8 @@ namespace Cards.Effects.PlayerCards.JC
                 },
                 Actions = new Array<EffectAction>
                 {
-                    new EffectAction { Verb = ActionVerb.Tap },
-                    new EffectAction { Verb = ActionVerb.Sacrifice }
+                    // 横置并牺牲徽记已在 ActivateCondition 中支付，结算只横置目标角色。
+                    new EffectAction { Verb = ActionVerb.Tap }
                 },
                 Duration = "瞬时",
                 CardText = "快速行动1，横置，牺牲帷幕守望徽记：横置目标角色。",

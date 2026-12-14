@@ -113,6 +113,15 @@ namespace Script.Data.Effects
         /// <summary>反应触发的固定上下文卡 UID（如"刚打出的卡"），区别于 SelectedTargetUid（玩家选择的目标）。
         /// 由 CollectTriggeredEffects 在收集时填入（contextCard.UID），结算时作为条件判定的上下文（如 PlayedSorcery）。</summary>
         public string TargetCardUid { get; set; }
+        // 保留触发门禁实际检查的事件卡。与入栈目标分开，仅供权威端复核。
+        internal string GateEventCardUid { get; init; }
+        // 只保留通过触发门禁当时的事实，供离线核查。排序或等待选目标期间原牌可以换区。
+        internal CardZone? GateSourceZone { get; init; }
+        internal int GateSourceVersion { get; init; } = -1;
+        internal bool GateDuelParticipant { get; init; }
+        internal string GateEvent { get; init; }
+        internal string GateOrigin => GateDuelParticipant ? "DuelShown" :
+            EffectDataRef?.DeckLevelRegistration == true && GateEvent != null ? "DeckRegistered" : GateSourceZone?.ToString();
         public DeathEventVersion DeathVersion { get; set; }
         internal StackEntry CausePlay { get; set; }
         internal StackEntry CapturedSpellCopy { get; set; }

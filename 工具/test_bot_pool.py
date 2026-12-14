@@ -49,6 +49,15 @@ class PoolTest(TestCase):
         mode = sample(list(queue.values()), 5, [], "play:mode:1", "a")
         self.assertEqual(["AA001|a|Hand|play:mode:1"], [m["Key"] for m in mode])
 
+    def test_plan_uses_physical_zone_before_transform(self):
+        data = pool()
+        data["Cards"][0].update(SecretPlan=True, Category="Attachment")
+        data["Cards"][1].update(SecretPlan=True, Category="Character")
+        queue, _ = generate(data, [], {})
+        self.assertIn("AA001||AttachedZone|advance", queue)
+        self.assertNotIn("AA001||AreaZone|advance", queue)
+        self.assertIn("BB001||AreaZone|advance", queue)
+
     def test_new_cards_auto_enroll_without_baseline_or_roster(self):
         data = pool()
         data["Cards"].append(card("ZZ999", Effects=[effect("ability", Timing="CharacterActivated",

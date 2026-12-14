@@ -4,12 +4,9 @@ using Script.Enums;
 namespace Script.Net
 {
     /// <summary>
-    /// 【B-2·2026-11-10】**Zones 无损增量包**：一份"除 Zones 之外的完整状态" ＋ Zones 的三张差量表。
-    ///
-    /// 为什么只做 Zones：实测单张 `ZoneCardRef` 序列化 **957 字节**（46 个字段），场内 **116~147 张**，
-    /// 即 `Zones` 一项就占整份快照的 95% 上下（`View`/`Stack`/`Marks` 合计只有几 KB）。
-    /// 因此"只对 Zones 做增量、其余字段照旧全量"就能把单次意图从 ~103KB 压到个位数 KB，
-    /// 而**不需要**为其余字段逐个维护差分（那才是真正容易漏字段的地方）。
+    /// 每个座位独立还原 Zones 和未变化的地区牌堆。握手支持历史增量时，
+    /// 四类事件列表也可复用前一包的末尾，具体协议见 SnapshotHistory。
+    /// 其它状态随 Snap 完整下发，包括整个堆叠及选择请求。
     ///
     /// 🔴 与 B-3（同帧合并推送）的本质区别 —— 这一条是**无损**的：
     /// 客户端把增量**还原成完整快照**后才交给既有链路（`ApplySnapshot → SnapshotDiff → RouteRenderCommands`），
@@ -31,7 +28,7 @@ namespace Script.Net
         public int BaseSeq;
 
         /// <summary>
-        /// 除 `Zones` 之外的**完整状态**（序列化时 `Zones` 被临时摘下，见 `SnapshotSerializer.SerializeDelta`）。
+        /// 还原前的状态，Zones、地区牌堆和四类事件列表按本包的复用标记补全。
         /// 这样新增任何一个快照字段都自动随行，不需要在增量包里再抄一遍字段表。
         /// </summary>
         public GameSnapshot Snap;
@@ -60,6 +57,12 @@ namespace Script.Net
         /// 判定用 `ZoneCardHash`（与 Zones 同口径），所以"地区卡顺序/占位序号变了"也一定能被发现。
         /// </summary>
         public bool ReuseWorldDeck;
+
+        // Null means a complete list (including a reset to empty), as in older clients.
+        public HistorySuffix History;
+        public HistorySuffix Moves;
+        public HistorySuffix Shuffles;
+        public HistorySuffix Repositions;
     }
 
     /// <summary>
@@ -103,6 +106,7 @@ namespace Script.Net
 
             // `delta.Snap` 就是"除 Zones 之外的新状态"，补上 Zones 即为完整快照（不必逐字段抄）
             var snap = delta.Snap;
+            if (!SnapshotHistory.Restore(baseSnap, delta)) return null;
 
             // 地区牌堆被省略 ⇒ 沿用基准那一份（服务端已确认过指纹一致，不是猜测）。
             // 🔴 判据用 `delta.ReuseWorldDeck` 这个显式标志，**不能**用"反序列化出来的 WorldDeckCards 是否为 null"：
@@ -170,19 +174,19 @@ namespace Script.Net
             h = MixInt(h, c.CurrentStrength);
             h = MixInt(h, c.CurrentPower);
             h = MixInt(h, c.CurrentDefense);
-            h = MixIntList(h, c.MagicDomains);
+            h = c._magicDomains.IsDeferred ? MixInt(h, 0) : MixIntList(h, c._magicDomains.Existing);
 
-            h = MixIntList(h, c.StaticFlags);
-            h = MixStrList(h, c.SubCategories);
-            h = MixStrList(h, c.RemovedSubCategories);
+            h = c._staticFlags.IsDeferred ? MixInt(h, 0) : MixIntList(h, c._staticFlags.Existing);
+            h = c._subCategories.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._subCategories.Existing);
+            h = c._removedSubCategories.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._removedSubCategories.Existing);
             h = MixInt(h, c.CategoryFlagOverride);
             h = MixStr(h, c.CardNameOverride);
             h = MixBool(h, c.PrintedEffectsSuppressed);
-            h = MixStrList(h, c.GrantedKeywords);
+            h = c._grantedKeywords.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._grantedKeywords.Existing);
             h = MixInt(h, c.SpiritActive.HasValue ? c.SpiritActive.Value ? 2 : 1 : 0);
             h = MixBool(h, c.ShieldTriggerBlocked);
-            h = MixStrList(h, c.GrantedIcons);
-            h = MixIntMap(h, c.GrantedAttributes);
+            h = c._grantedIcons.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._grantedIcons.Existing);
+            h = c._grantedAttributes.IsDeferred ? unchecked(MixInt(h, 0) * FnvPrime) : MixIntMap(h, c._grantedAttributes.Existing);
             h = MixInt(h, c.CurrentFirstStrikeInvestigation);
             h = MixInt(h, c.CurrentFirstStrikeStrength);
             h = MixBool(h, c.CovertPowerSuppressed);
@@ -193,7 +197,7 @@ namespace Script.Net
 
             h = MixBool(h, c.EnteredThisTurn);
             h = MixInt(h, c.VersionId);
-            h = MixIntMap(h, c.Counters);
+            h = c._counters.IsDeferred ? unchecked(MixInt(h, 0) * FnvPrime) : MixIntMap(h, c._counters.Existing);
 
             h = MixStr(h, c.BaseTemplateUid);
             h = MixBool(h, c.IsTransformed);
@@ -202,13 +206,13 @@ namespace Script.Net
             h = MixStr(h, c.CopySourceTemplateUid);
             h = MixStr(h, c.CopyRetainedEffectId);
             h = MixBool(h, c.AbilityUsedThisTurn);
-            h = MixStrList(h, c.UsedAbilityIds);
-            h = MixIntList(h, c.UsedAbilityCounts);
-            h = MixStrList(h, c.UsedAbilityIdsGame);
-            h = MixIntList(h, c.UsedAbilityCountsGame);
+            h = c._usedAbilityIds.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._usedAbilityIds.Existing);
+            h = c._usedAbilityCounts.IsDeferred ? MixInt(h, 0) : MixIntList(h, c._usedAbilityCounts.Existing);
+            h = c._usedAbilityIdsGame.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._usedAbilityIdsGame.Existing);
+            h = c._usedAbilityCountsGame.IsDeferred ? MixInt(h, 0) : MixIntList(h, c._usedAbilityCountsGame.Existing);
             // 【P05·2026-11-13】"下一次…时"的机会态也要参与指纹：机会在**发动时**登记、
             // 在**获胜收集时**消费，两者都不改其它字段 ⇒ 不入指纹则客户端收不到这次变化。
-            h = MixStrList(h, c.OpportunityIds);
+            h = c._opportunityIds.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._opportunityIds.Existing);
 
             return h;
         }

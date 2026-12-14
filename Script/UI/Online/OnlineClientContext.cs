@@ -61,22 +61,7 @@ namespace Script.UI.Online
         }
 
         /// <summary>接管一个已连接/正在连接的会话（大厅页调用）。</summary>
-        public static void SetSession(ClientSession session)
-        {
-            if (_session == session) return;
-            _session = session;
-            if (session == null) return;
-            // Explicit disconnect clears _session before disposal. Ignore that callback and bot sessions.
-            session.OnDisconnected += () =>
-            {
-                if (_session == session && session.IsHelloAcked) GameSfx.ConnectionChanged(false);
-            };
-            session.OnLobbyResponse += _ =>
-            {
-                if (_session == session && session.IsHelloAcked) GameSfx.ConnectionChanged(true);
-            };
-            if (session.IsHelloAcked) GameSfx.ConnectionChanged(true);
-        }
+        public static void SetSession(ClientSession session) => _session = session;
 
         /// <summary>取会话（不建立）；返回 null 表示当前没有连接。</summary>
         public static ClientSession Take() => _session;

@@ -18,6 +18,7 @@ namespace Script.Net.Lobby
 
         /// <summary>客户端协议版本（仅 `Hello` 有意义；服务端比对 `LobbyProtocol.ProtocolVersion`）。</summary>
         public int ProtocolVersion;
+        public bool SupportsHistoryDelta;
 
         /// <summary>玩家昵称（仅 `Hello`；允许重名，房间内以 `昵称#座位` 显示）。</summary>
         public string PlayerName;

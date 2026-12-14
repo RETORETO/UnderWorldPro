@@ -17,7 +17,11 @@ namespace Script.Net.Godot
         private readonly PlayerSnapshot _player;
         private readonly TurnManager.TurnPhase _phase;
         private readonly ZoneCardRef[] _cards;
-        private readonly ILookup<string, ZoneCardRef> _field;
+        private ILookup<string, ZoneCardRef> _fieldLookup;
+        private ILookup<string, ZoneCardRef> _field => _fieldLookup ??= _cards
+            .Where(c => c.Zone is CardZone.AreaZone or CardZone.AttachedZone && c.ZoneDetailId != null
+                && (c.IsCovert || c.CurrentDefense >= 0))
+            .ToLookup(c => c.ZoneDetailId);
         private readonly StackEntrySnap[] _stack;
         private readonly string _archetype;
         private readonly BotOpponentInfo _opponent;
@@ -37,9 +41,6 @@ namespace Script.Net.Godot
             _player = snapshot?.Players?.Find(p => p?.PlayerId == seat);
             _phase = (TurnManager.TurnPhase)(snapshot?.CurrentPhase ?? 0);
             _cards = snapshot?.Zones?.Where(c => c != null).ToArray() ?? Array.Empty<ZoneCardRef>();
-            _field = _cards.Where(c => c.Zone is CardZone.AreaZone or CardZone.AttachedZone && c.ZoneDetailId != null
-                && (c.IsCovert || c.CurrentDefense >= 0))
-                .ToLookup(c => c.ZoneDetailId);
             _stack = snapshot?.Stack?.Where(e => e != null && !e.Resolving).ToArray() ?? Array.Empty<StackEntrySnap>();
         }
 
@@ -65,7 +66,13 @@ namespace Script.Net.Godot
 
         private bool IsEnemy(StackEntrySnap entry) => (entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId) == 3 - _seat;
         private static bool AimsAt(StackEntrySnap entry, string uid) => entry.Targets?.Any(t => t?.CardUid == uid) == true;
-        private ZoneCardRef Find(string uid) => uid == null ? null : _cards.FirstOrDefault(c => c.Uid == uid);
+        private ZoneCardRef Find(string uid)
+        {
+            if (uid != null)
+                foreach (var card in _cards)
+                    if (card.Uid == uid) return card;
+            return null;
+        }
         private static PlayerCardData Template(ZoneCardRef card) =>
             card == null || card.IsHidden ? null : CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
         private static bool Character(ZoneCardRef card) =>
@@ -84,8 +91,14 @@ namespace Script.Net.Godot
             return (int)_phase < (int)CombatInvestigation + (int)type;
         }
 
-        private int Total(string area, int seat, CombatType type) =>
-            _field[area].Where(c => c.ControllerId == seat && !c.IsTapped).Sum(c => Stat(c, type));
+        private int Total(string area, int seat, CombatType type)
+        {
+            int total = 0;
+            foreach (var card in _field[area])
+                if (card.ControllerId == seat && !card.IsTapped)
+                    total = checked(total + Stat(card, type));
+            return total;
+        }
 
         private int Stat(ZoneCardRef card, CombatType type)
         {

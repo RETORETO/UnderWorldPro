@@ -1,0 +1,14 @@
+[
+  {"Key":"JC092||Hand|play"},
+  {"Key":"JZ042||Hand|play","Opponent":"red-monastery"},
+  {"Key":"JZ060|JZ060_1_DeathSpawnNightmare|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"WM026|WM026_1_ReturnFromDeathAndTransform|AreaZone|trigger"},
+  {"Key":"WM048|WM048_2_QuickTransform|AreaZone|activate"},
+  {"Key":"WM066|WM066_3a_NightmareWhenOtherSealed|AreaZone|trigger"},
+  {"Key":"XQ002||Hand|play"},
+  {"Key":"XQ045||Hand|play"},
+  {"Key":"JC092|JC092_1_ReviveGraveyardCharacterCovert|Hand|play"},
+  {"Key":"JZ042|JZ042_1_ReplaceCouncil|Hand|play","Opponent":"red-monastery"},
+  {"Key":"XQ002|XQ002_1_ShuffleSelfAndGraveyardThenCurb|Hand|play"},
+  {"Key":"XQ045|XQ045_1_DestroyCharacterWithSeals|Hand|play"}
+]

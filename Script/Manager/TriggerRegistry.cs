@@ -33,6 +33,9 @@ namespace Script.Manager
 
         /// <summary>显式注入的 EffectEngine 引用（静态单例治理：核心逻辑不再依赖 EffectEngine.Instance）。</summary>
         public Script.Manager.EffectEngine EffectEngineRef { get; set; }
+#if DEBUG
+        [System.ThreadStatic] internal static System.Action<StackEffectInstance> OnTestCollected;
+#endif
 
         /// <summary>未显式注入时回退静态 Instance（向后兼容）。</summary>
         private Script.Manager.EffectEngine EE => EffectEngineRef ?? Script.Manager.EffectEngine.Instance;
@@ -1224,7 +1227,8 @@ namespace Script.Manager
                     // 一批只广播一次。仅自指触发改用各自的事件卡，旁观效果仍读批次上下文。
                     bool discardSelfTrigger = discardedSelf && data.EventCardMustBeSelf;
                     var effectContextCard = discardSelfTrigger ? card : conditionCard;
-                    if (!MatchesEventCardGate(data, card, ctx.CauseCard ?? effectContextCard, ctx)) continue;
+                    var gateEventCard = ctx.CauseCard ?? effectContextCard;
+                    if (!MatchesEventCardGate(data, card, gateEventCard, ctx)) continue;
                     // 【2026-11-28·成为目标】事件**主体**门禁（"本方吸血鬼/法师"这类，与事件卡分开）
                     if (!MatchesEventSubjectGate(data, card, ctx)) continue;
 
@@ -1419,6 +1423,13 @@ namespace Script.Manager
                         EffectDataRef = data,
                         CheckTargetsBeforeTriggerOrder = targetsAtDispatch,
                         TargetCardUid = discardSelfTrigger ? card.UID : EventCardUidFor(data, ctx),
+                        GateEventCardUid = gateEventCard?.UID,
+                        // 手中被弃置时，弃置事件原区为手牌，墓地能力仍依靠当前墓地通过生效区门禁。
+                        GateSourceZone = effectZoneAtTrigger.HasValue && effectZoneAtTrigger != card.CurrentZone &&
+                            !EffectEngine.IsEffectActiveInZone(data, card) ? effectZoneAtTrigger : card.CurrentZone,
+                        GateSourceVersion = card.VersionId,
+                        GateDuelParticipant = isDuelParticipant,
+                        GateEvent = evt.ToString(),
                         CausePlay = ctx.CausePlay,
                         CapturedSpellCopy = spellCopy,
                         HasValidTarget = true,
@@ -1466,6 +1477,9 @@ namespace Script.Manager
                         inst.DuelShownReturn = ctx.DuelShownReturn;
                     }
                     collected.Add(inst);
+#if DEBUG
+                    OnTestCollected?.Invoke(inst);
+#endif
                     if (timing == EffectTiming.OnCardDied && ReferenceEquals(card, ctx.SourceCard))
                         for (int repeat = 0, repeats = EE?.ExtraDeathTriggerCount(card, ctx.DeathBatchListeners) ?? 0;
                              repeat < repeats; repeat++)

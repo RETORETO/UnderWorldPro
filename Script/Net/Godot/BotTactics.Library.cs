@@ -17,9 +17,21 @@ namespace Script.Net.Godot
             var turn = game?.TurnManager;
             if (turn == null || view == null || seat is not (1 or 2) || turn.TurnCount != view.TurnCount ||
                 (int)turn.CurrentPhase != view.CurrentPhase || turn.PriorityPlayerId != view.PriorityPlayerId) return null;
-            return game.ZoneManager.GetZoneCards(CardZone.Deck, seat).Select(card => card.PlayerTemplate?.UID)
-                .Where(uid => uid != null).GroupBy(uid => uid, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+            var deck = game.ZoneManager.GetZoneCards(CardZone.Deck, seat);
+            // Keep the inventory in template order without exposing the order of the deck.
+            var ids = new string[deck.Count];
+            int count = 0;
+            foreach (var card in deck)
+                if (card.PlayerTemplate?.UID is string uid) ids[count++] = uid;
+            Array.Sort(ids, 0, count, StringComparer.Ordinal);
+            var counts = new Dictionary<string, int>(count, StringComparer.Ordinal);
+            for (int i = 0; i < count;)
+            {
+                int start = i++;
+                while (i < count && ids[i] == ids[start]) i++;
+                counts.Add(ids[start], i - start);
+            }
+            return counts;
         }
 
         private int? OwnLibraryCount(string code) => _ownLibrary?.Where(row => row.Key.StartsWith(code + "_", StringComparison.Ordinal))

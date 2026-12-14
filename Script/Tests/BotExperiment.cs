@@ -63,6 +63,7 @@ namespace Script.Tests
         public string ExploreEffect { get; init; }
         public string ExploreZone { get; init; }
         public string ExploreBranch { get; init; }
+        public string[] ExploreSetup { get; init; }
         public int ExploreSeat { get; init; } = 1;
         internal string SourceSha256 { get; init; }
 
@@ -93,10 +94,14 @@ namespace Script.Tests
             if (!input.Full && input.Purpose is "training" or "evaluation")
                 throw new InvalidDataException("训练和独立评测只允许完整对战");
             bool targeted = input.ExploreEffect != null || input.ExploreZone != null || input.ExploreBranch != null;
+            if (input.ExploreSetup != null && (!targeted || !BotExplorationPolicy.ValidSetup(input.ExploreSetup)))
+                throw new InvalidDataException("配合步骤仅允许用于指定分支的探索对战");
             if (input.Purpose == "exploration")
             {
-                if (targeted && (!Enum.TryParse<Script.Enums.CardZone>(input.ExploreZone, out var zone) ||
-                    zone.ToString() != input.ExploreZone || !Enum.IsDefined(zone) ||
+                bool triggerOrigin = input.ExploreZone is "DuelShown" or "DeckRegistered" &&
+                    input.ExploreBranch?.Split(':')[0] == "trigger";
+                if (targeted && (!triggerOrigin && (!Enum.TryParse<Script.Enums.CardZone>(input.ExploreZone, out var zone) ||
+                    zone.ToString() != input.ExploreZone || !Enum.IsDefined(zone)) ||
                     !Regex.IsMatch(input.ExploreBranch ?? "", @"\A(forbidden|(play|activate|establish|deploy|reveal|advance|trigger)(:mode:[0-9]{1,5})?)\z") ||
                     input.ExploreBranch == "forbidden" && (input.ExploreZone != "Hand" || input.ExploreEffect != null) ||
                     (input.ExploreBranch.Contains(":mode:") || input.ExploreBranch is "activate" or "trigger") &&

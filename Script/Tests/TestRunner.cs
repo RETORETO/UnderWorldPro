@@ -11,6 +11,17 @@ namespace Script.Tests
     /// </summary>
     public abstract partial class TestRunner
     {
+        // Node.Dispose 释放托管绑定，未挂入场景树的原生节点仍需 Free。
+        protected readonly struct StandaloneNode : IDisposable
+        {
+            private readonly Node _node;
+            public StandaloneNode(Node node) => _node = node;
+            public void Dispose()
+            {
+                if (GodotObject.IsInstanceValid(_node)) _node.Free();
+            }
+        }
+
         protected readonly List<string> _failures = new();
         protected readonly List<string> _passed = new();
 
@@ -104,9 +115,38 @@ namespace Script.Tests
                 bool known = m.GetCustomAttributes(typeof(KnownDefectAttribute), false).Length > 0;
                 var caseSw = System.Diagnostics.Stopwatch.StartNew();
                 string caseStatus = "passed";
+                List<FixedEffectTrace> traces = null;
                 try
                 {
+#if DEBUG
+                    // 无场景树的规则测试也会创建原生 Node。只回收本用例创建且仍无父节点的对局。
+                    var games = new List<GameInitializer>();
+                    var outer = GameInitializer.OnTestGameInitialized;
+                    var ready = GameInitializer.OnTestManagersReady;
+                    var collect = Script.Manager.TriggerRegistry.OnTestCollected;
+                    if (FixedEffectTrace.Enabled)
+                    {
+                        traces = new();
+                        GameInitializer.OnTestManagersReady = game => FixedEffectTrace.Watch(game, traces);
+                        Script.Manager.TriggerRegistry.OnTestCollected = e => FixedEffectTrace.Collected(e, traces);
+                    }
+                    GameInitializer.OnTestGameInitialized = games.Add;
+                    try { m.Invoke(this, null); }
+                    finally
+                    {
+                        GameInitializer.OnTestGameInitialized = outer;
+                        GameInitializer.OnTestManagersReady = ready;
+                        Script.Manager.TriggerRegistry.OnTestCollected = collect;
+                        for (int i = games.Count - 1; i >= 0; i--)
+                        {
+                            var game = games[i];
+                            if (GodotObject.IsInstanceValid(game) && game.GetParent() == null && !game.IsInsideTree())
+                                game.Free();
+                        }
+                    }
+#else
                     m.Invoke(this, null);
+#endif
                     if (known)
                     {
                         // 已知缺陷用例**通过了** ⇒ 缺陷多半已修好，提醒摘掉 [KnownDefect]
@@ -219,6 +259,7 @@ namespace Script.Tests
                     Status = caseStatus,
                     DurationMs = caseSw.ElapsedMilliseconds,
                     Scenarios = caseScenarios.Count > 0 ? new List<string>(caseScenarios) : null,
+                    EffectTraces = traces?.Count > 0 ? traces : null,
                 });
             }
             sw.Stop();

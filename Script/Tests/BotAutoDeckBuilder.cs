@@ -221,8 +221,16 @@ namespace Script.Tests
                 Provide(c => c.Asset && c.Colors.Contains(CardColor.Red), 4, "核心配合红牌");
             }
             // 墓地路线要有可自选的弃牌效果。粗心学生同时提供传闻宿主，另补黄忠诚和对抗来源。
-            if (main.Any(c => c.Id is "CQ031" or "WM089"))
+            if (main.Any(c => c.Id is "XQ019" or "XG041" or "JZ042"))
+                Provide(c => c.Id == "BH021", 3, "时间标志");
+            if (main.Any(c => c.Id is "WM066" or "XQ045"))
+                Provide(c => c.Id == "XQ040", 3, "主动封印");
+            if (main.Any(c => c.Id is "CQ031" or "WM089" or "XQ035" or "BH044" or "WM086" or "BQ061" or "JC092" or "XQ002"))
             {
+                if (main.Any(c => c.Id == "WM086"))
+                    Provide(c => c.Data.SubCategories.Contains("装备") && c.Data.CategoryFlag.HasFlag(CardCategory.Attachment),
+                        6, "送墓装备");
+                if (main.Any(c => c.Id == "BQ061")) Provide(c => c.Data.SecretPlan, 6, "送墓计划");
                 Provide(c => c.Id == "WM001", 3, "进场抓弃");
                 Provide(c => c.Asset && c.Colors.Contains(CardColor.Yellow) && c.Id != "WM001", 6, "抓弃黄忠诚");
                 Provide(c => c.Id == "BH006", 3, "结附抓弃");

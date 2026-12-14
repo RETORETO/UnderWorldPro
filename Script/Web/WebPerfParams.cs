@@ -26,6 +26,35 @@ public static class WebPerfParams
         => System.AppContext.SetSwitch("System.Globalization.Invariant", true);
 #endif
 
+#if GODOT_WEB
+    // 4.7.2 定制模板直接启动 .NET 9，绕过 dotnet.runtime.js 的终结器线程初始化。
+    // 只在该组合的主线程、托管运行时已就绪后调用一次。普通浏览器托管和旧模板自行管理。
+    private static void StartWebFinalizers()
+    {
+        if (System.Environment.Version.Major != 9) return;
+        try
+        {
+            using var version = Godot.Engine.GetVersionInfo();
+            if (version["major"].AsInt32() != 4 || version["minor"].AsInt32() != 7 ||
+                version["patch"].AsInt32() != 2) return;
+            using var result = Godot.JavaScriptBridge.Eval("""
+                (() => {
+                    const runtime = typeof engine !== "undefined" && engine.rtenv;
+                    if (!runtime || runtime.__dotnet_runtime || runtime.uwFinalizersStarted ||
+                        typeof runtime._mono_wasm_init_finalizer_thread !== "function") return false;
+                    runtime.uwFinalizersStarted = true;
+                    runtime._mono_wasm_init_finalizer_thread();
+                    return true;
+                })()
+                """, true);
+            WebDiagnostics.Mark("runtime.finalizers", result.AsBool() ? "started" : "skipped");
+        }
+        catch (System.Exception e)
+        {
+            Godot.GD.PushWarning($"Web 终结器初始化失败 {e.GetType().Name}");
+        }
+    }
+#endif
     private static bool _parsed;
     private static string[] _args = System.Array.Empty<string>();
 
@@ -126,6 +155,9 @@ public static class WebPerfParams
     {
         if (_parsed) return;
         _parsed = true;
+#if GODOT_WEB
+        StartWebFinalizers();
+#endif
 
         try
         {
@@ -168,6 +200,12 @@ public static class WebPerfParams
                 case "nocards":  _skipPoolCards = true; break;  // 连卡牌面板都不建
                 case "pagesize": _pageSizeOverride = ParseInt(val, -1); break;
                 case "delayms":  _autoDelay = ParseInt(val, 1200) / 1000f; break;  // 自动进入的延迟（毫秒）
+#if !UWPRO_WEB_RELEASE
+                case "endurance": Endurance = true; break;
+                case "frameaudit": FrameAudit = true; break;
+#endif
+                case "snapshotperf": SnapshotPerf = true; break;
+                case "botprofile": BotProfile = val; break;
                 case "auto":     _autoEnter = val; break;       // 目标场景：deck/lobby/room/host/online
                 // —— 联机排查（2026-10-13）——
                 case "netraw":   _netRaw = true; break;         // Web 上也照常调 ENet（复现旧崩溃）
@@ -253,6 +291,12 @@ public static class WebPerfParams
     public static bool SkipPoolCards => _skipPoolCards;
     /// <summary>自动进入的目标场景名（"deck"/"lobby"/…；空 = 不自动进入）。</summary>
     public static string AutoEnter => _autoEnter;
+    public static string BotProfile { get; private set; }
+#if !UWPRO_WEB_RELEASE
+    public static bool Endurance { get; private set; }
+    public static bool FrameAudit { get; private set; }
+#endif
+    public static bool SnapshotPerf { get; private set; }
     /// <summary>自动进入前的等待秒数（默认 1.2s；`--wp-delayms=N` 可改）。</summary>
     public static float AutoDelay => _autoDelay;
     /// <summary>Web 上也照常调用 ENet（`--wp-netraw`；仅用于复现旧崩溃做对照）。</summary>

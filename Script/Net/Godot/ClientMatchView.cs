@@ -377,6 +377,9 @@ namespace Script.Net.Godot
         public void ApplySnapshot(GameSnapshot snap)
         {
             if (_disposed || snap == null) return;
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var applyAudit = new FrameAuditSpan("audit.apply");
+#endif
             WebDiagnostics.Mark("snapshot.project", $"seat={LocalSeat} turn={snap.TurnCount} phase={snap.CurrentPhase} priority={snap.PriorityPlayerId} stack={snap.Stack?.Count}");
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A0 begin", snap.Zones == null ? "zones=null" : "zones=" + Script.IO.WebSafeText.Int(snap.Zones.Count));
             int before = ClientZoneManager.GetZoneCards(Script.Enums.CardZone.Hand, LocalSeat).Count;
@@ -387,7 +390,13 @@ namespace Script.Net.Godot
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A2 worlddeck");
             ClientPlayerManager.ApplySnapshot(snap.Players);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A3 players");
-            ClientStackManager.ApplySnapshot(snap.Stack);
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            var stackAudit = new FrameAuditSpan("audit.restoreStack");
+#endif
+            ClientStackManager.ApplyClientSnapshot(snap.Stack);
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            stackAudit.Dispose();
+#endif
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A4 stack");
             ClientTurnManager.ApplySnapshot(snap);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("A5 turn");

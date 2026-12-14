@@ -899,26 +899,13 @@ public partial class CardManager : Node
         inst.HasGuard = r.HasGuard;                   // 【P3】屏障：影响客户端本地目标合法性判定
         inst.IsTapped = r.IsTapped;
         inst.MagicDomains.Clear();
-        if (r.MagicDomains != null) inst.MagicDomains.AddRange(r.MagicDomains);
+        if (r._magicDomains.Existing != null) inst.MagicDomains.AddRange(r._magicDomains.Existing);
         inst.EnteredThisTurn = r.EnteredThisTurn;
         inst.AbilityUsedThisTurn = r.AbilityUsedThisTurn;
         // 【K23】每回合每能力使用次数随快照下行（客户端 `CanActivate` 与服务端同解，否则"已达上限仍高亮"）
-        {
-            var pairs = new List<KeyValuePair<string, int>>();
-            int n = Math.Min(r.UsedAbilityIds?.Count ?? 0, r.UsedAbilityCounts?.Count ?? 0);
-            for (int i = 0; i < n; i++) pairs.Add(new KeyValuePair<string, int>(r.UsedAbilityIds[i], r.UsedAbilityCounts[i]));
-            inst.SetAbilityUsesThisTurn(pairs);
-        }
-        // 【A57】每局游戏每能力使用次数随快照下行（同上：客户端"每局一次"的可用性判定要与服务端同解）
-        {
-            var pairsGame = new List<KeyValuePair<string, int>>();
-            int nGame = Math.Min(r.UsedAbilityIdsGame?.Count ?? 0, r.UsedAbilityCountsGame?.Count ?? 0);
-            for (int i = 0; i < nGame; i++)
-                pairsGame.Add(new KeyValuePair<string, int>(r.UsedAbilityIdsGame[i], r.UsedAbilityCountsGame[i]));
-            inst.SetAbilityUsesThisGame(pairsGame);
-        }
+        inst.RestoreAbilityUses(r);
         // 【P05·2026-11-13】"下一次…时"的机会态随快照下行（同款：客户端收集侧与服务端同解）
-        inst.SetOpportunitiesThisTurn(r.OpportunityIds);
+        inst.SetOpportunitiesThisTurn(r._opportunityIds.Existing);
         inst.IsHidden = r.IsHidden && !publicCovert;
         inst.SyncVersion(r.VersionId);
         if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("B fields", r.Uid ?? "null");
@@ -926,8 +913,8 @@ public partial class CardManager : Node
         // 【2026-10-20】指示物/标志计数随快照还原（客户端卡面角标要显示它）。
         // 全量覆盖：快照是权威态，不能"只加不减"，否则移除指示物后客户端角标会留在旧值。
         inst.ClearCounters();
-        if (r.Counters != null)
-            foreach (var kv in r.Counters)
+        if (r._counters.Existing != null)
+            foreach (var kv in r._counters.Existing)
                 if (!string.IsNullOrEmpty(kv.Key) && kv.Value > 0) inst.AddCounter(kv.Key, kv.Value);
         // 【2026-11-16 创伤模型改造】数值字段必须**在指示物还原之后**直写，理由有两条：
         //  ① `ClearCounters` / 「防御力标志」「创伤标志」的 `AddCounter` 都会走 `RebuildAttributeFields`
@@ -952,11 +939,11 @@ public partial class CardManager : Node
         // 【P1·运行时状态投影补全】静止标记 / 当前子类别 / 运行时授予 / 先手值：
         // 客户端不运行 EffectEngine，这些状态必须由快照带过来，客户端上的判定与展示才与服务端同解。
         // （单进程回环复用同一实例时等价于"照抄自己"，无副作用；真跨进程则把服务端真值搬过来。）
-        var staticFlags = new List<StaticKind>();
-        if (r.StaticFlags != null)
-            foreach (var f in r.StaticFlags) staticFlags.Add((StaticKind)f);
-        inst.RestoreProjectedState(staticFlags, r.SubCategories, r.RemovedSubCategories, r.GrantedKeywords, r.GrantedIcons,
-            r.GrantedAttributes, r.CurrentFirstStrikeInvestigation, r.CurrentFirstStrikeStrength,
+        List<StaticKind> staticFlags = r._staticFlags.Existing is { Count: > 0 } ? new(r._staticFlags.Existing.Count) : null;
+        if (staticFlags != null)
+            foreach (var f in r._staticFlags.Existing) staticFlags.Add((StaticKind)f);
+        inst.RestoreProjectedState(staticFlags, r._subCategories.Existing, r._removedSubCategories.Existing, r._grantedKeywords.Existing, r._grantedIcons.Existing,
+            r._grantedAttributes.Existing, r.CurrentFirstStrikeInvestigation, r.CurrentFirstStrikeStrength,
             r.CovertPowerSuppressed);   // 【B-JC123-1】暗藏者"规则势力被抑制"
         if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("B projected", r.Uid ?? "null");
         // 【P3·K4】实例级形态覆盖（JC027/JC028）：类别位/卡名/印刷效果失活 随快照还原（客户端判定同解）
@@ -1681,7 +1668,13 @@ public partial class CardManager : Node
         if (dragging == null || target == null || dragging == target) return false;
         var tmpl = dragging.PlayerTemplate;
         if (tmpl == null || !tmpl.GetRequiresTarget()) return false;
+        return IsLegalRequiredPlayTarget(dragging, target, actingPlayerId);
+    }
 
+    // 批量投影先对来源牌做一次 GetRequiresTarget 及空值、自身检查。
+    internal bool IsLegalRequiredPlayTarget(CardInstance dragging, CardInstance target, int actingPlayerId)
+    {
+        var tmpl = dragging.PlayerTemplate;
         if (EffectEngine.IsAttachmentBlocked(dragging, target))
             return false;
         if (EE?.IsTargetBlockedBySourceDomain(dragging, target) == true) return false;
@@ -1726,11 +1719,18 @@ public partial class CardManager : Node
         if ((tmpl.CategoryFlag & CardCategory.Sorcery) != 0 && EE?.IsSorceryTargetBlocked(target, sourceController) == true)
             return false;
 
-        var structured = tmpl.EffectDataList?.Where(e => e != null && e.Timing == EffectTiming.OnSorceryCast
-            && e.Target?.StructuredFilter == true).ToList();
-        if (structured != null && structured.Count > 0)
-            return structured.Any(e => MatchesSpec(e.Target, target, sourceController, PlayerManagerRef)
-                || (e.Target.SpecAlt != null && MatchesSpec(e.Target.SpecAlt, target, sourceController, PlayerManagerRef)));
+        bool hasStructured = false;
+        if (tmpl.EffectDataList != null)
+            foreach (var e in tmpl.EffectDataList)
+            {
+                if (e?.Timing != EffectTiming.OnSorceryCast || e.Target?.StructuredFilter != true) continue;
+                hasStructured = true;
+                if (MatchesSpec(e.Target, target, sourceController, PlayerManagerRef)
+                    || (e.Target.SpecAlt != null && MatchesSpec(e.Target.SpecAlt, target, sourceController, PlayerManagerRef)))
+                    return true;
+            }
+        if (hasStructured) return false;
+
         if (tmpl.TargetRules != null)
         {
             foreach (var rule in tmpl.TargetRules)

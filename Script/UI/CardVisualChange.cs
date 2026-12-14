@@ -31,6 +31,20 @@ namespace Script.UI
         public static bool HasChange(List<ZoneCardRef> prevZones, List<ZoneCardRef> nextZones)
         {
             if (prevZones == null || nextZones == null) return false;
+            // Stable order is common while resolving a stack. Only build a UID
+            // index when alignment breaks (including a concealed identity change).
+            if (prevZones.Count == nextZones.Count)
+            {
+                int i = 0;
+                for (; i < nextZones.Count; i++)
+                {
+                    var old = prevZones[i];
+                    var current = nextZones[i];
+                    if (old == null || current == null || string.IsNullOrEmpty(old.Uid) || old.Uid != current.Uid) break;
+                    if (!ReferenceEquals(old, current) && Changed(old, current)) return true;
+                }
+                if (i == nextZones.Count) return false;
+            }
 
             // 【性能】同区状态变化的量级是 O(卡数)/每份快照，正常情况下 prev/next 都是不同实例。
             // `ReferenceEquals` 早退只对"同一份快照对象被重复投递"生效（无变化快照占多数）。
@@ -88,7 +102,12 @@ namespace Script.UI
         {
             int nx = x?.Count ?? 0, ny = y?.Count ?? 0;
             if (nx != ny) return false;
-            if (nx == 0) return true;
+            if (nx == 0 || ReferenceEquals(x, y)) return true;
+            // Snapshot projection normally emits the same order. Sort only reordered lists.
+            int first = 0;
+            while (first < nx && x[first] == y[first]) first++;
+            if (first == nx) return true;
+            if (first == nx - 1) return false;
             var sx = new List<string>(x);
             var sy = new List<string>(y);
             sx.Sort(System.StringComparer.Ordinal);

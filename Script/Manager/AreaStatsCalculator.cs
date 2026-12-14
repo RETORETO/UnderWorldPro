@@ -95,10 +95,24 @@ namespace Script.Manager
         public static (int inv, int bat, int pow) GetAreaStats(
             ZoneManager zoneManager, PlayerManager playerManager, string slotUid, int playerId)
         {
-            int inv = 0, bat = 0, pow = 0;
-            if (zoneManager == null) return (0, 0, 0);
+            if (zoneManager == null) return default;
+            return SumStats(zoneManager.GetAllCardsInAreaIncludingAttached(slotUid), playerManager, slotUid, playerId);
+        }
 
+        // Both labels describe the same instant. Resolve nested attachments only once,
+        // while retaining the original per-seat exclusions and cross-area contributions.
+        internal static void GetBothAreaStats(ZoneManager zoneManager, PlayerManager playerManager,
+            string slotUid, out (int inv, int bat, int pow) first, out (int inv, int bat, int pow) second)
+        {
             var cards = zoneManager.GetAllCardsInAreaIncludingAttached(slotUid);
+            first = SumStats(cards, playerManager, slotUid, 1);
+            second = SumStats(cards, playerManager, slotUid, 2);
+        }
+
+        private static (int inv, int bat, int pow) SumStats(List<CardInstance> cards,
+            PlayerManager playerManager, string slotUid, int playerId)
+        {
+            int inv = 0, bat = 0, pow = 0;
             foreach (var card in cards)
             {
                 if (card.ControllerId != playerId) continue;

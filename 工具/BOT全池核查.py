@@ -7,6 +7,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import bot_batch as batch
+import bot_effect_checks as effect_checks
+from bot_card_usage import Usage
 import BOT全卡池探索 as pool
 import BOT探索核查 as audit
 
@@ -286,13 +288,24 @@ def witness(task, match):
                 mode in m["Indices"].split(",") and m["Enqueued"] for r in effects for m in r["Modes"]), "缺少模式入栈")
     if e["Status"] == "asserted":
         verify_assertion(task, match, e, effects)
+    proof = effect_checks.inspect(task, e)
     stages = dict(入组=card.get("DeckCopies", 0) > 0, 入手=card.get("OpeningHand", 0) + card.get("HandEntries", 0) > 0,
                   机会=e["ReadyWindows"] > 0 or any(a["Opportunities"] > 0 for a in actions),
                   候选=e["CandidateWindows"] > 0 or any(a["CandidateWindows"] > 0 for a in actions),
                   提交=bool(submitted), 受理=e["Accepted"], 派发=e["MatchedDispatched"] > 0,
-                  入栈=e["MatchedEnqueued"] > 0, 结算=e["MatchedCompleted"] > 0, 实战断言=e["Status"] == "asserted")
+                  入栈=e["MatchedEnqueued"] > 0, 结算=e["MatchedCompleted"] > 0,
+                  实战断言=e["Status"] == "asserted" or bool(proof and task["Effect"]))
     hit = stages["实战断言"] or (stages["受理"] if step in ENTRY else stages["结算"])
-    return dict(阶段=stages, 命中=hit, 状态=e["Status"], 说明=e.get("Reason"), 证据=e)
+    # 同席汇总可能包含别的实例、区域、模式或稍后的另一次尝试，只作为未命中排查线索。
+    return dict(阶段=stages, 命中=hit, 状态=e["Status"], 说明=e.get("Reason"), 证据=e, 卡效断言=proof,
+                调用席牌表=[r["TemplateUid"] for r in match["Coverage"]["Cards"] if r["Seat"] == seat and
+                       r.get("DeckCopies", 0) > 0] if "InvokeCoreAbility" in (task.get("Actions") or []) else [],
+                同席同牌准备={kind: sum(a["Accepted"] for a in rows("Actions") if a["Kind"] == kind)
+                        for kind in ("DeployCovert", "RevealCovert")} if task.get("Timing") == "UncoverTrigger" else {},
+                同席同牌区域={kind: card.get(kind, 0) for kind in
+                        ("FieldEntries", "GraveyardEntries", "SealedEntries", "AssetEntries")},
+                同席同牌结算=sum(r["Completed"] for r in rows("Effects")),
+                同席同效果结算=sum(r["Completed"] for r in effects) if task["Effect"] else 0)
 
 
 def identity(config, match):
@@ -351,7 +364,7 @@ def count_cards(coverage, counts):
         counts[uid].update(seen)
 
 
-def collect(folders, tasks, assembly, problems, counts=None):
+def collect(folders, tasks, assembly, problems, counts=None, usage=None):
     seen, runs, pending, duplicates = {}, [], [], 0
     versions = set()
     for folder in folders:
@@ -359,7 +372,7 @@ def collect(folders, tasks, assembly, problems, counts=None):
             continue
         manifest = batch.manifest_data(folder / "manifest.json")
         batch.require(manifest["Plan"]["Purpose"] == "exploration", "禁止混入训练、校准或竞赛对局")
-        versions.add(manifest["Runtime"]["AssemblySha256"])
+        versions.add((manifest["Runtime"]["AssemblySha256"], manifest["Runtime"].get("CardDataSha256")))
         rows = {r["Id"]: r for r in manifest["Rows"]}
         for job in manifest["Jobs"]:
             uid, config = job["Id"], job["Input"]
@@ -369,7 +382,7 @@ def collect(folders, tasks, assembly, problems, counts=None):
                                               "--", "--only=BotBugScreenTests", f"--bot-experiment={folder / 'inputs' / (uid + '.json')}"])
             base = dict(任务=key, 清单=str(folder / "manifest.json"), 回执=uid, 种子=config["Seed"],
                         席位=config["ExploreSeat"], 先手=config["FirstPlayer"], 完整局配置=config["Full"],
-                        卡组=[s["Id"] for s in config["Seats"]], 复现命令=command)
+                        卡组=[s["Id"] for s in config["Seats"]], 配合步骤=config.get("ExploreSetup") or [], 复现命令=command)
             if uid not in rows:
                 pending.append(base)
                 continue
@@ -385,16 +398,19 @@ def collect(folders, tasks, assembly, problems, counts=None):
                     batch.require(seen[token] == fingerprint, "同一输入重复运行的动作、选择或断言不一致")
                     duplicates += 1
                     continue
+                if usage is not None:
+                    usage.record(match, token)
                 if counts is not None:
                     count_cards(match["Coverage"], counts)
                 seen[token] = fingerprint
                 runs.append(dict(**base, **result, 标识=token, 对局=str(folder / row["Report"]),
                                  报告摘要=row["ReportSha256"], 程序集=assembly, 卡组摘要=match["DeckSha256"],
                                  动作摘要=match["ActionsSha256"], 选择摘要=match["DecisionsSha256"],
-                                 终局=match["Outcome"] == "terminal", 挂起=row["Pending"], 未回执=row["Unacknowledged"]))
+                                 终局=match["Outcome"] == "terminal", 挂起=row["Pending"], 未回执=row["Unacknowledged"],
+                                 拒绝=row["Rejections"], 无效操作=row["NoOps"]))
             except batch.BAD_DATA as exc:
                 problems.append(dict(**base, **failure(folder, row, exc)))
-    batch.require(len(versions) <= 1, "探索批次混入不同程序集摘要")
+    batch.require(len(versions) <= 1, "探索批次混入不同程序集摘要或卡牌数据版本")
     return runs, pending, duplicates
 
 
@@ -424,6 +440,8 @@ def assess(tasks, expectations, scenarios, ruling, runs, problems):
         hits = [r for r in observations if r["命中"]]
         assertions = [r for r in observations if r["阶段"]["实战断言"]]
         answers = {CHECKS[c["Name"]] for r in assertions for c in r["证据"]["Checks"] if c["Name"] in CHECKS}
+        if any(r.get("卡效断言") for r in assertions):
+            answers.update((7, 8))
         verified = bool(assertions and ev["独立预期"] and ev["固定场景"] and not errors[key])
         flags = {stage: any(r["阶段"].get(stage) for r in observations) for stage in STAGES}
         flags.update(固定场景=ev["固定场景"], 已核查=verified)
@@ -494,6 +512,27 @@ def hundred_blocks(runs):
 
 def write(out, report, tasks):
     out.mkdir(parents=True, exist_ok=True)
+    todo = out / "卡效待补测.json"
+    followup = todo.with_suffix(".csv")
+    followup.unlink(missing_ok=True)
+    if extra := report.get("卡效核查"):
+        batch.save(todo, extra["待补测"])
+        pool.table(followup, list(effect_checks.followup_rows(extra, report["使用遍历"])))
+    else:
+        todo.unlink(missing_ok=True)
+    for name in ("专项", "固定对照", "触发条件", "复合结算", "持续效果"):
+        path = out / ("卡效" + name + ".csv")
+        path.unlink(missing_ok=True)
+        if report.get("卡效核查"):
+            pool.table(path, report["卡效核查"][name])
+    if usage := report.get("使用遍历"):
+        pool.table(out / "逐牌使用.csv", usage["逐牌"])
+        pool.table(out / "特殊入口.csv", usage["特殊入口"])
+        (out / "分支归因.csv").unlink(missing_ok=True)
+        pool.table(out / "分支归因.csv", usage["分支归因"])
+        batch.save(out / "待补打出.json", usage["待补打出"])
+        (out / "未打出归因.csv").unlink(missing_ok=True)
+        pool.table(out / "未打出归因.csv", [x for x in usage["逐牌"] if x["入口"] == "打出" and not x["打出次数"]])
     branches = report["分支"]
     entries = defaultdict(list)
     for row in branches:
@@ -511,7 +550,7 @@ def write(out, report, tasks):
     pool.table(out / "逐分支十问.csv", csv_rows)
     pool.table(out / "剩余缺口.csv", [r for r in csv_rows if r["状态"] != "已核查"])
     replay = [{k: row.get(k, "") for k in ("任务", "种子", "席位", "先手", "卡组", "状态", "说明",
-               "首差异", "拒绝", "最近拒绝", "无效操作", "挂起", "复现命令", "回执", "清单", "对局", "日志")}
+             "首差异", "拒绝", "最近拒绝", "无效操作", "终局", "挂起", "未回执", "复现命令", "回执", "清单", "对局", "日志", "标识")}
               for row in report["异常"] + report["对局"]]
     pool.table(out / "复现清单.csv", replay)
     pool.table(out / "同场牌号覆盖.csv", report["同场牌号"])
@@ -534,6 +573,16 @@ def write(out, report, tasks):
              "已核查要求同一分支的独立预期、绑定固定场景和实战断言同时成立。仅观察表示动作或效果已发生，"
              "仍需独立验证。未取证题号包括可能不适用的题目，不能推断为缺陷。", "",
              "| 阶段 | 命中分支 | 适用分支 | 覆盖率 |", "|---|---:|---:|---:|"]
+    if usage:
+        used = usage["汇总"]
+        lines[4:4] = [
+            f'两席合计打出 {used["已打出"]}/{used["可打出"]} 个可打出牌号，共受理 {used["打出总次数"]} 次。'
+            '详见逐牌使用.csv。建立资产、暗藏和现身分开计数。',
+            '特殊入口.csv 按实际入场、换面、发动或触发分别记账。派发和结算列包含该牌在全局的所有效果，'
+            '不代表某次打出的所有效果均正确。首次入口对局可用复现清单.csv 的标识检索。', '',
+            f'使用遍历验收{"通过" if usage["使用遍历通过"] else "未通过"}。尚缺 {len(usage["未覆盖牌号"])} 个牌号，'
+            f'{len(usage["未执行分支"])} 个可调度分支没有有效回执。'
+            f'分支归因.csv 中有 {used["反复未命中分支"]} 个分支至少两次尝试仍无命中。', '']
     for stage, stats in summary["阶段"].items():
         pct = "—" if stats["覆盖率"] is None else f'{stats["覆盖率"]:.2%}'
         lines.append(f'| {stage} | {stats["命中"]} | {stats["分母"]} | {pct} |')
@@ -555,6 +604,12 @@ def write(out, report, tasks):
               "TK007 追溯裁定 R62 与 SCN-TK007-TIE-BREAK。TK012 追溯 BH001 进场生成网站的承诺及来源场景。",
               "", f'发现 {len(report["异常"])} 项异常，待跑 {len(report["待跑"])} 局，重复输入 {report["重复局"]} 局。',
               "", *[f"- {p}" for p in report["核查问题"][:25]]]
+    if extra := report.get("卡效核查"):
+        lines.extend(["", "## 卡效专项", "", "，".join(f"{k} {v}" for k, v in extra["汇总"].items()) + "。",
+                      "卡效专项.csv 分列原任务和指定效果任务。卡效触发条件.csv 和卡效复合结算.csv 按尝试保留。"
+                      "触发时机、对象和执行顺序吻合只能证明记录一致。未执行的可选动作需结合条件复核。",
+                      "卡效持续效果.csv 分列生效区域、前置谓词和实卡授予及撤销。仅有区域记录不能证明效果数值。",
+                      "卡效待补测.json 可直接传给 --scenarios。按任务合并触发与复合缺口，保留部分结算和群体次数待核的任务。"])
     (out / "全池核查.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -574,11 +629,17 @@ def run(args):
     if not any(s["passed"] for s in scenarios.values()):
         issues.append("没有与本版本对应的通过场景")
     counts = defaultdict(Counter)
-    runs, pending, duplicates = collect(folders, tasks, assembly, problems, counts)
+    usage = Usage(scan)
+    runs, pending, duplicates = collect(folders, tasks, assembly, problems, counts, usage)
     fields = ("入组", "入手", "机会", "候选", "选中", "受理", "打出受理", "派发", "入栈", "结算")
     cards = [dict(牌号=c["Code"], 牌名=c["Name"], 类型=c["Kind"],
                   **{s: counts[c["Uid"]][s] for s in fields}) for c in scan["Cards"] + scan["Forms"]]
     branches = assess(tasks, expectations, scenarios, ruling, runs, problems)
+    extra = None
+    if getattr(args, "require_effects", False):
+        extra = effect_checks.report(scan, tasks, branches, runs, tests)
+        issues.extend(extra["缺口"])
+        print("卡效核查", extra["汇总"], "缺口", len(extra["缺口"]))
     errors = [r["任务"] for r in branches if r["断言局数"] and not r["固定场景"]]
     issues.extend("断言缺固定场景 " + key for key in errors)
     if not runs:
@@ -603,10 +664,20 @@ def run(args):
                   汇总=summary, 同场牌号=cards, 分支=branches, 对局=runs, 待跑=pending, 重复局=duplicates, 异常=problems, 核查问题=issues,
                   固定场景=scenarios, 承诺=expectations, 等效裁定=ruling, 证据校验无异常=not (problems or issues),
                   全池完成=not (problems or issues or pending) and all(r["状态"] in ("已核查", "不适用") for r in branches))
+    if extra:
+        report["卡效核查"] = extra
+    report["使用遍历"] = usage.report(runs, problems, tasks, scenarios)
+    missing = [r["牌号"] for r in report["使用遍历"]["逐牌"] if r["状态"] not in ("已观察", "固定场景通过")]
+    untried = [t["任务"] for t in branches if not t["限制"] and not t["尝试"]]
+    report["使用遍历"].update(未覆盖牌号=missing, 未执行分支=untried,
+                            使用遍历通过=not (missing or untried or problems or issues or pending))
     write(args.out, report, tasks)
     print(f"{len(branches)} 分支，去重 {len(runs)} 局，已核查 {summary['状态']['已核查']}，"
           f"异常 {len(problems)}，缺证 {len(issues)}，输出 {args.out}")
-    return int(bool(problems or issues))
+    if getattr(args, "require_usage", False):
+        print(f"未覆盖牌号 {len(missing)}，未执行可调度分支 {len(untried)}，待跑 {len(pending)}")
+        return int(not report["使用遍历"]["使用遍历通过"])
+    return int(bool(problems or issues or (extra and pending)))
 
 
 def main():
@@ -617,9 +688,16 @@ def main():
     parser.add_argument("--tests", action="append", type=Path, default=[], help="TestsRunner v3 固定报告文件或仅含固定报告的目录，可重复")
     parser.add_argument("-o", "--out", type=Path)
     parser.add_argument("--strict", action="store_true", help="要求指定牌号各自至少一个分支有独立预期、固定场景及实战断言")
+    parser.add_argument("--require-usage", action="store_true", help="要求全部可调度分支已运行、逐牌打出和特殊入口均有证据")
+    parser.add_argument("--require-effects", action="store_true", help="要求八项实战断言、全部可调度触发与复合任务回执、持续区域及开关验证")
     args = parser.parse_args()
     if args.suites:
-        print(",".join(suite_names(args.cards)))
+        suites = set(suite_names(args.cards))
+        if args.require_effects:
+            suites.update(suite for _, suite, _ in effect_checks.FIXTURES)
+            suites.add("BotPassiveLifecycleTests")
+            suites.add("BotEffectWindowTests")
+        print(",".join(sorted(suites)))
         return 0
     if not args.batches or args.out is None:
         parser.error("需要输入目录及 -o 输出目录")

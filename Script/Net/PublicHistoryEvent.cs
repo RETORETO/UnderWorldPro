@@ -65,5 +65,13 @@ namespace Script.Net
 
         internal string NameForViewer(int seat) => ViewerSeat == seat ? ViewerName ?? PublicName : PublicName;
         internal string ResultForViewer(int seat) => ViewerSeat == seat ? ViewerResult ?? ResultText : ResultText;
+
+        internal PublicHistoryEvent CopyForLocal()
+        {
+            var copy = (PublicHistoryEvent)MemberwiseClone();
+            copy.PrivateSeat = 0;
+            copy.PrivateName = copy.SeatOneResult = copy.SeatTwoResult = null;
+            return copy;
+        }
     }
 }

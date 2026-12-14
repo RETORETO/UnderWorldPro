@@ -92,6 +92,39 @@ namespace Script.Tests
 
         // ==================== ① 哨兵②：多个锁定者要玩家选 ====================
 
+        public void TestShaobing_移动者不能占用后槽唯一锁定者()
+        {
+            foreach (bool another in new[] { false, true })
+            {
+                var game = NewGame();
+                var council = game.CardManager.CreateCardInstance(Load("MSJC014_shaobing"), 1);
+                game.ZoneManager.MoveToCouncil(council, 1);
+                EnterActionStep(game);
+                GiveAssets(game, 1, 6);
+                var areas = game.AreaManager.GetOrderedAreaUids();
+                var locked = JzWmFixture.Field(game, Probe("locked"), 1, 1);
+                locked.AddCounter("锁定标志", 1);
+                var mover = JzWmFixture.Field(game, Probe("mover"));
+                if (another)
+                    JzWmFixture.Field(game, Probe("second"), 2).AddCounter("锁定标志", 1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                var effect = Opt(Load("MSJC014_shaobing"), 1);
+                var task = game.TurnManager.ActivateAbilityWithChoicesAsync(1, council.UID, effect.EffectId, null, -1);
+                var first = gateway.PendingRequestAt(0);
+                Assert.IsNotNull(first);
+                Assert.IsTrue(first.OptionUids.Contains(mover.UID));
+                Assert.AreEqual(another, first.OptionUids.Contains(locked.UID),
+                    "若占用唯一锁定者会导致下一必选槽无解，不应将它作为第一槽候选");
+                gateway.AnswerAt(0, mover.UID);
+                Assert.IsTrue(gateway.PendingRequestAt(0).OptionUids.Contains(locked.UID));
+                gateway.AnswerAt(0, locked.UID);
+                Assert.IsTrue(task.IsCompletedSuccessfully && task.Result);
+                Assert.AreEqual(0, gateway.PendingCount);
+                DrainStack(game);
+                Assert.AreEqual(areas[1], mover.ZoneDetailId);
+            }
+        }
+
         /// <summary>
         /// 【B-MSJC014-1】用户实测："场上如果有多个有锁定标记的暗藏者无法正常移动，需要额外弹出一个选择窗，
         /// 玩家选择一个目标有锁定标记的暗藏者"。

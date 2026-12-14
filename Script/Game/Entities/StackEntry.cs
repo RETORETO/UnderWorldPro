@@ -13,6 +13,29 @@ namespace Script.Game.Entities
     /// </summary>
     public class StackEntry
     {
+        // Client projections usually carry no execution choices. Keep independent mutable lists
+        // on first access, while preserving explicit null assignments from callers.
+        private struct EntryList<T>
+        {
+            private List<T> _items;
+            private bool _assigned;
+
+            internal List<T> Value
+            {
+                get
+                {
+                    if (!_assigned) Value = new List<T>();
+                    return _items;
+                }
+                set { _items = value; _assigned = true; }
+            }
+        }
+
+        private EntryList<StackModePick> _modePicks;
+        private EntryList<string> _targetCardUids;
+        private EntryList<int> _targetVersionIds, _targetPlayerIds;
+        private EntryList<StackFreePlace> _freePlaceChoices;
+
         internal Script.Net.PublicHistoryEvent PublicHistoryStart { get; set; }
         internal Script.Net.PublicHistoryOutcome HistoryOutcome { get; set; }
         internal int? HistoryPaidMana { get; set; }
@@ -97,7 +120,7 @@ namespace Script.Game.Entities
         /// 某一项目标丢失只让该项跳过，其余项照常
         /// （实现上复用 `EffectData.SequentialSlots` 的"逐动作跳过"语义，见 `TurnManager.ResolveMultiModePicks`）。
         /// </summary>
-        public List<StackModePick> ModePicks { get; set; } = new List<StackModePick>();
+        public List<StackModePick> ModePicks { get => _modePicks.Value; set => _modePicks.Value = value; }
 
         /// <summary>
         /// 【秘密计划·2026-11-09 用户口径】本条以"**背面朝上**"方式打出（仅对 `SecretPlan` 计划卡有效）。
@@ -123,13 +146,13 @@ namespace Script.Game.Entities
         /// 单目标条目可继续只用 <see cref="TargetCardUid"/>；多目标（`EffectData.TargetSlots`）时本列表为准，
         /// 且 `TargetCardUid` 取列表首项（兼容既有箭头绘制与联机快照）。
         /// </summary>
-        public List<string> TargetCardUids { get; set; } = new List<string>();
+        public List<string> TargetCardUids { get => _targetCardUids.Value; set => _targetCardUids.Value = value; }
 
         /// <summary>
         /// 【K15·多目标】与 <see cref="TargetCardUids"/> **同序**的入栈版本号（D16 丢失判定逐目标比对：
         /// 任一目标版本号变化即判该目标丢失）。
         /// </summary>
-        public List<int> TargetVersionIds { get; set; } = new List<int>();
+        public List<int> TargetVersionIds { get => _targetVersionIds.Value; set => _targetVersionIds.Value = value; }
 
         /// <summary>
         /// 【DQ029 华盛顿 D．C．·2026-11-04 用户口径】**入堆叠时**逐位玩家选定的"从手中免费放置"选择
@@ -143,7 +166,7 @@ namespace Script.Game.Entities
         /// 放置目标地区 UID 在 `AreaManager` 里已不存在即"编号已变"，逐条独立跳过（见
         /// `EffectEngine.ResolveEachPlayerFreePlaceFromHand`）。
         /// </summary>
-        public List<StackFreePlace> FreePlaceChoices { get; set; } = new List<StackFreePlace>();
+        public List<StackFreePlace> FreePlaceChoices { get => _freePlaceChoices.Value; set => _freePlaceChoices.Value = value; }
 
         /// <summary>结算负载：源卡 UID（卡片型固定等于 SourceCard.UID；效果型可空）</summary>
         public string SourceCardUid { get; set; }
@@ -159,7 +182,7 @@ namespace Script.Game.Entities
         /// 【K24·玩家目标】本条目选定的**全部玩家槽目标**（按玩家槽对齐；留空槽写 -1）。
         /// 与 <see cref="TargetCardUids"/> 同一"按槽对齐"纪律（见 `MultiTargetSlots.SlotAlignedPlayerIds`）。
         /// </summary>
-        public List<int> TargetPlayerIds { get; set; } = new List<int>();
+        public List<int> TargetPlayerIds { get => _targetPlayerIds.Value; set => _targetPlayerIds.Value = value; }
 
         /// <summary>
         /// 【XQ 批H5·2026-11-03】**打出时支付的"牌作额外费用"所牺牲的那张牌的 UID**（空＝本条目没有这种代价）。
@@ -301,6 +324,7 @@ namespace Script.Game.Entities
         /// 触发类条目没有更早的登记点，故仍在结算前检查+登记（用于"同批次多条同源触发"只结算到上限）。
         /// </summary>
         public bool FromActivation { get; set; }
+        internal string ActivationOrigin { get; init; }
 
         /// <summary>
         /// 可选钩子：结构化结算之外的特殊逻辑（预留接口，如复杂触发效果）。

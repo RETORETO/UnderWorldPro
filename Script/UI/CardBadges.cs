@@ -249,6 +249,20 @@ namespace Script.UI
             HoverTargets.Clear();
         }
 
+        // 完整退场时清掉静态登记对宿主及其事件接收方的引用。切视角仍只走 ForgetHover。
+        internal static void ReleaseTree(Node root)
+        {
+            for (int i = HoverTargets.Count - 1; i >= 0; --i)
+            {
+                var target = HoverTargets[i];
+                if (!GodotObject.IsInstanceValid(target?.Host) || !GodotObject.IsInstanceValid(target.Pill) ||
+                    root == target.Host || root.IsAncestorOf(target.Host) || root.IsAncestorOf(target.Pill))
+                    HoverTargets.RemoveAt(i);
+            }
+            if (!GodotObject.IsInstanceValid(_hoverHost) || root == _hoverHost || root.IsAncestorOf(_hoverHost))
+                ForgetHover();
+        }
+
         /// <summary>
         /// 命中测试：鼠标落在哪个胶囊上（后建者优先，覆盖多层卡叠放的情形）。
         /// 已释放/不可见的胶囊会被跳过并从登记表剔除，避免节点泄漏后仍被判定命中。
@@ -428,6 +442,8 @@ namespace Script.UI
         }
 
         /// <summary>取/建一个胶囊（纯视觉 + 登记进 hover 轮询表）。</summary>
+        private static StyleBoxFlat _sealStyle, _attachStyle;
+
         private static Panel EnsurePill(Control host, Control root, string name, CardBadgeKind kind,
             string text, Color color, bool registerHover = true)
         {
@@ -474,19 +490,20 @@ namespace Script.UI
             var lbl = pill.GetNodeOrNull<Label>(PillLabelName);
             bool textSame = lbl != null && string.Equals(lbl.Text, text, System.StringComparison.Ordinal);
             bool colorSame = pill.GetThemeStylebox("panel") is StyleBoxFlat cur && cur.BorderColor == color;
-            if (!textSame || !colorSame)
+            if (!colorSame)
             {
-                var sb = new StyleBoxFlat { BgColor = PillBg, BorderColor = color };
-                sb.SetBorderWidthAll(1);
-                sb.SetCornerRadiusAll(7);
-                sb.SetContentMarginAll(0f);
-                pill.AddThemeStyleboxOverride("panel", sb);
-                if (lbl != null)
+                ref var sb = ref (color == SealZoneColor ? ref _sealStyle : ref _attachStyle);
+                if (!GodotObject.IsInstanceValid(sb) || sb.BorderColor != color)
                 {
-                    lbl.Text = text;
-                    lbl.AddThemeColorOverride("font_color", color);
+                    sb = new StyleBoxFlat { BgColor = PillBg, BorderColor = color };
+                    sb.SetBorderWidthAll(1);
+                    sb.SetCornerRadiusAll(7);
+                    sb.SetContentMarginAll(0f);
                 }
+                pill.AddThemeStyleboxOverride("panel", sb);
+                lbl?.AddThemeColorOverride("font_color", color);
             }
+            if (!textSame && lbl != null) lbl.Text = text;
             return pill;
         }
 

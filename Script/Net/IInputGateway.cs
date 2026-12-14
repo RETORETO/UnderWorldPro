@@ -472,6 +472,30 @@ namespace Script.Net
             copy.OptionTexts = texts;
             return copy;
         }
+
+        internal ChoiceRequest CopyForLocal()
+        {
+            var copy = (ChoiceRequest)MemberwiseClone();
+            copy.SearchPayload = SearchPayload?.CopyForLocal();
+            copy.ModeOptionIndices = ModeOptionIndices == null ? null : new(ModeOptionIndices);
+            copy.PriorModeIndices = PriorModeIndices == null ? null : new(PriorModeIndices);
+            copy.PriorModeCardUids = PriorModeCardUids == null ? null : new(PriorModeCardUids);
+            copy.OptionUids = OptionUids == null ? null : new(OptionUids);
+            copy.GuardAmounts = GuardAmounts == null ? null : new(GuardAmounts);
+            copy.OptionCardRefs = OptionCardRefs?.ConvertAll(x => x?.CopyForLocal());
+            copy.OptionDisabled = OptionDisabled == null ? null : new(OptionDisabled);
+            copy.OptionForced = OptionForced == null ? null : new(OptionForced);
+            copy.OptionEffectIds = OptionEffectIds == null ? null : new(OptionEffectIds);
+            copy.OptionSealedHostControllers = OptionSealedHostControllers == null ? null : new(OptionSealedHostControllers);
+            copy.OptionLabels = OptionLabels == null ? null : new(OptionLabels);
+            copy.OptionTexts = OptionTexts == null ? null : new(OptionTexts);
+            copy.OptionMaxAmounts = OptionMaxAmounts == null ? null : new(OptionMaxAmounts);
+            copy.OptionCostDiscounts = OptionCostDiscounts == null ? null : new(OptionCostDiscounts);
+            copy.SecretDuelScores = SecretDuelScores == null ? null : new(SecretDuelScores);
+            copy.OptionAreaUids = OptionAreaUids == null ? null : new(OptionAreaUids);
+            copy.OptionPlayerIds = OptionPlayerIds == null ? null : new(OptionPlayerIds);
+            return copy;
+        }
     }
 
     public class ChoiceResult

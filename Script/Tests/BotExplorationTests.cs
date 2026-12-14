@@ -4,6 +4,7 @@ using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
+using Script.Manager;
 using Script.Net;
 using Script.Net.Godot;
 using static Script.Net.Godot.BotBrain;
@@ -27,6 +28,95 @@ namespace Script.Tests
         }
 
         private static PlannedAction Pass => new() { Kind = Kind.Pass, Key = "pass", Args = System.Array.Empty<string>() };
+
+        public void TestContinuousKeywordFollowsMarksAndLossOfSource()
+        {
+            var game = JzWmFixture.Game();
+            var mine = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            var other = CouncilMarks.GetCouncil(game.ZoneManager, 2);
+            CouncilMarks.Remove(mine, game.CardManager, CouncilMarks.Secret);
+            var wm048 = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM048_lindongzhifengyingdila"));
+            var wm066 = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+            void Expect(bool on)
+            {
+                Assert.AreEqual(on, wm048.HasActiveKeyword("声望"), "WM048 声望");
+                Assert.AreEqual(on, wm066.HasActiveKeyword("灵体"), "WM066 灵体");
+                Assert.AreEqual(on, wm066.HasActiveKeyword("传闻"), "WM066 传闻");
+            }
+            Expect(false);
+            CouncilMarks.Add(other, game.CardManager, CouncilMarks.Secret);
+            Expect(false);
+            CouncilMarks.Add(mine, game.CardManager, CouncilMarks.Secret);
+            Expect(true);
+            CouncilMarks.Remove(mine, game.CardManager, CouncilMarks.Secret);
+            Expect(false);
+            CouncilMarks.Add(mine, game.CardManager, CouncilMarks.Secret);
+            Expect(true);
+            game.ZoneManager.MoveToGraveyard(wm048, 1);
+            game.ZoneManager.MoveToGraveyard(wm066, 1);
+            Expect(false);
+        }
+
+        public void TestContinuousBlankingStopsOnTapAndLeavingField()
+        {
+            var game = JzWmFixture.Game();
+            Assert.IsFalse(game.EffectEngine.IsSecretBoxBlanked());
+            var card = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM067_jianmingtubianti"));
+            Assert.IsTrue(game.EffectEngine.IsSecretBoxBlanked());
+            card.SetTapped(true);
+            Assert.IsFalse(game.EffectEngine.IsSecretBoxBlanked());
+            card.SetTapped(false);
+            Assert.IsTrue(game.EffectEngine.IsSecretBoxBlanked());
+            game.ZoneManager.MoveToGraveyard(card, 1);
+            Assert.IsFalse(game.EffectEngine.IsSecretBoxBlanked());
+        }
+
+        public void TestTransformDoesNotRespondToItsOwnPendingCopy()
+        {
+            var snap = Window("WM048");
+            snap.Zones[0].Zone = CardZone.AreaZone;
+            const string effect = "WM048_2_QuickTransform";
+            snap.View.ActivationAbilities.Add(new ActivationAbilitySnap { SourceUid = "goal", EffectId = effect, ManaPayment = 1 });
+            bool Offers(bool exploration)
+            {
+                var moves = new List<PlannedAction>();
+                var action = DecideAction(snap, 1, abilityIsSafe: (_, _) => true, context: new ActionContext
+                {
+                    CanPayScoredAbilityCost = (_, _) => true, ObserveCandidate = moves.Add,
+                    Exploration = exploration ? new BotExplorationPolicy("WM048", true, effect, "AreaZone", "activate") : null,
+                });
+                return action?.Kind == Kind.ActivateAbility || moves.Any(m => m.Kind == Kind.ActivateAbility);
+            }
+            var pending = new StackEntrySnap { ControllerId = 1, SourceUid = "other", EffectId = effect };
+            snap.Stack.Add(pending);
+            Assert.IsTrue(Offers(true));
+            pending.SourceUid = "goal";
+            Assert.IsFalse(Offers(false), "普通席在同一实例的转变未结算时重复支付");
+            Assert.IsFalse(Offers(true), "探索席不能抢在同一实例的转变前再转变");
+            pending.EffectId = "another";
+            Assert.IsTrue(Offers(true));
+        }
+
+        public void TestReviveRequiresOwnGraveCharacterBeforeStartingMultiTargetChoice()
+        {
+            var snap = Window("JC092");
+            var t = JzWmFixture.Load("JC", "JC092_silingzhaohuan");
+            snap.Zones[0].TemplateUid = t.UID;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area" });
+            Kind? Pick() => DecideAction(snap, 1, _ => t.Cost, context: new ActionContext
+            {
+                TemplateOf = uid => uid == "goal" ? t : null, CanEstablish = _ => false,
+                Exploration = new BotExplorationPolicy("JC092", true, null, "Hand", "play"),
+            })?.Kind;
+            var c = new ZoneCardRef { Uid = "dead", OwnerId = 2, ZoneOwnerId = 2,
+                TemplateUid = "JZ060_shikongsuzhu", Zone = CardZone.Graveyard };
+            snap.Zones.Add(c);
+            Assert.AreEqual(Kind.Pass, Pick());
+            c.OwnerId = c.ZoneOwnerId = 1;
+            Assert.AreEqual(Kind.PlayCard, Pick());
+            c.IsHidden = true;
+            Assert.AreEqual(Kind.Pass, Pick());
+        }
         private static PlannedAction Play(string area, string card = null) => new()
         {
             Kind = Kind.PlayCard, Args = new[] { "goal", area, card }, Key = "play:goal@" + (area ?? card),
@@ -103,6 +193,35 @@ namespace Script.Tests
             target.Zone = CardZone.Hand;
             Assert.AreEqual("pass", Decide());
             Assert.IsNull(target.TemplateUid);
+        }
+
+        public void TestActivatedAbilityUsesOnlyQuotedPublicCovertBack()
+        {
+            const string effect = "JC020_1_TapCovert";
+            var snap = Window("JC020");
+            snap.Zones[0].Zone = CardZone.AttachedZone;
+            var back = new ZoneCardRef { Uid = "back", IsCovert = true, IsHidden = true,
+                Zone = CardZone.AreaZone, ZoneOwnerId = 2, ControllerId = 2 };
+            snap.Zones.Add(back);
+            var ability = new ActivationAbilitySnap { SourceUid = "goal", EffectId = effect,
+                NeedsSelection = true, TargetKindValue = (int)TargetKind.Covert };
+            snap.View.ActivationAbilities.Add(ability);
+            var targets = new AbilityTargetSnap { SourceUid = "goal", EffectId = "other", TargetUids = new() { "back" } };
+            snap.View.AbilityTargets.Add(targets);
+            string Decide() => DecideAction(snap, 1, context: new ActionContext
+            {
+                CanPayScoredAbilityCost = (_, _) => true,
+                Exploration = new BotExplorationPolicy("JC020", true, effect, "AttachedZone", "activate"),
+            })?.Key;
+            Assert.AreEqual("pass", Decide());
+            targets.EffectId = effect;
+            Assert.AreEqual("act:goal:" + effect + "@back", Decide());
+            ability.TargetKindValue = (int)TargetKind.Character;
+            Assert.AreEqual("pass", Decide());
+            ability.TargetKindValue = (int)TargetKind.Covert;
+            back.Zone = CardZone.Hand;
+            Assert.AreEqual("pass", Decide());
+            Assert.IsNull(back.TemplateUid);
         }
 
         public void TestWM008OnlyRespondsToProjectedUnprotectedEnemySpell()
@@ -587,6 +706,110 @@ namespace Script.Tests
             Assert.IsFalse(policy.ForbiddenOffered);
             policy.Select(snap, 1, Pass, new[] { (Pass, 0d), (Play(null), 99d) });
             Assert.IsTrue(policy.ForbiddenOffered);
+        }
+
+        public void TestDuelParticipantKeptInHandAndNeverInferredFromHiddenOptions()
+        {
+            var snap = Window("WM007");
+            var p = new BotExplorationPolicy("WM007", true, "WM007_1_TapAfterDuelIfYellowOrHeart", "DuelShown", "trigger");
+            var choice = new ChoiceRequest { PlayerId = 1, RequestId = "r", RequestKind = ChoiceRequest.Kind.SelectHandCard,
+                SecretDuelScores = new() { 5, 1 }, OptionUids = { "other", "goal" } };
+            var normal = new ChoiceResult { RequestId = "r", SelectedUid = "other" };
+            var play = new PlannedAction { Kind = Kind.PlayCard, Args = new[] { "goal", "a" }, Key = "play:goal" };
+            Assert.AreEqual(Pass.Key, p.Select(snap, 1, play, new[] { (play, 30d), (Pass, 0d) }).Key);
+            Assert.AreEqual("goal", p.SelectChoice(snap, 1, choice, normal).SelectedUid);
+            snap.Zones[0].IsHidden = true;
+            var order = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectTriggerOrder, PlayerId = 1,
+                RequestId = "o", OptionUids = { "other", "goal", "goal" }, OptionEffectIds = new() { p.Effect, "other", p.Effect } };
+            ChoiceResult Decline() => new() { RequestId = "o", Cancelled = true };
+            var unseen = new BotExplorationPolicy("WM007", true, p.Effect, "DuelShown", "trigger");
+            Assert.IsTrue(unseen.SelectChoice(snap, 1, order, Decline()).Cancelled);
+            var accepted = p.SelectChoice(snap, 1, order, Decline());
+            Assert.IsFalse(accepted.Cancelled);
+            Assert.AreEqual(1, accepted.SelectedIndices.Count);
+            Assert.AreEqual(2, accepted.SelectedIndices[0], "只匹配此前展示的自身实例及准确效果");
+            Assert.AreEqual("other", p.SelectChoice(snap, 1, choice, normal).SelectedUid);
+            Assert.IsFalse(p.Submitted);
+        }
+
+        public void TestPreparationRespectsPriorityVisibilityAndOfferedActions()
+        {
+            var snap = Window("BQ017");
+            string[] steps = { "before:WM001", "discard:XQ047", "search:BQ009" };
+            Assert.IsTrue(BotExplorationPolicy.ValidSetup(steps));
+            Assert.IsFalse(BotExplorationPolicy.ValidSetup(new[] { "before:DebugCommand" }));
+            var policy = new BotExplorationPolicy("BQ017", true, "BQ017_1_EnterAttachEquipFromGraveyard", "AreaZone", "trigger", steps);
+            var support = new ZoneCardRef { Uid = "s", Zone = CardZone.Hand, OwnerId = 1, ControllerId = 1,
+                ZoneOwnerId = 1, TemplateUid = "WM001_probe", IsHidden = true };
+            snap.Zones.Add(support);
+            var play = new PlannedAction { Kind = Kind.PlayCard, Args = new[] { "s", "a" }, Key = "support" };
+            var offers = new[] { (play, -20d), (Pass, 0d) };
+            Assert.AreEqual(Pass.Key, policy.Select(snap, 1, Pass, offers).Key);
+            support.IsHidden = false;
+            snap.PriorityPlayerId = 2;
+            Assert.AreEqual(Pass.Key, policy.Select(snap, 1, Pass, offers).Key);
+            snap.PriorityPlayerId = 1;
+            Assert.AreEqual(Pass.Key, policy.Select(snap, 1, Pass, new[] { (Pass, 0d) }).Key);
+            Assert.AreEqual(play.Key, policy.Select(snap, 1, Pass, offers).Key);
+            Assert.IsFalse(policy.Submitted);
+            var option = new ZoneCardRef { Uid = "anchor", TemplateUid = "BQ009_probe", IsHidden = true };
+            var search = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.SelectDeckCard,
+                SelectCount = 1, OptionUids = { "other", "anchor" }, OptionCardRefs = { option } };
+            var normal = new ChoiceResult { RequestId = "r", SelectedUid = "other" };
+            Assert.AreEqual("other", policy.SelectChoice(snap, 1, search, normal).SelectedUid);
+            option.IsHidden = false;
+            Assert.AreEqual("anchor", policy.SelectChoice(snap, 1, search, normal).SelectedUid);
+            search.PlayerId = 2;
+            Assert.AreEqual("other", policy.SelectChoice(snap, 1, search, normal).SelectedUid);
+        }
+
+        public void TestPreparedPaymentAndInspectRequireTheRightWindow()
+        {
+            var snap = Window("XQ034");
+            snap.Zones[0].Zone = CardZone.Graveyard;
+            var target = new BotExplorationPolicy("XQ034", true, "XQ034_2_DrawOnDiscardFromHand",
+                "Graveyard", "trigger", new[] { "before:WM001" });
+            var request = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.ForceChoice,
+                SourceUid = "goal", SourceEffectId = target.Effect, OptionUids = { "__optpay_no", "__optpay_yes" } };
+            var normal = new ChoiceResult { RequestId = "r", SelectedUid = "__optpay_no" };
+            Assert.AreEqual("__optpay_yes", target.SelectChoice(snap, 1, request, normal).SelectedUid);
+            request.SourceEffectId = "other";
+            Assert.AreEqual("__optpay_no", target.SelectChoice(snap, 1, request, normal).SelectedUid);
+            request.SourceEffectId = target.Effect;
+            request.OptionUids.Remove("__optpay_yes");
+            Assert.AreEqual("__optpay_no", target.SelectChoice(snap, 1, request, normal).SelectedUid);
+
+            var partner = new BotExplorationPolicy("JZ068", false, "JZ068_3_Inspected", "AreaZone", "trigger",
+                new[] { "rival:WM090" });
+            var inspect = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.SelectEffectMode,
+                SourceEffectId = "WM090_2_InspectOrPredict", OptionLabels = { "手牌", "暗藏" },
+                ModeOptionIndices = new() { 0, 1 }, OptionDisabled = { true, true } };
+            var fallback = new ChoiceResult { RequestId = "r", SelectedIndices = { 0 } };
+            Assert.AreEqual(0, partner.SelectChoice(snap, 1, inspect, fallback).SelectedIndices[0]);
+            snap.Zones.Add(new ZoneCardRef { Uid = "unknown", Zone = CardZone.AreaZone, ControllerId = 2,
+                IsCovert = true, IsHidden = true });
+            Assert.AreEqual(1, partner.SelectChoice(snap, 1, inspect, fallback).SelectedIndices[0]);
+            inspect.OptionDisabled[1] = false;
+            Assert.AreEqual(0, partner.SelectChoice(snap, 1, inspect, fallback).SelectedIndices[0]);
+        }
+
+        public void TestUncoverTriggerPreparesCovertInsteadOfOrdinaryPlay()
+        {
+            Cards.Effects.AllEffects.RegisterAll();
+            var snap = Window("BH017");
+            var p = new BotExplorationPolicy("BH017", true, "BH017_1_UncoverCreateTwoBloodToGrave", "AreaZone", "trigger");
+            var play = new PlannedAction { Kind = Kind.PlayCard, Args = new[] { "goal", "a" }, Key = "play:goal" };
+            var deploy = new PlannedAction { Kind = Kind.DeployCovert, Args = play.Args, Key = "deploy:goal@a" };
+            var reveal = new PlannedAction { Kind = Kind.RevealCovert, Args = new[] { "goal" }, Key = "reveal:goal" };
+            Assert.AreEqual(deploy.Key, p.Select(snap, 1, play, new[] { (play, 60d), (deploy, -30d), (Pass, 0d) }).Key);
+            snap.Zones[0].Zone = CardZone.AreaZone;
+            snap.Zones[0].IsCovert = true;
+            var offers = new[] { (Pass, 0d), (reveal, -20d) };
+            snap.PriorityPlayerId = 2;
+            Assert.AreEqual(Pass.Key, p.Select(snap, 1, Pass, offers).Key);
+            snap.PriorityPlayerId = 1;
+            Assert.AreEqual(reveal.Key, p.Select(snap, 1, Pass, offers).Key);
+            Assert.IsFalse(p.Submitted, "暗藏与现身只是准备，仍需匹配触发入栈和结算");
         }
 
         public void TestLC002DeployPreparesButDoesNotSatisfyReveal()

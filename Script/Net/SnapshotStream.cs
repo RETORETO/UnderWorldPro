@@ -25,6 +25,8 @@ namespace Script.Net
         private readonly List<string> _scratchOrder = new List<string>();
 
         /// <summary>上一包地区牌堆的指纹（`ReuseWorldDeck` 的判据）。</summary>
+        private readonly SnapshotHistory _history = new();
+        public bool EnableHistoryDelta { get; set; }
         private long _worldDeckHash;
         private bool _hasWorldDeckHash;
 
@@ -54,6 +56,7 @@ namespace Script.Net
         public void Reset()
         {
             _hash.Clear();
+            _history.Reset();
             _worldDeckHash = 0L;
             _hasWorldDeckHash = false;
             Seq = 0;
@@ -108,6 +111,7 @@ namespace Script.Net
 
             if (keyframe)
             {
+                if (EnableHistoryDelta) _history.Capture(view);
                 LastWasDelta = false;
                 LastAddedCount = 0;
                 LastChangedCount = 0;
@@ -127,6 +131,7 @@ namespace Script.Net
                 ZoneChanged = changed ?? new List<ZoneCardRef>(),
                 ReuseWorldDeck = reuseWorldDeck,
             };
+            if (EnableHistoryDelta) _history.Encode(delta);
             LastWasDelta = true;
             LastAddedCount = delta.ZoneAdded.Count;
             LastChangedCount = delta.ZoneChanged.Count;
@@ -280,7 +285,8 @@ namespace Script.Net
             var rebuilt = SnapshotDeltaApply.Apply(_last, delta);
             if (rebuilt == null)
             {
-                LastError = "增量还原失败（基准为空）";
+                _needsKeyframe = true;
+                LastError = "Snapshot delta baseline mismatch";
                 RejectedCount++;
                 return false;
             }

@@ -20,6 +20,21 @@ namespace Script.Tests
     /// </summary>
     public class DeckFilterIconsTests : TestRunner
     {
+        public void Test战场图集八个区域与原图逐像素相同()
+        {
+            using var texture = BattleCardPlate.BuildIcons();
+            Assert.IsNotNull(texture);
+            using var atlas = texture.GetImage();
+            for (int i = 0; i < 8; i++)
+            {
+                using var expected = (i < 3 ? DeckFilterIcons.AttrIcon(i) :
+                    DeckFilterIcons.DomainIcon((MagicDomain)(i - 3))).GetImage();
+                if (expected.GetFormat() != Image.Format.Rgba8) expected.Convert(Image.Format.Rgba8);
+                using var actual = atlas.GetRegion(BattleCardPlate.IconRegion(i));
+                Assert.IsTrue(System.Linq.Enumerable.SequenceEqual(expected.GetData(), actual.GetData()), $"图集区域 {i}");
+            }
+        }
+
         private const string Root = "res://Assets/Icons/";
 
         /// <summary>【2026-12-01】TK 新补的 3 张卡图必须是 WebP（原 PNG 不保留），且能被 Godot 导入成纹理。</summary>

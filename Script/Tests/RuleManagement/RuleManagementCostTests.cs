@@ -449,6 +449,8 @@ namespace Script.Tests
             var probe = OnField(game, Probe("T_s08_single_033", CardCategory.Character, 3), 1, Area(game));
             Assert.AreEqual(0, ModFor(game, probe, "打出"), "JC033 卡文只写『付费翻面』⇒ 打出通道不减");
             Assert.AreEqual(1, ModFor(game, probe, "现身"), "JC033 只减现身费 1");
+            Assert.IsFalse(game.BuildSnapshot().CostMods.Exists(mod => mod.PlayerId == 1 && mod.Amount == 1),
+                "只减现身的家族传承不得让客户端把一费手牌报价为零");
 
             // 引擎层默认值：不带通道参数的登记＝"打出"，现身侧不享受。
             var probe2 = OnField(game, Probe("T_s08_single_default", CardCategory.Character, 3), 1, Area(game));
@@ -458,6 +460,8 @@ namespace Script.Tests
 
             game.EffectEngine.ApplyCostModification(1, 1, game.TurnManager.TurnCount, "", consumeOnce: true);
             Assert.AreEqual(1, ModFor(game, probe2, "打出"), "缺省登记只作用于打出通道");
+            Assert.AreEqual(1, game.BuildSnapshot().CostMods.FindAll(mod => mod.PlayerId == 1 && mod.Amount == 1).Count,
+                "打出报价只含缺省登记的一笔");
             Assert.AreEqual(revealBefore, ModFor(game, probe2, "现身"),
                 "缺省条目不得漏进现身通道（U01 不许把『凡写打出即含现身』泛化）");
         }

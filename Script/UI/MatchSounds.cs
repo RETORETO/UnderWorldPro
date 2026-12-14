@@ -1,87 +1,66 @@
-using System;
 using System.Collections.Generic;
 using Script.Enums;
 using Script.Net;
+using Step = TurnManager.TurnPhase;
 
 namespace Script.UI
 {
-    // Operate only on the viewer's projected state. The queue supplies the last displayed
-    // snapshot, so switching seats and reconnecting both establish a silent baseline.
     internal sealed class MatchSounds
     {
         private readonly Dictionary<int, ZoneCardRef> _previous = new();
 
-        internal void Apply(GameSnapshot before, GameSnapshot after, int seat, Action<string> play)
+        // Substeps, seat changes and individual districts share their parent phase.
+        private static Step MajorPhase(int step) => (Step)step switch
+        {
+            Step.StartReset or Step.StartPrepare or Step.StartDraw => Step.StartReset,
+            Step.ActionFirst or Step.ActionSecond => Step.ActionFirst,
+            Step.PreCombat or Step.CombatInvestigation or Step.CombatStrength or Step.CombatPower => Step.PreCombat,
+            Step.EndCleanup or Step.EndRecover or Step.EndPassTurn => Step.EndCleanup,
+            _ => Step.Mulligan
+        };
+
+        // One cue per displayed batch. Never replay the baseline on reconnect or seat change.
+        internal string Choose(GameSnapshot before, GameSnapshot after, bool bannerOnly = false)
         {
             if (before == null || after == null || before.PublicHistoryMatchId != after.PublicHistoryMatchId
-                || after.Players.Exists(p => p.IsGameOver)) return;
+                || after.Players.Exists(p => p.IsGameOver)) return null;
 
+            if (after.DeckShuffleSeq > before.DeckShuffleSeq ||
+                (after.CovertShuffles is { Count: > 0 } shuffles &&
+                 shuffles[^1].Seq > (before.CovertShuffles is { Count: > 0 } old ? old[^1].Seq : 0)))
+                return GameSfx.Shuffle;
+
+            // Clients can also join an older server that only announces opening mulligans.
             long last = before.PublicHistory is { Count: > 0 } h ? h[^1].Seq : 0;
-            string action = null, result = null;
-            bool resolved = false, shuffled = false;
-            if (after.PublicHistory != null)
-            foreach (var e in after.PublicHistory)
-            {
-                if (e.Seq <= last) continue;
-                switch (e.Kind)
-                {
-                    case PublicHistoryKind.Mulligan: shuffled = true; break;
-                    case PublicHistoryKind.Play: action = "card_play"; break;
-                    case PublicHistoryKind.PlayPlan: action = "plan_play"; break;
-                    case PublicHistoryKind.DeployCovert: action = "covert_set"; break;
-                    case PublicHistoryKind.AdvancePlan: action = "plan_advance"; break;
-                    case PublicHistoryKind.EstablishAsset: action = "asset_build"; break;
-                    case PublicHistoryKind.TapForMana: action = "asset_tap"; break;
-                    case PublicHistoryKind.Activate:
-                    case PublicHistoryKind.Trigger: action ??= "stack_add"; break;
-                    case PublicHistoryKind.Terminated: result = "stack_stop"; break;
-                    case PublicHistoryKind.Score:
-                        result = e.Seat == seat ? "area_score" : "area_score_opponent";
-                        break;
-                    case PublicHistoryKind.Resolved:
-                        resolved |= e.Outcome == PublicHistoryOutcome.Succeeded;
-                        break;
-                }
-            }
+            if (after.PublicHistory is { Count: > 0 } events && events[^1].Seq > last)
+                for (int i = events.Count - 1; i >= 0 && events[i].Seq > last; i--)
+                    if (events[i].Kind == PublicHistoryKind.Mulligan) return GameSfx.Shuffle;
 
-            if (after.TurnCount > before.TurnCount) play("turn_start");
-            if (shuffled) play("card_shuffle");
-            if (action != null) play(action);
+            var phase = MajorPhase(after.CurrentPhase);
+            if (phase != Step.Mulligan && (after.TurnCount > before.TurnCount || phase != MajorPhase(before.CurrentPhase)))
+                return GameSfx.Phase;
+            if (bannerOnly) return null;
 
-            // StableId survives hidden zone transitions. Never infer a face from a hidden UID.
+            // StableId survives face-down transitions. Ignore layout changes and stack cleanup.
             _previous.Clear();
             foreach (var c in before.Zones)
                 if (c.StableId > 0) _previous[c.StableId] = c;
-            bool draw = false, discard = false, damage = false, death = false, reveal = false;
-            bool attach = false, seal = false;
+            bool moved = false;
             foreach (var c in after.Zones)
             {
-                if (!_previous.TryGetValue(c.StableId, out var old)) continue;
-                draw |= old.Zone == CardZone.Deck && c.Zone == CardZone.Hand;
-                discard |= old.Zone == CardZone.Hand && c.Zone == CardZone.Graveyard;
-                death |= old.Zone is CardZone.AreaZone or CardZone.AttachedZone && c.Zone == CardZone.Graveyard;
-                reveal |= old.IsCovert && !c.IsCovert && c.Zone == CardZone.AreaZone;
-                damage |= !c.IsHidden && c.Damage > old.Damage;
-                attach |= !old.IsAttached && c.IsAttached && !c.IsPlanFaceDown;
-                seal |= !old.IsSeal && c.IsSeal;
+                if (!_previous.TryGetValue(c.StableId, out var from)) continue;
+                if ((from.Zone != c.Zone && from.Zone != CardZone.Stack)
+                    || (from.Zone == CardZone.AreaZone && c.Zone == CardZone.AreaZone &&
+                        (from.ZoneDetailId != c.ZoneDetailId || from.IsCovert != c.IsCovert)))
+                {
+                    moved = true;
+                    break;
+                }
             }
             _previous.Clear();
-            bool gain = false;
-            foreach (var mark in after.AreaMarks)
-            {
-                var prior = before.AreaMarks.Find(m => m.AreaUid == mark.AreaUid);
-                if (mark.P1 > (prior?.P1 ?? 0) || mark.P2 > (prior?.P2 ?? 0)) gain = true;
-            }
-            bool replaced = before.AreaCards.Count > 0 &&
-                after.AreaCards.Exists(c => !before.AreaCards.Exists(old => old.Uid == c.Uid));
-
-            // One outcome per batch, prioritising the actual effect over a generic stack pop.
-            result ??= reveal ? "covert_reveal" : death ? "card_death" : damage ? "damage_apply"
-                : gain ? "influence_gain" : seal ? "card_seal" : attach ? "card_attach"
-                : discard ? "card_discard" : draw && !shuffled ? "card_draw"
-                : resolved && action == null && !replaced ? "stack_resolve" : null;
-            if (result != null) play(result);
-            if (replaced) play("area_replace");
+            if (!moved && before.AreaCards.Count > 0)
+                moved = after.AreaCards.Exists(c => !before.AreaCards.Exists(oldArea => oldArea.Uid == c.Uid));
+            return moved ? GameSfx.Move : null;
         }
     }
 }

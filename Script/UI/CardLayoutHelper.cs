@@ -254,7 +254,7 @@ namespace Script.UI
             if (containerWidth <= 0) containerWidth = 1152;
 
             // 每张卡的视觉宽度（横置旋转后宽=卡高，竖置=卡宽；按卡种取尺寸，并乘上该区域的静止缩放）
-            var visW = new float[cards.Count];
+            System.Span<float> visW = cards.Count <= 128 ? stackalloc float[cards.Count] : new float[cards.Count];
             for (int i = 0; i < cards.Count; i++)
             {
                 var s = VisualSizeOf(cards[i]);
@@ -268,9 +268,9 @@ namespace Script.UI
                 return;
             }
 
-            float idealTotal = 0;
-            foreach (var w in visW) idealTotal += w;
-            idealTotal += HAND_SPACING * (n - 1);
+            float sumVisW = 0;
+            foreach (var w in visW) sumVisW += w;
+            float idealTotal = sumVisW + HAND_SPACING * (n - 1);
 
             float startX;
             float gap = HAND_SPACING;
@@ -282,8 +282,6 @@ namespace Script.UI
             {
                 // 放不下：压缩间距使总视觉宽恰好等于容器宽，绝不超出容器（允许重叠）
                 startX = 0f;
-                float sumVisW = 0;
-                foreach (var w in visW) sumVisW += w;
                 gap = (containerWidth - sumVisW) / (n - 1f);
             }
 
@@ -410,7 +408,8 @@ namespace Script.UI
             // **必须排在 `CardMoveAnim.Apply` 之前**：它读的是此刻（目标姿态）的 `GlobalPosition`。
             if (tapRotation) ((CardUI)card).BeginTappedRotation();
             // 场上/手牌/资产卡统一抬高 ZIndex 基准，确保不被争夺区背景(AreaSlot, ZIndex 0~6)遮挡
-            card.ZIndex = ZINDEX_CARD_BASE + z;   // 索引越大越靠右越在上层，实现右卡压左卡
+            if (card is CardUI hand && hand.IsHandContext) hand.SetHandOrder(ZINDEX_CARD_BASE + z);
+            else card.ZIndex = ZINDEX_CARD_BASE + z;   // 索引越大越靠右越在上层，实现右卡压左卡
 
             // 【2026-10-21】换区平滑移动的收尾：若调用方在**摘出旧父节点之前**已 `CardMoveAnim.Capture`，
             // 就把卡片回跳到旧屏幕位置并抬层 —— 上面的 `SetSmoothTarget` 已把 `TargetPosition` 写成

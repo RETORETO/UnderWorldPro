@@ -203,6 +203,15 @@ namespace Script.Tests
                 CardBadges.TickHover(pill.GetGlobalRect().GetCenter());
                 Assert.AreEqual(2, hits.Count, "ForgetHover 之后同一胶囊必须能再次展开（切视角后还要能用）");
                 Assert.AreEqual("hover", hits[1], "第二次仍应是展开事件（记账已复位，不应被幂等短路吃掉）");
+                var unrelated = new global::Godot.Control();
+                try { CardBadges.ReleaseTree(unrelated); }
+                finally { unrelated.Free(); }
+                CardBadges.ForgetHover();
+                CardBadges.TickHover(pill.GetGlobalRect().GetCenter());
+                Assert.AreEqual(3, hits.Count, "另一棵树退出不能取消当前悬停登记");
+                CardBadges.ReleaseTree(host);
+                CardBadges.TickHover(pill.GetGlobalRect().GetCenter());
+                Assert.AreEqual(3, hits.Count, "整场退出必须摘除登记及其宿主引用");
             }
             finally
             {

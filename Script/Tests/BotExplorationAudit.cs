@@ -11,9 +11,10 @@ using Script.Net.Godot;
 namespace Script.Tests
 {
     // Authority-side witnesses. These objects are never supplied to the action policy.
-    internal sealed class BotExplorationAudit : IDisposable
+    internal sealed partial class BotExplorationAudit : IDisposable
     {
         internal sealed record Check(string Name, bool Passed, string Detail);
+        internal sealed record FormChange(string Instance, string Original, string Face, int Seat, int Turn, string Zone);
         internal sealed record ObjectState(string Uid, string Template, string Zone, int Version, int Owner,
             bool Covert, string AreaUid, string AreaTemplate, int? AreaSlot);
         internal sealed record Response(int Seat, string Kind, string SourceUid, string TargetUid, int? Paid)
@@ -21,14 +22,16 @@ namespace Script.Tests
             public string Outcome { get; set; }
         }
         internal sealed record Reply(int Seat, string Kind, string Effect, bool Cancelled, string SelectedUid,
-            string[] SelectedUids, int[] SelectedIndices, bool Confirmed, bool Pay, int? Amount)
+            string[] SelectedUids, int[] SelectedIndices, bool Confirmed, bool Pay, int? Amount, int SelectedPlayer)
         {
             public bool Accepted { get; set; }
         }
         internal sealed record Report(string CardUid, string EffectId, string Branch, int Seat)
         {
+            public ResolutionTrace Resolution { get; set; }
             public string Status { get; set; }
             public List<Check> Checks { get; } = new();
+            public List<FormChange> Transformations { get; } = new();
             public string FirstDifference { get; set; }
             public string IntentKind { get; set; }
             public string SourceZone { get; set; }
@@ -123,6 +126,15 @@ namespace Script.Tests
             Game.StackManager.OnEntryRemoved += Remove;
             Game.TurnManager.OnStackEntryFinished += Finish;
             Game.EffectEngine.OnActionDispatched += Dispatch;
+            Game.EffectEngine.OnStepObserved += Step;
+            Game.CardManager.OnCardStateChanged += Changed;
+        }
+
+        private void Changed(CardInstance card, CardChangeKind kind)
+        {
+            if (kind != CardChangeKind.Transformed || card.TransformTemplate?.UID is not { } face) return;
+            _r.Transformations.Add(new FormChange(card.UID, card.BaseTemplate.UID, face, card.ControllerId,
+                Game.TurnManager.TurnCount, card.CurrentZone.ToString()));
         }
 
         private void Verify(string name, bool passed, string detail)
@@ -157,13 +169,13 @@ namespace Script.Tests
         internal void BeforeChoice(int seat, ChoiceRequest request, ChoiceResult result)
         {
             if (request == null || result == null || _checked || request.PlayerId != seat) return;
-            if (request.SourceUid != (_r.SourceUid ?? _subject.SubmittedUid) &&
+            if ((request.SourceUid == null || request.SourceUid != (_r.SourceUid ?? _subject.SubmittedUid)) &&
                 !(seat == _r.Seat && _subject.IsTrigger && (request.SourceEffectId == _r.EffectId ||
                   request.OptionEffectIds?.Contains(_r.EffectId) == true))) return;
             if (request.SourceUid == null && request.RequestKind != ChoiceRequest.Kind.SelectTriggerOrder) return;
             _reply = new Reply(seat, request.RequestKind.ToString(), request.SourceEffectId, result.Cancelled,
                 result.SelectedUid, result.SelectedUids?.ToArray(), result.SelectedIndices?.ToArray(), result.Confirmed,
-                result.Pay, request.Amount);
+                result.Pay, request.Amount, result.SelectedPlayerId);
             _r.Choices.Add(_reply);
         }
 
@@ -311,10 +323,15 @@ namespace Script.Tests
                 _subject.Branch == null && !Counter && !Area) return;
             var source = e.SourceCard ?? e.StackEffect?.Source;
             if (source == null || source.Template?.UID?.StartsWith(_r.CardUid + "_", StringComparison.Ordinal) != true) return;
+            var death = e.StackEffect?.DeathVersion;
+            bool ownDeath = death != null && death.CardUid == source.UID &&
+                e.StackEffect.EffectDataRef?.Timing == EffectTiming.OnCardDied;
+            string origin = ownDeath ? death.OriginZone.ToString() :
+                e.StackEffect?.GateOrigin ?? source.CurrentZone.ToString();
             if (_subject.IsTrigger)
             {
-                // A move before enqueue can obscure the triggering zone. In that case leave this branch open.
-                if (source.CurrentZone.ToString() != _subject.Zone) return;
+                // 只认本次触发携带的同实例事件。旁观者的来源区不跟随死亡对象变化。
+                if (origin != _subject.Zone) return;
             }
             else if (source.UID != _r.SourceUid || !_awaiting && !_accepted) return;
             if (_r.EffectId != null ? BotEffectStatistics.EffectId(e, source) != _r.EffectId : !e.IsCard) return;
@@ -323,12 +340,15 @@ namespace Script.Tests
             if (_subject.IsTrigger)
             {
                 _r.SourceUid = source.UID;
-                _r.SourceZone = source.CurrentZone.ToString();
+                _r.SourceZone = origin;
                 _r.Turn = Game.TurnManager.TurnCount;
                 _r.SourceBefore = State(source.UID);
                 Verify("source-zone", _r.SourceZone == _subject.Zone, $"{_r.SourceZone} expected {_subject.Zone}");
             }
             _entry ??= e;
+            // 选完玩家或多目标槽才扣费的路径，第一次请求返回时还没有实际支付。
+            if (_accepted && e.IsCard && e.SourceCardUid == _r.SourceUid)
+                _r.ManaDelta = _beforeMana - Game.PlayerManager.GetAvailableMana(_r.Seat);
             _r.Paid ??= e.HistoryPaidMana;
             _r.CostText = e.HistoryCostText;
             if (!string.IsNullOrEmpty(e.TargetCardUid)) _r.TargetUid = e.TargetCardUid;
@@ -340,6 +360,7 @@ namespace Script.Tests
             _matched.Add(e);
             _r.MatchedModes = modes;
             _r.MatchedEnqueued++;
+            BeginResolution(e, source);
         }
 
         private void Remove(StackEntry e)
@@ -354,6 +375,12 @@ namespace Script.Tests
             if (ReferenceEquals(e, _victim)) _removed = true;
         }
 
+        private void Step(EffectStepFact step)
+        {
+            if (Game.StackManager.Resolving is { } entry && _matched.Contains(entry))
+                _r.Resolution.Decisions.Add(step);
+        }
+
         private void Dispatch(EffectData effect, ActionVerb verb)
         {
             var entry = Game.StackManager.Resolving;
@@ -362,6 +389,7 @@ namespace Script.Tests
             {
                 _r.MatchedDispatched++;
                 _r.Verbs.Add(verb.ToString());
+                TraceDispatch(entry, effect, verb);
             }
             if (ReferenceEquals(entry, _victim)) _victimResolved = true;
             if (_entry != entry || effect?.EffectId != _r.EffectId ||
@@ -389,6 +417,7 @@ namespace Script.Tests
             {
                 _r.MatchedOutcome = e.HistoryOutcome.ToString();
                 CaptureAfter();
+                EndResolution(e);
                 if (e.HistoryOutcome == PublicHistoryOutcome.Succeeded) _r.MatchedCompleted++;
             }
             if (e == _victim) _victimResolved = true;
@@ -518,6 +547,8 @@ namespace Script.Tests
             Game.StackManager.OnEntryRemoved -= Remove;
             Game.TurnManager.OnStackEntryFinished -= Finish;
             Game.EffectEngine.OnActionDispatched -= Dispatch;
+            Game.EffectEngine.OnStepObserved -= Step;
+            Game.CardManager.OnCardStateChanged -= Changed;
         }
     }
 }

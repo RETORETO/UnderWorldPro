@@ -189,7 +189,8 @@ namespace Script.Tests
             }
             var projection = ZoneManager.ProjectCard(card, CardZone.AreaZone, 1);
             Script.IO.CardTemplateLookup.RegisterTemplate(card.PlayerTemplate);
-            using var replicaManager = new Script.Net.Godot.NetClientCardManager();
+            var replicaManager = new Script.Net.Godot.NetClientCardManager();
+            using var replicaManagerLifetime = new StandaloneNode(replicaManager);
             var replica = replicaManager.RebuildFromRef(projection);
             Assert.IsNotNull(replica);
             Assert.AreEqual(8, IconCountRule.CountOnCard(replica, "黑刀"));

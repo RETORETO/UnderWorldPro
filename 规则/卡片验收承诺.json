@@ -34744,11 +34744,12 @@
         "EVENT.HISTORICAL_FACT"
       ],
       "semanticClaims": [
-        "按袭击规则收集时锁 X，正常发入栈事件。保留 X 为零不发。"
+        "袭击 X 可放弃。按袭击规则收集时锁 X，正常发入栈事件。保留 X 为零不发。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JC/JC097_asiwang.tres",
-        "规则/裁定记录.json#R169"
+        "规则/裁定记录.json#R169",
+        "规则/裁定记录.json#R185"
       ],
       "requiredScenarios": [
         "SCN-JC-DEC12-C02"

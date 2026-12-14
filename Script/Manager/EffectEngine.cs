@@ -10,6 +10,8 @@ using System.Linq;
 
 namespace Script.Manager
 {
+    public sealed record EffectStepFact(string Effect, string Verb, string Reason, string Target, string Predicate);
+
     /// <summary>
     /// EffectEngine —— 新效果系统的统一结算引擎（单套系统，旧系统已删除迁移）。
     ///
@@ -48,6 +50,15 @@ namespace Script.Manager
         public TurnManager TurnManagerRef { get; set; }
         // 在动作链通过版本、条件和从属检查后记录一次派发，避免异步动词调用同步实现时重记。
         internal event System.Action<EffectData, ActionVerb> OnActionDispatched;
+        // 仅离线核查订阅。按执行路径记录分支决策，不能把“未派发”笼统当成可选步骤。
+        internal event System.Action<EffectStepFact> OnStepObserved;
+#if DEBUG
+        internal System.Func<EffectData, CardInstance, System.IDisposable> ObserveFixtureCall;
+#endif
+
+        private void ObserveStep(EffectData data, EffectAction step, string reason, CardInstance target = null)
+            => OnStepObserved?.Invoke(new EffectStepFact(data?.EffectId, step?.Verb.ToString(), reason,
+                target?.UID, step?.RequirePredicate));
 
         // ==================== 持续效果注册表 ====================
         // 记录每张卡**每条效果**实际生效（已授予）的持续效果：键 = 卡 UID + "#" + 效果 Id
@@ -258,6 +269,9 @@ namespace Script.Manager
             DeathEventVersion paidSacrifice = null, ActivationCardPayment cardPayment = null,
             System.Collections.Generic.List<LeftAttachedCardRef> leftAttachedRefs = null, StackEntry coreAbilityDeclaration = null)
         {
+#if DEBUG
+            using var traceCall = ObserveFixtureCall?.Invoke(data, source);
+#endif
             // 【地区卡·2026-11-02】**本次结算的赢取方**（`StackEntry.WinnerId` 透传，非赢取路径为 -1）。
             // 供"由赢取者开始"的逐人决策排序（`ResolvePlayerSide` 的"每位玩家" / `SacrificeChoice`）显式取值：
             // DQ002 佛罗伦萨 / DQ009 死者之城 / DQ029 华盛顿 D．C． 卡文都明写"由赢取某地区的玩家开始"。
@@ -2088,6 +2102,7 @@ namespace Script.Manager
                     }
                     if (!ActionConditionMet(action, source, target, targetAreaId))
                     {
+                        ObserveStep(data, action, "ConditionFalse");
                         GD.Print($"[EffectEngine] 【顺序群体】动作#{idx} {action.Verb} 条件不满足" +
                                  $"（{action.RequirePredicate}{(string.IsNullOrEmpty(action.RequireParam) ? "" : ":" + action.RequireParam)}）→ 跳过");
                         continue;
@@ -2100,13 +2115,16 @@ namespace Script.Manager
                         ExecuteActions(single, source, target, durationText, targetAreaId, actionConditionAlreadyChecked: true);
                         continue;
                     }
+                    ObserveStep(data, action, "MassBegin");
                     foreach (var c in mass)
                     {
                         if (c == null || c.IsDying) continue;
                         if (!string.IsNullOrWhiteSpace(action.MassFilter) && !MatchesMassActionFilter(c, action.MassFilter))
                             continue;
+                        ObserveStep(data, action, "Eligible", c);
                         ExecuteActions(single, source, c, durationText, targetAreaId, actionConditionAlreadyChecked: true);
                     }
+                    ObserveStep(data, action, "MassEnd");
                 }
             }
             finally
@@ -2177,6 +2195,7 @@ namespace Script.Manager
                     }
                     if (!ActionConditionMet(action, source, null, targetAreaId))
                     {
+                        ObserveStep(data, action, "ConditionFalse");
                         GD.Print($"[EffectEngine] 【顺序槽】动作#{idx} {action.Verb} 条件不满足" +
                                  $"（{action.RequirePredicate}{(string.IsNullOrEmpty(action.RequireParam) ? "" : ":" + action.RequireParam)}）→ 跳过");
                         continue;
@@ -2229,7 +2248,12 @@ namespace Script.Manager
                     _priorSegmentFailed = false;
                     foreach (var action in actions)
                     {
-                        if (action == null || (_priorSegmentFailed && action.ThenDependent)) continue;
+                        if (action == null) continue;
+                        if (_priorSegmentFailed && action.ThenDependent)
+                        {
+                            ObserveStep(data, action, "DependencyFailed");
+                            continue;
+                        }
                         CardInstance target = null;
                         if (action.TargetSlot > 0)
                         {
@@ -2239,12 +2263,21 @@ namespace Script.Manager
                             target = locked.Card;
                         }
                         RefreshCrossActionValue();
-                        if (!ActionConditionMet(action, source, target, area)
-                            || (action.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))) continue;
+                        if (!ActionConditionMet(action, source, target, area))
+                        {
+                            ObserveStep(data, action, "ConditionFalse");
+                            continue;
+                        }
+                        if (action.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))
+                        {
+                            ObserveStep(data, action, "VersionChanged");
+                            continue;
+                        }
                         var resolved = SubstituteValueArgs(action, source, target);
                         if (resolved != null)
                         {
                             OnActionDispatched?.Invoke(data, resolved.Verb);
+                            ObserveStep(data, resolved, "Dispatch", target);
                             await ExecuteVerbAsync(resolved, source, target, data.Duration, area);
                         }
                         if (SettlementGeneration != generation) return;
@@ -2524,6 +2557,7 @@ namespace Script.Manager
                 var raw = actions[i];
                 if (_priorSegmentFailed && raw != null && raw.ThenDependent)
                 {
+                    ObserveStep(_currentEffectData, raw, "DependencyFailed");
                     GD.Print($"[EffectEngine] ⏹ 前段未完整执行 → 跳过『然后』段动作 {raw.Verb}（后续独立动作不受影响）");
                     continue;
                 }
@@ -2535,6 +2569,7 @@ namespace Script.Manager
                 // 在普通链里，故在此补齐（必须放 `RefreshCrossActionValue` 之后：谓词可能读上一条动作的结果）。
                 if (!actionConditionAlreadyChecked && !ActionConditionMet(raw, source, target, targetAreaId))
                 {
+                    ObserveStep(_currentEffectData, raw, "ConditionFalse");
                     GD.Print($"[EffectEngine] ⏭ 动作 {raw?.Verb} 条件不满足"
                            + $"（{raw?.RequirePredicate}{(string.IsNullOrEmpty(raw?.RequireParam) ? "" : ":" + raw.RequireParam)}）→ 跳过本动作");
                     continue;
@@ -2545,6 +2580,7 @@ namespace Script.Manager
                 // 但**不取消整条效果**（同效果的独立动作照常执行）。
                 if (raw != null && raw.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))
                 {
+                    ObserveStep(_currentEffectData, raw, "VersionChanged");
                     GD.Print($"[EffectEngine] ⛔ 动作 {raw.Verb} 跳过：来源卡版本已变" +
                              $"（入栈 {Script.IO.WebSafeText.Int(_currentSourceVersionId)} → 现 {Script.IO.WebSafeText.Int(source?.VersionId ?? -1)}）" +
                              "——来源已离场/翻面/换身份，不得再按旧身份处理它");
@@ -2560,6 +2596,7 @@ namespace Script.Manager
                 var a = SubstituteValueArgs(raw, source, target);
                 if (a == null) continue;   // 【K1】`$X` → 本次动态值
                 OnActionDispatched?.Invoke(_currentEffectData, a.Verb);
+                ObserveStep(_currentEffectData, a, "Dispatch", target);
                 ExecuteVerb(a, source, target, durationText, targetAreaId);
                 // 【K11】该动词请求了玩家输入（如 PayOptional）→ 挂起剩余动作，等回调续算
                 if (_pendingChain != null)
@@ -3592,6 +3629,9 @@ namespace Script.Manager
         public async System.Threading.Tasks.Task ResolveEffectAsync(EffectData data, CardInstance source, CardInstance target, string targetAreaId, int winnerId, int targetVersionId, int targetPlayerId,
             CoreAbilityTargetDeclaration coreTargets = null)
         {
+#if DEBUG
+            using var traceCall = ObserveFixtureCall?.Invoke(data, source);
+#endif
             // 【2026-09·检视】与同步入口同款收尾：最外层结算结束后把整批检视合并呈现（`FlushInspectBatch`）。
             _resolveDepth++;
             try
@@ -3767,6 +3807,7 @@ namespace Script.Manager
                 var raw = actions[i];
                 if (_priorSegmentFailed && raw != null && raw.ThenDependent)
                 {
+                    ObserveStep(_currentEffectData, raw, "DependencyFailed");
                     GD.Print($"[EffectEngine] ⏹ 前段未完整执行 → 跳过『然后』段动作 {raw.Verb}（后续独立动作不受影响）");
                     continue;
                 }
@@ -3780,6 +3821,7 @@ namespace Script.Manager
                 // 【XQ 批B·2026-10-31】动作级条件（与同步链同款，见 `ExecuteActionsFrom` 同位置注释）。
                 if (!ActionConditionMet(raw, source, target, targetAreaId))
                 {
+                    ObserveStep(_currentEffectData, raw, "ConditionFalse");
                     GD.Print($"[EffectEngine] ⏭（异步链）动作 {raw?.Verb} 条件不满足"
                            + $"（{raw?.RequirePredicate}{(string.IsNullOrEmpty(raw?.RequireParam) ? "" : ":" + raw.RequireParam)}）→ 跳过本动作");
                     continue;
@@ -3787,6 +3829,7 @@ namespace Script.Manager
                 // 【P03·2026-11-13】动作级来源版本限定（异步链同办，见 `ExecuteActionsFrom` 同位置注释）。
                 if (raw != null && raw.RequireSourceVersionUnchanged && !IsSourceVersionCurrent(source))
                 {
+                    ObserveStep(_currentEffectData, raw, "VersionChanged");
                     GD.Print($"[EffectEngine] ⛔（异步链）动作 {raw.Verb} 跳过：来源卡版本已变" +
                              $"（入栈 {Script.IO.WebSafeText.Int(_currentSourceVersionId)} → 现 {Script.IO.WebSafeText.Int(source?.VersionId ?? -1)}）");
                     MarkActionIneffective(raw.Verb.ToString(), "来源卡版本已变");
@@ -3801,6 +3844,7 @@ namespace Script.Manager
                 var a = SubstituteValueArgs(raw, source, target);
                 if (a == null) continue;   // 【K1】`$X` → 本次动态值
                 OnActionDispatched?.Invoke(_currentEffectData, a.Verb);
+                ObserveStep(_currentEffectData, a, "Dispatch", target);
                 await ExecuteVerbAsync(a, source, target, durationText, targetAreaId);
             }
         }
@@ -3846,6 +3890,7 @@ namespace Script.Manager
                 }
                 int optDecider = resolvedController > 0 ? resolvedController : source?.EffectiveControllerId ?? -1;
                 bool doIt = await AskOptionalActionAsync(action, source, optDecider);
+                ObserveStep(_currentEffectData, action, doIt ? "OptionalAccepted" : "OptionalDeclined", target);
                 if (!doIt)
                 {
                     GD.Print($"[EffectEngine] ⏭ 可选动作被放弃：{action.Verb}（来源={source?.PlayerTemplate?.CardName}）→ 跳过本动作（独立后段照常，从属段阻断）");
@@ -4866,23 +4911,21 @@ namespace Script.Manager
                 : entry.EffectDataEffect?.PreventStackTermination == true;
 
         private bool HasFriendlyStackTerminationProtection(StackEntry entry)
-            => StackTerminationProtectors(entry).Any();
+            => StackTerminationProtectors(entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId).Any();
 
-        private System.Collections.Generic.IEnumerable<CardInstance> StackTerminationProtectors(StackEntry entry)
+        private System.Collections.Generic.IEnumerable<CardInstance> StackTerminationProtectors(int controller)
         {
-            int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
             return ActiveDeclarations().Where(x => controller > 0 && x.Effect.PreventFriendlyStackTermination
                 && x.Source.EffectiveControllerId == controller).Select(x => x.Source);
         }
 
-        internal (bool Intrinsic, System.Collections.Generic.List<string> Sources) ReadStackTerminationProtection(StackEntry entry)
+        internal (bool Hidden, string[] Sources) ReadControllerTerminationProtection(int controller)
         {
-            var protectors = StackTerminationProtectors(entry).Distinct().ToArray();
+            var protectors = StackTerminationProtectors(controller).Distinct().ToArray();
             bool Visible(CardInstance source) => !source.IsCovert && !source.IsPlanFaceDown &&
                 source.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone or CardZone.AssetZone;
-            var sources = protectors.Where(Visible).Select(source => source.UID).ToList();
-            return (HasIntrinsicStackTerminationProtection(entry) || sources.Count < protectors.Length,
-                sources.Count > 0 ? sources : null);
+            var sources = protectors.Where(Visible).Select(source => source.UID).ToArray();
+            return (sources.Length < protectors.Length, sources.Length > 0 ? sources : null);
         }
 
         internal System.Collections.Generic.List<Script.Net.StackAuraGrantSnap> ReadVisibleStackAuraGrants()
@@ -13539,12 +13582,13 @@ namespace Script.Manager
 
         /// <summary>导出当前生效中的玩家级费用修正（只读，供快照下行给客户端做减费展示）。
         /// 语义与 GetCostModification 的匹配规则一致，但导出的是「条目」而非某张卡的合计值。</summary>
-        public System.Collections.Generic.List<Script.Net.CostModSnap> GetActiveCostMods()
+        public System.Collections.Generic.List<Script.Net.CostModSnap> GetActiveCostMods(string scope = null)
         {
             var list = new System.Collections.Generic.List<Script.Net.CostModSnap>();
             foreach (var m in _timedModStack)
             {
-                if (m.Kind != "CostMod" || IsRenewableCostUsed(m)) continue;
+                if (m.Kind != "CostMod" || IsRenewableCostUsed(m) ||
+                    scope != null && !ScopeMatchesChannel(m.CostScope, scope)) continue;
                 list.Add(new Script.Net.CostModSnap
                 {
                     PlayerId = m.PlayerId,
@@ -13558,6 +13602,7 @@ namespace Script.Manager
             foreach (var (source, effect) in ActiveDeclarations())
             {
                 var mod = effect.ContinuousCostMod;
+                if (scope != null && mod != null && !ScopeMatchesChannel(mod.CostScope, scope)) continue;
                 if (mod?.RequireFriendlyCoreCharacter == true && !mod.PerTurn && string.IsNullOrEmpty(mod.AmountExpr))
                 {
                     int seat = source.EffectiveControllerId;
@@ -15905,10 +15950,13 @@ namespace Script.Manager
             foreach (var card in ZoneManagerRef.GetZoneCards(zone, pid))
             {
                 if (card == null || card.IsDying || card.IsCovert || IsTextBlank(card)) continue;
-                foreach (var e in EffectsOf(card))
+                var effects = card.EffectiveEffectView;
+                if (effects == null) continue;
+                for (int i = 0; i < effects.Count; i++)
                 {
+                    var e = effects[i];
                     if (e == null || (e.Timing != EffectTiming.Static && e.Timing != EffectTiming.Continuous)
-                        || !IsEffectActiveInZone(e, card)) continue;
+                        || e.StaticEffects is not { Count: > 0 } || !IsEffectActiveInZone(e, card)) continue;
                     if (e.Timing == EffectTiming.Continuous && !EvaluatePrereq(card, e)) continue;
                     foreach (var rule in e.StaticEffects)
                         if (rule != null && rule.Kind == kind) yield return (card, rule);
@@ -15920,8 +15968,10 @@ namespace Script.Manager
         public bool IsDrawBlockedOutsideDrawStep()
         {
             if (TurnManagerRef?.CurrentPhase == TurnManager.TurnPhase.StartDraw) return false;
-            foreach (var _ in ActiveScopedRules(StaticKind.BlockDrawOutsideDrawStep, CardZone.AreaZone)) return true;
-            return false;
+            if (_projection?.DrawBlockedOutsideDrawStep is bool cached) return cached;
+            bool blocked = ActiveScopedRules(StaticKind.BlockDrawOutsideDrawStep, CardZone.AreaZone).Any();
+            if (_projection != null) _projection.DrawBlockedOutsideDrawStep = blocked;
+            return blocked;
         }
 
         public bool IsEnemyEffectDiscardBlocked(int discarderId, int causePlayerId)
@@ -19799,15 +19849,29 @@ namespace Script.Manager
         public bool IsSorceryTargetBlocked(CardInstance target, int caster = -1)
         {
             if (target == null || !target.IsExertingEffects || target.IsDying) return false;
-            if (!IsTextBlank(target) && EffectsOf(target).Any(effect => effect?.BlocksSorceryTarget == true
-                && IsEffectActiveInZone(effect, target) && EvaluatePrereq(target, effect))) return true;
-            return caster is 1 or 2 && CardManager.MapInstanceToTargetKind(target) == TargetKind.Character
-                && target.AttachedCards != null && target.AttachedCards.Any(attachment => attachment != null
-                    && attachment.EffectiveControllerId == SecretDuelRule.OpponentOf(caster)
-                    && attachment.IsExertingEffects && !attachment.IsPlanFaceDown && !attachment.IsDying && !IsTextBlank(attachment)
-                    && ReferenceEquals(attachment.AttachedTo, target)
-                    && EffectsOf(attachment).Any(effect => effect?.BlocksEnemySorceryTargetingHost == true
-                        && IsEffectActiveInZone(effect, attachment) && EvaluatePrereq(attachment, effect)));
+            if (!IsTextBlank(target) && target.EffectiveEffectView is { } effects)
+                for (int i = 0; i < effects.Count; i++)
+                {
+                    var effect = effects[i];
+                    if (effect?.BlocksSorceryTarget == true && IsEffectActiveInZone(effect, target)
+                        && EvaluatePrereq(target, effect)) return true;
+                }
+            if (caster is not (1 or 2) || target.AttachedCards is not { Count: > 0 }
+                || CardManager.MapInstanceToTargetKind(target) != TargetKind.Character) return false;
+            foreach (var attachment in target.AttachedCards)
+            {
+                if (attachment == null || attachment.EffectiveControllerId != SecretDuelRule.OpponentOf(caster)
+                    || !attachment.IsExertingEffects || attachment.IsPlanFaceDown || attachment.IsDying
+                    || IsTextBlank(attachment) || !ReferenceEquals(attachment.AttachedTo, target)
+                    || attachment.EffectiveEffectView is not { } grants) continue;
+                for (int i = 0; i < grants.Count; i++)
+                {
+                    var effect = grants[i];
+                    if (effect?.BlocksEnemySorceryTargetingHost == true && IsEffectActiveInZone(effect, attachment)
+                        && EvaluatePrereq(attachment, effect)) return true;
+                }
+            }
+            return false;
         }
 
         public bool HasQuickPlayPermission(CardInstance card)
@@ -19828,13 +19892,23 @@ namespace Script.Manager
         }
 
         public bool IsTargetBlockedBySourceDomain(CardInstance source, CardInstance target)
-            => source?.MagicDomains.Count > 0 && target?.AttachedCards != null
-               && target.AttachedCards.Any(attachment => attachment != null && !attachment.IsDying
-                   && !attachment.IsCovert && !attachment.IsPlanFaceDown && !IsTextBlank(attachment)
-                   && ReferenceEquals(attachment.AttachedTo, target)
-                   && EffectsOf(attachment).Any(effect => effect != null && (int)effect.BlocksHostTargetingFromDomain >= 0
-                       && source.MagicDomains.Contains(effect.BlocksHostTargetingFromDomain)
-                       && IsEffectActiveInZone(effect, attachment) && EvaluatePrereq(attachment, effect)));
+        {
+            if (source?.MagicDomains is not { Count: > 0 } || target?.AttachedCards is not { Count: > 0 }) return false;
+            foreach (var attachment in target.AttachedCards)
+            {
+                if (attachment == null || attachment.IsDying || attachment.IsCovert || attachment.IsPlanFaceDown
+                    || IsTextBlank(attachment) || !ReferenceEquals(attachment.AttachedTo, target)
+                    || attachment.EffectiveEffectView is not { } effects) continue;
+                for (int i = 0; i < effects.Count; i++)
+                {
+                    var effect = effects[i];
+                    if (effect != null && (int)effect.BlocksHostTargetingFromDomain >= 0
+                        && source.MagicDomains.Contains(effect.BlocksHostTargetingFromDomain)
+                        && IsEffectActiveInZone(effect, attachment) && EvaluatePrereq(attachment, effect)) return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>【P3·K29】该卡在本回合的重置步骤中是否**不能被重置**（JC108）：
         /// 需满足 ① 本卡是**角色**（卡文"敌方**角色**"）② 其上有牌封印（`SealedCards` 非空）
@@ -22986,8 +23060,11 @@ namespace Script.Manager
             // 【用户口径·2026-09】背面朝上的卡（暗藏者）**不提供**持续/静止规则 ⇒ 其"只受装备与祝福结附"
             // 也随之失效（与 `RegisterPersistent` 的暗藏门禁同口径；本判定读印刷规则，故必须在此单独判一次）。
             if (target.IsCovert) return null;
-            foreach (var e in target.EffectiveEffects)
+            var effects = target.EffectiveEffectView;
+            if (effects == null) return null;
+            for (int i = 0; i < effects.Count; i++)
             {
+                var e = effects[i];
                 if (e?.StaticEffects == null) continue;
                 foreach (var s in e.StaticEffects)
                     if (s != null && s.Kind == StaticKind.OnlyAttachWithSubCategories) return s.Param ?? "";
@@ -23036,8 +23113,11 @@ namespace Script.Manager
         {
             if (target == null || target.TextBlanked) return null;
             if (target.IsCovert) return null;
-            foreach (var e in target.EffectiveEffects)
+            var effects = target.EffectiveEffectView;
+            if (effects == null) return null;
+            for (int i = 0; i < effects.Count; i++)
             {
+                var e = effects[i];
                 if (e?.StaticEffects == null) continue;
                 foreach (var s in e.StaticEffects)
                 {
@@ -23111,7 +23191,7 @@ namespace Script.Manager
             int targetVersionAtSelection = -1, DeathEventVersion paidSacrifice = null, ActivationCardPayment cardPayment = null,
             StackEntry chosenStackEntry = null, System.Collections.Generic.IReadOnlyList<EffectMode> orderedModes = null,
             int? historyPaidMana = null, CardInstance historyTappedCard = null, bool historyRevealedPlan = false,
-            CoreAbilityTargetDeclaration coreTargets = null)
+            CoreAbilityTargetDeclaration coreTargets = null, string activationOrigin = null)
         {
             if (sm == null || card == null || ability == null) return false;
             var entry = new StackEntry(card.OwnerId, $"[激活]{ability.EffectId}")
@@ -23122,6 +23202,7 @@ namespace Script.Manager
                 // `ActivateAbility`）登记过，结算分支据此**不再二次检查/二次登记**，
                 // 否则首次结算会被自己刚登记的计数判成"已达上限"而跳过。
                 FromActivation = true,
+                ActivationOrigin = activationOrigin,
                 HistoryPaidMana = historyPaidMana,
                 HistoryCostText = historyTappedCard == null ? null : $"横置{TurnManager.HistoryPublicCardLabel(historyTappedCard)}",
                 HistoryRevealedPlan = historyRevealedPlan,
@@ -24036,6 +24117,7 @@ namespace Script.Manager
             //      否则 JC020 效果B 先牺牲自身入墓地（第 3.5 步），ZoneDetailId 已非宿主地区，
             //      本地区(IsLocalZone)结算判定基准会丢失 → 目标移动不判丢失。
             //      source.ZoneDetailId = 宿主角色所在地区（附属 MoveToAttachedZone 时设置）。
+            var activationOrigin = source?.CurrentZone.ToString();
             string srcZoneSnap = data.Target?.AdjacentToSourceArea == true
                 ? TargetValidity.CurrentAbilityOriginArea(source) : source?.ZoneDetailId ?? "";
             int srcCtrlSnap = data.MaxUsesPerTurnPerActivator ? payerId : source?.ControllerId ?? 0;
@@ -24206,7 +24288,8 @@ namespace Script.Manager
                     optionalTargetSkipped: optionalTargetNotChosen, attachHostLock: attachHostLock,
                     targetVersionAtSelection: targetVersionAtSelection, paidSacrifice: paidSacrifice, cardPayment: cardPayment,
                     chosenStackEntry: chosenStackEntry, orderedModes: orderedModes, historyPaidMana: cost,
-                    historyTappedCard: tapCostCard ?? (tappedSource ? source : null), historyRevealedPlan: revealedPlan, coreTargets: coreTargets))
+                    historyTappedCard: tapCostCard ?? (tappedSource ? source : null), historyRevealedPlan: revealedPlan,
+                    coreTargets: coreTargets, activationOrigin: activationOrigin))
                     return false;
                 TurnManagerRef.OpenPriorityWindow($"玩家{payerId} 能力发动入堆叠");
             }
@@ -24262,8 +24345,8 @@ namespace Script.Manager
         internal int QuoteBotDuelPoints(CardInstance card, int playerId)
         {
             var active = _pendingSecretDuel;
-            var state = active != null && active.Generation == SettlementGeneration ? active : new SecretDuelState();
-            return ScoreSecretDuelCard(card, playerId, state, log: false)
+            var state = active != null && active.Generation == SettlementGeneration ? active : null;
+            return ScoreSecretDuelCard(card, playerId, state, log: false, quotes: _projection)
                 + ReadNextSecretDuelBonus(playerId, card, consume: false);
         }
 
@@ -24382,8 +24465,11 @@ namespace Script.Manager
         }
 
         /// <summary>持续型分数修正按适用对象分别求值。展示牌加成保留原有筛选。</summary>
-        private int PersistentDuelBonus(CardInstance shown, int playerId, bool log)
+        private int PersistentDuelBonus(CardInstance shown, int playerId, bool log, ProjectionScope quotes)
         {
+            // Cache absence only. A present modifier can depend on each individual shown card.
+            if (quotes != null && (quotes.SeatsWithoutDuelModifiers & (1 << playerId)) != 0) return 0;
+            bool hasModifier = false;
             var zm = ZoneManagerRef;
             if (playerId <= 0 || zm == null) return 0;
             int sum = 0;
@@ -24405,6 +24491,7 @@ namespace Script.Manager
                             if (ce.SecretDuelShownBonus == 0 && string.IsNullOrWhiteSpace(ce.SecretDuelShownBonusExpr)) continue;
                             if (!IsEffectActiveInZone(ce, card)) continue;
                             if (!EvaluatePrereq(card, ce)) continue;
+                            hasModifier = true;
                             if (shown == null || !DeckSearchFilter.Matches(ce.SecretDuelShownBonusFilter, shown)) continue;
                             int add = ResolveDuelBonusAmount(ce.SecretDuelShownBonusExpr, ce.SecretDuelShownBonus, card, shown);
                             if (add == 0) continue;
@@ -24423,6 +24510,7 @@ namespace Script.Manager
                         if (!affectsPlayer && !affectsShown) continue;
                         if (!IsEffectActiveInZone(e, card)) continue;
                         if (!EvaluatePrereq(card, e)) continue;
+                        hasModifier = true;
                         int modifier = affectsPlayer ? ResolveDuelBonusAmount(e.SecretDuelPlayerBonusExpr, 0, card, null) : 0;
                         if (affectsShown && DeckSearchFilter.Matches(e.SecretDuelShownBonusFilter, shown))
                             modifier += ResolveDuelBonusAmount(e.SecretDuelShownBonusExpr, e.SecretDuelShownBonus, card, shown);
@@ -24432,6 +24520,8 @@ namespace Script.Manager
                     }
                 }
             }
+            if (!hasModifier && quotes != null && shown != null && playerId is 1 or 2)
+                quotes.SeatsWithoutDuelModifiers |= 1 << playerId;
             return sum;
         }
 
@@ -24695,14 +24785,16 @@ namespace Script.Manager
                      (st.Winner > 0 ? $"玩家{st.Winner} 获胜" : "平手（无人获胜，不放任何标志）"));
         }
 
-        private int ScoreSecretDuelCard(CardInstance shown, int seat, SecretDuelState state, bool log = true)
+        private int ScoreSecretDuelCard(CardInstance shown, int seat, SecretDuelState state, bool log = true,
+            ProjectionScope quotes = null)
         {
             // 【WM067-2·2026-11-30】「双方卡牌上的隐秘能力框视作空白」＝计分时隐秘值（含条件隐秘值）
             // 一律 +0，印刷费用照算。判据与"【隐秘】前提被截断"共用 `IsSecretBoxBlanked()`。
-            bool blankSecretBox = IsSecretBoxBlanked();
+            bool blankSecretBox = quotes == null || _secretBoxScanGuard ? IsSecretBoxBlanked()
+                : (quotes.BotSecretBoxBlanked ??= IsSecretBoxBlanked());
             int conditional = blankSecretBox ? 0 : ConditionalSecretOf(shown, log);
-            int shownBonus = ShownBonusOf(state, shown, seat);
-            int persistent = PersistentDuelBonus(shown, seat, log);
+            int shownBonus = state == null ? 0 : ShownBonusOf(state, shown, seat);
+            int persistent = PersistentDuelBonus(shown, seat, log, quotes);
             int total = SecretDuelRule.ScoreWith(shown, conditional, shownBonus, blankSecretBox) + persistent;
             var printed = shown?.PlayerTemplate;
             if (log)

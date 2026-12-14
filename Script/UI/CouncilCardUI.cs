@@ -173,15 +173,16 @@ namespace Script.UI
             }
 
             UpdateHoverVisual((float)delta);
-            if (GlobalPosition.DistanceTo(_targetPosition) > CardMoveAnim.ArriveEpsilon)
+            var current = GlobalPosition;
+            if (current.DistanceTo(_targetPosition) > CardMoveAnim.ArriveEpsilon)
             {
                 float speed = MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
-                GlobalPosition = GlobalPosition.Lerp(_targetPosition, CardMoveAnim.StepFactor(speed, delta));
+                GlobalPosition = current.Lerp(_targetPosition, CardMoveAnim.StepFactor(speed, delta));
             }
             else
             {
-                GlobalPosition = _targetPosition;
-                CardMoveAnim.Settle(this);
+                if (current != _targetPosition) GlobalPosition = _targetPosition;
+                if (MoveZApplied) CardMoveAnim.Settle(this);
             }
         }
 

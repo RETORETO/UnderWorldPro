@@ -41,6 +41,8 @@ namespace Script.UI
 
         // ---------- 内部状态 ----------
         private CardInstance _instance;
+        private string _pendingArtPath;
+        private System.Action<Texture2D> _artCallback;
         public CardInstance Instance => _instance;
         public bool IsSelected { get; private set; }
 
@@ -72,7 +74,11 @@ namespace Script.UI
         public Vector2 TargetPosition
         {
             get => _targetPosition;
-            set => _targetPosition = value;
+            set
+            {
+                if (_targetPosition != value) WakeMotion();
+                _targetPosition = value;
+            }
         }
 
         /// <summary>
@@ -123,7 +129,16 @@ namespace Script.UI
         public Vector2 MoveFrom { get; private set; }
         /// <summary>动画抬层前的原层级（Apply 记、Settle/Cancel 还原）。</summary>
         public int MoveSavedZ { get; set; }
-        public bool MoveZApplied { get; set; }
+        private bool _moveZApplied;
+        public bool MoveZApplied
+        {
+            get => _moveZApplied;
+            set
+            {
+                if (value) WakeMotion();
+                _moveZApplied = value;
+            }
+        }
         private float MoveSpeed => MoveZApplied ? ReturnSpeed * CardMoveAnim.ZoneTravelSpeedFactor : ReturnSpeed;
 
         /// <summary>
@@ -195,6 +210,7 @@ namespace Script.UI
             // 两者此刻相等，但本方法会被"排版后"和"回跳起点后"两个时机共用，用目标位才不依赖调用时机。
             _rotCenterGoal = TargetPosition + PivotOffset.Rotated(Mathf.DegToRad(_rotToDeg));
             RotationDegrees = _rotFromDeg;
+            WakeMotion();
             _rotActive = true;
         }
 
@@ -216,6 +232,7 @@ namespace Script.UI
             _rotToDeg = target;
             _rotCenterGoal = TargetPosition + PivotOffset.Rotated(Mathf.DegToRad(_rotToDeg));
             RotationDegrees = _rotFromDeg;
+            WakeMotion();
             _rotActive = true;
         }
 
@@ -278,6 +295,7 @@ namespace Script.UI
         {
             // 新节点已经按最新投影设置权威面。若这一份同时换面，将该段接在原有播放之后。
             bool queuedFaceUp = playback.ToFaceUp ^ (playback.ExtraLegs % 2 != 0);
+            WakeMotion();
             _flipping = true;
             _flipT = playback.Progress;
             _flipToFaceUp = playback.ToFaceUp;
@@ -341,6 +359,7 @@ namespace Script.UI
         /// <summary>翻面动画的公共起点（单段 / 闪烁多段共用）：只负责摆好状态，推进交给 `StepFlip`。</summary>
         private void StartFlipLeg(bool fromFaceUp, bool toFaceUp, int extraLegs)
         {
+            WakeMotion();
             _flipping = true;
             _flipT = 0f;
             _flipToFaceUp = toFaceUp;
@@ -511,6 +530,7 @@ namespace Script.UI
             float k = CardZoneScaleAnim.RatioOf(fromScale);
             if (!CardZoneScaleAnim.ShouldScale(k, _restScale)) { CancelZoneScale(); return; }
 
+            WakeMotion();
             _zoneScaling = true;
             _zoneScale = k;
             ApplyVisualScale();     // 立刻生效：否则第一帧还是目标尺寸，读作"先变大再缩回去"
@@ -573,12 +593,44 @@ namespace Script.UI
 
         // ---------- 卡背缓存（避免重复加载） ----------
         private static Texture2D _cachedBackTexture;
+        private bool _deckBackOnly;
+
+        private static Texture2D CardBackTexture()
+        {
+            if (_cachedBackTexture == null)
+            {
+                _cachedBackTexture = ResourceLoader.Load<Texture2D>(CardArtPath.CardBack);
+                if (_cachedBackTexture == null)
+                    GD.PrintErr($"[CardUI] 卡背加载失败: {CardArtPath.CardBack}");
+            }
+            return _cachedBackTexture;
+        }
+
+        // Pile backs never become hand cards. Keep the CardUI identity used for layout and
+        // incremental removal without instantiating labels, front art or interaction signals.
+        internal static CardUI CreateDeckBack()
+        {
+            CardBackTexture();
+            return new CardUI
+            {
+                _deckBackOnly = true,
+                TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+                TextureRepeat = TextureRepeatEnum.Enabled,
+                ProcessMode = ProcessModeEnum.Disabled,
+                MouseFilter = MouseFilterEnum.Ignore,
+                FreezeSmoothMove = true,
+            };
+        }
 
         // ============================================================
         // 生命周期
         // ============================================================
         public override void _Ready()
         {
+            // Godot enables physics notifications for an overridden _Notification.
+            // This control only observes transforms, never physics ticks.
+            SetPhysicsProcess(false);
+            if (_deckBackOnly) return;
             CheckExports();
 
             // 【转变·2026-11-26】卡图倒置的枢轴＝卡图自身中心，尺寸变了要重算。
@@ -612,7 +664,6 @@ namespace Script.UI
 
             // 【2026-10-20】数值标签统一角标风格（暖金 + 黑描边）；提示性文字默认隐藏，见 `CardTextVisibility`。
             ApplyValueBadgeStyle();
-            CardTextVisibility.Changed += OnCardTextVisibilityChanged;
 
             SetFace(false);
             _targetPosition = Position;
@@ -668,7 +719,18 @@ namespace Script.UI
         private System.Func<Rect2> _anchorProvider;
 
         /// <summary>是否处于手牌上下文（父容器名 HandContainer，单机/联机两侧同名）。</summary>
-        private bool IsHandContext => GetParent() is Control p && p.Name == "HandContainer";
+        // 抽牌和挤位也使用移动动画，但必须保持手牌槽位的左右遮挡顺序。
+        // 重排可能发生在上一段动画或悬停尚未结束时，更新它们的还原值。
+        internal int RestingZ => _hoverZSaved ? _hoverSavedZ : ZIndex;
+
+        internal void SetHandOrder(int z)
+        {
+            if (MoveZApplied) MoveSavedZ = z;
+            if (_hoverZSaved) _hoverSavedZ = z;
+            if (!_isDragging) ZIndex = _hoverZSaved ? Layers.CardDragging - 1 : z;
+        }
+
+        internal bool IsHandContext => GetParent() is Control p && p.Name == "HandContainer";
 
         /// <summary>当前悬停附加偏移（全局坐标，含缩放补偿）。</summary>
         private Vector2 HoverOffset()
@@ -690,7 +752,7 @@ namespace Script.UI
                 // 缩放值不在这里写：交给 `ApplyVisualScale()` 与区域尺寸系数相乘后统一落地
                 _hoverScaleApplied = true;
                 if (!_hoverZSaved) { _hoverSavedZ = ZIndex; _hoverZSaved = true; }
-                ZIndex = Layers.CardBase + 45;   // 悬停中的卡压住同排其它卡（仍低于拖拽层 400）
+                ZIndex = IsHandContext ? Layers.CardDragging - 1 : Layers.CardBase + 45;   // 悬停中的卡压住同排其它卡（仍低于拖拽层 400）
             }
             else if (_hoverScaleApplied)
             {
@@ -720,6 +782,7 @@ namespace Script.UI
                 // 两套动画同时抢位置会抖（见 ArenaOl 注释）。
                 bool blocked = IsHandContext && SuppressHoverLift;
                 _hoverTarget = blocked ? 0 : 1;
+                if (!blocked) WakeMotion();
             }
 
             // 【2026-11-07·G7】原"只抬层不缩放"分支已删：`CardHoverPolicy` 表内没有任何一项是
@@ -739,6 +802,38 @@ namespace Script.UI
         {
             _hoverTarget = 0;
             CardPreviewBus.EndHover(this);
+        }
+
+        // Opt in only for arena-controlled cards. Never re-enable processing
+        // that a preview, deck or other owner disabled independently.
+        internal bool AllowMotionSleep { get; set; }
+        private bool _motionSleeping;
+        private Vector2 _settledScale;
+
+        private void WakeMotion()
+        {
+            if (!_motionSleeping) return;
+            _motionSleeping = false;
+            SetNotifyTransform(false);
+            SetProcess(true);
+        }
+
+        public override void _Notification(int what)
+        {
+            if (what == NotificationTransformChanged && _motionSleeping &&
+                (!GlobalPosition.IsEqualApprox(_targetPosition) || !Scale.IsEqualApprox(_settledScale)))
+                WakeMotion();
+        }
+
+        private void RestMotion()
+        {
+            if (!AllowMotionSleep || _motionSleeping || _flipping || _rotActive || _zoneScaling ||
+                _artRotActive || _hoverTarget != 0 || _hoverT > 0 || _hoverScaleApplied ||
+                _collapseScale != 1f || TraceFrames > 0 || MoveZApplied || !IsInsideTree() || !IsProcessing()) return;
+            _settledScale = Scale;
+            _motionSleeping = true;
+            SetNotifyTransform(true);
+            SetProcess(false);
         }
 
         public override void _Process(double delta)
@@ -795,17 +890,19 @@ namespace Script.UI
             if (_rotActive)
                 goal = _rotCenterGoal + HoverOffset() + FlipOffset()
                        - PivotOffset.Rotated(Mathf.DegToRad(RotationDegrees));
-            if (GlobalPosition.DistanceTo(goal) > CardMoveAnim.ArriveEpsilon)
+            var current = GlobalPosition;
+            if (current.DistanceTo(goal) > CardMoveAnim.ArriveEpsilon)
             {
                 // 【2026-10-21】系数改为帧率无关（60fps 下与旧的固定 0.15 逐帧一致）
-                GlobalPosition = GlobalPosition.Lerp(goal, CardMoveAnim.StepFactor(MoveSpeed, delta));
+                GlobalPosition = current.Lerp(goal, CardMoveAnim.StepFactor(MoveSpeed, delta));
             }
             else
             {
-                GlobalPosition = goal;
-                CardMoveAnim.Settle(this);   // 到位：还原动画期间抬高的层级
+                if (current != goal) GlobalPosition = goal;
+                if (MoveZApplied) CardMoveAnim.Settle(this);   // 到位：还原动画期间抬高的层级
             }
             StepMoveTrace((float)delta, goal);
+            if (AllowMotionSleep && current.IsEqualApprox(goal)) RestMotion();
         }
 
         // ============================================================
@@ -825,6 +922,7 @@ namespace Script.UI
         /// <summary>开始追踪（由 `CardMoveAnim.ApplyAt` 在回跳起点后调用）。</summary>
         internal void BeginMoveTrace()
         {
+            WakeMotion();
             TraceFrames = 60;   // 60 帧 ≈ 1 秒；少于这个数没跑完就说明节点中途被重建销毁
             _traceBuf = "";
         }
@@ -844,7 +942,8 @@ namespace Script.UI
             get => _freezeSmooth;
             set
             {
-                _freezeSmooth = value;
+                WakeMotion();
+            _freezeSmooth = value;
                 if (value) CardMoveAnim.Cancel(this);   // 冻结前先还层级，避免动画状态残留
             }
         }
@@ -968,7 +1067,7 @@ namespace Script.UI
         public void BeginDrag()
         {
             if (!CanDrag || _isDragging) return;
-            GameSfx.Play("card_pick");
+            WakeMotion();
             _isDragging = true;
             CardMoveAnim.Cancel(this);   // 【2026-10-21】拖拽优先：先结束未完成的换区位移
             if (UsesHandTargetArrow)
@@ -1005,8 +1104,12 @@ namespace Script.UI
         // ============================================================
         public void Setup(CardInstance instance)
         {
+#if !GODOT_WEB
+            SetupCountForTest++;
+#endif
             if (instance == null)
             {
+                CancelPendingArt();
                 _instance = null;
                 ClearLabels();
                 SetFace(false);
@@ -1017,6 +1120,7 @@ namespace Script.UI
             var template = instance.PlayerTemplate;
             if (template == null)
             {
+                CancelPendingArt();
                 GD.PrintErr("❌ PlayerTemplate 为 null");
                 SetFace(false);
                 return;
@@ -1044,34 +1148,35 @@ namespace Script.UI
                 TaskCardPresentation.SetOrientation(_cardImage, template.IsTaskArea ? false : null);
                 if (KeepPrintedFace && !template.IsTaskArea) TaskCardPresentation.SetCost(_frontface, null);
                 string imagePath = ResolveCardImagePath(template.UID);
-                CardArtStore.Request(imagePath, texture =>
+                if (_pendingArtPath != imagePath || _artCallback == null)
                 {
-                    if (texture == null) return;
-                    if (!GodotObject.IsInstanceValid(this) || _instance != instance) return;
-                    if (!KeepPrintedFace) texture = BattleCardPlate.FitArt(texture);
-                    _plate?.SetArtWidth(texture.GetWidth());
-                    if (_frontface != null && GodotObject.IsInstanceValid(_frontface))
+                    CancelPendingArt();
+                    _pendingArtPath = imagePath;
+                    _artCallback = texture =>
                     {
-                        TaskCardPresentation.SetTexture(_frontface, texture);
-                        _frontface.Modulate = Colors.White;                  // 清掉可能的占位灰
-                    }
-                    // 同步赋值给 CardImage 节点，确保任意显示节点都有卡图（避免正面不显示）
-                    if (_cardImage != null && GodotObject.IsInstanceValid(_cardImage))
-                        TaskCardPresentation.SetTexture(_cardImage, texture);
-                });
+                        if (_pendingArtPath != imagePath) return;
+                        _pendingArtPath = null;
+                        _artCallback = null;
+                        if (texture == null || !GodotObject.IsInstanceValid(this)) return;
+                        if (!KeepPrintedFace) texture = BattleCardPlate.FitArt(texture);
+                        _plate?.SetArtWidth(texture.GetWidth());
+                        if (_frontface != null && GodotObject.IsInstanceValid(_frontface))
+                        {
+                            TaskCardPresentation.SetTexture(_frontface, texture);
+                            _frontface.Modulate = Colors.White;                  // 清掉可能的占位灰
+                        }
+                        // 同步赋值给 CardImage 节点，确保任意显示节点都有卡图（避免正面不显示）
+                        if (_cardImage != null && GodotObject.IsInstanceValid(_cardImage))
+                            TaskCardPresentation.SetTexture(_cardImage, texture);
+                    };
+                    CardArtStore.Request(imagePath, _artCallback);
+                }
             }
 
             // ---------- 加载背面卡图（仅首次加载，之后缓存） ----------
             if (_backface != null)
             {
-                if (_cachedBackTexture == null)
-                {
-                    string backPath = CardArtPath.CardBack;
-                    _cachedBackTexture = ResourceLoader.Load<Texture2D>(backPath);
-                    if (_cachedBackTexture == null)
-                        GD.PrintErr($"[CardUI] 卡背加载失败: {backPath}");
-                }
-                _backface.Texture = _cachedBackTexture;
+                _backface.Texture = CardBackTexture();
             }
 
             SetFace(true);
@@ -1229,8 +1334,61 @@ namespace Script.UI
             SetFace(IsFaceUp);
         }
 
+        private void CancelPendingArt()
+        {
+            if (_artCallback != null) CardArtStore.Unsubscribe(_pendingArtPath, _artCallback);
+            _pendingArtPath = null;
+            _artCallback = null;
+        }
+
+        internal void ResetForHandPool()
+        {
+            CardPreviewBus.EndHover(this);
+            CardMoveAnim.Cancel(this);
+            ClearMoveFrom();
+            MoveDelay = 0;
+            CancelFlip();
+            FinishArtInvert();
+            SnapRotation();
+            _hoverTarget = 0;
+            _hoverT = 0;
+            _hoverScaleApplied = _hoverZSaved = false;
+            FreezeSmoothMove = PinnedTargetPosition = StackedMode = CanDrag = false;
+            RestOwner = null;
+            RestCenterLocal = null;
+            RestRotationDeg = float.NaN;
+            Position = _targetPosition = Vector2.Zero;
+            SetRestVisualScale(1f);
+            ResetCollapseScale();
+            ResetVisualScale();
+            SetSelected(false);
+            SetActivatableHighlight(false);
+            SetSelectableHighlight(false);
+            SetPickedHighlight(false);
+            SetTargetHighlight(false);
+            SetPaidRevealBlocked(false);
+            ClearDamageDisplay();
+            SetMask(null);
+            Modulate = Colors.White;
+            ZIndex = 0;
+        }
+
+        public override void _EnterTree()
+        {
+            if (!_deckBackOnly) CardTextVisibility.Changed += OnCardTextVisibilityChanged;
+            // 短暂移出树再挂回时恢复订阅，仍使用同一下载。
+            if (_pendingArtPath != null && _artCallback != null)
+            {
+                CardArtStore.Unsubscribe(_pendingArtPath, _artCallback);
+                CardArtStore.Request(_pendingArtPath, _artCallback);
+            }
+        }
+
         public override void _ExitTree()
         {
+            WakeMotion();
+            if (_artCallback != null) CardArtStore.Unsubscribe(_pendingArtPath, _artCallback);
+            if (_deckBackOnly) return;
             CardTextVisibility.Changed -= OnCardTextVisibilityChanged;
             // 【2026-11-06·A7 取证】飞行追踪没跑完就被销毁 ⇒ 打印已飞的帧与残距，
             // 这是"新快照重建把飞行打断"的直接证据（换区动画只播了前几十毫秒）。
@@ -1305,7 +1463,6 @@ namespace Script.UI
                     ZIndex = 0;
                     TargetPosition = _initialGlobalPosition;
                 }
-                GameSfx.Play("card_return");
                 GD.Print($"[CardUI] 拖拽取消");
             }
         }
@@ -1435,6 +1592,7 @@ namespace Script.UI
             _artDegCurrent = fromDeg;
             _artDegTarget = target;
             ForEachArtNode(art => ApplyArtDegreesRaw(art, fromDeg));
+            WakeMotion();
             _artRotActive = true;
         }
 
@@ -1521,6 +1679,7 @@ namespace Script.UI
 
         public void SetPaidRevealBlocked(bool blocked)
         {
+            if (_paidRevealBlocked == blocked) return;
             _paidRevealBlocked = blocked;
             if (_backface != null)
                 _backface.Modulate = blocked ? new Color(0.55f, 0.55f, 0.55f) : Colors.White;
@@ -1598,6 +1757,12 @@ namespace Script.UI
         public override void _Draw()
         {
             base._Draw();
+            if (_deckBackOnly)
+            {
+                if (_cachedBackTexture != null)
+                    DrawTextureRect(_cachedBackTexture, new Rect2(Vector2.Zero, Size), false);
+                return;
+            }
 
             // 伤害高亮边框：在本地坐标系中绘制，会随节点旋转而旋转，
             // 因此视觉上始终与卡牌真实区域重合。
@@ -1684,35 +1849,38 @@ namespace Script.UI
         public void SetAllocationDisplay(int damage, int trauma, string extraLine = null)
         {
             if (_damageAllocationLabel == null) return;
+            if (damage <= 0 && trauma <= 0 && string.IsNullOrEmpty(extraLine))
+            {
+                if (_damageAllocationLabel.Visible)
+                {
+                    _damageAllocationLabel.Text = "";
+                    _damageAllocationLabel.Visible = false;
+                }
+                SetDamageHighlight(false);
+                return;
+            }
             var lines = new System.Collections.Generic.List<string>(3);
             if (damage > 0) lines.Add($"分配伤害{damage}点");
             if (trauma > 0) lines.Add($"分配创伤{trauma}点");
             // 【LC·护卫 N·2026-11-07】第三行：护卫提示（"护卫2（已 1/2）"）。
             // 缺省 null ⇒ 与旧行为**逐字相同**（纯加）。
             if (!string.IsNullOrEmpty(extraLine)) lines.Add(extraLine);
-            if (lines.Count > 0)
-            {
-                _damageAllocationLabel.Text = string.Join("\n", lines);
-                _damageAllocationLabel.Visible = true;
-                // 固定卡顶为底边，多行向上延展；统计浮层不受卡牌自身/邻卡层序遮挡。
-                _damageAllocationLabel.ZAsRelative = false;
-                _damageAllocationLabel.ZIndex = Layers.StatsLabel;
-                _damageAllocationLabel.MouseFilter = MouseFilterEnum.Ignore;
-                var minimum = _damageAllocationLabel.GetMinimumSize();
-                _damageAllocationLabel.Size = minimum;
-                _damageAllocationLabel.Position = new Vector2((Size.X - minimum.X) / 2, -2 - minimum.Y);
-            }
-            else
-            {
-                _damageAllocationLabel.Text = "";
-                _damageAllocationLabel.Visible = false;
-            }
+            _damageAllocationLabel.Text = string.Join("\n", lines);
+            _damageAllocationLabel.Visible = true;
+            // 固定卡顶为底边，多行向上延展；统计浮层不受卡牌自身/邻卡层序遮挡。
+            _damageAllocationLabel.ZAsRelative = false;
+            _damageAllocationLabel.ZIndex = Layers.StatsLabel;
+            _damageAllocationLabel.MouseFilter = MouseFilterEnum.Ignore;
+            var minimum = _damageAllocationLabel.GetMinimumSize();
+            _damageAllocationLabel.Size = minimum;
+            _damageAllocationLabel.Position = new Vector2((Size.X - minimum.X) / 2, -2 - minimum.Y);
             SetDamageHighlight(damage > 0 || trauma > 0);
         }
 
         /// <summary>已分配伤害的红色高亮边框（由 _Draw 绘制，确保与旋转后的视觉区域严格重合）。</summary>
         public void SetDamageHighlight(bool on)
         {
+            if (_showDamageHighlight == on) return;
             _showDamageHighlight = on;
             QueueRedraw();
         }
@@ -1721,8 +1889,7 @@ namespace Script.UI
         public void ClearDamageDisplay()
         {
             SetAllocationDisplay(0, 0);   // 【LC·创伤 N】伤害与创伤一起清（旧行为＝只清伤害，逐字一致）
-            _showDamageHighlight = false;
-            QueueRedraw();
+            SetDamageHighlight(false);
         }
 
         /// <summary>
@@ -1734,6 +1901,9 @@ namespace Script.UI
         /// "签名漏项"缺陷在 headless 下完全不可观测（节点几何、可见性全都正常）。
         /// 生产代码不读它。
         /// </summary>
+#if !GODOT_WEB
+        internal int SetupCountForTest { get; private set; }
+#endif
         internal string SubCategoryTextForTest => _subCategoriesLabel?.Text ?? "";
 
         // ============================================================

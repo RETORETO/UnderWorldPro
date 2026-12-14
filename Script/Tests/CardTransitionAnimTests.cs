@@ -119,16 +119,16 @@ namespace Script.Tests
             int end = ol.IndexOf("private void RedrawStackArrows", System.StringComparison.Ordinal);
             Assert.IsTrue(body >= 0 && end > body, "必须能定位 RefreshStackUI 的方法体");
             string fn = ol.Substring(body, end - body);
-            // 【2026-12-05】判据随实现更新：`_lastStackSignatures`/`isNew[i]` 那套已被
-            // "上一轮剩余 UI 列表 + 逐条签名查找"取代（同一件事：只有新增那条才淡入）。
-            // 断言改成**当前真实字面**，强度不降：签名比对、多重集消耗、只退场匹配不上的、
-            // 淡入只在"没匹配到"的分支里。
-            Assert.IsTrue(fn.Contains("int match = remaining.FindIndex(ui => StackEntrySignature(ui.Entry) == signature)"),
-                "沿用判定必须按**签名**逐条比对，否则无从判断哪条是新增/消失");
-            Assert.IsTrue(fn.Contains("remaining.RemoveAt(match)"),
-                "旧条目必须当**多重集**消耗（同一效果连打两次不能被判成'没有变化'）");
-            Assert.IsTrue(fn.Contains("foreach (var old in remaining) RetireStackEntry(old)"),
-                "只有匹配不上的旧条目才允许退场（整片退场＝面板闪）");
+            int matcher = ol.IndexOf("private int MatchStackRows", System.StringComparison.Ordinal);
+            Assert.IsTrue(matcher >= 0 && matcher < body);
+            string matching = ol.Substring(matcher, body - matcher);
+            Assert.IsTrue(fn.Contains("MatchStackRows(entries, resolving)") &&
+                matching.Contains("StackEntrySignature(old.Entry)") && matching.Contains("StackEntrySignature(RowAt(i))"),
+                "沿用判定必须按内容签名匹配");
+            Assert.IsTrue(matching.Contains("matches.Enqueue(old)") && matching.Contains("matches.TryDequeue(out row)"),
+                "同签名条目必须按原顺序逐个消耗");
+            Assert.IsTrue(matching.Contains("foreach (var old in matches) RemoveStackRow(old)"),
+                "只有匹配不上的旧条目才允许退场");
             int kept = fn.IndexOf("if (ui != null)", System.StringComparison.Ordinal);
             int fadeIn = fn.IndexOf("StartFadeIn(ui)", System.StringComparison.Ordinal);
             Assert.IsTrue(kept >= 0 && fadeIn > kept,

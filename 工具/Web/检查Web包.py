@@ -126,7 +126,7 @@ def main():
     forbidden = re.compile(
         r'^(?:Script/(?:Tests|Tools)/|packages/|规则/|Cards/(?:card_templates|subtitle_import)\.json|Decks/.*全量测试\.json|'
         r'Scenes/(?:TestsRunner|Net/(?:NetEntry|NetServer))\.tscn|'
-        r'Script/Net/Godot/(?:LoadBotRunner|NetMatchEntry|NetMatchDemo|NetServerEntry|NetBotClient|BotMemoryDiagnostic)\.cs)'
+        r'Script/Net/Godot/(?:LoadBotRunner|NetMatchEntry|NetMatchDemo|NetServerEntry|NetBotClient|BotMemoryDiagnostic|RadioStackDiagnostic)\.cs)'
         r'|-(?:TestsRunner|NetEntry|NetServer)\.scn$')
     leaks = [name for name, _, _ in entries if forbidden.search(name)]
     # 部署脚本会上传整个目录，包括引擎给外置图片生成的 .import 文件。
@@ -147,7 +147,7 @@ def main():
         # .NET #Strings 堆中的标识符以 NUL 结束，避免把注释或较长名称算成类型。
         for symbol in ('Script.Tests', 'TestsRunner', 'AccountTests', 'LoadBotRunner',
                        'NetMatchEntry', 'NetMatchDemo', 'NetServerEntry', 'NetBotClient',
-                       'BotMemoryDiagnostic', 'CardIndexRunner', 'CardExportRunner',
+                       'BotMemoryDiagnostic', 'RadioStackDiagnostic', 'CardIndexRunner', 'CardExportRunner',
                        'CardTresToJson', 'EquivalenceProjectionRunner'):
             if symbol.encode('ascii') + b'\0' in blob:
                 leaks.insert(0, 'UWPro.dll/' + symbol)

@@ -3352,6 +3352,26 @@
         "R97",
         "R182"
       ]
+    },
+    {
+      "rulingId": "R185",
+      "decision": "恢复显式可放弃，保持现有玩法（建议）",
+      "decisionNormalized": "JC097 阿斯旺的袭击 X 显式声明为可放弃，保持 R169 的收集锁 X、零值不发和袭击事件。",
+      "scope": {
+        "kind": "Branch",
+        "branch": "JC097 袭击 X 的触发可选性",
+        "affectedCards": [
+          "JC097"
+        ]
+      },
+      "sourceDocument": "文档/进度与核查/规则契约/全量失败复查-2026-12-14.md",
+      "sourceAnchor": "R185 阿斯旺袭击可放弃",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-14",
+      "expectationIds": [
+        "EXP-JC097-DEC12-C02"
+      ],
+      "supersedes": []
     }
   ]
 }

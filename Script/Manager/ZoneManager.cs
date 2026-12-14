@@ -816,8 +816,18 @@ public partial class ZoneManager : Node
     public List<CardInstance> GetGraveyardCards(int playerId) => Filter(_graveyard, playerId);
 
     public List<CardInstance> GetGraveyardCardsForEffect(int actor, int playerId)
-        => GetGraveyardCards(playerId)
-            .FindAll(card => card.CurrentZone != CardZone.HeadquartersZone || card.EffectiveControllerId == actor);
+    {
+        var result = new List<CardInstance>();
+        AppendGraveyardTargets(result, GetGraveyardCards(playerId), actor);
+        return result;
+    }
+
+    internal static void AppendGraveyardTargets(List<CardInstance> result, List<CardInstance> graveyard, int actor)
+    {
+        foreach (var card in graveyard)
+            if (card.CurrentZone != CardZone.HeadquartersZone || card.EffectiveControllerId == actor)
+                result.Add(card);
+    }
 
     internal void MoveToGraveyard(CardInstance card, int playerId, bool ruleSacrifice,
         GraveyardEntryCause cause = GraveyardEntryCause.Unknown, bool? byEffect = null,
@@ -1713,7 +1723,7 @@ public partial class ZoneManager : Node
             case CardZone.Deck:
             {
                 // 牌库卡存在独立 DeckManager（_deckManager）中，不在本类列表桶。
-                // 补此分支使 ToSnapshot()/ExportBucket(Deck) 能导出牌库、客户端投影能还原牌库。
+                // 补此分支使 ToSnapshot() 能导出牌库、客户端投影能还原牌库。
                 if (_deckManager == null) return new List<CardInstance>();
                 return playerId == 2 ? _deckManager.GetDeckPlayer2() : _deckManager.GetDeckPlayer1();
             }
@@ -1957,19 +1967,62 @@ public partial class ZoneManager : Node
     // 注意：本方法仅读取区域桶，不依赖 Godot；生成的 ZoneCardRef 不含任何 Godot 类型。
 
     /// <summary>导出整局所有区域的卡投影（手牌/牌库/墓地/资产/分数/秘社按 playerId 分桶；争夺区/附属/封印为全局桶）。</summary>
-    public List<Script.Net.ZoneCardRef> ToSnapshot()
+    public List<Script.Net.ZoneCardRef> ToSnapshot() => ProjectZones(false);
+
+    // Private input to SnapshotFilter only. Never return a cached object to a seat.
+    // A non-top deck card contributes only its stable identity and placeholder bucket.
+    private readonly List<Script.Net.ZoneCardRef>[] _deckProjection = { new(), new() };
+
+    internal List<Script.Net.ZoneCardRef> ProjectZones(bool forPlayers)
     {
-        var result = new System.Collections.Generic.List<Script.Net.ZoneCardRef>();
-        // 按 playerId 分桶的区域
-        foreach (var pid in new[] { 1, 2 })
+        static int Count(Dictionary<int, List<CardInstance>> buckets) =>
+            (buckets.TryGetValue(1, out var a) ? a.Count : 0) + (buckets.TryGetValue(2, out var b) ? b.Count : 0);
+        var result = new List<Script.Net.ZoneCardRef>(_area.Count + _attached.Count + _sealed.Count + _stack.Count
+            + (_deckManager?.GetDeckPlayer1().Count ?? 0) + (_deckManager?.GetDeckPlayer2().Count ?? 0)
+            + Count(_hand) + Count(_graveyard) + Count(_asset) + Count(_score) + Count(_council) + Count(_coreZone));
+        for (int pid = 1; pid <= 2; pid++)
         {
-            result.AddRange(ExportBucket(CardZone.Hand, pid));
-            result.AddRange(ExportBucket(CardZone.Deck, pid));
-            foreach (var card in Filter(_graveyard, pid)) result.Add(ToCardRef(card, card.CurrentZone, pid));
-            result.AddRange(ExportBucket(CardZone.AssetZone, pid));
-            result.AddRange(ExportBucket(CardZone.ScoreZone, pid));
-            result.AddRange(ExportBucket(CardZone.CouncilZone, pid));
-            result.AddRange(ExportBucket(CardZone.CoreZone, pid));
+            Append(_hand, CardZone.Hand, pid);
+            if (_deckManager != null)
+            {
+                var deck = GetZoneCards(CardZone.Deck, pid);
+                var cached = _deckProjection[pid - 1];
+                bool topFound = false;
+                for (int i = 0; i < deck.Count; i++)
+                {
+                    var card = deck[i];
+                    // Keep the real top for FilterDeckTopPeek, including all dynamic fields.
+                    if (!forPlayers || !topFound || card == null)
+                    {
+                        if (card != null && !card.IsHidden) topFound = true;
+                        result.Add(ToCardRef(card, CardZone.Deck, pid));
+                        continue;
+                    }
+                    int index = i - 1;
+                    while (cached.Count <= index) cached.Add(null);
+                    var back = cached[index];
+                    if (back == null || back.StableId != card.StableId || back.ZoneDetailId != card.ZoneDetailId)
+                        cached[index] = back = new Script.Net.ZoneCardRef
+                        {
+                            StableId = card.StableId, Zone = CardZone.Deck, ZoneOwnerId = pid,
+                            ZoneDetailId = card.ZoneDetailId, IsHidden = true
+                        };
+                    result.Add(back);
+                }
+                int keep = System.Math.Max(0, deck.Count - 1);
+                if (forPlayers && cached.Count > keep) cached.RemoveRange(keep, cached.Count - keep);
+            }
+            if (_graveyard.TryGetValue(pid, out var grave))
+                foreach (var card in grave) result.Add(ToCardRef(card, card.CurrentZone, pid));
+            Append(_asset, CardZone.AssetZone, pid);
+            Append(_score, CardZone.ScoreZone, pid);
+            Append(_council, CardZone.CouncilZone, pid);
+            Append(_coreZone, CardZone.CoreZone, pid);
+        }
+        void Append(Dictionary<int, List<CardInstance>> buckets, CardZone zone, int pid)
+        {
+            if (buckets.TryGetValue(pid, out var cards))
+                foreach (var card in cards) result.Add(ToCardRef(card, zone, pid));
         }
         // 全局桶（无 playerId 分桶）
         if (_covertRanks.Count == 0)
@@ -1987,14 +2040,6 @@ public partial class ZoneManager : Node
         foreach (var c in _sealed) result.Add(ToCardRef(c, CardZone.SealedZone, -1));
         foreach (var c in _stack) result.Add(ToCardRef(c, CardZone.Stack, -1));
         return result;
-    }
-
-    private System.Collections.Generic.List<Script.Net.ZoneCardRef> ExportBucket(CardZone zone, int playerId)
-    {
-        var list = new System.Collections.Generic.List<Script.Net.ZoneCardRef>();
-        foreach (var c in GetZoneCards(zone, playerId))
-            list.Add(ToCardRef(c, zone, playerId));
-        return list;
     }
 
     /// <summary>单卡运行时状态 → ZoneCardRef 投影（纯数据映射，字段对齐 CardInstance 运行时属性）。
@@ -2048,7 +2093,7 @@ public partial class ZoneManager : Node
             CurrentPower = c.CurrentPower,
             // 【2026-09·JC051】卡面显示势力：与 AreaStatsCalculator 同一算式（含先手势力的叠加）
             CurrentDefense = c.CurrentDefense,
-            MagicDomains = new System.Collections.Generic.List<Script.Enums.MagicDomain>(c.MagicDomains),
+
             // 目标有效性/状态版本号补全（C/S 化·第一批）：之前 ToSnapshot 漏导出的三个运行时字段，
             // 不补则重连后结算判丢失（D16 版本号）与进场时机判定会失真。
             EnteredThisTurn = c.EnteredThisTurn,
@@ -2057,6 +2102,7 @@ public partial class ZoneManager : Node
         };
 
         // 【2026-10-20】卡上指示物/标志计数随快照下行（客户端卡面角标显示「时间标志×2」等）。
+        if (c.MagicDomains.Count > 0) r.MagicDomains.AddRange(c.MagicDomains);
         if (c.Counters != null)
             foreach (var kv in c.Counters) r.Counters[kv.Key] = kv.Value;
 
@@ -2064,8 +2110,8 @@ public partial class ZoneManager : Node
         // 客户端不运行 EffectEngine，这些状态只能随快照走，否则客户端上的同一份规则函数必然算出不同结果。
         foreach (var f in c.StaticFlags) r.StaticFlags.Add((int)f);
         // 【XQ 批M】有效类别（含拥有者级改写）：客户端卡面显示的类别必须与规则判定一致。
-        var effSubs = c.EffectiveSubCategories;
-        foreach (var s in effSubs) r.SubCategories.Add(s);
+        var effSubs = r.SubCategories;
+        c.CopyEffectiveSubCategoriesTo(effSubs);
         // 【P3·K4】"被改写掉的子类别"（JC036 初拥）：必须随快照下行，否则客户端按"模板固有 ∪ 已下发集合"重建时
         // 会把服务端已失去的类别加回来（两端 `HasSubCategory` 分叉）。
         if (c.SuppressedSubCategories != null)

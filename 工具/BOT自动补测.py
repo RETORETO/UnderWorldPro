@@ -6,6 +6,7 @@ python -B 工具/BOT全池核查.py logs/pool logs/retry/round-01 logs/retry/rou
 
 import argparse
 import subprocess
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import bot_batch as b
@@ -13,7 +14,7 @@ import BOT全卡池探索 as pool
 import BOT全池核查 as audit
 
 
-def gaps(tasks, records, failures, opts):
+def gaps(tasks, records, failures, opts, counts=None):
     available = set(opts.cards.upper().split(",")) - {""}
     b.require(available <= {t["Code"] for t in tasks.values()}, "牌号不在分支队列中")
     isolated = {f["任务"] for f in failures}
@@ -24,9 +25,15 @@ def gaps(tasks, records, failures, opts):
         if ((available and task["Code"] not in available) or (opts.branch and task["Branch"] != opts.branch)
                 or (opts.effect and task["Effect"] != opts.effect)):
             continue
+        if counts is not None and (task["Branch"] != "play" or task["Effect"] or task["Block"]):
+            continue
         matched += 1
         key = task["Key"]
-        if task["Hits"] and key not in isolated:
+        # 同场任一席已有成功打出即退出逐牌队列，保留未完成的效果分支供普通补测使用。
+        if counts is not None:
+            if counts[task["Uid"]]["打出受理"] and key not in isolated:
+                continue
+        elif task["Hits"] and key not in isolated:
             continue
         reason = ("异常隔离" if key in isolated else task["Block"] or
                   ("达到尝试上限" if task["Attempts"] >= opts.attempts else ""))
@@ -35,7 +42,13 @@ def gaps(tasks, records, failures, opts):
             active.append(task)
     # 优先补已有实测缺口，再轮转至完全未尝试的分支。
     b.require(matched, "没有符合牌号、效果和分支的任务")
-    active.sort(key=lambda t: not t["Attempts"])
+    active.sort(key=lambda t: (not t["Attempts"], counts is not None and t["Zone"] == "Graveyard"))
+    if counts is not None:
+        # 同一张牌有手牌和墓地两个合法来源时，每轮只安排一次。
+        unique = {}
+        for task in active:
+            unique.setdefault(task["Code"], task)
+        active = list(unique.values())
     return pending, active
 
 
@@ -55,7 +68,7 @@ def make_plan(chosen, records, decks, opts, number):
         opponent = options[(options.index(old) + 1) % len(options)] if old in options else options[0]
         if opts.partner_deck and old != opts.partner_deck:
             opponent = opts.partner_deck
-        partner = decks[opponent] if opponent == opts.partner_deck else {"Id": opponent}
+        partner = decks.get(opponent, {"Id": opponent})
         pairs.append([task["Code"], decks[task["Deck"]], partner, dict(
             ExploreEffect=task["Effect"], ExploreZone=task["Zone"], ExploreBranch=task["Branch"])])
     return dict(Purpose="exploration", Seeds=[seed], SubjectSeats=[pos], FirstPlayers=[first],
@@ -106,11 +119,13 @@ def run(opts):
     engine = b.prepare(opts)
     tasks, scan = audit.load_queue(folders[0], audit.catalog()[0])
     assembly, digest = scan["Assembly"], b.sha(b.DLL.read_bytes())
+    data_sha = b.card_data_sha()
     source = []
     for folder in folders:
         manifest = folder / "manifest.json"
         if manifest.exists():
             data = b.manifest_data(manifest)
+            b.require(data["Runtime"].get("CardDataSha256", data_sha) == data_sha, "历史卡牌数据已变化")
             b.require(data["Runtime"]["AssemblySha256"] == digest and
                       all(r.get("Assembly") in (None, assembly) for r in data["Rows"]), "历史程序集摘要变化")
             source.append(b.sha(manifest.read_bytes()))
@@ -122,16 +137,25 @@ def run(opts):
     b.require(not opts.partner_deck or opts.partner_deck in decks, "配合卡组不在扫描清单")
     settings = {k: vars(opts)[k] for k in ("cards", "effect", "branch", "seed", "opponents", "partner_deck",
                                           "full", "limit", "rounds", "attempts", "asserted")}
+    by_card = getattr(opts, "play_coverage", False)
+    if by_card:
+        b.require(not opts.asserted and not opts.effect and opts.branch in (None, "play"),
+                  "逐牌模式按打出受理补测，不能混用指定效果或实战断言")
+        settings["play_coverage"] = True
+    if getattr(opts, "target_opening", False):
+        b.require(scan.get("OpeningHints"), "当前扫描没有起手提示")
+        settings["target_opening"] = True
     config = dict(History=list(map(str, folders)), Inputs=source, Assembly=digest, Settings=settings,
                   Pool=b.sha(b.encode([scan, tasks])))
     b.require(not opts.resume or b.load(state) == config, "历史、程序或补测设置已变化")
     b.save(state, config)
     problems = []
-    previous, _, duplicates = audit.collect(folders, tasks, assembly, problems)
+    counts = defaultdict(Counter) if by_card else None
+    previous, _, duplicates = audit.collect(folders, tasks, assembly, problems, counts)
     records = {r["标识"]: r for r in previous}
     rounds, budget, reason = [], opts.budget, "达到轮次上限"
     for i in range(1, opts.rounds + 1):
-        _, active = gaps(tasks, records, problems, opts)
+        _, active = gaps(tasks, records, problems, opts, counts)
         if not active:
             reason = "没有可继续调度的缺口"
             break
@@ -139,6 +163,8 @@ def run(opts):
             reason = "本次预算用完"
             break
         plan = make_plan(active[:opts.limit], records, decks, opts, i)
+        if settings.get("target_opening"):
+            plan["OpeningSeeds"] = pool.opening_seeds(scan, active[:opts.limit], plan["SubjectSeats"][0], opts.seed + i)
         folder = out / f"round-{i:02d}"
         path = folder / "manifest.json"
         child = argparse.Namespace(**{**vars(opts), "out": folder, "engine": engine, "budget": budget,
@@ -152,9 +178,10 @@ def run(opts):
             manifest, _ = b.batch(child, plan)
             if budget is not None:
                 budget -= manifest["Launched"]
-        b.require(manifest["Runtime"]["AssemblySha256"] == digest and
+        b.require(manifest["Runtime"].get("CardDataSha256", data_sha) == data_sha and
+                  manifest["Runtime"]["AssemblySha256"] == digest and
                   all(r.get("Assembly") in (None, assembly) for r in manifest["Rows"]), "补测期间程序集变化")
-        runs, unplayed, repeated = audit.collect([folder], tasks, assembly, problems)
+        runs, unplayed, repeated = audit.collect([folder], tasks, assembly, problems, counts)
         duplicates += repeated
         for row in runs:
             if row["标识"] in records:
@@ -166,7 +193,7 @@ def run(opts):
         if unplayed:
             reason = "本次预算用完"
             break
-    pending, active = gaps(tasks, records, problems, opts)
+    pending, active = gaps(tasks, records, problems, opts, counts)
     issues = isolate(out, problems, engine)
     report = dict(停止原因=reason, 程序集=assembly, 历史有效局=len(previous), 新增有效局=len(records)-len(previous),
                   去重局=duplicates, 轮次=rounds, 异常=issues, 剩余任务=pending, 可调度=len(active))
@@ -193,6 +220,8 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=4)
     parser.add_argument("--attempts", type=int, default=4)
     parser.add_argument("--asserted", action="store_true", help="已有结算仍可补测，直到有实战断言")
+    parser.add_argument("--play-coverage", action="store_true", help="只补任一席均未成功 PlayCard 的牌号")
+    parser.add_argument("--target-opening", action="store_true", help="按牌号和轮次选择有利于起手的洗牌种子")
     parser.add_argument("--full", action="store_true")
     b.add_options(parser)
     try:

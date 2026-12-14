@@ -51,6 +51,20 @@ namespace Script.Net
             return IsPlayerOwnedHiddenZone(r.Zone) && r.ZoneOwnerId != viewerPlayerId;
         }
 
+        // 缓存仅包含公开编号的字符串，卡背对象和其中的集合仍由每份快照独占。
+        [System.ThreadStatic] private static (int Zone, int Owner, int Number, string Uid)[] _hiddenIds;
+
+        private static string HiddenId(int zone, int owner, int number)
+        {
+            var ids = _hiddenIds ??= new (int, int, int, string)[512];
+            ref var item = ref ids[unchecked(number + owner * 131 + zone * 47) & (ids.Length - 1)];
+            if (item.Uid != null && item.Zone == zone && item.Owner == owner && item.Number == number)
+                return item.Uid;
+            string uid = $"{HiddenUidPrefix}{Script.IO.WebSafeText.Int(zone)}_{Script.IO.WebSafeText.Int(owner)}_{Script.IO.WebSafeText.Int(number)}";
+            item = (zone, owner, number, uid);
+            return uid;
+        }
+
         /// <summary>构造一条占位引用：保留"区域/归属/顺序"语义，抹掉一切卡牌身份与运行时状态。</summary>
         /// <param name="index">桶内序号（仅当来源没有 `StableId` 时兜底使用）。</param>
         public static ZoneCardRef MakeHiddenRef(ZoneCardRef src, int index)
@@ -58,14 +72,9 @@ namespace Script.Net
             // 占位 UID 稳定可复现，便于客户端跨快照复用同一占位实例。
             // 【Web 安全 · 2026-10-13】ZoneOwnerId 默认就是 **-1**，`(-1).ToString()` 要取
             // NumberFormatInfo.NegativeSign → ICU → Web 上直接 abort；改用 WebSafeText.Int。
-            string owner = src != null ? Script.IO.WebSafeText.Int(src.ZoneOwnerId) : "-1";
-            string zone = src != null ? Script.IO.WebSafeText.Int((int)src.Zone) : "0";
             // 【2026-11-06·A2】序号优先用 `StableId`：它随卡走，**中间删一张不会让其余占位整体前移**。
             // 没有 `StableId`（旧服务端 / 手搓数据）才退回桶内序号，行为与改造前一致。
             int stable = src != null ? src.StableId : 0;
-            string seq = stable > 0
-                ? Script.IO.WebSafeText.Int(stable)
-                : Script.IO.WebSafeText.Int(index);
             // 【P2】封印卡的"封印在谁身上/哪个地区"是公开信息（否则客户端画不出卡背的挂载位置），
             // 只有牌面身份属于隐藏信息，故 SealedZone 的占位保留宿主/地区引用。
             // 【秘密计划】同理：结附在秘社上的位置是公开的，只有卡面身份隐藏 ⇒ AttachedZone 保留挂载引用。
@@ -73,7 +82,7 @@ namespace Script.Net
             bool attachZone = src != null && src.Zone == CardZone.AttachedZone;
             return new ZoneCardRef
             {
-                Uid = $"{HiddenUidPrefix}{zone}_{owner}_{seq}",
+                Uid = HiddenId(src == null ? 0 : (int)src.Zone, src?.ZoneOwnerId ?? -1, stable > 0 ? stable : index),
                 StableId = stable,   // 【A2】占位也带：客户端据此把"隐藏区 → 公开区"接起来
                 TemplateUid = null,
                 Zone = src?.Zone ?? CardZone.Hand,
@@ -99,6 +108,20 @@ namespace Script.Net
         /// <param name="view">【P2】服务端为该观看者算好的合法性投影（见 `LegalityProjection`）；
         /// null = 不附带（旧服务端/测试路径），客户端将退回调用同一份规则函数本地判定。</param>
         public static GameSnapshot ForPlayer(GameSnapshot full, int viewerPlayerId, GameViewSnap view = null)
+            => Project(full, viewerPlayerId, view, false);
+
+        // 本地传输在过滤时就复制可见卡。新建的遮蔽占位与世界牌库无需再次深拷贝。
+        internal static GameSnapshot ForLocalPlayer(GameSnapshot full, int viewerPlayerId, GameViewSnap view = null)
+        {
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var filterAudit = new FrameAuditSpan("audit.filter");
+#endif
+            if (viewerPlayerId <= 0) return full?.CopyForLocal();
+            var result = Project(full, viewerPlayerId, view, true);
+            return result?.CopyWithOwnedProjection(result.Zones, result.WorldDeckCards, result.Stack, result.PublicHistory);
+        }
+
+        private static GameSnapshot Project(GameSnapshot full, int viewerPlayerId, GameViewSnap view, bool copyVisible)
         {
             if (full == null) return null;
             if (viewerPlayerId <= 0) return full;   // 不过滤（服务端自省/测试）
@@ -106,23 +129,31 @@ namespace Script.Net
             // 【2026-11-30·秘密计划堆叠脱敏】先算"哪些堆叠条目的牌面对本观看者隐藏"，
             // 再让区域过滤与条目过滤**共用**同一张占位表（同一条目的两份载荷必须指向同一个占位 UID，
             // 否则客户端会把它当成两张卡，卡背节点每份快照重建一次）。
-            var hiddenStackUids = new HashSet<string>();
+            HashSet<string> hiddenStackUids = null;
             if (full.Stack != null)
             {
                 foreach (var s in full.Stack)
                 {
                     if (!IsStackFaceDownFor(s, viewerPlayerId)) continue;
-                    if (!string.IsNullOrEmpty(s.SourceUid)) hiddenStackUids.Add(s.SourceUid);
+                    if (!string.IsNullOrEmpty(s.SourceUid)) (hiddenStackUids ??= new()).Add(s.SourceUid);
                 }
             }
-            var stackPlaceholders = new Dictionary<string, string>();
+            var stackPlaceholders = hiddenStackUids == null ? null : new Dictionary<string, string>();
             // 🔴 顺序不可颠倒：Zones 先跑，把"原 UID → 占位 UID"填进表；Stack 条目再按表映射来源引用。
             var projection = view ?? full.View;
             bool ownProjection = projection?.ViewerPlayerId == viewerPlayerId;
             var zones = FilterZonesForViewer(full.Zones, viewerPlayerId, hiddenStackUids, stackPlaceholders,
                 ownProjection ? projection.InspectableCovertUids : null,
-                ownProjection ? projection.SealedPlayUids : null);
-            var stack = FilterStackForViewer(full.Stack, viewerPlayerId, stackPlaceholders);
+                ownProjection ? projection.SealedPlayUids : null, copyVisible);
+            var stack = FilterStackForViewer(full.Stack, viewerPlayerId, stackPlaceholders, copyVisible);
+            var history = new List<PublicHistoryEvent>(full.PublicHistory?.Count ?? 0);
+            if (full.PublicHistory != null)
+                foreach (var ev in full.PublicHistory)
+                {
+                    var visible = ev?.ForViewer(viewerPlayerId);
+                    if (visible != null)
+                        history.Add(copyVisible && ReferenceEquals(visible, ev) ? visible.CopyForLocal() : visible);
+                }
 
             var filtered = new GameSnapshot
             {
@@ -157,9 +188,9 @@ namespace Script.Net
                 // 漏带这一行会让客户端永远收不到"展示"，用户读作"赢取效果没有生效"。
                 RevealLog = full.RevealLog ?? new List<RevealEventSnap>(),
                 PublicHistoryMatchId = full.PublicHistoryMatchId,
-                PublicHistory = full.PublicHistory?.Select(ev => ev?.ForViewer(viewerPlayerId))
-                    .Where(ev => ev != null).ToList() ?? new List<PublicHistoryEvent>(),
+                PublicHistory = history,
                 PublicZoneMoves = full.PublicZoneMoves ?? new List<PublicZoneMoveSnap>(),
+                DeckShuffleSeq = full.DeckShuffleSeq,
                 CovertShuffles = full.CovertShuffles ?? new List<CovertShuffleSnap>(),
                 DeckRepositions = full.DeckRepositions ?? new List<DeckRepositionSnap>(),
                 // 【P2·合法性投影】服务端算好的候选集合随本查看者的快照下发（客户端只读不算）
@@ -169,7 +200,7 @@ namespace Script.Net
             // 地区牌堆对双方都隐藏（只看数量）
             if (full.WorldDeckCards != null)
             {
-                filtered.WorldDeckCards = new List<ZoneCardRef>();
+                filtered.WorldDeckCards = new List<ZoneCardRef>(full.WorldDeckCards.Count);
                 for (int i = 0; i < full.WorldDeckCards.Count; i++)
                     filtered.WorldDeckCards.Add(MakeHiddenRef(full.WorldDeckCards[i], i));
             }
@@ -206,14 +237,17 @@ namespace Script.Net
         /// 🔴 必须**新建对象**：`full` 是服务端权威真相，另一个座位还要用它，就地改写会互相污染。
         /// </summary>
         public static List<StackEntrySnap> FilterStackForViewer(List<StackEntrySnap> src, int viewerPlayerId,
-            IDictionary<string, string> placeholders)
+            IDictionary<string, string> placeholders) => FilterStackForViewer(src, viewerPlayerId, placeholders, false);
+
+        private static List<StackEntrySnap> FilterStackForViewer(List<StackEntrySnap> src, int viewerPlayerId,
+            IDictionary<string, string> placeholders, bool copyVisible)
         {
             if (src == null) return null;
             var result = new List<StackEntrySnap>(src.Count);
             foreach (var s in src)
             {
                 if (s == null) { result.Add(null); continue; }
-                if (!IsStackFaceDownFor(s, viewerPlayerId)) { result.Add(s); continue; }
+                if (!IsStackFaceDownFor(s, viewerPlayerId)) { result.Add(copyVisible ? s.CopyForLocal() : s); continue; }
 
                 string placeholderUid = null;
                 if (!string.IsNullOrEmpty(s.SourceUid) && placeholders != null)
@@ -225,7 +259,7 @@ namespace Script.Net
                                      + $"{Script.IO.WebSafeText.Int(-1)}_"
                                      + $"{Script.IO.WebSafeText.Int(s.SourceStableId)}";
 
-                result.Add(new StackEntrySnap
+                result.Add(new StackEntrySnap(copyVisible ? s.Targets?.ConvertAll(static t => t?.CopyForLocal()) : s.Targets)
                 {
                     OwnerId = s.OwnerId,
                     ControllerId = s.ControllerId,
@@ -243,7 +277,6 @@ namespace Script.Net
                     SourceArtPath = "",
                     EffectText = "",
                     EffectCardText = "",
-                    Targets = s.Targets,
                     // 保持公开的"这是秘密打出的一张牌"，并标记对本人隐藏
                     PlayFaceDown = true,
                     FaceDown = true,
@@ -291,19 +324,19 @@ namespace Script.Net
         public static List<ZoneCardRef> FilterZonesForViewer(List<ZoneCardRef> src, int viewerPlayerId,
             ISet<string> extraHiddenStackUids = null, IDictionary<string, string> stackPlaceholders = null,
             IReadOnlyCollection<string> inspectableCovertUids = null,
-            IReadOnlyCollection<string> playableSealUids = null)
+            IReadOnlyCollection<string> playableSealUids = null, bool copyVisible = false)
         {
-            var result = new List<ZoneCardRef>();
+            var result = new List<ZoneCardRef>(src?.Count ?? 0);
             if (src == null) return result;
 
-            var seq = new Dictionary<string, int>();
+            var seq = new Dictionary<(CardZone, int, string), int>();
             for (int i = 0; i < src.Count; i++)
             {
                 var r = src[i];
                 if (r == null) continue;
                 if (r.Zone == CardZone.SealedZone && playableSealUids?.Contains(r.Uid) == true)
                 {
-                    result.Add(r);
+                    result.Add(copyVisible ? r.CopyForLocal() : r);
                     continue;
                 }
                 if (viewerPlayerId > 0 && IsAreaCovert(r)
@@ -319,12 +352,10 @@ namespace Script.Net
                                    && r.Zone == CardZone.Stack
                                    && !string.IsNullOrEmpty(r.Uid)
                                    && extraHiddenStackUids.Contains(r.Uid);
-                if (!IsHiddenFor(r, viewerPlayerId) && !extraHidden) { result.Add(r); continue; }
+                if (!IsHiddenFor(r, viewerPlayerId) && !extraHidden) { result.Add(copyVisible ? r.CopyForLocal() : r); continue; }
 
                 // 桶键：区域 + 归属 + 宿主（封印占位按宿主分开编号，否则两个宿主的封印卡会互相顶号）
-                string key = Script.IO.WebSafeText.Int((int)r.Zone)
-                             + "_" + Script.IO.WebSafeText.Int(r.ZoneOwnerId)
-                             + "_" + (r.ZoneDetailId ?? string.Empty);
+                var key = (r.Zone, r.ZoneOwnerId, r.ZoneDetailId ?? string.Empty);
                 seq.TryGetValue(key, out int n);
                 seq[key] = n + 1;
                 var placeholder = MakeHiddenRef(r, n);
@@ -395,7 +426,7 @@ namespace Script.Net
             IsAttached = false,
             IsSealed = card.IsSealed,
             IsSeal = card.IsSeal,
-            Counters = card.Counters,
+            Counters = card.Counters == null ? null : new(card.Counters),
             Damage = card.Damage,
             Trauma = card.Trauma,
             CovertPowerSuppressed = card.CovertPowerSuppressed,

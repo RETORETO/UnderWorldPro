@@ -150,8 +150,9 @@ namespace Script.Manager
         private int ReadNextSecretDuelBonus(int playerId, CardInstance shown, bool consume)
         {
             int sum = 0;
-            foreach (var m in _timedModStack.Where(m => m.Kind == "NextSecretDuelBonus" && m.PlayerId == playerId))
+            foreach (var m in _timedModStack)
             {
+                if (m.Kind != "NextSecretDuelBonus" || m.PlayerId != playerId) continue;
                 string filter = m.Value;
                 if (string.IsNullOrWhiteSpace(filter))
                 {
@@ -186,15 +187,52 @@ namespace Script.Manager
         public int ConsumeNextSecretDuelBonusForTest(int playerId, CardInstance shown)
             => ConsumeNextSecretDuelBonus(playerId, shown);
 
-        private System.Collections.Generic.IEnumerable<(CardInstance Source, EffectData Effect)> ActiveDeclarations()
+        // 仅在一次同步只读投影内复用。按引擎隔离，退出（含异常）后恢复外层，
+        // 规则结算和下一次 Build 不复用上一次的区域、前置条件或持续效果。
+        private ProjectionScope _projection;
+
+        internal IDisposable BeginLegalityProjection() => new ProjectionScope(this);
+        internal IDisposable BeginStackProjection() => _projection == null ? BeginLegalityProjection() : null;
+
+        private sealed class ProjectionScope : IDisposable
+        {
+            private readonly EffectEngine _engine;
+            private readonly ProjectionScope _outer;
+            internal List<(CardInstance Source, EffectData Effect)> Declarations;
+            internal List<(CardInstance Source, EffectData Effect)> KeywordDenials;
+            internal bool? DrawBlockedOutsideDrawStep;
+            internal bool? BotSecretBoxBlanked;
+            internal int SeatsWithoutDuelModifiers;
+
+            internal ProjectionScope(EffectEngine engine)
+            {
+                _engine = engine;
+                _outer = engine._projection;
+                engine._projection = this;
+            }
+
+            public void Dispose() => _engine._projection = _outer;
+        }
+
+        private IEnumerable<(CardInstance Source, EffectData Effect)> ActiveDeclarations()
+            // 隐秘框递归保护期间 EvaluatePrereq 使用另一套语义，不能读写普通视图。
+            => _projection == null || _secretBoxScanGuard ? EnumerateActiveDeclarations()
+                : (_projection.Declarations ??= EnumerateActiveDeclarations().ToList());
+
+        private IEnumerable<(CardInstance Source, EffectData Effect)> EnumerateActiveDeclarations()
         {
             if (CM == null) yield break;
             foreach (var source in CM.GetAllInstances())
             {
                 if (source == null || source.IsDying || source.IsCovert || IsTextBlank(source)) continue;
-                foreach (var effect in source.EffectiveEffects)
+                var effects = source.EffectiveEffectView;
+                if (effects == null) continue;
+                for (int i = 0; i < effects.Count; i++)
+                {
+                    var effect = effects[i];
                     if (effect != null && effect.Timing == EffectTiming.Continuous && IsEffectActiveInZone(effect, source)
                         && EvaluatePrereq(source, effect)) yield return (source, effect);
+                }
             }
         }
 
@@ -624,26 +662,47 @@ namespace Script.Manager
         public bool IsKeywordDenied(CardInstance target, string keyword)
         {
             if (CM == null) return false;
-            if (CardManager.IsFaceUpAreaCharacter(target)
-                && _timedModStack.Any(m => m.Kind == "KeywordDenial" && m.Value == keyword && m.TargetUid == target.ZoneDetailId))
-                return true;
+            if (CardManager.IsFaceUpAreaCharacter(target))
+                foreach (var mod in _timedModStack)
+                    if (mod.Kind == "KeywordDenial" && mod.Value == keyword && mod.TargetUid == target.ZoneDetailId)
+                        return true;
             if (target == null || target.IsCovert || target.CurrentZone != CardZone.AreaZone
                 || (target.EffectiveCategoryFlag & CardCategory.Character) == 0) return false;
+
+            // 只在同步只读投影内复用候选。前提可能查询关键字，不能在建表时提前求值。
+            var rules = _projection == null || string.IsNullOrEmpty(keyword)
+                ? EnumerateKeywordDenials(keyword)
+                : (_projection.KeywordDenials ??= EnumerateKeywordDenials().ToList());
+            foreach (var (source, effect) in rules)
+                if (DeniesKeyword(source, effect, target, keyword)) return true;
+            return false;
+        }
+
+        private IEnumerable<(CardInstance Source, EffectData Effect)> EnumerateKeywordDenials(string keyword = null)
+        {
             foreach (var source in CM.GetAllInstances())
             {
-                if (source == null || !source.IsExertingEffects || source.IsDying || IsTextBlank(source)) continue;
-                foreach (var effect in source.EffectiveEffects)
+                if (source == null || !source.IsExertingEffects || source.IsDying || IsTextBlank(source)
+                    || source.EffectiveEffectView is not { } effects) continue;
+                for (int i = 0; i < effects.Count; i++)
                 {
-                    if (effect == null || effect.Timing != EffectTiming.Continuous || effect.DeniedKeyword != keyword
-                        || !IsEffectActiveInZone(effect, source) || !EvaluatePrereq(source, effect)) continue;
-                    if (effect.KeywordDenialScope == "全场"
-                        || effect.KeywordDenialScope == "敌方" && source.EffectiveControllerId != target.EffectiveControllerId
-                        || effect.KeywordDenialScope == "自身" && source == target
-                        || effect.KeywordDenialScope == "本地区" && !string.IsNullOrEmpty(source.ZoneDetailId)
-                            && source.ZoneDetailId == target.ZoneDetailId) return true;
+                    var effect = effects[i];
+                    if (effect?.Timing == EffectTiming.Continuous
+                        && (!string.IsNullOrEmpty(effect.DeniedKeyword) || effect.DeniedKeyword == keyword))
+                        yield return (source, effect);
                 }
             }
-            return false;
+        }
+
+        private bool DeniesKeyword(CardInstance source, EffectData effect, CardInstance target, string keyword)
+        {
+            if (effect.DeniedKeyword != keyword || !IsEffectActiveInZone(effect, source)
+                || !EvaluatePrereq(source, effect)) return false;
+            return effect.KeywordDenialScope == "全场"
+                || effect.KeywordDenialScope == "敌方" && source.EffectiveControllerId != target.EffectiveControllerId
+                || effect.KeywordDenialScope == "自身" && source == target
+                || effect.KeywordDenialScope == "本地区" && !string.IsNullOrEmpty(source.ZoneDetailId)
+                    && source.ZoneDetailId == target.ZoneDetailId;
         }
 
         private bool MeetsLocalEnemyMarker(CardInstance source, string markers)

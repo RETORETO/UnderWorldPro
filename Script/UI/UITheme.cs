@@ -88,10 +88,14 @@ namespace Script.UI
             panel.AddThemeStyleboxOverride("panel", surface);
         }
 
+        private static StyleBoxFlat _compactPanel;
+
         /// <summary>给 PanelContainer 上同款面板样式（紧凑内边距）。</summary>
         public static void ApplyPanel(PanelContainer panel)
         {
-            if (panel != null) panel.AddThemeStyleboxOverride("panel", PanelBox(ContentMargin: 8f));
+            if (panel == null) return;
+            if (!GodotObject.IsInstanceValid(_compactPanel)) _compactPanel = PanelBox(ContentMargin: 8f);
+            panel.AddThemeStyleboxOverride("panel", _compactPanel);
         }
 
         public static void ApplyInset(ScrollContainer scroll, bool outlined = true, float opacity = 1f)
@@ -289,27 +293,21 @@ namespace Script.UI
             int stroke = shellFeedback || compact ? ControlStroke : PanelStroke;
             float horizontal = compact ? 4f : shellFeedback && button.Alignment == HorizontalAlignment.Left ? 20f : 8f;
             float vertical = compact ? 2f : 8f;
-            var normal = ButtonBox(normalBg, normalBorder, stroke, horizontal, vertical);
-            var hover = ButtonBox(hoverBg, hoverBorder, stroke, horizontal, vertical);
+            if (button is CheckBox) horizontal = vertical = 4f;
+            // 悬浮动画会直接写入底色，只有这两个状态需要控件独占。
+            var normal = ButtonBox(normalBg, normalBorder, stroke, horizontal, vertical, animated: shellFeedback);
+            var hover = ButtonBox(hoverBg, hoverBorder, stroke, horizontal, vertical, animated: shellFeedback);
             var pressed = ButtonBox(pressedBg, pressedBorder, stroke, horizontal, vertical);
-            var hoverPressed = ButtonBox(pressedBg, pressedBorder, stroke, horizontal, vertical);
             var disabled = ButtonBox(DisabledBg, DisabledBorder, stroke, horizontal, vertical);
-            if (button is CheckBox)
-            {
-                // Godot uses CheckBox's own side-by-side icon and text placement.
-                foreach (var style in new[] { normal, hover, pressed, hoverPressed, disabled })
-                    style.SetContentMarginAll(4f);
-            }
             button.AddThemeStyleboxOverride("normal", normal);
             button.AddThemeStyleboxOverride("hover", hover);
             button.AddThemeStyleboxOverride("pressed", pressed);
-            button.AddThemeStyleboxOverride("hover_pressed", hoverPressed);
+            button.AddThemeStyleboxOverride("hover_pressed", pressed);
             button.AddThemeStyleboxOverride("disabled", disabled);
-            var focus = ButtonBox(Colors.Transparent, role == ButtonRole.Danger ? Danger : GoldBright, stroke);
+            var focus = ButtonBox(Colors.Transparent, role == ButtonRole.Danger ? Danger : GoldBright, stroke, expand: shellFeedback);
             if (shellFeedback)
             {
                 button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-                focus.SetExpandMarginAll(2f);
                 AnimateShellHover(button, normal, hover, normalBg, hoverBg);
             }
             button.AddThemeStyleboxOverride("focus", focus);
@@ -413,14 +411,23 @@ namespace Script.UI
             return sb;
         }
 
+        // 仅接收本类固定调色板和有限布局，不缓存调用方的自定义颜色。
+        private static readonly System.Collections.Generic.Dictionary<
+            (Color, Color, int, float, float, bool), StyleBoxFlat> ButtonStyles = new();
+
         private static StyleBoxFlat ButtonBox(Color bg, Color border, int borderWidth,
-            float horizontal = 8f, float vertical = 8f)
+            float horizontal = 8f, float vertical = 8f, bool animated = false, bool expand = false)
         {
+            var key = (bg, border, borderWidth, horizontal, vertical, expand);
+            if (!animated && ButtonStyles.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached))
+                return cached;
             var sb = new StyleBoxFlat { BgColor = bg, BorderColor = border };
             sb.SetBorderWidthAll(borderWidth);
             sb.SetCornerRadiusAll(6);
             sb.ContentMarginLeft = sb.ContentMarginRight = horizontal;
             sb.ContentMarginTop = sb.ContentMarginBottom = vertical;
+            if (expand) sb.SetExpandMarginAll(2f);
+            if (!animated) ButtonStyles[key] = sb;
             return sb;
         }
     }

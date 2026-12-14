@@ -38,7 +38,7 @@ namespace Script.Tests
 
         // ==================== 装配 ====================
 
-        private sealed class Rig
+        private sealed class Rig : IDisposable
         {
             public LocalMatchLauncher Launcher;
             public ArenaOl Arena;
@@ -347,6 +347,50 @@ namespace Script.Tests
             finally
             {
                 if (rig != null) rig.Dispose(); else CleanupStatic();
+            }
+        }
+
+        public void TestDraw_大量手牌连续抽牌_飞行和落位都右压左()
+        {
+            using var rig = StartRig();
+            var arena = rig.Arena;
+            void Draw(int count)
+            {
+                int before = HandUids(rig, 1).Count;
+                rig.Host.Game.TurnManager.DrawCardsForPlayer(1, count);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(arena, () =>
+                    arena.GetNode<Control>("Player1Area/HandContainer").GetChildren().OfType<CardUI>().Count()
+                    == before + count, 15000), "应完整显示新手牌");
+            }
+            Draw(17);
+            Draw(3);
+            var cards = arena.GetNode<Control>("Player1Area/HandContainer").GetChildren()
+                .OfType<CardUI>().OrderBy(c => c.TargetPosition.X).ToArray();
+            Assert.IsTrue(cards.Length >= 20 && cards.Any(c => c.MoveZApplied), "应捕获拥挤手牌飞行中间态");
+            for (int frame = 0; frame < 120; frame++)
+            {
+                for (int i = 1; i < cards.Length; i++)
+                    Assert.IsTrue(cards[i].ZIndex > cards[i-1].ZIndex,
+                        $"第 {frame} 帧右侧第 {i} 张应压住左邻");
+                foreach (var card in cards) PumpCardUi(card, 1);
+            }
+            Assert.IsFalse(cards.Any(c => c.MoveZApplied), "到位后必须解除动画状态");
+
+            // 对手的占位只有卡背，没有可依赖的 Instance.CurrentZone。
+            int previous = HandUids(rig, 2).Count;
+            rig.Host.Game.TurnManager.DrawCardsForPlayer(2, 18);
+            rig.Host.PushSnapshot();
+            var other = arena.GetNode<Control>("Player2Area/HandContainer");
+            Assert.IsTrue(PumpUntilArena(arena, () => other.GetChildren().OfType<CardUI>().Count()
+                == previous + 18, 15000), "对手应收到完整牌背");
+            var backs = other.GetChildren().OfType<CardUI>().OrderBy(c => c.TargetPosition.X).ToArray();
+            Assert.IsTrue(backs.All(c => !c.IsFaceUp) && backs.Any(c => c.MoveZApplied));
+            for (int frame = 0; frame < 120; frame++)
+            {
+                for (int i = 1; i < backs.Length; i++)
+                    Assert.IsTrue(backs[i].ZIndex > backs[i-1].ZIndex, "对手抽牌也应右压左");
+                foreach (var card in backs) PumpCardUi(card, 1);
             }
         }
 

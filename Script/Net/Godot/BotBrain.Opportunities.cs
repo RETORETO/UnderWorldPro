@@ -194,9 +194,14 @@ namespace Script.Net.Godot
 
             internal void Ability(AbilityPick pick, string key, EffectData effect)
             {
-                if (!_visible.Contains(pick.Uid) || pick.Target != null && !_visible.Contains(pick.Target) ||
-                    _context.CanPayScoredAbilityCost?.Invoke(pick.Uid, pick.EffectId) == false) return;
+                if (!_visible.Contains(pick.Uid)) return;
                 var quote = _snapshot.View.ActivationAbilities.Find(row => row.SourceUid == pick.Uid && row.EffectId == pick.EffectId);
+                // CollectAbilities 只从本席相同来源、相同效果的服务端目标清单产生 pick。
+                // 允许按公开牌背选取地区暗藏者，不能把该 UID 放入可见牌或支付材料集合。
+                if (pick.Target != null && !_visible.Contains(pick.Target) &&
+                    (quote.TargetKindValue != (int)TargetKind.Covert ||
+                     !_snapshot.Zones.Any(c => c?.Uid == pick.Target && c.IsHidden && SnapshotFilter.IsAreaCovert(c)))) return;
+                if (_context.CanPayScoredAbilityCost?.Invoke(pick.Uid, pick.EffectId) == false) return;
                 int price = quote.ManaPayment ?? _context.AbilityCost?.Invoke(pick.Uid, pick.EffectId) ?? effect?.Cost ?? 0;
                 if (price > _mana || price < 0) return;
                 var move = new PlannedAction

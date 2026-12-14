@@ -117,6 +117,53 @@ namespace Script.Tests
 
         // ==================== 用例 ====================
 
+        public void TestPlayerProjectionPreservesBothSeatsAndDeckPeek()
+        {
+            using var rig = StartRig();
+            var game = rig.Host.Game;
+            var deck = game.DeckManager.GetDeckPlayer1();
+            Assert.IsTrue(deck.Count > 2);
+            void Verify()
+            {
+                var full = game.BuildSnapshot();
+                var source = game.BuildPlayerProjectionSource();
+                full.DeckTopPeekPlayers = new List<int> { 1 };
+                source.DeckTopPeekPlayers = new List<int> { 1 };
+                for (int seat = 1; seat <= 2; seat++)
+                {
+                    var expected = Script.Net.SnapshotFilter.ForLocalPlayer(full, seat);
+                    var actual = Script.Net.SnapshotFilter.ForLocalPlayer(source, seat);
+                    Assert.IsTrue(Script.Net.SnapshotSerializer.Serialize(expected) ==
+                        Script.Net.SnapshotSerializer.Serialize(actual), "Seat projection mismatch");
+                    Assert.IsTrue(seat == 1 ? actual.DeckTopReveal?.Uid == deck[0].UID : actual.DeckTopReveal == null);
+                    var back = actual.Zones.Last(x => x.Zone == CardZone.Deck && x.ZoneOwnerId == 1);
+                    back.StableId = -999;
+                    Assert.IsTrue(source.Zones.All(x => x.StableId != -999));
+                }
+            }
+            Verify();
+            (deck[0], deck[2]) = (deck[2], deck[0]);
+            try { Verify(); }
+            finally { (deck[0], deck[2]) = (deck[2], deck[0]); }
+            Verify();
+        }
+
+        public void TestPreparedFrameRejectsCoalescedOrReplacedSnapshot()
+        {
+            var queue = new Script.Net.SnapshotApplicationQueue();
+            var before = new Script.Net.GameSnapshot();
+            var next = new Script.Net.GameSnapshot();
+            queue.MarkApplied(before);
+            queue.Enqueue(next);
+            var plan = new ArenaOl.PreparedFrame(before, next, new(), false);
+            Assert.IsTrue(plan.Matches(queue.Applied, queue.Latest));
+            queue.Enqueue(new Script.Net.GameSnapshot());
+            Assert.IsFalse(plan.Matches(queue.Applied, queue.Latest));
+            queue.Reset();
+            queue.Enqueue(next);
+            Assert.IsFalse(plan.Matches(queue.Applied, queue.Latest));
+        }
+
         /// <summary>
         /// ① 权威状态没变、但**被迫**走一次卡片层重建 ⇒ **全部分区**（玩家区 5 + 第二批 6）跳过，
         /// 且手牌节点**实例引用不变**。
@@ -261,6 +308,71 @@ namespace Script.Tests
             CompareWithFullRebuild(rig, "地区换位、赢取、补位");
         }
 
+        public void Test离手池有上限且强制重建会回收()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            game.TurnManager.DrawCardsForPlayer(1, 10);
+            Sync(rig);
+            var cards = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Take(13).ToArray();
+            Assert.AreEqual(13, cards.Length, "应有足够手牌覆盖容量边界");
+            var originals = cards.Select(card => rig.Arena.CardUIForTest(card.UID)).ToArray();
+            foreach (var card in cards) game.ZoneManager.MoveToGraveyard(card, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var idle = originals.Where(ui => GodotObject.IsInstanceValid(ui) && !ui.IsQueuedForDeletion()).ToArray();
+            Assert.AreEqual(12, idle.Length, "同席最多缓存 12 张离手牌");
+            Assert.IsTrue(idle.All(ui => !ui.IsInsideTree()), "缓存节点不应留在场景树");
+            CompareWithFullRebuild(rig, "大量离手");
+            Assert.IsTrue(idle.All(ui => !GodotObject.IsInstanceValid(ui)), "全量重建应释放所有缓存节点");
+        }
+
+        public void Test连续封印复用同宿主节点并正确回手()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            var host = FirstHandCharacter(rig, 1);
+            game.ZoneManager.MoveToArea(host, game.AreaManager.GetOrderedAreaUids()[0], 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var first = FirstHandCard(rig, 1);
+            var original = rig.Arena.CardUIForTest(first.UID);
+            original.SetTargetHighlight(true);
+            original.SetSelected(true);
+            Assert.IsTrue(game.TurnManager.SealCard(first, host), "第一张封印应成功");
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var kept = rig.Arena.CardUIForTest(first.UID);
+            Assert.IsNotNull(kept, "第一张封印应登记节点");
+            Assert.IsTrue(!original.IsInsideTree() && !original.IsQueuedForDeletion(), "离手节点应在池中等待复用");
+            Assert.IsFalse(original.IsTargetHighlighted || original.IsSelected, "入池应清除交互状态");
+            var hostUi = rig.Arena.CardUIForTest(host.UID);
+            int hostSetups = hostUi.SetupCountForTest;
+            int firstSetups = kept.SetupCountForTest;
+            int rowsBeforeSeal = rig.Arena.RowLayoutsForTest;
+            var second = FirstHandCard(rig, 1);
+            Assert.IsTrue(game.TurnManager.SealCard(second, host), "第二张封印应成功");
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)),
+                "连续封印不应重建原有封印节点");
+            Assert.IsTrue(!kept.Visible, "已折叠卡不应再次显示");
+            Assert.AreEqual(rowsBeforeSeal, rig.Arena.RowLayoutsForTest, "A collapsed seal should not reposition the row");
+            Assert.AreEqual(firstSetups, kept.SetupCountForTest, "追加封印不应重绘已折叠牌");
+            Assert.IsTrue(ReferenceEquals(hostUi, rig.Arena.CardUIForTest(host.UID)));
+            Assert.AreEqual(hostSetups, hostUi.SetupCountForTest, "仅封印数量变化应只更新宿主角标");
+            game.ZoneManager.MoveToHand(first, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var returned = rig.Arena.CardUIForTest(first.UID);
+            Assert.IsTrue(returned != null && returned.Visible && !ReferenceEquals(kept, returned),
+                "回手后应清理折叠节点并显示手牌");
+            Assert.IsTrue(ReferenceEquals(original, returned), "原手牌节点应在解除封印后复用");
+            CompareWithFullRebuild(rig, "连续封印后回手");
+        }
+
         public void Test争夺区横置与换区保留未移动角色()
         {
             using var rig = StartRig();
@@ -275,6 +387,7 @@ namespace Script.Tests
             Sync(rig);
             var kept = rig.Arena.CardUIForTest(first.UID);
             Assert.IsNotNull(kept, "角色应已在场");
+            int initialSetups = kept.SetupCountForTest;
 
             var second = FirstHandCard(rig, 1);
             game.ZoneManager.MoveToArea(second, areas[0], 1);
@@ -283,6 +396,8 @@ namespace Script.Tests
             var moved = rig.Arena.CardUIForTest(second.UID);
             Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)), "同排新增不能替换已有角色");
             Assert.IsTrue(moved != null && moved.GetParent() == kept.GetParent(), "两张卡应在同一半区");
+            Assert.AreEqual(initialSetups, kept.SetupCountForTest, "同排新增不应重绘原牌");
+            int neighborSetups = moved.SetupCountForTest;
 
             first.SetTapped(true);
             game.TurnManager.ExitAtomicWhenIdle();
@@ -290,12 +405,21 @@ namespace Script.Tests
             Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)) && kept.IsTapped,
                 "横置必须原地更新");
             Assert.IsTrue(ReferenceEquals(moved, rig.Arena.CardUIForTest(second.UID)), "横置不应替换同排其他卡");
+            Assert.AreEqual(neighborSetups, moved.SetupCountForTest, "横置不应重绘同排其他卡");
+            int tappedSetups = kept.SetupCountForTest;
             game.ZoneManager.MoveToArea(second, areas[1], 1);
             game.TurnManager.ExitAtomicWhenIdle();
             Sync(rig);
             var after = rig.Arena.CardUIForTest(second.UID);
             Assert.IsTrue(after != null && after.GetParent() != kept.GetParent(), "换区后应挂在新的地区");
             Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)), "换区不能替换留在原地的卡");
+            int layouts = rig.Arena.RowLayoutsForTest;
+            first.SetTapped(false);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.AreEqual(layouts + 1, rig.Arena.RowLayoutsForTest, "Only the untapped card's row needs layout");
+            Assert.IsTrue(ReferenceEquals(after, rig.Arena.CardUIForTest(second.UID)));
+            Assert.AreEqual(tappedSetups, kept.SetupCountForTest, "换区不应重绘留在原地的卡");
             AssertNoInvalidMap(rig, "争夺区换区");
             CompareWithFullRebuild(rig, "争夺区横置与换区");
         }
@@ -852,6 +976,17 @@ namespace Script.Tests
         /// </summary>
         private static string Fingerprint(Rig rig)
         {
+            // 固定等待 200ms 在慢机器上可能只推进几次动画，横置角度和翻面亮度都可能仍在变化。
+            // 以动画结束为采样条件，超时仍报错，完整指纹继续逐项精确比较。
+            bool CardAnimationsSettled()
+            {
+                foreach (var uid in AllCardUids(rig))
+                    if (rig.Arena.AnyCardUIForTest(uid) is CardUI card &&
+                        GodotObject.IsInstanceValid(card) && (card.IsRotatingTapped || card.IsFlipping)) return false;
+                return true;
+            }
+            if (!CardAnimationsSettled())
+                Assert.IsTrue(PumpUntilArena(rig.Arena, CardAnimationsSettled, 3000), "横置或翻面动画未结束");
             var lines = new List<string>();
             foreach (var uid in AllCardUids(rig))
             {

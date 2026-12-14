@@ -628,6 +628,20 @@ namespace Script.Game.Entities
                 if (!string.IsNullOrEmpty(kv.Key) && kv.Value > 0) _abilityUsesThisTurn[kv.Key] = kv.Value;
         }
 
+        internal void RestoreAbilityUses(Script.Net.ZoneCardRef source)
+        {
+            Restore(_abilityUsesThisTurn, source._usedAbilityIds.Existing, source._usedAbilityCounts.Existing);
+            Restore(_abilityUsesThisGame, source._usedAbilityIdsGame.Existing, source._usedAbilityCountsGame.Existing);
+
+            static void Restore(Dictionary<string, int> target, List<string> ids, List<int> counts)
+            {
+                target.Clear();
+                int length = System.Math.Min(ids?.Count ?? 0, counts?.Count ?? 0);
+                for (int i = 0; i < length; i++)
+                    if (!string.IsNullOrEmpty(ids[i]) && counts[i] > 0) target[ids[i]] = counts[i];
+            }
+        }
+
         // ---------- 【P05·2026-11-13】"下一次…时"的一次性机会（机会态） ----------
         // 场景（用户裁定 R01，JC082 索亚之书·收藏）：卡文「本回合中，当你赢得**下一次**调查对抗时，你可以抓一张牌」。
         //  · **登记**：能力发动被接受、代价付清之后（与 `MarkAbilityUsedThisTurn` 同点，见
@@ -1319,6 +1333,10 @@ namespace Script.Game.Entities
         private bool _zeroPrintedStatistics;
         private List<EffectData> _formEffects;
 
+        // 仅供同步只读扫描。需要跨结算持有或修改列表的调用方仍用 EffectiveEffects。
+        internal IReadOnlyList<EffectData> EffectiveEffectView =>
+            _printedEffectsSuppressed ? _formEffects : PlayerTemplate?.EffectDataList;
+
         /// <summary>实例级类别覆盖（`None`＝未覆盖，用模板印刷类别）。</summary>
         public CardCategory CategoryFlagOverride => _categoryOverride;
         /// <summary>实例级卡名覆盖（空＝用模板卡名）。</summary>
@@ -1656,15 +1674,20 @@ namespace Script.Game.Entities
             get
             {
                 var list = new System.Collections.Generic.List<string>();
-                foreach (var s in CurrentSubCategories)
-                    if ((ExternalSubCategoryOverride?.Invoke(this, s) ?? SubCategoryOverride.None)
-                        != SubCategoryOverride.Removed) list.Add(s);
-                var added = ExternalSubCategoryAdds?.Invoke(this);
-                if (added != null)
-                    foreach (var s in added)
-                        if (!string.IsNullOrEmpty(s) && !list.Contains(s)) list.Add(s);
+                CopyEffectiveSubCategoriesTo(list);
                 return list;
             }
+        }
+
+        internal void CopyEffectiveSubCategoriesTo(List<string> list)
+        {
+            foreach (var s in CurrentSubCategories)
+                if ((ExternalSubCategoryOverride?.Invoke(this, s) ?? SubCategoryOverride.None)
+                    != SubCategoryOverride.Removed) list.Add(s);
+            var added = ExternalSubCategoryAdds?.Invoke(this);
+            if (added != null)
+                foreach (var s in added)
+                    if (!string.IsNullOrEmpty(s) && !list.Contains(s)) list.Add(s);
         }
 
         /// <summary>

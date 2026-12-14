@@ -50,6 +50,10 @@ namespace Script.Net.Godot
         private readonly Dictionary<string, string> _keyById = new Dictionary<string, string>();
         private GameSnapshot _signatureSnapshot;
         private int _signature;
+#if GODOT_WEB
+        internal MatchFrameBudget Budget;
+        internal int WaitedFrames;
+#endif
         private int? _actedSignature;
         private bool _mulliganSent;
         private string _lastPlaySource;
@@ -257,13 +261,41 @@ namespace Script.Net.Godot
             }
             int sig = _signature;
             if (sig == _actedSignature) return;   // 这一帧局面没变，别重复发
+#if GODOT_WEB
+            // Recheck the current snapshot on retry. Never mark an unplanned action sent.
+            if (Budget != null && !Budget.AdmitPlan(Time.GetTicksUsec(), ref WaitedFrames)) return;
+#endif
             _actedSignature = sig;
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            bool audit = WebPerfParams.FrameAudit;
+            ulong auditStart = audit ? Time.GetTicksUsec() : 0;
+            long auditBytes = audit ? GC.GetAllocatedBytesForCurrentThread() : 0;
+#endif
 
             if (snap.TurnCount != _activationTurn) { _activationTurn = snap.TurnCount; _activationsThisTurn = 0; }
             // 能力盲发有次数闸门：本回合已发够就一律不发（防"零费无限发动"型能力把一回合烧穿）。
+            // 只在本次同步决策内共用；下一份快照可能改变费用、可见性和模板。
+            Dictionary<(string, string), EffectData> effects = null;
+            Dictionary<string, int?> costs = null;
+            EffectData Ability(string uid, string id)
+            {
+                effects ??= new();
+                if (!effects.TryGetValue((uid, id), out var value))
+                    effects[(uid, id)] = value = FindAbility(uid, id);
+                return value;
+            }
+            int? PlayCost(string uid)
+            {
+                if (uid == null) return null;
+                costs ??= new();
+                if (!costs.TryGetValue(uid, out var value))
+                    costs[uid] = value = EffectivePlayCost(uid);
+                return value;
+            }
+
             Func<string, string, bool> safeFilter = _activationsThisTurn >= MaxActivationsPerTurn
                 ? (u, e) => false
-                : AbilityIsSafe;
+                : (u, e) => Ability(u, e) is { } data && HasNoCardCost(data);
 
             long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             var stats = ReadStatistics?.Invoke();
@@ -289,14 +321,22 @@ namespace Script.Net.Godot
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
                     CanEstablish = uid => EstablishAssetEligibility.IsEligible(InstanceOf(uid)),
-                    AbilitySide = (uid, effect) => BotPlayProfile.TargetSideForActions(FindAbility(uid, effect)?.Actions),
-                    AbilityCost = (uid, effect) => FindAbility(uid, effect)?.Cost,
-                    AbilityOf = FindAbility,
+                    AbilitySide = (uid, effect) => BotPlayProfile.TargetSideForActions(Ability(uid, effect)?.Actions),
+                    AbilityCost = (uid, effect) => Ability(uid, effect)?.Cost,
+                    AbilityOf = Ability,
                     CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
-                        FindAbility(uid, effect) != null,
-                    PlayCost = EffectivePlayCost,
+                        Ability(uid, effect) != null,
+                    PlayCost = PlayCost,
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            if (audit)
+            {
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - auditBytes;
+                ulong micros = Time.GetTicksUsec() - auditStart;
+                WebDiagnostics.Mark("audit.action", $"{bytes} {micros} {(action.HasValue ? (int)action.Value.Kind : -1)} {(int)Difficulty}");
+            }
+#endif
             if (action == null) return;
             ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             stats?.Selected(action.Value);
@@ -337,6 +377,11 @@ namespace Script.Net.Godot
         {
             if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
                 !ClaimChoice(req, MySeat, _answeredRequests)) return;
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            bool audit = WebPerfParams.FrameAudit;
+            ulong auditStart = audit ? Time.GetTicksUsec() : 0;
+            long auditBytes = audit ? GC.GetAllocatedBytesForCurrentThread() : 0;
+#endif
             long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             if (_lastPlaySource != null && req.SourceUid == _lastPlaySource && snap != null)
                 _playChoiceSnapshot = snap;
@@ -376,6 +421,14 @@ namespace Script.Net.Godot
                         ? req.OrderContextId : null;
                 }
             }
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            if (audit)
+            {
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - auditBytes;
+                ulong micros = Time.GetTicksUsec() - auditStart;
+                WebDiagnostics.Mark("audit.choice", $"{bytes} {micros} {((int)req.RequestKind)} {(int)Difficulty}");
+            }
+#endif
             ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             ObserveChoice?.Invoke(snap, req, result);
             ReadStatistics?.Invoke()?.Choice(MySeat, req, result);

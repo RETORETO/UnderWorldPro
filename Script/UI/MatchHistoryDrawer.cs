@@ -12,6 +12,9 @@ namespace Script.UI
 
         private sealed class HistoryRow
         {
+            // 抽屉关闭时只维护分组和未读数，首次显示这一行时才创建控件。
+            internal PublicHistoryEvent Pending;
+            internal List<PublicHistoryEvent> PendingDetails;
             internal Control Node;
             internal int Turn;
             internal Label Heading;
@@ -177,7 +180,8 @@ namespace Script.UI
                 RemoveRow(_rows[seq].Node);
                 _rows.Remove(seq);
             }
-            if (_rows.Count > 0) System.Linq.Enumerable.First(_rows).Value.Heading.Visible = true;
+            if (_rows.Count > 0 && System.Linq.Enumerable.First(_rows).Value.Heading is { } first)
+                first.Visible = true;
             UpdateLabels();
         }
 
@@ -192,22 +196,48 @@ namespace Script.UI
             if (belongsToAction && ev.ActionSeq > 0 && _actionRows.TryGetValue(ev.ActionSeq, out var existing))
             {
                 existing.LastSeq = ev.Seq;
-                if (isResult) ShowResult(existing, ev);
-                else AddDetail(existing, ev.Kind == PublicHistoryKind.EffectDetail ? ev.ResultForViewer(_seat)
-                    : Describe(ev, _seat, includeDetails: false));
+                if (existing.Node != null) ApplyDetail(existing, ev);
+                else (existing.PendingDetails ??= new()).Add(ev);
                 return;
             }
 
             bool startsTurn = _rows.Count == 0 || System.Linq.Enumerable.Last(_rows).Value.Turn != ev.Turn;
+            var historyRow = new HistoryRow { Pending = ev, Turn = ev.Turn, LastSeq = ev.Seq };
+            var kind = RowKind(ev);
+            _rows.Add(ev.Seq, historyRow);
+            if (IsStackAction(kind) || kind == PublicHistoryKind.Combat)
+            {
+                historyRow.GroupSeq = ev.ActionSeq > 0 ? ev.ActionSeq : ev.Seq;
+                _actionRows[historyRow.GroupSeq] = historyRow;
+            }
+            if (_open) BuildRow(historyRow, startsTurn);
+        }
+
+        private static PublicHistoryKind RowKind(PublicHistoryEvent ev) =>
+            IsResult(ev.Kind) || ev.Kind == PublicHistoryKind.EffectDetail ? ev.ActionKind ?? (string.IsNullOrEmpty(ev.EffectText)
+                ? PublicHistoryKind.Play : PublicHistoryKind.Activate) : ev.Kind;
+
+        private void ApplyDetail(HistoryRow row, PublicHistoryEvent ev)
+        {
+            if (IsResult(ev.Kind)) ShowResult(row, ev);
+            else AddDetail(row, ev.Kind == PublicHistoryKind.EffectDetail ? ev.ResultForViewer(_seat)
+                : Describe(ev, _seat, includeDetails: false));
+        }
+
+        private void BuildRow(HistoryRow historyRow, bool startsTurn)
+        {
+            var ev = historyRow.Pending;
             var row = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             var heading = MakeText(ev.Turn == 0 ? "开局" : $"第 {ev.Turn} 回合");
             heading.Visible = startsTurn;
             UITheme.ApplyTitle(heading, 18);
             row.AddChild(heading);
 
-            var historyRow = new HistoryRow { Node = row, Turn = ev.Turn, Heading = heading, LastSeq = ev.Seq };
-            var kind = isResult || ev.Kind == PublicHistoryKind.EffectDetail ? ev.ActionKind ?? (string.IsNullOrEmpty(ev.EffectText)
-                ? PublicHistoryKind.Play : PublicHistoryKind.Activate) : ev.Kind;
+
+            historyRow.Node = row;
+            historyRow.Heading = heading;
+            bool isResult = IsResult(ev.Kind);
+            var kind = RowKind(ev);
             if (kind == PublicHistoryKind.Phase)
             {
                 var phase = MakeText(ActionTitle(ev, kind, _seat));
@@ -243,11 +273,11 @@ namespace Script.UI
                 else AddDetail(historyRow, ev.ResultForViewer(_seat));
             }
             _list.AddChild(row);
-            _rows.Add(ev.Seq, historyRow);
-            if (IsStackAction(kind) || kind == PublicHistoryKind.Combat)
+            historyRow.Pending = null;
+            if (historyRow.PendingDetails != null)
             {
-                historyRow.GroupSeq = ev.ActionSeq > 0 ? ev.ActionSeq : ev.Seq;
-                _actionRows[historyRow.GroupSeq] = historyRow;
+                foreach (var detail in historyRow.PendingDetails) ApplyDetail(historyRow, detail);
+                historyRow.PendingDetails = null;
             }
         }
 
@@ -346,6 +376,7 @@ namespace Script.UI
 
         private void RemoveRow(Control row)
         {
+            if (row == null) return;
             _list.RemoveChild(row);
             row.QueueFree();
         }
@@ -410,7 +441,16 @@ namespace Script.UI
             if (!open) CaptureAnchor();
             else Opening?.Invoke();
             _open = open;
-            if (open) _layoutFrames = 2;
+            if (open)
+            {
+                int? previousTurn = null;
+                foreach (var row in _rows.Values)
+                {
+                    if (row.Pending != null) BuildRow(row, previousTurn != row.Turn);
+                    previousTurn = row.Turn;
+                }
+                _layoutFrames = 2;
+            }
             UpdateVisibility();
             if (open) _close.GrabFocus();
             else _entry.GrabFocus();

@@ -590,6 +590,30 @@ namespace Script.Tests
             Assert.AreEqual(p2Before + 1, game.CardManager.GetHandCardsByOwner(2).Count, "P2 也抓 1 张（每位玩家）");
         }
 
+        public void TestAreaWinTrigger_JC079先达胜分后不得重新开启地区赢取()
+        {
+            var game = NewGame(view: new PushAllTriggerView());
+            string area = AreaUid(game, 0);
+            var card = game.CardManager.CreateCardInstance(LoadCard("JC079_shengying"), 1);
+            game.ZoneManager.MoveToArea(card, area, 1);
+            game.PlayerManager.AddVictoryThresholdDelta(1, 1 - PlayerManager.VICTORY_SCORE_THRESHOLD);
+            int wonEntries = 0;
+            game.StackManager.OnEntryPushed += entry =>
+            {
+                if (entry.Kind == ResolveKind.AreaWon) wonEntries++;
+            };
+            MakeWinable(game, area, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Drain(game);
+            Assert.IsTrue(game.PlayerManager.IsGameOver);
+            Assert.AreEqual(CardZone.ScoreZone, card.CurrentZone);
+            Assert.AreEqual(1, game.PlayerManager.GetScoreTotal(1));
+            Assert.AreEqual(1, wonEntries, "圣婴进计分区已结束对局，清栈后不得再发起同一赢取");
+            game.AreaManager.RequestAreaWin(area, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Assert.IsTrue(game.StackManager.IsEmpty, "终局后效果指定和标记达标都不得再入栈");
+        }
+
         public void TestAreaWinTrigger_DQ024抓牌批次判负后不再询问隐秘对抗()
         {
             var game = NewGame(view: new PushAllTriggerView());

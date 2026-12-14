@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 549,
-    "methods": 5772,
-    "declared": 2752,
+    "suites": 550,
+    "methods": 5811,
+    "declared": 2753,
     "distinctScenarios": 2620,
-    "sharedScenarios": 98,
+    "sharedScenarios": 99,
     "unboundReferenced": 0
   },
   "bindings": [
@@ -4129,6 +4129,11 @@
       "scenarioId": "SCN-JC-DEC12-C02",
       "suite": "JcSecondCTests",
       "method": "TestJC097_\u6536\u96C6\u65F6\u9501\u5893\u5730\u89D2\u8272\u6570\u5E76\u901A\u77E5\u63A0\u98DF\u65F6\u523B"
+    },
+    {
+      "scenarioId": "SCN-JC-DEC12-C02",
+      "suite": "P3DynamicValueTests",
+      "method": "TestK1_JC097_\u7ED3\u6784"
     },
     {
       "scenarioId": "SCN-JC-DEC12-C03",
@@ -13861,6 +13866,7 @@
     "SCN-JC-ADMIT-086-BOUNCE \u2192 P3TargetZoneTests.TestK14_JC086_\u5893\u5730\u89D2\u8272\u724C\u56DE\u624B / P3TargetZoneTests.TestK14_\u76EE\u6807\u79BB\u5F00\u5893\u5730\u5373\u4E22\u5931 / P3TargetZoneTests.TestK14_\u8054\u673A\u4E0B\u53D1SelectZoneCard\u8BF7\u6C42",
     "SCN-JC-ADMIT-087-LATENT \u2192 P3ActionOutcomeTests.TestOutcome_JC087\u6F5C\u4F0F\u672A\u751F\u6548\u5219\u4E0D\u653E\u6807\u5FD7 / P3ActionOutcomeTests.TestOutcome_JC087\u8FDB\u573A\u89E6\u53D1\u7AEF\u5230\u7AEF",
     "SCN-JC-ADMIT-089-HOST \u2192 P3RuntimeKeywordTests.TestRuntimeKeyword_JC089\u5BBF\u4E3B\u51CF\u76CA\u4E0E\u5A01\u540D\u89E6\u53D1 / P3RuntimeKeywordTests.TestRuntimeKeyword_JC089\u79BB\u573A\u64A4\u9500 / JCBugfixBatch2Tests.TestB2_4A_JC089\u51CF\u9632\u81F4\u6B7B_\u9632\u5FA11\u672A\u53D7\u4F24",
+    "SCN-JC-DEC12-C02 \u2192 JcSecondCTests.TestJC097_\u6536\u96C6\u65F6\u9501\u5893\u5730\u89D2\u8272\u6570\u5E76\u901A\u77E5\u63A0\u98DF\u65F6\u523B / P3DynamicValueTests.TestK1_JC097_\u7ED3\u6784",
     "SCN-JC-DEC12-C10 \u2192 JcSecondCTests.TestJC119_\u6DF1\u6E0A\u7EC6\u8BED\u65E0\u9700\u796D\u54C1\u666E\u901A\u6253\u51FA\u4ECD\u9700 / JcSecondCTests.TestJC119_\u989D\u5916\u8D39\u7528\u5956\u52B1\u53EF\u4EE5\u58F0\u660E\u6216\u653E\u5F03\u4E14\u4E0D\u5B9E\u9645\u6263\u8D39",
     "SCN-JC-DEC12-C12 \u2192 JcSecondBTests.TestJC121_\u5BBF\u4E3B\u79BB\u573A\u6D88\u706D\u5FA1\u5B88\u72EC\u7ACB\u6B7B\u4EA1\u4E0E\u4FDD\u62A4\u5F52\u5E93\u8FB9\u754C / DeathEntryMatrixTests.TestDeathEntry_\u5BBF\u4E3B\u5148\u6B7B\u4ECD\u542C\u89C1\u5FA1\u5B88\u6B7B\u4EA1\u4E14\u5171\u7528\u4E00\u6B21\u6392\u5E8F",
     "SCN-JC093-HOST \u2192 P3SacrificeCost2Tests.TestSacrifice2_JC093\u6388\u4E88\u7ED3\u9644\u5BBF\u4E3B / P3SacrificeCost2Tests.TestSacrifice2_JC093\u6BCF\u56DE\u5408\u4E24\u6B21\u4E0A\u9650",

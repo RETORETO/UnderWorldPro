@@ -2191,10 +2191,42 @@ namespace Script.Tests
             Assert.IsFalse(core.Counters.ContainsKey(shield));
         }
 
+        private static void AssertTaskMovesCore(string key)
+        {
+            var (game, gateway, core, first, router) = PrepareCoreRecast(0, 30, 0);
+            Assert.IsTrue(game.CardManager.MoveCardToArea(core, first));
+            var task = GivePlayerCard(game, "BQ", key);
+            var mine = GivePlayerCard(game, "JC", "JC125_wuzhiluren");
+            var other = game.CardManager.CreateCardInstance(JzWmFixture.Load("JC", "JC125_wuzhiluren"), 2);
+            game.ZoneManager.MoveToHand(other, 2);
+            Assert.IsTrue(router.PlayCard(1, task.UID, null, null, out string reason), reason);
+            JzWmFixture.Settle(game);
+            if (key.StartsWith("BQ113"))
+            {
+                Assert.AreEqual(1, gateway.PendingRequestAt(0)?.PlayerId);
+                gateway.AnswerAt(0, mine.UID);
+                Assert.AreEqual(2, gateway.PendingRequestAt(0)?.PlayerId);
+                gateway.AnswerAt(0, other.UID);
+            }
+            else if (key.StartsWith("BQ116"))
+            {
+                var prediction = gateway.PendingRequestAt(0);
+                Assert.AreEqual(ChoiceRequest.Kind.Prediction, prediction?.RequestKind);
+                gateway.AnswerManyAt(0, prediction.OptionUids[0]);
+            }
+            else Assert.AreEqual(1, game.EffectEngine.GetRenown(1));
+            Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAt(0, EffectEngine.DirectAskYesUid);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(task.UID, core.ZoneDetailId, "同意后核心应移动到刚进场的任务地区");
+            Assert.AreEqual(0, gateway.PendingCount);
+        }
+
         [Scenario("SCN-BQ114-TASK-ENTER-RENOWN-AND-OPTIONAL-MOVE")]
         [Scenario("SCN-BQ114-SCORE-ZONE-CORE-AURA-FOLLOWS-RUNAWAY")]
         public void TestBQ114_实际进场获得名誉并可拒绝移动_赢区后核心实时得加成且任务离开计分区解除()
         {
+            AssertTaskMovesCore("BQ114_dongyuanshaosuo");
             var (game, gateway, core, first, router) = PrepareCoreRecast(0, 16, 0);
             Assert.IsTrue(game.CardManager.MoveCardToArea(core, first));
             int power = core.CurrentPower, strength = core.CurrentStrength;
@@ -2238,6 +2270,7 @@ namespace Script.Tests
         [Scenario("SCN-BQ116-SCORED-CORE-PLAY-AND-PAID-REVEAL-ARE-DISCOUNTED-UNRESPONSIVE")]
         public void TestBQ116_任务进场调用实际核心_赢取后打出与付费现身只减真实核心且双端禁止响应()
         {
+            AssertTaskMovesCore("BQ116_liulangzhejujudi");
             var (game, gateway, core, first, router) = PrepareCoreRecast(0, 24, 0);
             Assert.IsTrue(game.CardManager.MoveCardToArea(core, first));
             var settlement = GivePlayerCard(game, "BQ", "BQ116_liulangzhejujudi");
@@ -2315,11 +2348,33 @@ namespace Script.Tests
             }
         }
 
+        public void TestCQ039_超元域三费打出四势力赢取两分()
+        {
+            var (game, gateway, _, _, router) = PrepareCoreRecast(0, 8, 0);
+            var area = GivePlayerCard(game, "CQ", "CQ039_chaoyuanyu");
+            int score = game.PlayerManager.GetScoreTotal(1);
+            int mana = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(router.PlayCard(1, area.UID, null, null, out string reason), reason);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(mana - 3, game.PlayerManager.GetAvailableMana(1));
+            game.AreaManager.AddPowerMark(area.UID, 1, 3);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Assert.AreEqual(score, game.PlayerManager.GetScoreTotal(1));
+            game.AreaManager.AddPowerMark(area.UID, 1, 1);
+            game.AreaManager.TryStartAreaWin(game.StackManager);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.ScoreZone, area.CurrentZone);
+            Assert.AreEqual(score + 2, game.PlayerManager.GetScoreTotal(1));
+            Assert.AreEqual(0, gateway.PendingCount);
+        }
+
         [Scenario("SCN-BQ113-TASK-ENTERS-REAL-SECRET-DUEL-THEN-MAY-MOVE-CORE")]
         [Scenario("SCN-BQ113-REAL-TASK-REQUIRES-FOUR-POWER")]
         [Scenario("SCN-BQ113-SCORED-DUEL-BONUS-TURNS-TIE-INTO-WIN-AND-DIRECT-CORE")]
         public void TestBQ113_进场真实对抗后可移动核心_计分区加一点且只有本方赢才可直接发动核心()
         {
+            AssertTaskMovesCore("BQ113_chanwu");
             var (game, gateway, core, first, router) = PrepareCoreRecast(0, 30, 0);
             Assert.IsTrue(game.CardManager.MoveCardToArea(core, first));
             var dwelling = GivePlayerCard(game, "BQ", "BQ113_chanwu");

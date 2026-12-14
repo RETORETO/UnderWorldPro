@@ -26,6 +26,7 @@ namespace Script.Net.Lobby
             public string SessionId;
             public string PlayerName;
             public bool Helloed;
+            public bool SupportsHistoryDelta;
             public long ConnectedAtTick;
             public long LastMessageTick;
             /// <summary>
@@ -320,6 +321,7 @@ namespace Script.Net.Lobby
 
                 session.PlayerName = name;
                 session.Helloed = true;
+                session.SupportsHistoryDelta = req.SupportsHistoryDelta;
 
                 Log($"[ServerHost] 会话 {session.SessionId} 登录大厅：{name}");
                 Respond(session, res);

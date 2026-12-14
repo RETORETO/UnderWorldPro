@@ -327,6 +327,45 @@ namespace Script.Tests
         // 客户端按**增量**判"翻过两次" ⇒ 播两段（`CardUI.BeginFlicker`）。
         // ============================================================
 
+        public void TestSettledCardWakesForMotionAndReuse()
+        {
+            var parent = new Control();
+            var card = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            parent.AddChild(card);
+            try
+            {
+                Assert.IsNotNull(AttachForFlickerTest(parent));
+                card.AllowMotionSleep = true;
+                Assert.IsFalse(card.IsPhysicsProcessing(), "Transform notifications must not enable physics ticks");
+                void Rest()
+                {
+                    card.GlobalPosition = card.TargetPosition;
+                    card._Process(1.0 / 60);
+                    Assert.IsFalse(card.IsProcessing(), "Settled card should stop processing");
+                }
+                Rest();
+                card.TargetPosition += new Vector2(40, 0);
+                Assert.IsTrue(card.IsProcessing());
+                Rest();
+                parent.Position += new Vector2(20, 0);
+                card.ForceUpdateTransform();
+                Assert.IsTrue(card.IsProcessing(), "Parent movement must wake the card");
+                Rest();
+                card.BeginZoneScale(.5f);
+                Assert.IsTrue(card.IsProcessing());
+                card.ResetVisualScale();
+                Rest();
+                parent.RemoveChild(card);
+                parent.AddChild(card);
+                Assert.IsTrue(card.IsProcessing(), "Pooled card must wake when reused");
+                Rest();
+                card.SetFace(true);
+                card.BeginFlip(true, false);
+                Assert.IsTrue(card.IsProcessing() && card.IsFlipping);
+            }
+            finally { parent.Free(); }
+        }
+
         private static Node AttachForFlickerTest(Node node)
         {
             if (node == null) return null;
@@ -478,11 +517,15 @@ namespace Script.Tests
             string ol = Read("Script/UI/ArenaOl.cs");
             int apply = ol.IndexOf("ApplySnapshot(next, poses);", System.StringComparison.Ordinal);
             int play = ol.IndexOf("PlayFlickerAnims(prev, next);", System.StringComparison.Ordinal);
-            int route = ol.IndexOf("RouteRenderCommands(cmds);", System.StringComparison.Ordinal);
+            // The stack-only fast path routes its commands and returns before the rebuild.
+            // Check the first routing call in the branch that actually replaces card nodes.
+            Assert.IsTrue(apply >= 0, "缺少快照重建入口");
+            int route = ol.IndexOf("RouteRenderCommands(cmds);", apply, System.StringComparison.Ordinal);
+            int applied = ol.IndexOf("_snapshotQueue.MarkApplied(next);", apply, System.StringComparison.Ordinal);
             Assert.IsTrue(apply >= 0 && play > apply,
                 "`PlayFlickerAnims` 必须在 `ApplySnapshot` **之后**（`_cardUIMap` 里才是本份快照的节点）");
-            Assert.IsTrue(route > play,
-                "必须在 `RouteRenderCommands` **之前**：渲染指令会重建卡片层，先播才不会被新节点顶掉");
+            Assert.IsTrue(route > play && applied > route,
+                "重建分支应先起播闪烁，再路由渲染指令，最后标记快照已应用");
             Assert.IsTrue(ol.Contains("cui.BeginFlicker(faceUpNow)"),
                 "起播入口＝`CardUI.BeginFlicker`（不得复用 `BeginFlip`：净朝向不变会被它拒掉）");
         }

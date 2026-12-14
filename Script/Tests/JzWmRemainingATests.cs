@@ -118,8 +118,16 @@ namespace Script.Tests
             Assert.IsFalse(InherentKeywordRule.HasActiveInherentKeyword(enemy, "声望", g.EffectEngine), "固有声望也失效");
             enemy.Grant("Keyword", "声望");
             Assert.IsFalse(enemy.HasActiveKeyword("声望"), "新授予不能突破禁止");
+            using (g.EffectEngine.BeginLegalityProjection())
+            {
+                Assert.IsFalse(g.EffectEngine.IsKeywordDenied(enemy, "屏障"));
+                Assert.IsTrue(g.EffectEngine.IsKeywordDenied(enemy, "声望"));
+                Assert.IsFalse(g.EffectEngine.IsKeywordDenied(own, "声望"));
+            }
             Assert.IsTrue(InherentKeywordRule.HasActiveInherentKeyword(own, "声望", g.EffectEngine), "本方不受敌方禁令影响");
             g.ZoneManager.MoveToHand(source, 1);
+            using (g.EffectEngine.BeginLegalityProjection())
+                Assert.IsFalse(g.EffectEngine.IsKeywordDenied(enemy, "声望"), "下一次投影不沿用已离场来源");
             Assert.IsTrue(InherentKeywordRule.HasActiveInherentKeyword(enemy, "声望", g.EffectEngine), "提供者离场恢复");
         }
         public void TestWM012_已有群体筛选组合授予屏障并在回合末撤销()

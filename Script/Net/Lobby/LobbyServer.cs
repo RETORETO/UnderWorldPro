@@ -318,7 +318,11 @@ namespace Script.Net.Lobby
             _sessionRoom[sessionId] = room.RoomId;
 
             // 旧绑定指向已经断开的会话，直接覆盖（MatchHost.BindSeat 会顺手清掉旧会话的反查项）
-            try { room.Match?.BindSeat(seatNo, sessionId); }
+            try
+            {
+                room.Match?.BindSeat(seatNo, sessionId);
+                room.Match?.SetHistoryDelta(seatNo, Host?.GetSession(sessionId)?.SupportsHistoryDelta == true);
+            }
             catch (Exception ex) { Log($"[Lobby] 房间 {room.RoomId} 重连绑座异常：{ex.GetType().Name}: {ex.Message}"); }
 
             Log($"[Lobby] {sessionId}（{Nickname.DisplayOf(seat.PlayerName)}）重连回房间 {room.RoomId} 座位 {seatNo}");
@@ -534,10 +538,13 @@ namespace Script.Net.Lobby
                     room.Match = match;
                     match.OnGameOver = winner => OnMatchGameOver(room, winner);
 
-                    match.BindSeat(1, room.Seat(1).SessionId);
-                    match.BindSeat(2, room.Seat(2).SessionId);
-                    match.StartServing();
-                    match.PushSnapshot();
+                    for (int seat = 1; seat <= 2; seat++)
+                    {
+                        var sid = room.Seat(seat).SessionId;
+                        match.BindSeat(seat, sid);
+                        match.SetHistoryDelta(seat, Host?.GetSession(sid)?.SupportsHistoryDelta == true);
+                    }
+                    match.StartAndPublish();
                 }
             }
             catch (Exception ex)

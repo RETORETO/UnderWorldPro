@@ -274,6 +274,7 @@ namespace Script.Tests
         public void TestArrow_座位随快照往返保留()
         {
             var mgr = new StackManager();
+            using var mgrLifetime = new StandaloneNode(mgr);
             mgr.ApplySnapshot(new System.Collections.Generic.List<Script.Net.StackEntrySnap>
             {
                 new Script.Net.StackEntrySnap

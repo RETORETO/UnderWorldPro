@@ -1,0 +1,20 @@
+[
+  {
+    "Key": "BQ001|BQ001_2_UncoverSealStarAndDraw|AreaZone|trigger",
+    "Swap": {
+      "XG006": "BQ009", "BH001": "BH006", "BH002": "BQ005", "BH003": "BQ006",
+      "BQ003": "BQ007", "BQ004": "BQ008", "BQ010": "BQ012", "JC001": "CQ003"
+    }
+  },
+  {
+    "Key": "XG011|XG011_2_Strike1IfSecret|AreaZone|trigger",
+    "Council": "MSJC015",
+    "Swap": {
+      "WM027": "BH052", "BQ027": "BH053", "BQ029": "BH054", "BQ030": "BH055",
+      "BQ031": "BH057", "BH015": "BH058", "JC028": "BQ102", "WM021": "BQ104",
+      "BH016": "JC115", "JC029": "JC117", "JZ022": "JC118", "XG010": "JC112",
+      "XQ012": "JC113", "CQ007": "JC114"
+    },
+    "Opponent": "auto-JC109"
+  }
+]

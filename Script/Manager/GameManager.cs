@@ -31,6 +31,9 @@ public partial class GameManager : Node
     public override void _Ready()
     {
         Instance = this;   // 赋值
+#if GODOT_WEB
+        WebNodeProcessing.Install(this);
+#endif
 
         // 【2026-10-20 注意】**不要**在这里把 `user://online_client.cfg` 的"上次卡组"灌进
         // SelectedDeckPath / UseSelectedDeck。实测那样做会改变"单机开局默认卡组"的来源

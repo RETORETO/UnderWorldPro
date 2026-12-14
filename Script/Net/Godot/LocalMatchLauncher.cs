@@ -6,6 +6,45 @@ using Script.Net.Lobby;
 
 namespace Script.Net.Godot
 {
+    // Cooperative boundary only. Never interrupt a rule, a pair of seat deliveries or a choice.
+    internal sealed class MatchFrameBudget
+    {
+        internal const ulong SliceUsec = 5000;
+        private double _hostElapsed;
+        private bool _deliveryPending, _planned;
+        private ulong _start;
+        internal bool Animating;
+        internal bool Begin(double delta, ulong now, out double hostDelta)
+        {
+            _start = now;
+            _planned = false;
+            _hostElapsed += delta;
+            hostDelta = 0;
+            if (_deliveryPending)
+            {
+                _deliveryPending = false;
+                return false;
+            }
+            hostDelta = _hostElapsed;
+            _hostElapsed = 0;
+            return true;
+        }
+
+        internal bool DeferDelivery(ulong now) => _deliveryPending = now - _start >= SliceUsec;
+
+        internal bool AdmitPlan(ulong now, ref int waited)
+        {
+            if (_planned || (waited < 2 && (now - _start >= SliceUsec || Animating && waited == 0)))
+            {
+                waited++;
+                return false;
+            }
+            waited = 0;
+            _planned = true;
+            return true;
+        }
+    }
+
     /// <summary>
     /// 本地对局启动器。内嵌大厅宿主与两条客户端会话通过内存队列通信。
     ///
@@ -467,6 +506,10 @@ namespace Script.Net.Godot
             _instance = this;
         }
 
+#if GODOT_WEB
+        private readonly MatchFrameBudget _budget = new();
+        internal void SetPresentationBusy(bool value) => _budget.Animating = value;
+#endif
         public override void _Process(double delta) => PumpOnce(delta);
 
         /// <summary>
@@ -480,7 +523,20 @@ namespace Script.Net.Godot
         {
             if (_stage == Stage.Idle || _stage == Stage.Failed) return;
 
-            _host?._Process(delta);
+#if GODOT_WEB
+            var budget = _stage == Stage.InMatch ? _budget : null;
+            if (budget != null)
+            {
+                if (budget.Begin(delta, Time.GetTicksUsec(), out double elapsed))
+                {
+                    _host?._Process(elapsed);
+                    if (_stage == Stage.InMatch && budget.DeferDelivery(Time.GetTicksUsec()))
+                        return;
+                }
+            }
+            else
+#endif
+                _host?._Process(delta);
             // 两条会话都由本类驱动（`OnlineArenaEntry` 在本地模式下不再 Poll，见其 `_localMode` 分支）。
             _seat1?.Poll();
             _seat2?.Poll();
@@ -488,8 +544,21 @@ namespace Script.Net.Godot
             // 【人机 / 双 Bot】Bot 跟着本类每帧推进一步（它自己不 Poll 传输层，见 `Seat2IsBot` 说明）。
             // 放在两条会话都 Poll 完之后：这一帧收到的快照已经落地，Bot 的决策当帧就能上行。
             // 两个 Bot 顺序驱动（座位1 先）：两条会话各自独立，顺序不影响正确性，只影响同帧内的相对先后。
-            Seat1Bot?.Poll(delta);
-            Bot?.Poll(delta);
+#if GODOT_WEB
+            if (Seat1Bot != null) Seat1Bot.Budget = budget;
+            if (Bot != null) Bot.Budget = budget;
+            // Give a deferred seat first access to the next planning slot.
+            if ((Bot?.WaitedFrames ?? 0) > (Seat1Bot?.WaitedFrames ?? 0))
+            {
+                Bot.Poll(delta);
+                Seat1Bot?.Poll(delta);
+            }
+            else
+#endif
+            {
+                Seat1Bot?.Poll(delta);
+                Bot?.Poll(delta);
+            }
 
             // 【为什么 InMatch 不参与超时计时】InMatch 是本状态机的**成功终态**：
             // 进到这一阶段后不会再有下一个阶段，`_stageElapsed` 只增不减，20 秒后必然触发

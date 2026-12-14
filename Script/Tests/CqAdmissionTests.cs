@@ -233,6 +233,53 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Hand, spell.CurrentZone, "卡留在手牌");
         }
 
+        public void TestCQ003_联机选区选人和额外费用必须在同一次打出中提交()
+        {
+            foreach (var path in new[] { "pay", "decline", "cancel", "same-area", "stale" })
+            {
+                var game = NewGame();
+                var areas = Areas(game);
+                Asset(game, "T_online_yellow", 1, CardColor.Yellow);
+                var spell = InHand(game, LoadCq("CQ003_kongjianzhuanyishu"), 1);
+                var mage = OnField(game, Probe("T_online_mage", new[] { "法师" }), 1, areas[0]);
+                var victim = OnField(game, Probe("T_online_victim"), 2, areas[0]);
+                game.PlayerManager.GrantTemporaryMana(1, 5);
+                int mana = game.PlayerManager.GetAvailableMana(1);
+                var gateway = TestGateway.InstallAny(game, new PendingGateway());
+                Assert.IsTrue(game.PlayerActionService.TryBeginExtraCostPlayOnline(1, spell.UID, null, null));
+                var targets = gateway.PendingRequestAt(0);
+                Assert.AreEqual(Script.Net.ChoiceRequest.Kind.FieldMultiPick, targets?.RequestKind, path);
+                Assert.IsTrue(targets.OptionUids.Contains(victim.UID));
+                Assert.IsTrue(targets.OptionAreaUids.Contains(areas[1]));
+                gateway.AnswerFieldAt(0, areas[path == "same-area" ? 0 : 1], victim.UID);
+                if (path != "same-area")
+                {
+                    var payment = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(Script.Net.ChoiceRequest.Kind.SelectHandCards, payment?.RequestKind, path);
+                    Assert.IsTrue(payment.OptionUids.Contains(mage.UID));
+                    Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+                    if (path == "stale") game.ZoneManager.MoveToHand(victim, 2);
+                    if (path == "cancel") gateway.AnswerAt(0, null);
+                    else if (path == "decline") gateway.AnswerManyAt(0);
+                    else gateway.AnswerManyAt(0, mage.UID);
+                }
+                Assert.AreEqual(0, gateway.PendingCount, path);
+                bool success = path is "pay" or "decline";
+                Assert.AreEqual(success, !game.StackManager.IsEmpty, path);
+                Assert.AreEqual(success ? 1 : 0, mana - game.PlayerManager.GetAvailableMana(1), path);
+                Assert.AreEqual(path == "pay", mage.IsTapped, path);
+                if (!success)
+                {
+                    Assert.AreEqual(CardZone.Hand, spell.CurrentZone, path);
+                    continue;
+                }
+                Assert.AreEqual(path == "pay", spell.ExtraCostPaid);
+                SettleAll(game);
+                Assert.AreEqual(areas[1], victim.ZoneDetailId, path);
+                Assert.AreEqual(path == "pay", victim.IsTapped, path);
+            }
+        }
+
         // ==================== CQ003 · 行动（Effects/CQ003_1） ====================
 
         /// <summary>

@@ -121,6 +121,9 @@ namespace Script.Net.Godot
 
         // ==================== 装配 ====================
 
+        // StartServing already publishes the initial state.
+        public void StartAndPublish() => StartServing();
+
         /// <summary>
         /// 接管本场对局的网络侧（幂等）。调用前 `Game` 应已完成 `InitializeAll()`（是否 `StartMatch()` 由上层决定）。
         /// </summary>
@@ -156,7 +159,7 @@ namespace Script.Net.Godot
             if (Game.EffectEngine != null) Game.EffectEngine.InputGateway = _gateway;
 
             // 异步决策续算完成后主动广播快照（避免客户端完成选择后 UI 无反馈）
-            _onAsyncSettlementCompletedHandler = () => PushSnapshot();
+            _onAsyncSettlementCompletedHandler = RequestSnapshot;
             Game.TurnManager.OnAsyncSettlementCompleted += _onAsyncSettlementCompletedHandler;
 
             // 【联机开局·第0回合调度步骤】**此处不再触发调度**：
@@ -217,8 +220,9 @@ namespace Script.Net.Godot
             _clock?.Reset(1, now);
             _clock?.Reset(2, now);
 
+            using var batch = new PublicationBatch(this);
             Game.TurnManager.BeginMulligan();
-            PushSnapshot();   // 让客户端立刻看到「第0回合 / 调度步骤」并弹出调度框
+            RequestSnapshot();   // 让客户端立刻看到「第0回合 / 调度步骤」并弹出调度框
         }
 
         /// <summary>释放本场托管（房间销毁/重开时调用）：退订并解除网关注入，避免事件残留造成跨局串扰。</summary>
@@ -226,6 +230,7 @@ namespace Script.Net.Godot
         {
             if (!_serving) return;
             _serving = false;
+            _publicationPending = false;
             _gateway?.Close();
 
             if (_onAsyncSettlementCompletedHandler != null && Game?.TurnManager != null)
@@ -377,7 +382,7 @@ namespace Script.Net.Godot
             _seatToSession[seat] = sessionId;
             _sessionToSeat[sessionId] = seat;
             // 【B-2】换/绑客户端 ⇒ 该座位没有可对齐的基准，下一包必须是全量
-            SnapshotStreamOf(seat).Reset();
+            SetHistoryDelta(seat, false);
             GD.Print($"[MatchHost] {MatchId} 绑定：会话 {sessionId} → 座位 {seat}");
         }
 
@@ -455,11 +460,13 @@ namespace Script.Net.Godot
             }
 
             bool mulligan = Game.TurnManager.IsMulliganPhase;
+            using var batch = new PublicationBatch(this);
             var resultJson = _hub.HandleIntent(sessionId, seat, payload);
-            OnIntentJudged?.Invoke(seat, intent, IntentSerializer.DeserializeResult(resultJson)?.Success == true);
+            bool success = IntentSerializer.DeserializeResult(resultJson)?.Success == true;
+            OnIntentJudged?.Invoke(seat, intent, success);
             // 等待选择时，其他意图不能为正在作答的座位续时。调度也只认当前阶段有效的上报。
             if (!IsOver && _clock != null && _gateway.PendingCount() == 0 && _clock.IsTiming(seat)
-                && intent != null && IntentSerializer.DeserializeResult(resultJson)?.Success == true)
+                && intent != null && success)
             {
                 if (mulligan)
                 {
@@ -472,13 +479,14 @@ namespace Script.Net.Godot
             _transport.SendToSession(sessionId, NetEnvelope.Wrap(NetEnvelope.Types.IntentResult, resultJson));
 
             // 权威结算后广播最新整局快照（各玩家按可见性过滤）
-            PushSnapshot();
+            RequestSnapshot();
             return true;
         }
 
         /// <summary>把一条握手层已解包的决策回包交给网关（上层也可直接调 `HandleMessage`）。</summary>
         public bool TryHandleChoiceResult(string payload, int seat = 0)
         {
+            using var batch = new PublicationBatch(this);
             bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
             if (handled && !IsOver) PublishActionWindowIfReopened();
             return handled;
@@ -486,19 +494,61 @@ namespace Script.Net.Godot
 
         // ==================== 快照下行 ====================
 
+        public void SetHistoryDelta(int seat, bool enabled)
+        {
+            var stream = SnapshotStreamOf(seat);
+            stream.Reset();
+            stream.EnableHistoryDelta = enabled;
+        }
+
+        // Collapse synchronous settlement notifications only within ONE command.
+        // Pre-choice pushes remain immediate. Never span an await or the next command:
+        // consecutive activations in one frame may each create a visible stack entry.
+        private int _batchDepth;
+        private bool _publicationPending;
+
+        private readonly struct PublicationBatch : IDisposable
+        {
+            private readonly MatchHost _host;
+
+            public PublicationBatch(MatchHost host)
+            {
+                _host = host;
+                host._batchDepth++;
+            }
+
+            public void Dispose()
+            {
+                if (--_host._batchDepth == 0 && _host._publicationPending)
+                    _host.PushSnapshot();
+            }
+        }
+
+        private void RequestSnapshot()
+        {
+            if (_batchDepth == 0) PushSnapshot();
+            else _publicationPending = true;
+        }
+
         private bool _publishedActionWindowLocked;
 
         private void PublishActionWindowIfReopened()
         {
             // 回包续算可能先发布结算结果，再由外层 finally 释放原子锁。
             if (_publishedActionWindowLocked && Game?.TurnManager?.IsAtomicLocked == false)
-                PushSnapshot();
+                RequestSnapshot();
         }
 
         /// <summary>向本场两个座位逐玩家过滤后下发当前快照；无座位绑定时只回调服务端自省。</summary>
+        private GameSnapshot PublicationSource() =>
+            _transport is LocalMatchTransport && OnServerSnapshot == null
+                ? Game?.BuildPlayerProjectionSource() : Game?.BuildSnapshot();
+
         public void PushSnapshot()
         {
-            var snap = Game?.BuildSnapshot();
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.build");
+            var snap = PublicationSource();
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.built");
             if (snap == null)
             {
                 GD.Print("[MatchHost] BuildSnapshot 返回 null（未下行）");
@@ -511,6 +561,7 @@ namespace Script.Net.Godot
         public void PushSnapshot(GameSnapshot snap)
         {
             if (snap == null) return;
+            _publicationPending = false;
             _publishedActionWindowLocked = snap.ActionWindowLocked;
 
             int handCount = 0;
@@ -521,8 +572,11 @@ namespace Script.Net.Godot
             {
                 string sid = SessionOfSeat(seat);
                 if (string.IsNullOrEmpty(sid) || !_transport.IsSessionConnected(sid)) continue;
-                var view = SnapshotFilter.ForPlayer(snap, seat, BuildLegalityView(seat));
-                SendSnapshotToSeat(seat, sid, view);
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.legality", WebSafeText.Int(seat));
+                var legality = BuildLegalityView(seat);
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.filter");
+                SendSnapshotToSeat(seat, sid, snap, legality);
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.sent");
             }
 
             OnServerSnapshot?.Invoke(snap);
@@ -533,8 +587,15 @@ namespace Script.Net.Godot
         /// 全量/增量的判定与报文生成都在 `SnapshotStreamState` 里（一处实现，`MatchHost` 与
         /// `NetworkMatchLauncher` 的兜底下发路径共用），本方法只负责投递与日志。
         /// </summary>
-        private void SendSnapshotToSeat(int seat, string sid, GameSnapshot view)
+        private void SendSnapshotToSeat(int seat, string sid, GameSnapshot snap, GameViewSnap legality)
         {
+            if (_transport is LocalMatchTransport local && local.TrySendPlayerSnapshot(sid, snap, seat, legality))
+            {
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.dispatch");
+                return;
+            }
+            var view = SnapshotFilter.ForPlayer(snap, seat, legality);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.dispatch");
             var stream = SnapshotStreamOf(seat);
             string wire = stream.BuildWire(view);
             if (wire == null) return;
@@ -574,11 +635,11 @@ namespace Script.Net.Godot
         {
             string sid = SessionOfSeat(seat);
             if (string.IsNullOrEmpty(sid) || !_transport.IsSessionConnected(sid)) return;
-            var snap = Game?.BuildSnapshot();
+            var snap = seat > 0 ? PublicationSource() : Game?.BuildSnapshot();
             if (snap == null) return;
-            var view = SnapshotFilter.ForPlayer(snap, seat, BuildLegalityView(seat));
+            var legality = BuildLegalityView(seat);
             SnapshotStreamOf(seat).Reset();
-            SendSnapshotToSeat(seat, sid, view);
+            SendSnapshotToSeat(seat, sid, snap, legality);
             OnServerSnapshot?.Invoke(snap);
         }
 

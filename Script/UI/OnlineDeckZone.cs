@@ -102,7 +102,7 @@ namespace Script.UI
         /// 【4-1b·2026-11-13】把卡背数量**增量**调整到 <paramref name="count"/>：只增/删差量节点，不整段重建。
         ///
         /// 为什么需要它：`--wp-timing2` 实测（132 份快照，botvsbot）一次重建中位 **226ms**，其中
-        /// **牌库 244~268ms（≈55%，最大的头）**，玩家区只有 43~77ms。牌库卡背是纯装饰（`Setup(null)`、恒背面、
+        /// **牌库 244~268ms（≈55%，最大的头）**，玩家区只有 43~77ms。牌库卡背是纯装饰（恒背面、
         /// 不可拖拽），但它按"每张牌一个 `CardUI`"建节点 —— 两个牌库合起来约 90 个，而 4-1 的
         /// "张数不变即跳过"在**抽牌/出牌**（每回合都在发生）时就失效，于是每份快照重来 90 次 `Instantiate`
         /// ＋`Setup`。抽一张只该新建 **1** 个节点。
@@ -145,20 +145,15 @@ namespace Script.UI
         private CardUI CreateBack(int index)
         {
             var container = _cardContainer ?? this;
-            var ui = _cardUIScene.Instantiate<CardUI>();
+            var ui = CardUI.CreateDeckBack();
             container.AddChild(ui);
-            ui.Setup(null);              // 无实例 → 只画卡背（不触碰模板/卡图加载）
-            ui.SetFace(false);
-            ui.CanDrag = false;
-            ui.FreezeSmoothMove = true;  // 位置由本组件固定，禁用平滑归位
-            ui.ProcessMode = ProcessModeEnum.Disabled;
             // 【FIX07·2026-11-14 用户实测"LC001 在场时悬浮牌库看不了顶牌"】**卡背必须让开鼠标命中**。
             // 断点实测（`--only=GuiInputSmoke` 的 `[GUI FIX07-DIAG]`）：鼠标移到牌库面板中心时，
             // `Viewport.GuiGetHoveredControl()` 命中的是**这一摞卡背里的 `CardUI`**，不是本面板 ——
             // Godot 的 `mouse_entered` 只发给"最上面那个接收鼠标的控件"（`Pass` 也算接收），
             // **不会向上冒泡给父节点** ⇒ `OnlineDeckZone.MouseEntered` 永不触发 ⇒ `TopPeekProvider`
             // 挂上了也没人调（表现＝授权、快照、委托全对，悬浮就是没反应）。
-            // 卡背是纯装饰（`Setup(null)`、恒背面、`CanDrag=false`、`ProcessMode=Disabled`），
+            // 卡背是纯装饰（恒背面、`CanDrag=false`、`ProcessMode=Disabled`），
             // 本来就不该参与命中；改成 `Ignore` 后命中链自然落到本面板。
             // ⚠ 不要改成给面板加"透明挡板"：那会盖住别处的点击（本面板 `MouseFilter=Pass` 的初衷）。
             ui.MouseFilter = MouseFilterEnum.Ignore;

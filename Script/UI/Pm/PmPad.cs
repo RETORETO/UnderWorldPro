@@ -171,12 +171,18 @@ namespace Script.UI.Pm
             UpdateVisibility();
         }
 
+        // 面板内只使用固定配色，点选高亮通过替换样式切换。
+        private static readonly Dictionary<(Color, Color, int, float), StyleBoxFlat> Boxes = new();
+
         private static StyleBoxFlat Box(Color bg, Color border, int radius, float margin)
         {
+            var key = (bg, border, radius, margin);
+            if (Boxes.TryGetValue(key, out var box) && GodotObject.IsInstanceValid(box)) return box;
             var sb = new StyleBoxFlat { BgColor = bg, BorderColor = border };
             sb.SetBorderWidthAll(1);
             sb.SetCornerRadiusAll(radius);
             sb.SetContentMarginAll(margin);
+            Boxes[key] = sb;
             return sb;
         }
 

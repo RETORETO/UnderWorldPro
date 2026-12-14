@@ -217,32 +217,62 @@ public partial class StackManager : Node
     /// 按 SourceUid 从 CardManager 解析卡片型条目的 SourceCard；效果型仅保留 EffectText。
     /// 重建不触发 OnStackChanged（纯数据覆盖，避免投影刷新反向驱动 UI）。
     /// </summary>
-    public void ApplySnapshot(System.Collections.Generic.List<Script.Net.StackEntrySnap> entries)
+    public void ApplySnapshot(List<StackEntrySnap> entries) => RestoreSnapshot(entries, false);
+
+    // 只有只读客户端展示可以沿用旧条目。权威还原必须丢弃旧的结算委托和规则状态。
+    internal void ApplyClientSnapshot(List<StackEntrySnap> entries) => RestoreSnapshot(entries, true);
+
+    private static bool SameDisplayEntry(StackEntry old, StackEntrySnap s, CardInstance source)
     {
-        _stack.Clear();
-        // 【XQ044】服务端快照里"结算中"的那条已经**包含在 entries 末尾**（见 `ToSnapshot`），
-        // 客户端投影把它当普通条目重建即可 ⇒ 本地这个展示槽位必须清掉，否则会重复显示。
+        if (old == null || old.OwnerId != s.OwnerId || old.EffectText != (s.EffectText ?? "") ||
+            old.IsCard != s.IsCard || old.NonResponsiveCoreEntry != s.NonResponsiveCoreEntry ||
+            old.Kind != (ResolveKind)s.Kind || old.ControllerId != (s.ControllerId > 0 ? s.ControllerId : s.OwnerId) ||
+            old.WonAreaUid != s.WonAreaUid || !ReferenceEquals(old.SourceCard, source) ||
+            old.SourceCardUid != s.SourceUid || old.FaceDown != s.FaceDown || old.EffectCardText != s.EffectCardText ||
+            old.Targets == null || old.Targets.Count != (s.Targets?.Count ?? 0)) return false;
+        for (int i = 0; i < old.Targets.Count; i++)
+        {
+            var a = old.Targets[i];
+            var b = s.Targets[i];
+            if (a == null || b == null || (int)a.Kind != b.Kind || a.CardUid != b.CardUid ||
+                a.AreaSlotId != b.AreaSlotId || a.AreaUid != b.AreaUid || a.PlayerId != b.PlayerId || a.Seat != b.Seat)
+                return false;
+        }
+        return true;
+    }
+
+    private void RestoreSnapshot(List<StackEntrySnap> entries, bool reuse)
+    {
+        int count = 0;
+        var resolving = _resolving;
         _resolving = null;
         if (entries != null)
         {
             foreach (var s in entries)
             {
                 if (s == null) continue;
+                var source = string.IsNullOrEmpty(s.SourceUid) ? null : _cardManager?.GetInstance(s.SourceUid);
+                var previous = s.Resolving ? resolving : count < _stack.Count ? _stack[count] : null;
+                if (reuse && SameDisplayEntry(previous, s, source))
+                {
+                    if (s.Resolving) _resolving = previous;
+                    else count++;
+                    continue;
+                }
                 var entry = new Script.Game.Entities.StackEntry(s.OwnerId, s.EffectText ?? "");
                 entry.IsCard = s.IsCard;
                 entry.NonResponsiveCoreEntry = s.NonResponsiveCoreEntry;
                 entry.Kind = (Script.Game.Entities.ResolveKind)s.Kind;
                 entry.ControllerId = s.ControllerId > 0 ? s.ControllerId : s.OwnerId;
                 entry.WonAreaUid = s.WonAreaUid;
-                if (!string.IsNullOrEmpty(s.SourceUid) && _cardManager != null)
-                    entry.SourceCard = _cardManager.GetInstance(s.SourceUid);
+                entry.SourceCard = source;
                 entry.SourceCardUid = s.SourceUid;
                 // 【2026-11-30·秘密计划堆叠脱敏】对手侧条目牌面隐藏 ⇒ UI 画卡背（来源卡实例是占位，无模板）。
                 entry.FaceDown = s.FaceDown;
                 // 【2026-11·堆叠区精确卡文】服务端算好的真实卡文（空＝客户端回退 EffectText）
                 entry.EffectCardText = s.EffectCardText;
                 // 目标引用（箭头绘制用）：按快照重建 StackTargetRef 列表
-                entry.Targets = new System.Collections.Generic.List<Script.Game.Entities.StackTargetRef>();
+                if (s.Targets is { Count: > 0 }) entry.Targets.EnsureCapacity(s.Targets.Count);
                 if (s.Targets != null)
                 {
                     foreach (var t in s.Targets)
@@ -262,9 +292,15 @@ public partial class StackManager : Node
                 // 【XQ044】`Resolving=true` 的那条进**展示槽位**、不进待结算表 ——
                 // `Entries` 表示"还有几条待结算"，必须与服务端逐条相等（投影比对用例也据此对齐）。
                 if (s.Resolving) _resolving = entry;
-                else _stack.Add(entry);
+                else
+                {
+                    if (count < _stack.Count) _stack[count] = entry;
+                    else _stack.Add(entry);
+                    count++;
+                }
             }
         }
+        if (count < _stack.Count) _stack.RemoveRange(count, _stack.Count - count);
     }
 
 
@@ -279,16 +315,24 @@ public partial class StackManager : Node
     /// </summary>
     public List<Script.Net.StackEntrySnap> ToSnapshot()
     {
-        var list = new System.Collections.Generic.List<Script.Net.StackEntrySnap>();
+        // 每条公开效果都会查询友方终止保护。只在本次只读投影内共享持续效果扫描，
+        // 条目自身的保护、来源可见性和目标仍逐条计算，下一次快照重新读取场面。
+        using var projection = _stack.Count > 1
+            ? Script.Manager.EffectEngine.Instance?.BeginStackProjection() : null;
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+        using var stackAudit = new FrameAuditSpan("audit.stack");
+#endif
+        var shared = _stack.Count > 1 ? new SnapshotFacts() : null;
+        var list = new List<StackEntrySnap>(_stack.Count + (_resolving == null ? 0 : 1));
         foreach (var e in _stack)
         {
-            var snap = BuildSnap(e);
+            var snap = BuildSnap(e, shared);
             if (snap != null) list.Add(snap);
         }
         // 【XQ044】结算中条目：仅展示，`Resolving` 标记让客户端把它放进展示槽位而非待结算表。
         if (_resolving != null)
         {
-            var snap = BuildSnap(_resolving);
+            var snap = BuildSnap(_resolving, shared);
             if (snap != null)
             {
                 snap.Resolving = true;
@@ -299,23 +343,37 @@ public partial class StackManager : Node
     }
 
     /// <summary>单条堆叠条目 → 纯数据快照（`null`＝空条目，跳过）。</summary>
-    private Script.Net.StackEntrySnap BuildSnap(StackEntry e)
+    // One synchronous projection only. Never cache targets, version checks, or mutable output DTOs.
+    private sealed class SnapshotFacts
+    {
+        internal readonly Dictionary<(EffectData, int), EffectAction[]> Actions = new();
+        private readonly Dictionary<int, (bool Hidden, string[] Sources)> _protection = new();
+
+        internal (bool Hidden, string[] Sources) Protection(StackEntry entry)
+        {
+            int seat = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
+            if (!_protection.TryGetValue(seat, out var value))
+                _protection[seat] = value = Script.Manager.EffectEngine.Instance?.ReadControllerTerminationProtection(seat) ?? default;
+            return value;
+        }
+    }
+
+    private Script.Net.StackEntrySnap BuildSnap(StackEntry e, SnapshotFacts shared)
     {
         if (e == null) return null;
         // 【2026-11·赢取触发卡图】地区卡来源（AreaWon 条目 / AreaWinTrigger 触发）：
         // 客户端要用横版 AreaCardUI 显示，故单独标记 + 下发卡表里的精确卡图路径。
         var areaSrc = AreaSourceOf(e);
         bool hideCovertShieldFace = Script.Manager.TriggerRegistry.KeepsCovertShieldSourceFaceHidden(e);
-        var actions = ReadActions(e).ToArray();
+        var actions = SnapshotActions(e, shared);
         var pending = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDraws(e, actions);
         var fixedHit = hideCovertShieldFace || e.PlayFaceDown ? default : ReadFixedHit(e, actions);
         var discard = hideCovertShieldFace || e.PlayFaceDown ? default : ReadPendingDiscard(e, actions);
         bool publicFace = !hideCovertShieldFace && !e.PlayFaceDown;
         var boardChange = publicFace ? ReadBoardChange(e, actions, fixedHit.Damage.HasValue) : null;
-        var boardSteps = publicFace && boardChange == null ? ReadBoardSteps(e) : null;
-        var protection = publicFace && _stack.Count > 1 ?
-            Script.Manager.EffectEngine.Instance?.ReadStackTerminationProtection(e) : null;
-        return new Script.Net.StackEntrySnap
+        var boardSteps = publicFace && boardChange == null ? ReadBoardSteps(e, actions) : null;
+        var protection = publicFace && shared != null ? shared.Protection(e) : default;
+        return new Script.Net.StackEntrySnap(StackTargetsToSnap(e.Targets))
         {
             OwnerId = e.OwnerId,
             SourceUid = e.SourceCardUid,
@@ -326,9 +384,9 @@ public partial class StackManager : Node
             BoardChange = boardChange,
             BoardSteps = boardSteps,
             BoardArrival = publicFace ? ReadBoardArrival(e) : null,
-            IntrinsicTerminationProtection = protection?.Intrinsic == true ||
+            IntrinsicTerminationProtection = protection.Hidden ||
                 publicFace && Script.Manager.EffectEngine.HasIntrinsicStackTerminationProtection(e),
-            TerminationProtectors = protection?.Sources,
+            TerminationProtectors = protection.Sources == null ? null : new List<string>(protection.Sources),
             BoardForecastOpaque = publicFace && boardChange == null && (boardSteps == null ||
                 boardSteps.Any(step => step.Change == null)) && actions.Any(a => a?.Verb is
                 ActionVerb.Tap or ActionVerb.Untap or ActionVerb.DealDamage or ActionVerb.PreventDamage or
@@ -381,8 +439,19 @@ public partial class StackManager : Node
                             ?? e.StackEffect?.Source?.CouncilTemplate?.CardImagePath
                             ?? areaSrc?.AreaTemplate?.CardImagePath
                             ?? "",
-            Targets = StackTargetsToSnap(e.Targets),
         };
+    }
+
+    private static EffectAction[] SnapshotActions(StackEntry entry, SnapshotFacts shared)
+    {
+        var effect = entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef;
+        if (entry.OrderedActivationModes != null || entry.ModePicks?.Count > 0 || effect == null)
+            return ReadActions(entry).ToArray();
+        var key = (effect, entry.ModeIndex);
+        if (shared != null && shared.Actions.TryGetValue(key, out var cached)) return cached;
+        var actions = effect.ActionsFor(entry.ModeIndex)?.ToArray() ?? System.Array.Empty<EffectAction>();
+        if (shared != null) shared.Actions[key] = actions;
+        return actions;
     }
 
     private static IEnumerable<EffectAction> ReadActions(StackEntry entry)
@@ -557,7 +626,7 @@ public partial class StackManager : Node
         return new StackArrivalSnap(entry.TargetAreaId, hostUid, attachment, invalid);
     }
 
-    private List<StackBoardStepSnap> ReadBoardSteps(StackEntry entry)
+    private List<StackBoardStepSnap> ReadBoardSteps(StackEntry entry, EffectAction[] projectedActions)
     {
         var source = entry.StackEffect?.Source ?? entry.SourceCard;
         var effect = entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef;
@@ -568,7 +637,15 @@ public partial class StackManager : Node
         }
         if (effect == null) return null;
 
-        var steps = new List<StackBoardStepSnap>();
+        List<StackBoardStepSnap> steps = null;
+        static (string, int) DirectTarget(StackEntry entry, int slot)
+        {
+            if (slot <= 0) return (entry.TargetCardUid, entry.TargetVersionId);
+            int index = slot - 1;
+            return index < (entry.TargetCardUids?.Count ?? 0)
+                ? (entry.TargetCardUids[index], index < (entry.TargetVersionIds?.Count ?? 0) ? entry.TargetVersionIds[index] : -1)
+                : (null, -1);
+        }
         void AddGroup(EffectData selected, int mode, int group, System.Func<int, (string Uid, int Version)> binding,
             IEnumerable<EffectAction> chosenActions = null)
         {
@@ -581,7 +658,7 @@ public partial class StackManager : Node
             if (selected.TargetFor(mode) is { MassMode: MassMode.AllInArea } sweep)
             {
                 if (ReadStackSweep(entry, source, selected, sweep, actions) is { } change)
-                    steps.Add(new StackBoardStepSnap(change, group, false));
+                    (steps ??= new()).Add(new StackBoardStepSnap(change, group, false));
                 return;
             }
             foreach (var action in actions)
@@ -594,9 +671,9 @@ public partial class StackManager : Node
                     !action.RequireActualSacrifice && string.IsNullOrEmpty(action.PerTargetValueExpr) &&
                     (string.IsNullOrEmpty(action.RequirePredicate) || action.RequirePredicate == "已支付额外费用" || doomAssetBatch);
                 if (deterministic && action.RequirePredicate == "已支付额外费用" && source?.ExtraCostPaid != true) continue;
-                var (uid, version) = binding(action.TargetSlot);
+                var (uid, version) = binding == null ? DirectTarget(entry, action.TargetSlot) : binding(action.TargetSlot);
                 var change = deterministic ? BindBoardChange(entry, action, selected, uid, version, fixedDamage) : null;
-                steps.Add(new StackBoardStepSnap(change, group, action.ThenDependent, normal, trauma, unstoppable,
+                (steps ??= new()).Add(new StackBoardStepSnap(change, group, action.ThenDependent, normal, trauma, unstoppable,
                     action.Verb == ActionVerb.Tap && action.Args?.ElementAtOrDefault(1) == "须改变朝向"));
             }
         }
@@ -620,16 +697,10 @@ public partial class StackManager : Node
         else
         {
             if (effect.TargetSlots?.Count > 0 && (!effect.SequentialSlots || !effect.ContinueWithoutLostTarget)) return null;
-            AddGroup(effect, entry.ModeIndex, 0, slot =>
-            {
-                if (slot <= 0) return (entry.TargetCardUid, entry.TargetVersionId);
-                int index = slot - 1;
-                return index < (entry.TargetCardUids?.Count ?? 0)
-                    ? (entry.TargetCardUids[index], index < (entry.TargetVersionIds?.Count ?? 0) ? entry.TargetVersionIds[index] : -1)
-                    : (null, -1);
-            }, entry.OrderedActivationModes?.SelectMany(mode => mode.Actions));
+            AddGroup(effect, entry.ModeIndex, 0, null, entry.OrderedActivationModes != null || entry.EffectDataEffect != null ||
+                entry.StackEffect?.EffectDataRef != null ? projectedActions : null);
         }
-        return steps.Any(step => step.Change != null) ? steps : null;
+        return steps != null && steps.Exists(step => step.Change != null) ? steps : null;
     }
 
     private static StackBoardChangeSnap ReadStackSweep(StackEntry entry, Script.Game.Entities.CardInstance source,
@@ -695,7 +766,7 @@ public partial class StackManager : Node
     }
 
     private static (int P1Draw, int P2Draw, int P1Take, int P2Take, List<LibraryAccessSnap> Order) ReadPendingDraws(StackEntry entry,
-        IEnumerable<EffectAction> actions)
+        EffectAction[] actions)
     {
         var budget = (P1Draw: 0, P2Draw: 0, P1Take: 0, P2Take: 0, Order: (List<LibraryAccessSnap>)null);
         int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
@@ -741,7 +812,7 @@ public partial class StackManager : Node
         return budget;
     }
 
-    private static (int P1, int P2) ReadPendingDiscard(StackEntry entry, IEnumerable<EffectAction> actions)
+    private static (int P1, int P2) ReadPendingDiscard(StackEntry entry, EffectAction[] actions)
     {
         int controller = entry.ControllerId > 0 ? entry.ControllerId : entry.OwnerId;
         if (controller is not (1 or 2) || entry.ModePicks?.Count > 0) return default;
@@ -766,7 +837,7 @@ public partial class StackManager : Node
         return (p1, p2);
     }
 
-    private static StackImpact ReadImpact(IEnumerable<EffectAction> actions)
+    private static StackImpact ReadImpact(EffectAction[] actions)
     {
         StackImpact impact = StackImpact.None;
         foreach (var action in actions)
@@ -783,7 +854,7 @@ public partial class StackManager : Node
         return impact;
     }
 
-    private static (int? Damage, int Trauma, int Unpreventable) ReadFixedHit(StackEntry entry, IEnumerable<EffectAction> actions)
+    private static (int? Damage, int Trauma, int Unpreventable) ReadFixedHit(StackEntry entry, EffectAction[] actions)
     {
         if (entry.Targets?.Count != 1 || string.IsNullOrEmpty(entry.Targets[0]?.CardUid) ||
             entry.ModePicks?.Count > 0) return default;
@@ -793,8 +864,9 @@ public partial class StackManager : Node
             return default;
         int? damage = null;
         int trauma = 0, unpreventable = 0;
-        foreach (var action in actions.Where(a => a?.Verb == ActionVerb.DealDamage))
+        foreach (var action in actions)
         {
+            if (action?.Verb != ActionVerb.DealDamage) continue;
             if (action.Optional || action.ThenDependent || action.MassInArea || action.TargetSlot > 0 ||
                 !string.IsNullOrEmpty(action.RequirePredicate) || !string.IsNullOrEmpty(action.PerTargetValueExpr) ||
                 action.Args?.Any(arg => arg is "自身" or "结附宿主" or "目标玩家自选其角色" or "本地区所有角色") == true) return default;
@@ -857,7 +929,7 @@ public partial class StackManager : Node
     private static System.Collections.Generic.List<Script.Net.StackTargetSnap> StackTargetsToSnap(
         System.Collections.Generic.List<Script.Game.Entities.StackTargetRef> targets)
     {
-        var list = new System.Collections.Generic.List<Script.Net.StackTargetSnap>();
+        var list = new System.Collections.Generic.List<Script.Net.StackTargetSnap>(targets?.Count ?? 0);
         if (targets == null) return list;
         foreach (var t in targets)
         {

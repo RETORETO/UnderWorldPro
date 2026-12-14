@@ -9,6 +9,23 @@ using System.Collections.Generic;
 
 public partial class AreaSlot : Control
 {
+#if GODOT_WEB
+    private uint? _savedLayer;
+    internal void SetViewportCulled(bool hidden)
+    {
+        if (hidden == _savedLayer.HasValue) return;
+        if (hidden)
+        {
+            _savedLayer = VisibilityLayer;
+            VisibilityLayer = 0;
+        }
+        else
+        {
+            VisibilityLayer = _savedLayer.Value;
+            _savedLayer = null;
+        }
+    }
+#endif
     private Control _cardContainer;
     private Control _player1Area;
     private Control _player2Area;
@@ -649,8 +666,7 @@ public partial class AreaSlot : Control
             return;   // 依赖未注入时静默跳过（Setup 早期或测试场景）
 
         // 统计规则统一委托 AreaStatsCalculator（与 CombatManager 结算共用同一份逻辑，避免规则漂移）
-        var p1 = AreaStatsCalculator.GetAreaStats(_zoneManager, _playerManager, _areaUID, 1);
-        var p2 = AreaStatsCalculator.GetAreaStats(_zoneManager, _playerManager, _areaUID, 2);
+        AreaStatsCalculator.GetBothAreaStats(_zoneManager, _playerManager, _areaUID, out var p1, out var p2);
 
         var current = (MirrorSeats, p1, p2);
         if (_shownStats == current) return;

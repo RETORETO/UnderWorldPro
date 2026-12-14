@@ -38,3 +38,29 @@ internal static class WebDiagnostics
         return clean.ToString();
     }
 }
+
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+// Allocation and time on the Web main thread. Only active in an explicit local audit build.
+internal readonly struct FrameAuditSpan : System.IDisposable
+{
+    private readonly string _name;
+    private readonly ulong _time;
+    private readonly long _bytes;
+
+    internal FrameAuditSpan(string name)
+    {
+        if (!WebPerfParams.FrameAudit) return;
+        _name = name;
+        _time = Time.GetTicksUsec();
+        _bytes = System.GC.GetAllocatedBytesForCurrentThread();
+    }
+
+    public void Dispose()
+    {
+        if (_name == null) return;
+        long bytes = System.GC.GetAllocatedBytesForCurrentThread() - _bytes;
+        ulong micros = Time.GetTicksUsec() - _time;
+        WebDiagnostics.Mark(_name, $"{bytes} {micros}");
+    }
+}
+#endif

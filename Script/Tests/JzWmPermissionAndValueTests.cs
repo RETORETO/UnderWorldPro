@@ -11,6 +11,44 @@ namespace Script.Tests
 {
     public class JzWmPermissionAndValueTests : TestRunner
     {
+        public void TestLegalityProjectionRefreshesPermissionsAndTargets()
+        {
+            var game = BtFixture.Game();
+            try
+            {
+                var zone = game.ZoneManager;
+                var source = JzWmFixture.Probe("projection-provider");
+                source.EffectDataList.Add(new EffectData
+                {
+                    Timing = EffectTiming.Continuous, PlayPermissionZone = "资产区", PlayPermissionFilter = "子类别:梦魇"
+                });
+                var provider = JzWmFixture.Field(game, source);
+                var asset = game.CardManager.CreateCardInstance(JzWmFixture.Probe("test-asset", "梦魇"), 1);
+                zone.MoveToAsset(asset, 1);
+                var radio = BtFixture.Hand(game, "WM095_wuyediantai");
+                var dream = BtFixture.Hand(game, "XQ041_qidizhimeng");
+                var phase = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi"));
+                GameViewSnap Build(int seat) => LegalityProjection.Build(game.CardManager,
+                    game.PlayerManager, game.TurnManager, zone, seat, game.PlayerActionService);
+                var view = Build(1);
+                Assert.IsTrue(view.AssetPlayUids.Contains(asset.UID));
+                Assert.IsFalse(Build(2).AssetPlayUids.Contains(asset.UID));
+                var target = CouncilMarks.GetCouncil(zone, 1);
+                Assert.IsTrue(view.PlayTargets.Single(p => p.SourceUid == radio.UID).TargetUids.Contains(target.UID));
+                Assert.AreEqual(0, view.PlayTargets.Single(p => p.SourceUid == dream.UID).TargetUids.Count);
+                foreach (int seat in new[] { 1, 2 })
+                {
+                    game.TurnManager.PriorityPlayerId = seat;
+                    Assert.AreEqual(ActivateEligibility.CanActivate(phase, game.TurnManager, game.PlayerManager,
+                        game.CardManager, 1), Build(1).ActivatableUids.Contains(phase.UID));
+                }
+                zone.MoveToGraveyard(provider, 1);
+                Assert.IsFalse(game.EffectEngine.HasPlaySourcePermission(asset, 1));
+                Assert.IsFalse(Build(1).AssetPlayUids.Contains(asset.UID));
+            }
+            finally { game.Free(); }
+        }
+
         [Scenario("SCN-WM093-WIRING-D2087BFF98")]
         [Scenario("SCN-WM093-BOUNDARY-D2087BFF98")]
         public void TestWM093_每位玩家按自己的秘社标志派遣减费或禁止()

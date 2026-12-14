@@ -18,6 +18,19 @@ namespace Script.Tests
         private static ZoneCardRef Card(string uid, CardZone zone, int owner = -1, int dmg = 0, bool tapped = false, bool covert = false)
             => new ZoneCardRef { Uid = uid, Zone = zone, ZoneOwnerId = owner, Damage = dmg, IsTapped = tapped, IsCovert = covert };
 
+        public void TestRepeatedComparisonDoesNotKeepCardKeys()
+        {
+            var workspace = new SnapshotDiff.Workspace();
+            var hand = new GameSnapshot { Zones = { Card("a", CardZone.Hand, 1) } };
+            var empty = new GameSnapshot();
+            var add = workspace.Compare(empty, hand);
+            var remove = workspace.Compare(hand, empty);
+            Assert.AreEqual(0, workspace.Compare(empty, empty).Count);
+            Assert.AreEqual(1, workspace.Compare(empty, hand).Count);
+            Assert.AreEqual(RenderCommand.CmdKind.AddCard, add[0].Kind);
+            Assert.AreEqual(RenderCommand.CmdKind.RemoveCard, remove[0].Kind);
+        }
+
         /// <summary>(1) 空态 → 快照：全量 Add + 首次阶段信息（首包初始化语义）。</summary>
         public void TestSnapshotDiffInitialAllAdd()
         {

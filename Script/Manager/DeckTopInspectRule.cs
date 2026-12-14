@@ -60,8 +60,11 @@ namespace Script.Manager
             if (card.IsCovert) return false;
             if (card.CurrentZone != CardZone.AreaZone && card.CurrentZone != CardZone.AttachedZone) return false;
 
-            foreach (var e in card.EffectiveEffects)
+            var effects = card.EffectiveEffectView;
+            if (effects == null) return false;
+            for (int i = 0; i < effects.Count; i++)
             {
+                var e = effects[i];
                 if (e?.StaticEffects == null) continue;
                 foreach (var s in e.StaticEffects)
                     if (s != null && s.Kind == StaticKind.AllowInspectOwnDeckTop) return true;

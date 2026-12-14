@@ -23,6 +23,9 @@ namespace Script.Tests
         private const string GasStationUid = "BH058_huangjiaojiayouzhan";
         private const int DefaultSeed = 71;
         private const int ActionLimit = 2000;
+        // 完整探索局会主动等待配合条件，选择回包及双方让过也各占一步。
+        // 保留停滞、硬超时和所有正式对战的原预算。到达上限仍判失败。
+        private const int FullExplorationActionLimit = 4000;
         private const int ScreeningActionLimit = 70;
         private const int StallMs = 5000;
         private const int HardLimitMs = 240000;
@@ -368,7 +371,7 @@ namespace Script.Tests
             int seat, int? openingFirstPlayer, bool full)
         {
             var run = Play($"explore-{code}-p{seat}-{first.Id}-{second.Id}", first.DeckPath, second.DeckPath,
-                full ? ActionLimit : 420, screenPair: $"{first.Id},{second.Id}", screenToEnd: full,
+                full ? FullExplorationActionLimit : 420, screenPair: $"{first.Id},{second.Id}", screenToEnd: full,
                 openingFirstPlayer: openingFirstPlayer, exploreCode: code, exploreSeat: seat);
             if (run.Outcome is not ("terminal" or "checkpoint") || run.Rejections != 0 || run.AcknowledgedNoOps != 0 ||
                 run.Exploration == null || run.Exploration.FirstDifference != null ||
@@ -384,7 +387,9 @@ namespace Script.Tests
             string code = experiment.ExploreCard;
             string name = code == null ? $"{experiment.Purpose}-{a.Id}-{b.Id}" :
                 $"explore-{code}-p{experiment.ExploreSeat}-{a.Id}-{b.Id}";
-            int limit = experiment.Full ? ActionLimit : code != null ? 420 : ScreeningActionLimit;
+            int limit = code != null
+                ? (experiment.Full ? FullExplorationActionLimit : 420)
+                : (experiment.Full ? ActionLimit : ScreeningActionLimit);
             var run = Play(name, a.DeckPath ?? a.Id, b.DeckPath ?? b.Id, limit,
                 screenPair: $"{a.Id},{b.Id}", screenToEnd: experiment.Full,
                 difficulties: new[] { a.Difficulty, b.Difficulty }, openingFirstPlayer: experiment.FirstPlayer,
@@ -410,9 +415,9 @@ namespace Script.Tests
             bool exploring = exploreCode != null;
             if (exploring) botArgs += $" --bot-explore={exploreCode} --bot-explore-seat={exploreSeat}";
             var subject = exploring ? new BotExplorationPolicy(exploreCode, true, experiment?.ExploreEffect,
-                experiment?.ExploreZone, experiment?.ExploreBranch) : null;
+                experiment?.ExploreZone, experiment?.ExploreBranch, experiment?.ExploreSetup) : null;
             var support = exploring ? new BotExplorationPolicy(exploreCode, false, experiment?.ExploreEffect,
-                experiment?.ExploreZone, experiment?.ExploreBranch) : null;
+                experiment?.ExploreZone, experiment?.ExploreBranch, experiment?.ExploreSetup) : null;
             BotExplorationAudit audit = null;
             string reportFolder = exploring ? "bot-exploration" : experiment != null ? "bot-experiments" : "bot-matches";
             var timings = new[] { new List<double>(), new List<double>() };
@@ -974,13 +979,24 @@ namespace Script.Tests
         {
             if (_experimentPath != null)
             {
-                var input = BotExperiment.Load(_experimentPath);
+                bool grouped = _experimentPath.EndsWith(".batch.json", StringComparison.Ordinal);
+                var paths = grouped
+                    ? JsonSerializer.Deserialize<string[]>(File.ReadAllText(BotExperiment.AbsolutePath(_experimentPath)))
+                    : new[] { _experimentPath };
+                if (paths is not { Length: >= 1 and <= 16 })
+                    throw new InvalidDataException("探索组须有 1 到 16 局");
                 var previous = SeededRandomSource.SeedOverride;
                 try
                 {
-                    SeededRandomSource.SeedOverride = input.Seed;
-                    var error = SeededBotMatchTests.RunExperiment(input);
-                    Assert.IsTrue(error == null, error);
+                    foreach (var path in paths)
+                    {
+                        var input = BotExperiment.Load(path);
+                        if (grouped && input.Purpose != "exploration")
+                            throw new InvalidDataException("仅探索对局可共用测试进程");
+                        SeededRandomSource.SeedOverride = input.Seed;
+                        var error = SeededBotMatchTests.RunExperiment(input);
+                        Assert.IsTrue(error == null, error);
+                    }
                 }
                 finally { SeededRandomSource.SeedOverride = previous; }
                 GC.Collect();

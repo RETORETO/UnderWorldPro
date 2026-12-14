@@ -46,6 +46,7 @@ namespace Script.Data.Effects
     {
         public DeathEventVersion(CardInstance card, string areaUid, bool wasCharacter, bool wasSacrificed = false)
         {
+            OriginZone = card.CurrentZone;
             VersionId = card.VersionId;
             CardUid = card.UID;
             ControllerId = card.ControllerId;
@@ -59,6 +60,8 @@ namespace Script.Data.Effects
             Counters = new System.Collections.ObjectModel.ReadOnlyDictionary<string, int>(counters);
         }
         public int VersionId { get; internal set; }
+        // 进入墓地后 VersionId 会更新为可追踪的墓地版本，死亡时的生效区必须独立保留。
+        public CardZone OriginZone { get; }
         public string CardUid { get; }
         public int ControllerId { get; }
         public string AreaUid { get; }

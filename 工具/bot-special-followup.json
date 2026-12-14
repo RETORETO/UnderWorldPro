@@ -1,0 +1,13 @@
+[
+  {"Key":"JZ065||Hand|play","Swap":{"JC109":"XQ040","JC129":"WM066","JZ067":"XQ044","WM068":"BH050","WM072":"BH051","WM073":"XG030","JC104":"WM071"},"Opponent":"auto-JC109"},
+  {"Key":"JZ060|JZ060_1_DeathSpawnNightmare|AreaZone|trigger","Opponent":"red-monastery"},
+  {"Key":"WM066|WM066_3a_NightmareWhenOtherSealed|AreaZone|trigger","Opponent":"green-black-renown"},
+  {"Key":"XQ035|XQ035_2_GraveyardActionSealThenReturn|Graveyard|activate","Opponent":"red-monastery"},
+  {"Key":"XQ008||Hand|play","Opponent":"auto-BH052"},
+  {"Key":"CQ029||Hand|play","Opponent":"auto-CQ007","Swap":{"JZ008":"BH046","XQ011":"BH021"}},
+  {"Key":"BQ061||Hand|play"},
+  {"Key":"WM086||Hand|play"},
+  {"Key":"BQ050||Hand|play"},
+  {"Key":"BQ049||Hand|play"},
+  {"Key":"CQ039||Hand|play"}
+]

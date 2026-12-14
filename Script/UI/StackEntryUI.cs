@@ -43,6 +43,8 @@ namespace Script.UI
         {
             // 注意：tscn 不再内嵌 CardUI 子节点（改为 Setup 时动态挂入复用卡），
             // 因此此处只获取 EffectPanel 相关节点，_cardUI 由 Setup 赋值。
+            // 只有实际挂载卡牌时才需要逐帧对齐，纯触发条目由容器排版。
+            SetProcess(false);
             _effectPanel = GetNode<Panel>("EffectPanel");
             _effectBadge = GetNode<Label>("EffectPanel/EffectBadge");
             _effectText = GetNode<Label>("EffectPanel/EffectText");
@@ -105,6 +107,7 @@ namespace Script.UI
             // 任务牌保留悬浮事件入口，平滑移动仍由 FreezeSmoothMove 关闭。
             cardUI.ProcessMode = cardUI.Instance?.PlayerTemplate?.IsTaskArea == true
                 ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+            SetProcess(true);
             _cardUI = cardUI;              // 后续 GetGlobalCenter / _Process 用真卡定位
         }
 
@@ -141,6 +144,7 @@ namespace Script.UI
                 back.CanDrag = false;
                 back.FreezeSmoothMove = true;
                 back.ProcessMode = ProcessModeEnum.Disabled;
+                SetProcess(true);
                 _cardUI = back;
                 return;
             }
@@ -170,6 +174,7 @@ namespace Script.UI
                     newCard.CanDrag = false;
                     newCard.FreezeSmoothMove = true;
                     newCard.ProcessMode = ProcessModeEnum.Disabled;
+                    SetProcess(true);
                     _cardUI = newCard;
                 }
             }
@@ -258,6 +263,7 @@ namespace Script.UI
             ui.ZAsRelative = false;
             _effectPanel.Visible = false;   // 用卡图替代文字面板
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
+            SetProcess(true);
             _areaCardUI = ui;
         }
 
@@ -285,6 +291,7 @@ namespace Script.UI
             ui.ZAsRelative = false;
             _effectPanel.Visible = false;
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
+            SetProcess(true);
             _areaCardUI = ui;
         }
 

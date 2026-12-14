@@ -20,26 +20,48 @@ namespace Script.Net
     {
         /// <summary>对比前快照 prev 与后快照 next，产出增量指令。prev 传 null 视为"空初始态"（全部为 Add）。</summary>
         public static List<RenderCommand> Diff(GameSnapshot prev, GameSnapshot next)
+            => Diff(prev, next, new Dictionary<string, ZoneCardRef>(prev?.Zones?.Count ?? 0),
+                new HashSet<string>(next?.Zones?.Count ?? 0));
+
+        // Each arena owns its buffers. No snapshot references survive the comparison.
+        internal sealed class Workspace
+        {
+            private readonly Dictionary<string, ZoneCardRef> _previous = new();
+            private readonly HashSet<string> _current = new();
+
+            internal List<RenderCommand> Compare(GameSnapshot prev, GameSnapshot next)
+            {
+                try { return Diff(prev, next, _previous, _current); }
+                finally
+                {
+                    _previous.Clear();
+                    _current.Clear();
+                }
+            }
+        }
+
+        private static List<RenderCommand> Diff(GameSnapshot prev, GameSnapshot next,
+            Dictionary<string, ZoneCardRef> prevByUid, HashSet<string> currentUids)
         {
             var cmds = new List<RenderCommand>();
             if (next == null) return cmds;
 
             // ---------- 卡牌：按 UID 求差集（增/删/移动/属性更新） ----------
-            var prevByUid = new Dictionary<string, ZoneCardRef>();
             if (prev != null)
                 foreach (var c in prev.Zones) prevByUid[c.Uid] = c;
-            var nextByUid = new Dictionary<string, ZoneCardRef>();
-            foreach (var c in next.Zones) nextByUid[c.Uid] = c;
 
             // 新增卡
             foreach (var c in next.Zones)
+            {
+                if (prev != null) currentUids.Add(c.Uid);
                 if (!prevByUid.ContainsKey(c.Uid))
                     cmds.Add(BuildCard(RenderCommand.CmdKind.AddCard, c));
+            }
 
             // 移除卡
             if (prev != null)
                 foreach (var c in prev.Zones)
-                    if (!nextByUid.ContainsKey(c.Uid))
+                    if (!currentUids.Contains(c.Uid))
                         cmds.Add(new CardRenderCommand { Kind = RenderCommand.CmdKind.RemoveCard, Uid = c.Uid });
 
             // 同 UID 存在：比较位置/属性

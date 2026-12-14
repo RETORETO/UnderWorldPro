@@ -48,7 +48,8 @@ class BatchFixture(unittest.TestCase):
         self.calls = []
         self.change = lambda match: None
         self.timeout = False
-        for mock in (patch.object(batch, "DLL", self.dll), patch.object(batch, "run_suite", self.fake_engine)):
+        for mock in (patch.object(batch, "DLL", self.dll), patch.object(batch, "run_suite", self.fake_engine),
+                     patch.object(batch, "card_data_sha", return_value="test-card-data")):
             mock.start()
             self.addCleanup(mock.stop)
 
@@ -89,6 +90,31 @@ class BatchFixture(unittest.TestCase):
 
 
 class BotBatchTests(BatchFixture):
+    def test_grouped_exploration_failure_retries_each_original_input(self):
+        self.args.explore_group = 2
+        with self.assertRaisesRegex(ValueError, "只有探索"):
+            self.execute()
+        self.plan = dict(Purpose="exploration", Seeds=[73, 75], SubjectSeats=[2], FirstPlayers=[1],
+                         Full=False, ExplorationPairs=[["XQ033", "white-anglican", "green-black-renown"]])
+        def changed(m):
+            m.update(EvaluationPolicy="exploration-only", Exploration=dict(CardUid="XQ033", Seat=2, Status="not-seen"))
+        self.change = changed
+        def failed_group(engine, dest, flags, timeout):
+            if flags[1].endswith(".batch.json"):
+                self.assertEqual(len(batch.load(Path(flags[1].split("=", 1)[1]))), 2)
+                raise subprocess.TimeoutExpired("fake engine", timeout)
+            return self.fake_engine(engine, dest, flags, timeout)
+        with patch.object(batch, "run_suite", failed_group):
+            first = self.execute()
+        self.assertEqual(first["Launched"], 2)
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(all(row["OK"] for row in first["Rows"]))
+        self.args.resume = True
+        self.assertEqual(self.execute()["Launched"], 0)
+        with patch.object(batch, "card_data_sha", return_value="changed"):
+            with self.assertRaisesRegex(ValueError, "已变"):
+                self.execute()
+
     def test_optional_exploration_targets(self):
         target = dict(ExploreEffect="abc", ExploreZone="HandZone", ExploreBranch="play:mode:1")
         pair = ["XQ033", "white-anglican", "green-black-renown"]

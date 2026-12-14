@@ -24,6 +24,35 @@ namespace Script.Tests
     /// </summary>
     public class StackEntryDiffTests : TestRunner
     {
+        public void Test客户端堆叠仅复用显示与目标一致的条目()
+        {
+            using var stub = new StackStub();
+            var stack = stub.Stack;
+            var a = new StackEntrySnap { OwnerId = 1, EffectText = "先入栈" };
+            var b = new StackEntrySnap { OwnerId = 2, Targets = { new StackTargetSnap { CardUid = "t" } } };
+            var list = new List<StackEntrySnap> { a, b };
+            stack.ApplyClientSnapshot(list);
+            var first = stack.Entries[0];
+            var second = stack.Entries[1];
+            stack.ApplyClientSnapshot(list);
+            Assert.IsTrue(ReferenceEquals(first, stack.Entries[0]) && ReferenceEquals(second, stack.Entries[1]));
+            b.Targets[0].CardUid = "changed";
+            stack.ApplyClientSnapshot(list);
+            Assert.IsTrue(ReferenceEquals(first, stack.Entries[0]) && !ReferenceEquals(second, stack.Entries[1]));
+            Assert.AreEqual("t", second.Targets[0].CardUid);
+            Assert.AreEqual("changed", stack.Entries[1].Targets[0].CardUid);
+            b.Resolving = true;
+            stack.ApplyClientSnapshot(list);
+            var resolving = stack.Resolving;
+            stack.ApplyClientSnapshot(list);
+            Assert.AreEqual(1, stack.Entries.Count);
+            Assert.IsTrue(resolving != null && ReferenceEquals(resolving, stack.Resolving));
+            stack.ApplySnapshot(list);
+            Assert.IsFalse(ReferenceEquals(first, stack.Entries[0]) || ReferenceEquals(resolving, stack.Resolving));
+            stack.ApplyClientSnapshot(null);
+            Assert.IsTrue(stack.Entries.Count == 0 && stack.Resolving == null);
+        }
+
         private const string ArenaScenePath = "res://Scenes/Net/ArenaOl.tscn";
 
         /// <summary>只供给堆叠投影的桩客户端：其余投影一律 null（本套件不碰它们）。</summary>
@@ -141,6 +170,140 @@ namespace Script.Tests
         private static void AssertNear(float expect, float actual, string msg)
             => Assert.IsTrue(Mathf.Abs(expect - actual) < 1e-3f,
                 $"{msg}（期望 {expect}，实际 {actual}）");
+
+        public void TestWeb空帧回调清理保留真实动画和原生节点()
+        {
+            var filter = new WebNodeProcessing();
+            var arrow = new StackArrow();
+            var row = new StackEntryUI();
+            var native = new Control();
+            try
+            {
+                foreach (var node in new Control[] { arrow, row, native })
+                {
+                    node.SetProcess(true);
+                    node.SetPhysicsProcess(true);
+                    filter.Apply(node);
+                }
+                Assert.IsFalse(arrow.IsProcessing() || arrow.IsPhysicsProcessing(), "绘制节点没有帧回调");
+                Assert.IsTrue(row.IsProcessing() && !row.IsPhysicsProcessing(), "保留真实 _Process");
+                Assert.IsTrue(native.IsProcessing() && native.IsPhysicsProcessing(), "不变更引擎原生节点");
+                row.SetProcess(false);
+                filter.Apply(row);
+                Assert.IsFalse(row.IsProcessing(), "不重新启用已禁用的触发条目");
+            }
+            finally
+            {
+                // 这些节点没有挂入场景树，释放原生节点才能同时释放 CanvasItem。
+                arrow.Free();
+                row.Free();
+                native.Free();
+            }
+        }
+
+        public void TestStackDuplicateReorderRetainsNodesAndRebindsArrows()
+        {
+            var arena = MakeArena(out var host);
+            using var stub = new StackStub();
+            try
+            {
+                InjectClient(arena, stub);
+                var container = Container(arena);
+                var arrows = (Dictionary<StackEntryUI, List<StackArrow>>)typeof(ArenaOl)
+                    .GetField("_stackArrows", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(arena);
+                var update = typeof(ArenaOl).GetMethod("UpdateStackArrowEndpoints",
+                    BindingFlags.NonPublic | BindingFlags.Instance);
+                void Show(int seat, params string[] texts)
+                {
+                    Feed(stub, texts);
+                    foreach (var snap in stub.Snaps)
+                        snap.Targets.Add(new StackTargetSnap
+                        {
+                            Kind = (int)Script.Game.Entities.StackTargetRef.RefKind.Hand, PlayerId = seat, Seat = seat
+                        });
+                    stub.Stack.ApplySnapshot(stub.Snaps);
+                    CallRefreshStack(arena);
+                    update.Invoke(arena, null);
+                }
+
+                Show(1, "A", "B", "A");
+                var first = Entries(container);
+                Assert.IsFalse(first[0].IsProcessing(), "纯触发条目不需要逐帧定位");
+                var a = arrows[first[0]][0];
+                var b = arrows[first[1]][0];
+                var other = arrows[first[2]][0];
+                Show(2, "B", "A", "A", "A");
+                var next = Entries(container);
+                Assert.IsTrue(ReferenceEquals(next[0], first[1]) && ReferenceEquals(next[1], first[0])
+                    && ReferenceEquals(next[2], first[2]), "同名触发按原顺序保留");
+                Assert.IsTrue(ReferenceEquals(arrows[next[0]][0], b) && ReferenceEquals(arrows[next[1]][0], a)
+                    && ReferenceEquals(arrows[next[2]][0], other), "只更换目标时沿用箭头");
+                Assert.AreEqual(2, (int)typeof(StackArrow).GetField("_bendSeat",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(a));
+                Assert.AreEqual(2, next[1].Entry.Targets[0].PlayerId);
+                stub.Snaps[1].Targets.Add(stub.Snaps[1].Targets[0]);
+                stub.Snaps[0].Targets.Clear();
+                stub.Stack.ApplySnapshot(stub.Snaps);
+                CallRefreshStack(arena);
+                update.Invoke(arena, null);
+                Assert.IsTrue(!arrows.ContainsKey(next[0]) && b.IsQueuedForDeletion() && !b.Visible);
+                Assert.AreEqual(2, arrows[next[1]].Count);
+                Assert.IsTrue(ReferenceEquals(arrows[next[1]][0], a));
+                Show(1, "A");
+                Assert.AreEqual(1, arrows.Count);
+                Assert.IsTrue(ReferenceEquals(arrows[first[0]][0], a));
+                Assert.IsTrue(other.IsQueuedForDeletion());
+
+                // 手动布局模拟滚出、露出一部分、重新滚入。节点与目标必须保持绑定。
+                var scroll = container.GetParent<ScrollContainer>();
+                Assert.IsTrue(scroll.ClipContents && scroll.GetGlobalRect().HasArea());
+                var row = first[0];
+                row.Size = new Vector2(90, 100);
+                row.GlobalPosition = scroll.GlobalPosition - new Vector2(0, row.Size.Y + 10);
+                update.Invoke(arena, null);
+                Assert.IsFalse(a.Visible, "来源已完全滚出视口，不应继续向战场画箭头");
+                row.GlobalPosition += new Vector2(0, 24);
+                update.Invoke(arena, null);
+                Assert.IsTrue(a.Visible, "条目部分可见时必须恢复目标箭头");
+                row.GlobalPosition = scroll.GlobalPosition;
+                update.Invoke(arena, null);
+                Assert.IsTrue(a.Visible && ReferenceEquals(a, arrows[row][0]), "滚回后沿用原箭头");
+                Show(1);
+                Assert.AreEqual(0, arrows.Count);
+                Assert.IsTrue(a.IsQueuedForDeletion());
+            }
+            finally { FreeArena(host, arena); }
+        }
+
+        public void TestStackOnlyChangeRequiresStableCardLayer()
+        {
+            var prev = new GameSnapshot { Zones = { new ZoneCardRef { Uid = "unit" } } };
+            var next = prev.CopyForLocal();
+            next.Stack.Add(new StackEntrySnap { EffectText = "trigger" });
+            var cmds = SnapshotDiff.Diff(prev, next);
+            Assert.IsTrue(ArenaOl.StackOnlyChange(prev, next, cmds));
+            next.Zones[0].ControllerId = 2;
+            Assert.IsFalse(ArenaOl.StackOnlyChange(prev, next, cmds));
+            next.Zones[0].ControllerId = 0;
+            next.AreaCards.Add(new ZoneCardRef { Uid = "area" });
+            Assert.IsFalse(ArenaOl.StackOnlyChange(prev, next, cmds));
+            next.AreaCards.Clear();
+            next.Zones[0].Counters["counter"] = 1;
+            Assert.IsFalse(ArenaOl.StackOnlyChange(prev, next, SnapshotDiff.Diff(prev, next)));
+        }
+
+        public void TestLongStackCooldownKeepsOneChildFrameAndBoundsDelay()
+        {
+            int frames = 8;
+            double age = 0;
+            Assert.IsTrue(ArenaOl.WaitForSnapshotFlight(ref frames, ref age, 0.2, 90));
+            Assert.IsFalse(ArenaOl.WaitForSnapshotFlight(ref frames, ref age, 0.2, 90));
+            Assert.AreEqual(0, frames);
+            frames = 8;
+            for (int i = 0; i < 8; i++)
+                Assert.IsTrue(ArenaOl.WaitForSnapshotFlight(ref frames, ref age, 1.0 / 60, 90));
+            Assert.IsFalse(ArenaOl.WaitForSnapshotFlight(ref frames, ref age, 1.0 / 60, 90));
+        }
 
         // ============================================================
         // ① 内容没变：一份过渡都不许播（否则每份快照都闪一次）

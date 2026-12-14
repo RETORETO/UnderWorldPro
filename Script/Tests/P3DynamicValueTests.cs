@@ -213,12 +213,14 @@ namespace Script.Tests
 
         // ==================== ③ JC097 袭击X ====================
 
+        [Scenario("SCN-JC-DEC12-C02")]
         public void TestK1_JC097_结构()
         {
             var tmpl = Load("JC097_asiwang");
             Assert.IsNotNull(tmpl, "JC097 模板应可加载");
             var e = FindEffect(tmpl, "JC097_1_StrikeByGraveyardCharacters");
             Assert.IsNotNull(e, "JC097 应有『袭击X』效果");
+            Assert.IsFalse(e.Forced, "JC097 的袭击X可在触发排序时放弃");
             Assert.AreEqual("计数:区域:墓地:角色:自己", e.ValueExpr, "X 来源＝你墓地中角色牌的数量");
             Assert.AreEqual(EffectTiming.UncoverTrigger, e.Timing, "袭击＝现身触发");
             Assert.AreEqual(ActionVerb.DealDamage, e.Actions[0].Verb, "动作为造成伤害");

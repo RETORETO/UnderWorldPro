@@ -4,6 +4,7 @@
 """
 import argparse
 import csv
+import json
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -83,7 +84,8 @@ def generate(pool, expectations, baseline):
             if c["Cost"] >= 0 and not c["CannotBePlayedNormally"]:
                 add("reveal", "AreaZone")
         if c["SecretPlan"]:
-            add("advance", "AreaZone")
+            # 计划背面显示在地区，但附属牌的推进来源仍为附属区。
+            add("advance", "AttachedZone" if c.get("Category") == "Attachment" else "AreaZone")
         if c["Asset"] and any("AssetZone" in e["Zones"] for e in c["Effects"]):
             add("establish", "Hand")
         ids = set()
@@ -107,7 +109,8 @@ def generate(pool, expectations, baseline):
                     step = "trigger"
                 if zone == "AssetZone" and not c["Asset"]:
                     note = "无直接建立资产入口"
-                elif zone in ("HeadquartersZone", "SealedZone", "ScoreZone", "Deck", "CouncilZone"):
+                elif zone in ("HeadquartersZone", "SealedZone", "ScoreZone", "Deck", "CouncilZone") and not (
+                        timing == "AreaWinTrigger" and zone == "ScoreZone"):
                     note = "需配合进入对应区域"
                 elif zone in ("AreaZone", "AttachedZone") and not (c["Normal"] or c["Deploy"]):
                     note = "需配合进场"
@@ -172,6 +175,8 @@ def observe(match, task, uid):
 def collect(folder, tasks, assembly, strict=True):
     manifest = b.manifest_data(folder / "manifest.json")
     b.require(manifest["Plan"]["Purpose"] == "exploration", "历史只接收探索对局")
+    if "CardDataSha256" in manifest["Runtime"]:
+        b.require(manifest["Runtime"]["CardDataSha256"] == b.card_data_sha(), "历史卡牌数据已变化")
     jobs = {j["Id"]: j for j in manifest["Jobs"]}
     records = {}
     for row in manifest["Rows"]:
@@ -245,6 +250,64 @@ def export(out, pool, ledger, queue, choices, rows, failed, remaining, history):
           f"含历史命中 {summary['含历史命中局数']}/{summary['含历史去重局数']} 局")
 
 
+def opening_seeds(pool, chosen, seat, salt, swaps=None):
+    """探索专用，按正常洗牌后的两席起手给目标、配合牌及忠诚来源排序。"""
+    templates = {c["Code"]: c for c in pool["Cards"]}
+    decks = {d["Id"]: [Path(entry["templatePath"]).stem.split("_")[0]
+                       for entry in json.loads(d["DeckJson"])["cards"] for _ in range(entry["copies"])]
+             for d in pool["Plan"]["Decks"]}
+    result = {}
+    variants = {task["Code"] for task in chosen if task.get("Key") in (swaps or {}) or task.get("Setup")}
+    for task in chosen:
+        code, deck = task["Code"], decks[task["Deck"]]
+        swap = (swaps or {}).get(task.get("Key"), {})
+        if swap:
+            deck = [swap.get(c, c) for c in deck]
+        if code in result or len(deck) != 50:
+            continue
+        target = templates[code]
+        steps = [s.split(":") for s in task.get("Setup", [])]
+        helpers = Counter(c for phase, c in steps if phase in ("before", "after", "asset", "discard")
+                          and c in templates and c != code)
+        rivals = Counter(c for phase, c in steps if phase in ("rival", "respond") and c in templates)
+        other = decks.get(task.get("Partner"), [])
+        if code not in deck and not (helpers or rivals):
+            continue
+        options = []
+        for hint in pool["OpeningHints"]:
+            hand = [deck[i] for i in hint["FirstSeat" if seat == 1 else "SecondSeat"]]
+            if code in deck and code not in hand:
+                continue
+            assets = [templates[k] for k in hand if k != code and templates[k]["Asset"]]
+            loyalty = sum(min(req["Amount"], sum(req["Key"] in c[field] for c in assets))
+                          for reqs, field in (("ColorCosts", "Colors"), ("DomainCosts", "Domains"))
+                          for req in target[reqs])
+            support = 0
+            if task.get("Timing") in ("OnSecretDuelEnded", "OnSecretDuelWon") and code != "CQ031":
+                support = 6 * int("WM083" in hand) + int("WM002" in hand or "BQ002" in hand)
+            elif task.get("Timing") in ("OnDiscard", "OnEnterGraveyard") and "WM001" in swap.values():
+                support = 6 * int("WM001" in hand) + 2 * int(any("Yellow" in c["Colors"] and c["Code"] != "WM001" for c in assets))
+            elif code in ("BH044", "XQ035", "WM089", "CQ031", "WM086", "BQ061", "JC092", "XQ002"):
+                support = 3 * int("WM001" in hand) + int(any("Yellow" in c["Colors"] and c["Code"] != "WM001" for c in assets))
+            elif code in ("WM066", "XQ045"):
+                support = 4 * int("XQ040" in hand) + int("WM067" in hand)
+            elif code in ("XQ019", "XG041", "JZ042"):
+                support = hand.count("BH021")
+            if helpers:
+                support += 10 * sum((helpers & Counter(hand)).values())
+            if rivals and len(other) == 50:
+                partner_hand = Counter(other[i] for i in hint["SecondSeat" if seat == 1 else "FirstSeat"])
+                support += 10 * sum((rivals & partner_hand).values())
+            options.append((loyalty + support, len(assets), hint["Seed"]))
+        if options:
+            # 同样的输入得到相同种子，不同轮次在可行起手间轮换。
+            options.sort(reverse=True)
+            best = [s for score, _, s in options if score == options[0][0]]
+            # 同一张牌的两条触发可能采用不同配合牌，不能让最后一条覆盖另一条的起手。
+            result[task["Key"] if code in variants else code] = best[salt % len(best)]
+    return result
+
+
 def main(args):
     out = args.out.resolve()
     b.require(args.limit > 0 and not (args.resume and args.scan_only), "任务数必须为正，扫描无需续跑")
@@ -269,14 +332,43 @@ def main(args):
     codes = set(filter(None, args.cards.upper().split(",")))
     b.require(codes <= {c["Code"] for c in pool["Cards"] + pool["Forms"]}, "请求了索引以外的牌号")
     chosen = [] if args.scan_only else sample(queue, args.limit, codes, args.branch, args.effect)
-    partners = {}
+    partners, councils, swaps = {}, {}, {}
     if not args.scan_only and getattr(args, "scenarios", None):
         chosen = []
         for case in b.load(args.scenarios):
             key = case["Key"]
             b.require(key in tasks and not tasks[key]["Block"] and key not in partners, f"不可调度或重复的目标 {key}")
-            chosen.append(tasks[key])
+            if codes and tasks[key]["Code"] not in codes:
+                continue
+            task = dict(tasks[key])
+            if "Deck" in case:
+                replacement = next((d for d in pool["Plan"]["Decks"] if d["Id"] == case["Deck"]), None)
+                b.require(replacement, f"未生成目标卡组 {key}")
+                members = {Path(e["templatePath"]).stem.split("_")[0]
+                           for e in json.loads(replacement["DeckJson"])["cards"]}
+                b.require(task["Code"] in members or task["Code"] == replacement.get("Core")
+                          or task["Code"] in case.get("Swap", {}).values(), f"配合卡组缺目标牌 {key}")
+                task["Deck"] = case["Deck"]
+            if "Setup" in case:
+                setup = case["Setup"]
+                b.require(isinstance(setup, list) and setup and all(isinstance(s, str) and
+                          s.count(":") == 1 for s in setup), f"无效配合步骤 {key}")
+                task["Setup"] = setup
+            chosen.append(task)
             partners[key] = case.get("Opponent", args.opponent)
+            task["Partner"] = partners[key]
+            if "Swap" in case:
+                mapping = case["Swap"]
+                b.require(isinstance(mapping, dict) and mapping and tasks[key]["Code"] not in mapping and
+                          set(mapping.values()) <= {c["Code"] for c in pool["Cards"] if c["Kind"] == "main"},
+                          f"只能替换非目标主牌 {key}")
+                swaps[key] = mapping
+            if "Council" in case:
+                prefix = case["Council"]
+                b.require(prefix.isalnum(), "专项秘社编号不合法")
+                matches = list((b.ROOT / "Cards/Data/CouncilCards").glob(f"*/{prefix}_*.tres"))
+                b.require(len(matches) == 1, f"专项秘社不存在或不唯一 {prefix}")
+                councils[key] = prefix, "res://" + matches[0].relative_to(b.ROOT).as_posix()
     elif not args.scan_only and getattr(args, "cover_decks", False):
         # One primary task per generated deck per pass. A history moves exhausted tasks to the back.
         by_deck = {}
@@ -303,10 +395,41 @@ def main(args):
             b.require(name in decks, f"协作卡组未生成 {name}")
             return decks[name]
         return {"Id": name}
-    pairs = [[t["Code"], decks[t["Deck"]], opponent(t),
-              dict(ExploreEffect=t["Effect"], ExploreZone=t["Zone"], ExploreBranch=t["Branch"])] for t in chosen]
+    def subject(task):
+        base = decks[task["Deck"]]
+        key = task["Key"]
+        if key not in councils and key not in swaps:
+            return base
+        # 专项只替换离线实验的秘社或配合牌。新牌表仍须通过大厅校验，不能改变原始自动构筑。
+        body = b.load(Path(base["DeckPath"]))
+        variant = base["Id"]
+        if key in councils:
+            code, template_path = councils[key]
+            variant += "-" + code
+            body["councils"] = [dict(templatePath=template_path, copies=1)]
+        if key in swaps:
+            entries = {Path(e["templatePath"]).stem.split("_")[0]: e for e in body["cards"]}
+            b.require(set(swaps[key]) <= entries.keys(), f"配合牌替换来源不存在 {key}")
+            for original, replacement in swaps[key].items():
+                paths = list((b.ROOT / "Cards/Data/PlayerCards").glob(f"*/{replacement}_*.tres"))
+                b.require(len(paths) == 1, f"配合牌模板不存在或不唯一 {replacement}")
+                entries[original]["templatePath"] = "res://" + paths[0].relative_to(b.ROOT).as_posix()
+            b.require(len({e["templatePath"] for e in body["cards"]}) == len(body["cards"]), "配合牌重复")
+            variant += "-" + b.sha(b.encode(body))[:10]
+        path = out / "decks" / (variant + ".json")
+        if args.resume:
+            b.require(b.load(path) == body, "专项秘社牌表已改变")
+        else:
+            b.save(path, body)
+        return dict(base, Id=variant, DeckPath=str(path))
+    pairs = [[t["Code"], subject(t), opponent(t),
+              dict(ExploreEffect=t["Effect"], ExploreZone=t["Zone"], ExploreBranch=t["Branch"],
+                   **({"ExploreSetup": t["Setup"]} if t.get("Setup") else {}))] for t in chosen]
     plan = dict(Purpose="exploration", Seeds=seeds, SubjectSeats=args.seats, FirstPlayers=args.first,
                 Full=args.full, ExplorationPairs=pairs, PoolSha256=b.sha(b.encode([pool, tasks, sorted(history)])))
+    if getattr(args, "target_opening", False):
+        b.require(len(args.seats) == len(seeds) == 1 and seeds[0] >= 0, "起手筛选每轮仅指定一席和一个非负轮换数")
+        plan["OpeningSeeds"] = opening_seeds(pool, chosen, args.seats[0], seeds[0], swaps)
     args.no_build = True
     manifest, _ = b.batch(args, plan)
     records = collect(out, tasks, pool["Assembly"], strict=False)
@@ -321,19 +444,20 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--out", type=Path, required=True)
     b.add_options(parser)
     parser.add_argument("--scan-only", action="store_true")
-    parser.add_argument("--cards", default="", help="按逗号分隔的牌号限制试跑范围，仍导出完整队列")
+    parser.add_argument("--cards", default="", help="按逗号分隔的牌号限制试跑范围，也可过滤 --scenarios，仍导出完整队列")
     parser.add_argument("--branch", help="限定分支，例如 play、activate、play:mode:0")
     parser.add_argument("--effect", help="限定一个注册效果标识")
     parser.add_argument("--history", type=Path, action="append", default=[])
     parser.add_argument("--limit", type=int, default=6, help="本轮抽取任务数，默认 6")
     parser.add_argument("--seeds", type=int, nargs="+")
+    parser.add_argument("--target-opening", action="store_true", help="探索专用，根据目标牌筛选正常洗牌种子，--seeds 指定单个轮换数")
     parser.add_argument("--seats", type=int, nargs="+", choices=(1, 2), default=[1])
     parser.add_argument("--first", type=int, nargs="+", choices=(1, 2), default=[1])
     parser.add_argument("--full", action="store_true", help="到终局才停止")
     parser.add_argument("--opponent", default="white-anglican")
     parser.add_argument("--partner-deck", help="指定同轮生成的协作卡组 ID")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--scenarios", type=Path, help="按清单指定 Key 和协作方 Opponent")
+    mode.add_argument("--scenarios", type=Path, help="按清单指定 Key、双方 Deck/Opponent、Council、Swap 和配合步骤 Setup")
     mode.add_argument("--cover-decks", action="store_true", help="本轮每套生成牌表选取一个优先任务")
     try:
         raise SystemExit(main(parser.parse_args()))

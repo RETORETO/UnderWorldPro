@@ -379,7 +379,9 @@ namespace Script.Tests
             // 牌库位姿态必须是**背面** + 牌堆缩略系数（否则自己的牌会正面飞出来、对手的牌会泄露）
             int wl = ol.IndexOf("private void WriteLedgerEntry", System.StringComparison.Ordinal);
             Assert.IsTrue(wl >= 0, "必须存在账本写入（牌库/堆叠/宿主的锚点姿态由它生成）");
-            string ledgerBody = ol.Substring(wl, 2600);
+            int ledgerEnd = ol.IndexOf("private static bool FaceUpOf(", wl, System.StringComparison.Ordinal);
+            Assert.IsTrue(ledgerEnd > wl, "Cannot locate the end of the ledger writer");
+            string ledgerBody = ol.Substring(wl, ledgerEnd - wl);
             Assert.IsTrue(ledgerBody.Contains("CardZoneScaleAnim.DeckThumbScale"),
                 "牌库位姿态必须记牌堆缩略系数 100/140（M5 尺寸过渡）");
             Assert.IsTrue(ledgerBody.Contains("CardZone.Deck") && ledgerBody.Contains("CardZone.Stack"),

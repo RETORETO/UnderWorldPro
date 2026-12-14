@@ -56,6 +56,26 @@ namespace Script.Tests
 
         // ==================== 1) 行为：抽一张只新建一个节点，其余引用不变 ====================
 
+        public void TestStaticBackKeepsDeckInputAndHasNoFaceControls()
+        {
+            var zone = MakeZone();
+            try
+            {
+                zone.Initialize(45, CardScene());
+                var cards = Backs(zone);
+                Assert.AreEqual(45, cards.Count);
+                foreach (var card in cards)
+                {
+                    Assert.AreEqual(0, card.GetChildCount());
+                    Assert.AreEqual(Control.MouseFilterEnum.Ignore, card.MouseFilter);
+                    Assert.AreEqual(Node.ProcessModeEnum.Disabled, card.ProcessMode);
+                    Assert.IsTrue(!card.IsFaceUp && !card.CanDrag && card.Instance == null);
+                    Assert.IsTrue(card.Size == new Vector2(CardLayoutHelper.DECK_CARD_WIDTH, CardLayoutHelper.DECK_CARD_HEIGHT));
+                }
+            }
+            finally { zone.QueueFree(); }
+        }
+
         public void Test差量_多一张只新建一个节点()
         {
             var zone = MakeZone();

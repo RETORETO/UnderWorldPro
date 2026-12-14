@@ -63,6 +63,8 @@ namespace Script.Net.Godot
             var zones = game.ZoneManager;
             var library = game.DeckManager.BotLibrary;
             var effects = game.EffectEngine;
+            // One synchronous board read. Dispose before planning or submitting input.
+            using var projection = effects.BeginLegalityProjection();
             bool controlsOwnLibrary = library.CanReorder(seat);
             BotKnownCard Describe(Script.Game.Entities.CardInstance instance, int? position = null)
             {
@@ -95,11 +97,12 @@ namespace Script.Net.Godot
             var selected = effects.KnownBotDuelSelection(opponent);
             var faceDown = zones.GetZoneCards(CardZone.AreaZone, opponent).Concat(zones.GetZoneCards(CardZone.AttachedZone, opponent))
                 .Where(c => c.PlayerTemplate != null && (c.IsCovert || c.IsPlanFaceDown)).Select(c => Describe(c)).ToArray();
+            int mana = game.PlayerManager.GetAvailableMana(opponent);
             return new BotOpponentInfo
             {
-                Mana = game.PlayerManager.GetAvailableMana(opponent),
+                Mana = mana,
                 Hand = hand,
-                HandCosts = hand.Where(c => c.Cost >= 0 && !c.Card.CannotBePlayedNormally && c.Cost <= game.PlayerManager.GetAvailableMana(opponent) + 1)
+                HandCosts = hand.Where(c => c.Cost >= 0 && !c.Card.CannotBePlayedNormally && c.Cost <= mana + 1)
                     .Select(c => c.Card.Cost).ToArray(),
                 EstimatedDuelStrength = hand.Select(c => c.DuelPoints ?? 0)
                     .DefaultIfEmpty(0).Max(),

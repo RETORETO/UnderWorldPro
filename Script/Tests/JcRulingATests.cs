@@ -165,11 +165,20 @@ namespace Script.Tests
             Assert.IsFalse(strategy.HasSubCategory("阴谋"));
             int strategyBase = g.EffectEngine.QuoteBotDuelPoints(strategy, 1);
             int plotBase = g.EffectEngine.QuoteBotDuelPoints(plot, 1);
+            using (g.EffectEngine.BeginLegalityProjection())
+            {
+                Assert.AreEqual(strategyBase, g.EffectEngine.QuoteBotDuelPoints(strategy, 1));
+                Assert.AreEqual(plotBase, g.EffectEngine.QuoteBotDuelPoints(plot, 1));
+            }
             var plan = BtFixture.Hand(g, "BH020_jihuabishimiyue");
             Assert.IsTrue(g.TurnManager.PlayCard(1, plan.UID, targetCardUid: Council(g).UID, playFaceDown: false),
                 g.TurnManager.LastPlayDenyReason);
             JzWmFixture.Settle(g);
-            Assert.AreEqual(plotBase + 2, g.EffectEngine.QuoteBotDuelPoints(plot, 1), "阴谋加二");
+            using (g.EffectEngine.BeginLegalityProjection())
+            {
+                Assert.AreEqual(strategyBase, g.EffectEngine.QuoteBotDuelPoints(strategy, 1));
+                Assert.AreEqual(plotBase + 2, g.EffectEngine.QuoteBotDuelPoints(plot, 1), "阴谋加二");
+            }
             Assert.AreEqual(strategyBase, g.EffectEngine.QuoteBotDuelPoints(strategy, 1), "替罪羊不加值");
         }
     }

@@ -1632,7 +1632,15 @@ namespace Script.Tests
                 Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, modeIndex: 1), game.TurnManager.LastPlayDenyReason);
                 game.TurnManager.PriorityPlayerId = 2;
                 Assert.IsTrue(game.TurnManager.PlayCard(2, counter.UID, targetCardUid: spell.UID), game.TurnManager.LastPlayDenyReason);
+                var before = game.StackManager.ToSnapshot();
+                Assert.IsTrue(before[0].TerminationProtectors?.Contains(source.UID) == true,
+                    "本方条目应投影友方终止保护来源");
+                Assert.IsTrue(before[1].TerminationProtectors == null, "敌方响应不得继承本方保护");
                 if (!keepSource) game.CardManager.MoveCardToGraveyard(source);
+                var after = game.StackManager.ToSnapshot();
+                Assert.AreEqual(keepSource, after[0].TerminationProtectors?.Contains(source.UID) == true,
+                    "前一份快照的保护来源不得跨快照复用");
+                Assert.IsTrue(before[0].TerminationProtectors.Contains(source.UID), "旧快照必须保持独立");
                 Assert.AreEqual(keepSource, TargetValidity.IsBarrierBlocking(gear, 2));
                 Assert.AreEqual(keepSource, TargetValidity.IsBarrierBlocking(asset, 2));
                 JzWmFixture.Settle(game);

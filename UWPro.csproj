@@ -109,7 +109,7 @@
     <Compile Remove="Script/Tests/**/*.cs;Script/Tools/**/*.cs" />
     <Compile Include="Script/Tools/CardIndexBuilder.cs" />
     <Compile Remove="Script/Net/Godot/LoadBotRunner.cs;Script/Net/Godot/NetMatchEntry.cs;Script/Net/Godot/NetMatchDemo.cs;Script/Net/Godot/NetServerEntry.cs;Script/Net/Godot/NetBotClient.cs" />
-    <Compile Remove="Script/Net/Godot/BotMemoryDiagnostic.cs" Condition="'$(WebBotCheck)' != 'true'" />
+    <Compile Remove="Script/Net/Godot/BotMemoryDiagnostic.cs;Script/Net/Godot/RadioStackDiagnostic.cs" Condition="'$(WebBotCheck)' != 'true'" />
     <TrimmerRootAssembly Include="System.Private.CoreLib" />
     <TrimmerRootAssembly Include="System.Runtime" />
     <TrimmerRootAssembly Include="UWPro" />

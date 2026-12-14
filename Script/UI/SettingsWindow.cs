@@ -87,7 +87,12 @@ namespace Script.UI
             _slider.AddThemeStyleboxOverride("grabber_area", fill);
             _slider.AddThemeStyleboxOverride("grabber_area_highlight", fill);
             box.AddChild(_slider);
-            _status = new Label { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+            _status = new Label
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                ClipText = true
+            };
             UITheme.ApplyBody(_status);
             _status.AddThemeFontSizeOverride("font_size", 18);
             box.AddChild(_status);
@@ -135,7 +140,7 @@ namespace Script.UI
             _status.Text = GameSfx.VolumePercent == 0 ? "已静音，向右拖动可恢复声音。" : "0% 静音　·　100% 默认　·　200% 最大";
         }
 
-        private static void Preview() => GameSfx.Play("card_play");
+        private void Preview() => _status.Text = GameSfx.Preview();
 
         private void Save()
         {

@@ -18,6 +18,10 @@ public partial class GameInitializer : Node
     /// <summary>装配级诊断日志开关（降噪）。默认 false：测试/联机只保留必要日志，避免刷屏；
     /// 调试装配流程时置 true 可看到逐条 ✅ 明细。不影响任何逻辑。</summary>
     public static bool VerboseSetup = false;
+#if DEBUG
+    [System.ThreadStatic] internal static System.Action<GameInitializer> OnTestGameInitialized;
+    [System.ThreadStatic] internal static System.Action<GameInitializer> OnTestManagersReady;
+#endif
 
     // ============================================================
     // Manager 引用（只读，初始化后不可变）
@@ -166,6 +170,9 @@ private System.Action<int> _turnStartAuraHandler;
     // ============================================================
     public void InitializeAll()
     {
+#if DEBUG
+        OnTestGameInitialized?.Invoke(this);
+#endif
         GD.Print("=== GameInitializer: 开始初始化所有 Manager ===");
 
         // 0. 注册全部卡效果（必须在任何卡加载/实例化之前，供 CardEffectFactory.EnsureEffects 查表）。
@@ -372,7 +379,7 @@ private System.Action<int> _turnStartAuraHandler;
 
         AreaManager = new AreaManager();
         AddChild(AreaManager);
-        AreaManager.Initialize(WorldDeckManager, ZoneManager, StackManager);
+        AreaManager.Initialize(WorldDeckManager, ZoneManager, StackManager, PlayerManager);
         // 【快照投影】注入权威 CardManager：`AreaManager.ApplySnapshot` 靠它按 UID 找回地区卡实例
         // （地区卡实例本就由同一个 CardManager 创建，见下方 WorldDeckManager.Initialize 的第三个参数）。
         // 此前只在客户端投影路径注入过（ClientMatchView），服务端 `_cardManager` 恒 null
@@ -514,6 +521,9 @@ private System.Action<int> _turnStartAuraHandler;
         new Script.Manager.UiNotificationBus();
         if (VerboseSetup) GD.Print("  ✅ UiNotificationBus");
 
+#if DEBUG
+        OnTestManagersReady?.Invoke(this);
+#endif
         GD.Print("=== GameInitializer: 所有 Manager 初始化完成 ===");
     }
 
@@ -926,14 +936,39 @@ private System.Action<int> _turnStartAuraHandler;
     }
 
     // ==================== C/S 化 P1-A：整局快照聚合入口 ====================
+    private static readonly CombatManager.CombatType[] SnapshotContests =
+    {
+        CombatManager.CombatType.Investigation, CombatManager.CombatType.Strength, CombatManager.CombatType.Power
+    };
+
     /// <summary>
     /// 构建当前整局状态快照（纯数据，可序列化下发/重连）。
     /// 实际聚合逻辑在 TurnManager.ToSnapshot()（已汇总 ZoneManager + StackManager + 回合字段）。
     /// </summary>
-    public Script.Net.GameSnapshot BuildSnapshot()
+    public Script.Net.GameSnapshot BuildSnapshot() => BuildSnapshotCore(false);
+
+    // Only for immediate positive-seat filtering. Observers, save/restore and
+    // diagnostics that inspect authoritative card identities must use BuildSnapshot.
+#if GODOT_WEB
+    // A frame number only, never a reference to the match or its cards.
+    private static ulong _projectionFrame = ulong.MaxValue;
+    internal static bool ProjectedThisFrame => _projectionFrame == Engine.GetProcessFrames();
+#endif
+    internal Script.Net.GameSnapshot BuildPlayerProjectionSource()
+    {
+#if GODOT_WEB
+        _projectionFrame = Engine.GetProcessFrames();
+#endif
+        return BuildSnapshotCore(true);
+    }
+
+    private Script.Net.GameSnapshot BuildSnapshotCore(bool forPlayers)
     {
         // 用本实例持有的 TurnManager（而非静态 TurnManager.Instance，后者在测试/联机启动器场景未被赋值）
-        var snap = TurnManager?.ToSnapshot();
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+        using var buildAudit = new FrameAuditSpan("audit.build");
+#endif
+        var snap = TurnManager?.ProjectTurn(forPlayers);
         if (snap == null) return null;
         // 第三批：补充世界牌库（地区牌堆）、地区卡注册表与势力标记
         snap.WorldDeckCards = WorldDeckManager?.ToSnapshotUids() ?? snap.WorldDeckCards;
@@ -943,8 +978,7 @@ private System.Action<int> _turnStartAuraHandler;
             foreach (var area in snap.AreaCards)
             {
                 int skipped = 0;
-                foreach (var type in new[] { CombatManager.CombatType.Investigation, CombatManager.CombatType.Strength,
-                    CombatManager.CombatType.Power })
+                foreach (var type in SnapshotContests)
                     if (TurnManager.IsAreaCombatSkipped(type, area.Uid)) skipped |= 1 << (int)type;
                 if (skipped != 0) (snap.SkippedAreaContests ??= new())[area.Uid] = skipped;
             }
@@ -952,8 +986,8 @@ private System.Action<int> _turnStartAuraHandler;
         snap.CoreAreaPlayers = ZoneManager?.GetCoreAreaPlayers() ?? snap.CoreAreaPlayers;
         snap.CoreRestMarks = ZoneManager?.GetCoreRestMarkSnapshot() ?? snap.CoreRestMarks;
         snap.HeadquartersPlayers = ZoneManager?.GetHeadquartersPlayers() ?? snap.HeadquartersPlayers;
-        // 玩家级费用修正（JC012① 等）：下行给客户端做减费展示（结算仍以服务端为准）
-        snap.CostMods = _effectEngine?.GetActiveCostMods() ?? snap.CostMods;
+        // 普通打出费用给客户端及 BOT 共用。现身有独立的 BasicPaidRevealQuotes，不得重复或跨通道减费。
+        snap.CostMods = _effectEngine?.GetActiveCostMods("打出") ?? snap.CostMods;
         // 【调查对抗·客户端 UI 对齐】把待分配的调查卡一并下发（仅决策者本人可见，由 SnapshotFilter 过滤）
         FillInvestigationCards(snap);
         // 【LC001】谁有权检视自己牌库顶（服务端权威判定；Filter 只按座位把"顶那一张"发给本人）

@@ -36,6 +36,7 @@ namespace Script.Tests
         public string ExploreCard;
         public int? ExploreSeat;
         public bool BotFull;
+        public bool EffectTrace;
         public bool BotCalibration;
         public Script.Net.Godot.BotDifficulty[] BotDifficulties;
         public int? BotFirstPlayer;
@@ -198,6 +199,9 @@ namespace Script.Tests
                             return o;
                         }
                         o.ExploreSeat = val == "1" ? 1 : 2;
+                        break;
+                    case "effect-trace" when val == null:
+                        o.EffectTrace = true;
                         break;
                     case "bot-full":
                         o.BotFull = true;

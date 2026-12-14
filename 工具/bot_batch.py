@@ -1,4 +1,4 @@
-"""按清单调度独立 Godot 对战。每局单独进程，完成一局就持久化回执。
+"""按清单调度独立 Godot 对战。默认一局一个进程，探索可以分组运行，每局保留回执。
 
 python 工具/bot_batch.py 工具/bot-paired-example.json -o logs/paired --budget 2
 python 工具/bot_batch.py 工具/bot-paired-example.json -o logs/paired --resume
@@ -25,7 +25,8 @@ PURPOSES = (*STRENGTH, "regression", "exploration")
 PARAMS = {"StrategyVersion", "ParameterVersion", "Parameters"}
 DEFAULT_WEIGHTS = dict.fromkeys(("AssetBias", "DrawBias", "InvestigationBias", "StrengthBias",
                                  "PowerBias", "ResponseBias"), 0)
-EXPLORE_FIELDS = ("ExploreEffect", "ExploreZone", "ExploreBranch")
+BRANCH_FIELDS = ("ExploreEffect", "ExploreZone", "ExploreBranch")
+EXPLORE_FIELDS = (*BRANCH_FIELDS, "ExploreSetup")
 BAD_DATA = (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError)
 MATCH_LINE = re.compile(r"^\[SeededBotMatch\] \S+ seed=\d+ actions=\d+ (.+?\.json)\s*$", re.M)
 
@@ -81,6 +82,12 @@ def opponent_keys(group):
     return keys
 
 
+def opening_key(pair):
+    if len(pair) != 4 or not isinstance(pair[3], dict) or not isinstance(pair[0], str):
+        return pair[0]
+    return "|".join([pair[0], *(pair[3].get(k) or "" for k in BRANCH_FIELDS)])
+
+
 def schedule(plan):
     """同一输入的两版紧邻运行。只允许替换受测席的策略和参数版本及参数值。"""
     purpose = plan["Purpose"]
@@ -101,10 +108,16 @@ def schedule(plan):
     require(all(type(s) is int and 0 <= s <= 2147483647 for s in seeds), "种子须在非负 32 位整数范围")
     jobs = {}
     targets = {k: plan[k] for k in EXPLORE_FIELDS if k in plan}
+    opening = plan.get("OpeningSeeds", {})
+    if opening:
+        require(purpose == "exploration" and len(seeds) == len(plan["SubjectSeats"]) == 1 and
+                set(opening) <= {k for p in pairs for k in (p[0], opening_key(p))} and
+                all(type(s) is int and 0 <= s <= 2147483647 for s in opening.values()), "起手提示只适用于单席单种子的探索")
     for pair, seed, pos, first in itertools.product(
             pairs, seeds, plan.get("SubjectSeats", [1, 2]), plan.get("FirstPlayers", [1, 2])):
         require(len(pair) in (3, 4), "每项探索配对需指定牌号、探索方、对手和可选目标")
         card, subject, opponent = pair[:3]
+        seed = opening.get(opening_key(pair), opening.get(card, seed))
         target = {**targets, **(pair[3] if len(pair) == 4 else {})}
         require(set(target) <= set(EXPLORE_FIELDS) and (not target or purpose == "exploration"),
                 "探索目标字段无效或用途错误")
@@ -181,7 +194,16 @@ def fingerprint(jobs, plan):
         except BAD_DATA:
             # 目录内其他 JSON 也参与原文指纹，但不能作为预留对手的有效牌表。
             continue
-    return {"AssemblySha256": sha(DLL.read_bytes()), "Decks": decks, "Compositions": compositions}
+    runtime = {"AssemblySha256": sha(DLL.read_bytes()), "Decks": decks, "Compositions": compositions}
+    if plan["Purpose"] == "exploration":
+        # 资源的数字改动（如任务所需势力）不会改变程序集。必须同样隔离历史回执。
+        runtime["CardDataSha256"] = card_data_sha()
+    return runtime
+
+
+def card_data_sha():
+    root = ROOT / "Cards/Data"
+    return sha(encode({p.relative_to(root).as_posix(): sha(p.read_bytes()) for p in root.rglob("*.tres")}))
 
 
 def diagnostics(match):
@@ -251,6 +273,15 @@ def validate(match, job, runtime):
             and re.fullmatch("[0-9A-F]{64}", match["DecisionsSha256"]), "动作或选择摘要异常")
 
 
+def match_paths(log):
+    """异步选目标/费用时 Intent 已受理，最终 PlayCard 仍可能被规则层拒绝。"""
+    raw = log.read_text(encoding="utf-8-sig", errors="replace")
+    denied = re.search(r"\[TurnManager\] 出牌被拒[^\r\n]*", raw)
+    if denied:
+        raise ValueError("受理后出牌失败 " + denied[0])
+    return MATCH_LINE.findall(raw)
+
+
 def run_suite(engine, dest, flags, timeout):
     dest.parent.mkdir(parents=True, exist_ok=True)
     report, log = dest.with_suffix(".json"), dest.with_suffix(".log")
@@ -316,6 +347,8 @@ def manifest_data(path):
 
 
 def add_options(parser):
+    parser.add_argument("--explore-group", type=int, choices=range(1, 17), default=1,
+                        help="每个测试进程顺序运行的探索局数，组内异常逐局隔离复测")
     parser.add_argument("--jobs", type=int, choices=range(1, 9), default=3)
     parser.add_argument("--budget", type=int, help="本次最多新增或重试的局数，续跑不重复消耗预算")
     parser.add_argument("--timeout", type=int, default=320, help="单进程超时秒数")
@@ -337,6 +370,9 @@ def batch(args, plan, replay=None):
     out = args.out.resolve()
     path = out / "manifest.json"
     jobs = schedule(plan)
+    group_size = getattr(args, "explore_group", 1)
+    require(group_size == 1 or (plan["Purpose"] == "exploration" and not replay),
+            "只有探索批次可以共用进程，重放应逐局隔离")
     require(path.exists() == args.resume, "已有批次请指定 --resume，首次运行请使用新目录")
     engine = prepare(args)
     runtime = fingerprint(jobs, plan)
@@ -375,17 +411,23 @@ def batch(args, plan, replay=None):
                 pass
         todo.append(job)
 
-    def play(job):
+    def play(job, grouped=None):
         uid = job["Id"]
         entry = out / "inputs" / (uid + ".json")
         save(entry, job["Input"])
         logbase = out / "runner" / uid
         row = {"Id": uid, "OK": False, "Log": str(logbase.with_suffix(".log"))}
         try:
-            _, log, ok = run_suite(engine, logbase, ["--only=BotBugScreenTests", f"--bot-experiment={entry}"], args.timeout)
-            paths = MATCH_LINE.findall(log.read_text(encoding="utf-8-sig", errors="replace"))
-            require(len(paths) == 1, "找不到唯一对局报告")
-            origin = Path(paths[0])
+            if grouped is None:
+                _, log, ok = run_suite(engine, logbase, ["--only=BotBugScreenTests", f"--bot-experiment={entry}"], args.timeout)
+                paths = match_paths(log)
+                require(len(paths) == 1, "找不到唯一对局报告")
+                origin = Path(paths[0])
+            else:
+                report, log, origin = grouped
+                row["Log"] = str(log)
+                save(logbase.with_suffix(".json"), report)
+                ok = True
             raw = origin.read_bytes()
             match = json.loads(raw)
             row.update(Report=f"matches/{uid}.json", ReportSha256=sha(raw), Assembly=match.get("Assembly"))
@@ -407,12 +449,36 @@ def batch(args, plan, replay=None):
         print(uid[:10], job["Variant"], row.get("Error", "OK"), flush=True)
         return row
 
+    def play_group(group):
+        if len(group) == 1:
+            return [play(group[0])]
+        base = out / "groups" / group[0]["Id"]
+        inputs = []
+        for job in group:
+            path = out / "inputs" / (job["Id"] + ".json")
+            save(path, job["Input"])
+            inputs.append(str(path))
+        index = base.with_suffix(".batch.json")
+        save(index, inputs)
+        try:
+            report, log, ok = run_suite(engine, base, ["--only=BotBugScreenTests", f"--bot-experiment={index}"],
+                                        args.timeout * len(group))
+            paths = match_paths(log)
+            require(ok and len(paths) == len(group), "组内运行异常")
+            raw = report.read_bytes()
+        except (*BAD_DATA, subprocess.TimeoutExpired):
+            # 组回执不完整时保留原日志，每局从独立进程重新验收。
+            print("探索组异常，逐局重跑", base, flush=True)
+            return [play(job) for job in group]
+        return [play(job, (raw, log, Path(path))) for job, path in zip(group, paths)]
+
+    launched = todo[:args.budget]
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(play, job) for job in todo[:args.budget]]
+        futures = [pool.submit(play_group, launched[i:i+group_size]) for i in range(0, len(launched), group_size)]
         try:
             for future in as_completed(futures):
-                row = future.result()
-                rows[row["Id"]] = row
+                for row in future.result():
+                    rows[row["Id"]] = row
         finally:
             for future in futures:
                 future.cancel()
@@ -423,7 +489,7 @@ def batch(args, plan, replay=None):
     save(path, manifest)
     print(f"本批累计 {len(rows)} 局，待运行 {manifest['Remaining']} 局，清单 {path}")
     # 调用方可跨多个子批次共用一次执行预算。该计数不写入清单，续跑不会改变原清单摘要。
-    return dict(manifest, Launched=len(futures)), engine
+    return dict(manifest, Launched=len(launched)), engine
 
 
 if __name__ == "__main__":

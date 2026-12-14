@@ -33,7 +33,7 @@ namespace Script.UI
         private float _stackScrollAge;
         private float? _stackScrollFrom;
 
-        private sealed record StackScrollKey(int Owner, bool IsCard, int Kind, string Source,
+        private readonly record struct StackScrollKey(int Owner, bool IsCard, int Kind, string Source,
             string Effect, int? Mode);
 
         private static StackScrollKey StackFollowKey(StackEntrySnap entry)
@@ -47,8 +47,24 @@ namespace Script.UI
             IReadOnlyList<StackEntrySnap> next)
         {
             if (next == null || next.Count == 0 || ReferenceEquals(previous, next)) return -1;
+            // 连续入栈、栈顶弹出时，公共前缀没有变化，无需构建计数字典。
+            // 含结算中条目或中间替换时，仍走下方的多重集匹配。
+            int common = 0;
+            int oldCount = previous?.Count ?? 0;
+            while (common < oldCount && common < next.Count &&
+                previous[common]?.Resolving == false && next[common]?.Resolving == false &&
+                StackFollowKey(previous[common]) == StackFollowKey(next[common]))
+                common++;
+            if (common == next.Count) return -1;
+            if (common == oldCount && next[^1]?.Resolving == false)
+            {
+                int i = common;
+                while (i < next.Count && next[i]?.Resolving == false) i++;
+                if (i == next.Count) return next.Count - 1;
+            }
+
             var counts = new Dictionary<StackScrollKey, int>();
-            StackScrollKey previousResolving = null;
+            StackScrollKey? previousResolving = null;
             if (previous != null)
                 foreach (var entry in previous)
                 {

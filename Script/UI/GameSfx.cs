@@ -10,7 +10,10 @@ namespace Script.UI
         private readonly Dictionary<string, AudioStream> _clips = new();
         private readonly Dictionary<string, ulong> _last = new();
         private readonly List<AudioStreamPlayer> _voices = new();
-        private bool _disconnected;
+        internal const string Click = "mouse_click";
+        internal const string Move = "card_play";
+        internal const string Shuffle = "card_shuffle";
+        internal const string Phase = "phase_advance";
         private bool _quitting;
         private const string BusName = "GameSFX";
         private const string SettingsPath = "user://audio.cfg";
@@ -104,68 +107,80 @@ namespace Script.UI
         private void HandleClick(InputEvent ev)
         {
             if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
-                Play("mouse_click");
+                Play(Click);
         }
 
-        public override void _Input(InputEvent ev)
+        public override void _Input(InputEvent ev) => HandleClick(ev);
+
+        internal static void Play(string id) => _current?.EmitClip(id);
+
+        // A source checkout may contain .import metadata without any .godot/imported
+        // files. dotnet build does not run Godot's importer. In a PCK the original
+        // WAV is normally absent, and ResourceLoader resolves its imported sample.
+        internal static AudioStream LoadClip(string id)
         {
-            HandleClick(ev);
-            if (ev is InputEventKey { Pressed: true, Echo: false } key && key.IsActionPressed("ui_accept")
-                && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false })
-                Play("ui_confirm");
+            string path = $"res://Assets/Audio/SFX/{id}.wav";
+            if (FileAccess.FileExists(path))
+            {
+                var wav = AudioStreamWav.LoadFromFile(path);
+                if (wav != null && wav.GetLength() > 0) return wav;
+            }
+            return ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
         }
 
-        public static void ConnectionChanged(bool connected)
+        internal static string Preview()
         {
-            if (_current == null || _current._disconnected != connected) return;
-            _current._disconnected = !connected;
-            Play(connected ? "net_restored" : "net_lost");
+            if (_current == null) return "音效播放器未启动，请检查客户端版本。";
+            if (_current._volume == 0) return "已静音，向右拖动可恢复声音。";
+            const string id = Move;
+            Play(id);
+            string driver = AudioServer.GetDriverName();
+            bool loaded = _current._clips.ContainsKey(id);
+            GD.Print($"[GameSfx] preview loaded={loaded} driver={driver} output={AudioServer.OutputDevice} volume={_current._volume}%");
+            if (!loaded) return "试听文件加载失败，请检查客户端音效资源。";
+            if (driver == "Dummy") return "当前客户端没有可用的音频输出，请连接音频设备后重启。";
+            if (AudioServer.IsBusMute(0)) return "游戏主音轨已静音。";
+            return $"试听音效已加载　·　{driver}　·　{(AudioServer.OutputDevice == "Default" ? "系统默认设备" : AudioServer.OutputDevice)}";
         }
 
-        public static void Play(string id, float pitch = 1f) => _current?.EmitClip(id, pitch);
+        // No queued sounds: a cluster of movements should sound like one gesture.
+        private bool Recent(string id, ulong now, ulong ms) =>
+            _last.TryGetValue(id, out var at) && now - at < ms;
 
-        private void EmitClip(string id, float pitch)
+        private void EmitClip(string id)
         {
             if (_quitting || _volume == 0) return;
             ulong now = Time.GetTicksMsec();
-            ulong interval = id switch
+            bool skip = id switch
             {
-                "mouse_click" => 20, "target_pick" or "deck_add" => 40,
-                "input_ready" => 350, _ => 100
+                Click => Recent(Click, now, 45),
+                Shuffle => Recent(Shuffle, now, 700),
+                Phase => Recent(Phase, now, 1200) || Recent(Shuffle, now, 550),
+                Move => Recent(Move, now, 245) || Recent(Shuffle, now, 550) || Recent(Phase, now, 250),
+                _ => true
             };
-            if (_last.TryGetValue(id, out var last) && now - last < interval) return;
-            _last[id] = now;
+            if (skip) return;
             if (!_clips.TryGetValue(id, out var clip))
             {
-                var path = $"res://Assets/Audio/SFX/{id}.wav";
-                clip = ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+                clip = LoadClip(id);
+                if (clip == null)
+                {
+                    GD.PushWarning($"[GameSfx] Cannot load res://Assets/Audio/SFX/{id}.wav");
+                    return;
+                }
                 _clips[id] = clip;
-                if (clip == null) GD.PushWarning($"Missing sound: {path}");
             }
-            if (clip == null) return;
-            bool result = id is "match_win" or "match_loss";
-            if (result)
-                foreach (var v in _voices) v.Stop();
             var voice = _voices.Find(v => !v.Playing);
             if (voice == null)
             {
-                if (_voices.Count >= 12) return;
+                if (_voices.Count >= 4) return;
                 // Web sample playback bypasses bus effects. Use the same mixer on all platforms.
                 voice = new AudioStreamPlayer { Bus = BusName, PlaybackType = AudioServer.PlaybackType.Stream };
                 AddChild(voice);
                 _voices.Add(voice);
             }
             voice.Stream = clip;
-            voice.PitchScale = pitch;
-            voice.VolumeDb = id switch
-            {
-                "mouse_click" => 7f,
-                "card_draw" => 9f,
-                "ui_confirm" or "pass_manual" or "card_pick" or "target_pick" => 6f,
-                "damage_apply" => 0f,
-                "input_ready" or "turn_start" or "match_win" or "match_loss" => 2f,
-                _ => 4f
-            };
+            _last[id] = now;
             voice.Play();
         }
     }

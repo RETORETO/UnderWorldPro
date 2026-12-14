@@ -10,8 +10,15 @@ namespace Script.Net.Lobby
     /// </summary>
     public interface IRoomMatchHost
     {
+        void SetHistoryDelta(int seat, bool enabled) { }
+
         /// <summary>接管网络侧（装配 hub/网关/订阅）。房间在绑座之后调用。</summary>
         void StartServing();
+        void StartAndPublish()
+        {
+            StartServing();
+            PushSnapshot();
+        }
 
         /// <summary>停止托管（房间销毁/重开时调用），清除事件订阅与网关注入。</summary>
         void StopServing();

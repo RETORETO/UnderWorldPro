@@ -447,7 +447,7 @@ namespace Script.Manager
                     case TargetRestriction.None:
                         break;
                     case TargetRestriction.UniqueCard:
-                        if (!DeckSearchFilter.Matches("独有", t)) return false;
+                        if (!DeckSearchFilter.IsUnique(t)) return false;
                         break;
                     case TargetRestriction.Friendly:
                         if (t.ControllerId != sourceController) return false;

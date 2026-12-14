@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -44,8 +45,10 @@ namespace Script.Tests
         /// </summary>
         public void Test指纹覆盖ZoneCardRef全部字段()
         {
-            var fields = typeof(ZoneCardRef).GetFields(BindingFlags.Public | BindingFlags.Instance);
-            Assert.IsTrue(fields.Length >= 40, "前置：ZoneCardRef 应有 40+ 个 public 字段，实际 " + fields.Length);
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+            var fields = new List<MemberInfo>(typeof(ZoneCardRef).GetFields(flags));
+            fields.AddRange(typeof(ZoneCardRef).GetProperties(flags));
+            Assert.IsTrue(fields.Count >= 40, "前置：ZoneCardRef 应有 40+ 个 public 字段，实际 " + fields.Count);
 
             var missing = new List<string>();
             foreach (var f in fields)
@@ -82,23 +85,62 @@ namespace Script.Tests
         }
 
         /// <summary>反射改值：给每个字段类型一个"一定与默认值不同"的取值。</summary>
-        private static void Mutate(FieldInfo f, ZoneCardRef target)
+        public void Test延迟集合保持空值指纹和本地副本隔离()
         {
-            var t = f.FieldType;
-            if (Nullable.GetUnderlyingType(t) is Type underlying) { f.SetValue(target, ProbeValue(underlying)); return; }
-            if (t == typeof(string)) { f.SetValue(target, "probe"); return; }
-            if (t == typeof(int)) { f.SetValue(target, 12345); return; }
-            if (t == typeof(bool)) { f.SetValue(target, true); return; }
-            if (t.IsEnum) { f.SetValue(target, Enum.ToObject(t, 1)); return; }
+            var source = new ZoneCardRef();
+            long empty = ZoneCardHash.Of(source);
+            Assert.IsTrue(source._counters.IsDeferred && source._staticFlags.IsDeferred);
+            var left = source.CopyForLocal();
+            _ = source.Counters;
+            _ = source.StaticFlags;
+            Assert.AreEqual(empty, ZoneCardHash.Of(source));
+            var right = source.CopyForLocal();
+            left.StaticFlags.Add(1);
+            right.Counters["x"] = 2;
+            Assert.AreEqual(0, left.Counters.Count);
+            Assert.AreEqual(0, right.StaticFlags.Count);
+            Assert.AreEqual(empty, ZoneCardHash.Of(source));
+            var wire = SnapshotSerializer.Serialize(new GameSnapshot { Zones = new List<ZoneCardRef> { new() } });
+            Assert.IsTrue(wire.Contains("\"staticFlags\":[]") && wire.Contains("\"counters\":{}"));
+            Assert.AreEqual(empty, ZoneCardHash.Of(SnapshotSerializer.Deserialize(wire).Zones[0]));
+            source.Counters = null;
+            Assert.IsTrue(empty != ZoneCardHash.Of(source));
+            Assert.IsTrue(source.CopyForLocal().Counters == null);
+            source.UsedAbilityIds.Add("action");
+            source.GrantedAttributes["x"] = 1;
+            var other = source.CopyForLocal();
+            other.UsedAbilityIds.Clear();
+            other.GrantedAttributes["x"] = 2;
+            Assert.AreEqual(1, source.UsedAbilityIds.Count);
+            Assert.AreEqual(1, source.GrantedAttributes["x"]);
+            Assert.IsTrue(other.Counters == null && other._opportunityIds.IsDeferred);
+        }
+
+        private static void Mutate(MemberInfo f, ZoneCardRef target)
+        {
+            var field = f as FieldInfo;
+            var property = f as PropertyInfo;
+            var t = field?.FieldType ?? property.PropertyType;
+            object Get() => field != null ? field.GetValue(target) : property.GetValue(target);
+            void Set(object value)
+            {
+                if (field != null) field.SetValue(target, value);
+                else property.SetValue(target, value);
+            }
+            if (Nullable.GetUnderlyingType(t) is Type underlying) { Set(ProbeValue(underlying)); return; }
+            if (t == typeof(string)) { Set("probe"); return; }
+            if (t == typeof(int)) { Set(12345); return; }
+            if (t == typeof(bool)) { Set(true); return; }
+            if (t.IsEnum) { Set(Enum.ToObject(t, 1)); return; }
 
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>))
             {
                 var elem = t.GetGenericArguments()[0];
-                var list = (IList)f.GetValue(target);
+                var list = (IList)Get();
                 if (list == null)
                 {
                     list = (IList)Activator.CreateInstance(t);
-                    f.SetValue(target, list);
+                    Set(list);
                 }
                 list.Add(ProbeValue(elem));
                 return;
@@ -106,11 +148,11 @@ namespace Script.Tests
 
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Dictionary<,>))
             {
-                var dict = (IDictionary)f.GetValue(target);
+                var dict = (IDictionary)Get();
                 if (dict == null)
                 {
                     dict = (IDictionary)Activator.CreateInstance(t);
-                    f.SetValue(target, dict);
+                    Set(dict);
                 }
                 dict["__probe"] = 1;
                 return;
@@ -303,6 +345,34 @@ namespace Script.Tests
             }
         }
 
+        public void Test历史关闭时缓存结算并在首次打开时合并()
+        {
+            var drawer = new Script.UI.MatchHistoryDrawer();
+            GameManager.Instance.AddChild(drawer);
+            try
+            {
+                var snapshot = new GameSnapshot { PublicHistoryMatchId = "history-lazy-" + Guid.NewGuid() };
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 1, Turn = 1, Kind = PublicHistoryKind.Activate, Seat = 1, PublicName = "来源",
+                });
+                drawer.ApplySnapshot(snapshot, 1);
+                snapshot.PublicHistory.Add(new PublicHistoryEvent
+                {
+                    Seq = 2, Turn = 1, Kind = PublicHistoryKind.TargetLost, ActionSeq = 1, SettlementOrder = 1,
+                });
+                drawer.ApplySnapshot(snapshot, 1);
+                var entry = drawer.GetChildren().OfType<Button>().First();
+                Assert.AreEqual("操作历史 · 1", entry.Text);
+                entry.EmitSignal(BaseButton.SignalName.Pressed);
+                var rows = drawer.FindChildren("HistoryAction", "PanelContainer", true, false);
+                Assert.AreEqual(1, rows.Count);
+                Assert.IsTrue(rows[0].FindChildren("*", "Label", true, false).OfType<Label>()
+                    .Any(label => label.Text == "目标失效，跳过结算"));
+            }
+            finally { drawer.Free(); }
+        }
+
         public void Test历史面板将交错响应的结果与目标放回原框()
         {
             var drawer = new Script.UI.MatchHistoryDrawer();
@@ -320,6 +390,10 @@ namespace Script.Tests
                     Seq = 2, Turn = 1, Kind = PublicHistoryKind.Play, Seat = 2, PublicName = "响应",
                 });
                 drawer.ApplySnapshot(snapshot, 1);
+                Assert.AreEqual(0, drawer.FindChildren("HistoryAction", "PanelContainer", true, false).Count,
+                    "关闭历史时不应创建隐藏的记录卡片");
+                var entry = drawer.GetChildren().OfType<Button>().First();
+                entry.EmitSignal(BaseButton.SignalName.Pressed);
                 var frames = drawer.FindChildren("HistoryAction", "PanelContainer", true, false);
                 Assert.AreEqual(2, frames.Count);
                 var first = frames[0];
@@ -892,5 +966,314 @@ namespace Script.Tests
             if (f == null) return "";
             return f.GetAsText();
         }
+
+        public void TestHiddenStackTargetIsolation()
+        {
+            var entry = new StackEntrySnap
+            {
+                ControllerId = 1, OwnerId = 1, PlayFaceDown = true, SourceUid = "secret",
+                Targets = { new StackTargetSnap { CardUid = "public" } }
+            };
+            var full = new GameSnapshot { Stack = { entry } };
+            var first = SnapshotFilter.ForLocalPlayer(full, 2).Stack[0];
+            var second = SnapshotFilter.ForLocalPlayer(full, 2).Stack[0];
+            Assert.IsTrue(first.FaceDown && first.SourceUid != entry.SourceUid);
+            first.Targets[0].CardUid = "changed";
+            first.Targets.Clear();
+            Assert.AreEqual("public", entry.Targets[0].CardUid);
+            Assert.AreEqual("public", second.Targets[0].CardUid);
+        }
+
+        public void TestLocalFilteredZonesIsolateVisibleHiddenAndCovertCards()
+        {
+            var server = new LocalMatchTransport();
+            server.Start();
+            var client = server.CreateClient();
+            client.Start();
+            var full = new GameSnapshot
+            {
+                Zones =
+                {
+                    new ZoneCardRef { Uid = "own", Zone = CardZone.Hand, ZoneOwnerId = 1, OwnerId = 1 },
+                    new ZoneCardRef { Uid = "hidden", Zone = CardZone.Hand, ZoneOwnerId = 2, OwnerId = 2 },
+                    new ZoneCardRef { Uid = "covert", Zone = CardZone.AreaZone, OwnerId = 2, ControllerId = 2,
+                        IsCovert = true, Counters = { ["marker"] = 1 } }
+                },
+                WorldDeckCards = { new ZoneCardRef { Uid = "world" } }
+            };
+            var received = new List<GameSnapshot>();
+            client.OnSnapshot = received.Add;
+            for (int i = 0; i < 2; i++) Assert.IsTrue(server.TrySendPlayerSnapshot("local1", full, 1, null));
+            full.Zones[0].Uid = "changed";
+            full.Zones[2].Counters["marker"] = 2;
+            Assert.AreEqual(0, received.Count);
+            client.Poll();
+            Assert.AreEqual(2, received.Count);
+            var one = received[0];
+            Assert.AreEqual("own", one.Zones[0].Uid);
+            Assert.IsTrue(one.Zones[1].IsHidden && one.Zones[1].Uid != "hidden" && one.Zones[2].IsHidden);
+            Assert.AreEqual(1, one.Zones[2].Counters["marker"]);
+            one.Zones[2].Counters.Clear();
+            one.Zones[1].Counters["x"] = 1;
+            one.WorldDeckCards[0].Uid = "edited";
+            Assert.AreEqual(2, full.Zones[2].Counters["marker"]);
+            Assert.AreEqual(1, received[1].Zones[2].Counters["marker"]);
+            Assert.AreEqual(0, received[1].Zones[1].Counters.Count);
+            Assert.IsTrue(received[1].WorldDeckCards[0].Uid != "edited");
+            server.Stop();
+        }
+
+        public void TestLocalSnapshotAvoidsCopyingNewCardBacks()
+        {
+            var full = new GameSnapshot();
+            for (int i = 0; i < 100; i++)
+                full.Zones.Add(new ZoneCardRef { Uid = $"deck_{i}", Zone = CardZone.Deck,
+                    ZoneOwnerId = i % 2 + 1, StableId = i + 1 });
+            for (int i = 0; i < 25; i++)
+                full.WorldDeckCards.Add(new ZoneCardRef { Uid = $"world_{i}", StableId = i + 101 });
+            GameSnapshot Old() => SnapshotFilter.ForPlayer(full, 1).CopyForLocal();
+            GameSnapshot Current() => SnapshotFilter.ForLocalPlayer(full, 1);
+            Assert.AreEqual(Bundle(Old()), Bundle(Current()), "过滤结果应相同");
+            long Bytes(Func<GameSnapshot> project)
+            {
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 20; i++) GC.KeepAlive(project());
+                return (GC.GetAllocatedBytesForCurrentThread() - start) / 20;
+            }
+            long oldBytes = Bytes(Old), newBytes = Bytes(Current);
+            GD.Print($"[LocalSnapshotAlloc] old={oldBytes} new={newBytes}");
+            Assert.IsTrue(newBytes < oldBytes, "新建的卡背应直接交给本地客户端");
+        }
+
+        public void Test占位编号缓存碰撞不串牌或复用可写数据()
+        {
+            var card = new ZoneCardRef { StableId = 20, Zone = CardZone.Deck, ZoneOwnerId = 1 };
+            var first = SnapshotFilter.MakeHiddenRef(card, 0);
+            var repeated = SnapshotFilter.MakeHiddenRef(card, 1);
+            Assert.IsTrue(ReferenceEquals(first.Uid, repeated.Uid));
+            first.Counters["x"] = 1;
+            Assert.AreEqual(0, repeated.Counters.Count);
+            card.StableId += 512;
+            Assert.AreNotEqual(first.Uid, SnapshotFilter.MakeHiddenRef(card, 0).Uid);
+            card.StableId = 20;
+            Assert.AreEqual(first.Uid, SnapshotFilter.MakeHiddenRef(card, 9).Uid);
+            card.ZoneOwnerId = 2;
+            Assert.AreNotEqual(first.Uid, SnapshotFilter.MakeHiddenRef(card, 0).Uid);
+        }
+
+        public void TestLocalSnapshotOrderAndIsolation()
+        {
+            var server = new LocalMatchTransport();
+            server.Start();
+            var endpoint = server.CreateClient();
+            endpoint.Start();
+            var events = new List<string>();
+            endpoint.OnSessionMessage((_, msg) => events.Add(msg));
+            endpoint.OnSnapshot = snapshot =>
+            {
+                events.Add(snapshot.Zones[0].Uid);
+                Assert.AreEqual(null, snapshot.PublicHistory[0].PrivateName);
+                snapshot.Zones[0].Counters.Clear();
+                snapshot.PendingInput.OptionCardRefs[0].Uid = "edited";
+            };
+            var card = new ZoneCardRef { Uid = "card", Counters = { ["marker"] = 1 } };
+            var view = new GameSnapshot
+            {
+                Zones = { card },
+                PendingInput = new ChoiceRequest { OptionCardRefs = { card } },
+                PublicHistory = { new PublicHistoryEvent { PrivateName = "secret" } }
+            };
+            server.SendToSession("local1", "before");
+            Assert.IsTrue(server.TrySendSnapshot("local1", view));
+            server.SendToSession("local1", "after");
+            card.Uid = "changed";
+            endpoint.Poll();
+            Assert.AreEqual("before,card,after", string.Join(",", events));
+            Assert.AreEqual(1, card.Counters.Count);
+            Assert.AreEqual("changed", card.Uid);
+            server.Stop();
+        }
+
+        public void TestRollingHistoryRecovery()
+        {
+            var sender = new SnapshotStreamState { EnableHistoryDelta = true };
+            var receiver = new SnapshotStreamAssembler();
+            var view = new GameSnapshot { PublicHistoryMatchId = "A" };
+            void Append(int n)
+            {
+                view.PublicHistory.Add(new PublicHistoryEvent { Seq = n, ResultText = "event-" + n });
+                view.PublicZoneMoves.Add(new PublicZoneMoveSnap { Seq = n, CardUid = "card-" + n });
+                view.CovertShuffles.Add(new CovertShuffleSnap { Seq = n, Count = 3 });
+                view.DeckRepositions.Add(new DeckRepositionSnap { Seq = n, Seat = 2 });
+            }
+            void Send()
+            {
+                string wire = sender.BuildWire(view);
+                Assert.IsTrue(receiver.TryAccept(wire, out var result), receiver.LastError);
+                Assert.AreEqual(SnapshotSerializer.Serialize(view), SnapshotSerializer.Serialize(result));
+            }
+            Append(1);
+            Append(2);
+            Send();
+            view.PublicHistory.RemoveAt(0);
+            Append(3);
+            string delta = sender.BuildWire(view);
+            Assert.IsFalse(delta.Contains("event-2") || delta.Contains("card-1"));
+            Assert.IsTrue(receiver.TryAccept(delta, out var restored));
+            Assert.AreEqual(SnapshotSerializer.Serialize(view), SnapshotSerializer.Serialize(restored));
+            view.PublicHistory[0].ResultText = "updated";
+            Send();
+            view.PublicHistoryMatchId = "B";
+            Send();
+            receiver.Last.PublicHistory.Clear();
+            Assert.IsFalse(receiver.TryAccept(sender.BuildWire(view), out _));
+            Assert.IsTrue(receiver.NeedsKeyframe);
+            sender.Reset();
+            Send();
+            Assert.IsFalse(receiver.NeedsKeyframe);
+        }
+
+        public void TestHistoryDeltaOptInAndWireSize()
+        {
+            var legacy = new SnapshotStreamState();
+            var current = new SnapshotStreamState { EnableHistoryDelta = true };
+            var view = new GameSnapshot { PublicHistoryMatchId = "full-log" };
+            for (int n = 1; n <= PublicHistoryEvent.Capacity; n++)
+            {
+                view.PublicHistory.Add(new PublicHistoryEvent { Seq = n, PublicName = "event-" + n });
+                view.PublicZoneMoves.Add(new PublicZoneMoveSnap { Seq = n, CardUid = "card-" + n });
+            }
+            Assert.AreEqual(legacy.BuildWire(view), current.BuildWire(view));
+            var oldWire = legacy.BuildWire(view);
+            var newWire = current.BuildWire(view);
+            Assert.IsTrue(oldWire.Contains("event-100") && !newWire.Contains("event-100"));
+            Assert.IsTrue(newWire.Length < oldWire.Length / 5);
+            GD.Print($"[SnapshotHistory] legacy={oldWire.Length} delta={newWire.Length}");
+        }
+
+        public void TestSnapshotBatchStopsAtCommandBoundary()
+        {
+            var game = BtFixture.Game();
+            var transport = new LocalMatchTransport();
+            var host = new MatchHost("snapshot-batch", game, transport);
+            try
+            {
+                transport.Start();
+                var client = transport.CreateClient();
+                var delivered = new List<int>();
+                client.OnSnapshot = snap => delivered.Add(snap.PriorityPlayerId);
+                client.Start();
+                host.BindSeat(1, "local1");
+                host.BindSeat(2, "local2");
+                host.StartAndPublish();
+                host.OnIntentJudged += (_, _, success) =>
+                {
+                    Assert.IsTrue(success);
+                    game.TurnManager.NotifyResolutionSettled();
+                    game.TurnManager.NotifyResolutionSettled();
+                };
+                // Both inputs precede the same client poll. Each must still publish once.
+                for (int seat = 1; seat <= 2; seat++)
+                    host.HandleMessage("local" + seat, NetEnvelope.Types.Intent,
+                        IntentSerializer.SerializeIntent(PlayerIntent.Create(seat, PlayerIntent.Kind.Pass)));
+                client.Poll();
+                Assert.AreEqual(3, delivered.Count);
+                Assert.AreEqual(1, delivered[0]);
+                Assert.AreEqual(2, delivered[1]);
+                game.TurnManager.NotifyResolutionSettled();
+                client.Poll();
+                Assert.AreEqual(4, delivered.Count);
+            }
+            finally
+            {
+                host.StopServing();
+                transport.Stop();
+                game.Free();
+            }
+        }
+
+        public void TestRadioLongStack()
+        {
+            var game = BtFixture.Game();
+            try { RunRadioCombo(game); }
+            finally { game.Free(); }
+        }
+
+        private static void RunRadioCombo(GameInitializer game)
+        {
+            game.PlayerManager.GrantTemporaryMana(1, 40);
+            var radio = BtFixture.Hand(game, "WM095_wuyediantai");
+            var council = Script.Manager.CouncilMarks.GetCouncil(game.ZoneManager, 1);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, radio.UID, targetCardUid: council.UID));
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.AreEqual(CardZone.AttachedZone, radio.CurrentZone);
+            BtFixture.Action(game);
+            var phase = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM004_xiangweizhuanhuashi"));
+            var shepherd = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM066_yuanchumuzhebeilasikesi"));
+            for (int i = 0; i < 6; i++)
+                JzWmFixture.Field(game, JzWmFixture.Probe("radio-target-" + i), i % 2 + 1, i % 2);
+            var gateway = new AutoAnswerGateway();
+            TestGateway.Install(game, gateway);
+            var rumors = new List<CardInstance>();
+            // As in the Web probe, reuse the same three Dreams for ten flicker cycles.
+            for (int i = 0; i < 3; i++) rumors.Add(BtFixture.Hand(game, "XQ041_qidizhimeng"));
+            var senders = new[] { new SnapshotStreamState(), new SnapshotStreamState() };
+            var receivers = new[] { new SnapshotStreamAssembler(), new SnapshotStreamAssembler() };
+            foreach (var stream in senders) stream.EnableHistoryDelta = true;
+            void Check()
+            {
+                var full = game.BuildSnapshot();
+                for (int i = 0; i < 2; i++)
+                {
+                    var legality = Script.Manager.LegalityProjection.Build(game.CardManager, game.PlayerManager,
+                        game.TurnManager, game.ZoneManager, i + 1, game.PlayerActionService);
+                    var view = SnapshotFilter.ForPlayer(full, i + 1, legality);
+                    var local = SnapshotFilter.ForLocalPlayer(full, i + 1, legality);
+                    Assert.IsTrue(receivers[i].TryAccept(senders[i].BuildWire(view), out var remote), receivers[i].LastError);
+                    Assert.AreEqual(game.StackManager.Entries.Count, remote.Stack.Count);
+                    Assert.AreEqual(SnapshotSerializer.Serialize(local), SnapshotSerializer.Serialize(remote));
+                }
+            }
+            void Activate(string effect)
+            {
+                var result = game.TurnManager.ActivateAbilityWithChoicesAsync(1, phase.UID, effect, null, -1);
+                Assert.IsTrue(result.IsCompletedSuccessfully && result.Result, effect + " stack=" + game.StackManager.Entries.Count);
+            }
+            for (int round = 1; round <= 10; round++)
+            {
+                foreach (var rumor in rumors)
+                {
+                    gateway.PreferUid = rumor.UID;
+                    Activate("WM004_3_QuickDiscardReturnSelf");
+                    Assert.AreEqual(rumor.UID, game.StackManager.Top.SourceCardUid);
+                    Check();
+                    gateway.PreferUid = phase.UID;
+                    JzWmFixture.Invoke(game, "ResolveStackTop");
+                    Assert.AreEqual(CardZone.SealedZone, rumor.CurrentZone);
+                    var entries = game.StackManager.Entries;
+                    var top = entries[^1];
+                    var below = entries[^2];
+                    if (top.SourceCardUid == shepherd.UID) (top, below) = (below, top);
+                    Assert.AreEqual("XQ041_B_OnSealedDrawOne", top.EffectDataEffect?.EffectId);
+                    Assert.AreEqual(rumor.UID, top.SourceCardUid);
+                    Assert.AreEqual(shepherd.UID, below.SourceCardUid);
+                    Check();
+                }
+                Assert.AreEqual(9 * round, game.StackManager.Entries.Count);
+                Activate("WM004_2_QuickFlickerSelf");
+                Check();
+                JzWmFixture.Invoke(game, "ResolveStackTop");
+                foreach (var rumor in rumors) Assert.AreEqual(CardZone.Hand, rumor.CurrentZone);
+                Check();
+            }
+            for (int i = 0; i < 120 && !game.StackManager.IsEmpty; i++)
+            {
+                JzWmFixture.Invoke(game, "ResolveStackTop");
+                if (i % 5 == 0) Check();
+            }
+            Assert.IsTrue(game.StackManager.IsEmpty);
+            Check();
+        }
+
     }
 }

@@ -13,6 +13,13 @@ namespace Script.Net
     {
         public int MasterSeed;
         public Dictionary<string, long> StreamSteps = new Dictionary<string, long>();
+
+        internal RandomSnapshot CopyForLocal()
+        {
+            var copy = (RandomSnapshot)MemberwiseClone();
+            copy.StreamSteps = StreamSteps == null ? null : new(StreamSteps);
+            return copy;
+        }
     }
 
     /// <summary>

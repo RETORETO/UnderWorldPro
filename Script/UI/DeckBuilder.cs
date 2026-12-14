@@ -2195,7 +2195,7 @@ public partial class DeckBuilder : Control
         // 加入会重建卡池行：新行下一帧就会被轮询命中并重新弹浮层，正好压住飞行动画 ⇒ 静默一会儿
         _rowHoverMutePath = path;
         _rowHoverMuteUntilMs = Time.GetTicksMsec() + 700;
-        GameSfx.Play("deck_add");
+        GameSfx.Play(GameSfx.Move);
         PlayAddFly(flyFrom, path);
         GD.Print($"【DeckBuilder】加入卡 {System.IO.Path.GetFileNameWithoutExtension(path)}（共 {_workingCards[path]}）");
     }
@@ -2295,7 +2295,7 @@ public partial class DeckBuilder : Control
     private void RemoveCard(string path)
     {
         if (!_workingCards.ContainsKey(path)) return;
-        GameSfx.Play("deck_add", 0.84f);
+        GameSfx.Play(GameSfx.Move);
         _workingCards[path]--;
         if (_workingCards[path] <= 0) _workingCards.Remove(path);
         RefreshDeckView();
@@ -3658,7 +3658,6 @@ public partial class DeckBuilder : Control
         string path = DeckCatalog.SavePath(display);
         if (!DeckListLoader.Save(deck, path))
         {
-            GameSfx.Play("ui_reject");
             ShowMessage("保存失败：无法写入本地存储。\n\n"
                 + "如果用的是浏览器，请确认没有开无痕模式、且没有禁用本站的站点数据；"
                 + "允许后重新保存即可。");
@@ -3666,7 +3665,6 @@ public partial class DeckBuilder : Control
         }
         // 输入框回填"实际用于文件名的名字"：名字里若有非法文件名字符会被替换成下划线，
         // 回填后下次保存仍命中同一个文件（真正实现"按卡组名覆盖"）。
-        GameSfx.Play("deck_save");
         _nameEdit.Text = DeckCatalog.DisplayName(path);
         _loadedDeckPath = path;   // 【2026-11-29】刚保存的这份即「删除」的默认目标
         DeckCatalog.InvalidateFacets();   // 新/改过的卡组，颜色缓存要重算

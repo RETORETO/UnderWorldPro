@@ -13,14 +13,20 @@ def select(manifest, decks):
     rows = {r["Id"]: r for r in manifest["Rows"]}
     b.require(set(rows) == set(jobs), "旧清单仍有未运行任务，先完成原定队列")
     failed = {uid for uid, r in rows.items() if not r["OK"]}
+    def subset(pairs):
+        result = dict(plan, ExplorationPairs=pairs)
+        if "OpeningSeeds" in plan:
+            codes = {key for pair in pairs for key in (pair[0], b.opening_key(pair))}
+            result["OpeningSeeds"] = {k: s for k, s in plan["OpeningSeeds"].items() if k in codes}
+        return result
     pairs = []
     for pair in plan["ExplorationPairs"]:
         if any(p["Id"] in decks for p in pair[1:3]) or (failed and any(
-                j["Id"] in failed for j in b.schedule(dict(plan, ExplorationPairs=[pair])))):
+                j["Id"] in failed for j in b.schedule(subset([pair])))):
             pairs.append(pair)
     if not pairs:
         return None
-    result = dict(plan, ExplorationPairs=pairs, PreviousInputSha256=manifest["InputSha256"])
+    result = dict(subset(pairs), PreviousInputSha256=manifest["InputSha256"])
     result.pop("PoolSha256", None)
     chosen = b.schedule(result)
     b.require(failed <= {j["Id"] for j in chosen} and all(jobs.get(j["Id"]) == j for j in chosen),

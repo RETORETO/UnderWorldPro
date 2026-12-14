@@ -28,6 +28,7 @@ namespace Cards.Effects.PlayerCards.JC
 
             var strike = KeywordEffects.StrikeExpr("计数:区域:墓地:角色:自己");
             strike.EffectId = "JC097_1_StrikeByGraveyardCharacters";
+            strike.Forced = false;
             strike.CardText = "袭击X，X等于你墓地中角色牌的数量。";
             strike.FaqNote = "触发收集时锁定己方墓地角色牌数，对本地区目标角色造成等量伤害。X 为 0 时不发动。";
             data.EffectDataList.Add(strike);

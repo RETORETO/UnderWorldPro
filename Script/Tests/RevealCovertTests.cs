@@ -37,7 +37,22 @@ namespace Script.Tests
         private int _enterPlayCount;
         private int _uncoverCount;
 
-        private void 搭建测试环境()
+        private sealed class Fixture : System.IDisposable
+        {
+            private readonly RevealCovertTests _test;
+            internal Fixture(RevealCovertTests test) => _test = test;
+            public void Dispose()
+            {
+                _test._tm.Free();
+                _test._地区管理器.Free();
+                _test._sm.Free();
+                _test._pm.Free();
+                _test._zm.Free();
+                _test._cm.Free();
+            }
+        }
+
+        private Fixture 搭建测试环境()
         {
             _cm = new CardManager();
             _cm._Ready();
@@ -76,6 +91,7 @@ namespace Script.Tests
 
             // 默认行动权归玩家1（先手），满足现身门禁
             设优先权(1);
+            return new Fixture(this);
         }
 
         /// <summary>反射设置 TurnManager.PriorityPlayerId（其 setter 为 private，测试需直接写 backing field）</summary>
@@ -124,7 +140,7 @@ namespace Script.Tests
         // —— 用例1：成功现身全流程 ——
         public void TestRevealCovert成功现身翻面并进堆叠且箭头指向原地区()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             const string 地区A = "areaA";
             var 卡 = 创建暗藏者卡(1, 地区A, cost: 0);
 
@@ -165,7 +181,7 @@ namespace Script.Tests
         // —— 用例2：无行动权拒绝 ——
         public void Test派遣及以暗藏者为目标的历史不对手公开正面()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             _tm.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
             _tm.FirstPlayerId = 1;
             _pm.GrantTemporaryMana(1, 3);
@@ -199,7 +215,7 @@ namespace Script.Tests
 
         public void TestRevealCovert无行动权拒绝()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             设优先权(2);     // 当前行动权在玩家2
             var 卡 = 创建暗藏者卡(1, "areaA", cost: 0);
 
@@ -213,7 +229,7 @@ namespace Script.Tests
         // —— 用例3：非暗藏者（正面卡）拒绝 ——
         public void TestRevealCovert非暗藏者拒绝()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             var 卡数据 = new PlayerCardData { CardName = "正面角色", CategoryFlag = CardCategory.Character, Cost = 0 };
             var 卡 = _cm.CreateCardInstance(卡数据, 1);
             卡.ControllerId = 1;
@@ -229,7 +245,7 @@ namespace Script.Tests
         // —— 用例4：费用不足拒绝（不扣费、不入栈）——
         public void TestRevealCovert费用不足拒绝()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             // 玩家1 无未横置资产 → 可用费用为 0；暗藏者 Cost=3 → 不足
             var 卡 = 创建暗藏者卡(1, "areaA", cost: 3);
             Assert.AreEqual(0, _pm.GetAvailableMana(1), "前置：玩家1 可用费用应为 0");
@@ -244,7 +260,7 @@ namespace Script.Tests
         // —— 用例5：控制者≠发动者拒绝（防第三方误触发）——
         public void TestRevealCovert控制者非发动者拒绝()
         {
-            搭建测试环境();
+            using var fixture = 搭建测试环境();
             // 卡控制者为玩家2，但由玩家1 发动（玩家1 有行动权）
             设优先权(1);
             var 卡 = 创建暗藏者卡(2, "areaA", cost: 0);

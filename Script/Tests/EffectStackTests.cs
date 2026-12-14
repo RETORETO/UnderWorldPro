@@ -39,9 +39,49 @@ namespace Script.Tests
             return inst;
         }
 
+        public void TestExecutionChoicesArePrivateAndRespectExplicitNull()
+        {
+            var first = new StackEntry();
+            var other = new StackEntry();
+            first.TargetCardUids.Add("one");
+            first.ModePicks.Add(new StackModePick());
+            Assert.AreEqual(0, other.TargetCardUids.Count);
+            Assert.AreEqual(0, other.ModePicks.Count);
+            first.TargetCardUids = null;
+            Assert.IsTrue(first.TargetCardUids == null);
+            Assert.AreEqual(1, first.ModePicks.Count);
+        }
+
+        public void TestRepeatedEffectsKeepSeparateTargetsAndRefreshOnNextProjection()
+        {
+            var stack = new StackManager();
+            try
+            {
+                var effect = new EffectData { Actions = new() { new EffectAction { Verb = ActionVerb.Bounce } } };
+                for (int i = 0; i < 91; i++)
+                {
+                    var entry = new StackEntry(1, "repeat") { EffectDataEffect = effect };
+                    entry.Targets.Add(new StackTargetRef { CardUid = "target" + i });
+                    Assert.IsTrue(stack.Push(entry));
+                }
+                var first = stack.ToSnapshot();
+                Assert.AreEqual(91, first.Count);
+                Assert.AreEqual(Script.Net.StackImpact.Removal, first[90].Impact);
+                Assert.AreEqual("target90", first[90].Targets[0].CardUid);
+                first[0].Targets.Clear();
+                Assert.AreEqual("target1", first[1].Targets[0].CardUid);
+                effect.Actions.Clear();
+                var second = stack.ToSnapshot();
+                Assert.AreEqual(Script.Net.StackImpact.None, second[90].Impact);
+                Assert.AreEqual("target0", second[0].Targets[0].CardUid);
+            }
+            finally { stack.Free(); }
+        }
+
         public void TestStackEntryCarriesEffectData()
         {
             var sm = new StackManager();
+            using var smLifetime = new StandaloneNode(sm);
             sm.Clear();
             var data = new EffectData { EffectId = "X", Timing = EffectTiming.EnterTrigger };
             var entry = new StackEntry(0, "测试效果") { Kind = ResolveKind.Trigger, SourceCardUid = "u1", EffectDataEffect = data };
@@ -55,6 +95,7 @@ namespace Script.Tests
         public void TestPushActivationToStackConstructsEntry()
         {
             var sm = new StackManager();
+            using var smLifetime = new StandaloneNode(sm);
             sm.Clear();
             var card = NewInstance(new CharCard());
             var ability = new EffectData { EffectId = "ACT1", Timing = EffectTiming.CharacterActivated };
@@ -124,8 +165,10 @@ namespace Script.Tests
         public void TestPushAutoRecordsTargetVersionId()
         {
             var cm = new CardManager();
+            using var cmLifetime = new StandaloneNode(cm);
             cm._Ready();
             var sm = new StackManager();
+            using var smLifetime = new StandaloneNode(sm);
             sm.Clear();
             sm.SetCardManager(cm);                       // 注入 CardManager（运行时等价）
 
@@ -150,6 +193,7 @@ namespace Script.Tests
         public void TestResolveRejectsTargetAfterControlTransfer()
         {
             var cm = new CardManager();
+            using var cmLifetime = new StandaloneNode(cm);
             cm._Ready();
             // 来源卡（模拟 JC015 驱魔人）：控制者=玩家1（己方），位于争夺区
             var src = cm.CreateCardInstance(new PlayerCardData { CardName = "驱魔人", CategoryFlag = CardCategory.Character }, 1);

@@ -47,6 +47,19 @@ namespace Script.Net
             if (_clients.TryGetValue(sessionId, out var client)) client.Receive(message);
         }
 
+        // Only typed local clients opt in. Legacy listeners keep receiving the wire protocol.
+        internal bool TrySendSnapshot(string sessionId, GameSnapshot filtered)
+        {
+            return _clients.TryGetValue(sessionId, out var client) && client.ReceiveSnapshot(filtered);
+        }
+
+        internal bool TrySendPlayerSnapshot(string id, GameSnapshot full, int seat, GameViewSnap legality)
+        {
+            if (!_clients.TryGetValue(id, out var client) || client.OnSnapshot == null) return false;
+            client.EnqueueOwned(SnapshotFilter.ForLocalPlayer(full, seat, legality));
+            return true;
+        }
+
         public bool IsSessionConnected(string sessionId) => _clients.ContainsKey(sessionId);
         public int ConnectedSessionCount => _clients.Count;
         public void DisconnectSession(string sessionId, string reason)
@@ -65,7 +78,8 @@ namespace Script.Net
         {
             private readonly LocalMatchTransport _server;
             private readonly string _id;
-            private readonly Queue<string> _inbox = new();
+            private readonly Queue<(string Message, GameSnapshot Snapshot)> _inbox = new();
+            internal Action<GameSnapshot> OnSnapshot;
             private Action<string, string> _onMessage;
             private bool _polling;
 
@@ -97,7 +111,17 @@ namespace Script.Net
                 _inbox.Clear();
             }
 
-            internal void Receive(string message) => _inbox.Enqueue(message);
+            internal void Receive(string message) => _inbox.Enqueue((message, null));
+
+            internal void EnqueueOwned(GameSnapshot snapshot) => _inbox.Enqueue((null, snapshot));
+
+            internal bool ReceiveSnapshot(GameSnapshot filtered)
+            {
+                if (OnSnapshot == null) return false;
+                // Filtering can retain references to authority-owned cards and history.
+                EnqueueOwned(filtered.CopyForLocal());
+                return true;
+            }
 
             public void Poll()
             {
@@ -107,7 +131,10 @@ namespace Script.Net
                 {
                     int count = _inbox.Count;
                     for (int i = 0; i < count && _inbox.TryDequeue(out var message); i++)
-                        _onMessage?.Invoke(_id, message);
+                    {
+                        if (message.Snapshot != null) OnSnapshot?.Invoke(message.Snapshot);
+                        else _onMessage?.Invoke(_id, message.Message);
+                    }
                 }
                 finally
                 {

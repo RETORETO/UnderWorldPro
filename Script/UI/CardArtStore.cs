@@ -55,6 +55,9 @@ namespace Script.UI
 
         private static readonly List<string> Queue = new List<string>();
 
+        // HTTP 回包可能集中在同一帧。待解码数据也占用并发额度，避免下载积压。
+        private static readonly Queue<(string Path, byte[] Body)> DecodeQueue = new();
+        private static SceneTree _decodeTree;
         private static readonly List<HttpRequest> Pool = new List<HttpRequest>();
         private static readonly Dictionary<HttpRequest, string> PoolPath = new Dictionary<HttpRequest, string>();
 
@@ -80,7 +83,7 @@ namespace Script.UI
         public static int CachedCount => Cache.Count;
 
         /// <summary>在途队列长度（测试与诊断用）。</summary>
-        public static int PendingCount => Queue.Count + InFlight.Count;
+        public static int PendingCount => InFlight.Count;
 
         /// <summary>是否走"包内没有、需要网络取"的 Web 分支。无头测试里恒为 false（走同步路径）。</summary>
         public static bool NeedsNetwork =>
@@ -188,6 +191,15 @@ namespace Script.UI
         /// <summary>清空全部缓存与在途状态（仅测试用；运行期不要调，会把已显示的图全丢掉重下）。</summary>
         public static void Clear()
         {
+            StopDecoding();
+            DecodeQueue.Clear();
+            foreach (var http in Pool)
+            {
+                if (!GodotObject.IsInstanceValid(http)) continue;
+                http.CancelRequest();
+                http.QueueFree();
+            }
+            Pool.Clear();
             Cache.Clear();
             CacheOrder.Clear();
             Waiters.Clear();
@@ -313,12 +325,13 @@ namespace Script.UI
             }
         }
 
-        private static bool InFlightLessThanParallel() => PoolPath.Count < HttpParallel;
+        private static bool InFlightLessThanParallel() => PoolPath.Count + DecodeQueue.Count < HttpParallel;
 
         private static HttpRequest TakeHttp()
         {
+            Pool.RemoveAll(static h => !GodotObject.IsInstanceValid(h));
             foreach (var h in Pool)
-                if (GodotObject.IsInstanceValid(h) && !PoolPath.ContainsKey(h)) return h;
+                if (!PoolPath.ContainsKey(h)) return h;
             if (Pool.Count >= HttpParallel) return null;
 
             var scene = Engine.GetMainLoop() as SceneTree;
@@ -344,25 +357,56 @@ namespace Script.UI
                 PoolPath.Remove(node);
             }
             if (resPath == null) return;
-
-            Texture2D tex = null;
-            if (result == (long)HttpRequest.Result.Success && code == 200 && body != null && body.Length > 0)
+            if (result != (long)HttpRequest.Result.Success || code != 200 || body == null || body.Length == 0)
             {
-                try
-                {
-                    // 注意：本引擎版本的 `LoadWebpFromBuffer` 是**实例方法**、返回 Error（不是静态返回 Image）
-                    var img = new Image();
-                    if (img.LoadWebpFromBuffer(body) == Error.Ok && img.GetWidth() > 0)
-                        tex = ImageTexture.CreateFromImage(img);
-                }
-                catch (Exception e)
-                {
-                    GD.PrintErr($"[CardArtStore] 解码失败 {resPath}：{e.Message}");
-                }
+                Finish(resPath, null);
+                Pump();
+                return;
             }
+            DecodeQueue.Enqueue((resPath, body));
+            if (_decodeTree == null)
+            {
+                _decodeTree = node.GetTree();
+                _decodeTree.ProcessFrame += DecodeNext;
+            }
+        }
 
+        private static void StopDecoding()
+        {
+            if (GodotObject.IsInstanceValid(_decodeTree)) _decodeTree.ProcessFrame -= DecodeNext;
+            _decodeTree = null;
+        }
+
+        private static void DecodeNext()
+        {
+            if (!DecodeQueue.TryDequeue(out var item)) { StopDecoding(); return; }
+            var (resPath, body) = item;
+            if (DecodeQueue.Count == 0) StopDecoding();
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var artAudit = new FrameAuditSpan("audit.art");
+#endif
+            Texture2D tex = null;
+            try
+            {
+                using var img = new Image();
+                if (img.LoadWebpFromBuffer(body) == Error.Ok && img.GetWidth() > 0)
+                    tex = ImageTexture.CreateFromImage(img);
+            }
+            catch (Exception e)
+            {
+                GD.PrintErr($"[CardArtStore] 解码失败 {resPath}：{e.Message}");
+            }
             Finish(resPath, tex);
             Pump();
+        }
+
+        internal static void Unsubscribe(string path, Action<Texture2D> callback)
+        {
+            if (path != null && Waiters.TryGetValue(path, out var list))
+            {
+                list.Remove(callback);
+                if (list.Count == 0) Waiters.Remove(path);
+            }
         }
 
         private static void Finish(string resPath, Texture2D tex)

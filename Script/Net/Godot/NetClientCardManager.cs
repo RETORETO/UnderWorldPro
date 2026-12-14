@@ -22,6 +22,27 @@ namespace Script.Net.Godot
     {
         /// <summary>TemplateUid → 模板数据（客户端本地模板库，运行时扫描 res://Cards/Data 构建）。</summary>
         private Dictionary<string, BaseCardData> _templates;
+        private bool _lookupReady;
+
+        private BaseCardData ResolveTemplate(string uid)
+        {
+            if (string.IsNullOrEmpty(uid)) return null;
+            if (_templates != null) return _templates.GetValueOrDefault(uid);
+            // Never interpret a network UID as a resource path.
+            if (uid.Contains('/') || uid.Contains('\\') || uid.Contains(':')) return null;
+            if (!_lookupReady)
+            {
+                Script.IO.RefCountedFinalizerGuard.DrainNow();
+                Cards.Effects.AllEffects.RegisterAll();
+                _lookupReady = true;
+            }
+            var template = Script.IO.CardTemplateLookup.ResolveByUid(uid);
+            if (template?.UID == uid) return template;
+
+            // Legacy resources can carry a UID different from their filename.
+            EnsureTemplateIndex();
+            return _templates.GetValueOrDefault(uid);
+        }
 
         /// <summary>模板扫描根目录（与 GameInitializer 装配的卡模板来源一致）。</summary>
         private static readonly string[] TemplateDirs =
@@ -89,9 +110,9 @@ namespace Script.Net.Godot
 
             // 注：隐藏占位（r.IsHidden）已在基类 RebuildFromRef 中统一处理，不会进入本方法。
             // 2) 从模板按权威 UID 新建（TemplateUid 为空时不查表：避免以 null 作为字典键，也避免误命中）
-            EnsureTemplateIndex();
+            var tmpl = ResolveTemplate(r.TemplateUid);
             if (Script.IO.WebTrace.Enabled) Script.IO.WebTrace.Mark("R tpl-ready", r == null ? "r=null" : (r.Uid ?? "null"));
-            if (r != null && !string.IsNullOrEmpty(r.TemplateUid) && _templates.TryGetValue(r.TemplateUid, out var tmpl))
+            if (tmpl != null)
             {
                 // 防御性再注入（幂等）：即使模板经其它路径进入（未过 EnsureTemplateIndex 的注入循环），
                 // 也保证其 EffectDataList / TargetRules 已由 CardEffectFactory 构建，避免效果链断裂。

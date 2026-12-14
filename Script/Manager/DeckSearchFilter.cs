@@ -76,6 +76,9 @@ namespace Script.Manager
             return MatchAndClause(filter, card, sameNameRef, keywordMatches, frozenSubCategories, useAreaCharacterIdentity, logMiss: true);
         }
 
+        internal static bool IsUnique(CardInstance card) =>
+            !string.IsNullOrWhiteSpace(card?.PlayerTemplate?.UniqueField);
+
         private static bool MatchAndClause(string clause, CardInstance card, CardInstance sameNameRef,
             Func<string, bool> keywordMatches,
             System.Collections.Generic.IReadOnlyCollection<string> frozenSubCategories,
@@ -168,7 +171,7 @@ namespace Script.Manager
             // 【A57·独有牌】`独有`（无值标志段）→ `PlayerTemplate.UniqueField` 非空即为"独有牌"。
             // 用户口径（2026-09）：**UniqueField 不为空就是独有卡**（该字段由卡表数据回填）。
             // 用于秘社检索，如 MSJC001『帷幕守望』行动4「寻找一张【帷幕守望】独有牌」＝ `独有;组织:帷幕守望`。
-            if (seg == "独有" || seg == "独有牌") return tmpl != null && !string.IsNullOrWhiteSpace(tmpl.UniqueField);
+            if (seg == "独有" || seg == "独有牌") return IsUnique(card);
 
             // 【LC 秘社批2·2026-11-08·MSLC06②】`无领域`（无值标志段）——「**不具有魔法领域图标**的角色」。
             // 卡文：「选择不具有魔法领域图标的目标本方人类角色」。

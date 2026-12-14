@@ -80,6 +80,11 @@ namespace Script.UI.Online
         public override void _Ready()
         {
             WebDiagnostics.Mark("room.local.enter");
+            // --wp-auto=botvsbot --wp-botprofile=rumor-radio
+            if (WebPerfParams.AutoEnter == "botvsbot" && !string.IsNullOrEmpty(WebPerfParams.BotProfile))
+                for (int i = 0; i < BotDeckCatalog.Profiles.Count; i++)
+                    if (BotDeckCatalog.Profiles[i].Id == WebPerfParams.BotProfile)
+                        _selectedBot[1] = _selectedBot[2] = i;
             _roomLabel = GetNodeOrNull<Label>("Panel/RoomLabel");
             _seat1StatusLabel = GetNodeOrNull<Label>("Panel/Seat1Panel/Seat1StatusLabel");
             _seat2StatusLabel = GetNodeOrNull<Label>("Panel/Seat2Panel/Seat2StatusLabel");

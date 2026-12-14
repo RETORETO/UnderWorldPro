@@ -77,8 +77,9 @@ namespace Script.Net.Godot
                     : !character || entersTapped ? 0 : PrintedStat(template, type, _seat == _snapshot.FirstPlayerId);
                 if (reveal && source?.IsTapped == false) gain -= Stat(source, type);
                 if (move.SacrificeUids != null)
-                    gain -= _field[area].Where(card => !card.IsTapped && card.ControllerId == _seat &&
-                        move.SacrificeUids.Contains(card.Uid)).Sum(card => Stat(card, type));
+                    foreach (var card in _field[area])
+                        if (!card.IsTapped && card.ControllerId == _seat && move.SacrificeUids.Contains(card.Uid))
+                            gain -= Stat(card, type);
                 if (gain == 0) return 0;
                 // 平局变胜局计 1，落后直接反超计 2。仍在追赶时按缩小差距的比例计分。
                 int before = Total(area, _seat, type) - Total(area, 3 - _seat, type);
@@ -95,12 +96,16 @@ namespace Script.Net.Godot
         private double RefillFeature(ZoneCardRef source, PlayerCardData template, EffectData ability, bool reveal)
         {
             if (template == null && ability == null || DrawBlocked(_seat)) return 0;
-            int hand = _cards.Count(card => card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat &&
-                (ability != null || card.Uid != source?.Uid));
-            int draws = ability != null ? DrawCount(ability, hand) : template.EffectDataList?.Where(effect =>
-                effect?.Timing is EffectTiming.OnSorceryCast or EffectTiming.OnAttached ||
-                effect?.Timing == (reveal ? EffectTiming.UncoverTrigger : EffectTiming.EnterTrigger))
-                .Sum(effect => DrawCount(effect, hand)) ?? 0;
+            int hand = 0;
+            foreach (var card in _cards)
+                if (card.Zone == CardZone.Hand && card.ZoneOwnerId == _seat && (ability != null || card.Uid != source?.Uid))
+                    hand++;
+            int draws = ability == null ? 0 : DrawCount(ability, hand);
+            if (ability == null && template.EffectDataList != null)
+                foreach (var effect in template.EffectDataList)
+                    if (effect?.Timing is EffectTiming.OnSorceryCast or EffectTiming.OnAttached ||
+                        effect?.Timing == (reveal ? EffectTiming.UncoverTrigger : EffectTiming.EnterTrigger))
+                        draws += DrawCount(effect, hand);
             if (draws <= 0 || draws > LibraryBudget()) return 0;
             return Math.Clamp(Math.Min(draws, (_player?.HandLimit ?? 7) - hand), 0, 3);
         }

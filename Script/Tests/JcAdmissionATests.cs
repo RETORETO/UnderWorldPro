@@ -400,11 +400,24 @@ namespace Script.Tests
                 TestGateway.Install(g, new AutoAnswerGateway { PreferUid = hunter.UID });
                 int before = g.PlayerManager.GetAvailableMana(1);
                 var skill = BtFixture.Effect(badge, id == "JC012" ? "JC012_2_Tap" : "JC025_2_SearchHunter");
+                int badgeDeaths = 0;
+                g.CardManager.OnCardDied += card => { if (card == badge) badgeDeaths++; };
+                var outcome = Script.Net.PublicHistoryOutcome.Incomplete;
+                g.TurnManager.OnStackEntryFinished += entry =>
+                {
+                    if (entry.EffectDataEffect?.EffectId == skill.EffectId) outcome = entry.HistoryOutcome;
+                };
                 Assert.IsTrue(g.EffectEngine.ActivateAbility(badge, skill, id == "JC012" ? target : null));
                 Assert.AreEqual(before - 1, g.PlayerManager.GetAvailableMana(1));
                 Assert.AreEqual(CardZone.Graveyard, badge.CurrentZone);
                 JzWmFixture.Settle(g);
-                if (id == "JC012") Assert.IsTrue(target.IsTapped && target.CurrentZone == CardZone.AreaZone);
+                if (id == "JC012")
+                {
+                    Assert.IsTrue(target.IsTapped && target.CurrentZone == CardZone.AreaZone);
+                    Assert.AreEqual(1, badgeDeaths);
+                    Assert.AreEqual(Script.Net.PublicHistoryOutcome.Succeeded, outcome,
+                        "横置与牺牲已在发动前支付，结算不得再次牺牲墓地里的徽记");
+                }
                 else
                 {
                     Assert.AreEqual(CardZone.Hand, hunter.CurrentZone);

@@ -1,71 +1,92 @@
-using System.Collections.Generic;
 using Script.Enums;
 using Script.Net;
 using Script.UI;
+using Step = TurnManager.TurnPhase;
 
 namespace Script.Tests
 {
     public class MatchSoundsTests : TestRunner
     {
-        private static string Cues(GameSnapshot before, GameSnapshot after, int seat = 1)
+        private readonly MatchSounds _sounds = new();
+        private static GameSnapshot At(Step step) => new() { CurrentPhase = (int)step, TurnCount = 1 };
+
+        public void TestSound_四种音效均可解码()
         {
-            var ids = new List<string>();
-            new MatchSounds().Apply(before, after, seat, ids.Add);
-            return string.Join(",", ids);
+            foreach (var id in new[] { GameSfx.Click, GameSfx.Move, GameSfx.Shuffle, GameSfx.Phase })
+            {
+                using var clip = GameSfx.LoadClip(id);
+                Assert.IsTrue(clip != null && clip.GetLength() > 0, id);
+            }
+        }
+
+        public void TestSound_推进声长度匹配横幅且不等待牌面出队()
+        {
+            using var clip = GameSfx.LoadClip(GameSfx.Phase);
+            Assert.IsTrue(System.Math.Abs(clip.GetLength() - PhaseBanner.Duration) < 0.001);
+            var queue = new SnapshotApplicationQueue { IsDeferred = true };
+            var start = At(Step.StartDraw);
+            var action = At(Step.ActionFirst);
+            queue.Enqueue(start);
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(queue.Latest, action, bannerOnly: true));
+            queue.Enqueue(action);
+            Assert.IsNull(_sounds.Choose(queue.Latest, At(Step.ActionSecond), bannerOnly: true));
+            queue.Reset();
+            Assert.IsNull(queue.Latest);
         }
 
         public void TestSound_切换视角和重复快照不重放历史()
         {
-            var s = new GameSnapshot { PublicHistoryMatchId = "A" };
-            s.PublicHistory.Add(new() { Seq = 7, Kind = PublicHistoryKind.Play });
-            Assert.AreEqual("", Cues(null, s));
-            Assert.AreEqual("", Cues(s, s));
-            Assert.AreEqual("", Cues(new GameSnapshot { PublicHistoryMatchId = "B" }, s));
-            Assert.AreEqual("card_play", Cues(new GameSnapshot { PublicHistoryMatchId = "A" }, s));
+            var s = new GameSnapshot { PublicHistoryMatchId = "A", DeckShuffleSeq = 1 };
+            s.PublicHistory.Add(new() { Seq = 7, Kind = PublicHistoryKind.Mulligan });
+            Assert.IsNull(_sounds.Choose(null, s));
+            Assert.IsNull(_sounds.Choose(s, s));
+            Assert.IsNull(_sounds.Choose(new GameSnapshot { PublicHistoryMatchId = "B" }, s));
         }
 
-        public void TestSound_只有实际计分才区分双方()
+        public void TestSound_让过能力和计分不叠加提示音()
         {
-            var a = new GameSnapshot();
             var b = new GameSnapshot();
-            b.PublicHistory.Add(new() { Seq = 1, Kind = PublicHistoryKind.WinArea, Seat = 1 });
-            Assert.AreEqual("", Cues(a, b));
-            b.PublicHistory.Add(new() { Seq = 2, Kind = PublicHistoryKind.Score, Seat = 1 });
-            Assert.AreEqual("area_score", Cues(a, b));
-            Assert.AreEqual("area_score_opponent", Cues(a, b, 2));
-            b.Players.Add(new() { IsGameOver = true });
-            Assert.AreEqual("", Cues(a, b));
+            foreach (var kind in new[] { PublicHistoryKind.Pass, PublicHistoryKind.Activate, PublicHistoryKind.Trigger,
+                PublicHistoryKind.Resolved, PublicHistoryKind.Score, PublicHistoryKind.Terminated })
+                b.PublicHistory.Add(new() { Seq = b.PublicHistory.Count + 1, Kind = kind });
+            Assert.IsNull(_sounds.Choose(new GameSnapshot(), b));
         }
 
-        public void TestSound_手动让过由输入层反馈且自动让过静音()
+        public void TestSound_批量移牌共用一声且不重复播放()
         {
-            var b = new GameSnapshot();
-            b.PublicHistory.Add(new() { Seq = 1, Kind = PublicHistoryKind.Pass });
-            Assert.AreEqual("", Cues(new GameSnapshot(), b));
-        }
-
-        public void TestSound_批量抽牌合并且覆盖通用结算()
-        {
-            var a = new GameSnapshot();
-            var b = new GameSnapshot();
+            var a = At(Step.StartPrepare);
+            var b = At(Step.StartDraw);
             for (int i = 1; i <= 3; i++)
             {
                 a.Zones.Add(new() { StableId = i, Zone = CardZone.Deck, IsHidden = true });
                 b.Zones.Add(new() { StableId = i, Zone = CardZone.Hand, IsHidden = true });
             }
-            b.PublicHistory.Add(new() { Seq = 1, Kind = PublicHistoryKind.Resolved, Outcome = PublicHistoryOutcome.Succeeded });
-            Assert.AreEqual("card_draw", Cues(a, b));
-            Assert.AreEqual("", Cues(b, b));
+            Assert.AreEqual(GameSfx.Move, _sounds.Choose(a, b));
+            Assert.IsNull(_sounds.Choose(b, b));
+            b.DeckShuffleSeq = 2;
+            Assert.AreEqual(GameSfx.Shuffle, _sounds.Choose(a, SnapshotFilter.ForPlayer(b, 1)));
         }
 
-        public void TestSound_暗藏到真正翻面才响现身()
+        public void TestSound_阶段内步骤及跨地区安静()
         {
-            var a = new GameSnapshot();
-            var b = new GameSnapshot();
-            a.Zones.Add(new() { StableId = 7, Zone = CardZone.AreaZone, IsCovert = true, IsHidden = true });
-            b.Zones.Add(new() { StableId = 7, Zone = CardZone.AreaZone });
-            Assert.AreEqual("covert_reveal", Cues(a, b));
-            Assert.AreEqual("", Cues(b, b));
+            Assert.IsNull(_sounds.Choose(At(Step.ActionFirst), At(Step.ActionSecond)));
+            Assert.IsNull(_sounds.Choose(At(Step.CombatPower), At(Step.CombatInvestigation)));
+            Assert.IsNull(_sounds.Choose(At(Step.EndCleanup), At(Step.EndPassTurn)));
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(At(Step.ActionSecond), At(Step.PreCombat)));
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(At(Step.StartDraw), At(Step.ActionFirst)));
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(At(Step.CombatPower), At(Step.EndCleanup)));
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(At(Step.EndPassTurn), At(Step.StartReset)));
+        }
+
+        public void TestSound_开局调度和暗藏洗混覆盖阶段声()
+        {
+            var a = At(Step.Mulligan);
+            var b = At(Step.StartReset);
+            b.PublicHistory.Add(new() { Seq = 1, Kind = PublicHistoryKind.Mulligan });
+            Assert.AreEqual(GameSfx.Shuffle, _sounds.Choose(a, b));
+            b.PublicHistory.Clear();
+            b.CovertShuffles.Add(new() { Seq = 2, Count = 3 });
+            Assert.AreEqual(GameSfx.Shuffle, _sounds.Choose(a, b));
         }
     }
 }

@@ -12,16 +12,26 @@ namespace Script.Net.Godot
         internal readonly record struct WindowSpend(string Source, string Window, int Cost, double Value, bool Privilege = false,
             string Payload = null, IReadOnlyList<ActivationPaymentSnap> Materials = null, int Renown = 0, string EffectId = null)
         {
-            internal bool Uses(string uid) => Source == uid || Payload == uid ||
-                Materials?.Any(material => material.Uid == uid) == true;
+            internal bool Uses(string uid)
+            {
+                if (Source == uid || Payload == uid) return true;
+                if (Materials != null)
+                    for (int i = 0; i < Materials.Count; i++)
+                        if (Materials[i].Uid == uid) return true;
+                return false;
+            }
         }
         internal readonly record struct WindowBudget(int Cost, double Value);
 
         internal static WindowBudget PlanWindowBudget(IEnumerable<WindowSpend> candidates, int mana, int privileges = 0, int renown = 0)
         {
+            if (candidates is WindowSpend[] { Length: 0 }) return default;
             var options = candidates.Where(option => option.Cost >= 0 && option.Cost <= mana && option.Value > 0 &&
                     (!option.Privilege || privileges > 0))
                 .Distinct().OrderByDescending(option => option.Value).ThenBy(option => option.Cost).Take(18).ToArray();
+            if (options.Length == 0) return default;
+            if (options.Length == 1)
+                return options[0].Renown > renown ? default : new WindowBudget(options[0].Cost, options[0].Value);
             WindowBudget best = default;
             var sources = new HashSet<string>(StringComparer.Ordinal);
             var windows = new HashSet<string>(StringComparer.Ordinal);
@@ -33,19 +43,27 @@ namespace Script.Net.Godot
                 for (int i = start; i < options.Length; i++)
                 {
                     var option = options[i];
-                    var occupied = option.Materials?.Select(card => card.Uid).Append(option.Source).Distinct().ToArray();
+                    var materials = option.Materials;
                     if (option.Cost > mana - spent || option.Privilege && uses == privileges ||
                         option.Renown > renown - fame || sources.Contains(option.Source) ||
                         option.Payload != null && sources.Contains(option.Payload) ||
-                        occupied?.Any(sources.Contains) == true || windows.Contains(option.Window)) continue;
+                        windows.Contains(option.Window)) continue;
+                    if (materials != null)
+                    {
+                        bool conflict = false;
+                        for (int j = 0; j < materials.Count; j++)
+                            if (sources.Contains(materials[j].Uid)) { conflict = true; break; }
+                        if (conflict) continue;
+                        for (int j = 0; j < materials.Count; j++) sources.Add(materials[j].Uid);
+                    }
                     sources.Add(option.Source);
-                    if (occupied != null) sources.UnionWith(occupied);
                     if (option.Payload != null) sources.Add(option.Payload);
                     windows.Add(option.Window);
                     Search(i + 1, spent + option.Cost, uses + (option.Privilege ? 1 : 0),
                         fame + option.Renown, depth + 1, value + option.Value);
                     sources.Remove(option.Source);
-                    if (occupied != null) sources.ExceptWith(occupied);
+                    if (materials != null)
+                        for (int j = 0; j < materials.Count; j++) sources.Remove(materials[j].Uid);
                     if (option.Payload != null) sources.Remove(option.Payload);
                     windows.Remove(option.Window);
                 }
@@ -74,7 +92,13 @@ namespace Script.Net.Godot
                 PlayerIntent.Kind.ActivateAbility => w.EffectId == move.Args[1],
                 _ => false,
             });
-            var alternatives = windows.Where(w => !SameAction(w)).ToArray();
+            var alternatives = windows;
+            foreach (var window in windows)
+                if (SameAction(window))
+                {
+                    alternatives = Array.FindAll(windows, w => !SameAction(w));
+                    break;
+                }
             double before = PlanWindowBudget(alternatives, beforeMana, privileges, renown).Value;
             if (before <= 0) return 0;
             bool spent = consumesSource || move.Kind is PlayerIntent.Kind.PlayCard or
@@ -102,7 +126,8 @@ namespace Script.Net.Godot
             return Math.Max(0, before - after);
         }
 
-        internal int RenownBudget => _cards.Where(card => card.Zone == CardZone.CouncilZone && card.ControllerId == _seat)
+        private int? _renownBudget;
+        internal int RenownBudget => _renownBudget ??= _cards.Where(card => card.Zone == CardZone.CouncilZone && card.ControllerId == _seat)
             .Sum(card => card.Counters?.GetValueOrDefault(Script.Manager.EffectEngine.RenownMarker) ?? 0);
 
         internal IEnumerable<WindowSpend> LaterTieWindows(string currentArea = null, CombatType? currentType = null)

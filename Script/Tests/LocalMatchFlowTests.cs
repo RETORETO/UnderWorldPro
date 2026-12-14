@@ -27,6 +27,27 @@ namespace Script.Tests
     /// </summary>
     public class LocalMatchFlowTests : TestRunner
     {
+        public void TestDeferredMatchFrame()
+        {
+            var budget = new MatchFrameBudget();
+            Assert.IsTrue(budget.Begin(.01, 0, out var dt) && dt == .01);
+            Assert.IsTrue(budget.DeferDelivery(5000));
+            Assert.IsFalse(budget.Begin(.01, 10000, out dt));
+            int a = 0, b = 0;
+            Assert.IsTrue(budget.AdmitPlan(11000, ref a));
+            Assert.IsFalse(budget.AdmitPlan(11000, ref b));
+            Assert.IsTrue(budget.Begin(.01, 20000, out dt) && dt == .02);
+            Assert.IsFalse(budget.DeferDelivery(20100));
+            budget.Animating = true;
+            Assert.IsTrue(budget.AdmitPlan(20101, ref b));
+            Assert.IsFalse(budget.AdmitPlan(20102, ref a));
+            budget.Begin(.01, 30000, out dt);
+            Assert.IsFalse(budget.AdmitPlan(36000, ref a));
+            budget.Begin(.01, 40000, out dt);
+            Assert.IsTrue(budget.AdmitPlan(46000, ref a));
+            Assert.AreEqual(0, a);
+        }
+
         /// <summary>
         /// 本套件会装配内嵌宿主、两个内存会话与战场 UI。
         /// 用例结束时不把 RefCounted 的终结排空，就会被下一个用例的分配点触发，

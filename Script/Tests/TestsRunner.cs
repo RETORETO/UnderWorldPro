@@ -507,6 +507,8 @@ namespace Script.Tests
                 new BotReleaseTests(),
                 new BotAutoDeckTests(),
                 new BotPoolTests(),
+                new BotPassiveLifecycleTests(),
+                new BotEffectWindowTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),
                 new HardBotParityMatchTests(),
@@ -588,6 +590,7 @@ namespace Script.Tests
             // 【测试宿主·可自动化】先解析 `--` 之后的用户参数：拼错就立刻以退出码 2 结束，
             // 不要"跑完 10 分钟才发现 --only 写错"。
             var options = TestRunOptions.Parse(OS.GetCmdlineUserArgs());
+            FixedEffectTrace.Enabled = options.EffectTrace;
             if (!string.IsNullOrEmpty(options.Error))
             {
                 GD.PrintErr($"[test] 参数错误：{options.Error}");

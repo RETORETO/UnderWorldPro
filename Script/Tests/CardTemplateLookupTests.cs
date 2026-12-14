@@ -75,6 +75,32 @@ public class CardTemplateLookupTests : TestRunner
         Script.IO.CardTemplateLookup.ClearCache();   // 收尾：别把状态留给别的用例
     }
 
+    public void TestVisibleSnapshotLoadsOnlyItsTemplateAcrossBothSeats()
+    {
+        Script.IO.CardTemplateLookup.ClearCache();
+        Script.IO.CardTemplateLookup.ResetLoadCallCountForTest();
+        var first = new Script.Net.Godot.NetClientCardManager();
+        var second = new Script.Net.Godot.NetClientCardManager();
+        try
+        {
+            var card = new Script.Net.ZoneCardRef { Uid = "visible", TemplateUid = SampleUid, OwnerId = 1,
+                ControllerId = 1, ZoneOwnerId = 1, Zone = Script.Enums.CardZone.Hand };
+            var one = first.RebuildFromRef(card);
+            var two = second.RebuildFromRef(card);
+            Assert.IsNotNull(one);
+            Assert.IsNotNull(two);
+            Assert.IsTrue(!ReferenceEquals(one, two) && ReferenceEquals(one.Template, two.Template));
+            Assert.AreEqual(1, Script.IO.CardTemplateLookup.LoadCallCountForTest);
+            Assert.IsTrue(ReferenceEquals(first.RebuildFromRef(card), one));
+        }
+        finally
+        {
+            second.Free();
+            first.Free();
+            Script.IO.CardTemplateLookup.ClearCache();
+        }
+    }
+
     public void Test双端建库及核心区取模板不重复加载()
     {
         const string corePath = "res://Cards/Data/PlayerCards/TK/TK011_xiugesidehexinqu.tres";

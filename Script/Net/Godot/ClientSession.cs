@@ -194,6 +194,7 @@ namespace Script.Net.Godot
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _playerName = playerName ?? "";
             _transport.OnSessionMessage(OnMessage);
+            if (_transport is LocalMatchTransport.ClientEndpoint local) local.OnSnapshot = OnLocalSnapshot;
         }
 
         /// <summary>
@@ -261,6 +262,7 @@ namespace Script.Net.Godot
             {
                 Kind = LobbyRequestKind.Hello,
                 ProtocolVersion = LobbyProtocol.ProtocolVersion,
+                SupportsHistoryDelta = true,
                 PlayerName = _playerName,
                 // 【账号 · 2026-11-13】把"我是谁"一次带齐：
                 //  · AuthToken 优先（服务端先验令牌，有效就用它，重启/换页都不用重登）；
@@ -357,6 +359,7 @@ namespace Script.Net.Godot
             StopAndNotify();
 
             // 退订传输回调（`OnSessionMessage` 是单槽 setter，置 null 不会误删别人的订阅）。
+            if (_transport is LocalMatchTransport.ClientEndpoint local) local.OnSnapshot = null;
             try { _transport.OnSessionMessage(null); } catch { /* 忽略 */ }
 
             try { _match?.Dispose(); } catch { /* 忽略 */ }
@@ -383,6 +386,18 @@ namespace Script.Net.Godot
         }
 
         // ==================== 下行分发 ====================
+
+        private void OnLocalSnapshot(GameSnapshot snapshot)
+        {
+            if (_disposed) return;
+            WebDiagnostics.Received();
+            WebDiagnostics.Mark("snapshot.receive", $"seat={MySeat} local");
+            _match?.SetLocalSeat(MySeat);
+            var legacy = OnMatchEnvelope;
+            string payload = legacy == null ? null : SnapshotSerializer.Serialize(snapshot);
+            MatchView?.ApplySnapshot(snapshot);
+            legacy?.Invoke("snap", payload);
+        }
 
         private void OnMessage(string _, string message)
         {

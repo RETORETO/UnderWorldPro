@@ -69,7 +69,7 @@ def run(args):
                 elif previous["Args"] == case:
                     # 工具在终局之后中断或校验失败时，仍须与引擎原始输出逐字节核对。
                     log = out / "runner" / f"{i}.log"
-                    paths = b.MATCH_LINE.findall(log.read_text(encoding="utf-8-sig", errors="replace"))
+                    paths = b.match_paths(log)
                     if len(paths) == 1 and b.sha(Path(paths[0]).read_bytes()) == verified["Sha256"]:
                         b.save(receipt, verified)
                         return verified
@@ -77,7 +77,7 @@ def run(args):
                 pass
         try:
             _, log, ok = b.run_suite(exe, out / "runner" / str(i), shlex.split(case), args.timeout)
-            paths = b.MATCH_LINE.findall(log.read_text(encoding="utf-8-sig", errors="replace"))
+            paths = b.match_paths(log)
             b.require(ok and len(paths) == 1, f"引擎未通过 {log}")
             b.save(out / "matches" / f"{i}.json", Path(paths[0]).read_bytes())
             row = validate(i, case)

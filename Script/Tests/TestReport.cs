@@ -49,6 +49,7 @@ namespace Script.Tests
         public long DurationMs { get; set; }
         /// <summary>该方法用 [Scenario] 声明覆盖的场景 ID；空则不参与任何场景的证据。</summary>
         public List<string> Scenarios { get; set; }
+        public List<FixedEffectTrace> EffectTraces { get; set; }
     }
 
     /// <summary>单个套件的汇总。</summary>
