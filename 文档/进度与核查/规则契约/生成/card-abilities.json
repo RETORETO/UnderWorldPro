@@ -28837,6 +28837,26 @@
       "note": "\u5361\u9762\u5370\u5237\u503C\uFF08\u4E0D\u662F\u80FD\u529B\uFF0C\u4E0D\u53C2\u4E0E\u8986\u76D6\u4E49\u52A1\uFF1B\u6539\u52A8\u4F1A\u5F71\u54CD\u8BE5\u5361\u7684\u6307\u7EB9\uFF09"
     },
     {
+      "nodeId": "CQ039@Cards/TaskRequiredPower",
+      "cardUid": "CQ039",
+      "kind": "cardRule",
+      "source": "player",
+      "effectId": null,
+      "cardRuleKey": "TaskRequiredPower",
+      "nodePath": "Cards/TaskRequiredPower",
+      "parentNode": null,
+      "timing": null,
+      "verbs": [],
+      "fields": [
+        "4"
+      ],
+      "contractIds": [],
+      "fingerprint": "ca144cd93f9d343f",
+      "resourcePath": "res://Cards/Data/PlayerCards/CQ/CQ039_chaoyuanyu.tres",
+      "registered": true,
+      "note": "\u4EFB\u52A1\u5730\u533A\u52BF\u529B\u95E8\u69DB\uFF1A4"
+    },
+    {
       "nodeId": "CQ039@Effects/CQ039_2_AuraEngineersLocal",
       "cardUid": "CQ039",
       "kind": "ability",
@@ -29866,7 +29886,6 @@
       "parentNode": null,
       "timing": "AttachmentActivated",
       "verbs": [
-        "Sacrifice",
         "Tap"
       ],
       "fields": [
@@ -29877,7 +29896,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "16ed5c39455ab3c8",
+      "fingerprint": "78397bda6d9c6f31",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC012_weimushouwanghuiji.tres",
       "registered": true,
       "note": null
@@ -29898,26 +29917,6 @@
       "fields": [],
       "contractIds": [],
       "fingerprint": "89c72428c5ba2fca",
-      "resourcePath": "res://Cards/Data/PlayerCards/JC/JC012_weimushouwanghuiji.tres",
-      "registered": true,
-      "note": null
-    },
-    {
-      "nodeId": "JC012@Effects/JC012_2_Tap/Actions/1",
-      "cardUid": "JC012",
-      "kind": "action",
-      "source": "player",
-      "effectId": "JC012_2_Tap",
-      "cardRuleKey": null,
-      "nodePath": "Effects/JC012_2_Tap/Actions/1",
-      "parentNode": "JC012@Effects/JC012_2_Tap",
-      "timing": null,
-      "verbs": [
-        "Sacrifice"
-      ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "7a01fe6aac22db0a",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC012_weimushouwanghuiji.tres",
       "registered": true,
       "note": null

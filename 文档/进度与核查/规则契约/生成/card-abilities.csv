@@ -1352,6 +1352,7 @@ CQ038@Effects/CQ038_3_BounceOnHostLeave,CQ038,ability,player,CQ038_3_BounceOnHos
 CQ038@Effects/CQ038_3_BounceOnHostLeave/Actions/0,CQ038,action,player,CQ038_3_BounceOnHostLeave,,Effects/CQ038_3_BounceOnHostLeave/Actions/0,CQ038@Effects/CQ038_3_BounceOnHostLeave,,MoveToZone,"Args=自身,手牌",,19f832b3342b2c54,1
 CQ038@Effects/CQ038_3_BounceOnHostLeave/Actions/1,CQ038,action,player,CQ038_3_BounceOnHostLeave,,Effects/CQ038_3_BounceOnHostLeave/Actions/1,CQ038@Effects/CQ038_3_BounceOnHostLeave,,Draw,Args=1;ThenDependent,ACTION.COMPLETION,1b566b8862b4e77b,1
 CQ039@Cards/Cost,CQ039,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,1
+CQ039@Cards/TaskRequiredPower,CQ039,cardRule,player,,TaskRequiredPower,Cards/TaskRequiredPower,,,,4,,ca144cd93f9d343f,1
 CQ039@Effects/CQ039_2_AuraEngineersLocal,CQ039,ability,player,CQ039_2_AuraEngineersLocal,,Effects/CQ039_2_AuraEngineersLocal,,Continuous,,,,714cc32ba604d341,1
 CQ039@Effects/CQ039_3_VirtualAttachmentInScoreZone,CQ039,ability,player,CQ039_3_VirtualAttachmentInScoreZone,,Effects/CQ039_3_VirtualAttachmentInScoreZone,,Continuous,,,,cd2cd31ff1fe0b22,1
 JC001@Cards/Cost,JC001,card,player,,Cost,Cards/Cost,,,,Cost=1,,17f0a1fa18de7954,1
@@ -1400,9 +1401,8 @@ JC012@Cards/Cost,JC012,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,
 JC012@Cards/UniqueField,JC012,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=帷幕守望徽记,,a534ed51f8bf5452,1
 JC012@Effects/JC012_1_CostReduce,JC012,ability,player,JC012_1_CostReduce,,Effects/JC012_1_CostReduce,,AttachmentActivated,Gain,ActivateWindow=快速;ActivateCondition=横置本角色,,2e4f853f29a2f507,1
 JC012@Effects/JC012_1_CostReduce/Actions/0,JC012,action,player,JC012_1_CostReduce,,Effects/JC012_1_CostReduce/Actions/0,JC012@Effects/JC012_1_CostReduce,,Gain,"Args=费用减少,1,帷幕守望,一次性,打出,现身",,0550b99998425d0b,1
-JC012@Effects/JC012_2_Tap,JC012,ability,player,JC012_2_Tap,,Effects/JC012_2_Tap,,AttachmentActivated,Sacrifice;Tap,"Target;ActivateWindow=快速;ActivateCondition=横置本角色,牺牲本角色",TARGET.ELIGIBILITY,16ed5c39455ab3c8,1
+JC012@Effects/JC012_2_Tap,JC012,ability,player,JC012_2_Tap,,Effects/JC012_2_Tap,,AttachmentActivated,Tap,"Target;ActivateWindow=快速;ActivateCondition=横置本角色,牺牲本角色",TARGET.ELIGIBILITY,78397bda6d9c6f31,1
 JC012@Effects/JC012_2_Tap/Actions/0,JC012,action,player,JC012_2_Tap,,Effects/JC012_2_Tap/Actions/0,JC012@Effects/JC012_2_Tap,,Tap,,,89c72428c5ba2fca,1
-JC012@Effects/JC012_2_Tap/Actions/1,JC012,action,player,JC012_2_Tap,,Effects/JC012_2_Tap/Actions/1,JC012@Effects/JC012_2_Tap,,Sacrifice,,,7a01fe6aac22db0a,1
 JC013@Cards/Cost,JC013,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,1
 JC013@Effects/JC013_1_TapThenDestroySealed,JC013,ability,player,JC013_1_TapThenDestroySealed,,Effects/JC013_1_TapThenDestroySealed,,CharacterActivated,DestroyOnTarget;Tap,Target;ActivateWindow=行动;ActivateCondition=牺牲本角色,ACTION.COMPLETION;TARGET.ELIGIBILITY,3788f9395e47997c,1
 JC013@Effects/JC013_1_TapThenDestroySealed/Actions/0,JC013,action,player,JC013_1_TapThenDestroySealed,,Effects/JC013_1_TapThenDestroySealed/Actions/0,JC013@Effects/JC013_1_TapThenDestroySealed,,Tap,,,89c72428c5ba2fca,1

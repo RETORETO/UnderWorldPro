@@ -9681,6 +9681,16 @@
       "Errors": []
     },
     {
+      "NodeId": "CQ039@Cards/TaskRequiredPower",
+      "ExpectationIds": [],
+      "ContractIds": [],
+      "RequiredScenarios": [],
+      "Errors": [
+        "PromiseMissing",
+        "ScopeMissing"
+      ]
+    },
+    {
       "NodeId": "CQ039@Effects/CQ039_2_AuraEngineersLocal",
       "ExpectationIds": [
         "EXP-CQ039-AURA-ENGINEER"
@@ -33429,6 +33439,21 @@
       "TestLostTargetIsSkippedAndClearingDoesNotCountAsTermination",
       "TestPendingTriggerFinishesOnceAndCountsOnlyDispatchedActions"
     ],
+    "BotEffectWindowTests": [
+      "TestCQ006_FriendlySpellCreatesOneToken",
+      "TestCQ010_HandLeadAtTurnStart",
+      "TestCQ013_DoomsdayDestroyedAreaGetsMark",
+      "TestCQ021_DeathUsesIconSnapshot",
+      "TestCQ027_GraveReturnCreatesOneZombie",
+      "TestCQ032_SealNightmareBeforeTakingControl",
+      "TestJC048_CountAfterPlacementThenSacrifice",
+      "TestJC127_RemoveBothMarksThenDestroy",
+      "TestJZ044_OnlyLocalCriminalThenDraw",
+      "TestLC002_WinnerMustBeLocal",
+      "TestWM024_LethalStrikeOnRenownDraws",
+      "TestWM067_SealThenTapAndDrawWithSecret",
+      "TestXQ006_SealOnlyLocalTappedTarget"
+    ],
     "BotExperimentTests": [
       "TestAssetBiasChangesOnlyTheDecisionAtAnAuthorizedWindow",
       "TestChoiceSeatAndOutOfOrderRepeat",
@@ -33438,11 +33463,15 @@
       "TestUnlistedProfileUsesGenericWithoutChangingRoster"
     ],
     "BotExplorationTests": [
+      "TestActivatedAbilityUsesOnlyQuotedPublicCovertBack",
       "TestAnnouncedHandPlacementRequiresAnEligibleCardInOwnHand",
       "TestAreaRestrictionsFilterOrdinaryAndExplorationCandidates",
       "TestBH004RejectsWrongStackKindAndRequiresExposedOpposingAttachment",
+      "TestContinuousBlankingStopsOnTapAndLeavingField",
+      "TestContinuousKeywordFollowsMarksAndLossOfSource",
       "TestCooperationUsesOnlyOwnChoicesAndCannotDiscardHiddenCards",
       "TestDeployCostProjectionFiltersEachAreaAndAllowsDiscountToZero",
+      "TestDuelParticipantKeptInHandAndNeverInferredFromHiddenOptions",
       "TestExplorationReordersExistingOffersAndKeepsModeAndTargetPermissions",
       "TestExplorationRequiresEnoughDistinctProjectedMaterials",
       "TestExplorerRequiresPairAndForbidsCalibrationAndHigherDifficulty",
@@ -33451,10 +33480,15 @@
       "TestNoExplorationInNormalContextOrUnrequestedMulligan",
       "TestPaymentVariantsShareActionKeyAndCannotExceedProjectedBudget",
       "TestPoolProbeKeepsGoalAndChoosesUsefulAssetBeforePassing",
+      "TestPreparationRespectsPriorityVisibilityAndOfferedActions",
+      "TestPreparedPaymentAndInspectRequireTheRightWindow",
       "TestPublicCovertBackIsTargetableOnlyWhenQuoted",
+      "TestReviveRequiresOwnGraveCharacterBeforeStartingMultiTargetChoice",
       "TestSealedTransferNeedsBothSourceSealAndAnotherHost",
       "TestSupportSeatDoesNotSpendAnUnscoredShield",
       "TestTargetedExplorationPreparesThenChoosesOnlyMatchingSourceZoneAndMode",
+      "TestTransformDoesNotRespondToItsOwnPendingCopy",
+      "TestUncoverTriggerPreparesCovertInsteadOfOrdinaryPlay",
       "TestWM008OnlyRespondsToProjectedUnprotectedEnemySpell",
       "TestWM089NegativeGateRequiresBlockedPlayProjectionAndNeverSubmits",
       "TestXG041RequiresMarkersAndRoutesRealIntentToAllocation",
@@ -33465,6 +33499,27 @@
       "TestHardAcquisitionPrefersExpendableMaterialWithoutBanningTheGraveRole",
       "TestOptionalRefillsShareOneSafeBudgetAfterQueuedDraws",
       "TestThreeAffordableSpellsCountForRecoveryButAFourthDoesNot"
+    ],
+    "BotPassiveLifecycleTests": [
+      "TestBH039_BH050_MarksAndSeals",
+      "TestBH052_WolfMovesAndLeaves",
+      "TestBQ056_WM078_OpposingMarkerTypesAndMovement",
+      "TestBQ096_BQ097_SevenSealsAndBothSides",
+      "TestCQ001_FriendlyCategoryUnionAndLastSourceLeaves",
+      "TestCQ006_JC051_FairyAndOrganization",
+      "TestCQ017_LocalFactionAndStackedBlade",
+      "TestJC016_JZ048_FriendlyAndEnemyPresence",
+      "TestJC018_AssetDomainCountAndRemoval",
+      "TestJC045_TimeCountersChangePowerAndLeave",
+      "TestJC059_XG017_LocalAndGlobalDefense",
+      "TestJC060_NoPrintedDomainAndIndependentGrantWithdrawal",
+      "TestJC084_XG026_MarksAndMovement",
+      "TestJC109_WM029_SealCountAndIndependentCounter",
+      "TestLC030_TwoWeaponsAndNonWeapon",
+      "TestWM050_TwoCouncilsAddAndWithdrawIndependently",
+      "TestWM050_WM068_OverlappingAlternativesDoNotRevokeEarly",
+      "TestWM075_TwoIndependentAttachmentsAndPrintedIcons",
+      "TestXG016_OpposingDefensePerMarker"
     ],
     "BotPaymentReserveTests": [
       "TestBudgetReleasesRepeatedMaterialsWhenBacktracking",
@@ -33584,6 +33639,7 @@
       "TestBQ115_\u672A\u8D62\u53D6\u53EA\u53D1\u52A8\u6838\u5FC3\u5E76\u53EF\u79FB\u52A8_\u5F97\u5206\u540E\u6BCF\u6B21\u672C\u65B9\u6838\u5FC3\u53D1\u52A8\u53EF\u76F4\u63A5\u6293\u724C",
       "TestBQ116_\u4EFB\u52A1\u8FDB\u573A\u8C03\u7528\u5B9E\u9645\u6838\u5FC3_\u8D62\u53D6\u540E\u6253\u51FA\u4E0E\u4ED8\u8D39\u73B0\u8EAB\u53EA\u51CF\u771F\u5B9E\u6838\u5FC3\u4E14\u53CC\u7AEF\u7981\u6B62\u54CD\u5E94",
       "TestBQ117_\u771F\u5B9E\u8FDB\u573A\u6309\u5B9E\u9645\u6A2A\u7F6E\u7814\u7A76\u6570\u751F\u6210\u884C\u5C38_\u8D62\u53D6\u6309\u9009\u533A\u672C\u65B9\u4E0D\u6B7B\u6570\u653E\u52BF\u529B",
+      "TestCQ039_\u8D85\u5143\u57DF\u4E09\u8D39\u6253\u51FA\u56DB\u52BF\u529B\u8D62\u53D6\u4E24\u5206",
       "TestMSBQ01\u4E0E03_\u6B63\u5F0F\u623F\u95F4\u63A5\u53D7\u9650\u5B9A\u989C\u8272\u4E0E\u540C\u540D\u4F8B\u5916_\u62D2\u7EDD\u989D\u5916\u6D3E\u7CFB\u53CA\u666E\u901A\u8D85\u4EFD",
       "TestMSBQ02_\u5FEB\u901F\u884C\u52A8\u771F\u4ED8\u540D\u8A89\u70B9\u53EA\u4E3A\u4E0B\u4E00\u5F20\u547D\u4EE4\u51CF\u8D39",
       "TestMSBQ02_\u6838\u5FC3\u9009\u62E9\u72EC\u7ACB\u4E8E\u4E94\u5341\u5F20\u4E3B\u724C\u4E14\u7ECF\u8FC7\u623F\u95F4\u5361\u7EC4\u6743\u5A01\u6821\u9A8C",
@@ -33925,7 +33981,8 @@
       "TestFlip_\u56DB\u7EC4\u5408\u4E0E\u6392\u9664\u96C6",
       "TestFlip_\u6E90\u7801\u5951\u7EA6_\u4E09\u4FE1\u53F7\u540C\u5E27\u4E14\u590D\u4F4D\u4E0D\u541E\u9AD8\u4EAE",
       "TestFlip_\u6E90\u7801\u5951\u7EA6_\u539F\u5730\u7FFB\u9762\u4E5F\u64AD\u4E14\u4E0D\u5F15Tween",
-      "TestFlip_\u6E90\u7801\u5951\u7EA6_\u6E32\u67D3\u9762\u4E0E\u6743\u5A01\u671D\u5411\u5206\u79BB\u4E14\u60AC\u6D6E\u8BA9\u4F4D"
+      "TestFlip_\u6E90\u7801\u5951\u7EA6_\u6E32\u67D3\u9762\u4E0E\u6743\u5A01\u671D\u5411\u5206\u79BB\u4E14\u60AC\u6D6E\u8BA9\u4F4D",
+      "TestSettledCardWakesForMotionAndReuse"
     ],
     "CardHoverTests": [
       "TestHover_CardUI\u6309\u7B56\u7565\u8868\u6267\u884C\u4E0D\u518D\u4E09\u9009\u4E00\u4E92\u65A5",
@@ -34254,6 +34311,7 @@
       "TestSPT_\u83B7\u5F97\u6740\u4F24\u8D70\u5C5E\u6027\u901A\u9053",
       "TestShaobing_\u5355\u4E2A\u9501\u5B9A\u8005\u4E0D\u5F39\u7A97",
       "TestShaobing_\u591A\u4E2A\u9501\u5B9A\u8005\u5FC5\u987B\u8BA9\u73A9\u5BB6\u9009",
+      "TestShaobing_\u79FB\u52A8\u8005\u4E0D\u80FD\u5360\u7528\u540E\u69FD\u552F\u4E00\u9501\u5B9A\u8005",
       "TestSongwang_\u5893\u5730\u6B7B\u57DF\u89D2\u8272\u53EF\u4F5C\u4E3A\u76EE\u6807\u4E14\u8FC7\u6EE4\u751F\u6548",
       "TestStaticSubCategory_\u8BA4\u7C7B\u522B\u8BCD",
       "TestYinshi_\u5F00\u5C40\u6807\u5FD7\u7ECF\u8FC7\u5806\u53E0"
@@ -34454,6 +34512,7 @@
       "TestCQ003_\u76EE\u6807_\u4E0D\u80FD\u539F\u5730\u79FB\u52A8",
       "TestCQ003_\u7ED3\u7B97_\u5DF2\u652F\u4ED8\u5219\u79FB\u52A8\u5E76\u6A2A\u7F6E",
       "TestCQ003_\u7ED3\u7B97_\u672A\u652F\u4ED8\u53EA\u79FB\u52A8",
+      "TestCQ003_\u8054\u673A\u9009\u533A\u9009\u4EBA\u548C\u989D\u5916\u8D39\u7528\u5FC5\u987B\u5728\u540C\u4E00\u6B21\u6253\u51FA\u4E2D\u63D0\u4EA4",
       "TestCQ003_\u989D\u5916\u8D39\u7528_\u4E0D\u652F\u4ED8\u4E5F\u80FD\u6253\u51FA",
       "TestCQ003_\u989D\u5916\u8D39\u7528_\u4E24\u4E2A\u5019\u9009\u62D2\u7EDD",
       "TestCQ003_\u989D\u5916\u8D39\u7528_\u5DF2\u6A2A\u7F6E\u5019\u9009\u62D2\u7EDD",
@@ -36667,6 +36726,7 @@
       "TestAreaWinTrigger_DQ026\u7ED3\u6784",
       "TestAreaWinTrigger_DQ027\u53D1\u52A8_\u6BCF\u4F4D\u73A9\u5BB6\u627E\u4E00\u5F20\u653E\u8FDB\u5404\u81EA\u624B\u724C",
       "TestAreaWinTrigger_DQ028\u7ED3\u6784",
+      "TestAreaWinTrigger_JC079\u5148\u8FBE\u80DC\u5206\u540E\u4E0D\u5F97\u91CD\u65B0\u5F00\u542F\u5730\u533A\u8D62\u53D6",
       "TestAreaWinTrigger_JC079\u5723\u5A74\u8D62\u53D6\u540E\u8FDB\u8BA1\u5206\u533A",
       "TestAreaWinTrigger_\u6279\u6B212\u7ED3\u6784",
       "TestAreaWinTrigger_\u771F\u5B9E\u8D62\u53D6\u63A8\u5165Trigger\u5E76\u7ED3\u7B97",
@@ -37845,6 +37905,8 @@
       "TestPMCommand_\u5BF9\u6297\u547D\u4EE4_\u73A9\u5BB6\u53C2\u6570\u975E\u6CD5\u5219\u5931\u8D25"
     ],
     "PartialRebuildTests": [
+      "TestPlayerProjectionPreservesBothSeatsAndDeckPeek",
+      "TestPreparedFrameRejectsCoalescedOrReplacedSnapshot",
       "Test\u4E89\u593A\u533A\u6A2A\u7F6E\u4E0E\u6362\u533A\u4FDD\u7559\u672A\u79FB\u52A8\u89D2\u8272",
       "Test\u4E89\u593A\u533A\u8FDB\u51FA_\u66F4\u65B0\u5730\u533A\u7EDF\u8BA1\u4E14\u4FDD\u7559\u69FD\u4F4D",
       "Test\u5206\u533A\u91CD\u5EFA\u4E0E\u5168\u91CF\u91CD\u5EFA\u7684UI\u6307\u7EB9\u4E00\u81F4",
