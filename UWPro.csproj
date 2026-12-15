@@ -79,6 +79,10 @@
     => Web 目标必须【关闭裁剪】。TrimmerRootAssembly 作为双保险保留
        （PublishTrimmed=false 时会被忽略，一旦某天被改回 true 仍能兜住）。 -->
   <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'web' ">
+    <!-- The custom Web template embeds Mono. Use the matching installed net9 pack
+         when newer desktop SDKs default to a different runtime patch. -->
+    <UseMonoRuntime>true</UseMonoRuntime>
+    <RuntimeFrameworkVersion Condition="Exists('$(NetCoreRoot)packs/Microsoft.NETCore.App.Runtime.Mono.browser-wasm/9.0.20/runtimes/browser-wasm/native/System.Private.CoreLib.dll')">9.0.20</RuntimeFrameworkVersion>
     <PublishTrimmed>false</PublishTrimmed>
     <PublishReadyToRun>false</PublishReadyToRun>
 

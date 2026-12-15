@@ -7299,6 +7299,31 @@ namespace Script.UI
                 GameInitializer.ProjectedThisFrame || _matchResultShown ||
                 (_cardReserve != null && _cardReserve.GetChildCount() >= 3) ||
                 Time.GetTicksUsec() - start >= 2000) return;
+            ReserveCard();
+        }
+
+        private int _openingSlices;
+        private bool PrepareOpeningHand()
+        {
+            if (_openingSlices >= 2 || _partHistoryReady || _snapshotQueue.Applied != null ||
+                _cardUIScene == null || _choicesAwaitingPresentation.Count != 0 ||
+                !_snapshotQueue.HasPending || _snapshotQueue.IsDeferred || _matchResultShown ||
+                _snapshotQueue.Latest.PendingInput != null) return false;
+            var cards = _matchClient?.ClientZoneManager?.GetZoneCards(CardZone.Hand, _viewSeat);
+            int count = Math.Min(5, cards?.Count ?? 0);
+            if ((_cardReserve?.GetChildCount() ?? 0) >= count) return false;
+
+            // Only prepare unbound nodes. Never dequeue a partial snapshot or
+            // interrupt a choice. The next pump uses the latest authoritative state.
+            _openingSlices++;
+            ulong start = Time.GetTicksUsec();
+            do { ReserveCard(); }
+            while (_cardReserve.GetChildCount() < count && Time.GetTicksUsec() - start < 5000);
+            return true;
+        }
+
+        private void ReserveCard()
+        {
             if (_cardReserve == null)
             {
                 _cardReserve = new Control { Visible = false, ProcessMode = ProcessModeEnum.Disabled,
@@ -8251,7 +8276,12 @@ namespace Script.UI
                 _stackRows[i] = ui;
                 _stackContainer.AddChild(ui);
                 if (ui.GetIndex() != i) _stackContainer.MoveChild(ui, i);
-                ui.Setup(entry, null);
+                // Resolve once. A snapshot path takes precedence over local fallback
+                // art, so a late local texture cannot overwrite the projected one.
+                string artPath = !entry.IsCard && !entry.FaceDown && snap is { FaceDown: false }
+                    ? ResolveSnapshotSourceArtPath(snap) : null;
+                bool areaArt = snap?.SourceIsArea == true && !string.IsNullOrEmpty(artPath);
+                ui.SetupProjected(entry, null, areaArt ? string.Empty : artPath);
                 if (entry.IsCard && entry.SourceCard != null && _stackInFlights.Contains(entry.SourceCard.StableId))
                     ui.ShownCard?.Hide();
                 StartFadeIn(ui);
@@ -8259,41 +8289,7 @@ namespace Script.UI
                 // 效果型：客户端没有 StackEffect 实例，用快照下发的来源卡信息补来源卡图
                 // 【2026-11-30·秘密计划堆叠脱敏】对手视角的隐藏条目一律不补来源卡图（快照里已清空，
                 // 这里显式跳过，避免将来有人把 `SourceArtPath` 回填成别的字段时把牌面漏回去）。
-                if (!entry.IsCard && snap != null && !entry.FaceDown && !snap.FaceDown)
-                {
-                    string artPath = ResolveSnapshotSourceArtPath(snap);
-                    if (snap.SourceIsArea && !string.IsNullOrEmpty(artPath))
-                    {
-                        // 【2026-11·赢取触发卡图】地区卡是 560×400 横卡，用横版 AreaCardUI 显示；
-                        // 塞进 TriggerCardArt（150×206 竖框）会严重变形。
-                        ui.AttachAreaCardByPath(artPath, _areaCardUIScene);
-                    }
-                    else
-                    {
-                        var art = ui.GetNodeOrNull<TextureRect>("TriggerCardArt");
-                        if (art != null && !string.IsNullOrEmpty(artPath))
-                        {
-                            // 【A-2】统一走 CardArtStore（Web 上在途时先藏着，到货再开）
-                            var target = art;
-                            CardArtStore.Request(artPath, tex =>
-                            {
-                                if (tex == null) return;
-                                if (!GodotObject.IsInstanceValid(target)) return;
-                                // 【2026-11-11】旧服务端未下发 SourceIsArea 时会再走下面的
-                                // `AttachAreaCard` 兜底；到货回调若晚于挂卡就把小竖卡图重新打开，
-                                // 又会变成"一大一小两个嵌套卡图" ⇒ 以那张大的为准。
-                                if (ui.HasAreaCardAttached) return;
-                                target.Texture = tex;
-                                target.Visible = true;
-                            });
-                            if (target.Texture == null) target.Visible = OS.HasFeature("web");
-                        }
-                    }
-                }
-
-                // 赢取地区条目：兜底显示地区卡面。
-                // 【2026-11】新逻辑已由上面的 `snap.SourceIsArea` 分支统一处理（含 AreaWinTrigger）；
-                // 这里只在"旧服务端未下发 SourceIsArea"时走，避免同一张地区卡被重复挂两张。
+                if (areaArt) ui.AttachAreaCardByPath(artPath, _areaCardUIScene);
                 if (entry.Kind == ResolveKind.AreaWon && !string.IsNullOrEmpty(entry.WonAreaUid)
                     && snap?.SourceIsArea != true)
                 {
@@ -12708,6 +12704,7 @@ namespace Script.UI
 #if GODOT_WEB
             // Yield at most once for a burst. If a newer snapshot replaces this one,
             // recompute on the next tick rather than repeatedly delaying the UI.
+            if (PrepareOpeningHand()) return;
             if (_preparedFrame.Commands == null && !_snapshotQueue.IsDeferred && _snapshotQueue.HasPending &&
                 _snapshotQueue.Applied != null && _choicesAwaitingPresentation.Count == 0 &&
                 _snapshotQueue.Latest.PendingInput == null && GameInitializer.ProjectedThisFrame &&

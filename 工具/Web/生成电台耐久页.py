@@ -1,13 +1,18 @@
-"""为带 WebBotCheck 的 Web 导出生成同页 10 分钟长堆叠测试，保留原始 index.html。"""
+"""为带 WebBotCheck 的 Web 导出生成同页长堆叠测试，默认 10 分钟，保留原始 index.html。"""
 import argparse
 import re
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("directory", type=Path, help="含 index.html 的诊断包目录")
-root = parser.parse_args().directory
+parser.add_argument("--rounds", type=int, help="按完成局数停止，例如 256。全程开启渲染，跳过诊断暂停窗口")
+args = parser.parse_args()
+if args.rounds is not None and args.rounds <= 0:
+    parser.error("--rounds 必须为正整数")
+root = args.directory
+endurance = "--wp-endurance" if args.rounds is None else f"--wp-endurance={args.rounds}"
 html = (root / "index.html").read_text(encoding="utf-8")
-html, hits = re.subn(r'"args"\s*:\s*\[\s*\]', '"args":["--wp-auto=radio90","--wp-endurance","--wp-frameaudit"]', html)
+html, hits = re.subn(r'"args"\s*:\s*\[\s*\]', '"args":["--wp-auto=radio90","' + endurance + '","--wp-frameaudit"]', html)
 if hits != 1 or html.count('<script src="index.js">') != 1:
     raise SystemExit("预期 Godot 默认导出模板和空启动参数，请检查 index.html")
 
@@ -136,6 +141,8 @@ panel = r"""<aside style="position:fixed;z-index:10000;top:8px;left:8px;backgrou
   };
 })();
 </script>"""
+if args.rounds is not None:
+    panel = panel.replace("10 分钟", f"{args.rounds} 轮")
 target = root / "endurance.html"
 target.write_text(html.replace('<script src="index.js">', panel + '<script src="index.js">'), encoding="utf-8")
 print(target)

@@ -201,6 +201,7 @@ namespace Script.Manager
             internal List<(CardInstance Source, EffectData Effect)> Declarations;
             internal List<(CardInstance Source, EffectData Effect)> KeywordDenials;
             internal bool? DrawBlockedOutsideDrawStep;
+            internal bool? GraveyardLocked;
             internal bool? BotSecretBoxBlanked;
             internal int SeatsWithoutDuelModifiers;
 

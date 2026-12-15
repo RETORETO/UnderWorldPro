@@ -19768,6 +19768,15 @@ namespace Script.Manager
         /// </summary>
         public bool IsGraveyardLocked(CardInstance graveCard = null)
         {
+            // Only headquarters filters by controller. A normal graveyard lock
+            // is identical for every listener within the same read-only scan.
+            if (_projection != null && graveCard?.CurrentZone != CardZone.HeadquartersZone && !_secretBoxScanGuard)
+                return _projection.GraveyardLocked ??= ReadGraveyardLock(null);
+            return ReadGraveyardLock(graveCard);
+        }
+
+        private bool ReadGraveyardLock(CardInstance graveCard)
+        {
             foreach (var (source, effect) in ActiveDeclarations())
             {
                 if (graveCard?.CurrentZone == CardZone.HeadquartersZone

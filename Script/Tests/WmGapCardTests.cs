@@ -1085,6 +1085,14 @@ namespace Script.Tests
             var dead = game.CardManager.CreateCardInstance(Load("XQ052"), 1);
             game.ZoneManager.MoveToGraveyard(dead, 1);
             Assert.AreEqual(CardZone.Graveyard, dead.CurrentZone, "前置：这张牌在墓地");
+            var headquarters = new Script.Game.Entities.CardInstance(dead.PlayerTemplate)
+                { CurrentZone = CardZone.HeadquartersZone, ControllerId = 2 };
+            using (game.EffectEngine.BeginLegalityProjection())
+            {
+                Assert.IsTrue(game.EffectEngine.IsGraveyardLocked(dead));
+                Assert.IsFalse(game.EffectEngine.IsGraveyardLocked(headquarters), "对方总部不沿用普通墓地的封锁");
+                Assert.IsTrue(game.EffectEngine.IsGraveyardLocked(), "总部检查不污染普通墓地");
+            }
 
             // ① 目标资格：墓地里的牌连候选都出不来（取目标阶段与结算复检走同一个 Evaluate）
             var graveSpec = new Script.Data.Effects.TargetSpec { Kind = TargetKind.Graveyard };

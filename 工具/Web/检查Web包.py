@@ -108,6 +108,9 @@ def main():
 
     print('\n【.NET 发布文件】共 %d 个' % len(mono))
     print('%-46s %12s %12s  %s' % ('文件', 'pck 内', '构建产物', '判定'))
+    # A successful engine export can still omit the browser Mono runtime.
+    required = {"System.Private.CoreLib.dll", "System.Runtime.dll", "System.Linq.dll", "GodotSharp.dll"}
+    missing = required - {name.rsplit("/", 1)[-1] for name, _, size in mono if size > 0}
     bad = []
     for name, off, size in mono:
         base = name.split('/')[-1]
@@ -177,11 +180,13 @@ def main():
     for k, v in agg.most_common(6):
         print('  %-40s %8.1f MB' % (k, v / 1048576.0))
 
+    if missing:
+        print('  [失败] 缺少 Web 运行时程序集 ' + '、'.join(sorted(missing)))
     if leaks:
         print('  [失败] Web 发布包含 %d 个测试或开发条目，最多显示 20 个：' % len(leaks), '、'.join(leaks[:20]))
-    elif uw and not size_invalid:
+    elif not missing and uw and not size_invalid:
         print('  [通过] 未发现测试场景、全量测试卡组或开发入口。')
-    return 2 if bad or leaks or not uw or size_invalid else 0
+    return 2 if missing or bad or leaks or not uw or size_invalid else 0
 
 
 if __name__ == '__main__':

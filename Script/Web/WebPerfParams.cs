@@ -201,7 +201,10 @@ public static class WebPerfParams
                 case "pagesize": _pageSizeOverride = ParseInt(val, -1); break;
                 case "delayms":  _autoDelay = ParseInt(val, 1200) / 1000f; break;  // 自动进入的延迟（毫秒）
 #if !UWPRO_WEB_RELEASE
-                case "endurance": Endurance = true; break;
+                case "endurance":
+                    Endurance = true;
+                    EnduranceRounds = System.Math.Max(0, ParseInt(val, 0));
+                    break;
                 case "frameaudit": FrameAudit = true; break;
 #endif
                 case "snapshotperf": SnapshotPerf = true; break;
@@ -294,6 +297,7 @@ public static class WebPerfParams
     public static string BotProfile { get; private set; }
 #if !UWPRO_WEB_RELEASE
     public static bool Endurance { get; private set; }
+    public static int EnduranceRounds { get; private set; }
     public static bool FrameAudit { get; private set; }
 #endif
     public static bool SnapshotPerf { get; private set; }

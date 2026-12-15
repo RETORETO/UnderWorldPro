@@ -116,7 +116,9 @@ namespace Script.UI
         /// reuseCardUI：卡片型复用的真卡 UI（入堆叠时手牌里的那张），传入后挂到本节点显示。
         /// 由于 tscn 不再内嵌 CardUI 子节点，不存在同名冲突，直接 AddChild 即可。
         /// </summary>
-        public void Setup(StackEntry entry, CardUI reuseCardUI = null)
+        public void Setup(StackEntry entry, CardUI reuseCardUI = null) => SetupProjected(entry, reuseCardUI, null);
+
+        internal void SetupProjected(StackEntry entry, CardUI reuseCardUI, string projectedArt)
         {
             _entry = entry;
             // 【2026-11-11】条目若被复用，先清掉上一轮的挂卡标志：否则陈旧标志会把
@@ -186,7 +188,7 @@ namespace Script.UI
                 // 触发/激活效果：显示来源卡卡图（玩家卡 **与秘社卡** 都支持）。
                 // 【2026-10-20】旧实现只认 `Source.PlayerTemplate`，而秘社卡没有 PlayerTemplate
                 // ⇒ 秘社发动效果时堆叠条目只剩一个空白的"效果发动"角标（用户实测）。
-                string artPath = ResolveSourceArtPath(entry);
+                string artPath = projectedArt ?? ResolveSourceArtPath(entry);
                 if (_triggerCardArt != null && !string.IsNullOrEmpty(artPath))
                 {
                     // 【A-2】走 CardArtStore：Web 上卡图可能还在下，到货后自己贴（不抛、不占位闪白）

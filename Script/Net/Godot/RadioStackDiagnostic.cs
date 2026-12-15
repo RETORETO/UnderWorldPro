@@ -79,7 +79,9 @@ internal sealed class RadioRun
             int orphans = (int)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
             WebDiagnostics.Mark("radio.objects", $"{_round} {nodes} {resources} {orphans}");
             GD.Print($"[radio90] round={_round} nodes={nodes} resources={resources} orphans={orphans} total={Performance.GetMonitor(Performance.Monitor.ObjectCount)} heap={GC.GetTotalMemory(false)/1024}");
-            if (Time.GetTicksMsec() - _started >= 600_000)
+            if (WebPerfParams.EnduranceRounds > 0
+                ? _round >= WebPerfParams.EnduranceRounds
+                : Time.GetTicksMsec() - _started >= 600_000)
             {
                 WebDiagnostics.Mark("radio.done", $"rounds={_round}");
                 return true;
@@ -103,7 +105,7 @@ internal sealed class RadioStackDiagnostic : IInputGateway
 {
     private GameInitializer _game;
     private ArenaOl _arena;
-    private int _uiPeak, _clearFrames;
+    private int _uiPeak, _clearFrames, _peakWait;
     private CardInstance _phase, _shepherd;
     private CardInstance[] _dreams;
     private ClientMatchView[] _clients;
@@ -339,7 +341,17 @@ internal sealed class RadioStackDiagnostic : IInputGateway
             if (_delivery[0] != null) Deliver();
             if (_wait-- > 0) return false;
             ulong start = Time.GetTicksUsec();
-            if (AuditPause()) return false;
+            // Counted runs keep rendering enabled throughout, without the three
+            // artificial 220-frame comparison windows. Wait for the actual peak.
+            if (WebPerfParams.EnduranceRounds > 0)
+            {
+                if (_step == 79 && _uiPeak < _peak)
+                {
+                    Require(++_peakWait < 300, "stack UI peak not displayed");
+                    return false;
+                }
+            }
+            else if (AuditPause()) return false;
             if (_game == null) Setup(parent);
             else if (_draining && _game.StackManager.IsEmpty)
             {
