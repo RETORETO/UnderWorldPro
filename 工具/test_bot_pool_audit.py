@@ -9,6 +9,24 @@ import BOT全池核查 as review
 
 
 class PoolAuditTests(unittest.TestCase):
+    def test_shared_cast_requires_same_instance_and_child_dispatch(self):
+        inspect, draw = "JC062_1_InspectUpToTwoCoverts", "JC062_2_DrawOne"
+        task = dict(Code="JC062", Uid="JC062_diaochadangan", Branch="play", Timing="OnSorceryCast",
+                    Effect=draw, Actions=["Draw"])
+        trace = dict(SharedCastEffects=[inspect, draw], Source="a", Enqueued=dict(Uid="a", Template=task["Uid"]),
+                     Steps=[dict(Effect=inspect, Verb="Inspect"), dict(Effect=draw, Verb="Draw")])
+        e = dict(Accepted=True, SourceUid="a", Resolution=trace, MatchedEnqueued=1, MatchedCompleted=1,
+                 MatchedDispatched=1, Verbs=["Draw"])
+        rows = [dict(EffectId="", EntryKind="EventToGraveyard", Enqueued=2,
+                     Actions=[dict(EffectId=s["Effect"], Verb=s["Verb"], Dispatched=2) for s in trace["Steps"]])]
+        self.assertEqual(rows, review.shared_cast(task, e, rows))
+        for invalid in [dict(Source="b"), dict(Steps=trace["Steps"][:1]), dict(SharedCastEffects=[draw, draw])]:
+            with self.assertRaises(ValueError):
+                review.shared_cast(task, dict(e, Resolution=dict(trace, **invalid)), rows)
+        rows[0]["Actions"][1]["EffectId"] = inspect
+        with self.assertRaises(ValueError):
+            review.shared_cast(task, e, rows)
+
     def setUp(self):
         key = "WM008|WM008_2_TerminateStackSorcery|Hand|play"
         effect = key.split("|")[1]

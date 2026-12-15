@@ -173,6 +173,7 @@ namespace Script.Tests
         /// 结附于角色/秘社/地区都一样）。而 ① 恰好能给"结附于秘社的附属"放标志 ⇒
         /// "标志放得上、永远清不掉"的死局。本用例锁：角色与附属都被消灭、标志不足的留下、按实际消灭数抓牌。
         /// </summary>
+        [Scenario("SCN-R187-TIME")]
         public void TestJishizhe_消灭时间标志时附属必须与角色一并清理()
         {
             var game = NewGame();
@@ -195,6 +196,17 @@ namespace Script.Tests
             game.ZoneManager.MoveToArea(notEnough, area, 1);
             notEnough.AddCounter("时间标志", 2);
 
+            var covert = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JC125"), 2);
+            game.ZoneManager.MoveToArea(covert, area, 2);
+            var attachedCovert = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(attachedCovert, null, area);
+            foreach (var card in new[] { covert, attachedCovert })
+            {
+                card.SetCovert(true);
+                card.AddCounter("时间标志", 3); // 翻背会清空原标志，直接构造背面已有标志的边界。
+                Assert.AreEqual(3, card.Counters["时间标志"]);
+            }
+
             int handBefore = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
 
             var e2 = Opt(Load("MSJC013_jishizhe"), 1);
@@ -206,6 +218,9 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, att.CurrentZone,
                 "≥3 个时间标志的**附属**也必须被消灭（卡文『角色和附属』；旧实现只扫争夺区 ⇒ 永远漏掉）");
             Assert.AreEqual(CardZone.AreaZone, notEnough.CurrentZone, "只有 2 个标志 ⇒ 不消灭");
+            Assert.AreEqual(CardZone.AreaZone, covert.CurrentZone, "有三个时间标志的暗藏者不算角色");
+            Assert.AreEqual(CardZone.AttachedZone, attachedCovert.CurrentZone, "潜伏中的地区角色也不算附属");
+            Assert.IsTrue(covert.IsCovert && attachedCovert.IsCovert);
             Assert.AreEqual(handBefore + 2, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count,
                 "每有一个角色或附属因此法被消灭就抓一张牌 ⇒ 实际消灭 2 张 ⇒ 抓 2 张");
         }

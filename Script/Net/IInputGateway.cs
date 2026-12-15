@@ -209,6 +209,9 @@ namespace Script.Net
         public string SourceEffectId;
         /// <summary>需要选择移动目的地时，实际移动的卡实例。</summary>
         public string MovingCardUid;
+        /// <summary>饮血选择对应的场上接收者。效果来源可以是另一张卡。</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string DrinkBloodRecipientUid;
         /// <summary>封印选牌窗口中已经锁定的宿主。</summary>
         public string SealHostUid;
         public ZoneCardRef SearchPayload;
@@ -376,7 +379,7 @@ namespace Script.Net
         ///
         /// 为什么需要它：`SelectHandCards` 现在被两类完全不同的语义共用，而它们在
         /// `NumberMin`/`NumberMax`/`ForceChoice` 上**可以完全同形**，客户端无法自行分辨——
-        ///  · **手牌上限弃牌**（恢复步骤，`TurnManager.DiscardToHandLimitCoreAsync`）：强制恰好 N 张、
+        ///  · **手牌上限弃牌**（恢复步骤，`TurnManager.DiscardToHandLimitAsync`）：强制恰好 N 张、
         ///    候选＝该玩家**全部**手牌；客户端除了照常选牌，还要给"弃牌"专用的标题/提示，
         ///    并做"确认瞬间本地摘手牌"的乐观回显（`ArenaOl.TryOptimisticEchoHandLimitDiscard`）。
         ///  · **从手牌选牌去放置/展示**（如 DQ029 华盛顿「从手中把一张角色或附属牌放置进场」）：
@@ -399,7 +402,7 @@ namespace Script.Net
         {
             public const int PlaySacrifice = 2;
             public const int Unspecified = 0;
-            /// <summary>恢复步骤·手牌上限弃牌（唯一消费者：`TurnManager.DiscardToHandLimitCoreAsync`）。</summary>
+            /// <summary>恢复步骤·手牌上限弃牌（唯一消费者：`TurnManager.DiscardToHandLimitAsync`）。</summary>
             public const int HandLimitDiscard = 1;
         }
 

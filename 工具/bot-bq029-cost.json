@@ -1,0 +1,3 @@
+[
+  {"Key": "BQ031|BQ031_3_OnSecretDuelWonDrinkBlood|AreaZone|trigger", "PreviousCause": "触发条件或来源未匹配", "Topics": ["触发条件"], "Repeated": true, "Swap": {"BH015": "WM083", "XQ012": "BQ040", "JC029": "WM001", "XG010": "WM003"}, "Deck": "auto-WM027", "Opponent": "white-anglican", "Setup": ["before:WM001", "after:WM083", "discard:BQ040", "asset:WM003", "asset:JC028", "duel:win"], "OpeningSeeds": {"1": 14504}, "First": 2}
+]

@@ -27,6 +27,14 @@ namespace Script.Tests
     /// </summary>
     public class WebSafeNumberFormatTests : TestRunner
     {
+        public void TestSmallIntegerCacheBoundaries()
+        {
+            foreach (int value in new[] { -33, -32, -31, 0, 255, 256, 257, int.MaxValue })
+                Assert.AreEqual(value.ToString(), WebSafeText.Int(value), "ASCII integer");
+            foreach (int value in new[] { -32, 0, 256 })
+                Assert.IsTrue(ReferenceEquals(WebSafeText.Int(value), WebSafeText.Int(value)), "Reuse cached integer");
+        }
+
         // ==================== 行为：安全写法与原生写法等价 ====================
 
         /// <summary>非负值：`WebSafeText.Int` 与 `int.ToString()` 必须逐字相同（换写法的前提，桌面端外观不变）。</summary>

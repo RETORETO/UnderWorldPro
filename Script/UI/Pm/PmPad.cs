@@ -114,7 +114,7 @@ namespace Script.UI.Pm
         /// </summary>
         internal LineEdit LineEditOf(string fullKey)
         {
-            EnsureBuilt();
+            EnsureSpecs();
             if (fullKey == null || !_rows.TryGetValue(fullKey, out var entry)) return null;
             return entry.Line;
         }
@@ -122,7 +122,7 @@ namespace Script.UI.Pm
         /// <summary>测试观测口：取某行下拉框（步骤 / 地区 / 移动目标）。不存在则 null。</summary>
         internal OptionButton OptionOf(string fullKey)
         {
-            EnsureBuilt();
+            EnsureSpecs();
             if (fullKey == null || !_rows.TryGetValue(fullKey, out var entry)) return null;
             return entry.Option;
         }
@@ -133,6 +133,7 @@ namespace Script.UI.Pm
         /// <summary>某列挂了几张指令卡（含分组小标题以外的卡片；测试用来断言"两列都真的有内容"）。</summary>
         public int SpecCountInColumn(int index)
         {
+            EnsureSpecs();
             if (index < 0 || index >= _columns.Length || _columns[index] == null) return 0;
             int n = 0;
             foreach (Node child in _columns[index].GetChildren())
@@ -167,7 +168,6 @@ namespace Script.UI.Pm
             BuildBody();
             BuildStrip();
             BuildBanner();
-            RebuildSpecList();
             UpdateVisibility();
         }
 
@@ -422,6 +422,20 @@ namespace Script.UI.Pm
         // 指令卡（两列）
         // ============================================================
 
+        // Keep the collapsed strip cheap. Defaults may change before the first open.
+        internal bool SpecsBuilt { get; private set; }
+        private void EnsureSpecs()
+        {
+            EnsureBuilt();
+            if (SpecsBuilt) return;
+            SpecsBuilt = true;
+            // Preserve the original selection (move defaults to hand before areas exist).
+            int areas = _areaCount;
+            _areaCount = 0;
+            RebuildSpecList();
+            if (areas > 0) SetAreaCount(areas);
+        }
+
         private void RebuildSpecList()
         {
             if (_specColumns == null) return;
@@ -620,7 +634,7 @@ namespace Script.UI.Pm
                     var opt = new OptionButton();
                     opt.AddItem("玩家1", 1);
                     opt.AddItem("玩家2", 2);
-                    opt.Selected = 0;
+                    opt.Selected = _defaultPlayer - 1;
                     opt.ItemSelected += _ => OnRowChanged(entry);
                     StyleOption(opt);
                     // 一行里常与数字框同行：给个不撑爆的最小宽度，剩余空间交给可伸缩的输入框
@@ -1041,7 +1055,7 @@ namespace Script.UI.Pm
         /// <summary>战场回填一个槽位（`ArenaOl` 命中目标后调用）。</summary>
         public void FillSlot(string fullKey, string text)
         {
-            EnsureBuilt();
+            EnsureSpecs();
             if (fullKey == null || !_rows.TryGetValue(fullKey, out var entry)) return;
             entry.Write?.Invoke(text ?? "");
             OnRowChanged(entry);
@@ -1051,7 +1065,9 @@ namespace Script.UI.Pm
         /// <summary>武装态视觉：槽位描金（配合战场目标描金 + 顶部横幅＝三重可见性）。</summary>
         public void ApplyArmedVisual(string fullKey, bool on)
         {
-            if (!_built || fullKey == null || !_rows.TryGetValue(fullKey, out var entry)) return;
+            if (!_built || fullKey == null) return;
+            EnsureSpecs();
+            if (!_rows.TryGetValue(fullKey, out var entry)) return;
             if (entry.Card != null)
                 entry.Card.AddThemeStyleboxOverride("panel", on ? _cardBoxArmed : _cardBox);
             if (entry.Line != null)
@@ -1111,6 +1127,7 @@ namespace Script.UI.Pm
         private void UpdateVisibility()
         {
             if (_body == null || _strip == null || _banner == null) return;
+            if (!_armed && !_collapsed) EnsureSpecs();
             _body.Visible = !_armed && !_collapsed;
             _strip.Visible = true;
             _strip.Text = _armed ? "选卡中 · Esc" : "PM 面板";

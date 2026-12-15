@@ -73,6 +73,30 @@ namespace Script.Tests
                 "条件不满足 ⇒ 连检索窗都不该开");
         }
 
+        [Scenario("SCN-R187-VAMPIRE")]
+        public void TestWM027_秘密派遣的吸血鬼现身前不计入操控条件()
+        {
+            foreach (bool reveal in new[] { false, true })
+            {
+                var g = BtFixture.Game();
+                AttachPathToCouncil(g, "WM027");
+                var vampire = BtFixture.Hand(g, Load("JC031").UID);
+                Assert.IsTrue(g.TurnManager.DeployCovert(1, vampire.UID, JzWmFixture.Area(g)));
+                JzWmFixture.Settle(g);
+                if (reveal) Assert.IsTrue(g.CardManager.RevealCard(vampire));
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(!reveal, vampire.IsCovert);
+                Assert.AreEqual(0, CouncilMarks.CountFor(g.ZoneManager, 1, CouncilMarks.Secret));
+                var loot = g.CardManager.CreateCardInstance(Load("XQ052"), 2);
+                g.ZoneManager.MoveToDeckTop(loot, 2);
+                var gateway = TestGateway.Install(g);
+                g.TurnManager.EmitPoints.SecretDuelWon(1);
+                JzWmFixture.Settle(g);
+                Assert.AreEqual(reveal ? 1 : 0, gateway.CountOf(ChoiceRequest.Kind.SelectDeckCard));
+                Assert.AreEqual(reveal ? CardZone.SealedZone : CardZone.Deck, loot.CurrentZone);
+            }
+        }
+
         [Scenario("SCN-WM027-PATH-UNIQUE-AND-PREFIX")]
         public void TestWM027_结附本方秘社与道途至多一个()
         {
@@ -1414,6 +1438,32 @@ namespace Script.Tests
             Assert.AreEqual(0, gw.CountOf(ChoiceRequest.Kind.CombatStrength),
                 "★替代成立时**不开**伤害分配窗口（创伤/护卫一并跳过）");
             Assert.AreEqual(1, gw.CountOf(ChoiceRequest.Kind.ForceChoice), "只问了一次「是否发动」");
+        }
+
+        [Scenario("SCN-R187-REPLACEMENT")]
+        public void TestWM014_战斗伤害可替代消灭潜伏的地区附属()
+        {
+            var g = JzWmFixture.Game();
+            var area = JzWmFixture.Area(g);
+            JzWmFixture.Field(g, Load("WM014"));
+            var loser = JzWmFixture.Field(g, Load("JC125"), 2);
+            var hidden = g.CardManager.CreateCardInstance(Load("JZ072"), 2);
+            g.ZoneManager.AttachAndRegister(hidden, null, area);
+            hidden.SetCovert(true);
+            var gateway = InstallCombatGateway(g);
+            try
+            {
+                g.CombatManager.ResolveStrengthDamageAsync(area, 1, 1, 3).GetAwaiter().GetResult();
+                Assert.AreEqual(1, gateway.CountOf(ChoiceRequest.Kind.ForceChoice));
+                Assert.AreEqual(CardZone.Graveyard, hidden.CurrentZone);
+                Assert.AreEqual(CardZone.AreaZone, loser.CurrentZone);
+                Assert.AreEqual(0, loser.Damage);
+            }
+            finally
+            {
+                g.CombatManager.InputGateway = null;
+                TestGateway.Clear(g);
+            }
         }
 
         [Scenario("SCN-WM014-DECLINE-REPLACEMENT-KEEPS-DAMAGE")]

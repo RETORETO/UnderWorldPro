@@ -1736,6 +1736,12 @@ namespace Script.Tests
         [Scenario("SCN-BQ052-THREE-REAL-TENTACLES-PAY-FOR-RANDOM-CORE-PLACEMENT")]
         public void TestBQ052_准备步骤随机生成_核心或隐秘只加一黑星_牺牲三触手实际放置核心()
         {
+            foreach (string order in new[] { "012", "021", "102", "120", "201", "210" })
+                CheckTentacleOrder(order);
+        }
+
+        private void CheckTentacleOrder(string order)
+        {
             var (game, gateway, core, first, router) = PrepareCoreRecast(2, 20, 0);
             var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
             var dictionary = GivePlayerCard(game, "BQ", "BQ052_yibonaqidefengkuangcidian");
@@ -1783,7 +1789,8 @@ namespace Script.Tests
             Assert.IsTrue(pay.OptionUids.OrderBy(uid => uid).SequenceEqual(
                 new[] { firstToken.UID, secondToken.UID, thirdToken.UID }.OrderBy(uid => uid)));
             int mana = game.PlayerManager.GetAvailableMana(1);
-            gateway.AnswerManyAt(0, firstToken.UID, secondToken.UID, thirdToken.UID);
+            var uids = new[] { firstToken.UID, secondToken.UID, thirdToken.UID };
+            gateway.AnswerManyAt(0, order.Select(i => uids[i - '0']).ToArray());
             Assert.IsTrue(new[] { firstToken, secondToken, thirdToken }.All(c => c.CurrentZone == CardZone.Exiled));
             Assert.AreEqual(CardZone.AreaZone, enemy.CurrentZone);
             Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
@@ -2973,6 +2980,38 @@ namespace Script.Tests
             var card = game.CardManager.CreateCardInstance(JzWmFixture.Load(pack, key), 1);
             game.ZoneManager.MoveToHand(card, 1);
             return card;
+        }
+
+        internal static void CheckCommandSwap()
+        {
+            foreach (var (original, replacement, mode, expected) in new[]
+            {
+                (ProsperityCorePath, "", 0, 0), (ProsperityCorePath, "", 2, 1),
+                (ProsperityCorePath, "BQ046", 2, 0), (CorePath, "BQ043", 2, 1)
+            })
+            {
+                var (g, gateway, core, _, router) = PrepareCoreRecast(0, 8, 0, original);
+                var command = PlayCoreCommandMode(g, gateway, router, mode);
+                BtFixture.AssertStacked(g, command);
+                if (replacement.Length > 0)
+                    Assert.IsTrue(g.ZoneManager.ReplaceCoreCharacter(1, core, core.VersionId,
+                        ChoiceSpecTextSource.LoadByCardId(replacement)));
+                JzWmFixture.Settle(g);
+                if (replacement == "BQ046")
+                {
+                    var predict = gateway.PendingRequestAt(0);
+                    Assert.AreEqual(ChoiceRequest.Kind.Prediction, predict?.RequestKind);
+                    gateway.AnswerManyAt(0, predict.OptionUids.First());
+                }
+                Assert.AreEqual(0, gateway.PendingCount);
+                Assert.AreEqual(CardZone.Graveyard, command.CurrentZone);
+                var tokens = g.ZoneManager.GetZoneCards(CardZone.AreaZone, 1)
+                    .Where(c => c.PlayerTemplate?.UID == "TK010_chushou").ToList();
+                Assert.AreEqual(expected, tokens.Count, replacement + " 结算时核心");
+                Assert.IsTrue(tokens.All(t => t.OwnerId == 1 && g.AreaManager.GetOrderedAreaUids().Contains(t.ZoneDetailId)));
+                Assert.AreEqual(0, g.ZoneManager.GetZoneCards(CardZone.AreaZone, 2)
+                    .Count(c => c.PlayerTemplate?.UID == "TK010_chushou"));
+            }
         }
 
         private static Script.Game.Entities.CardInstance PlayCoreCommandMode(GameInitializer game, PendingGateway gateway,

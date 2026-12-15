@@ -106,6 +106,8 @@ namespace Script.Tests
             CrashMessage = null;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var methods = GetType().GetMethods();
+            // 长批量回归可把 RefCounted 的终结集中到用例间隙，避免和下一局建卡并发。
+            bool isolateGc = System.Environment.GetEnvironmentVariable("TEST_CASE_GC") == "1";
             foreach (var m in methods)
             {
                 if (!m.Name.StartsWith("Test") || m.GetParameters().Length != 0) continue;
@@ -116,9 +118,15 @@ namespace Script.Tests
                 var caseSw = System.Diagnostics.Stopwatch.StartNew();
                 string caseStatus = "passed";
                 List<FixedEffectTrace> traces = null;
+                bool deferredGc = false;
                 try
                 {
 #if DEBUG
+                    if (isolateGc)
+                    {
+                        System.GC.WaitForPendingFinalizers();
+                        deferredGc = System.GC.TryStartNoGCRegion(128L * 1024 * 1024, disallowFullBlockingGC: true);
+                    }
                     // 无场景树的规则测试也会创建原生 Node。只回收本用例创建且仍无父节点的对局。
                     var games = new List<GameInitializer>();
                     var outer = GameInitializer.OnTestGameInitialized;
@@ -242,7 +250,13 @@ namespace Script.Tests
                         });
                     }
                 }
-                if (CollectBetweenCases)
+                finally
+                {
+                    // 显式 GC 或分配超过预算时运行时会自行退出 NoGCRegion。
+                    if (deferredGc && System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.NoGCRegion)
+                        System.GC.EndNoGCRegion();
+                }
+                if (CollectBetweenCases || isolateGc)
                 {
                     // 把 RefCounted 的终结钉在"本用例刚结束、引擎仍健在"的确定位置，
                     // 避免它落到下个用例的任意分配点（见 CollectBetweenCases 说明）。

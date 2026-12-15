@@ -123,7 +123,7 @@ namespace Script.Manager
         public int InspectionViewerFor(CardInstance card)
         {
             if (card == null || card.EffectiveControllerId is not (1 or 2)) return 0;
-            if (!card.IsPlanFaceDown && !(card.IsCovert && card.CurrentZone == CardZone.AreaZone)) return 0;
+            if (!card.IsPlanFaceDown && !CardManager.IsCovertOnFieldForPaidReveal(card)) return 0;
             foreach (var (source, effect) in ActiveDeclarations())
                 if (effect.AllowOpponentInspectOwnPlansAndLocalCovert && source.EffectiveControllerId == card.EffectiveControllerId
                     && (card.IsPlanFaceDown || !string.IsNullOrEmpty(source.ZoneDetailId) && source.ZoneDetailId == card.ZoneDetailId))
@@ -192,7 +192,7 @@ namespace Script.Manager
         private ProjectionScope _projection;
 
         internal IDisposable BeginLegalityProjection() => new ProjectionScope(this);
-        internal IDisposable BeginStackProjection() => _projection == null ? BeginLegalityProjection() : null;
+        internal IDisposable JoinReadOnlyProjection() => _projection == null ? BeginLegalityProjection() : null;
 
         private sealed class ProjectionScope : IDisposable
         {
@@ -711,10 +711,9 @@ namespace Script.Manager
                 || string.IsNullOrWhiteSpace(markers)) return false;
             var names = markers.Split(',');
             if (names.Any(string.IsNullOrWhiteSpace)) return false;
-            foreach (var card in ZoneManagerRef.GetZoneCards(CardZone.AreaZone, 0, source.ZoneDetailId))
+            foreach (var card in ZoneManagerRef.GetAreaCharactersAndCovert(0, source.ZoneDetailId))
             {
-                if (card == null || card.IsDying || card.ControllerId == source.ControllerId
-                    || (!card.IsCovert && (card.EffectiveCategoryFlag & CardCategory.Character) == 0)) continue;
+                if (card.EffectiveControllerId == source.EffectiveControllerId) continue;
                 foreach (var name in names)
                     // 【2026-11-16 创伤模型改造】「创伤标志」已是 `Counters` 里的真标志，
                     // 不再需要特判成 `Trauma` 字段（两条路并存只会在其中一条被改坏时静默失配）。

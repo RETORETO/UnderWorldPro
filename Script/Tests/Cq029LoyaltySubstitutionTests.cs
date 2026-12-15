@@ -322,6 +322,33 @@ namespace Script.Tests
 
         // ==================== 7 · ④ 结算：两个对象都拿到屏障 ====================
 
+        public void TestCq029_真实进场触发保留对象和版本()
+        {
+            foreach (bool reentered in new[] { false, true })
+            {
+                var g = JzWmFixture.Game();
+                string area = JzWmFixture.Area(g);
+                var source = FieldCq029(g, area);
+                JzWmFixture.Settle(g);
+                var ally = g.CardManager.CreateCardInstance(
+                    Probe("new-unique", CardCategory.Character, 1, unique: true), 1);
+                g.ZoneManager.MoveToArea(ally, area, 1);
+                Assert.IsFalse(g.StackManager.IsEmpty, "真实进场应收集旁观触发");
+                Assert.IsFalse(ally.HasGuard);
+                Assert.IsFalse(source.HasGuard);
+                if (reentered)
+                {
+                    // 改由对手控制后再进场，避免再次创建新的本方旁观触发。
+                    g.ZoneManager.MoveToHand(ally, 1);
+                    g.ZoneManager.MoveToArea(ally, area, 2);
+                    Assert.AreEqual(2, ally.EffectiveControllerId);
+                }
+                JzWmFixture.Settle(g);
+                Assert.IsTrue(source.HasGuard, "来源本身应获得屏障");
+                Assert.AreEqual(!reentered, ally.HasGuard, "屏障只给触发时的进场版本");
+            }
+        }
+
         /// <summary>
         /// 直调结算（与 XG013 同款）：`TriggerContextCard`＝刚进场的独有角色 ⇒
         /// 妖僧拉斯普京与它**各自**获得屏障；不是两条都落在同一个人身上。

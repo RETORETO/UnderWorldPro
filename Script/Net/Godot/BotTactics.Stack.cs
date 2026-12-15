@@ -50,7 +50,7 @@ namespace Script.Net.Godot
             return subject.Shielded || ProjectedKeyword(subject, board, "灵体") && card.ZoneDetailId != null &&
                 board.Cards.Values.Where(other => other.Departure == null && other.Card.ZoneDetailId == card.ZoneDetailId &&
                     other.Card.Zone is CardZone.AreaZone or CardZone.AttachedZone)
-                .Sum(other => (other.Card.ControllerId == card.ControllerId ? 1 : -1) * (other.Card.MagicDomains?.Count ?? 0)) > 0;
+                .Sum(other => (other.Card.ControllerId == card.ControllerId ? 1 : -1) * SpiritDomains(other.Card)) > 0;
         }
 
         private StackBoard ReadStackBoard(string shieldTarget = null)
@@ -138,14 +138,15 @@ namespace Script.Net.Godot
             {
                 bool MatchesKind(StackCard row, TargetKind kind) => kind switch
                 {
-                    TargetKind.Character => row.Card.IsCovert ? sweep.IncludeCovert :
+                    TargetKind.Character => row.Card.IsCovert ? sweep.IncludeCovert && SnapshotFilter.IsAreaCovert(row.Card) :
                         Character(row.Card) && (row.Card.Zone == CardZone.AreaZone ||
                             Template(row.Card)?.CategoryFlag.HasFlag(CardCategory.Character) == true),
                     TargetKind.Attachment => MatchesStackAttachment(row.Card),
-                    TargetKind.Covert => row.Card.Zone == CardZone.AreaZone && row.Card.IsCovert,
+                    TargetKind.Covert => SnapshotFilter.IsAreaCovert(row.Card),
                     _ => false,
                 };
-                var affected = board.Cards.Values.Where(row => row.Departure == null && !row.Card.IsHidden &&
+                var affected = board.Cards.Values.Where(row => row.Departure == null &&
+                    (!row.Card.IsHidden || SnapshotFilter.IsAreaCovert(row.Card)) &&
                     row.Card.Zone is CardZone.AreaZone or CardZone.AttachedZone &&
                     (sweep.AreaUid == null || row.Card.ZoneDetailId == sweep.AreaUid) &&
                     (sweep.IncludeSource || row.Card.Uid != entry.SourceUid) &&
@@ -202,7 +203,8 @@ namespace Script.Net.Godot
                 return victimIndex >= 0 && victimIndex < position && !ProjectedTerminationProtection(victim, board) &&
                     board.Skipped.Add(victim);
             }
-            if (uid == null || !board.Cards.TryGetValue(uid, out var state) || state.Departure != null || state.Card.IsHidden ||
+            if (uid == null || !board.Cards.TryGetValue(uid, out var state) || state.Departure != null ||
+                state.Card.IsHidden && !SnapshotFilter.IsAreaCovert(state.Card) ||
                 requiresFacingChange && state.Tapped) return false;
             if (actor > 0 && actor != state.Card.ControllerId && AimsAt(entry, uid) &&
                 ProjectedKeyword(state, board, "屏障")) return false;
@@ -242,6 +244,8 @@ namespace Script.Net.Godot
                 case ActionVerb.PreventDamage:
                     board.Cards[uid] = subject with { Shielded = true };
                     break;
+                case ActionVerb.DealDamage when subject.Card.IsCovert:
+                    return false;
                 case ActionVerb.DealDamage:
                     bool traumaProtected = trauma > 0 && board.Cards.Values.Any(other =>
                         other.Departure == null && other.Card.AttachedToUid == uid && ActiveFieldCard(other.Card) &&
@@ -472,6 +476,7 @@ namespace Script.Net.Godot
         {
             if (string.IsNullOrEmpty(filter)) return true;
             var card = state.Card;
+            if (card.IsCovert) return false;
             var template = Template(card);
             if (template == null) return false;
             var candidate = new Script.Game.Entities.CardInstance(template, card.Uid)
@@ -487,7 +492,7 @@ namespace Script.Net.Godot
         private static bool MatchesPublicRestriction(StackCard state, TargetRestriction rule, string parameter, bool local, int actor)
         {
             var card = state.Card;
-            var template = Template(card);
+            var template = card.IsCovert ? null : Template(card);
             return rule switch
             {
                 TargetRestriction.None => true,
@@ -495,9 +500,9 @@ namespace Script.Net.Godot
                 TargetRestriction.Friendly => card.ControllerId == actor,
                 TargetRestriction.LocalZone => local,
                 TargetRestriction.Tapped => state.Tapped,
-                TargetRestriction.HasMagicDomainIcon => card.MagicDomains?.Count > 0,
+                TargetRestriction.HasMagicDomainIcon => !card.IsCovert && card.MagicDomains?.Count > 0,
                 TargetRestriction.StaticSubCategory => template?.SubCategories.Contains(parameter) == true,
-                TargetRestriction.CurrentSubCategory => card.RemovedSubCategories?.Contains(parameter) != true &&
+                TargetRestriction.CurrentSubCategory => !card.IsCovert && card.RemovedSubCategories?.Contains(parameter) != true &&
                     (card.SubCategories?.Contains(parameter) == true || template?.SubCategories.Contains(parameter) == true),
                 TargetRestriction.CostAtLeast => Script.IO.WebSafeText.TryParseInt(parameter, out int minCost) && template?.Cost >= minCost,
                 TargetRestriction.CostAtMost => Script.IO.WebSafeText.TryParseInt(parameter, out int maxCost) && template?.Cost <= maxCost,

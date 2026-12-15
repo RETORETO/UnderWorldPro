@@ -122,7 +122,7 @@ namespace Script.Tests
 
             Assert.AreEqual(2, e.Actions.Count, "两个动作：消灭 + 毁灭");
             Assert.AreEqual(ActionVerb.DestroyAll, e.Actions[0].Verb, "动作①＝全灭（新动词）");
-            Assert.AreEqual("角色和附属", e.Actions[0].Args[0], "集合＝角色（含暗藏者）＋附属");
+            Assert.AreEqual("角色、暗藏者和附属", e.Actions[0].Args[0], "卡文明写暗藏者，必须独立列入");
             Assert.AreEqual("任意", e.Actions[0].Args[1], "不限敌我");
             Assert.AreEqual(ActionVerb.DestroyArea, e.Actions[1].Verb, "动作②＝毁灭地区");
             Assert.AreEqual("所有", e.Actions[1].Args[0], "毁灭**所有**地区");
@@ -158,6 +158,12 @@ namespace Script.Tests
             game.ZoneManager.MoveToAttachedZone(orphan, areas[1], 2);
             Assert.AreEqual(CardZone.AttachedZone, orphan.CurrentZone, "前置：孤儿附属在附属区");
 
+            var covert = OnField(game, ChoiceSpecTextSource.LoadByCardId("JC125"), 1, areas[0]);
+            covert.SetCovert(true);
+            var attachedCovert = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(attachedCovert, null, areas[1]);
+            attachedCovert.SetCovert(true);
+
             var e = FindEffect(Load("JZ037_zhongyan"), "JZ037_1_DestroyAllThenAllAreas");
             game.EffectEngine.ResolveEffect(e, mine, null, "");
             SettleAll(game);
@@ -168,6 +174,8 @@ namespace Script.Tests
             Assert.AreEqual(CardZone.Graveyard, orphan.CurrentZone,
                 "**无宿主**的孤儿附属也被消灭 ⇒ 证明真的扫了附属区（不是靠宿主死亡连带带走）");
             Assert.AreEqual(CardZone.Graveyard, host.CurrentZone, "宿主角色同样被消灭");
+            Assert.AreEqual(CardZone.Graveyard, covert.CurrentZone, "终焉明确消灭争夺区暗藏者");
+            Assert.AreEqual(CardZone.Graveyard, attachedCovert.CurrentZone, "终焉也消灭附属区暗藏者");
 
             foreach (var a in areas)
                 Assert.IsTrue(game.AreaManager.IsAreaDestroyed(a), $"地区 {a} 应已放毁灭标志");

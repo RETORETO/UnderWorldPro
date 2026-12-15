@@ -69,10 +69,10 @@ namespace Script.Manager
                     value++;
                 }
 
-                // ② 附属区：该玩家的附属
+                // ② 附属区：潜伏的地区附属只具有暗藏者身份。
                 foreach (var c in ctx.ZoneManager.GetZoneCards(CardZone.AttachedZone, pid))
                 {
-                    if (c == null || c.IsHidden || c.IsDying) continue;
+                    if (c == null || c.IsHidden || c.IsDying || c.IsCovert) continue;
                     if (excludeSelf && ReferenceEquals(c, ctx.Source)) continue;
                     if ((c.EffectiveCategoryFlag & CardCategory.Attachment) == 0) continue;
                     if (!SubsHit(c, subs)) continue;

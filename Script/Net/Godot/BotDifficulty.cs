@@ -40,7 +40,7 @@ namespace Script.Net.Godot
         internal IReadOnlyDictionary<string, int> OwnHandDuelPoints { get; init; }
         internal bool ControlsOwnLibrary { get; init; }
         internal IReadOnlyList<int> OwnTopCharacterCosts { get; init; }
-        internal IReadOnlyList<(string Area, int RevealCost, int Strength, int Investigation, int Power)> CovertCards { get; init; }
+        internal IReadOnlyList<(string Area, int RevealCost, int Strength, int Investigation, int PowerDelta)> CovertCards { get; init; }
             = Array.Empty<(string, int, int, int, int)>();
 
         internal static int PrintedDuelPoints(PlayerCardData card) => card == null ? 0 : Math.Max(0, card.Cost) + card.SecretValue;
@@ -95,8 +95,17 @@ namespace Script.Net.Godot
                 deck = deck.OrderBy(c => c.Card.UID, StringComparer.Ordinal).ThenBy(c => c.Position);
             var ownDeck = zones.GetZoneCards(CardZone.Deck, seat);
             var selected = effects.KnownBotDuelSelection(opponent);
-            var faceDown = zones.GetZoneCards(CardZone.AreaZone, opponent).Concat(zones.GetZoneCards(CardZone.AttachedZone, opponent))
-                .Where(c => c.PlayerTemplate != null && (c.IsCovert || c.IsPlanFaceDown)).Select(c => Describe(c)).ToArray();
+            // 只从本席可见快照取得暗藏者，再复核当前授权，旧快照不能延续已失效的检视。
+            // 对手秘密计划、手牌和牌库仍使用原有难度规则。
+            var inspected = (view.Zones ?? new List<ZoneCardRef>()).Where(c => c is { IsHidden: false } && c.ControllerId == opponent
+                    && SnapshotFilter.IsAreaCovert(c) && !string.IsNullOrEmpty(c.Uid) && !string.IsNullOrEmpty(c.TemplateUid))
+                .Select(c => game.CardManager.GetInstance(c.Uid))
+                .Where(c => CardManager.IsCovertOnFieldForPaidReveal(c) && c.EffectiveControllerId == opponent
+                    && CovertInspectRule.CanViewerSeeCardFace(c, seat, game.CardManager) && c.PlayerTemplate != null)
+                .ToArray();
+            var faceDown = inspected.Concat(zones.GetZoneCards(CardZone.AttachedZone, opponent)
+                    .Where(c => c.IsPlanFaceDown && !c.IsCovert && c.PlayerTemplate != null))
+                .Select(c => Describe(c)).ToArray();
             int mana = game.PlayerManager.GetAvailableMana(opponent);
             return new BotOpponentInfo
             {
@@ -131,10 +140,9 @@ namespace Script.Net.Godot
                         && c.Card.EffectDataList?.Any(effect => effect?.Actions?.Any(action =>
                             action?.Verb is ActionVerb.Destroy or ActionVerb.Bounce or ActionVerb.DealDamage) == true) == true)
                     .Select(c => c.Cost).DefaultIfEmpty(int.MaxValue).Min(),
-                CovertCards = zones.GetZoneCards(CardZone.AreaZone, opponent)
-                    .Where(card => card.IsCovert && card.PlayerTemplate != null)
+                CovertCards = inspected.Where(card => !card.IsTapped)
                     .Select(card => (card.ZoneDetailId, turn.QuoteBasicPaidReveal(card) ?? -1, card.PlayerTemplate.Strength,
-                        card.PlayerTemplate.Investigation, card.PlayerTemplate.Power)).ToArray()
+                        card.PlayerTemplate.Investigation, card.PlayerTemplate.Power - (card.CovertPowerSuppressed ? 0 : 1))).ToArray()
             };
         }
     }
@@ -145,6 +153,7 @@ namespace Script.Net.Godot
         private readonly int _seat;
         private readonly BotOpponentInfo _opponent;
         private readonly ILookup<string, ZoneCardRef> _areas;
+        private readonly ILookup<(string Area, int Seat), ZoneCardRef> _covertPower;
         private readonly BotTactics.GraveRecovery _graveArrival;
         private readonly GameSnapshot _snapshot;
 
@@ -159,9 +168,13 @@ namespace Script.Net.Godot
             _areas = (snapshot.Zones ?? new List<ZoneCardRef>())
                 .Where(card => card is { Zone: CardZone.AreaZone, IsHidden: false, IsCovert: false })
                 .ToLookup(card => card.ZoneDetailId);
+            if (difficulty == BotDifficulty.Hard)
+                _covertPower = (snapshot.Zones ?? new List<ZoneCardRef>())
+                    .Where(card => SnapshotFilter.IsAreaCovert(card) && !card.IsTapped && !card.CovertPowerSuppressed)
+                    .ToLookup(card => (card.ZoneDetailId, card.ControllerId));
         }
 
-        internal double CharacterPlay(PlayerCardData card, string area, int cost)
+        internal double CharacterPlay(PlayerCardData card, string area, int cost, string revealingUid = null)
         {
             if (card == null || area == null) return 0;
             double value = CovertPlacement(area);
@@ -174,8 +187,12 @@ namespace Script.Net.Godot
             // Estimate the marginal swing on each axis after an affordable enemy reveal.
             var own = _areas[area].Where(c => c.ControllerId == _seat && !c.IsTapped).ToArray();
             var enemy = _areas[area].Where(c => c.ControllerId != _seat && !c.IsTapped).ToArray();
+            var ownCovert = _covertPower[(area, _seat)];
+            int powerGain = card.Power - (revealingUid != null && ownCovert.Any(c => c.Uid == revealingUid) ? 1 : 0);
+            int enemyCovert = _covertPower[(area, 3 - _seat)].Count();
+            // 各自按现身那一张的势力净变化估值，避免误扣同区另一张未受压制的暗藏者。
             var likelyReveal = _opponent?.CovertCards.Where(c => c.Area == area && c.RevealCost >= 0 && c.RevealCost <= _opponent.Mana)
-                .OrderByDescending(c => c.Strength + c.Investigation + c.Power).FirstOrDefault() ?? default;
+                .OrderByDescending(c => c.Strength + c.Investigation + c.PowerDelta).FirstOrDefault() ?? default;
             bool canUnseal = _opponent != null && enemy.Any(c =>
                 (Script.IO.CardTemplateLookup.ResolveByUid(c.TemplateUid) as PlayerCardData)?.EffectDataList?.Any(e =>
                     e != null && e.Cost <= _opponent.Mana && e.Actions?.Any(a => a?.Verb == ActionVerb.UnsealToArea) == true) == true);
@@ -198,7 +215,7 @@ namespace Script.Net.Godot
                 (_graveArrival?.EntersTapped == true ? 0 : 1), MidpointRounding.AwayFromZero);
             var arrival = new[]
             {
-                (likelyReveal.Strength, likelyReveal.Investigation, likelyReveal.Power),
+                (likelyReveal.Strength, likelyReveal.Investigation, likelyReveal.PowerDelta),
                 (sealedArrival?.Strength ?? 0, sealedArrival?.Investigation ?? 0, sealedArrival?.Power ?? 0),
                 (handArrival?.Strength ?? 0, handArrival?.Investigation ?? 0, handArrival?.Power ?? 0),
                 (RecoveredIcon(_graveArrival?.Card.Strength ?? 0), RecoveredIcon(_graveArrival?.Card.Investigation ?? 0),
@@ -207,7 +224,7 @@ namespace Script.Net.Godot
             return value
                 + Swing(own.Sum(c => c.CurrentStrength), enemy.Sum(c => c.CurrentStrength) + arrival.Item1, card.Strength, 6)
                 + Swing(own.Sum(c => c.CurrentInvestigation), enemy.Sum(c => c.CurrentInvestigation) + arrival.Item2, card.Investigation, 4)
-                + Swing(own.Sum(c => c.CurrentPower), enemy.Sum(c => c.CurrentPower) + arrival.Item3, card.Power, 5);
+                + Swing(own.Sum(c => c.CurrentPower) + ownCovert.Count(), enemy.Sum(c => c.CurrentPower) + enemyCovert + arrival.Item3, powerGain, 5);
         }
 
         internal double CovertPlacement(string area)

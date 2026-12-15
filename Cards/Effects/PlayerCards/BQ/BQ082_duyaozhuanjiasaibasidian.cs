@@ -24,7 +24,7 @@ namespace Cards.Effects.PlayerCards.BQ
                 {
                     Kind = TargetKind.Graveyard,
                     NeedsSelection = true,
-                    Filter = "类别:角色",
+                    Filter = "类别:角色;!子类别:学者",
                     Restrictions = new Array<TargetRestriction> { TargetRestriction.Friendly },
                     MayOmitTargetWhenEmpty = true,
                 },
@@ -38,7 +38,7 @@ namespace Cards.Effects.PlayerCards.BQ
                         RequirePredicate = "WonSecretDuelInThisEffect",
                     },
                 },
-                CardText = "进场触发：进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+2。若你赢得本次隐秘对抗，将你墓地中的目标角色牌横置放置进场，并置于本地区。",
+                CardText = "进场触发：进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+2。若你赢得本次隐秘对抗，将你墓地中的目标非学者角色牌横置放置进场，并置于本地区。",
             });
         });
     }

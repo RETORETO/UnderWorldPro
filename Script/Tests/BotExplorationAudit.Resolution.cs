@@ -15,6 +15,8 @@ namespace Script.Tests
         {
             public string Source { get; init; }
             public string Effect { get; init; }
+            // 整张事务只有一次收尾。仅在同一条目中逐条派发的效果可作为共栈命中。
+            public string[] SharedCastEffects { get; set; }
             public string Timing { get; init; }
             public string EventCard { get; init; }
             public string GateEventCard { get; init; }
@@ -38,6 +40,7 @@ namespace Script.Tests
             public string[] ExistingTokens { get; set; }
             public string[] NewTokens { get; set; }
             public List<DispatchTrace> Steps { get; } = new();
+            public List<ActionChanges> ActionChanges { get; } = new();
             public string[] Grave { get; set; }
             public string[] InOwnerDeck { get; set; }
             public int? MarksBefore { get; set; }
@@ -49,6 +52,9 @@ namespace Script.Tests
             public string SealedOn { get; init; }
             public ObjectState Resolved { get; set; }
             public ObjectState[] Targets { get; set; }
+            public Dictionary<string, int> BeforeAction { get; set; }
+            public Dictionary<string, int> AfterAction { get; set; }
+            public bool AreaWinResolved { get; set; }
         }
 
         internal sealed record DispatchTrace(string Effect, string Verb, string SourceZone, int Version, string Target);
@@ -91,6 +97,8 @@ namespace Script.Tests
         private void TraceDispatch(StackEntry entry, EffectData effect, ActionVerb verb)
         {
             var trace = _r.Resolution;
+            if (trace.Steps.Count == 0) trace.BeforeAction = Measure(entry, trace);
+            ObserveChanges(effect?.EffectId, verb.ToString());
             var card = entry.SourceCard ?? entry.StackEffect?.Source;
             trace.Steps.Add(new DispatchTrace(effect?.EffectId, verb.ToString(), card?.CurrentZone.ToString(),
                 card?.VersionId ?? -1, entry.TargetCardUid));
@@ -108,6 +116,8 @@ namespace Script.Tests
         private void EndResolution(StackEntry entry)
         {
             var trace = _r.Resolution;
+            ObserveChanges();
+            if (trace.BeforeAction != null) trace.AfterAction = Measure(entry, trace);
             trace.Resolved = State(trace.Source);
             trace.Targets = _r.TargetsAfter;
             trace.CouncilAfter = CurrentCouncil();

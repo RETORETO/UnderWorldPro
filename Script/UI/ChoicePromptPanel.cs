@@ -1028,7 +1028,7 @@ namespace Script.UI
         ///  · `ItemList` 列出匹配项，**点一下就自动填入**输入框（不直接提交，玩家还能再改）；
         ///  · "确认"按钮提交 `SelectedUid`＝输入框里的卡名原文（服务端按候选表**权威复检**，
         ///    不在候选里的名字会被判为非法 ⇒ 整条效果不发动）。
-        /// 候选来自 `OptionLabels`（服务端下发的本局全部角色牌名）。
+        /// 候选来自 `OptionLabels`（服务端按公开卡池提供的角色牌名，不取本局实例）。
         /// </summary>
         private void BuildTextInput(ChoiceRequest request)
         {

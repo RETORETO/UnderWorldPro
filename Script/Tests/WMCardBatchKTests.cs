@@ -460,6 +460,37 @@ namespace Script.Tests
                 "抓 X＝2 张：角色 1 ＋ 暗藏者 1（没有锁定标志的角色不算）");
         }
 
+        [Scenario("SCN-R187-LOCK-COUNT")]
+        public void TestWM046_争夺区和附属区锁定者各计一次()
+        {
+            var game = JzWmFixture.Game();
+            var plan = game.CardManager.CreateCardInstance(Load("WM046_jihuatianyan"), 1);
+            game.ZoneManager.AttachAndRegister(plan, CouncilMarks.GetCouncil(game.ZoneManager, 1));
+            plan.IsPlanFaceDown = true;
+            var ordinary = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC125"));
+            ordinary.SetCovert(true);
+            game.CardManager.AddCounter(ordinary, "锁定标志");
+            game.AreaManager.AddPowerMark(JzWmFixture.Area(game, 1), 2, 2); // JZ073 的防御来自本方势力标志
+            foreach (var (id, hidden) in new[] { ("JZ072", true), ("JZ073", false), ("BQ094", false) })
+            {
+                var card = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(id), 2);
+                game.ZoneManager.AttachAndRegister(card, null, JzWmFixture.Area(game, 1));
+                card.SetCovert(hidden);
+                Assert.AreEqual(CardZone.AttachedZone, card.CurrentZone, id);
+                game.CardManager.AddCounter(card, "锁定标志", 2);
+            }
+            BtFixture.Action(game);
+            game.PlayerManager.GrantTemporaryMana(1, 2);
+            int before = game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count;
+            Assert.IsTrue(game.TurnManager.AdvancePlan(1, plan.UID, out var first), first);
+            Assert.IsTrue(game.TurnManager.AdvancePlan(1, plan.UID, out var second), second);
+            BtFixture.AssertStacked(game, plan);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Graveyard, plan.CurrentZone);
+            Assert.AreEqual(before + 3, game.ZoneManager.GetZoneCards(CardZone.Hand, 1).Count,
+                "普通暗藏者和敌方地区中的暗藏者、正面角色各计一次，纯附属与重复标志不加算");
+        }
+
         /// <summary>
         /// 【NW04·2026-12-01】X＝0 仍须牺牲。
         ///

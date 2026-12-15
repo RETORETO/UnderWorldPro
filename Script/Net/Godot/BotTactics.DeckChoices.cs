@@ -30,9 +30,7 @@ namespace Script.Net.Godot
         internal double NightmareLanding(string area)
         {
             if (CardTemplateLookup.ResolveByUid("TK005_mengyan") is not PlayerCardData token) return 0;
-            int opponentDomains = _field[area].Where(c => c.ControllerId == 3 - _seat).Sum(c => c.MagicDomains?.Count ?? 0);
-            int ownDomains = _field[area].Where(c => c.ControllerId == _seat).Sum(c => c.MagicDomains?.Count ?? 0);
-            return Landing(area, token) + (ownDomains + token.MagicDomains.Count > opponentDomains ? 8 : 0) +
+            return Landing(area, token) + (DomainBalance(area, _seat) + token.MagicDomains.Count > 0 ? 8 : 0) +
                 RadioTokenLanding(area, token.Power + token.FirstStrikePower);
         }
 

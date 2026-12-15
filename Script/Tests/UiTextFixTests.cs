@@ -452,14 +452,18 @@ namespace Script.Tests
         public void TestPlayerName_默认名是红蓝方_且目标玩家标签同源()
         {
             var pm = new PlayerManager();
-            Assert.AreEqual("红方", pm.GetPlayer(1).Name, "座位 1 的默认显示名必须是红方");
-            Assert.AreEqual("蓝方", pm.GetPlayer(2).Name, "座位 2 的默认显示名必须是蓝方");
-            Assert.AreEqual(PlayerSide.Red, pm.GetPlayer(1).Name, "与 PlayerSide 同源（不得复制字面量）");
-            Assert.AreEqual(PlayerSide.Blue, pm.GetPlayer(2).Name, "与 PlayerSide 同源（不得复制字面量）");
+            try
+            {
+                Assert.AreEqual("红方", pm.GetPlayer(1).Name, "座位 1 的默认显示名必须是红方");
+                Assert.AreEqual("蓝方", pm.GetPlayer(2).Name, "座位 2 的默认显示名必须是蓝方");
+                Assert.AreEqual(PlayerSide.Red, pm.GetPlayer(1).Name, "与 PlayerSide 同源（不得复制字面量）");
+                Assert.AreEqual(PlayerSide.Blue, pm.GetPlayer(2).Name, "与 PlayerSide 同源（不得复制字面量）");
 
-            // 目标玩家选择窗的候选标签＝PlayerTargetPool.Describe（服务端下发 OptionLabels 就直接来自它）
-            Assert.AreEqual("红方", PlayerTargetPool.Describe(pm, 1), "选目标玩家的按钮不得再写『玩家1』");
-            Assert.AreEqual("蓝方", PlayerTargetPool.Describe(pm, 2), "选目标玩家的按钮不得再写『玩家2』");
+                // 目标玩家选择窗的候选标签＝PlayerTargetPool.Describe（服务端下发 OptionLabels 就直接来自它）
+                Assert.AreEqual("红方", PlayerTargetPool.Describe(pm, 1), "选目标玩家的按钮不得再写『玩家1』");
+                Assert.AreEqual("蓝方", PlayerTargetPool.Describe(pm, 2), "选目标玩家的按钮不得再写『玩家2』");
+            }
+            finally { pm.Free(); }
         }
 
         // ============================================================
@@ -530,18 +534,22 @@ namespace Script.Tests
         public void TestTurnStatusText_行动栏用红蓝方()
         {
             var tm = new global::TurnManager();
-            tm.TurnCount = 3;
-            tm.FirstPlayerId = 1;          // 座位 1 = 红方
-            tm.PriorityPlayerId = 2;       // 座位 2 = 蓝方
-            tm.CurrentPhase = global::TurnManager.TurnPhase.ActionSecond;
+            try
+            {
+                tm.TurnCount = 3;
+                tm.FirstPlayerId = 1;          // 座位 1 = 红方
+                tm.PriorityPlayerId = 2;       // 座位 2 = 蓝方
+                tm.CurrentPhase = global::TurnManager.TurnPhase.ActionSecond;
 
-            Assert.AreEqual("第3回合\n先手：红方\n后手行动步骤\n行动权：蓝方", tm.TurnStatusText,
-                "行动栏四行文案必须是红方/蓝方，且与座位号一一对应");
-            Assert.IsFalse(tm.TurnStatusText.Contains("P1") || tm.TurnStatusText.Contains("P2"),
-                "行动栏不得再出现 P1/P2");
+                Assert.AreEqual("第3回合\n先手：红方\n后手行动步骤\n行动权：蓝方", tm.TurnStatusText,
+                    "行动栏四行文案必须是红方/蓝方，且与座位号一一对应");
+                Assert.IsFalse(tm.TurnStatusText.Contains("P1") || tm.TurnStatusText.Contains("P2"),
+                    "行动栏不得再出现 P1/P2");
 
-            tm.FirstPlayerId = 2;
-            Assert.AreEqual("先手：蓝方", tm.FirstPlayerDisplayText, "座位 2 = 蓝方");
+                tm.FirstPlayerId = 2;
+                Assert.AreEqual("先手：蓝方", tm.FirstPlayerDisplayText, "座位 2 = 蓝方");
+            }
+            finally { tm.Free(); }
         }
 
         /// <summary>

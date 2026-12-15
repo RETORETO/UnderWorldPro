@@ -629,6 +629,12 @@ namespace Script.Tests
         [Scenario("SCN-LC026-GRAVE-SOURCE-VERSION")]
         public void TestLC026_墓地行动被葬礼响应后不能从牌库回手()
         {
+            CheckGraveResponse(false);
+            CheckGraveResponse(true);
+        }
+
+        private void CheckGraveResponse(bool reenter)
+        {
             var game = BtFixture.Game();
             var source = BtFixture.Grave(game, Load("LC026"));
             var walker = JzWmFixture.Field(game, Load("XQ052"));
@@ -643,8 +649,9 @@ namespace Script.Tests
             BtFixture.Response(game, "XQ049_zangli", source);
             Top(game);
             Assert.AreEqual(CardZone.Deck, source.CurrentZone, "葬礼先将墓地的来源置于牌库底");
+            if (reenter) game.ZoneManager.MoveToGraveyard(source, 1);
             JzWmFixture.Settle(game);
-            Assert.AreEqual(CardZone.Deck, source.CurrentZone, "旧墓地行动不能越区取回本卡");
+            Assert.AreEqual(reenter ? CardZone.Graveyard : CardZone.Deck, source.CurrentZone, "旧墓地行动不能取回新版本");
             Assert.IsTrue(walker.IsTapped, "已付代价保留");
         }
 

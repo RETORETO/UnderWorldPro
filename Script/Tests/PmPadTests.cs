@@ -679,6 +679,13 @@ namespace Script.Tests
             try
             {
                 Assert.IsFalse(pad.IsOpen, "PM 面板默认应收起（只留右侧竖条）");
+                pad.SetDefaultPlayer(2);
+                pad.SetAreaCount(3);
+                Assert.IsFalse(pad.SpecsBuilt);
+                pad.SetCollapsed(false);
+                Assert.IsTrue(pad.SpecsBuilt);
+                Assert.IsTrue(pad.SpecCountInColumn(0) > 0);
+                pad.SetCollapsed(true);
             }
             finally { FreePad(host, pad); }
         }

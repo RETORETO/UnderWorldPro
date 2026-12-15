@@ -50,7 +50,8 @@ namespace Script.Net.Godot
                 if (game.EffectEngine.IsGraveyardLocked()) return -body - cost;
                 int triggers = card.EffectDataList?.Count(e => e?.Scope == ZoneScope.Graveyard || e?.Timing == EffectTiming.OnEnterGraveyard) ?? 0;
                 bool revival = field.Any(c => c.PlayerTemplate?.UID?.StartsWith("BQ082_", StringComparison.Ordinal) == true);
-                double payload = revival && card.CategoryFlag.HasFlag(CardCategory.Character) && cost >= 4 ? cost * 4 : 0;
+                double payload = revival && card.CategoryFlag.HasFlag(CardCategory.Character) &&
+                    !card.SubCategories.Contains("学者") && cost >= 4 ? cost * 4 : 0;
                 if (duplicate) payload *= 0.4;
                 double rumor = card.HasUnconditionalInherentKeyword("传闻") && field.Count > 0 ? 12 : 0;
                 double surplus = request.Count > 1 && (card.PlayableFromGraveyard || rumor > 0) ? 3 : 0;

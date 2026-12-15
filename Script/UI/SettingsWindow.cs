@@ -56,7 +56,8 @@ namespace Script.UI
             tabs.AddThemeStyleboxOverride("tab_disabled", inactive);
             box.AddChild(tabs);
             tabs.AddTab("音效");
-            foreach (string tab in new[] { "视频", "操作", "游戏" })
+            tabs.AddTab("视频");
+            foreach (string tab in new[] { "操作", "游戏" })
             {
                 tabs.AddTab(tab);
                 tabs.SetTabDisabled(tabs.TabCount - 1, true);
@@ -87,6 +88,12 @@ namespace Script.UI
             _slider.AddThemeStyleboxOverride("grabber_area", fill);
             _slider.AddThemeStyleboxOverride("grabber_area_highlight", fill);
             box.AddChild(_slider);
+            var zoom = new HSlider { Name = "PreviewScale", MinValue = 75, MaxValue = 175, Step = 5,
+                Value = CardHoverPreview.DefaultPercent, Visible = false, CustomMinimumSize = new Vector2(0,34) };
+            zoom.AddThemeStyleboxOverride("slider", track);
+            zoom.AddThemeStyleboxOverride("grabber_area", fill);
+            zoom.AddThemeStyleboxOverride("grabber_area_highlight", fill);
+            box.AddChild(zoom);
             _status = new Label
             {
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
@@ -102,7 +109,7 @@ namespace Script.UI
             buttons.AddThemeConstantOverride("separation", 14);
             box.AddChild(buttons);
             var reset = MakeButton("Reset", "恢复默认");
-            reset.Pressed += () => { _slider.Value = GameSfx.DefaultVolume; Preview(); };
+            reset.Pressed += () => { if (tabs.CurrentTab == 1) { zoom.Value = 115; return; } _slider.Value = GameSfx.DefaultVolume; Preview(); };
             buttons.AddChild(reset);
             buttons.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             var preview = MakeButton("Preview", "试听");
@@ -112,6 +119,25 @@ namespace Script.UI
             UITheme.ApplyPrimaryButton(done);
             done.Pressed += Dismiss;
             buttons.AddChild(done);
+
+            void VideoLabel()
+            {
+                _value.Text = WebSafeText.Int((int)zoom.Value) + "%";
+                _status.Text = "默认 115%　·　预览高度最多占屏幕的三分之二";
+            }
+            tabs.TabChanged += index =>
+            {
+                bool video = index == 1;
+                zoom.Visible = video;
+                _slider.Visible = preview.Visible = !video;
+                label.Text = video ? "默认卡片悬浮大小" : "音效音量";
+                if (video) VideoLabel(); else RefreshLabel();
+            };
+            zoom.ValueChanged += value =>
+            {
+                VideoLabel();
+                if (!CardHoverPreview.SetDefaultPercent((int)value)) _status.Text = "无法保存视频设置，本次调整仅在当前游戏中生效。";
+            };
 
             _saveTimer = new Timer { OneShot = true, WaitTime = 0.35 };
             AddChild(_saveTimer);

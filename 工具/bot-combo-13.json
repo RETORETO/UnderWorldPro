@@ -1,0 +1,250 @@
+[
+  {
+    "Key": "CQ028|CQ028_PickTwo|Hand|play:mode:1",
+    "Setup": [
+      "before:XQ046",
+      "before:JC059",
+      "before:fund6",
+      "local:1",
+      "mode:CQ028-1",
+      "mode:CQ028-3",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "BQ084": "XQ046",
+      "JC090": "JC059"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14626
+    }
+  },
+  {
+    "Key": "JC053|JC053_2_DrawIfEnemyMarkRemoved|AttachedZone|activate",
+    "Opponent": "auto-XG047",
+    "Setup": [
+      "before:fund4",
+      "rival:XQ051",
+      "after:fund5",
+      "after:JC127",
+      "local:1",
+      "hold:10",
+      "combo:positive"
+    ],
+    "Swap": {
+      "BH021": "JC127"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14630
+    }
+  },
+  {
+    "Key": "JC062|JC062_1_InspectUpToTwoCoverts|Hand|play",
+    "Setup": [
+      "before:fund2",
+      "rival:covert",
+      "rival:covert",
+      "hold:6",
+      "local:1",
+      "combo:positive"
+    ],
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14661
+    }
+  },
+  {
+    "Key": "JC062|JC062_2_DrawOne|Hand|play",
+    "Setup": [
+      "before:fund2",
+      "rival:covert",
+      "rival:covert",
+      "hold:6",
+      "local:1",
+      "combo:positive"
+    ],
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14661
+    }
+  },
+  {
+    "Key": "JZ051|JZ051_2_SealThreeCorpsesToReturn|Graveyard|activate",
+    "Setup": [
+      "before:XQ046",
+      "before:XQ046",
+      "before:XQ046",
+      "before:WM001",
+      "discard:JZ051",
+      "asset:WM003",
+      "hold:18",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "JZ050": "WM001",
+      "JZ052": "WM003",
+      "WM061": "XQ046"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14640
+    }
+  },
+  {
+    "Key": "JZ073|JZ073_3_DenyBarrier|AttachedZone|activate",
+    "Setup": [
+      "before:XQ051",
+      "before:turn5",
+      "local:1",
+      "hold:10",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "BQ106": "XQ051"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14565
+    }
+  },
+  {
+    "Key": "WM064|WM064_3_RevealCriminalCovert|AttachedZone|activate",
+    "Setup": [
+      "before:fund8",
+      "before:JC125",
+      "before:deploy-BH039",
+      "aim:JC125",
+      "local:1",
+      "hold:14",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "XG048": "JC125"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14652
+    }
+  },
+  {
+    "Deck": "auto-JZ050",
+    "Key": "WM081|WM081_3_ActionTraumaByWellSeals|AreaZone|activate",
+    "Opponent": "auto-JZ061",
+    "Setup": [
+      "before:fund6",
+      "before:WM098",
+      "before:JC059",
+      "before:WM061",
+      "aim:JC059",
+      "local:1",
+      "hold:12",
+      "combo:positive",
+      "rival:fund8"
+    ],
+    "Swap": {
+      "JZ050": "WM081",
+      "JZ051": "WM098",
+      "JZ052": "JC059"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14626
+    }
+  },
+  {
+    "Key": "XG019|XG019_2_SelectAreaThenModes|Hand|play:mode:0",
+    "Setup": [
+      "before:fund3",
+      "rival:covert",
+      "rival:covert",
+      "hold:6",
+      "local:1",
+      "mode:XG019-0",
+      "combo:positive"
+    ],
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14652
+    }
+  },
+  {
+    "Key": "XG019||Hand|play",
+    "Setup": [
+      "before:fund3",
+      "rival:covert",
+      "rival:covert",
+      "hold:6",
+      "local:1",
+      "mode:XG019-0",
+      "combo:positive"
+    ],
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14652
+    }
+  },
+  {
+    "Key": "XG029|XG029_2_TransferSealedCard|AreaZone|activate",
+    "Setup": [
+      "before:fund6",
+      "before:JC059",
+      "after:JC110_1_HandActionSealSelfOnCharacter",
+      "aim:XG029",
+      "mode:JC110-1",
+      "hold:14",
+      "local:1",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "WM075": "JC059"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14652
+    }
+  },
+  {
+    "Deck": "auto-JC072",
+    "Key": "XG045|XG045_3_TapRenownForExposure|AttachedZone|activate",
+    "Setup": [
+      "before:LC005",
+      "before:LC005",
+      "before:JC076",
+      "hold:13",
+      "local:1",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "JC072": "XG045",
+      "JC075": "JC076"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14471
+    }
+  },
+  {
+    "Key": "XQ046||Hand|play",
+    "Setup": [
+      "before:fund4",
+      "before:JC059",
+      "local:1",
+      "rival:fund8",
+      "combo:positive"
+    ],
+    "Swap": {
+      "XG047": "JC059"
+    },
+    "First": 2,
+    "OpeningSeeds": {
+      "1": 14652
+    }
+  }
+]

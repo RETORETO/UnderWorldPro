@@ -47,6 +47,7 @@ namespace Script.Tests
         internal string ForbiddenUid { get; private set; }
         internal bool ForbiddenOffered { get; private set; }
         internal PlannedAction Selected { get; private set; }
+        internal Dictionary<string, int> GateReasons { get; } = new();
         private bool Grave => Zone is "Graveyard" or "HeadquartersZone" && (IsTrigger || _step is "activate" or "play");
         private bool NeedsGraveTarget => _step == "play" && _code is "WM086" or "BQ061" or "JC092" or "XQ002";
         private bool GraveTarget(ZoneCardRef card) => Template(card) is { } t && (_code switch
@@ -174,8 +175,21 @@ namespace Script.Tests
                 int index = scores.IndexOf(_subject ? scores.Max() : scores.Min());
                 return new ChoiceResult { RequestId = request.RequestId, SelectedUid = request.OptionUids[index] };
             }
+            if (_setup.Mode(snap, seat, request) is { } modeChoice) return modeChoice;
+            if (_setup.Holding(snap) && _code == "BH057" && request.RequestKind == ChoiceRequest.Kind.NumberInput &&
+                request.SourceEffectId == "BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters" &&
+                request.NumberMin == 0 && request.NumberMax == 1 && snap.Zones.Any(c => c.Uid == request.SourceUid &&
+                    c.Zone == CardZone.AttachedZone && !c.IsHidden && BotTactics.IsCard(c, _code)))
+                return new ChoiceResult { RequestId = request.RequestId, SelectedAmounts = { 1 } };
+            if (_setup.Holding(snap) && _code == "BH057" && request.RequestKind == ChoiceRequest.Kind.ForceChoice)
+            {
+                if (request.SourceEffectId == "BH057_2_EachPlayerChoosesCharacterCategory" && request.OptionUids.Contains("人类"))
+                    return new ChoiceResult { RequestId = request.RequestId, SelectedUid = "人类" };
+            }
             if (!_subject)
             {
+                if (_setup.Holding(snap) && request.RequestKind == ChoiceRequest.Kind.SelectHandCard &&
+                    _setup.Choice(snap, seat, request, _code, false) is { } gift) return gift;
                 if (_setup.Enabled && request.SourceEffectId == "WM090_2_InspectOrPredict" &&
                     request.RequestKind == ChoiceRequest.Kind.SelectEffectMode &&
                     snap.Zones.Any(c => c.ControllerId == 3 - seat && (c.IsCovert || c.IsPlanFaceDown)))
@@ -190,12 +204,20 @@ namespace Script.Tests
                 request.OptionUids.Contains(Script.Manager.SecretDuelRule.OwnSecretOption))
                 return new ChoiceResult { RequestId = request.RequestId, SelectedUid = Script.Manager.SecretDuelRule.OwnSecretOption };
             bool Identified(string uid) => OwnGoal(uid) || DuelShown && uid != null && uid == _shownUid;
+            // JC114 展示后的可选牺牲窗携带模板号。仍须核对本席刚发动的具体实例、效果及窗口类型。
+            bool sacrifice = _code == "JC114" && Submitted && request.RequestKind == ChoiceRequest.Kind.NumberInput &&
+                request.SourceUid != null && snap.Zones.Any(c => c.Uid == _submittedSourceUid && !c.IsHidden &&
+                    c.ControllerId == seat && c.Zone == CardZone.AreaZone && c.TemplateUid == request.SourceUid &&
+                    BotTactics.IsCard(c, _code));
             bool ownEffect = Effect != null && request.SourceEffectId == Effect &&
-                (Identified(request.SourceUid) || request.SourceUid != null && request.SourceUid == _submittedSourceUid);
-            // 打出前的横置费用窗只有来源实例，效果尚未入栈。
-            bool tapCost = _code is "CQ003" or "BQ013" && Submitted && request.SourceUid == _submittedSourceUid &&
+                (Identified(request.SourceUid) || request.SourceUid != null && request.SourceUid == _submittedSourceUid || sacrifice);
+            // 打出前的横置、牺牲费用窗只有来源实例，效果尚未入栈。
+            bool playCost = (_code is "CQ003" or "BQ013" or "JZ036" ||
+                _code == "JZ020" && request.HandCardsPurpose == ChoiceRequest.HandCardsPurposes.PlaySacrifice) &&
+                Submitted && request.SourceUid == _submittedSourceUid &&
                 request.SourceEffectId == null && request.RequestKind == ChoiceRequest.Kind.SelectHandCards;
-            if (_setup.Choice(snap, seat, request, _code, ownEffect || tapCost) is { } prepared) return prepared;
+            if (_setup.Choice(snap, seat, request, _code, ownEffect || playCost,
+                _code == "JZ036" ? Selected.Args?.ElementAtOrDefault(2) : null) is { } prepared) return prepared;
             if (_setup.Enabled && ownEffect)
             {
                 if (request.RequestKind == ChoiceRequest.Kind.ForceChoice && request.OptionUids.Contains("__optpay_yes"))
@@ -295,6 +317,11 @@ namespace Script.Tests
             IReadOnlyList<(PlannedAction Action, double Score)> offers)
         {
             if (!CanPlanAction(snap, seat) || snap.View?.ViewerPlayerId != seat) return normal;
+            if (_subject && _setup.Combo && _step == "activate" && !Submitted &&
+                snap.View.ActivationAbilities != null)
+                foreach (var quote in snap.View.ActivationAbilities)
+                    if (quote.EffectId == Effect && !quote.Activatable && !string.IsNullOrEmpty(quote.BlockReason))
+                        GateReasons[quote.BlockReason] = GateReasons.GetValueOrDefault(quote.BlockReason) + 1;
             // 秘社衍生物只能通过真实秘社选项产生，不能作为主牌加入构筑。
             if (_subject && Branch != null && _code is "LC006" or "JZ042")
             {
@@ -320,6 +347,12 @@ namespace Script.Tests
                 if (resource.Key != null) return Pick(resource);
                 var wait = offers.FirstOrDefault(o => o.Action.Kind == Kind.Pass).Action;
                 return Pick(wait);
+            }
+            // 组合正例保留已声明目标；普通 BOT 和自然响应对照仍走原选择。
+            if (Submitted && _subject && _setup.Combo && snap.Stack.Any(e => e.SourceUid == _submittedSourceUid))
+            {
+                var wait = offers.FirstOrDefault(o => o.Action.Kind == Kind.Pass).Action;
+                if (wait.Key != null) return Pick(wait);
             }
             if (Submitted) return normal;
             var visible = snap.Zones.Concat(snap.AreaCards).Where(c => c?.Uid != null && !c.IsHidden)
@@ -549,6 +582,13 @@ namespace Script.Tests
             if (_step != null && !Special)
             {
                 // Preparatory plays never count as reaching the requested activation or trigger.
+                if (_setup.Holding(snap) && visible.Values.Any(c => c.ControllerId == seat &&
+                    c.Zone is CardZone.AreaZone or CardZone.AttachedZone && !c.IsCovert && BotTactics.IsCard(c, _code)))
+                {
+                    var fund = choices.FirstOrDefault(a => a.Kind == Kind.EstablishAsset &&
+                        !_setup.Keep(Source(a)) && !BotTactics.IsCard(Source(a), _code));
+                    return Pick(fund.Key != null ? fund : pass);
+                }
                 bool Setup(PlannedAction a)
                 {
                     if (!BotTactics.IsCard(Source(a), _code)) return false;

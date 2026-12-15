@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 552,
-    "methods": 5859,
-    "declared": 2753,
-    "distinctScenarios": 2620,
-    "sharedScenarios": 99,
+    "suites": 558,
+    "methods": 6676,
+    "declared": 2893,
+    "distinctScenarios": 2759,
+    "sharedScenarios": 100,
     "unboundReferenced": 0
   },
   "bindings": [
@@ -541,6 +541,471 @@
       "method": "TestBH059_\u5B9E\u9645\u8D62\u53D6\u4EFB\u52A1\u540E\u5F97\u540D\u8A89\u5E76\u6293\u724C_\u6838\u5FC3\u56DE\u624B\u53EA\u5728\u9009\u62E9\u65F6\u53D1\u751F"
     },
     {
+      "scenarioId": "SCN-BOT-CULTISTS-CQ012-CQ014-XG013-BQ047",
+      "suite": "BotComboLoopTests",
+      "method": "TestCultists_CQ012_CQ014_XG013_BQ047"
+    },
+    {
+      "scenarioId": "SCN-BOT-DUALENTRY",
+      "suite": "BotCombinationTests",
+      "method": "TestDualEntry"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053-BQ086",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053_BQ086"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053-JZ056",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053_JZ056"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053-ORDERS",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053_Orders"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053-TARGETCHANGED",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053_TargetChanged"
+    },
+    {
+      "scenarioId": "SCN-BOT-GRAVE-CQ027-BQ085-JZ053-THIRDGHOUL",
+      "suite": "BotComboLoopTests",
+      "method": "TestGrave_CQ027_BQ085_JZ053_ThirdGhoul"
+    },
+    {
+      "scenarioId": "SCN-BOT-JC062-EMPTY",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u65E0\u6697\u85CF\u8005\u4E5F\u53EF\u53EA\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-BOT-JC062-SUSPEND",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u5408\u5E76\u4E00\u4E2A\u7A97\u4E14\u786E\u8BA4\u540E\u624D\u6293\u724C"
+    },
+    {
+      "scenarioId": "SCN-BOT-JC062-TWO",
+      "suite": "P3InspectTests",
+      "method": "TestInspect_JC062\u6253\u51FA\u68C0\u89C6\u4E24\u4E2A\u5E76\u6293\u4E00\u5F20"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-BH039",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_BH039"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-JC057",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_JC057"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-JC084",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_JC084"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-JC125",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_JC125"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-LC006",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_LC006"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-WM077",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_WM077"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH013-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH013_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-BH021",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_BH021"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-JC057",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_JC057"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-JC084",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_JC084"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-JC125",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_JC125"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-LC006",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_LC006"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-WM077",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_WM077"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH014-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH014_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BH023-BH021",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BH023_BH021"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-BQ048-BQ043",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_BQ048_BQ043"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-CQ028-XQ046",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_CQ028_XQ046"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC047-JZ041",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC047_JZ041"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-BH021",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_BH021"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-BH039",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_BH039"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-JC057",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_JC057"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-JC080",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_JC080"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-JC084",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_JC084"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-JC125",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_JC125"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-LC005",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_LC005"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-LC006",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_LC006"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-WM077",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_WM077"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-XG022",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_XG022"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC059-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC059_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-BH042",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_BH042"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-JC011",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_JC011"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-JC080",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_JC080"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-LC006",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_LC006"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-WM013",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_WM013"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-WM080",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_WM080"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JC089-XQ022",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JC089_XQ022"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-JZ073-BH016",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_JZ073_BH016"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-LC010-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_LC010_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-LC010-LC005",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_LC010_LC005"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM008-XQ033",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM008_XQ033"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-BH039",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_BH039"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-JC057",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_JC057"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-JC084",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_JC084"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-JC125",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_JC125"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-LC006",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_LC006"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-WM077",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_WM077"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM064-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM064_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM066-XQ045",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM066_XQ045"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM074-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM074_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-WM074-LC005",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_WM074_LC005"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-BH042",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_BH042"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-JC011",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_JC011"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-JC067",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_JC067"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-JC080",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_JC080"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-LC005",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_LC005"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-XG022",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_XG022"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XG017-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XG017_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH002",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH002"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH007",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH007"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH008",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH008"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH010",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH010"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH011",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH011"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH016",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH016"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-BH017",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_BH017"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ030-JC084",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ030_JC084"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-BH042",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_BH042"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-CQ021",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_CQ021"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-JC076",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_JC076"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-JC080",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_JC080"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-LC005",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_LC005"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-WM048",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_WM048"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-XG022",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_XG022"
+    },
+    {
+      "scenarioId": "SCN-BOT-PAIR-XQ031-XQ051",
+      "suite": "BotCombinationTests",
+      "method": "TestPair_XQ031_XQ051"
+    },
+    {
+      "scenarioId": "SCN-BOT-POISON-BQ082-LOSTTARGET",
+      "suite": "BotComboLoopTests",
+      "method": "TestPoison_BQ082_LostTarget"
+    },
+    {
+      "scenarioId": "SCN-BOT-POISON-BQ082-MIXEDGRAVE",
+      "suite": "BotComboLoopTests",
+      "method": "TestPoison_BQ082_MixedGrave"
+    },
+    {
+      "scenarioId": "SCN-BOT-POISON-BQ082-SCHOLARSONLY",
+      "suite": "BotComboLoopTests",
+      "method": "TestPoison_BQ082_ScholarsOnly"
+    },
+    {
       "scenarioId": "SCN-BOT-SEED71-SHOGGOTH-CORE-TASK-TERMINAL",
       "suite": "SeededBotShoggothMatchTests",
       "method": "TestSeed71ShoggothPlaysCoreAndTaskAndReachesTerminal"
@@ -549,6 +1014,141 @@
       "scenarioId": "SCN-BOT-SHOGGOTH-CORE-AND-TASK-PLAY",
       "suite": "BqCoreAreaTests",
       "method": "TestBOT_\u4FEE\u683C\u65AF\u623F\u95F4\u4F9D\u6743\u5A01\u540D\u5355\u91CD\u6253\u6838\u5FC3\u5E76\u88F8\u6253\u4EFB\u52A1\u724C"
+    },
+    {
+      "scenarioId": "SCN-BOT-TK008-PAY-ORDERS",
+      "suite": "P4OnlineActivationTests",
+      "method": "TestOnlineBotPaysAllThreeTk008Sacrifices"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-BH013-BH039-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_BH013_BH039_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-BH013-JC125-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_BH013_JC125_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-BH014-BH021-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_BH014_BH021_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-BH014-JC125-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_BH014_JC125_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-JC089-JC059-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_JC089_JC059_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-JC089-WM013-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_JC089_WM013_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-WM064-BH039-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_WM064_BH039_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-WM064-JC125-JC107",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_WM064_JC125_JC107"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XG017-JC076-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XG017_JC076_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XG017-JC080-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XG017_JC080_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XG017-LC005-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XG017_LC005_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XG017-XQ051-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XG017_XQ051_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ030-BH002-BH013",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ030_BH002_BH013"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ030-BH007-BH013",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ030_BH007_BH013"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ030-BH008-BH013",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ030_BH008_BH013"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ030-BH010-BH013",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ030_BH010_BH013"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ031-JC076-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ031_JC076_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ031-JC080-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ031_JC080_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ031-LC005-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ031_LC005_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-TRIPLE-XQ031-XQ051-JC059",
+      "suite": "BotCombinationTests",
+      "method": "TestTriple_XQ031_XQ051_JC059"
+    },
+    {
+      "scenarioId": "SCN-BOT-VISION-BQ015-MSJC010-WM004-WM002",
+      "suite": "BotComboLoopTests",
+      "method": "TestVision_BQ015_MSJC010_WM004_WM002"
+    },
+    {
+      "scenarioId": "SCN-BOT-VISION-PALACEALLOWSONLYONESEALEDROLE",
+      "suite": "BotComboLoopTests",
+      "method": "TestVision_PalaceAllowsOnlyOneSealedRole"
+    },
+    {
+      "scenarioId": "SCN-BOT-XG019-0",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG019_\u96F6\u76EE\u6807\u65E0\u9700\u6D88\u706D"
+    },
+    {
+      "scenarioId": "SCN-BOT-XG019-1",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG019_\u5355\u76EE\u6807\u4E0D\u5411\u7A7A\u69FD\u6D3E\u53D1"
+    },
+    {
+      "scenarioId": "SCN-BOT-XG019-2",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG019_\u4E24\u4E2A\u540C\u540D\u5B9E\u4F8B\u5404\u6D88\u706D\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-BOT-XG019-3",
+      "suite": "XgStackAndResetTests",
+      "method": "TestXG019_\u5DF2\u9009\u76EE\u6807\u5931\u6548\u4FDD\u7559\u53E6\u4E00\u69FD"
     },
     {
       "scenarioId": "SCN-BQ-RECYCLE-LATENT-ACCEPT",
@@ -8044,6 +8644,96 @@
       "method": "TestBQ063_\u4E24\u6B21\u6838\u5FC3\u90FD\u65E0\u5408\u6CD5\u76EE\u6807_\u4EC5\u795E\u8BDD\u5A01\u4E25\u81EA\u5DF1\u7684\u904F\u5236\u751F\u6548"
     },
     {
+      "scenarioId": "SCN-R187-COVERT-COUNT",
+      "suite": "P3ScaledGrantTests",
+      "method": "TestScaled_JC037\u7EDF\u8BA1\u4E24\u533A\u6697\u85CF\u8005\u4E14\u4E0D\u6CC4\u9732\u6B63\u9762\u7C7B\u522B"
+    },
+    {
+      "scenarioId": "SCN-R187-DEATH",
+      "suite": "TriggerSystemBatchTests",
+      "method": "Test\u6B7B\u4EA1\u76D1\u542C_\u6309\u6B7B\u4EA1\u524D\u8EAB\u4EFD\u5224\u65AD\u89D2\u8272_\u4E0D\u8BFB\u53D6\u6697\u85CF\u8005\u6B63\u9762"
+    },
+    {
+      "scenarioId": "SCN-R187-DESTROY-ATTACHMENT",
+      "suite": "CovertFieldIdentityTests",
+      "method": "TestXQ050_XG042_\u53EA\u6D88\u706D\u6B63\u9762\u5730\u533A\u9644\u5C5E\u4E14\u79D8\u5BC6\u8BA1\u5212\u4ECD\u662F\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-R187-ENTER",
+      "suite": "TriggerSystemBatchTests",
+      "method": "Test\u8FDB\u573A\u76D1\u542C_\u79D8\u5BC6\u6D3E\u9063\u4E0D\u8BFB\u6B63\u9762_\u73B0\u8EAB\u53EA\u89E6\u53D1\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-R187-FREE-REVEAL",
+      "suite": "MswmCouncilTests",
+      "method": "TestMSWM04_\u5730\u533A\u9644\u5C5E\u6F5C\u4F0F\u540E\u53EF\u6309\u8D39\u7528\u95E8\u69DB\u514D\u8D39\u73B0\u8EAB"
+    },
+    {
+      "scenarioId": "SCN-R187-HISTORY",
+      "suite": "WmCardTextGapTests",
+      "method": "TestWM044_\u516C\u5F00\u8BB0\u5F55\u4E0D\u533A\u5206\u6F5C\u4F0F\u524D\u662F\u5426\u4E3A\u5730\u533A\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-R187-HOVER",
+      "suite": "P4CovertInspectTests",
+      "method": "TestJC057_\u6F5C\u4F0F\u7684\u5730\u533A\u9644\u5C5E\u4E5F\u80FD\u4E0A\u62A5\u5408\u6CD5\u60AC\u6D6E\u68C0\u89C6"
+    },
+    {
+      "scenarioId": "SCN-R187-INSPECT",
+      "suite": "JzWmPermissionAndValueTests",
+      "method": "TestWM076_\u8BB8\u53EF\u6295\u5F71\u548C\u64A4\u9500\u4E14\u79D8\u5BC6\u8BA1\u5212\u4ECD\u53EF\u88AB\u9009\u62E9"
+    },
+    {
+      "scenarioId": "SCN-R187-LOCK-AURA",
+      "suite": "JzWmContinuousPrimitiveTests",
+      "method": "TestWM078_\u672C\u5730\u533A\u654C\u65B9\u9501\u5B9A\u6216\u521B\u4F24\u5305\u542B\u6697\u85CF\u8005"
+    },
+    {
+      "scenarioId": "SCN-R187-LOCK-COUNT",
+      "suite": "WMCardBatchKTests",
+      "method": "TestWM046_\u4E89\u593A\u533A\u548C\u9644\u5C5E\u533A\u9501\u5B9A\u8005\u5404\u8BA1\u4E00\u6B21"
+    },
+    {
+      "scenarioId": "SCN-R187-LOCKED-AREA",
+      "suite": "CovertFieldIdentityTests",
+      "method": "TestMSJC014_\u4EC5\u6709\u5730\u533A\u9644\u5C5E\u4E5F\u53EF\u4F5C\u4E3A\u9501\u5B9A\u5730\u70B9\u4E14\u8DE8\u533A\u9075\u5FAA\u6D17\u6DF7\u987A\u5E8F"
+    },
+    {
+      "scenarioId": "SCN-R187-PLACEMENT",
+      "suite": "TriggerSystemBatchTests",
+      "method": "Test\u8FDB\u573A\u76D1\u542C_JZ071\u4E0D\u628AJC092\u6697\u85CF\u653E\u7F6E\u7684JZ072\u89C6\u4F5C\u5F0F\u795E\u89D2\u8272"
+    },
+    {
+      "scenarioId": "SCN-R187-REPLACEMENT",
+      "suite": "WmGapCardTests",
+      "method": "TestWM014_\u6218\u6597\u4F24\u5BB3\u53EF\u66FF\u4EE3\u6D88\u706D\u6F5C\u4F0F\u7684\u5730\u533A\u9644\u5C5E"
+    },
+    {
+      "scenarioId": "SCN-R187-RETURN",
+      "suite": "CovertFieldIdentityTests",
+      "method": "TestBQ063_\u89E6\u624B\u5730\u533A\u4E24\u7C7B\u6697\u85CF\u8005\u4E00\u5E76\u56DE\u624B"
+    },
+    {
+      "scenarioId": "SCN-R187-TAP-MAGE",
+      "suite": "CovertFieldIdentityTests",
+      "method": "TestCQ003_BQ013_\u6CD5\u5E08\u73B0\u8EAB\u524D\u4E0D\u53EF\u652F\u4ED8\u6A2A\u7F6E\u4EE3\u4EF7"
+    },
+    {
+      "scenarioId": "SCN-R187-TIME",
+      "suite": "CouncilBatch5Tests",
+      "method": "TestJishizhe_\u6D88\u706D\u65F6\u95F4\u6807\u5FD7\u65F6\u9644\u5C5E\u5FC5\u987B\u4E0E\u89D2\u8272\u4E00\u5E76\u6E05\u7406"
+    },
+    {
+      "scenarioId": "SCN-R187-VAMPIRE",
+      "suite": "WmGapCardTests",
+      "method": "TestWM027_\u79D8\u5BC6\u6D3E\u9063\u7684\u5438\u8840\u9B3C\u73B0\u8EAB\u524D\u4E0D\u8BA1\u5165\u64CD\u63A7\u6761\u4EF6"
+    },
+    {
+      "scenarioId": "SCN-R187-WATER",
+      "suite": "BhThirdBatchTests",
+      "method": "TestBH031_\u4E09\u79CD\u771F\u5B9E\u9009\u62E9\u5206\u522B\u4FDD\u62A4\u6838\u5FC3_\u9501\u5B9A\u6C34\u57DF_\u4EC5\u672C\u65B9\u673A\u6784\u5BF9\u6297\u52A0\u6210"
+    },
+    {
       "scenarioId": "SCN-R51-SHIELD-TWO-EXPLICIT-TARGETS",
       "suite": "BqTacticalEffectsTests",
       "method": "TestShield_\u4E00\u4E2A\u654C\u65B9\u6761\u76EE\u7684\u4E24\u4E2A\u76EE\u6807\u5747\u72EC\u7ACB\u6263\u76FE"
@@ -8087,6 +8777,16 @@
       "scenarioId": "SCN-SECRET-DUEL-REWARD-CANCELLATION-DISPLAY",
       "suite": "SecretDuelAfterEffectTests",
       "method": "Test\u9690\u79D8\u5956\u52B1_\u63D0\u793A\u5B9E\u9645\u62B5\u6D88\u5BF9\u8C61\u5E76\u5E94\u7528\u73A9\u5BB6\u9009\u5B9A\u7684\u5956\u52B1"
+    },
+    {
+      "scenarioId": "SCN-SPIRIT-COVERT-DOMAINS",
+      "suite": "P3SpiritKeywordTests",
+      "method": "TestSpirit_\u654C\u65B9\u6697\u85CF\u8005\u7FFB\u6B63\u540E\u624D\u53EF\u62B5\u6D88\u9886\u57DF\u4F18\u52BF"
+    },
+    {
+      "scenarioId": "SCN-SPIRIT-COVERT-DOMAINS",
+      "suite": "P3SpiritKeywordTests",
+      "method": "TestSpirit_\u672C\u65B9\u6697\u85CF\u8005\u7FFB\u6B63\u540E\u624D\u53EF\u6253\u7834\u9886\u57DF\u5E73\u624B"
     },
     {
       "scenarioId": "SCN-SYS01-ATOMIC-NESTED-RELEASE",
@@ -13902,6 +14602,7 @@
     "SCN-MSJC016-MILL \u2192 CouncilBatch3Tests.TestSongwang_\u78E8\u4E00\u5F20\u6210\u529F\u4E14\u8FD4\u56DEtrue / CouncilBatch3Tests.TestSongwang_\u8D39\u7528\u4E0D\u8DB3\u8FD4\u56DEfalse",
     "SCN-MSJC016-OPEN \u2192 CouncilEffectBatch2Tests.TestMSJC016\u9996\u4E2A\u51C6\u5907\u6B65\u9AA4\u89E6\u53D1\u5165\u5806\u53E0\u800C\u4E0D\u662F\u76F4\u63A5\u7ED3\u7B97 / CouncilEffectBatch2Tests.TestMSJC016\u975E\u7B2C\u4E00\u56DE\u5408\u4E0D\u518D\u89E6\u53D1",
     "SCN-MSJC016-RAISE \u2192 CouncilBatch5Tests.TestSongwang_\u5148\u9009\u5730\u533A\u540E\u9009\u5893\u5730\u5361\u4E14\u5893\u5730\u8D70\u9009\u62E9\u7A97 / CouncilBatch5Tests.TestSongwang_\u4E03\u5F20\u5C01\u5370\u6392\u9664\u76EE\u6807\u5361\u4E14\u771F\u5C01\u5370\u5230\u79D8\u793E",
+    "SCN-SPIRIT-COVERT-DOMAINS \u2192 P3SpiritKeywordTests.TestSpirit_\u672C\u65B9\u6697\u85CF\u8005\u7FFB\u6B63\u540E\u624D\u53EF\u6253\u7834\u9886\u57DF\u5E73\u624B / P3SpiritKeywordTests.TestSpirit_\u654C\u65B9\u6697\u85CF\u8005\u7FFB\u6B63\u540E\u624D\u53EF\u62B5\u6D88\u9886\u57DF\u4F18\u52BF",
     "SCN-WM-MODALITY-AUDIT \u2192 WmModalityAuditTests.TestWM\u5168\u5305_\u666E\u901A\u89E6\u53D1\u4E0D\u5F97\u6807\u5F3A\u5236 / WmModalityAuditTests.TestWM\u5168\u5305_\u5361\u9762\u660E\u793A\u5F3A\u5236\u7684\u5FC5\u987B\u5F3A\u5236\u4E14\u767B\u8BB0\u5728\u6848 / WmModalityAuditTests.TestWM\u8BEF\u5F3A\u5236\u5341\u4E00\u6761_\u4FEE\u590D\u540E\u5168\u90E8\u53EF\u653E\u5F03 / WmModalityAuditTests.TestWM046_\u5F15\u6587\u4E0E\u5361\u9762\u4E00\u81F4\u5305\u542B\u5F3A\u5236",
     "SCN-WM017-CHOICE-1200745561 \u2192 WMCardBatchKTests.TestWM017_\u9010\u69FD\u6D41\u7A0B_\u7B2C\u4E8C\u7A97\u6309\u7B2C\u4E00\u7A97\u89D2\u8272\u91CD\u7B97\u5019\u9009 / WMCardBatchKTests.TestWM017_\u9010\u69FD\u6D41\u7A0B_\u4EFB\u4E00\u7A97\u53D6\u6D88\u5219\u5361\u7559\u624B\u4E0D\u6263\u8D39",
     "SCN-WM022-BOUNDARY-49C345C620 \u2192 WmAdmissionCoverageTests.TestWM022_\u771F\u5B9E\u73B0\u8EAB\u8D62\u5F97\u9690\u6297\u540E\u53EF\u8BA9\u81EA\u5DF1\u6216\u5BF9\u624B\u81EA\u9009\u5F03\u724C / WmAdmissionCoverageTests.TestWM022_\u672C\u65B9\u5DF2\u83B7\u80DC\u8FC7\u5219\u968F\u540E\u73B0\u8EAB\u518D\u83B7\u80DC\u4E0D\u89E6\u53D1\u5F03\u724C",

@@ -594,8 +594,28 @@ namespace Script.UI
         // ---------- 卡背缓存（避免重复加载） ----------
         private static Texture2D _cachedBackTexture;
         private bool _deckBackOnly;
+        private bool _hiddenHandOnly;
 
-        private static Texture2D CardBackTexture()
+        // Concealed hands still use CardUI motion, input and ordering. Reveals acquire
+        // a full node because PlayerCards.Take matches by instance, never by UID alone.
+        internal static CardUI CreateHiddenHandCard()
+        {
+            var card = new CardUI { _hiddenHandOnly = true };
+            card._backface = new TextureRect
+            {
+                Name = "Backface",
+                Texture = CardBackTexture(),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            card.AddChild(card._backface);
+            card._backface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            return card;
+        }
+
+
+        internal static Texture2D CardBackTexture()
         {
             if (_cachedBackTexture == null)
             {
@@ -631,7 +651,7 @@ namespace Script.UI
             // This control only observes transforms, never physics ticks.
             SetPhysicsProcess(false);
             if (_deckBackOnly) return;
-            CheckExports();
+            if (!_hiddenHandOnly) CheckExports();
 
             // 【转变·2026-11-26】卡图倒置的枢轴＝卡图自身中心，尺寸变了要重算。
             // 【2026-11-27】`Resized` 只重算枢轴：动画中途重排不能把角度瞬置回目标值（会掐断转变过渡）。
@@ -663,7 +683,7 @@ namespace Script.UI
             PivotOffset = new Vector2(CARD_WIDTH, CARD_HEIGHT) / 2f;
 
             // 【2026-10-20】数值标签统一角标风格（暖金 + 黑描边）；提示性文字默认隐藏，见 `CardTextVisibility`。
-            ApplyValueBadgeStyle();
+            if (!_hiddenHandOnly && KeepPrintedFace) ApplyValueBadgeStyle();
 
             SetFace(false);
             _targetPosition = Position;
@@ -1102,7 +1122,15 @@ namespace Script.UI
         // ============================================================
         // 核心方法
         // ============================================================
-        public void Setup(CardInstance instance)
+        internal void SetupProjected(CardInstance instance, int? costMod, bool faceUp)
+        {
+            _externalCostMod = costMod;
+            SetupFace(instance, faceUp);
+        }
+
+        public void Setup(CardInstance instance) => SetupFace(instance, true);
+
+        private void SetupFace(CardInstance instance, bool faceUp)
         {
 #if !GODOT_WEB
             SetupCountForTest++;
@@ -1132,12 +1160,14 @@ namespace Script.UI
             RefreshCostReduction();
 
             // 实例ID（inst_xx，用于调试/规则定位，唯一标识一张卡实例）
+#if !GODOT_WEB
             if (_instanceIdLabel != null)
                 _instanceIdLabel.Text = instance.UID;
 
             // 类别（取实例有效类别 EffectiveCategoryFlag，含形态覆盖；复合类别用"/"连接）
             if (_categoryLabel != null)
                 _categoryLabel.Text = CategoryText(instance.EffectiveCategoryFlag);
+#endif
 
             // ---------- 加载正面卡图 ----------
             // 【A-2·2026-11-08】一律走 `CardArtStore`：编辑器/桌面/测试下它有缓存时**同步回调**
@@ -1179,20 +1209,26 @@ namespace Script.UI
                 _backface.Texture = CardBackTexture();
             }
 
-            SetFace(true);
+            SetFace(faceUp);
         }
 
         public void RefreshStats()
         {
             if (!GodotObject.IsInstanceValid(this) || _instance?.PlayerTemplate == null) return;
+#if GODOT_WEB
+            _hintDirty = true;
+            if (VisualFaceUp && CardTextVisibility.ShowHintText) RefreshHintText();
+#else
             RefreshSubCategoriesLabel();
             RefreshMagicDomainsLabel();
+#endif
             if (!KeepPrintedFace)
             {
                 RefreshBattlePlate();
                 return;
             }
 
+            ApplyValueBadgeStyle();
             if (_investigationLabel != null) _investigationLabel.Text = "调 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Investigation));
             if (_combatLabel != null) _combatLabel.Text = "战 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Strength));
             if (_powerLabel != null) _powerLabel.Text = "势 " + SafeNum(ComputeDisplayed(CombatManager.CombatType.Power));
@@ -1317,8 +1353,11 @@ namespace Script.UI
         /// 【2026-10-20】卡面数值标签（费用 / 调 / 战 / 势 / 防）→ 统一"暖金 + 黑描边"的角标风格，
         /// 与封/附角标同族。**只改样式不改位置**（位置由场景锚点决定）。
         /// </summary>
+        private bool _valueStyleApplied;
         private void ApplyValueBadgeStyle()
         {
+            if (_valueStyleApplied) return;
+            _valueStyleApplied = true;
             CardBadgeStyle.Apply(_costLabel, CardBadgeStyle.ValueFontSize, CardBadgeStyle.ValueOutline);
             CardBadgeStyle.Apply(_defenseLabel, CardBadgeStyle.ValueFontSize, CardBadgeStyle.ValueOutline);
             // 底部三连"调/战/势"是左对齐排布 ⇒ 不强制居中（否则 HBox 内每格居中会左右跳）
@@ -1425,6 +1464,9 @@ namespace Script.UI
             //  · **提示性文字**（实例ID/类别/子类型/领域）= 与印刷卡图重复的说明 ⇒ 默认隐藏，只有打开 GM 命令框才显示；
             //  · **数值**（费用/调/战/势/防）= 印刷卡图上没有当前值（含效果修正），必须常显，走角标风格。
             bool hint = isFaceUp && CardTextVisibility.ShowHintText;
+#if GODOT_WEB
+            if (hint && _hintDirty) RefreshHintText();
+#endif
             if (_instanceIdLabel != null) _instanceIdLabel.Visible = hint;
             if (_categoryLabel != null) _categoryLabel.Visible = hint;
             if (_subCategoriesLabel != null) _subCategoriesLabel.Visible = hint;
@@ -1912,6 +1954,19 @@ namespace Script.UI
         /// <summary>刷新子类型标签，格式如"子类型：鸟/魔宠"。
         /// 静态模板子类型按原顺序在前，运行时授予的子类型（如 JC030 的"吸血鬼"）追加在末尾去重显示。
         /// 【P3·K4】被"改写掉"的子类别（JC036 初拥把人类改成吸血鬼）**不显示**——与 `HasSubCategory` 同解。</summary>
+#if GODOT_WEB
+        private bool _hintDirty;
+        private void RefreshHintText()
+        {
+            if (_instance == null) return;
+            if (_instanceIdLabel != null) _instanceIdLabel.Text = _instance.UID;
+            if (_categoryLabel != null) _categoryLabel.Text = CategoryText(_instance.EffectiveCategoryFlag);
+            RefreshSubCategoriesLabel();
+            RefreshMagicDomainsLabel();
+            _hintDirty = false;
+        }
+#endif
+
         private void RefreshSubCategoriesLabel()
         {
             if (_subCategoriesLabel == null || _instance == null) return;

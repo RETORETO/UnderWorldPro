@@ -92,7 +92,7 @@ namespace Script.Net.Godot
             if (_archetype != "green-black-renown" || (_snapshot?.TurnCount ?? 1) > 3 ||
                 Template(card)?.HasUnconditionalInherentKeyword("公开") == true ||
                 _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat) < 4 ||
-                _cards.Any(c => c.Zone == CardZone.AreaZone && c.ControllerId == _seat && c.IsCovert) ||
+                _cards.Any(c => c.ControllerId == _seat && SnapshotFilter.IsAreaCovert(c)) ||
                 !Pending(area, CombatType.Power) || LibraryBudget() <= 2 ||
                 Total(area, _seat, CombatType.Power) < Total(area, 3 - _seat, CombatType.Power)) return 0;
             bool canAttach = _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "BH012") &&
@@ -142,7 +142,7 @@ namespace Script.Net.Godot
         internal double NightPatrolDestination(string moverUid, string area)
         {
             var mover = Find(moverUid);
-            if (mover == null || !mover.IsCovert || mover.ControllerId != _seat || mover.Zone != CardZone.AreaZone) return 0;
+            if (!SnapshotFilter.IsAreaCovert(mover) || mover.ControllerId != _seat) return 0;
             string origin = mover.ZoneDetailId;
             int from = AreaSlot(origin), to = AreaSlot(area);
             if (from <= 0 || to <= 0 || Math.Abs(from - to) != 1) return 0;
@@ -165,8 +165,6 @@ namespace Script.Net.Godot
 
         internal bool AlreadySecret => Secrecy(_seat) > 0;
 
-        internal bool IsCarmen(string uid) => IsCard(Find(uid), "CQ024");
-
         internal double CarmenTarget(ZoneCardRef target)
         {
             if (target == null || target.ControllerId != 3 - _seat || target.Zone != CardZone.AttachedZone ||
@@ -175,8 +173,17 @@ namespace Script.Net.Godot
             return 12 + card.Cost * 4 + (target.AttachedToUid != null ? 5 : 0);
         }
 
-        internal bool PayForCarmen(int required) => required > 0 && _player?.AvailableMana >= required &&
-            Secrecy(_seat) <= Secrecy(3 - _seat) && _cards.Any(c => CarmenTarget(c) > 0);
+        internal bool PayOptionalPlayCost(string uid, int required)
+        {
+            // 正面打出、付费现身给出的是含额外费用的整笔报价。免费打出的声明窗金额为 0。
+            if (required == 0) return true;
+            if (required < 0 || _player == null || _player.AvailableMana < required) return false;
+            var source = Find(uid);
+            if (IsCard(source, "CQ024"))
+                return Secrecy(_seat) <= Secrecy(3 - _seat) && _cards.Any(c => CarmenTarget(c) > 0);
+            if (IsCard(source, "BQ029")) return !AlreadySecret && HasBloodSource();
+            return true;
+        }
 
         internal double CarmenPlay(int mana, int cost)
         {
@@ -223,12 +230,15 @@ namespace Script.Net.Godot
             return score + (after - before) * 14 + (target.IsTapped || uid == sourceToRemove ? -12 : 10);
         }
 
+        private bool HasBloodSource() => _cards.Any(c => !c.IsHidden &&
+            (IsCard(c, "BQ040") || IsCard(c, "XQ014")) &&
+            (c.Zone.IsGraveyardLike() && c.ZoneOwnerId == _seat || c.Zone == CardZone.SealedZone &&
+                Find(c.SealedByUid) is { Zone: CardZone.CouncilZone } council && council.ZoneOwnerId == _seat));
+
         internal double BloodAbility(string source, string host, bool search)
         {
             if (search && !_cards.Any(c => c.Zone == CardZone.Deck && c.ZoneOwnerId == _seat)) return BotArchetypePolicy.Hold;
-            if (!search && !_cards.Any(c => IsCard(c, "BQ040") &&
-                (c.Zone == CardZone.Graveyard && c.ZoneOwnerId == _seat || c.Zone == CardZone.SealedZone &&
-                    Find(c.SealedByUid) is { Zone: CardZone.CouncilZone } council && council.ZoneOwnerId == _seat)))
+            if (!search && !HasBloodSource())
                 return BotArchetypePolicy.Hold;
             double target = BloodHost(host, source);
             return target >= 0 ? (search ? 37 : 35) + target : BotArchetypePolicy.Hold;

@@ -249,6 +249,25 @@ namespace Script.Tests
 
         // ==================== ④ JC057 在场且未横置、且同地区 → 授权检视敌方暗藏者 ====================
 
+        [Scenario("SCN-R187-HOVER")]
+        public void TestJC057_潜伏的地区附属也能上报合法悬浮检视()
+        {
+            var game = NewGame();
+            string area = JzWmFixture.Area(game);
+            game.AreaManager.AddPowerMark(area, 2, 2);
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ073_daozushen"), 2);
+            game.ZoneManager.AttachAndRegister(child, null, area);
+            child.SetCovert(true);
+            Assert.IsFalse(game.PlayerActionService.InspectByHover(1, child.UID));
+            var inspector = JzWmFixture.Field(game, Load("JC057_jiankongyuan"));
+            Assert.IsTrue(game.BuildSnapshotFor(1).View.InspectableCovertUids.Contains(child.UID));
+            Assert.IsTrue(game.PlayerActionService.InspectByHover(1, child.UID));
+            Assert.IsFalse(game.PlayerActionService.InspectByHover(2, child.UID));
+            inspector.SetTapped(true);
+            Assert.IsFalse(game.PlayerActionService.InspectByHover(1, child.UID));
+            Assert.IsTrue(game.BuildSnapshotFor(1).Zones.Single(c => c.Uid == child.UID).IsHidden);
+        }
+
         [Scenario("SCN-JC057-2-AUTHORIZED")]
         public void TestJC057_未横置同地区可检视敌方暗藏者()
         {

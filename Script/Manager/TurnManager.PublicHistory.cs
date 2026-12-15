@@ -148,7 +148,7 @@ public partial class TurnManager
             if (string.IsNullOrEmpty(uid) || !seenCardUids.Add(uid)) return;
             var target = _cardManager?.GetInstance(uid);
             if (IsPublicHistoryZone(target)) Add($"《{EffectDisplayText.CardNameOf(target)}》");
-            else if (target is { IsCovert: true, CurrentZone: CardZone.AreaZone })
+            else if (CardManager.IsCovertOnFieldForPaidReveal(target))
                 Add(HistoryAreaName(target.ZoneDetailId) is string area ? $"{area}的暗藏者" : "暗藏者");
             else if (target is { IsPlanFaceDown: true, CurrentZone: CardZone.AttachedZone })
                 Add("一张秘密计划");

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cv5j516os3jhn"
+
+[deps]
+
+files=["res://工具/bot-ten-reviewed.原缺题号.translation", "res://工具/bot-ten-reviewed.补登记.translation", "res://工具/bot-ten-reviewed.场景.translation", "res://工具/bot-ten-reviewed.范围.translation", "res://工具/bot-ten-reviewed.不适用.translation", "res://工具/bot-ten-reviewed.类别.translation", "res://工具/bot-ten-reviewed.费用.translation", "res://工具/bot-ten-reviewed.无需指定目标.translation", "res://工具/bot-ten-reviewed.窗口.translation", "res://工具/bot-ten-reviewed.专项.translation"]
+
+source_file="res://工具/bot-ten-reviewed.csv"
+dest_files=["res://工具/bot-ten-reviewed.原缺题号.translation", "res://工具/bot-ten-reviewed.补登记.translation", "res://工具/bot-ten-reviewed.场景.translation", "res://工具/bot-ten-reviewed.范围.translation", "res://工具/bot-ten-reviewed.不适用.translation", "res://工具/bot-ten-reviewed.类别.translation", "res://工具/bot-ten-reviewed.费用.translation", "res://工具/bot-ten-reviewed.无需指定目标.translation", "res://工具/bot-ten-reviewed.窗口.translation", "res://工具/bot-ten-reviewed.专项.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

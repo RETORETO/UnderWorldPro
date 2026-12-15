@@ -72,6 +72,7 @@ namespace Script.Tests
             public int NoTarget { get; set; }
             public int Unaffordable { get; set; }
             public string Reason { get; set; }
+            public Dictionary<string, int> GateReasons { get; set; }
             public int Overrides { get; set; }
             public int SupportOverrides { get; set; }
             public string NormalKey { get; set; }
@@ -169,6 +170,7 @@ namespace Script.Tests
         internal void BeforeChoice(int seat, ChoiceRequest request, ChoiceResult result)
         {
             if (request == null || result == null || _checked || request.PlayerId != seat) return;
+            ObserveDecision(seat, request, result);
             if ((request.SourceUid == null || request.SourceUid != (_r.SourceUid ?? _subject.SubmittedUid)) &&
                 !(seat == _r.Seat && _subject.IsTrigger && (request.SourceEffectId == _r.EffectId ||
                   request.OptionEffectIds?.Contains(_r.EffectId) == true))) return;
@@ -312,6 +314,10 @@ namespace Script.Tests
 
         private void Push(StackEntry e)
         {
+            if (e.Kind == ResolveKind.AreaWon && _r.Resolution is { Effect: "CQ033_2_WinAreaIfSecretAndSevenSealed" } house &&
+                Game.StackManager.Resolving == _entry && _matched.Contains(_entry) &&
+                e.WinnerId == _r.Seat && e.WonAreaUid == house.Area)
+                _houseWin = e;
             if (_matched.Count != 0 && !_checked)
             {
                 var response = new Response(e.ControllerId, e.Kind.ToString(), e.SourceCardUid, e.TargetCardUid, e.HistoryPaidMana);
@@ -334,7 +340,16 @@ namespace Script.Tests
                 if (origin != _subject.Zone) return;
             }
             else if (source.UID != _r.SourceUid || !_awaiting && !_accepted) return;
-            if (_r.EffectId != null ? BotEffectStatistics.EffectId(e, source) != _r.EffectId : !e.IsCard) return;
+            string[] shared = null;
+            if (_r.EffectId != null && BotEffectStatistics.EffectId(e, source) != _r.EffectId)
+            {
+                if (!e.IsCard || e.Kind != ResolveKind.EventToGraveyard || e.EffectDataEffect != null ||
+                    source.PlayerTemplate?.EffectDataList == null || BotEffectStatistics.EffectId(e, source) != null) return;
+                shared = source.PlayerTemplate.EffectDataList.Where(x => x?.Timing == EffectTiming.OnSorceryCast)
+                    .Select(x => x.EffectId).ToArray();
+                if (shared.Length < 2 || shared.Count(id => id == _r.EffectId) != 1) return;
+            }
+            if (_r.EffectId == null && !e.IsCard) return;
             string modes = BotEffectStatistics.ModeIndices(e);
             if (_subject.Mode is int mode && modes?.Split(',').Contains(mode.ToString()) != true) return;
             if (_subject.IsTrigger)
@@ -361,6 +376,7 @@ namespace Script.Tests
             _r.MatchedModes = modes;
             _r.MatchedEnqueued++;
             BeginResolution(e, source);
+            _r.Resolution.SharedCastEffects = shared;
         }
 
         private void Remove(StackEntry e)
@@ -387,8 +403,11 @@ namespace Script.Tests
             if (entry == null) return;
             if (_matched.Contains(entry))
             {
-                _r.MatchedDispatched++;
-                _r.Verbs.Add(verb.ToString());
+                if (_r.Resolution.SharedCastEffects == null || effect?.EffectId == _r.EffectId)
+                {
+                    _r.MatchedDispatched++;
+                    _r.Verbs.Add(verb.ToString());
+                }
                 TraceDispatch(entry, effect, verb);
             }
             if (ReferenceEquals(entry, _victim)) _victimResolved = true;
@@ -412,13 +431,17 @@ namespace Script.Tests
 
         private void Finish(StackEntry e)
         {
+            if (_houseWin != null && ReferenceEquals(_houseWin, e))
+                _r.Resolution.AreaWinResolved = e.HistoryOutcome == PublicHistoryOutcome.Succeeded;
             if (_responses.Remove(e, out var response)) response.Outcome = e.HistoryOutcome.ToString();
             if (_matched.Remove(e))
             {
                 _r.MatchedOutcome = e.HistoryOutcome.ToString();
                 CaptureAfter();
                 EndResolution(e);
-                if (e.HistoryOutcome == PublicHistoryOutcome.Succeeded) _r.MatchedCompleted++;
+                if (e.HistoryOutcome == PublicHistoryOutcome.Succeeded &&
+                    (_r.Resolution.SharedCastEffects == null || _r.Resolution.Steps.Any(s => s.Effect == _r.EffectId)))
+                    _r.MatchedCompleted++;
             }
             if (e == _victim) _victimResolved = true;
             if (e != _entry) return;
@@ -512,6 +535,7 @@ namespace Script.Tests
             _r.CandidateWindows = play?.CandidateWindows ?? 0;
             _r.NeedsValidation = play?.NeedsValidation ?? 0;
             _r.Blocked = play?.Blocked ?? 0;
+            if (_subject.GateReasons.Count > 0) _r.GateReasons = _subject.GateReasons;
             _r.NoTarget = play?.NoTarget ?? 0;
             _r.Unaffordable = play?.Unaffordable ?? 0;
             bool verified = _checked && (_verifiedSpecial || _accepted && _succeeded && _dispatched &&

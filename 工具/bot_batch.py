@@ -113,8 +113,17 @@ def schedule(plan):
         require(purpose == "exploration" and len(seeds) == len(plan["SubjectSeats"]) == 1 and
                 set(opening) <= {k for p in pairs for k in (p[0], opening_key(p))} and
                 all(type(s) is int and 0 <= s <= 2147483647 for s in opening.values()), "起手提示只适用于单席单种子的探索")
-    for pair, seed, pos, first in itertools.product(
-            pairs, seeds, plan.get("SubjectSeats", [1, 2]), plan.get("FirstPlayers", [1, 2])):
+    if "ReplayOpenings" in plan:
+        replay = plan["ReplayOpenings"]
+        require(purpose == "exploration" and not opening and len(replay) == len(pairs)
+                and set(replay) == {opening_key(p) for p in pairs}, "复现清单须与探索分支一一对应")
+        require(all(isinstance(v, list) and len(v) == 3 and all(type(i) is int for i in v)
+                    and 0 <= v[0] <= 2147483647 and v[1] in (1, 2) and v[2] in (1, 2)
+                    for v in replay.values()), "复现种子、席位或先手无效")
+        schedule_rows = ((p, *replay[opening_key(p)]) for p in pairs)
+    else:
+        schedule_rows = itertools.product(pairs, seeds, plan.get("SubjectSeats", [1, 2]), plan.get("FirstPlayers", [1, 2]))
+    for pair, seed, pos, first in schedule_rows:
         require(len(pair) in (3, 4), "每项探索配对需指定牌号、探索方、对手和可选目标")
         card, subject, opponent = pair[:3]
         seed = opening.get(opening_key(pair), opening.get(card, seed))

@@ -579,6 +579,28 @@ namespace Script.Tests
             Assert.AreEqual(before.p1 + 1, game.AreaManager.GetMarks(area).p1, "触发结算 → +1 势力标志");
         }
 
+        public void TestCQ021_SecretRenownSoloAndSharedCap()
+        {
+            var game = NewGame();
+            string area = FirstArea(game);
+            var c = OnField(game, JzWmFixture.Load("CQ", "CQ021_sheshengrengongtailang"), 1, area);
+            var view = new 推入触发视图();
+            game.TurnManager.SetTriggerView(view);
+            void Check(int total)
+            {
+                game.TurnManager.EmitPowerCombatEnded(area);
+                ResolveStackOnce(game);
+                Assert.AreEqual(total, game.AreaManager.GetPowerMark(area, 1));
+            }
+            Check(0);
+            CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret, 1);
+            Assert.IsTrue(c.HasActiveKeyword("声望"));
+            Check(1);
+            OnField(game, Load("JC011_demositinidamofashi"), 1, area);
+            Check(2);
+            Assert.AreEqual(1, game.EffectEngine.PlacementsThisWindow("声望", area, 1));
+        }
+
         /// <summary>
         /// 【B-JC011-1】报障原话：「声望添加了多个势力标记」。
         ///

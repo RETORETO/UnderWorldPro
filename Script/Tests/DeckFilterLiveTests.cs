@@ -70,6 +70,72 @@ namespace Script.Tests
             return builder;
         }
 
+        public void Test秘社与玩家卡独立检索()
+        {
+            var b = Make(out var host);
+            try
+            {
+                var player = b.GetNode<LineEdit>("PoolPanel/SearchBox");
+                var council = b.GetNode<LineEdit>("PoolPanel/CouncilSearchBox");
+                var toggle = (Button)Fld(b, "_filterToggleButton");
+                var pack = (OptionButton)Fld(b, "_councilPack");
+                var color = (OptionButton)Fld(b, "_councilColor");
+                var org = (OptionButton)Fld(b, "_councilOrg");
+                var paths = (System.Collections.Generic.List<string>)Fld(b, "_councilFilterPaths");
+                void Choose(OptionButton option, int i)
+                {
+                    option.Select(i);
+                    option.EmitSignal(OptionButton.SignalName.ItemSelected, (long)i);
+                }
+
+                TypeInto(player, "JC001");
+                b.GetNode<CheckBox>("PoolPanel/FilterModeBar/CouncilModeCheck").ButtonPressed = true;
+                Assert.IsTrue(!player.Visible && council.Visible && council.Text == "");
+                toggle.ButtonPressed = true;
+                Assert.IsTrue(((Control)Fld(b, "_councilFields")).Visible);
+                Assert.IsFalse(((Control)Fld(b, "_costBar")).Visible);
+                var codes = new System.Collections.Generic.HashSet<string>();
+                foreach (string path in paths)
+                    codes.Add(Script.IO.CardTemplateLookup.LoadCouncilByPath(path).UID.Substring(2,2));
+                Assert.AreEqual(codes.Count+1, pack.ItemCount);
+                int bq = -1, agency = -1;
+                for (int i = 1; i < pack.ItemCount; i++)
+                {
+                    string code = pack.GetItemMetadata(i).AsString();
+                    Assert.IsTrue(codes.Remove(code), "卡包必须有可选秘社且不重复");
+                    if (code == "BQ") bq = i;
+                }
+                for (int i = 1; i < org.ItemCount; i++)
+                    if (org.GetItemText(i) == "国家机构") agency = i;
+                Assert.IsTrue(bq > 0 && agency > 0);
+                Choose(pack, bq);
+                Choose(org, agency);
+                Choose(color, 1+(int)CardColor.Gray);
+                Assert.AreEqual(1, paths.Count);
+                Assert.IsTrue(paths[0].Contains("MSBQ02"));
+                Choose(color, 1+(int)CardColor.Red);
+                Assert.AreEqual(0, paths.Count);
+                Choose(color, 0);
+                TypeInto(council, "msbq 修格斯");
+                b.GetNode<CheckBox>("PoolPanel/FilterModeBar/CardModeCheck").ButtonPressed = true;
+                Assert.IsTrue(player.Visible && !council.Visible && player.Text == "JC001");
+                Assert.IsFalse(toggle.ButtonPressed);
+                Assert.IsTrue(Hits(b)>0);
+                b.GetNode<CheckBox>("PoolPanel/FilterModeBar/CouncilModeCheck").ButtonPressed = true;
+                Assert.AreEqual("msbq 修格斯", council.Text);
+                Assert.IsTrue(toggle.ButtonPressed && org.Selected == agency && pack.Selected == bq);
+                Assert.AreEqual(1, paths.Count);
+                TypeInto(council, "不存在的秘社");
+                ((Timer)Fld(b, "_searchTimer")).EmitSignal(Timer.SignalName.Timeout);
+                Assert.AreEqual(0, paths.Count);
+            }
+            finally
+            {
+                host.RemoveChild(b);
+                b.QueueFree();
+            }
+        }
+
         public void TestLiveFilterWiring()
         {
             var b = Make(out var host);

@@ -81,7 +81,7 @@ namespace Script.Net.Godot
             var host = Find(source);
             string area = placement ?? host?.ZoneDetailId;
             if (target == null || area == null || target.Uid == source || target.ZoneDetailId != area ||
-                target.Zone != CardZone.AreaZone || !target.IsCovert && !Character(target) ||
+                !SnapshotFilter.IsAreaCovert(target) && !Character(target) ||
                 HasBattleImmunity(target)) return -35;
             bool enemy = target.ControllerId == 3 - _seat;
             if (enemy && (target.HasGuard || target.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0)) return -15;

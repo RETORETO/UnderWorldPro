@@ -168,6 +168,7 @@ namespace Script.Tests
         }
         [Scenario("SCN-WM078-WIRING-B882EA80E2")]
         [Scenario("SCN-WM078-BOUNDARY-B882EA80E2")]
+        [Scenario("SCN-R187-LOCK-AURA")]
         public void TestWM078_本地区敌方锁定或创伤包含暗藏者()
         {
             var g = JzWmFixture.Game();
@@ -187,6 +188,17 @@ namespace Script.Tests
             Assert.AreEqual(baseline + 1, IconCountRule.CountOnCard(self, "黑眼"), "正面敌方创伤也满足");
             g.CardManager.RemoveCounter(wounded, CardInstance.TraumaMarkCounter, 1);
             Assert.AreEqual(baseline, IconCountRule.CountOnCard(self, "黑眼"), "移除最后一个有效标志时撤销");
+            var child = g.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 2);
+            g.ZoneManager.AttachAndRegister(child, null, self.ZoneDetailId);
+            g.CardManager.AddCounter(child, "锁定标志", 1);
+            Assert.AreEqual(baseline + 1, IconCountRule.CountOnCard(self, "黑眼"), "同区敌方地区附属保留角色资格时也触发重算");
+            g.CardManager.RemoveCounter(child, "锁定标志", 1);
+            Assert.AreEqual(baseline, IconCountRule.CountOnCard(self, "黑眼"));
+            child.SetCovert(true);
+            g.CardManager.AddCounter(child, "锁定标志", 1);
+            Assert.AreEqual(baseline + 1, IconCountRule.CountOnCard(self, "黑眼"), "同区敌方地区附属潜伏后仍算暗藏者");
+            g.CardManager.RemoveCounter(child, "锁定标志", 1);
+            Assert.AreEqual(baseline, IconCountRule.CountOnCard(self, "黑眼"));
         }
         public void TestJZ016_操控具名角色不把敌方或暗藏者算入()
         {

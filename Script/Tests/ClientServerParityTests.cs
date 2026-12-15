@@ -234,6 +234,98 @@ namespace Script.Tests
             Assert.IsFalse(clientOk, "客户端同一函数 + 投影封锁态也必须不通过");
         }
 
+        public void TestParity_暗藏者不继承白星_地区与对抗()
+        {
+            SetupMatch(mindAssets: 0, viewerSeat: 2);
+            string area = _server.AreaManager.GetOrderedAreaUids()[0];
+            var card = ServerCard("res://Cards/Data/PlayerCards/BQ/BQ004_qishoushejishi.tres", CardZone.AreaZone, area);
+            Assert.AreEqual(0, card.PlayerTemplate.Power);
+            Assert.AreEqual(2, card.PlayerTemplate.FirstStrikePower);
+
+            void Check(bool covert, int first, bool tapped, bool suppressed = false)
+            {
+                _server.TurnManager.FirstPlayerId = first;
+                _server.PlayerManager.SetFirstPlayer(first);
+                card.SetTapped(tapped);
+                SyncClient();
+                int white = covert ? 0 : 2;
+                int single = covert ? (suppressed ? 0 : 1) : (first == 1 ? 2 : 0);
+                int total = tapped ? 0 : single;
+                void CheckSide(string side, CardInstance c, ZoneManager zones, PlayerManager players)
+                {
+                    string tag = $"{side} BQ004 先手=P{first} 暗藏={covert} 横置={tapped} 压制={suppressed}";
+                    Assert.IsNotNull(c, tag);
+                    Assert.AreEqual(covert, c.IsCovert, tag);
+                    Assert.AreEqual(tapped, c.IsTapped, tag);
+                    Assert.AreEqual(suppressed, c.CovertPowerSuppressed, tag);
+                    Assert.AreEqual(first == 1, players.IsFirstPlayer(1), tag);
+                    Assert.AreEqual(white, c.FirstStrikePowerTotal, tag + " 有效先手势力");
+                    Assert.AreEqual(white, IconCountRule.CountOnCard(c, "白星"), tag + " 有效白星");
+                    Assert.AreEqual(single, AreaStatsCalculator.ValueOf(c, CombatManager.CombatType.Power, players), tag + " 单卡");
+                    AreaStatsCalculator.GetBothAreaStats(zones, players, area, out var p1, out _);
+                    Assert.AreEqual(total, p1.pow, tag + " 地区标签");
+                    Assert.AreEqual(total, AreaStatsCalculator.SumPlayerValue(zones, players, area, 1,
+                        CombatManager.CombatType.Power), tag + " 势力对抗");
+                    if (covert)
+                    {
+                        Assert.AreEqual(0, p1.inv, tag);
+                        Assert.AreEqual(0, p1.bat, tag);
+                    }
+                }
+                CheckSide("服务端", card, _server.ZoneManager, _server.PlayerManager);
+                var enemy = ClientCard(card);
+                CheckSide("对手", enemy, _client.ClientZoneManager, _client.ClientPlayerManager);
+                Assert.AreEqual(covert ? "__public_covert" : card.PlayerTemplate.UID, enemy.PlayerTemplate.UID,
+                    "对手只在正面时获得真实模板");
+                Assert.AreEqual(2, IconCountRule.CountPrintedOnCard(card, "白星"), "暗藏不改印刷值");
+            }
+
+            foreach (bool covert in new[] { false, true })
+            {
+                card.SetTapped(false);
+                card.SetCovert(covert);
+                foreach (int first in new[] { 2, 1 })
+                    foreach (bool tapped in new[] { false, true })
+                        Check(covert, first, tapped);
+            }
+
+            ServerCard("res://Cards/Data/PlayerCards/JC/JC123_yinhunzhezhudi.tres", CardZone.AreaZone, area, ownerId: 2);
+            _server.CardManager.AddCounter(card, "锁定标记");
+            Check(true, 1, false, suppressed: true);
+            _server.CardManager.RemoveCounter(card, "锁定标记");
+            Check(true, 1, false);
+            card.SetCovert(false);
+            Check(false, 1, false);
+            Check(false, 2, false);
+        }
+
+        public void TestParity_暗藏时授予和标志也不产生有效白星()
+        {
+            SetupMatch(mindAssets: 0, viewerSeat: 1);
+            string area = _server.AreaManager.GetOrderedAreaUids()[0];
+            var card = ServerCard("res://Cards/Data/PlayerCards/BQ/BQ004_qishoushejishi.tres", CardZone.AreaZone, area);
+            _server.TurnManager.FirstPlayerId = 1;
+            _server.PlayerManager.SetFirstPlayer(1);
+            card.SetCovert(true);
+            card.Grant("Attribute", "先手势力");
+            card.Grant("Icon", "白星");
+            card.AddCounter("白星");
+            SyncClient();
+            foreach (var c in new[] { card, ClientCard(card) })
+            {
+                Assert.IsNotNull(c);
+                Assert.AreEqual(2, c.PlayerTemplate.FirstStrikePower, "持有者能看到印刷白星");
+                Assert.AreEqual(1, c.GetAttributeRaw("先手势力"), "保留原始授予账本");
+                Assert.AreEqual(1, c.IconMarkCount("白星"));
+                Assert.AreEqual(0, c.GetAttribute("先手势力"));
+                Assert.IsFalse(c.HasIcon("白星"));
+                Assert.AreEqual(0, c.FirstStrikePowerTotal);
+                Assert.AreEqual(0, IconCountRule.CountOnCard(c, "白星"));
+            }
+            Assert.AreEqual(1, AreaStatsCalculator.GetAreaStats(_client.ClientZoneManager,
+                _client.ClientPlayerManager, area, 1).pow, "即使看得到真实模板，暗藏者仍只计 1 点");
+        }
+
         /// <summary>P1 回归：JC001-B 白眼（先手调查+1）在共用 AreaStatsCalculator 下两端同值。</summary>
         public void TestParity_白眼先手调查两端同值()
         {

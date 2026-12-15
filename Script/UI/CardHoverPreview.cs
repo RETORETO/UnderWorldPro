@@ -65,7 +65,7 @@ namespace Script.UI
         /// 会明显"跟丢"（卡变大了浮层还停在旧位置）。传一个委托，浮层可见期间每帧按它重算一次位置。
         /// null ⇒ 不跟随（场上/资产等静止卡，零开销）。
         /// </summary>
-        public void TrackAnchor(System.Func<Rect2> provider) => _anchorProvider = provider;
+        public void TrackAnchor(System.Func<Rect2> provider) { if (!ClickPinned) _anchorProvider = provider; }
         private System.Func<Rect2> _anchorProvider;
         private PreviewSide _side = PreviewSide.Right;
 
@@ -302,7 +302,57 @@ namespace Script.UI
         private float ScaledWidth => PREVIEW_WIDTH * LiveScale;
         private float ScaledHeight => PREVIEW_HEIGHT * LiveScale;
 
-        private float LiveScale => (PreviewScale > 0f ? PreviewScale : 1f) * UserZoom;
+        private const string VideoPath = "user://card_preview.cfg";
+        internal static int DefaultPercent { get; private set; } = ReadDefault();
+        private static int ReadDefault()
+        {
+            using var cfg = new ConfigFile();
+            return cfg.Load(VideoPath) == Error.Ok
+                ? Mathf.Clamp(cfg.GetValue("video","card_percent",115).AsInt32(),75,175) : 115;
+        }
+
+        internal static bool SetDefaultPercent(int percent)
+        {
+            DefaultPercent = Mathf.Clamp(percent,75,175);
+            ResetUserZoom();
+            using var cfg = new ConfigFile();
+            cfg.SetValue("video","card_percent",DefaultPercent);
+            return cfg.Save(VideoPath) == Error.Ok;
+        }
+
+        private float LiveScale => (PreviewScale > 0f ? PreviewScale : 1f) * UserZoom * DefaultPercent / 100f;
+        internal bool ClickPinned { get; private set; }
+        private Vector2? _pinStart;
+
+        internal void HandlePin(InputEvent ev)
+        {
+            if (!IsShowing || !IsVisibleInTree()) return;
+            if (ClickPinned && ev.IsActionPressed("ui_cancel")) { HidePreview(); return; }
+            if (ev is InputEventMouseMotion motion && _pinStart is Vector2 start &&
+                motion.ButtonMask.HasFlag(MouseButtonMask.Left) && start.DistanceTo(motion.GlobalPosition) > 7)
+            {
+                HidePreview();
+                return;
+            }
+            if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
+            if (!mb.Pressed) { _pinStart = null; return; }
+            if (ClickPinned)
+            {
+                if (AnchorRectNow().HasPoint(mb.GlobalPosition) || ContainsGlobalPoint(mb.GlobalPosition))
+                {
+                    ClickPinned = false;
+                    _pinStart = null;
+                    _pointerGraceUntilMs = Time.GetTicksMsec() + PointerHoldGraceMs;
+                }
+                else HidePreview();
+                return;
+            }
+            if (mb.DoubleClick || !AnchorRectNow().HasPoint(mb.GlobalPosition)) return;
+            _curAnchor = AnchorRectNow();
+            _anchorProvider = null;
+            _pinStart = mb.GlobalPosition;
+            ClickPinned = true;
+        }
 
         /// <summary>存活实例表（滚轮改比例后要通知每一个正在显示的浮层原地重排）。</summary>
         private static readonly List<CardHoverPreview> Live = new();
@@ -407,6 +457,7 @@ namespace Script.UI
         /// </summary>
         public override void _Input(InputEvent @event)
         {
+            HandlePin(@event);
             if (@event is not InputEventMouseButton mb || !mb.Pressed) return;
             if (mb.ButtonIndex != MouseButton.WheelUp && mb.ButtonIndex != MouseButton.WheelDown) return;
             if (!IsShowing) return;
@@ -518,6 +569,7 @@ namespace Script.UI
         public void ShowFor(CardInstance card, Rect2 anchorRect, object owner, PreviewSide side,
             string areaHint = null)
         {
+            if (ClickPinned) return;
             if (card == null) { HidePreview(); return; }
             if (_frame == null) return;   // 尚未 _Ready
 
@@ -526,6 +578,7 @@ namespace Script.UI
             _pointerPinned = false;          // 新的一次悬浮：指针保持状态从头算（见上方"指针保持"段）
             _pointerGraceUntilMs = 0;
             BaseCardData template = (BaseCardData)card.AreaTemplate ?? card.Template;
+            if (ClickPinned) return;
             if (template == null) { HidePreview(); return; }
 
             NoteWheelZoomTarget(template, card, null);   // 换卡才重新攒"停留 2s"，同一张卡重复弹不打断
@@ -786,6 +839,8 @@ namespace Script.UI
         /// <summary>隐藏浮层。</summary>
         public void HidePreview()
         {
+            ClickPinned = false;
+            _pinStart = null;
             _current = null;
             CurrentOwner = null;
             _anchorProvider = null;
@@ -813,6 +868,7 @@ namespace Script.UI
         /// <summary>归属卡被移出：能接力就挂起关闭（返回 true＝本次不关，交给每帧的指针轮询）。</summary>
         public bool TryHoldOnPointerExit()
         {
+            if (ClickPinned) return true;
             // 总线上的 `Overlay` 可能是**已移出场景树**的悬挂引用（视图切换/测试收尾时不会立刻 Free）
             // ⇒ 先判在树再取鼠标：`GetGlobalMousePosition()` 在无 viewport 时会抛引擎 ERROR，
             // 而 `EngineErrorGate` 会把这条 ERROR 归因到当前测试套件，造成"用例全绿却 exit 1"。
@@ -886,6 +942,12 @@ namespace Script.UI
         public override void _Process(double delta)
         {
             TickWheelZoomDwell();   // 【2026-11-22】滚轮接管前的"静止 2s"计时（见上方段落注释）
+            if (ClickPinned)
+            {
+                if (CurrentOwner is Control source && (!IsInstanceValid(source) || !source.IsVisibleInTree() ||
+                    source is CardUI card && !card.VisualFaceUp)) HidePreview();
+                return;
+            }
             TickPointerHold();   // 【2026-11-20】"指针停在浮层上就不关"（仅总线驱动的单卡浮层开启）
             if (_anchorProvider == null || _frame == null || !_frame.Visible) return;
             // 钉住期间**不再跟锚点**：卡离场后会缩回静止尺寸/落回原位，跟过去等于把浮层从指针底下拖走，

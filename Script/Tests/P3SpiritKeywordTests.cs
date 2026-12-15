@@ -179,5 +179,54 @@ namespace Script.Tests
             game.CardManager.DealDamageToInstance(spirit, 2);
             Assert.AreEqual(0, spirit.Damage, "暗藏者免疫伤害（不写伤害），但原因不是灵体防止");
         }
+
+        [Scenario("SCN-SPIRIT-COVERT-DOMAINS")]
+        public void TestSpirit_本方暗藏者翻正后才可打破领域平手()
+            => CheckCovertDomain(actor: 1);
+
+        [Scenario("SCN-SPIRIT-COVERT-DOMAINS")]
+        public void TestSpirit_敌方暗藏者翻正后才可抵消领域优势()
+            => CheckCovertDomain(actor: 2);
+
+        private static void CheckCovertDomain(int actor)
+        {
+            foreach (bool printed in new[] { true, false })
+            {
+                var game = BtFixture.Game();
+                game.TurnManager.FirstPlayerId = game.TurnManager.PriorityPlayerId = actor;
+                string area = FirstArea(game);
+                var spirit = OnField(game, Load("JC022_yinluxianzi"), 1, area);
+                // 本方派遣前为 1:1，不防止；敌方派遣前为 1:0，防止。
+                var opponent = OnField(game, Load(actor == 1 ? "JC013_mo" : "JC016_zhixingbujingrui"), 2, area);
+                var card = BtFixture.Hand(game, printed ? "JC001_tonglingmaotouying" : "JC125_wuzhiluren", actor);
+                Assert.AreEqual(1, spirit.MagicDomains.Count);
+                Assert.AreEqual(actor == 1 ? 1 : 0, opponent.MagicDomains.Count);
+                bool baseline = actor == 2;
+
+                void Check(string stage, bool prevent)
+                {
+                    string label = $"P{actor} {card.PlayerTemplate.UID} {stage}";
+                    Assert.AreEqual(prevent, DamageRules.IsSpiritPrevention(spirit, game.ZoneManager), label);
+                    // JC022 印刷防御为 1。临时提高防御并在每次实测后清伤，避免翻面重算时致死。
+                    spirit.CurrentDefense = 10;
+                    game.CardManager.DealDamageToInstance(spirit, 1);
+                    Assert.AreEqual(CardZone.AreaZone, spirit.CurrentZone, label);
+                    Assert.AreEqual(prevent ? 0 : 1, spirit.Damage, label);
+                    spirit.Damage = 0;
+                }
+
+                Check("派遣前", baseline);
+                Assert.IsTrue(game.PlayerActionService.DeployCovert(actor, card.UID, area));
+                Assert.IsTrue(card.IsCovert && card.CurrentZone == CardZone.AreaZone && card.ZoneDetailId == area);
+                Check("秘密派遣", baseline);
+                Assert.IsTrue(game.CardManager.RevealCard(card));
+                Assert.IsTrue(!card.IsCovert && card.CurrentZone == CardZone.AreaZone && card.ZoneDetailId == area);
+                Assert.AreEqual(printed ? 1 : 0, card.MagicDomains.Count);
+                Check("翻正", printed ? !baseline : baseline);
+                card.SetCovert(true);
+                Assert.IsTrue(card.IsCovert && card.CurrentZone == CardZone.AreaZone && card.ZoneDetailId == area);
+                Check("再次翻背", baseline);
+            }
+        }
     }
 }

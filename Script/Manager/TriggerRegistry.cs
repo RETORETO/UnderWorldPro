@@ -167,9 +167,10 @@ namespace Script.Manager
                     if (e.Actions == null || e.Actions.Count == 0) continue;  // 没有可结算动作
                     if (e.RequireLeftWithAttachedBlood && (ctx?.LeftAttachedBloodRefs == null || ctx.LeftAttachedBloodRefs.Count == 0))
                         continue;
-                    if (!MatchesEventCardGate(e, council, ctx?.EffectiveContextCard, ctx)) continue;
+                    var eventCard = EventCardFor(e, ctx);
+                    if (!MatchesEventCardGate(e, council, eventCard, ctx)) continue;
                     if (e.Condition != null && EE?.EvaluateCondition(e.Condition.Predicate, council,
-                            ctx?.EffectiveContextCard, ctx?.EffectiveContextCard, ctx?.TriggeringPlayerId ?? -1,
+                            eventCard, eventCard, ctx?.TriggeringPlayerId ?? -1,
                             ctx?.TargetAreaId, e.Condition.Param) != true) continue;
                     collected.Add(new StackEffectInstance
                     {
@@ -259,12 +260,7 @@ namespace Script.Manager
         };
 
         /// <summary>
-        /// 【XQ 批M·2026-11-04】收集条目要写的"事件卡"UID。
-        ///
-        /// `EffectData.TargetIsEventCard=true` ⇒ 取 `ctx.EffectiveContextCard`：**进场类事件的
-        /// `ContextCard` 缺省为 null**（它只承载"结附宿主"语义，事件卡在 `SourceCard` 上），
-        /// 不这么取的话条目 `TargetCardUid` 恒空 ⇒ 结算时 `Destroy{"目标"}` 拿到 null。
-        /// 其余情况沿用 `ctx.ContextCard`（**旧行为逐字不变**）。
+        /// 记录收集时的来源和宿主版本。事件卡由 EventCardFor 区分进场者与宿主。
         /// </summary>
         private static void CaptureTriggerIdentity(StackEffectInstance trigger)
         {
@@ -331,9 +327,20 @@ namespace Script.Manager
             if (collected.Count > 0) RunTriggerPhase(collected);
         }
 
+        // 附属进场时 SourceCard 是附属，ContextCard 是宿主。自身进场能力可以引用宿主，
+        // 旁观进场的筛选、条件与事件卡锁定都应使用实际进场者。
+        private static CardInstance EventCardFor(EffectData data, TriggerContext ctx)
+            => data?.Timing == EffectTiming.EnterTriggerOther
+                ? ctx?.SourceCard ?? ctx?.ContextCard
+                : ctx?.EffectiveContextCard;
+
         private static string EventCardUidFor(Script.Data.Effects.EffectData data, TriggerContext ctx)
-            => data != null && data.TargetIsEventCard
-                ? (ctx?.EffectiveContextCard?.UID ?? "")
+            // 正常进场广播把进场者放在 SourceCard。旁观效果明确引用“触发卡”时也要
+            // 把它和收集时的版本保存到上下文，不把无目标授予改成指定目标。
+            => data != null && (data.TargetIsEventCard ||
+                data.Timing == EffectTiming.EnterTriggerOther &&
+                data.Actions?.Any(a => a?.Verb == ActionVerb.Gain && a.Args?.ElementAtOrDefault(2) == "触发卡") == true)
+                ? (EventCardFor(data, ctx)?.UID ?? "")
                 : (ctx?.ContextCard?.UID ?? "");
 
         private bool IsGrantedTriggerLocked(CardInstance card, string keyword)
@@ -401,6 +408,24 @@ namespace Script.Manager
                 return false;
             }
             if (data.EventCardExcludeSelf && eventCard == self) return false;
+            // 旁观进场与死亡按事件牌当时的身份筛选。监听者自己的朝向由 TriggerCovertMode
+            // 另判（如 LC002）。死亡后进入墓地会翻正，不能再从当前牌面推断死亡时的身份。
+            bool covertEvent = data.Timing switch
+            {
+                EffectTiming.EnterTriggerOther => eventCard.IsCovert,
+                EffectTiming.OnCardDied => ctx?.DeathVersion is { } death && death.CardUid == eventCard.UID
+                    ? death.WasCovert : eventCard.IsCovert,
+                _ => false,
+            };
+            if (covertEvent)
+            {
+                if (data.EventCardRequiresFieldCharacter || data.EventCardMustBePublic
+                    || data.EventCardNameMatchesRemembered) return false;
+                // 只允许按公开朝向匹配。其余事件门禁（关系、标志、宿主等）仍逐项检查。
+                if (hasFilter && data.EventCardFilter.Trim() is not
+                    ("朝向:暗藏" or "朝向:暗藏者" or "状态:暗藏" or "状态:暗藏者")) return false;
+                hasFilter = false;
+            }
             if (data.EventCardMustBeOwnCore
                 && EE?.ZoneManagerRef?.GetCoreCharacter(self?.EffectiveControllerId ?? -1) != eventCard) return false;
             if (data.EventAreaMustBeTask)
@@ -728,7 +753,7 @@ namespace Script.Manager
         ///  ③ 来源区——`EnterGraveyardFromZones`（传闻＝手牌/牌库），读 `TriggerContext.PreviousZone`；
         ///  ④ 无合法目标 ⇒ 不收集（同 `HasLegalTargetsForTrigger` 的既有口径，避免"进窗后选不了目标"）。
         /// </summary>
-        private void CollectInherentKeywordTriggers(EffectTiming timing, TriggerContext ctx, CardInstance card,
+        private void CollectInherentKeywordTriggers(GameEvent evt, EffectTiming timing, TriggerContext ctx, CardInstance card,
             CardZone? zoneAtTrigger, bool isEventSubject, List<StackEffectInstance> collected)
         {
             if (card == null || ctx == null) return;
@@ -793,6 +818,11 @@ namespace Script.Manager
                     ControllerId = card.EffectiveControllerId,
                     EffectDataRef = synth,
                     TargetCardUid = ctx.ContextCard?.UID ?? "",
+                    GateEventCardUid = ctx.EffectiveContextCard?.UID,
+                    GateSourceZone = zoneAtTrigger.HasValue && !EffectEngine.IsEffectActiveInZone(template, card)
+                        ? zoneAtTrigger : card.CurrentZone,
+                    GateSourceVersion = card.VersionId,
+                    GateEvent = evt.ToString(),
                     HasValidTarget = true,
                     IsAreaTarget = false,
                     EventAmount = ctx.ExtraInt,
@@ -906,6 +936,9 @@ namespace Script.Manager
                 ? (System.Collections.Generic.IEnumerable<CardInstance>)ctx.SecretDuelShown ?? System.Linq.Enumerable.Empty<CardInstance>()
                 : GetAllInstances();
 
+            // Collecting listeners only reads the board. Share declaration scans here,
+            // never across pending-effect consumption, dispatch or the next event.
+            using (EE?.BeginLegalityProjection())
             foreach (var card in scanSource)
             {
                 if (card == null) continue;
@@ -1226,7 +1259,7 @@ namespace Script.Manager
                     // 该字段只有 `OnBecomeTarget` 会填，其余时机为 null ⇒ 行为逐字不变。
                     // 一批只广播一次。仅自指触发改用各自的事件卡，旁观效果仍读批次上下文。
                     bool discardSelfTrigger = discardedSelf && data.EventCardMustBeSelf;
-                    var effectContextCard = discardSelfTrigger ? card : conditionCard;
+                    var effectContextCard = discardSelfTrigger ? card : EventCardFor(data, ctx);
                     var gateEventCard = ctx.CauseCard ?? effectContextCard;
                     if (!MatchesEventCardGate(data, card, gateEventCard, ctx)) continue;
                     // 【2026-11-28·成为目标】事件**主体**门禁（"本方吸血鬼/法师"这类，与事件卡分开）
@@ -1569,6 +1602,11 @@ namespace Script.Manager
                         ControllerId = listenerControllerId,
                         EffectDataRef = synth,
                         TargetCardUid = ctx.ContextCard?.UID ?? "",
+                        GateEventCardUid = conditionCard?.UID,
+                        GateSourceZone = zoneAtTrigger.HasValue && !EffectEngine.IsEffectActiveInZone(template, card)
+                            ? zoneAtTrigger : card.CurrentZone,
+                        GateSourceVersion = card.VersionId,
+                        GateEvent = evt.ToString(),
                         HasValidTarget = true,
                         IsAreaTarget = (timing == EffectTiming.ManeuverTrigger) || WantsAreaTarget(synth),   // 机动／显式声明地区目标
                         EventAmount = ctx.ExtraInt,
@@ -1587,7 +1625,7 @@ namespace Script.Manager
                 }
 
                 // 传闻统一合成触发，卡面词条与授予使用相同的来源区及入墓致因门禁。
-                CollectInherentKeywordTriggers(timing, ctx, card, zoneAtTrigger, isEventSubject, collected);
+                CollectInherentKeywordTriggers(evt, timing, ctx, card, zoneAtTrigger, isEventSubject, collected);
             }
 
             if (keepDuelCards)

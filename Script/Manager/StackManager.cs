@@ -318,7 +318,7 @@ public partial class StackManager : Node
         // 每条公开效果都会查询友方终止保护。只在本次只读投影内共享持续效果扫描，
         // 条目自身的保护、来源可见性和目标仍逐条计算，下一次快照重新读取场面。
         using var projection = _stack.Count > 1
-            ? Script.Manager.EffectEngine.Instance?.BeginStackProjection() : null;
+            ? Script.Manager.EffectEngine.Instance?.JoinReadOnlyProjection() : null;
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
         using var stackAudit = new FrameAuditSpan("audit.stack");
 #endif
@@ -492,8 +492,9 @@ public partial class StackManager : Node
         var source = entry.StackEffect?.Source ?? entry.SourceCard;
         bool requiresSource = effect?.RequireSourceVersionUnchanged == true || action.RequireSourceVersionUnchanged;
         bool staleSource = requiresSource && entry.SourceVersionId >= 0 && source?.VersionId != entry.SourceVersionId;
-        string subject = action.Args?.FirstOrDefault();
-
+        // 不参与棋盘预测的动作无需跨引擎读取参数。
+        if (action.Verb is ActionVerb.GenerateToken or ActionVerb.Draw or ActionVerb.DrawFromBottom) return null;
+        string subject = action.Args is { Count: > 0 } args ? args[0] : null;
         if (action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch ||
             action.Verb == ActionVerb.SacrificeChoice && subject == "资产" &&
             action.Args?.ElementAtOrDefault(2) is null or "" or "任意")
@@ -673,6 +674,8 @@ public partial class StackManager : Node
                 if (deterministic && action.RequirePredicate == "已支付额外费用" && source?.ExtraCostPaid != true) continue;
                 var (uid, version) = binding == null ? DirectTarget(entry, action.TargetSlot) : binding(action.TargetSlot);
                 var change = deterministic ? BindBoardChange(entry, action, selected, uid, version, fixedDamage) : null;
+                // 单动作且没有可预测变化时，省去最终会被丢弃的占位。多组仍保留依赖顺序。
+                if (change == null && actions is EffectAction[] { Length: 1 } && entry.ModePicks is not { Count: > 0 }) return;
                 (steps ??= new()).Add(new StackBoardStepSnap(change, group, action.ThenDependent, normal, trauma, unstoppable,
                     action.Verb == ActionVerb.Tap && action.Args?.ElementAtOrDefault(1) == "须改变朝向"));
             }

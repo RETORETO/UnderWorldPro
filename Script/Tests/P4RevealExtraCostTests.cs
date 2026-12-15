@@ -337,7 +337,7 @@ namespace Script.Tests
         {
             var game = NewGame();
             var areas = game.AreaManager.GetOrderedAreaUids();
-            GiveMana(game, 1, 8, CardColor.White);
+            GiveMana(game, 1, 6, CardColor.White);
             var jc081 = game.CardManager.CreateCardInstance(Load("JC081_yaluoer"), 1);
             game.ZoneManager.MoveToHand(jc081, 1);
             DeployedCovert(game, jc081, 1, areas[0]);
@@ -353,6 +353,11 @@ namespace Script.Tests
             var gw = new RevealGateway { HandAnswer = sage.UID };
             game.TurnManager.InputGateway = gw;
             int manaBefore = game.PlayerManager.GetAvailableMana(1);
+            Assert.IsTrue(game.BuildSnapshotFor(1).View.PayableRevealUids.Contains(jc081.UID),
+                "6 费低于印刷费用 7，但展示圣贤后足够，应保留现身机会");
+            Assert.IsFalse(game.BuildSnapshotFor(2).View.PayableRevealUids.Contains(jc081.UID),
+                "现身资格仅投影给控制者");
+            Assert.AreEqual(0, gw.Requests.Count, "资格检查不发起选择");
 
             bool ok = game.TurnManager.RevealCovertWithExtraCostAsync(1, jc081.UID).GetAwaiter().GetResult();
 

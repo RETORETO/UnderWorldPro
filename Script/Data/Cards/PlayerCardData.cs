@@ -512,6 +512,31 @@ namespace Script.Data.Cards
             return list;
         }
 
+        // 选地区的群体事务在结算时按 Kind 筛选地区内的对象。这个集合不产生额外的打出目标。
+        internal bool CastTargetsAreaOnlyForMass()
+        {
+            if ((CategoryFlag & CardCategory.Sorcery) == 0 || TargetRules == null ||
+                TargetRules.Count == 0 || EffectDataList == null) return false;
+            bool area = false;
+            foreach (var rule in TargetRules)
+            {
+                if (rule == null || rule.Kind == TargetKind.None) continue;
+                if (rule.Kind != TargetKind.Area) return false;
+                area = true;
+            }
+            if (!area) return false;
+            bool group = false;
+            foreach (var effect in EffectDataList)
+            {
+                if (effect?.Timing != EffectTiming.OnSorceryCast) continue;
+                if (Manager.MultiTargetSlots.IsMultiTarget(effect) || effect.Modes?.Count > 0) return false;
+                if (effect.Target is not { } target || target.Kind == TargetKind.None) continue;
+                if (target.MassMode != MassMode.AllInArea || target.NeedsSelection) return false;
+                group = true;
+            }
+            return group;
+        }
+
         /// <summary>
         /// 该卡打出时是否需要选择目标。
         /// 职责划分：

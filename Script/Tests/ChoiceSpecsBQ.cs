@@ -108,7 +108,7 @@ namespace Script.Tests
 
             yield return S("BQ082",
                 E("BQ082_2_EnterDuelPlusTwoThenReviveIfWon", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectZoneCard,
-                    "本方墓地有角色牌时，在入栈前指定其中一个。"),
+                    "本方墓地有非学者角色牌时，在入栈前指定其中一张。"),
                 E("BQ082_2_EnterDuelPlusTwoThenReviveIfWon", EffectTiming.EnterTrigger, ChoiceRequest.Kind.SelectHandCard,
                     "双方各自选择本次隐秘对抗的展示牌。"),
                 E("BQ082_2_EnterDuelPlusTwoThenReviveIfWon", EffectTiming.EnterTrigger, ChoiceRequest.Kind.ForceChoice,

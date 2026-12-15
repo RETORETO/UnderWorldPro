@@ -33,10 +33,11 @@ namespace Script.Manager
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
             using var legalAudit = new FrameAuditSpan("audit.legal");
 #endif
-            using var projection = (tm.EffectEngineRef ?? EffectEngine.Instance)?.BeginLegalityProjection();
+            using var projection = (tm.EffectEngineRef ?? EffectEngine.Instance)?.JoinReadOnlyProjection();
             var view = new GameViewSnap
             {
                 ViewerPlayerId = viewerPlayerId,
+                PayableRevealUids = new List<string>(),
                 PlayLockedByStack = tm.IsStackLockedByNonResponsivePlay(),
             };
             if (tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked && tm.StackManagerRef?.IsEmpty == false)
@@ -161,16 +162,19 @@ namespace Script.Manager
                 }
 
             bool quoteNormalPlay = tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked;
+            var facts = quoteNormalPlay ? new TurnManager.ProjectedPlayFacts(view.PlayLockedByStack) : null;
+            CardManager.ProjectedTarget[] targetFacts = null;
             var playAreas = tm.AreaManagerRef?.GetOrderedAreaUids();
             foreach (var hand in playSources)
             {
                 if (hand?.PlayerTemplate == null) continue;
-                if (tm.HasQuickPlayPermission(hand)) view.QuickPlayUids.Add(hand.UID);
+                bool quick = tm.HasQuickPlayPermission(hand);
+                if (quick) view.QuickPlayUids.Add(hand.UID);
                 var entry = new PlayTargetSnap
                 {
                     SourceUid = hand.UID,
                     ChoicePending = playerActions?.IsPlayFlowPending(hand.UID) == true,
-                    NormalPlayBlocked = quoteNormalPlay && (!tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID) ||
+                    NormalPlayBlocked = quoteNormalPlay && (!tm.CanOfferNormalPlayForProjection(viewerPlayerId, hand.UID, facts, quick) ||
                         !tm.HasAvailableProjectedPlayMode(hand) ||
                         tm.AnnouncedHandPlacementCandidates(viewerPlayerId, hand, out _) is { Count: 0 } ||
                         (hand.PlayerTemplate.ExtraCost is { CounterDiscount: { } counters, CounterDiscountOptional: false } cost &&
@@ -185,9 +189,25 @@ namespace Script.Manager
                     bool character = (template.CategoryFlag & CardCategory.Character) != 0;
                     if (limited || character)
                     {
-                        var legal = playAreas.Where(area => (!limited || engine.IsLegalPlayAreaTarget(area, template)) &&
-                            (!character || !engine.IsEntryBlockedByOrgRule(hand, area))).ToList();
-                        if (limited || legal.Count != playAreas.Count) entry.LegalAreaUids = legal;
+                        // null means all areas. For unrestricted characters only
+                        // allocate a result when the first blocked area is encountered.
+                        List<string> legal = limited ? new(playAreas.Count) : null;
+                        for (int i = 0; i < playAreas.Count; i++)
+                        {
+                            var area = playAreas[i];
+                            if ((limited && !engine.IsLegalPlayAreaTarget(area, template)) ||
+                                (character && engine.IsEntryBlockedByOrgRule(hand, area)))
+                            {
+                                if (legal == null)
+                                {
+                                    legal = new(playAreas.Count);
+                                    for (int j = 0; j < i; j++) legal.Add(playAreas[j]);
+                                }
+                                continue;
+                            }
+                            legal?.Add(area);
+                        }
+                        entry.LegalAreaUids = legal;
                         entry.OptionalArea = limited && !character && engine.IsLegalPlayAreaTarget(null, template);
                     }
                 }
@@ -196,13 +216,15 @@ namespace Script.Manager
                     entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
                 view.PlayTargets.Add(entry);
                 // 费用和可选地区仍需投影，只有卡牌目标枚举可以跳过。
-                if (!hand.PlayerTemplate.GetRequiresTarget()) continue;
+                if (!CardManager.RequiresCardTarget(hand.PlayerTemplate)) continue;
                 int actingPlayerId = hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1;
-                foreach (var t in candidates)
+                targetFacts ??= new CardManager.ProjectedTarget[candidates.Count];
+                for (int index = 0; index < candidates.Count; index++)
                 {
+                    var t = candidates[index];
                     if (t == null || t == hand) continue;
                     if (t.IsDying) continue;   // 【触发语义】正在死亡的卡不再是合法目标（与 GetLocalZoneTargets 同判据）
-                    if (cm.IsLegalRequiredPlayTarget(hand, t, actingPlayerId))
+                    if (cm.IsLegalRequiredPlayTarget(hand, t, actingPlayerId, ref targetFacts[index]))
                     {
                         entry.TargetUids.Add(t.UID);
                         if (quoteNormalPlay && !entry.NormalPlayBlocked && tm.QuoteTargetPayment(viewerPlayerId, hand, t) is int amount)
@@ -221,6 +243,8 @@ namespace Script.Manager
                         view.PaidRevealBlockedUids.Add(card.UID);
                     if (card.PlayerTemplate?.ExtraCost == null)
                         view.BasicPaidRevealQuotes[card.UID] = tm.QuoteBasicPaidReveal(card) ?? -1;
+                    if (tm.CanAffordPaidReveal(viewerPlayerId, card))
+                        view.PayableRevealUids.Add(card.UID);
                 }
 
                 // 可发动：与客户端高亮/拖拽起手同一门禁，**测试/投影不设任何放宽**。

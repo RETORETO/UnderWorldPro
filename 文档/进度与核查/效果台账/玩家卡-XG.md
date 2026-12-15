@@ -95,7 +95,7 @@
 | XG024-1 | XG024 寂静的山谷 | [前缀] 结附于目标附属 | ✅ 已核查 | XG024_jijingdeshangu.cs | SCN-XG024-HOST-ABILITY-SUPPRESSION-AND-RESTORE / SCN-XG024-ENTER-DRAW-OWN-SECRET | 目标须为附属，可结附敌方附属。 |
 | XG024-2 | XG024 寂静的山谷 | 进场触发：若本方秘社上有【隐秘】，抓一张牌。 | ✅ 已核查 | XG024_jijingdeshangu.cs | SCN-XG024-ENTER-DRAW-OWN-SECRET / SCN-XG024-ENTER-LOCKS-SECRET | R132。进场收集时检查本方隐秘，响应中失去不影响抓一张。 |
 | XG024-3 | XG024 寂静的山谷 | 持续：受此结附的附属，失去所有持续、触发和行动能力。 | ✅ 已核查 | XG024_jijingdeshangu.cs | SCN-XG024-HOST-ABILITY-SUPPRESSION-AND-RESTORE / SCN-XG024-BLANKED-HOST-NEW-AND-QUEUED-ABILITIES | 宿主持续、触发、行动失效，不追溯已入栈能力，保留领域。最后一层移走恢复。 |
-| XG025-1 | XG025 伥鬼 | [前缀] 灵体 | ✅ 已核查 | XG025_changgui.cs | SCN-XG025-SPIRIT-PREVENTS-DAMAGE | 灵体按领域条件防止伤害。 |
+| XG025-1 | XG025 伥鬼 | [前缀] 灵体 | ✅ 已核查 | XG025_changgui.cs | SCN-XG025-SPIRIT-PREVENTS-DAMAGE / SCN-SPIRIT-COVERT-DOMAINS | R186。双方暗藏者不计领域，灵体一方严格较多才防止普通伤害。 |
 | XG025-2 | XG025 伥鬼 | 行动1：将相邻地区的目标敌方角色移动到本地区。该能力每回合只能发动一次。若伥鬼被封印在角色上，该能力也可发动。 | ✅ 已核查 | XG025_changgui.cs | SCN-XG025-ADJACENT-ENEMY-ONLY-AND-ONCE-PER-TURN / SCN-XG025-SEALED-SOURCE-ADJACENT-ORIGIN / SCN-XG025-NETWORK-SEALED-BADGE-ACTIVATION | 行动付一限每回合一次，移来相邻敌方角色。被封印时从角色宿主所在地区判相邻。 |
 | XG025-3 | XG025 伥鬼 | 死亡触发：若本方秘社上有【隐秘】，从墓地将伥鬼封印在目标角色上。 | ✅ 已核查 | XG025_changgui.cs | SCN-XG025-DEATH-SEALS-LOCKED-GRAVE-CARD | R41。本方隐秘时死亡触发，锁墓中死者与目标角色，无宿主不入栈。 |
 | XG026-1 | XG026 看场打手 | [前缀] 【隐秘】护卫1 | ✅ 已核查 | XG026_kanchangdashou.cs | SCN-XG026-GUARD-WHITE-STAR-AND-SACRIFICE-BARRIER | 护卫一只在本方隐秘时有效。 |

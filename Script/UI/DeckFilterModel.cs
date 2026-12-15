@@ -267,7 +267,7 @@ namespace Script.UI
         /// 避免给字体子集增字）；逐词折叠小写；空词丢弃。返回 null ＝ 该条件不启用。
         /// 【Web 安全】`Split(char[], StringSplitOptions)` 不做文化比较，`ToLowerAscii` 不用 ICU。
         /// </summary>
-        private static string[] SplitTokens(string s)
+        internal static string[] SplitTokens(string s)
         {
             if (string.IsNullOrEmpty(s)) return null;
             string t = WebSafeText.TrimAscii(s);

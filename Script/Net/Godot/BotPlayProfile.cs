@@ -46,6 +46,9 @@ namespace Script.Net.Godot
                 return new BotBrain.PlayTargetInfo { ServerDriven = true };
 
             bool isSorcery = (tmpl.CategoryFlag & CardCategory.Sorcery) != 0;
+            if (isSorcery && tmpl.CastTargetsAreaOnlyForMass())
+                return new BotBrain.PlayTargetInfo { RequiresTarget = true, AreaOnly = true, AllowsArea = true,
+                    Side = InferTargetSide(tmpl, isSorcery) };
 
             // ② 事务卡没有"打出结算"效果 ⇒ 打出＝把一张牌丢进墓地。
             //    典型来源＝卡包尚未实现（只有 `.tres` 卡面文本、没有 `Cards/Effects/...` 构造函数）。

@@ -350,6 +350,28 @@ namespace Script.Tests
             Assert.AreEqual(0, BotBrain.DecideChoice(req, snap, 1, templateOf: Template).SelectedUids.Count);
         }
 
+        public void TestOptionalLocalStrikeDoesNotHitLoneSource()
+        {
+            var snap = Snap();
+            var req = Req(ChoiceRequest.Kind.SelectTriggerOrder);
+            req.OptionUids.Add("ambusher");
+            req.OptionEffectIds.Add("LC002_3_TraumaStrike1");
+            req.OptionForced.Add(false);
+            var effect = KeywordEffects.TraumaStrike(1);
+            var striker = new ZoneCardRef { Uid = "ambusher", Zone = CardZone.AreaZone, ControllerId = 1, ZoneDetailId = "a" };
+            var enemy = new ZoneCardRef { Uid = "visitor", Zone = CardZone.AreaZone, ControllerId = 2, ZoneDetailId = "b" };
+            snap.Zones.AddRange(new[] { striker, enemy });
+            ChoiceResult Order() => BotBrain.DecideChoice(req, snap, 1, effectOf: (_, _) => effect);
+            Assert.IsTrue(Order().Cancelled);
+            req.OptionForced[0] = true;
+            Assert.IsTrue(Order().SelectedIndices.SequenceEqual(new[] { 0 }));
+            req.OptionForced[0] = false;
+            enemy.ZoneDetailId = "a";
+            Assert.IsTrue(Order().SelectedIndices.SequenceEqual(new[] { 0 }));
+            enemy.IsCovert = true;
+            Assert.IsTrue(Order().Cancelled);
+        }
+
         public void TestCriminalTriggerOrdersDiscardAboveMurderAndPreservesRevival()
         {
             var snap = Snap();
@@ -452,6 +474,163 @@ namespace Script.Tests
             Assert.AreEqual("attacker", Choose());
             snap.Zones.First(c => c.Uid == "ally").HasDamageShield = true;
             Assert.AreEqual("later", Choose());
+        }
+
+        public void TestCovertPowerStaysOneAcrossFirstPlayerChange()
+        {
+            var snap = Snap(phase: TurnManager.TurnPhase.EndCleanup);
+            snap.FirstPlayerId = 2; // 下一回合本方先手，只看下回合的赢取预测。
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "area1", TemplateUid = "DQ001_chenmodefeixu" });
+            var threshold = ((AreaCardData)CardTemplateLookup.ResolveByUid("DQ001_chenmodefeixu")).RequiredPower;
+            var marks = new AreaMarkSnap { AreaUid = "area1", P1 = threshold - 2 };
+            snap.AreaMarks.Add(marks);
+            HandCard(snap, "doom").TemplateUid = "JZ042_morizhongjianglin";
+            FieldCardOf(snap, "covert", 1);
+            var role = snap.Zones[^1];
+            role.IsCovert = true;
+            role.CurrentPower = 1;
+            role.FinalIconCounts = new() { ["先手势力"] = 3 };
+            double Forecast() => new BotTactics(snap, 1).RuinPlacement("area1");
+            double shortOfClaim = Forecast();
+            role.IsCovert = false;
+            Assert.IsTrue(Forecast() > shortOfClaim, "正面保留白星，暗藏者不能以白星补足第二点势力");
+            role.IsCovert = true;
+            marks.P1 = threshold - 1;
+            Assert.IsTrue(Forecast() > shortOfClaim, "未压制时仍有一点基础势力");
+            role.CovertPowerSuppressed = true;
+            Assert.AreEqual(shortOfClaim, Forecast(), "被压制后不能贡献势力");
+            role.CovertPowerSuppressed = false;
+            role.Zone = CardZone.AttachedZone;
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, SourceUid = "sweep",
+                BoardChange = new StackBoardChangeSnap(ActionVerb.Bounce, null, null, false, false)
+                {
+                    Sweep = new StackSweepSnap("area1", TargetKind.Covert, TargetKind.None, -1, false, false, null, 0),
+                } });
+            Assert.AreEqual(shortOfClaim, Forecast(), "地区附属潜伏后也属于即将回手的暗藏者");
+            role.Zone = CardZone.AreaZone;
+            role.IsHidden = true;
+            Assert.AreEqual(shortOfClaim, Forecast(), "只看到卡背也能按公开身份预测回手");
+        }
+
+        public void TestHardBotCovertPowerCountsReadyCardsOnceIncludingWhenOneReveals()
+        {
+            var snap = Snap();
+            var entrant = new PlayerCardData { Power = 1 };
+            FieldCardOf(snap, "other", 2);
+            var hidden = snap.Zones[^1];
+            hidden.IsHidden = hidden.IsCovert = true;
+            hidden.CurrentPower = 9;
+            hidden.FinalIconCounts = new() { ["先手势力"] = 4 };
+            double Value(BotOpponentInfo info = null) =>
+                new BotDifficultyPolicy(BotDifficulty.Hard, snap, 1, info).CharacterPlay(entrant, "area1", 0);
+            double tie = Value();
+            Assert.IsTrue(tie > 0, "一星对一名暗藏者应形成平手");
+            Assert.AreEqual(tie, Value(new BotOpponentInfo { Mana = 2, CovertCards = new[] { ("area1", 2, 0, 0, 0) } }),
+                "现身的一星替换背面的一点，不重复加入");
+            hidden.IsTapped = true;
+            double ahead = Value();
+            Assert.IsTrue(ahead > tie);
+            hidden.IsTapped = false;
+            hidden.CovertPowerSuppressed = true;
+            Assert.AreEqual(ahead, Value());
+            hidden.CovertPowerSuppressed = false;
+            FieldCardOf(snap, "mine", 1);
+            snap.Zones[^1].IsCovert = true;
+            Assert.AreEqual(ahead, Value(), "本方暗藏者同样只提供一点");
+            double Reveal() => new BotDifficultyPolicy(BotDifficulty.Hard, snap, 1, null)
+                .CharacterPlay(entrant, "area1", 0, revealingUid: "mine");
+            Assert.AreEqual(0.0, Reveal(), "己方一星现身后仍平手，不能再奖励一次反超");
+            snap.Zones[^1].CovertPowerSuppressed = true;
+            Assert.AreEqual(tie, Reveal(), "受压制者原本无势力，一星现身可追平");
+        }
+
+        public void TestHardBotRevealOnlyReplacesItsOwnCovertPower()
+        {
+            var game = JzWmFixture.Game();
+            var regular = JzWmFixture.Probe("regular");
+            regular.Power = 1;
+            regular.Cost = 2;
+            var locked = JzWmFixture.Probe("locked");
+            locked.Power = 1;
+            locked.Cost = 1;
+            var other = JzWmFixture.Field(game, regular, 2);
+            var target = JzWmFixture.Field(game, locked, 2);
+            other.SetCovert(true);
+            target.SetCovert(true);
+            JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC057_jiankongyuan"));
+            var snap = game.BuildSnapshotFor(1);
+            target.SetCovertPowerSuppressed(true);
+            var options = BotOpponentInfo.Read(game, snap, 1, BotDifficulty.Hard).CovertCards;
+            Assert.AreEqual(0, options.Single(c => c.RevealCost == 2).PowerDelta);
+            Assert.AreEqual(1, options.Single(c => c.RevealCost == 1).PowerDelta);
+
+            var area = target.ZoneDetailId;
+            var board = Snap();
+            FieldCardOf(board, "regular", 2);
+            board.Zones[^1].ZoneDetailId = area;
+            board.Zones[^1].IsCovert = true;
+            FieldCardOf(board, "locked", 2);
+            board.Zones[^1].ZoneDetailId = area;
+            board.Zones[^1].IsCovert = board.Zones[^1].CovertPowerSuppressed = true;
+            var policy = new BotDifficultyPolicy(BotDifficulty.Hard, board, 1,
+                new BotOpponentInfo { Mana = 1, CovertCards = options });
+            Assert.AreEqual(0.0, policy.CharacterPlay(new PlayerCardData { Power = 1 }, area, 0),
+                "对方只能现身受压制者，另一张仍有一点，自己一星追不平");
+            Assert.IsTrue(policy.CharacterPlay(new PlayerCardData { Power = 2 }, area, 0) > 0);
+        }
+
+        public void TestSpiritIgnoresCovertDomainsForBothSeatsAndProjectedDamage()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "spirit", 1);
+            var spirit = snap.Zones[^1];
+            spirit.SpiritActive = true;
+            FieldCardOf(snap, "support", 1);
+            var support = snap.Zones[^1];
+            support.MagicDomains.Add(MagicDomain.Mind);
+            support.IsCovert = true;
+            snap.Stack.Add(new StackEntrySnap { ControllerId = 2, Impact = StackImpact.Damage, FixedTargetDamage = 2,
+                Targets = { new StackTargetSnap { CardUid = spirit.Uid } } });
+            void Check(bool protectedNow)
+            {
+                var tactics = new BotTactics(snap, 1);
+                Assert.AreEqual(protectedNow, tactics.PreventsDamage(spirit));
+                Assert.AreEqual(!protectedNow, tactics.Shield(spirit.Uid) > 0, "堆叠中的致死伤害应按同一领域差决定是否需要防伤");
+            }
+            Check(false);
+            support.IsCovert = false;
+            support.IsTapped = true;
+            Check(true);
+            var attachment = new ZoneCardRef { Uid = "enemy", ControllerId = 2, Zone = CardZone.AttachedZone,
+                ZoneDetailId = "area1", MagicDomains = { MagicDomain.Blood }, IsCovert = true };
+            snap.Zones.Add(attachment);
+            Check(true);
+            attachment.IsCovert = false;
+            Check(false);
+        }
+
+        public void TestSpiritSupportStartsAtRevealAndTravelsOnlyFaceUp()
+        {
+            var snap = Snap();
+            FieldCardOf(snap, "spirit", 1);
+            snap.Zones[^1].SpiritActive = true;
+            FieldCardOf(snap, "attacker", 2);
+            snap.Zones[^1].CurrentStrength = 3;
+            FieldCardOf(snap, "support", 1);
+            var support = snap.Zones[^1];
+            support.MagicDomains.Add(MagicDomain.Mind);
+            support.IsCovert = true;
+            var template = new PlayerCardData { MagicDomains = { MagicDomain.Mind } };
+            var remove = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Bounce } } };
+            var hidden = new BotTactics(snap, 1);
+            Assert.IsTrue(hidden.SpiritPlacement("area1", template, 0, support.Uid) > 0);
+            Assert.AreEqual(0.0, hidden.MovementSpirit(support.Uid, "far"));
+            Assert.AreEqual(0.0, hidden.SpiritRemoval("spell", support.Uid, remove, 0, null));
+            support.IsCovert = false;
+            var visible = new BotTactics(snap, 1);
+            Assert.AreEqual(0.0, visible.SpiritPlacement("area1", template, 0, support.Uid));
+            Assert.IsTrue(visible.MovementSpirit(support.Uid, "far") < 0);
+            Assert.IsTrue(visible.SpiritRemoval("spell", support.Uid, remove, 0, null) < 0);
         }
 
         public void TestBotBreaksSpiritDomainAdvantageOnlyWithAnAffordableFollowup()
@@ -1379,8 +1558,57 @@ namespace Script.Tests
             var opponent = game.BuildSnapshotFor(2);
             Assert.AreEqual(1, owner.View.BasicPaidRevealQuotes[role.UID]);
             Assert.IsFalse(opponent.View.BasicPaidRevealQuotes.ContainsKey(role.UID));
-            var informed = BotOpponentInfo.Read(game, opponent, 2, BotDifficulty.Hard);
-            Assert.AreEqual(1, informed.CovertCards.Single(card => card.Area == role.ZoneDetailId).RevealCost);
+            foreach (var level in new[] { BotDifficulty.Medium, BotDifficulty.Hard })
+            {
+                var hidden = BotOpponentInfo.Read(game, opponent, 2, level);
+                Assert.AreEqual(0, hidden.CovertCards.Count, "未获检视许可时，不可推断对方的现身费用");
+                Assert.IsFalse(hidden.FaceDown.Any(c => c.Card == template));
+            }
+            var inspector = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC057_jiankongyuan"), 2);
+            var allowed = game.BuildSnapshotFor(2);
+            Assert.AreEqual(1, BotOpponentInfo.Read(game, allowed, 2, BotDifficulty.Hard)
+                .CovertCards.Single(card => card.Area == role.ZoneDetailId).RevealCost);
+            inspector.SetTapped(true);
+            Assert.AreEqual(0, BotOpponentInfo.Read(game, allowed, 2, BotDifficulty.Hard).CovertCards.Count,
+                "授权失效时旧快照也不能继续提供现身情报");
+        }
+
+        public void TestBotCannotDistinguishOpposingCovertFacesWithoutInspection()
+        {
+            var game = JzWmFixture.Game();
+            var regular = JzWmFixture.Probe("unknown-covert");
+            regular.Cost = 1;
+            regular.Strength = 6;
+            var enemy = JzWmFixture.Field(game, regular, 2);
+            var child = game.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 2);
+            game.ZoneManager.AttachAndRegister(child, null, enemy.ZoneDetailId);
+            enemy.SetCovert(true);
+            child.SetCovert(true);
+            var knownHand = game.CardManager.CreateCardInstance(JzWmFixture.Probe("known-hand"), 2);
+            game.ZoneManager.MoveToHand(knownHand, 2);
+            void Check(bool canSee)
+            {
+                var snapshot = game.BuildSnapshotFor(1);
+                foreach (var level in new[] { BotDifficulty.Medium, BotDifficulty.Hard })
+                {
+                    var opponent = BotOpponentInfo.Read(game, snapshot, 1, level);
+                    Assert.IsTrue(opponent.Hand.Any(c => c.Card == knownHand.PlayerTemplate), "保留手牌特权");
+                    Assert.AreEqual(canSee ? 2 : 0, opponent.CovertCards.Count);
+                    Assert.AreEqual(canSee, opponent.FaceDown.Any(c => c.Card == child.PlayerTemplate));
+                    Assert.AreEqual(canSee, opponent.FaceDown.Any(c => c.Card == regular));
+                    var score = new BotDifficultyPolicy(level, snapshot, 1, opponent).CovertPlacement(enemy.ZoneDetailId);
+                    if (canSee) Assert.IsTrue(score < 0, "能检视才可以评估对方暗藏牌面的战斗威胁");
+                    else Assert.AreEqual(0.0, score);
+                }
+            }
+            Check(false);
+            regular.Cost = 8;
+            regular.Strength = 9;
+            Check(false);
+            var watcher = JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC057_jiankongyuan"));
+            Check(true);
+            watcher.SetTapped(true);
+            Check(false);
         }
 
         public void TestOwnLibraryInventoryIncludesCountsWithoutOpponentCards()
@@ -1719,10 +1947,8 @@ namespace Script.Tests
             snapshot.Zones.RemoveAll(c => c.Zone == CardZone.AreaZone);
             Assert.AreEqual("a", Land(BotDifficulty.Normal));
             Assert.AreEqual("a", Land(BotDifficulty.Medium));
-            Assert.AreEqual("b", Land(BotDifficulty.Medium, new BotOpponentInfo
-            {
-                CovertCards = new[] { ("a", 2, 6, 0, 0) },
-            }), "中等档应评估对手暗藏牌的威胁");
+            Assert.AreEqual("a", Land(BotDifficulty.Medium, new BotOpponentInfo()),
+                "没有检视情报时，中等档保持相同落点");
         }
 
         public void TestBotSavesShieldForActualDamage()
@@ -1824,6 +2050,59 @@ namespace Script.Tests
             snap.PendingInput = null;
             incoming.Targets[0].AreaUid = "area2";
             Assert.AreEqual(PlayerIntent.Kind.Pass, Decide().Kind, "敌人已在进入黄雀当前地区时应等待免费现身");
+        }
+
+        public void TestDrinkBloodUsesActualRecipientAndOnlyCurrentCandidates()
+        {
+            var snap = Snap();
+            var host = new ZoneCardRef { Uid = "host", Zone = CardZone.AreaZone, ControllerId = 1 };
+            snap.Zones.Add(host);
+            var choice = Req(ChoiceRequest.Kind.SelectHandCards);
+            choice.SourceUid = "other-source";
+            choice.OptionUids.AddRange(new[] { "a", "a", "b", "c" });
+            choice.NumberMax = 2;
+            ChoiceResult Decide() => BotBrain.DecideChoice(choice, snap, 1);
+            Assert.AreEqual(0, Decide().SelectedUids.Count, "一般可选多选不自动取牌");
+            choice.DrinkBloodRecipientUid = host.Uid;
+            Assert.IsTrue(Decide().SelectedUids.SequenceEqual(new[] { "a", "b" }));
+            choice.NumberMax = 1;
+            Assert.AreEqual("a", Decide().SelectedUids.Single());
+            host.ControllerId = 2;
+            Assert.AreEqual(0, Decide().SelectedUids.Count, "不为对手结附");
+            host.ControllerId = 1;
+            host.Zone = CardZone.Graveyard;
+            Assert.AreEqual(0, Decide().SelectedUids.Count, "接收者已离场");
+        }
+
+        public void TestBotChecksTotalQuoteAndBloodForOptionalPlayPayment()
+        {
+            var snap = Snap();
+            HandCard(snap, "guard").TemplateUid = "BQ029_chilinjinwei";
+            var choice = Req(ChoiceRequest.Kind.ForceChoice);
+            choice.SourceUid = "guard";
+            choice.OptionUids.AddRange(new[] { "pay", "skip" });
+            choice.Amount = 3;
+            string Decide() => BotBrain.DecideChoice(choice, snap, 1).SelectedUid;
+            var blood = new ZoneCardRef { Uid = "blood", Zone = CardZone.Graveyard, ZoneOwnerId = 1,
+                TemplateUid = "BQ040_xianxue" };
+            snap.Zones.Add(blood);
+            snap.Players[0].AvailableMana = 2;
+            Assert.AreEqual("skip", Decide(), "只有基础费用，不能默认选第一项");
+            snap.Players[0].AvailableMana = 3;
+            Assert.AreEqual("pay", Decide());
+            blood.ZoneOwnerId = 2;
+            Assert.AreEqual("skip", Decide(), "对方墓地不能供饮血");
+            var council = new ZoneCardRef { Uid = "council", Zone = CardZone.CouncilZone, ZoneOwnerId = 1 };
+            snap.Zones.Add(council);
+            blood.Zone = CardZone.SealedZone;
+            blood.SealedByUid = council.Uid;
+            blood.TemplateUid = "XQ014_xianxue";
+            Assert.AreEqual("pay", Decide(), "本方秘社上封印的同名鲜血");
+            council.Counters[Script.Manager.CouncilMarks.Secret] = 1;
+            Assert.AreEqual("skip", Decide(), "隐秘已满足饮血条件");
+            choice.Amount = 0;
+            snap.Players[0].AvailableMana = 0;
+            Assert.AreEqual("pay", Decide(), "免费声明不检查印刷费用");
         }
 
         public void TestBotPaysForCarmenOnlyWhenTheftRequiresIt()
@@ -2278,6 +2557,16 @@ namespace Script.Tests
             Assert.AreEqual(sebastian.Cost, arrival.TotalCost);
             Assert.AreEqual(0.85, arrival.Confidence);
             Assert.IsTrue(arrival.EntersTapped);
+            var payload = snap.Zones.Single(c => c.Uid == "payload");
+            Assert.IsTrue(BotTactics.SebastianTarget(payload));
+            payload.SubCategories.Add("学者");
+            Assert.IsFalse(BotTactics.SebastianTarget(payload));
+            Assert.IsNull(new BotTactics(snap, 1, opponent: opponent).LikelyEnemyRecovery());
+            payload.SubCategories.Clear();
+            Assert.IsNotNull(new BotTactics(snap, 1, opponent: opponent).LikelyEnemyRecovery());
+            payload.TemplateUid = sebastian.UID;
+            Assert.IsFalse(BotTactics.SebastianTarget(payload));
+            Assert.IsNull(new BotTactics(snap, 1, opponent: opponent).LikelyEnemyRecovery(), "毒药专家不能复活另一位学者");
         }
 
         public void TestFuneralValuesDuelGraveReturnOnlyWithAnOpenRouteAndRecastBudget()

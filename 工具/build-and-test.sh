@@ -224,9 +224,21 @@ echo "[test] 运行 $GODOT --headless res://Scenes/TestsRunner.tscn -- ${EXTRA[*
 #   旧口径"全量约 12 分钟"是 242 套件时代的数，早已失效。
 # 超时被杀时，报告里的 currentSuite 字段会指出卡在哪个套件。
 set +e
-APPDATA="$(cygpath -w "$USERDIR")" timeout "${TEST_TIMEOUT:-3600}" \
-  "$GODOT" --headless --path "$(cygpath -w "$ROOT")" res://Scenes/TestsRunner.tscn -- "${EXTRA[@]}" > "$LOG" 2>&1
-RC=$?
+run_headless_tests() {
+  APPDATA="$(cygpath -w "$USERDIR")" timeout "${TEST_TIMEOUT:-3600}" \
+    "$GODOT" --headless --path "$(cygpath -w "$ROOT")" res://Scenes/TestsRunner.tscn -- "${EXTRA[@]}"
+}
+# Windows 大套件可开启 TEST_BUFFER_LOG=1，避免 Godot 逐行同步写盘。
+# 不过滤任何输出。管道任一侧失败都必须保留失败状态，超时仍返回 124。
+if [ "${TEST_BUFFER_LOG:-0}" = 1 ]; then
+  run_headless_tests 2>&1 | python -c 'import shutil, sys; shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer, 65536)' > "$LOG"
+  TEST_STATUS=("${PIPESTATUS[@]}")
+  RC=${TEST_STATUS[0]}
+  if [ "$RC" = 0 ] && [ "${TEST_STATUS[1]}" != 0 ]; then RC=3; fi
+else
+  run_headless_tests > "$LOG" 2>&1
+  RC=$?
+fi
 set -e
 
 echo "[test] 日志: $LOG"

@@ -21,9 +21,27 @@ panel = r"""<aside style="position:fixed;z-index:10000;top:8px;left:8px;backgrou
   const status = document.getElementById("radioState"), result = document.getElementById("radioResult");
   const rows = [["round","elapsed_s","rule","ui","hits","misses","nodes","objects","heap_KiB","GC0_total","play_intervals","p95_ms","over_100_ms",
     "finalizers","GC0_delta","play_alloc_bytes","play_min_heap_KiB","play_max_heap_KiB","resources","orphans",
-    "arena_alive_after_next_round","client_alive_after_next_round"]];
+    "arena_alive_after_next_round","client_alive_after_next_round","p50_ms","after_gc_min_KiB",
+    "rebuild_count","rebuild_p50_ms","rebuild_p95_ms","rebuild_over_16_7_ms",
+    "snapshot_p50_ms","legality_p50_ms","no_gc_interval_p50_ms"]];
+  const rebuilds=[], snapshots=[], legality=[], noGC=[];
+  function median(values) {
+    if (!values.length) return "";
+    values.sort((a,b)=>a-b);
+    return ((values[(values.length-1)>>1]+values[values.length>>1])/2).toFixed(2);
+  }
   const memory=document.getElementById("radioMemory");
-  let finalizers="unknown", firstGC, allocated=0, low=Infinity, high=0;
+  let finalizers="unknown", firstGC, previousGC, afterGC=Infinity, allocated=0, low=Infinity, high=0;
+  const column = name => rows[0].indexOf(name);
+  function summarize(group) {
+    const values = key => group.map(row=>row[column(key)]).filter(v=>v!=="" && v!=null).map(Number);
+    const p95 = values("p95_ms").sort((a,b)=>a-b);
+    const heaps = values("after_gc_min_KiB");
+    const frames = values("play_intervals").reduce((a,b)=>a+b,0);
+    const slow = values("over_100_ms").reduce((a,b)=>a+b,0);
+    return "各局 P95 中位数 "+(p95.length ? ((p95[(p95.length-1)>>1]+p95[p95.length>>1])/2).toFixed(1) : "—")+
+      " ms，超过 100 ms "+slow+"/"+frames+"，GC 后最低 "+(heaps.length ? (Math.min(...heaps)/1024).toFixed(2) : "—")+" MiB";
+  }
   let start, last, active=false, playing=true, frames=[], hits, misses, peak, ui;
   const previous = window.uwGameTrace;
   window.uwGameTrace = (name, data) => {
@@ -35,14 +53,28 @@ panel = r"""<aside style="position:fixed;z-index:10000;top:8px;left:8px;backgrou
         memory.textContent=data==="started"?"已启动 Web 终结器线程":"未调用模板终结器入口";
         break;
       case "audit.window": playing=data==="play"; last=undefined; break;
+      case "audit.rebuild":
+      case "audit.build":
+      case "audit.legal": {
+        const ms=Number(data.split(" ",2)[1])/1000;
+        const samples=name==="audit.rebuild"?rebuilds:name==="audit.build"?snapshots:legality;
+        if (Number.isFinite(ms)) samples.push(ms);
+        break;
+      }
       case "audit.frame": {
-        if (!active || !playing) break;
         const [,bytes,gc,heap]=data.split(" ",4).map(Number);
+        const collected=previousGC!==undefined && gc>previousGC;
+        previousGC=gc;
+        if (!active || !playing) break;
+        if (collected) afterGC=Math.min(afterGC,heap);
         firstGC??=gc;
         allocated+=bytes;
         low=Math.min(low,heap);
         high=Math.max(high,heap);
-        if (last!==undefined) frames.push(now-last);
+        if (last!==undefined) {
+          frames.push(now-last);
+          if (!collected) noGC.push(now-last);
+        }
         last=now;
         break;
       }
@@ -55,11 +87,18 @@ panel = r"""<aside style="position:fixed;z-index:10000;top:8px;left:8px;backgrou
       case "radio.cleanup": {
         const [round,nodes,objects,heap,gc]=data.split(" ");
         frames.sort((a,b)=>a-b);
+        // 去掉首次建场以及首份快照对应的两个座位，保留实际对局中的慢帧。
+        const updates=rebuilds.slice(1).sort((a,b)=>a-b);
         const p95=frames.length?frames[Math.floor(frames.length*.95)].toFixed(1):"";
         rows.push([round,Math.round((now-start)/1000),peak,ui,hits,misses,nodes,objects,heap,gc,frames.length,p95,frames.filter(x=>x>100).length,
-          finalizers,gc-firstGC,allocated,low,high,"","","",""]);
+          finalizers,gc-firstGC,allocated,low,high,"","","","",
+          frames.length ? ((frames[(frames.length-1)>>1]+frames[frames.length>>1])/2).toFixed(1) : "",
+          Number.isFinite(afterGC) ? afterGC : "",
+          updates.length,median(updates),updates.length ? updates[Math.floor(updates.length*.95)].toFixed(2) : "",
+          updates.filter(x=>x>16.7).length,median(snapshots.slice(1)),median(legality.slice(2)),median(noGC)]);
+        rebuilds.length=snapshots.length=legality.length=noGC.length=0;
         memory.textContent="终结器 "+finalizers+"　动态分配 "+(allocated/1048576).toFixed(1)+" MiB　GC0 增量 "+(gc-firstGC)+"　动态堆范围 "+(low/1024).toFixed(1)+"–"+(high/1024).toFixed(1)+" MiB";
-        firstGC=undefined; allocated=0; low=Infinity; high=0;
+        firstGC=undefined; allocated=0; low=Infinity; high=0; afterGC=Infinity;
         result.textContent="上轮峰值 "+peak+" / "+ui+"　复用 "+hits+"　节点 "+nodes+"　对象 "+objects+"　托管堆 "+(heap/1024).toFixed(1)+" MiB　动态帧 P95 "+p95+" ms";
         frames=[];
         break;
@@ -67,16 +106,24 @@ panel = r"""<aside style="position:fixed;z-index:10000;top:8px;left:8px;backgrou
       case "radio.objects": {
         const [round,,resources,orphans]=data.split(" ");
         const row=rows[rows.length-1];
-        if (row[0]===round) row.splice(-4,2,resources,orphans);
+        if (row[0]===round) row.splice(column("resources"),2,resources,orphans);
         break;
       }
       case "radio.retained": {
         const [round,arena,client]=data.split(" ");
         const row=rows[rows.length-1];
-        if (row[0]===round) row.splice(-2,2,arena.split("=")[1],client.split("=")[1]);
+        if (row[0]===round) row.splice(column("arena_alive_after_next_round"),2,arena.split("=")[1],client.split("=")[1]);
         break;
       }
-      case "radio.done": status.textContent="已完成 "+(rows.length-1)+" 轮"; break;
+      case "radio.done": {
+        const count=rows.length-1, n=Math.floor(count/3);
+        status.textContent="已完成 "+count+" 轮";
+        if (n>0) {
+          memory.textContent="前 "+n+" 局　"+summarize(rows.slice(1,n+1));
+          result.textContent="后 "+n+" 局　"+summarize(rows.slice(-n));
+        }
+        break;
+      }
       case "radio.fail": status.textContent="压测中断 "+data; break;
     }
   };

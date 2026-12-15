@@ -1,5 +1,7 @@
 """按同一入栈对象验证效果。通用时序检查、固定局面和逐卡结果分别记账。"""
 from collections import Counter, defaultdict
+from pathlib import Path
+import re
 
 import bot_batch as b
 
@@ -76,8 +78,16 @@ def inspect(task, e):
     before = t["Enqueued"]
     check(uid and uid == t["Source"] == before["Uid"] and before["Template"] == task["Uid"],
           "入栈实例与目标模板不一致")
-    check(not effect or t["Effect"] == effect, "入栈效果标识不一致")
-    check(e["MatchedEnqueued"] == 1 and [s["Verb"] for s in t["Steps"]] == e["Verbs"], "动作链与栈记录不一致")
+    steps = t["Steps"]
+    if t.get("SharedCastEffects"):
+        declared = t["SharedCastEffects"]
+        check(step == "play" and not t["Effect"] and task["Timing"] == "OnSorceryCast"
+              and len(set(declared)) == len(declared) >= 2 and effect in declared, "共栈子效果不符")
+        steps = [s for s in steps if s["Effect"] == effect]
+        check(not e["MatchedCompleted"] or steps, "共栈结算未派发指定子效果")
+    else:
+        check(not effect or t["Effect"] == effect, "入栈效果标识不一致")
+    check(e["MatchedEnqueued"] == 1 and [s["Verb"] for s in steps] == e["Verbs"], "动作链与栈记录不一致")
     if step.split(":")[0] == "trigger":
         check(e["SourceZone"] == task["Zone"] and not e["Submitted"], "触发区不符或误计为主动提交")
         if e["SourceZone"] == "DuelShown":
@@ -155,6 +165,8 @@ def inspect(task, e):
 
 # 只列举用例中实际读过并断言的字段对应效果。同牌其他效果不自动获得实卡覆盖。
 LIFECYCLES = {
+    "TestJZ018_WinterAndFairyCount":
+        "JZ018_4_CouncilLegality JZ018_5a_DefenseEqualsFairyCount JZ018_5b_BladeAndStarPerFairy",
     "TestJC060_NoPrintedDomainAndIndependentGrantWithdrawal": "JC060_Aura",
     "TestJC059_XG017_LocalAndGlobalDefense": "JC059_A_AuraDefenseLocalZone XG017_3_RenownAura",
     "TestXG016_OpposingDefensePerMarker": "XG016_4_DefensePerTimeMarker",
@@ -182,6 +194,12 @@ LIFECYCLES = {
     "TestJC084_XG026_MarksAndMovement":
         "JC084_A_OwnMarkWhiteStar JC084_B_EnemyMarkWhiteEye XG026_2_WhiteStar",
 }
+
+# 单项用例与声明按完整效果编号绑定。由源文件列出应执行的测试，避免漏跑时分母随回执缩小。
+for _part in ("Matrix", "Hosts"):
+    _source = Path(__file__).resolve().parents[1] / "Script" / "Tests" / f"BotPassiveLifecycleTests.{_part}.cs"
+    for _key in re.findall(r"^\s*public void TestGrant_(\w+)\(\)", _source.read_text(encoding="utf-8-sig"), re.M):
+        LIFECYCLES["TestGrant_" + _key] = _key
 
 
 def passive_rows(scan, branches, tests):
@@ -235,6 +253,85 @@ def passive_rows(scan, branches, tests):
     return result, errors
 
 
+# 这些效果的派发成功允许合法的空操作。只在同一条目内比较结果，不读取下一次发动。
+def natural_change(effect, e):
+    t = e.get("Resolution") or {}
+    before, after = t.get("BeforeAction") or {}, t.get("AfterAction") or {}
+    src, end = e.get("SourceBefore") or {}, e.get("SourceAfter") or {}
+    target = e.get("TargetAfter") or {}
+    same = bool(src.get("Uid")) and src["Uid"] == end.get("Uid") == t.get("Source")
+    moved = (same and src.get("Zone") == end.get("Zone") == "AreaZone" and bool(src.get("AreaUid"))
+             and bool(end.get("AreaUid")) and src["AreaUid"] != end["AreaUid"])
+
+    def diff(k, amount):
+        return type(before.get(k)) is int and type(after.get(k)) is int and after[k] - before[k] == amount
+
+    def cleared(k):
+        return type(before.get(k)) is int and before[k] > 0 and after.get(k) == 0
+
+    if effect == "BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw":
+        ok = diff("runaway", -1) and diff("trauma", 1) and diff("hand", 1)
+    elif effect == "BH033_2_ForcedDestroyOvercostedEntry":
+        ok = same and end.get("Zone") == target.get("Zone") == "Graveyard" and target.get("Uid") == t.get("GateEventCard")
+    elif effect == "BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters":
+        ok = before.get("payer") in (1, 2) and diff("payer", 0) and diff("mana", -1) and diff("hand", 1)
+    elif effect == "BQ038_2_DrinkOnEachFriendlyStrike":
+        ok = bool(t.get("GateEventCard")) and diff("blood", 1)
+    elif effect == "BQ045_2_TapTentacleDestroyLockedAndRenown":
+        ok = target.get("Zone") == "Graveyard" and diff("renown", 1)
+    elif effect == "BQ047_3_DestroyAreaAndSacrificeAssetsForDoomsdayClock":
+        ok = diff("assets", -4) and diff("enemyAssets", -4)
+    elif effect == "CQ008_2_PrepareStepSearchUniqueVampire":
+        ok = before.get("sisters") == 3 and diff("vampires", 1)
+    elif effect == "CQ013_1_DestroyOrPlaceMark":
+        ok = diff("destroyed", 1) or before.get("destroyed") == 1 and diff("marks", 1)
+    elif effect == "CQ033_2_WinAreaIfSecretAndSevenSealed":
+        ok = before.get("seals", 0) >= 7 and t.get("AreaWinResolved") is True
+    elif effect == "JC048_1_PreparePlaceDamageSacrifice":
+        ok = same and end.get("Zone") == "Graveyard" and "DealDamage" in e.get("Verbs", ())
+    elif effect == "JC082_C_DrawOnInvestigationWon":
+        ok = diff("hand", 1)
+    elif effect == "JC114_1_RevealHandOptionalSacrificeDiscard":
+        ok = same and end.get("Zone") == "Graveyard" and diff("hands", -1)
+    elif effect == "JC127_1_ClearPowerMarksThenDestroyAll":
+        ok = cleared("marks") and cleared("characters")
+    elif effect == "JZ003_2_EnemyNonHumanEntersPayFlicker":
+        ok = (same and src.get("Zone") == end.get("Zone") == "AreaZone"
+              and type(src.get("Version")) is int and end.get("Version", -1) > src["Version"])
+    elif effect == "JZ010_2_MoveAndLatentAfterStrike":
+        ok = moved and end.get("Covert") is True and target.get("Zone") == "Graveyard"
+    elif effect == "JZ018_B_Maneuver":
+        ok = moved
+    elif effect == "JZ023_1_VampireUncover":
+        ok = diff("hands", -1)
+    elif effect in ("JZ036_1_BloodRitual", "JZ040_1_PlaceTimeMarkerThenMaybeDestroyArea"):
+        ok = diff("destroyed", 1)
+    elif effect in ("LC002_1_WeiMing", "WM068_1_SealedOnSelfPlaceMark"):
+        ok = diff("marks", 1)
+    elif effect == "WM049_3_PrepToScoreIfTripleSecret":
+        ok = same and end.get("Zone") == "ScoreZone"
+    elif effect in ("WM092_5_Inspect", "WM092_5_Destroy"):
+        ok = diff("hand", 2)
+    elif effect == "WM098_3_SealEnemyFamousFromGraveyard":
+        ok = diff("sealed", 1) and target.get("Zone") == "SealedZone"
+    else:
+        return None, ""
+    labels = {"blood": "袭击者结附鲜血", "mana": "可用费用", "payer": "支付席", "hands": "双方手牌合计",
+              "hand": "手牌", "marks": "势力标志", "characters": "同区角色", "runaway": "失控", "trauma": "创伤",
+              "sisters": "三姐妹", "vampires": "独有吸血鬼", "seals": "封印", "sealed": "事件牌封在枯井上",
+              "assets": "本方资产", "enemyAssets": "敌方资产", "destroyed": "地区毁灭", "renown": "名誉点"}
+    facts = [f"{labels.get(k, k)} {value}→{after.get(k, '?')}" for k, value in before.items()]
+    if same:
+        for field, label in (("AreaSlot", "槽位"), ("Zone", "来源区"), ("Version", "实例版本"), ("Covert", "暗藏")):
+            if src.get(field) != end.get(field) and end.get(field) is not None:
+                facts.append(f"{label} {src.get(field)}→{end[field]}")
+    if target.get("Zone") == "Graveyard":
+        facts.append("目标入墓")
+    if t.get("AreaWinResolved"):
+        facts.append("本地区赢取已结算")
+    return bool(ok and t.get("Effect") == effect), "，".join(facts)
+
+
 def event_subject(trace):
     # 触发门禁先取致因卡，后取事件上下文。结算目标不一定是它们中的任何一张。
     if trace.get("GateEventCard"):
@@ -258,6 +355,31 @@ def death_at_dispatch(e, t):
              after["Version"] > t["DeathAtDispatch"] == before["Version"] + 1))
 
 
+def rumor_seal(task, e, t):
+    """旧回执的传闻按关键词临时建立，不带注册监听器的 Gate 字段。验证实际入墓与封印链。"""
+    if (task.get("Effect") != "Keyword_传闻" or task.get("Zone") != "Graveyard"
+            or task.get("Timing") != "OnEnterGraveyard" or t.get("Effect") != task["Effect"]
+            or any(t.get(k) is not None for k in ("GateOrigin", "GateEvent", "GateSourceVersion", "GateEventCard"))
+            or e.get("MatchedOutcome") != "Succeeded" or e.get("MatchedCompleted") != 1):
+        return False
+    before, after, entry = e.get("SourceBefore") or {}, e.get("SourceAfter") or {}, t.get("Enqueued") or {}
+    source = t.get("Source")
+    steps, changes = t.get("Steps") or [], t.get("ActionChanges") or []
+    if not source or len(steps) != 1 or len(changes) != 1:
+        return False
+    step, action = steps[0], changes[0]
+    target = step.get("Target")
+    moves = {(c["Field"], c.get("From"), c.get("To")) for c in action.get("Changes", []) if c["Uid"] == source}
+    return bool(target and source == e.get("SourceUid") == t.get("EventCard") == before.get("Uid")
+                == entry.get("Uid") == after.get("Uid") and task["Zone"] == before.get("Zone") == entry.get("Zone")
+                == step.get("SourceZone") == e.get("SourceZone") and after.get("Zone") == "SealedZone"
+                and type(entry.get("Version")) is int and type(after.get("Version")) is int
+                and entry["Version"] == before.get("Version") == step.get("Version") < after["Version"]
+                and step.get("Verb") == action.get("Verb") == "Seal"
+                and step.get("Effect") == action.get("Effect") == task["Effect"]
+                and ("zone", "Graveyard", "SealedZone") in moves and ("seal", None, target) in moves)
+
+
 def event_result(task, rule, row):
     e = row["证据"]
     t = e.get("Resolution")
@@ -266,9 +388,16 @@ def event_result(task, rule, row):
     if t["Timing"] != task["Timing"]:
         return "时机待复核"
     if "GateOrigin" in t:
+        if rumor_seal(task, e, t):
+            return "触发记录吻合"
         # 部分监听器复用基础事件。移动进入地区也能触发监听其他角色进入的效果。
         aliases = {"EnterTriggerOther": ("EnterTrigger", "OnMove"), "UncoverTriggerOther": ("UncoverTrigger",),
                    "OnMoveOther": ("OnMove",), "OnSealedOther": ("OnSealed",)}
+        # 落单的麋鹿写的是进入地区。移动本人至目标地区也满足，不能放宽普通进场触发。
+        if (task.get("Effect") == "WM082_2_DrawInMatchingArea" and t.get("GateEvent") == "OnMove"
+                and t.get("Source") and t["Source"] == t.get("GateEventCard") == t.get("EventCard")
+                == t["Enqueued"].get("Uid") and t.get("Area") and t["Area"] == t["Enqueued"].get("AreaUid")):
+            aliases["EnterTrigger"] = ("OnMove",)
         if task["Timing"] == "OnSecretDuelEnded" and task["Zone"] != "DuelShown":
             # 留场监听者 BQ007 在归还展示牌前收集，展示牌本身仍只认对抗结束事件。
             aliases["OnSecretDuelEnded"] = ("OnSecretDuelEndingBeforeShownReturn",)
@@ -318,13 +447,16 @@ def decision_result(expected, specs, verbs, decisions):
     if [s["Verb"] for s in decisions if s["Reason"] == "Dispatch"] != verbs:
         return "分步记录与派发不一致"
     if [s["Verb"] for s in specs] != expected:
-        # 调用核心后动作已展开，保留外围动作的条件。
-        if [s["Verb"] for s in specs].count("InvokeCoreAbility") != 1:
+        # 同一条目快照的核心固定，BQ063 会连续调用两次。按声明逐处展开，不能吞掉末尾独立遏制。
+        calls = sum(s["Verb"] == "InvokeCoreAbility" for s in specs)
+        if not calls:
             return "分步声明待复核"
         start = next(i for i, s in enumerate(specs) if s["Verb"] == "InvokeCoreAbility")
-        end = start + len(expected) - len(specs) + 1
-        specs = specs[:start] + [dict(Verb=v) for v in expected[start:end]] + specs[start + 1:]
-        if end <= start or [s["Verb"] for s in specs] != expected:
+        size, remainder = divmod(len(expected) - len(specs) + calls, calls)
+        block = expected[start:start+size]
+        specs = [step for spec in specs for step in (
+            [dict(Verb=v) for v in block] if spec["Verb"] == "InvokeCoreAbility" else [spec])]
+        if size <= 0 or remainder or [s["Verb"] for s in specs] != expected:
             return "调用核心展开待复核"
     i, skipped = 0, []
     for step in specs:

@@ -8,7 +8,7 @@ using static Script.Tests.JzWmFixture;
 namespace Script.Tests
 {
     // 实卡数值来自卡文约定。状态更改后先读一次，随后重复重算，防止手动刷新掩盖丢失的通知。
-    public sealed class BotPassiveLifecycleTests : TestRunner
+    public sealed partial class BotPassiveLifecycleTests : TestRunner
     {
         private static void Stable(GameInitializer game, System.Action check)
         {
@@ -22,6 +22,33 @@ namespace Script.Tests
         }
 
         private static int Icons(CardInstance c, string icon) => IconCountRule.CountOnCard(c, icon);
+
+        public void TestJZ018_WinterAndFairyCount()
+        {
+            var g = JzWmFixture.Game();
+            Assert.IsTrue(g.EffectEngine.ReplaceCouncil(1, ChoiceSpecTextSource.LoadCouncilByCardId("MSJZ02")));
+            var council = CouncilMarks.GetCouncil(g.ZoneManager, 1);
+            Assert.IsTrue(g.CardManager.TransformCard(council));
+            Field(g, Probe("first", "仙灵"));
+            Field(g, Probe("enemy", "仙灵"), 2);
+            var general = Field(g, Load("JZ", "JZ018_dongjiangjun"));
+            void Expect(int n) => Stable(g, () =>
+            {
+                Assert.AreEqual(n, general.CurrentDefense);
+                Assert.AreEqual(n, Icons(general, "黑刀"));
+                Assert.AreEqual(n, Icons(general, "黑星"));
+            });
+            Expect(1);
+            var second = Field(g, Probe("second", "仙灵"), 1, 1);
+            Expect(2);
+            g.ZoneManager.MoveToHand(second, 1);
+            Expect(1);
+            Assert.IsTrue(g.CardManager.TransformCard(council));
+            Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName);
+            Assert.AreEqual(CardZone.Graveyard, general.CurrentZone);
+            Assert.AreEqual(0, Icons(general, "黑刀"));
+            Assert.AreEqual(0, Icons(general, "黑星"));
+        }
         private static CardInstance Piece(GameInitializer g, string id, int seat = 1)
             => g.CardManager.CreateCardInstance(Probe(id), seat);
 

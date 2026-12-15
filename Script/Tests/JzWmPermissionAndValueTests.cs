@@ -213,6 +213,7 @@ namespace Script.Tests
         [Scenario("SCN-WM076-BOUNDARY-755D3564A0")]
         [Scenario("SCN-WM076-WIRING-77A63C4CD1")]
         [Scenario("SCN-WM076-BOUNDARY-77A63C4CD1")]
+        [Scenario("SCN-R187-INSPECT")]
         public void TestWM076_许可投影和撤销且秘密计划仍可被选择()
         {
             var g = JzWmFixture.Game();
@@ -235,8 +236,14 @@ namespace Script.Tests
             Assert.IsTrue(CovertInspectRule.CanViewerSeeCardFace(plan, 2, g.CardManager), "授权可悬浮");
             var local = JzWmFixture.Field(g, JzWmFixture.Probe("local_covert"));
             var distant = JzWmFixture.Field(g, JzWmFixture.Probe("distant_covert"), 1, 1);
+            var child = g.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 1);
+            g.ZoneManager.AttachAndRegister(child, null, local.ZoneDetailId);
             local.SetCovert(true);
             distant.SetCovert(true);
+            child.SetCovert(true);
+            Assert.AreEqual(2, child.AuthorizedInspectionViewer);
+            Assert.AreEqual(child.PlayerTemplate.UID, g.BuildSnapshotFor(2).Zones.Single(c => c.Uid == child.UID).TemplateUid);
+            Assert.IsTrue(g.PlayerActionService.InspectByHover(2, child.UID), "卧底同区的地区附属潜伏后也可检视");
             Assert.IsTrue(g.PlayerActionService.InspectByHover(2, local.UID), "本地区暗藏者可经实际悬浮入口检视");
             Assert.IsFalse(g.PlayerActionService.InspectByHover(2, distant.UID), "异区暗藏者无授权");
             Assert.IsTrue(g.PlayerActionService.InspectByHover(2, plan.UID), "秘密计划经实际悬浮入口检视");
@@ -244,6 +251,8 @@ namespace Script.Tests
             real = global::ZoneManager.ProjectCard(plan, CardZone.AttachedZone, -1);
             Assert.IsTrue(SnapshotFilter.IsHiddenFor(real, 2), "撤销后恢复隔离");
             Assert.IsFalse(g.PlayerActionService.InspectByHover(2, local.UID), "来源离场后撤销授权");
+            Assert.IsFalse(g.PlayerActionService.InspectByHover(2, child.UID));
+            Assert.IsTrue(g.BuildSnapshotFor(2).Zones.Single(c => c.Uid == child.UID).IsHidden);
             var hidden = SnapshotFilter.MakeHiddenRef(real, 0);
             Assert.AreEqual(plan.UID, g.CardManager.ResolvePublicTargetUid(hidden.Uid), "公开计划占位可作为目标，不暴露身份");
             Assert.IsTrue(hidden.IsHidden && string.IsNullOrEmpty(hidden.TemplateUid), "可选中不等于检视授权");

@@ -1,6 +1,5 @@
 using System.Linq;
 using Script.Data.Effects;
-using Script.Enums;
 using Script.Game.Entities;
 
 namespace Script.Manager
@@ -18,8 +17,7 @@ namespace Script.Manager
                 || !Script.IO.WebSafeText.TryParseInt(ArgAt(action, 1, "1"), out int count) || count < 1) return;
 
             var enemies = areas.GetOrderedAreaUids().Where(area => areas.AreaHasSubCategory(area, subtype))
-                .SelectMany(area => ZoneManagerRef.GetZoneCards(CardZone.AreaZone, 3 - playerId, area))
-                .Where(card => !card.IsDying && (card.IsCovert || (card.EffectiveCategoryFlag & CardCategory.Character) != 0))
+                .SelectMany(area => ZoneManagerRef.GetAreaCharactersAndCovert(3 - playerId, area))
                 .ToList();
             TurnManagerRef.BeginTriggerBatch();
             try

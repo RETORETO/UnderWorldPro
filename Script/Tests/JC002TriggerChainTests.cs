@@ -51,22 +51,26 @@ namespace Script.Tests
         private ZoneManager _zm;
         private AreaManager _地区管理器;
 
-        private void 搭建测试环境()
+        private void 搭建测试环境(Godot.Node owner)
         {
             _cm = new CardManager();
+            owner.AddChild(_cm);
             _cm._Ready();                       // 单例 + 实例表初始化
             _sm = new StackManager();
+            owner.AddChild(_sm);
             _sm._Ready();
             // 注入 CardManager：让 StackManager.Push 入栈时自动登记目标版本号（D16 统一收口），
             // 否则 entry.TargetVersionId 保持默认 -1，结算版本号比对失效（EffectStackTests 亦如此注入）。
             _sm.SetCardManager(_cm);
             _zm = new ZoneManager();
+            owner.AddChild(_zm);
             _zm.Initialize(_cm, null);          // 牌库管理器传 null（测试不涉牌库）
             // 关键连通性：CardManager 的 _zoneManager 必须由本 ZoneManager 注入，
             // 否则 TurnManager.GetLocalZoneTargets 内的 _cardManager.GetAreaInstancesBySlot
             // 会因 CardManager._zoneManager 为 null 而返回空候选 → 触发因“无合法目标”被跳过（即 0 入栈根因）。
             _cm.SetZoneManager(_zm);
             _tm = new TurnManager();
+            owner.AddChild(_tm);
             _tm._Ready();
             // 注入依赖（与游戏初始化等价的最小集）
             _tm.Initialize(null, null, _cm);    // 牌库/玩家管理器测试用不到
@@ -75,6 +79,7 @@ namespace Script.Tests
             // 本地区选目标（GetLocalZoneTargets）依赖 AreaManager.GetSlotIndex 判定槽位，
             // AreaManager 为 null 时该方法直接返回空候选 → 触发被跳过。注册最小地区槽位即可。
             _地区管理器 = new AreaManager();
+            owner.AddChild(_地区管理器);
             _地区管理器.RegisterArea("areaA", 1, _cm.CreateCardInstance(new AreaCardData(), 0));
             _地区管理器.RegisterArea("areaB", 2, _cm.CreateCardInstance(new AreaCardData(), 0));
             _tm.SetAreaManager(_地区管理器);
@@ -130,7 +135,9 @@ namespace Script.Tests
 
         public void TestJC002进场触发目标为自身时自身移动地区应丢失目标()
         {
-            搭建测试环境();
+            var owner = new Godot.Node();
+            using var lifetime = new StandaloneNode(owner);
+            搭建测试环境(owner);
             const string 地区A = "areaA";
             const string 地区B = "areaB";
 
@@ -188,7 +195,9 @@ namespace Script.Tests
         /// </summary>
         public void Test目标离开发动地区应在结算时判丢失()
         {
-            搭建测试环境();
+            var owner = new Godot.Node();
+            using var lifetime = new StandaloneNode(owner);
+            搭建测试环境(owner);
             const string 地区A = "areaA";
             const string 地区B = "areaB";
 
@@ -230,7 +239,9 @@ namespace Script.Tests
         /// </summary>
         public void Test离开争夺区应刷新版本号并判丢失()
         {
-            搭建测试环境();
+            var owner = new Godot.Node();
+            using var lifetime = new StandaloneNode(owner);
+            搭建测试环境(owner);
             const string 地区A = "areaA";
 
             var 目标卡 = _cm.CreateCardInstance(new PlayerCardData
@@ -259,7 +270,9 @@ namespace Script.Tests
 
         public void TestJC002进场触发目标为自身时自身未移动地区不应丢失目标()
         {
-            搭建测试环境();
+            var owner = new Godot.Node();
+            using var lifetime = new StandaloneNode(owner);
+            搭建测试环境(owner);
             const string 地区A = "areaA";
 
             var 卡片 = 创建JC002风格卡(1, 地区A);

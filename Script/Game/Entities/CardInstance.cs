@@ -342,9 +342,12 @@ namespace Script.Game.Entities
         /// <summary>先手战斗（白刀）总值＝印刷 `FirstStrikeStrength` ＋ 授予的"先手战斗" ＋ ［白刀］图标标志数。</summary>
         public int FirstStrikeStrengthTotal
             => CurrentIconCount("先手战斗");
-        /// <summary>先手势力（白星）总值＝印刷 `FirstStrikePower` ＋ 授予的"先手势力" ＋ ［白星］图标标志数。</summary>
+        /// <summary>有效先手势力（白星）。暗藏期间为零，翻回正面时按当前图层取值。</summary>
         public int FirstStrikePowerTotal
             => CurrentIconCount("先手势力");
+
+        // 暗藏者只按规则提供势力。保留印刷和原始授予账本，读取及转换时屏蔽白星。
+        private bool IsInactiveCovertAttribute(string attr) => IsCovert && attr == "先手势力";
 
         // ============================================================
         // 【2026-10 用户口径·层级计算】7e 交换 / 近似交换层（JC106「黑星+白星 → 黑刀」）
@@ -454,6 +457,7 @@ namespace Script.Game.Entities
         /// <summary>读取失去层之后的有符号值，并包含本轮早于当前记录的输出。</summary>
         private int LayerCountOf(string attr)
         {
+            if (IsInactiveCovertAttribute(attr)) return 0;
             int value = PrintedBaseOf(attr) + GetAttributeRaw(attr) + IconMarkDeltaFor(attr);
             if (IsIconLost(attr)) value = Math.Min(value, 0);
             return value + DeltaOf(attr);
@@ -1441,6 +1445,7 @@ namespace Script.Game.Entities
         public bool HasIcon(string icon)
         {
             string attr = Script.Manager.EffectEngine.IconToAttribute(icon);
+            if (IsInactiveCovertAttribute(attr)) return false;
             if (attr != null && (HasIconRewrite || HasIconLoss || _projectedIconCounts != null))
                 return CurrentIconCount(attr) > 0;
             return _grantedIcons.Contains(icon) || (attr != null && IconMarkCount(icon) > 0);
@@ -1548,7 +1553,7 @@ namespace Script.Game.Entities
         /// </summary>
         public int CurrentIconCount(string attr)
         {
-            if (!IconLayerAttributes.Contains(attr) || PlayerTemplate == null) return 0;
+            if (IsInactiveCovertAttribute(attr) || !IconLayerAttributes.Contains(attr) || PlayerTemplate == null) return 0;
             if (_projectedIconCounts != null && _projectedIconCounts.TryGetValue(attr, out int projected))
                 return projected;
             int v = PrintedBaseOf(attr) + GetAttribute(attr) + IconMarkDeltaFor(attr);
@@ -1577,7 +1582,8 @@ namespace Script.Game.Entities
         /// 叠加层**不写进账本**——否则"来源清零"会与光环的授予互相抵消到 0、下次重算就再也还原不回来
         /// （实测：第二次施放 JC106 时白星计数变成 0 ⇒ 战斗从 3 掉回 2）。</summary>
         public int GetAttribute(string attr)
-            => GetAttributeRaw(attr) + LossDeltaOf(attr) + (_rewriteAttrDelta.TryGetValue(attr, out var d) ? d : 0);
+            => IsInactiveCovertAttribute(attr) ? 0
+                : GetAttributeRaw(attr) + LossDeltaOf(attr) + (_rewriteAttrDelta.TryGetValue(attr, out var d) ? d : 0);
 
         // ============================================================
         // 【2026-09 用户口径·通用红线】"效果只在场上（正面）提供"

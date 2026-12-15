@@ -67,7 +67,8 @@ namespace Script.Manager
                 foreach (var c in zmRef.GetZoneCards(zone, 0, null)
                              ?? new List<CardInstance>())
                 {
-                    if (c == null || c.IsDying) continue;
+                    // 计时者只消灭角色和附属。暗藏者即使具有时间标志也不进入这一集合。
+                    if (c == null || c.IsDying || !(CardManager.IsFaceUpAreaCharacter(c) || IsFieldAttachment(c))) continue;
                     if (!seen.Add(c.UID)) continue;
                     int have = 0;
                     c.Counters?.TryGetValue(marker, out have);

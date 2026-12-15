@@ -81,6 +81,10 @@ namespace Script.UI
 
         /// <summary>成员命中槽 ↔ 镜像卡（几何轮询用；`ShowNear` 每次重建）。</summary>
         private readonly List<(Control Slot, CardUI Ui, CardInstance Area)> _slots = new();
+        private Vector2? _dragStart;
+        private int _scrollStart;
+        private bool _dragging;
+        internal bool HoldOpen => Visible && (_dragging || _memberPreview?.ClickPinned == true || _nested?.HoldOpen == true);
         private Control _hoverSlot;
         private ulong _previewGraceUntilMs;
 
@@ -129,6 +133,7 @@ namespace Script.UI
         /// null ⇒ 一律不高亮（建面板时忘记注入会表现为"面板里没有绿框"，而不是乱画）。
         /// </summary>
         public Func<CardInstance, bool> ActivatableProbe;
+        public Action<CardUI, CardInstance> PrepareCard;
 
         private bool _mouseInside;
         private Control _host;
@@ -265,14 +270,14 @@ namespace Script.UI
         /// </summary>
         public void TickMemberHover(Vector2 mouse)
         {
-            if (!Visible || _memberPreview == null) return;
+            if (!Visible || _memberPreview == null || _memberPreview.ClickPinned || _dragging) return;
 
             // ⓪ 【2026-11-20】面板内镜像卡自己的「封印区 / 附属区」胶囊：压住就在本窗之上再开一层
             bool onPill = TickNestedBadgeHover(mouse);
 
             // ① 鼠标落在嵌套子窗（含它的成员浮层）上 ⇒ 本窗让位：收起成员浮层，轮询交给子窗
             if (_nested != null && GodotObject.IsInstanceValid(_nested) && _nested.Visible
-                && _nested.ContainsGlobalPoint(mouse))
+                && (_nested.HoldOpen || _nested.ContainsGlobalPoint(mouse)))
             {
                 HideMemberPreviewNow();
                 _nested.TickMemberHover(mouse);
@@ -297,7 +302,7 @@ namespace Script.UI
                 if (slot.GetGlobalRect().Grow(2f).HasPoint(mouse)) { hit = slot; break; }
             }
 
-            if (ReferenceEquals(hit, _hoverSlot)) return;   // 没换人（每帧都重建浮层会闪）
+            if (ReferenceEquals(hit, _hoverSlot) && (hit == null || _memberPreview.IsShowing)) return;   // 没换人（每帧都重建浮层会闪）
 
             // ⑤ 离开：留 120ms 宽限（鼠标斜穿 slot→浮层 的间隙）
             if (hit == null)
@@ -382,7 +387,7 @@ namespace Script.UI
             if (_nested == null || !GodotObject.IsInstanceValid(_nested) || !_nested.Visible) return false;
 
             // 指针进了子窗（或子窗的成员浮层）⇒ 保活
-            if (_nested.ContainsGlobalPoint(mouse)) { _nestedGraceUntilMs = 0; return false; }
+            if (_nested.HoldOpen || _nested.ContainsGlobalPoint(mouse)) { _nestedGraceUntilMs = 0; return false; }
 
             // 指针还在**子窗的宿主卡**上（从胶囊往上挪到子窗，必然要穿过卡面上缘）⇒ 也保活。
             // 不认这一条的话，8px 间隙 + 半张卡面的路程会让子窗在过渡途中被收掉（表现就是"刚开就闪没"）。
@@ -441,6 +446,7 @@ namespace Script.UI
             {
                 Name = "NestedBadgePeek",
                 IsNested = true,
+                PrepareCard = PrepareCard,
                 ActivatableProbe = ActivatableProbe,   // 子窗里的卡同样要能看出"可发动"
             };
             AddChild(_nested);
@@ -542,7 +548,6 @@ namespace Script.UI
                     if (areaScene == null) continue;
                     var areaUi = areaScene.Instantiate<AreaCardUI>();
                     slot.AddChild(areaUi);
-                    areaUi.KeepPrintedFace = true;
                     areaUi.Setup(inst.AreaTemplate, inst.UID);
                     areaUi.SetFace(true);
                     areaUi.SetRestVisualScale(CardScale);
@@ -560,8 +565,8 @@ namespace Script.UI
                 // 旋转/缩放都以左上角为基准，槽尺寸即"视觉包围盒"，命中区与画面天然一致
                 ui.PivotOffset = Vector2.Zero;
                 ui.Scale = new Vector2(CardScale, CardScale);
-                ui.KeepPrintedFace = true;
-                ui.Setup(inst);
+                if (PrepareCard != null) PrepareCard(ui, inst);
+                else ui.Setup(inst);
                 ui.SetFace(!inst.IsHidden);
                 // 【2026-11-01 用户口径】面板里的卡必须与玩家地区内的卡**显示一致**：
                 // 指示物（`时间标志×1`）与「封印区×N / 附属区×N」角标都要画出来。
@@ -629,8 +634,34 @@ namespace Script.UI
         /// </summary>
         private void HandleMemberInput(InputEvent ev, string uid, CardUI capturedUi)
         {
-            if (ev is not InputEventMouseButton mb) return;
-            if (!mb.Pressed || mb.ButtonIndex != MouseButton.Left) return;
+            if (ev is InputEventMouseMotion motion && _dragStart is Vector2 start)
+            {
+                float dx = motion.GlobalPosition.X - start.X;
+                if (!_dragging && Mathf.Abs(dx) < 8) return;
+                _dragging = true;
+                HideMemberPreviewNow();
+                _scroll.ScrollHorizontal = _scrollStart - Mathf.RoundToInt(dx);
+                return;
+            }
+            if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
+            if (mb.Pressed)
+            {
+                _dragging = false;
+                var bar = _scroll.GetHScrollBar();
+                if (!mb.DoubleClick && bar.MaxValue > bar.Page + 1)
+                {
+                    _dragStart = mb.GlobalPosition;
+                    _scrollStart = _scroll.ScrollHorizontal;
+                    return;
+                }
+            }
+            else
+            {
+                bool clicked = _dragStart.HasValue && !_dragging;
+                _dragging = false;
+                _dragStart = null;
+                if (!clicked) return;
+            }
 
             ulong now = Time.GetTicksMsec();
             bool sameCard = _lastClickUid == uid && now - _lastClickMs <= DoubleClickMs;
@@ -660,6 +691,8 @@ namespace Script.UI
         public void HideNow()
         {
             if (!Visible) return;
+            _dragStart = null;
+            _dragging = false;
             _mouseInside = false;
             // 收起即清双击记账：否则"离开→立刻回来点同一张卡"会被误判成一次双击（假激活）
             _lastClickUid = null;

@@ -310,6 +310,10 @@ def opening_seeds(pool, chosen, seat, salt, swaps=None):
 
 def main(args):
     out = args.out.resolve()
+    replay = getattr(args, "replay_openings", False)
+    if replay:
+        b.require(args.scenarios and not args.scan_only and not args.target_opening and not args.seeds
+                  and args.seats == args.first == [1], "逐项复现只从 --scenarios 读取种子、席位和先手")
     b.require(args.limit > 0 and not (args.resume and args.scan_only), "任务数必须为正，扫描无需续跑")
     b.require((out / "manifest.json").exists() == args.resume, "已有对战目录需 --resume，首次运行请使用新目录")
     engine = b.prepare(args)
@@ -333,6 +337,8 @@ def main(args):
     b.require(codes <= {c["Code"] for c in pool["Cards"] + pool["Forms"]}, "请求了索引以外的牌号")
     chosen = [] if args.scan_only else sample(queue, args.limit, codes, args.branch, args.effect)
     partners, councils, swaps = {}, {}, {}
+    explicit_openings = {}
+    replay_openings = {}
     if not args.scan_only and getattr(args, "scenarios", None):
         chosen = []
         for case in b.load(args.scenarios):
@@ -341,6 +347,19 @@ def main(args):
             if codes and tasks[key]["Code"] not in codes:
                 continue
             task = dict(tasks[key])
+            if replay:
+                selected = case.get("OpeningSeeds")
+                b.require(isinstance(selected, dict) and len(selected) == 1 and set(selected) <= {"1", "2"}
+                          and type(case.get("First")) is int and case["First"] in (1, 2), f"缺少唯一席位或先手 {key}")
+                pos, value = next(iter(selected.items()))
+                replay_openings[key] = [value, int(pos), case["First"]]
+            if "OpeningSeeds" in case:
+                selected = case["OpeningSeeds"]
+                b.require(isinstance(selected, dict) and selected and set(selected) <= {"1", "2"} and
+                          all(type(v) is int and 0 <= v <= 2147483647 for v in selected.values()),
+                          f"复现种子需按目标席位给出非负整数 {key}")
+                if getattr(args, "target_opening", False) and str(args.seats[0]) in selected:
+                    explicit_openings[key] = selected[str(args.seats[0])]
             if "Deck" in case:
                 replacement = next((d for d in pool["Plan"]["Decks"] if d["Id"] == case["Deck"]), None)
                 b.require(replacement, f"未生成目标卡组 {key}")
@@ -427,9 +446,12 @@ def main(args):
                    **({"ExploreSetup": t["Setup"]} if t.get("Setup") else {}))] for t in chosen]
     plan = dict(Purpose="exploration", Seeds=seeds, SubjectSeats=args.seats, FirstPlayers=args.first,
                 Full=args.full, ExplorationPairs=pairs, PoolSha256=b.sha(b.encode([pool, tasks, sorted(history)])))
-    if getattr(args, "target_opening", False):
+    if replay:
+        plan["ReplayOpenings"] = replay_openings
+    elif getattr(args, "target_opening", False):
         b.require(len(args.seats) == len(seeds) == 1 and seeds[0] >= 0, "起手筛选每轮仅指定一席和一个非负轮换数")
         plan["OpeningSeeds"] = opening_seeds(pool, chosen, args.seats[0], seeds[0], swaps)
+        plan["OpeningSeeds"].update(explicit_openings)
     args.no_build = True
     manifest, _ = b.batch(args, plan)
     records = collect(out, tasks, pool["Assembly"], strict=False)
@@ -451,6 +473,7 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=6, help="本轮抽取任务数，默认 6")
     parser.add_argument("--seeds", type=int, nargs="+")
     parser.add_argument("--target-opening", action="store_true", help="探索专用，根据目标牌筛选正常洗牌种子，--seeds 指定单个轮换数")
+    parser.add_argument("--replay-openings", action="store_true", help="按清单中每个分支的 OpeningSeeds 和 First 各复现一局")
     parser.add_argument("--seats", type=int, nargs="+", choices=(1, 2), default=[1])
     parser.add_argument("--first", type=int, nargs="+", choices=(1, 2), default=[1])
     parser.add_argument("--full", action="store_true", help="到终局才停止")

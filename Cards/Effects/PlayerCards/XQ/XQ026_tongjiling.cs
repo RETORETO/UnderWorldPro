@@ -16,7 +16,7 @@ namespace Cards.Effects.PlayerCards.XQ
     /// ② **说出一个角色牌名称**（`EffectData.ChooseCardName` ＋ `ActionVerb.RememberCardName`）：
     ///    · 结算前弹 `ChoiceRequest.Kind.TextInput`——输入框 + 模糊匹配下拉 + 确认（用户 2026-11-04 口径：
     ///      "输入卡名在下拉窗模糊匹配卡名，点击自动填入卡名，点击输入框内确认按钮完成卡名选择"）；
-    ///    · 候选＝本局**全部角色牌**的卡名（用户 2026-11-04 口径："整个卡池的角色牌名"）；
+    ///    · 候选取自公开的整个角色卡池（含指示物和转变面），与本局牌组无关；
     ///    · 回包写进 `CardInstance.NamedCardName`；取消/超时/说了不在候选里的名字 ⇒ 整条效果**不发动**
     ///      （fail-closed，绝不替玩家编一个卡名）。
     ///

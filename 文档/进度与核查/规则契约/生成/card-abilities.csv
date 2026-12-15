@@ -843,7 +843,7 @@ BQ081@Effects/BQ081_3_GraveyardCharacterThenDestroyAttachment/Actions/1,BQ081,ac
 BQ082@Cards/Cost,BQ082,card,player,,Cost,Cards/Cost,,,,Cost=4,,17dfa5fa18d00ced,1
 BQ082@Cards/UniqueField,BQ082,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=塞巴斯蒂安,,a3dc922707a6348a,1
 BQ082@Effects/BQ082_1_ExposedPublic,BQ082,ability,player,BQ082_1_ExposedPublic,,Effects/BQ082_1_ExposedPublic,,Continuous,,PrereqKind=CouncilMark,,ea1d03d9e367bf37,1
-BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,BQ082,ability,player,BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,EnterTrigger,MoveToZone;SecretDuel,Target,TARGET.ELIGIBILITY,ac17533598d46ff1,1
+BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,BQ082,ability,player,BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,EnterTrigger,MoveToZone;SecretDuel,Target,TARGET.ELIGIBILITY,3a501364c7fa659d,1
 BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon/Actions/0,BQ082,action,player,BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon/Actions/0,BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,SecretDuel,Args=加成|自己||+2,,0f44e3bd3c49f7ce,1
 BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon/Actions/1,BQ082,action,player,BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon/Actions/1,BQ082@Effects/BQ082_2_EnterDuelPlusTwoThenReviveIfWon,,MoveToZone,"Args=目标,争夺区,正面,,本地区,锁定墓地对象,横置进场",,7dbf70cf99de525e,1
 BQ083@Cards/Cost,BQ083,card,player,,Cost,Cards/Cost,,,,Cost=4,,17dfa5fa18d00ced,1
@@ -859,8 +859,8 @@ BQ085@Cards/Cost,BQ085,card,player,,Cost,Cards/Cost,,,,Cost=5,,17e309fa18d2ecb0,
 BQ085@Cards/UniqueField,BQ085,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=三号骸堆,,308f93aabc7cb23c,1
 BQ085@Effects/BQ085_1_PrepareGraveyardUpkeep,BQ085,ability,player,BQ085_1_PrepareGraveyardUpkeep,,Effects/BQ085_1_PrepareGraveyardUpkeep,,OnTurnStarted,ReturnGraveCardToBottomOrSacrificeSource,,IDENTITY.SELECTED_OBJECT,925861d39a7e78be,1
 BQ085@Effects/BQ085_1_PrepareGraveyardUpkeep/Actions/0,BQ085,action,player,BQ085_1_PrepareGraveyardUpkeep,,Effects/BQ085_1_PrepareGraveyardUpkeep/Actions/0,BQ085@Effects/BQ085_1_PrepareGraveyardUpkeep,,ReturnGraveCardToBottomOrSacrificeSource,Args=2;RequireSourceVersionUnchanged,IDENTITY.SELECTED_OBJECT,8bbda75d549a0595,1
-BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,BQ085,ability,player,BQ085_2_ReturnGhoulOnFriendlyDeath,,Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,,OnCardDied,MoveToZone,Target,EVENT.HISTORICAL_FACT;IDENTITY.SELECTED_OBJECT;TARGET.ELIGIBILITY,7d6662b77236e653,1
-BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath/Actions/0,BQ085,action,player,BQ085_2_ReturnGhoulOnFriendlyDeath,,Effects/BQ085_2_ReturnGhoulOnFriendlyDeath/Actions/0,BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,,MoveToZone,"Args=目标,争夺区,正面,,本地区,锁定墓地对象,横置进场;RequireSourceVersionUnchanged",IDENTITY.SELECTED_OBJECT,68255957f766bac7,1
+BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,BQ085,ability,player,BQ085_2_ReturnGhoulOnFriendlyDeath,,Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,,OnCardDied,MoveToZone,Target,EVENT.HISTORICAL_FACT;TARGET.ELIGIBILITY,7f9a085cc2bced66,1
+BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath/Actions/0,BQ085,action,player,BQ085_2_ReturnGhoulOnFriendlyDeath,,Effects/BQ085_2_ReturnGhoulOnFriendlyDeath/Actions/0,BQ085@Effects/BQ085_2_ReturnGhoulOnFriendlyDeath,,MoveToZone,"Args=目标,争夺区,正面,,本地区,锁定墓地对象,横置进场",,ddcdb13c5b624a1a,1
 BQ086@Cards/Cost,BQ086,card,player,,Cost,Cards/Cost,,,,Cost=6,,17d8d9fa18ca469b,1
 BQ086@Cards/UniqueField,BQ086,cardRule,player,,UniqueField,Cards/UniqueField,,,,UniqueField=萨迪金,,a3d608c410c917d7,1
 BQ086@Effects/BQ086_1_Trauma1,BQ086,ability,player,BQ086_1_Trauma1,,Effects/BQ086_1_Trauma1,,Continuous,,,,4e9ccac3e80d36ae,1
@@ -1149,7 +1149,7 @@ CQ013@Effects/CQ013_1_DestroyOrPlaceMark,CQ013,ability,player,CQ013_1_DestroyOrP
 CQ013@Effects/CQ013_1_DestroyOrPlaceMark/Actions/0,CQ013,action,player,CQ013_1_DestroyOrPlaceMark,,Effects/CQ013_1_DestroyOrPlaceMark/Actions/0,CQ013@Effects/CQ013_1_DestroyOrPlaceMark,,PlaceToken,"Args=势力标志,1,,目标地区",,ca592e9a83604ece,1
 CQ013@Effects/CQ013_2_DuelThenFlicker,CQ013,ability,player,CQ013_2_DuelThenFlicker,,Effects/CQ013_2_DuelThenFlicker,,CharacterActivated,SecretDuel,ActivateWindow=快速行动,,1685b182e4431f9e,1
 CQ013@Effects/CQ013_2_DuelThenFlicker/Actions/0,CQ013,action,player,CQ013_2_DuelThenFlicker,,Effects/CQ013_2_DuelThenFlicker/Actions/0,CQ013@Effects/CQ013_2_DuelThenFlicker,,SecretDuel,,,17183614427cbf54,1
-CQ013@Effects/CQ013_3_DestroyOtherCharactersLocal,CQ013,ability,player,CQ013_3_DestroyOtherCharactersLocal,,Effects/CQ013_3_DestroyOtherCharactersLocal,,OnCardLeft,Destroy,Target,TARGET.ELIGIBILITY,0f3ea80c61e20535,1
+CQ013@Effects/CQ013_3_DestroyOtherCharactersLocal,CQ013,ability,player,CQ013_3_DestroyOtherCharactersLocal,,Effects/CQ013_3_DestroyOtherCharactersLocal,,OnCardLeft,Destroy,Target,TARGET.ELIGIBILITY,97770448bd77cd5a,1
 CQ013@Effects/CQ013_3_DestroyOtherCharactersLocal/Actions/0,CQ013,action,player,CQ013_3_DestroyOtherCharactersLocal,,Effects/CQ013_3_DestroyOtherCharactersLocal/Actions/0,CQ013@Effects/CQ013_3_DestroyOtherCharactersLocal,,Destroy,Args=目标,,2b830f38c37792eb,1
 CQ014@Cards/Cost,CQ014,card,player,,Cost,Cards/Cost,,,,Cost=3;PrintedProfile=SOURCE_ZONE_PLAY,,17e9d5fa18d8b302,1
 CQ014@Cards/ExtraCost,CQ014,cardRule,player,,ExtraCost,Cards/ExtraCost,,,,ExtraCost,,2e65751c66796bb4,1
@@ -2106,8 +2106,8 @@ JZ036@Effects/JZ036_1_BloodRitual,JZ036,ability,player,JZ036_1_BloodRitual,,Effe
 JZ036@Effects/JZ036_1_BloodRitual/Actions/0,JZ036,action,player,JZ036_1_BloodRitual,,Effects/JZ036_1_BloodRitual/Actions/0,JZ036@Effects/JZ036_1_BloodRitual,,PlaceCounter,"Args=时间标志,$X,目标",,f59309461b86b731,1
 JZ036@Effects/JZ036_1_BloodRitual/Actions/1,JZ036,action,player,JZ036_1_BloodRitual,,Effects/JZ036_1_BloodRitual/Actions/1,JZ036@Effects/JZ036_1_BloodRitual,,DestroyArea,Args=目标所在地区;ThenDependent,ACTION.COMPLETION,9f8b6423dc98fa67,1
 JZ037@Cards/Cost,JZ037,card,player,,Cost,Cards/Cost,,,,Cost=9,,17d571fa18c7600c,1
-JZ037@Effects/JZ037_1_DestroyAllThenAllAreas,JZ037,ability,player,JZ037_1_DestroyAllThenAllAreas,,Effects/JZ037_1_DestroyAllThenAllAreas,,OnSorceryCast,DestroyAll;DestroyArea,,,1b35fda44c5fd234,1
-JZ037@Effects/JZ037_1_DestroyAllThenAllAreas/Actions/0,JZ037,action,player,JZ037_1_DestroyAllThenAllAreas,,Effects/JZ037_1_DestroyAllThenAllAreas/Actions/0,JZ037@Effects/JZ037_1_DestroyAllThenAllAreas,,DestroyAll,"Args=角色和附属,任意",,56423166b6a94810,1
+JZ037@Effects/JZ037_1_DestroyAllThenAllAreas,JZ037,ability,player,JZ037_1_DestroyAllThenAllAreas,,Effects/JZ037_1_DestroyAllThenAllAreas,,OnSorceryCast,DestroyAll;DestroyArea,,,30a93e4388f33397,1
+JZ037@Effects/JZ037_1_DestroyAllThenAllAreas/Actions/0,JZ037,action,player,JZ037_1_DestroyAllThenAllAreas,,Effects/JZ037_1_DestroyAllThenAllAreas/Actions/0,JZ037@Effects/JZ037_1_DestroyAllThenAllAreas,,DestroyAll,"Args=角色、暗藏者和附属,任意",,8a8dfcbcbb66a0c4,1
 JZ037@Effects/JZ037_1_DestroyAllThenAllAreas/Actions/1,JZ037,action,player,JZ037_1_DestroyAllThenAllAreas,,Effects/JZ037_1_DestroyAllThenAllAreas/Actions/1,JZ037@Effects/JZ037_1_DestroyAllThenAllAreas,,DestroyArea,Args=所有,,b8eb02348213f7e9,1
 JZ038@Cards/Cost,JZ038,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,1
 JZ038@Effects/JZ038_2_AdditionalHostDeath,JZ038,ability,player,JZ038_2_AdditionalHostDeath,,Effects/JZ038_2_AdditionalHostDeath,,Continuous,,,,1f80f33ff36d5475,1
@@ -3098,7 +3098,7 @@ WM061@Effects/WM061_3_NonAsset,WM061,ability,player,WM061_3_NonAsset,,Effects/WM
 WM061@Effects/WM061_4_MillFiveEachPlayer,WM061,ability,player,WM061_4_MillFiveEachPlayer,,Effects/WM061_4_MillFiveEachPlayer,,OnSorceryCast,MillTopToGraveyard,,,e739f65847b0a3ac,1
 WM061@Effects/WM061_4_MillFiveEachPlayer/Actions/0,WM061,action,player,WM061_4_MillFiveEachPlayer,,Effects/WM061_4_MillFiveEachPlayer/Actions/0,WM061@Effects/WM061_4_MillFiveEachPlayer,,MillTopToGraveyard,"Args=5,双方",,bb0b949d870f6316,1
 WM062@Cards/Cost,WM062,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,1
-WM062@Effects/WM062_1_LatentThenOptionalMove,WM062,ability,player,WM062_1_LatentThenOptionalMove,,Effects/WM062_1_LatentThenOptionalMove,,OnSorceryCast,Latent;Move,Target,ACTION.COMPLETION;TARGET.ELIGIBILITY,ebdaa5ff630db18e,1
+WM062@Effects/WM062_1_LatentThenOptionalMove,WM062,ability,player,WM062_1_LatentThenOptionalMove,,Effects/WM062_1_LatentThenOptionalMove,,OnSorceryCast,Latent;Move,Target,ACTION.COMPLETION;TARGET.ELIGIBILITY,0a26c4f29e362271,1
 WM062@Effects/WM062_1_LatentThenOptionalMove/Actions/0,WM062,action,player,WM062_1_LatentThenOptionalMove,,Effects/WM062_1_LatentThenOptionalMove/Actions/0,WM062@Effects/WM062_1_LatentThenOptionalMove,,Latent,Args=目标,,cb75f031f6e74a79,1
 WM062@Effects/WM062_1_LatentThenOptionalMove/Actions/1,WM062,action,player,WM062_1_LatentThenOptionalMove,,Effects/WM062_1_LatentThenOptionalMove/Actions/1,WM062@Effects/WM062_1_LatentThenOptionalMove,,Move,"Args=目标,选择相邻地区;ThenDependent",ACTION.COMPLETION,4f88b1f41ada202d,1
 WM063@Cards/Cost,WM063,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,1

@@ -4,10 +4,106 @@ from tempfile import TemporaryDirectory
 from copy import deepcopy
 
 import bot_effect_checks as checks
+from bot_action_evidence import action_rows, specific_result
 import BOT卡效补证 as followup
 
 
 class EffectChecks(unittest.TestCase):
+    @staticmethod
+    def game_step(verb, changes):
+        step = dict(Effect="test", Verb=verb)
+        trace = dict(Effect="test", Source="source", Steps=[step],
+                     ActionChanges=[dict(**step, ReplyStart=0, ReplyEnd=0, Changes=changes)])
+        return dict(CardUid="BH001", Seat=1, SourceUid="source", EffectId="test",
+                    Verbs=[verb], Choices=[], Resolution=trace)
+
+    def test_action_evidence_rejects_other_steps_and_orphan_draws(self):
+        e = self.game_step("Draw", [dict(Uid="P1", Field="hand", From="2", To="3")])
+        def result():
+            return action_rows(e)[0]["结果"]
+        self.assertEqual(result(), "缺变化")
+        segment = e["Resolution"]["ActionChanges"][0]
+        segment["Changes"].append(dict(Uid="card", Field="zone", From="Deck", To="Hand"))
+        self.assertEqual(result(), "变化")
+        e["Seat"] = 2
+        self.assertEqual(result(), "缺变化")
+        e["Resolution"]["Source"] = "another"
+        self.assertEqual(result(), "无效")
+        e["Resolution"]["Source"] = "source"
+        segment["Verb"] = "Discard"
+        self.assertEqual(result(), "无效")
+
+    def test_resolution_cleanup_is_not_destruction(self):
+        move = dict(Uid="source", Field="zone", From="Stack", To="Graveyard")
+        e = self.game_step("Destroy", [move])
+        self.assertEqual(action_rows(e)[0]["结果"], "缺变化")
+        e["Resolution"]["Decisions"] = [dict(Reason="Dispatch", Target="victim")]
+        move.update(From="AreaZone")
+        self.assertEqual(action_rows(e)[0]["结果"], "缺变化")
+        move.update(Uid="victim")
+        self.assertEqual(action_rows(e)[0]["结果"], "变化")
+
+    def test_prediction_reply_is_only_a_choice_and_must_be_in_scope(self):
+        e = self.game_step("Predict", [])
+        e["Choices"] = [dict(Accepted=True, Cancelled=False, Effect="test", Kind="Prediction")]
+        self.assertEqual(action_rows(e)[0]["结果"], "缺变化")
+        segment = e["Resolution"]["ActionChanges"][0]
+        segment["ReplyEnd"] = 1
+        self.assertEqual(action_rows(e)[0]["结果"], "选择")
+        e["Choices"][0]["Cancelled"] = True
+        self.assertEqual(action_rows(e)[0]["结果"], "缺变化")
+        segment["ReplyEnd"] = 2
+        self.assertEqual(action_rows(e)[0]["结果"], "无效")
+
+    def test_drink_needs_blood_and_host_on_the_same_instance(self):
+        e = self.game_step("DrinkBlood", [
+            dict(Uid="piece", Field="zone", From="Graveyard", To="AttachedZone"),
+            dict(Uid="piece", Field="host", From=None, To="ally"),
+            dict(Uid="unrelated", Field="blood", From=None, To="1")])
+        self.assertEqual(action_rows(e)[0]["结果"], "缺变化")
+        e["Resolution"]["ActionChanges"][0]["Changes"][-1]["Uid"] = "piece"
+        self.assertEqual(action_rows(e)[0]["结果"], "变化")
+        effect = "BQ027_2_AfterSecretDuelDrinkBlood"
+        t = e["Resolution"]
+        step = t["ActionChanges"][0]
+        t["Effect"] = t["Steps"][0]["Effect"] = step["Effect"] = e["EffectId"] = effect
+        step["ReplyEnd"] = 1
+        e.update(MatchedOutcome="Succeeded", TargetUid="ally",
+                 Choices=[dict(Kind="SelectHandCards", Effect=effect, Seat=1, SelectedUids=["piece"],
+                               Accepted=True, Cancelled=False)])
+        def proved():
+            return specific_result(effect, e, action_rows(e))[0]
+        self.assertTrue(proved())
+        e["TargetUid"] = "other"
+        self.assertFalse(proved())
+        e["TargetUid"] = "ally"
+        e["Choices"][0]["SelectedUids"] = []
+        self.assertFalse(proved())
+
+    def test_cq029_two_grants_to_source_cannot_prove_newcomer(self):
+        e = self.game_step("Gain", [dict(Uid="source", Field="guard", From=None, To="1")])
+        t = e["Resolution"]
+        effect = "CQ029_4_BarrierOnOtherUniqueAllyEnter"
+        e.update(MatchedOutcome="Succeeded", EffectId=effect, CardUid="CQ029", Verbs=["Gain", "Gain"])
+        t.update(Effect=effect, GateEventCard="ally", EventCard="ally")
+        for key in ("Steps", "ActionChanges"):
+            t[key][0]["Effect"] = effect
+            t[key].append(deepcopy(t[key][0]))
+        self.assertFalse(specific_result(effect, e, action_rows(e))[0])
+        t["ActionChanges"][1]["Changes"][0]["Uid"] = "ally"
+        self.assertTrue(specific_result(effect, e, action_rows(e))[0])
+        t["EventCard"] = ""
+        self.assertFalse(specific_result(effect, e, action_rows(e))[0])
+
+    def test_checked_in_replays_do_not_omit_duplicate_card_branches(self):
+        plan = followup.b.load(followup.PLAN.with_name("bot-natural-230.json"))
+        self.assertEqual(len(plan), 230)
+        self.assertEqual(len({x["Key"] for x in plan}), len(plan))
+        for x in plan:
+            self.assertIn(x["First"], [1, 2])
+            self.assertIn(list(x["OpeningSeeds"]), [["1"], ["2"]])
+        self.assertEqual(404, sum(method.startswith("TestGrant_") for method in checks.LIFECYCLES))
+
     def test_accepted_intent_cannot_hide_a_later_target_rejection(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "group.log"
@@ -31,6 +127,51 @@ class EffectChecks(unittest.TestCase):
         for field in ("完整局配置", "终局", "挂起", "未回执", "拒绝", "无效操作"):
             self.assertEqual(verify({**sample, field: not sample[field]}, rec), 0)
         self.assertEqual(verify(sample, dict(rec, 完整=0)), 0)
+        self.assertEqual(verify(sample, dict(rec, 结果核验=False)), 0)
+
+    def test_final25_only_accepts_documented_effects_with_state_proof(self):
+        plan = followup.b.load(followup.PLAN.with_name("bot-natural-final25.json"))
+        self.assertEqual(25, len({r["Key"] for r in plan}))
+        self.assertEqual(24, len({r["Key"].split("|")[0] for r in plan}))
+        for case in plan:
+            effect = case["Key"].split("|")[1]
+            self.assertIs(checks.natural_change(effect, {})[0], False, effect)
+        self.assertIsNone(checks.natural_change("unrelated", {})[0])
+
+    def test_dispatched_optional_action_requires_payment_draw_and_attachment(self):
+        fee = "BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters"
+        blood = "BQ038_2_DrinkOnEachFriendlyStrike"
+        def valid(effect, a, b, **trace):
+            return checks.natural_change(effect, dict(Resolution=dict(Effect=effect,
+                                         BeforeAction=a, AfterAction=b, **trace)))[0]
+        start = dict(payer=2, mana=2, hand=5)
+        end = dict(payer=2, mana=1, hand=6)
+        self.assertTrue(valid(fee, start, end))
+        for wrong in (start, dict(end, mana=2), dict(end, payer=1), dict(end, hand=5)):
+            self.assertFalse(valid(fee, start, wrong))
+        self.assertTrue(valid(blood, dict(blood=0), dict(blood=1), GateEventCard="striker"))
+        self.assertFalse(valid(blood, dict(blood=1), dict(blood=1), GateEventCard="striker"))
+        self.assertFalse(valid(blood, dict(blood=0), dict(blood=1)))
+
+    def test_seven_seals_need_the_linked_area_win_and_movement_needs_same_instance(self):
+        house = "CQ033_2_WinAreaIfSecretAndSevenSealed"
+        def win(n, done):
+            trace = dict(Effect=house, BeforeAction=dict(seals=n), AreaWinResolved=done)
+            return checks.natural_change(house, dict(Resolution=trace))[0]
+        self.assertTrue(win(7, True))
+        self.assertFalse(win(6, True))
+        self.assertFalse(win(7, False))
+        move = "JZ010_2_MoveAndLatentAfterStrike"
+        card = dict(Uid="card", Zone="AreaZone", AreaUid="a")
+        def valid(**changes):
+            end = dict(card, AreaUid="b", Covert=True)
+            end.update(changes)
+            return checks.natural_change(move, dict(Resolution=dict(Effect=move, Source="card"),
+                                        SourceBefore=card, SourceAfter=end, TargetAfter=dict(Zone="Graveyard")))[0]
+        self.assertTrue(valid())
+        self.assertFalse(valid(AreaUid="a"))
+        self.assertFalse(valid(Uid="replacement"))
+        self.assertFalse(valid(Covert=False))
 
     def test_collected_or_direct_not_a_successful_stack(self):
         task = dict(Branch="trigger:mode:1", Effect="E", Uid="T")

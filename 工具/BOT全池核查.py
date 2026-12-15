@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import bot_batch as batch
+import bot_ten_review as ten
 import bot_effect_checks as effect_checks
 from bot_card_usage import Usage
 import BOT全卡池探索 as pool
@@ -80,7 +81,7 @@ def suite_names(cards=None):
         wanted.update(expectations[TOKEN_PARENT]["requiredScenarios"])
     suites = sorted({suite for scenario in wanted for suite, _ in bindings[scenario]})
     batch.require(suites, "未找到所选牌号对应的场景绑定")
-    return suites
+    return sorted(set(suites) | ten.extra_suites(cards, bindings))
 
 
 def expectation(task, catalog, scenarios, ruling):
@@ -228,6 +229,33 @@ def verify_assertion(task, match, e, effects):
         check("Predict" in e["Verbs"] and "TerminateStackPlay" in e["Verbs"], "终止附属牌或预测没有实际派发")
 
 
+def shared_cast(task, e, rows):
+    """共用一个事务栈项时，以来源实例和逐动作派发区分子效果。"""
+    trace = e["Resolution"]
+    declared = trace["SharedCastEffects"]
+    source = trace.get("Enqueued") or {}
+    effect = task["Effect"]
+    batch.require(task["Branch"] == "play" and task["Timing"] == "OnSorceryCast"
+                  and e["Accepted"] and e["MatchedEnqueued"] == 1
+                  and e["SourceUid"] == trace["Source"] == source.get("Uid")
+                  and source.get("Template") == task["Uid"] and not trace.get("Effect")
+                  and len(declared) == len(set(declared)) >= 2 and effect in declared
+                  and all(key.startswith(task["Code"] + "_") for key in declared),
+                  "共栈事务缺少同实例声明")
+    parents = [r for r in rows if not r["EffectId"] and r["EntryKind"] == "EventToGraveyard" and r["Enqueued"]]
+    batch.require(len(parents) == 1, "共栈事务无唯一父项")
+    counts = Counter()
+    for a in parents[0]["Actions"]:
+        counts[a["EffectId"], a["Verb"]] += a["Dispatched"]
+    dispatched = [(s["Effect"], s["Verb"]) for s in trace["Steps"]]
+    verbs = [verb for key, verb in dispatched if key == effect]
+    batch.require(all(key in declared for key, _ in dispatched)
+                  and not (Counter(dispatched) - counts) and verbs == e["Verbs"]
+                  and e["MatchedDispatched"] == len(verbs) and (not e["MatchedCompleted"] or verbs)
+                  and all(v in task["Actions"] for v in verbs), "共栈结算缺少对应子效果派发")
+    return parents
+
+
 def witness(task, match):
     e = match["Exploration"]
     seat, uid = match["Experiment"]["ExploreSeat"], task["Uid"]
@@ -250,6 +278,8 @@ def witness(task, match):
 
     card = next(iter(rows("Cards")), {})
     effects = [r for r in rows("Effects") if not task["Effect"] or r["EffectId"] == task["Effect"]]
+    if (e.get("Resolution") or {}).get("SharedCastEffects"):
+        effects = shared_cast(task, e, rows("Effects"))
     kinds = {pool.KINDS.get(step)}
     if step == "activate":
         kinds.add("ActivateAreaAbility")
@@ -297,7 +327,12 @@ def witness(task, match):
                   实战断言=e["Status"] == "asserted" or bool(proof and task["Effect"]))
     hit = stages["实战断言"] or (stages["受理"] if step in ENTRY else stages["结算"])
     # 同席汇总可能包含别的实例、区域、模式或稍后的另一次尝试，只作为未命中排查线索。
+    shared = ""
+    if task["Code"] == "JC062" and not hit:
+        from bot_pool_proofs import shared_spell
+        shared = shared_spell(task, e, rows("Actions"), rows("Effects"))
     return dict(阶段=stages, 命中=hit, 状态=e["Status"], 说明=e.get("Reason"), 证据=e, 卡效断言=proof,
+                规范分支=branch, 共栈派发旁证=shared,
                 调用席牌表=[r["TemplateUid"] for r in match["Coverage"]["Cards"] if r["Seat"] == seat and
                        r.get("DeckCopies", 0) > 0] if "InvokeCoreAbility" in (task.get("Actions") or []) else [],
                 同席同牌准备={kind: sum(a["Accepted"] for a in rows("Actions") if a["Kind"] == kind)
@@ -392,6 +427,15 @@ def collect(folders, tasks, assembly, problems, counts=None, usage=None):
                 batch.require(row["Assembly"] == assembly, "扫描与对局程序集不符")
                 match = batch.verify_receipt(folder, job, manifest, row)
                 result = witness(tasks[key], match)
+                e = match["Exploration"]
+                result["本次选项"] = [q for q in match.get("ChoiceDecisions", [])
+                                  if q.get("Source") and q["Source"] == e.get("SourceUid")
+                                  and q.get("Turn") == e.get("Turn") and q.get("Effect") in (None, e.get("EffectId"))]
+                if e.get("CardUid") == "JZ046" and e.get("SourceUid"):
+                    result["本回合对抗前来源"] = next((c for sample in match["PhaseSamples"]
+                            if sample["Turn"] == e["Turn"] and sample["Phase"] == "PreCombat"
+                            for player in sample["Players"] if player["Player"] == e["Seat"]
+                            for c in player["Field"] if c["Uid"] == e["SourceUid"]), None)
                 token = identity(config, match)
                 fingerprint = (match["ActionsSha256"], match["DecisionsSha256"], result["状态"], result["命中"])
                 if token in seen:
@@ -440,6 +484,7 @@ def assess(tasks, expectations, scenarios, ruling, runs, problems):
         hits = [r for r in observations if r["命中"]]
         assertions = [r for r in observations if r["阶段"]["实战断言"]]
         answers = {CHECKS[c["Name"]] for r in assertions for c in r["证据"]["Checks"] if c["Name"] in CHECKS}
+        answers.update(n for r in assertions for n in r.get("补证题号", ()))
         if any(r.get("卡效断言") for r in assertions):
             answers.update((7, 8))
         verified = bool(assertions and ev["独立预期"] and ev["固定场景"] and not errors[key])
@@ -512,6 +557,11 @@ def hundred_blocks(runs):
 
 def write(out, report, tasks):
     out.mkdir(parents=True, exist_ok=True)
+    for name in ("实效关联", "间接入口", "逐局回执"):
+        path = out / (name + ".csv")
+        path.unlink(missing_ok=True)
+        if report.get(name):
+            pool.table(path, report[name])
     todo = out / "卡效待补测.json"
     followup = todo.with_suffix(".csv")
     followup.unlink(missing_ok=True)
@@ -533,6 +583,15 @@ def write(out, report, tasks):
         batch.save(out / "待补打出.json", usage["待补打出"])
         (out / "未打出归因.csv").unlink(missing_ok=True)
         pool.table(out / "未打出归因.csv", [x for x in usage["逐牌"] if x["入口"] == "打出" and not x["打出次数"]])
+    review = report.get("题号复核", {})
+    for key, title in (("逐题", "逐分支关联题"), ("复核", "旧缺口226项"), ("同机制", "同机制22张"),
+                       ("新增同机制候选", "待排查同机制新牌"),
+                       ("组合", "组合固定回归"), ("循环", "循环固定回归"), ("组合实战", "组合专项13项")):
+        path = out / (title + ".csv")
+        if review.get(key):
+            pool.table(path, review[key])
+        else:
+            path.unlink(missing_ok=True)
     branches = report["分支"]
     entries = defaultdict(list)
     for row in branches:
@@ -610,6 +669,14 @@ def write(out, report, tasks):
                       "触发时机、对象和执行顺序吻合只能证明记录一致。未执行的可选动作需结合条件复核。",
                       "卡效持续效果.csv 分列生效区域、前置谓词和实卡授予及撤销。仅有区域记录不能证明效果数值。",
                       "卡效待补测.json 可直接传给 --scenarios。按任务合并触发与复合缺口，保留部分结算和群体次数待核的任务。"])
+    if review:
+        lines.extend(["", "## 十问复核", "",
+                      f"旧清单同版复核通过 {review['复核通过']}/226。已核查表示分支验收通过，关联题通过还要求逐题证据齐备。",
+                      "逐分支关联题.csv 按适用题目列出范围。未关联题保留待评估。未运行的固定局面不会补登记。",
+                      "旧缺口226项.csv 中漏测限于原绑定和原回执缺少该断言，未推断其他入口。"])
+        if "组合" in review:
+            lines.append(f"同机制 {sum(r['结果']=='通过' for r in review['同机制'])}/22，"
+                         f"组合 {len(review['组合'])} 组，循环与对照 {len(review['循环'])} 例，待排查新牌 {len(review['新增同机制候选'])} 张。")
     (out / "全池核查.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -631,10 +698,39 @@ def run(args):
     counts = defaultdict(Counter)
     usage = Usage(scan)
     runs, pending, duplicates = collect(folders, tasks, assembly, problems, counts, usage)
+    linked, indirect, accepted = [], [], {}
+    if getattr(args, "link_results", False):
+        import bot_pool_proofs as proofs
+        linked, accepted = proofs.link(runs, tasks, scan, tests, issues)
+        if not issues:
+            indirect = proofs.indirect(tasks, args.tests, tests)
     fields = ("入组", "入手", "机会", "候选", "选中", "受理", "打出受理", "派发", "入栈", "结算")
     cards = [dict(牌号=c["Code"], 牌名=c["Name"], 类型=c["Kind"],
                   **{s: counts[c["Uid"]][s] for s in fields}) for c in scan["Cards"] + scan["Forms"]]
     branches = assess(tasks, expectations, scenarios, ruling, runs, problems)
+    review = ten.evaluate(branches, tasks, runs, scan, scenarios, issues,
+                          required=getattr(args, "require_review", False))
+    if getattr(args, "require_combos", False) or getattr(args, "require_review", False):
+        review.update(ten.combination_reports(args.tests, scenarios, assembly, issues, scan))
+    if getattr(args, "combo_batch", None):
+        import BOT组合核查 as combo
+        combo_folder = args.combo_batch.resolve()
+        combo_run = batch.load(combo_folder / "manifest.json")["Runtime"]
+        first = batch.load(folders[0] / "manifest.json")["Runtime"]
+        batch.require(all(first.get(k) and first[k] == combo_run.get(k)
+                          for k in ("AssemblySha256", "CardDataSha256")), "组合专项与对战的程序集或卡池不同")
+        review["组合实战"] = combo.matches(combo_folder, assembly)
+    if getattr(args, "require_ten", False):
+        wanted = set(args.cards or ())
+        scope = [r for r in branches if not r["限制"] and (not wanted or r["牌号"] in wanted)]
+        if not scope:
+            issues.append("无适用十问分支")
+        issues.extend("没有可调度分支 " + code for code in sorted(wanted - {r["牌号"] for r in scope}))
+        issues.extend("关联题或分支未通过 " + r["任务"] for r in scope if not r["关联题通过"])
+    if getattr(args, "link_results", False):
+        for r in branches:
+            r["同区具体打出凭据"] = (accepted.get((r["牌号"], r["来源区"]), [])
+                              if r["分支"] == "play" and not r["效果"] else [])
     extra = None
     if getattr(args, "require_effects", False):
         extra = effect_checks.report(scan, tasks, branches, runs, tests)
@@ -657,15 +753,27 @@ def run(args):
                    未分类=[r["任务"] for r in branches if not r["适用阶段"]],
                    实战={"全部": rates(runs), "完整终局": rates([r for r in runs if r["终局"]]),
                        "检查点": rates([r for r in runs if not r["终局"]])})
-    files = [audit.EXPECTATIONS, audit.BINDINGS, audit.GUIDE, RULINGS, folders[0]/"queue.json",
+    files = [ten.INDEX, ten.MECHANISMS, ten.OPENINGS, Path(ten.__file__), audit.EXPECTATIONS,
+             audit.BINDINGS, audit.GUIDE, RULINGS, folders[0]/"queue.json",
              folders[0]/"scan/pool.json", *args.tests, *(f/"manifest.json" for f in folders if (f/"manifest.json").exists())]
-    report = dict(版本=1, 程序集=assembly, 来源摘要={str(p): audit.digest(p) for p in files}, 十问=audit.questions(),
+    if "组合" in review:
+        files.append(Path(__file__).with_name("BOT组合核查.py"))
+    if "组合实战" in review:
+        files.extend([combo.CASES, args.combo_batch / "manifest.json", args.combo_batch / "queue.json"])
+    report = dict(版本=2, 题号复核=review, 程序集=assembly, 来源摘要={str(p): audit.digest(p) for p in files}, 十问=audit.questions(),
                   题号索引=dict(固定场景=FIXED_TOPICS, 专项断言=CHECKS, 契约=TOPICS),
                   汇总=summary, 同场牌号=cards, 分支=branches, 对局=runs, 待跑=pending, 重复局=duplicates, 异常=problems, 核查问题=issues,
                   固定场景=scenarios, 承诺=expectations, 等效裁定=ruling, 证据校验无异常=not (problems or issues),
-                  全池完成=not (problems or issues or pending) and all(r["状态"] in ("已核查", "不适用") for r in branches))
+                  全池完成=not (problems or issues or pending) and all(r["状态"] == "不适用" or r["关联题通过"] for r in branches))
     if extra:
         report["卡效核查"] = extra
+    if getattr(args, "link_results", False):
+        report.update(实效关联=linked, 间接入口=indirect, 逐局回执=proofs.receipts(runs))
+        for name in ("bot-dispatch-contracts.json", "bot-result-cases.json", "bot_settlement_checks.py",
+                     "bot_pool_proofs.py", "bot_result_review.py", "BOT卡效补证.py", "bot_action_evidence.py",
+                     "bot_effect_checks.py", "BOT全池核查.py"):
+            path = Path(__file__).with_name(name)
+            report["来源摘要"][str(path)] = audit.digest(path)
     report["使用遍历"] = usage.report(runs, problems, tasks, scenarios)
     missing = [r["牌号"] for r in report["使用遍历"]["逐牌"] if r["状态"] not in ("已观察", "固定场景通过")]
     untried = [t["任务"] for t in branches if not t["限制"] and not t["尝试"]]
@@ -690,9 +798,24 @@ def main():
     parser.add_argument("--strict", action="store_true", help="要求指定牌号各自至少一个分支有独立预期、固定场景及实战断言")
     parser.add_argument("--require-usage", action="store_true", help="要求全部可调度分支已运行、逐牌打出和特殊入口均有证据")
     parser.add_argument("--require-effects", action="store_true", help="要求八项实战断言、全部可调度触发与复合任务回执、持续区域及开关验证")
+    parser.add_argument("--link-results", action="store_true", help="用原始终局重算逐卡与逐步实效，按同实例、来源和模式关联十问")
+    parser.add_argument("--combo-batch", type=Path, help="增加同程序集的13项专项对局回执目录，逐项重算实际效果")
+    parser.add_argument("--require-ten", action="store_true", help="要求选定牌号或全池的每个可调度分支及关联题均通过")
+    parser.add_argument("--require-combos", action="store_true", help="要求22张同机制牌及组合循环回归，固定报告须带 --effect-trace")
+    parser.add_argument("--require-review", action="store_true", help="要求旧226个分支逐题通过及组合循环回归，自动关联实效")
     args = parser.parse_args()
+    if args.combo_batch:
+        args.require_combos = True
+    if args.require_review or args.require_ten:
+        args.link_results = True
     if args.suites:
-        suites = set(suite_names(args.cards))
+        if args.require_review:
+            expectations, bindings = catalog()
+            suites = ten.review_suites(bindings, expectations)
+        else:
+            suites = set(suite_names(args.cards))
+            if args.require_combos:
+                suites.update(ten.extra_suites(None, catalog()[1]))
         if args.require_effects:
             suites.update(suite for _, suite, _ in effect_checks.FIXTURES)
             suites.add("BotPassiveLifecycleTests")

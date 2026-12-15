@@ -5,6 +5,9 @@ from pathlib import Path
 
 import bot_batch as b
 import bot_effect_checks as ec
+import bot_result_review as review_results
+from bot_action_evidence import action_rows, specific_result
+from bot_settlement_checks import CONTRACTS, check_dispatches
 import BOT全池核查 as audit
 import BOT全卡池探索 as pool
 import BOT探索核查 as base
@@ -22,12 +25,16 @@ SUPPLEMENTAL = {
         ("Np47Np49Tests", "TestCQ009_结束步骤目标在入栈前选定且落点用触发时快照"),
     "CQ010_3_PrepareStepTokenIfMostCardsInHand":
         ("BotEffectWindowTests", "TestCQ010_HandLeadAtTurnStart"),
+    "CQ010_2_EnterDrawDiscardRepeatPerSecret":
+        ("BotEffectWindowTests", "TestCQ010_HandLeadAtTurnStart"),
     "CQ013_1_DestroyOrPlaceMark":
         ("BotEffectWindowTests", "TestCQ013_DoomsdayDestroyedAreaGetsMark"),
     "CQ021_4_DeathDrawByIconCount":
         ("BotEffectWindowTests", "TestCQ021_DeathUsesIconSnapshot"),
     "CQ027_4_PrepareStepGraveCardToDeckBottom":
         ("BotEffectWindowTests", "TestCQ027_GraveReturnCreatesOneZombie"),
+    "CQ029_4_BarrierOnOtherUniqueAllyEnter":
+        ("Cq029LoyaltySubstitutionTests", "TestCq029_真实进场触发保留对象和版本"),
     "CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare":
         ("BotEffectWindowTests", "TestCQ032_SealNightmareBeforeTakingControl"),
     "CQ036_1_BlackBladeOnSorceryPlayed":
@@ -38,6 +45,8 @@ SUPPLEMENTAL = {
         ("BotEffectWindowTests", "TestJC127_RemoveBothMarksThenDestroy"),
     "JZ044_1_EnterLatentCriminalThenDraw":
         ("BotEffectWindowTests", "TestJZ044_OnlyLocalCriminalThenDraw"),
+    "JZ041_2_ExtraTraumaOnHostDamaged":
+        ("JZCardBatchCTests", "TestJZ041_宿主受伤追加创伤"),
     "LC002_1_WeiMing":
         ("BotEffectWindowTests", "TestLC002_WinnerMustBeLocal"),
     "WM024_2_UncoverStrikePerExposed":
@@ -149,6 +158,27 @@ def evidence(task, rule, cores, row):
                 逐步记录=trace.get("Decisions") or [])
 
 
+def result_evidence(task, row, tests, rec):
+    """十问和补证用同一个原始结算条目。空操作对照不当正例。"""
+    effect, e = task["Effect"], row["证据"]
+    change, facts = ec.natural_change(effect, e)
+    steps = action_rows(e)
+    if change is None:
+        change, facts = specific_result(effect, e, steps)
+    checks = review_results.CASES["动作"].get(effect)
+    if checks:
+        status, explanation = review_results.classify(e)
+        rec.update(动作结果=status, 专项说明=explanation,
+                   实卡对照通过=int(review_results.fixed_ok(checks, tests)), 对照方法=" | ".join(checks))
+        if change is None and status == review_results.POSITIVE:
+            change, facts = True, explanation
+    rec.update(结果核验=change, 结算变化=facts, 动作核查=steps,
+               逐步判据=check_dispatches(e) if task["Key"] in CONTRACTS else [])
+    if change is False:
+        rec["完整"] = 0
+    return rec
+
+
 def fixed_table(files):
     index = defaultdict(list)
     for path in files:
@@ -191,6 +221,7 @@ def review(folders, files, plan):
         by_task[row["任务"]].append(row)
     b.require(by_task.keys() <= cases.keys(), "对局超出所选清单")
     passive, errors = ec.passive_rows(scan, [], tests)
+    review_results.passive_evidence(passive, tests)
     for item in passive:
         item.pop("绑定固定场景通过")  # 这里只核持续效果，不加载全池 observe 分支。
     issues.extend(errors)
@@ -222,6 +253,9 @@ def review(folders, files, plan):
         bot, fixed, other = [], [], []
         for row in by_task[key]:
             rec = evidence(task, rule, cores, row)
+            result_evidence(task, row, tests, rec)
+            if any(s["结果"] == "无效" for s in rec["动作核查"]):
+                issues.append(f"{key} {row['标识']} 动作记录与派发不一致")
             bot.append(dict(**rec, 标识=row["标识"], 种子=row["种子"], 状态=row["状态"], 席位=row["席位"],
                             终局=row["终局"]))
             if rec["触发"] not in ("", OK_EVENT, "未入栈") or rec["复合"].endswith(("不符", "不一致", "不完整")):
@@ -249,6 +283,8 @@ def review(folders, files, plan):
                                      if v not in ("", OK_EVENT, OK_CHAIN, "Succeeded")}))
         if hits:
             reason = "同次完整结算"
+        elif any(r["结果核验"] is False and r["结算"] == "Succeeded" for r in bot):
+            reason = "已结算但实效缺失或缺状态证据"
         elif any(r["命中"] for r in by_task[key]):
             reason = "成功结算但未走完全部步骤"
         elif any(r["阶段"]["入栈"] for r in by_task[key]):
@@ -295,12 +331,17 @@ def natural_evidence(report):
             game = attempts[rec["标识"]]
             clean = (game["完整局配置"] and game["终局"] and
                      all(game[k] == 0 for k in ("挂起", "未回执", "拒绝", "无效操作")))
+            complete = bool(clean and rec["完整"] and rec.get("结果核验") is not False)
+            checked = rec.get("结果核验")
+            note = ("同次结算已核对状态变化" if complete and checked is True else
+                    "未取得预期的状态变化" if checked is False else game["说明"])
             yield dict(任务=key, 标识=rec["标识"], 席位=game["席位"], 先手=game["先手"], 种子=game["种子"],
                        卡组=" / ".join(game["卡组"]), 配合步骤=" ".join(game.get("配合步骤", ())),
-                       合格终局=int(clean), 同次完整结算=int(clean and rec["完整"]),
+                       合格终局=int(clean), 同次完整结算=int(complete),
+                       结果核验=rec.get("结果核验"), 结算变化=rec.get("结算变化", ""),
                        触发=rec["触发"], 结算=rec["结算"], 复合=rec["复合"],
                        进场=game["同席同牌区域"]["FieldEntries"], 入墓=game["同席同牌区域"]["GraveyardEntries"],
-                       说明=game["说明"], 复现命令=game["复现命令"])
+                       说明=note, 复现命令=game["复现命令"])
 
 
 def write_report(report, plan, out):
@@ -308,23 +349,64 @@ def write_report(report, plan, out):
     rows, passive = report["分支"], report["持续效果"]
     games = list(natural_evidence(report))
     proven = {g["任务"] for g in games if g["同次完整结算"]}
+    valid = {g["标识"] for g in games if g["同次完整结算"]}
+    actions, all_steps, exact = [], set(), set()
+    checks, checked = [], set()
+    verified, controls = [], []
+    by_id = {x["标识"]: x for x in games}
+    names = {r["任务"]: r["牌名"] for r in rows}
+    for key, detail in report["证据"].items():
+        for rec in detail["BOT"]:
+            ok = rec["标识"] in valid
+            steps = rec.get("动作核查") or []
+            rules = rec.get("逐步判据") or []
+            checks.extend(dict(任务=key, 标识=rec["标识"], 合格完整结算=int(ok), **r) for r in rules)
+            if ok and rules and all(r["符合"] for r in rules):
+                checked.add(key)
+            actions.extend(dict(任务=key, 标识=rec["标识"], 合格完整结算=int(ok), **s) for s in steps)
+            if ok and rec.get("结果核验") is True:
+                exact.add(key)
+            if ok and steps and all(s["结果"] == "变化" for s in steps):
+                all_steps.add(key)
+            if "动作结果" in rec:
+                game = by_id[rec["标识"]]
+                positive = rec["动作结果"] == review_results.POSITIVE
+                proof = dict(任务=key, 牌号=key.split("|")[0], 牌名=names[key], 结果=rec["动作结果"], 依据=rec["专项说明"],
+                             实卡对照通过=rec["实卡对照通过"], 合格终局=game["合格终局"],
+                             同次完整结算=int(ok), 种子=game["种子"], 席位=game["席位"], 先手=game["先手"],
+                             对照方法=rec["对照方法"], 标识=game["标识"], 复现命令=game["复现命令"])
+                (verified if positive else controls).append(proof)
+    for row in rows:
+        key = row["任务"]
+        row.update(专项结果核验=int(key in exact), 全部派发有对应变化=int(key in all_steps),
+                   逐步判据通过=int(key in checked), 实效判据通过=int(key in checked | exact))
+    missing = [r for r in rows if r["任务"] not in (exact | all_steps)]
     todo = [r for r in rows if not r["BOT完整"] and not r["固定完整"]]
     repeated = [r for r in rows if r["原反复未命中"]]
     summary = dict(全部=summarize(rows), 原反复未命中=summarize(repeated),
                    原部分命中=summarize([x for x in rows if not x["原反复未命中"]]),
                    有效对局=len(report["对局"]), 完整终局=sum(x["终局"] for x in report["对局"]),
                    合格终局=sum(g["合格终局"] for g in games), BOT自然完整任务=len(proven),
+                   专项结果核验任务=len(exact), 全部派发有对应变化任务=len(all_steps),
+                   两类证据去重任务=len(exact | all_steps), 待核动作任务=len(missing),
+                   同次实效验证通过局数=sum(g["同次完整结算"] and g["结果核验"] is True for g in games),
                    持续区域=sum(x["区域通过"] for x in passive), 持续前置=sum(x["前置通过"] for x in passive),
-                   实卡持续=sum(x["实卡生效及撤销"] for x in passive))
+                   实卡持续=sum(x["实卡生效及撤销"] for x in passive),
+                   逐卡专项持续=sum(x["实卡专项通过"] for x in passive),
+                   持续实卡去重=sum(x["实卡验证通过"] for x in passive),
+                   专项正向任务=len({x["任务"] for x in verified if x["实卡对照通过"] and x["同次完整结算"]}),
+                   专项已判任务=len({x["任务"] for x in verified + controls if x["实卡对照通过"] and
+                                  x["合格终局"] and x["结果"] != review_results.UNKNOWN}))
     for label in ("触发条件", "复合结算"):
         eligible = [r for r in rows if label in r["原缺证"]]
         def proved(r, channel):
-            return any(x["结算"] == "Succeeded" and x["触发"] in ("", OK_EVENT)
+            return any(x.get("结果核验") is not False and x["结算"] == "Succeeded" and x["触发"] in ("", OK_EVENT)
                        and (label == "触发条件" or x["复合"] == OK_CHAIN)
                        for x in report["证据"][r["任务"]][channel])
         summary[label] = dict(原缺证=len(eligible), BOT=sum(proved(x, "BOT") for x in eligible),
                               固定=sum(proved(x, "固定") for x in eligible),
                               合并去重=sum(proved(x, "BOT") or proved(x, "固定") for x in eligible))
+    summary.update(逐步判据通过=len(checked), 实效判据通过=len(checked | exact))
     report["汇总"] = summary
     origin = {x["Key"]: x for x in plan}
     b.save(out / "卡效补证.json", report)
@@ -336,6 +418,13 @@ def write_report(report, plan, out):
         else:
             (out / (name + ".csv")).write_text("任务,牌号,牌名,结论\n", encoding="utf-8-sig")
     table("分支核查", rows)
+    table("逐动作取证", actions)
+    table("逐步判据", checks)
+    table("待核动作", missing)
+    b.save(out / "待核动作.json", [origin[r["任务"]] for r in missing])
+    table("逐卡结果", sorted(verified + controls, key=lambda x: x["任务"]))
+    table("持续待补", [x for x in passive if not x["实卡验证通过"]])
+    table("持续专项", [x for x in passive if x["逐卡用例"]])
     table("自然对战逐局", games)
     table("仍缺自然完整结算", [r for r in rows if r["任务"] not in proven])
     b.save(out / "仍缺自然完整结算.json", [origin[r["任务"]] for r in rows if r["任务"] not in proven])
@@ -354,7 +443,8 @@ def write_report(report, plan, out):
                 attempts.append(dict(任务=r["任务"], 来源=channel, 样本=x.get("标识") or x["方法"],
                                      种子=x.get("种子"), 席位=x.get("席位"), 终局=x.get("终局"), 前置=r["前置"], 过程=reasons,
                                      **{k: v for k, v in x.items() if k not in
-                                        ("席位", "种子", "方法", "标识", "状态", "记录", "逐步记录", "终局")}))
+                                        ("席位", "种子", "方法", "标识", "状态", "记录", "逐步记录", "动作核查", "终局",
+                                         "专项说明", "动作结果", "实卡对照通过", "对照方法")}))
     table("触发核查", [x for x in attempts if x["任务"].split("|")[-1].startswith("trigger")])
     table("复合核查", [x for x in attempts if x["预期"]])
     return summary
@@ -365,10 +455,13 @@ def main():
     parser.add_argument("folders", type=Path, nargs="+", help="同版 BOT全卡池探索 输出目录")
     parser.add_argument("--tests", type=Path, help="同版固定报告所在目录，重复执行的结果须一致")
     parser.add_argument("--suites", action="store_true", help="按本轮扫描和清单输出必须以 --effect-trace 跑的套件")
+    parser.add_argument("--require-results", action="store_true", help="核对逐卡动作和持续效果。须包含主清单、正例、对照局和同版固定报告")
+    parser.add_argument("--require-dispatch", action="store_true", help="要求当前计划中每项有合格终局的逐步判据或专项正例")
     parser.add_argument("--plan", type=Path, default=PLAN)
     parser.add_argument("-o", "--out", type=Path)
     parser.add_argument("--require-complete", action="store_true", help="任一任务缺完整正例也返回失败")
     parser.add_argument("--require-terminal", action="store_true", help="有 BOT 完整正例的每个任务还须有打到终局的正例")
+    parser.add_argument("--require-natural", action="store_true", help="每项任务必须有 BOT 同局完整结算的合格终局，固定局面不补缺")
     parser.add_argument("--require-clean-games", action="store_true", help="所有有效对局须为完整局且无挂起、未回执、拒绝或无效操作")
     args = parser.parse_args()
     plan = b.load(args.plan)
@@ -379,6 +472,8 @@ def main():
         suites = {suite for s in required for suite, _ in bindings[s]}
         suites.update(suite for suite, _ in SUPPLEMENTAL.values())
         suites.update(suite for _, suite, _ in ec.FIXTURES)
+        if args.require_results:
+            suites.update(review_results.required_suites())
         suites.update({"BotPoolTests", "BotExplorationTests", "BotPassiveLifecycleTests", "OnlineEffectChainTests",
                        "P3AreaWinTriggerEffectsTests", "P5VictoryAndUniqueTests", "HostSubCategoryPrereqTests",
                        "CouncilBatch4Tests"})
@@ -394,11 +489,15 @@ def main():
                 local = folder / log.parent.name / log.name
                 b.require(b.match_paths(local), f"未找到对局日志凭据 {local}")
     report = review(args.folders, sorted(args.tests.glob("*.json")), plan)
+    if args.require_results:
+        report["问题"].extend(review_results.gaps(report))
     summary = write_report(report, plan, args.out)
     print(summary)
     for problem in report["问题"][:10]:
         print(problem)
     return int(bool(report["问题"] or report["异常回执"] or report["待运行"]
+                    or (args.require_dispatch and summary["实效判据通过"] != len(plan))
+                    or (args.require_natural and summary["BOT自然完整任务"] != len(plan))
                     or (args.require_clean_games and summary["合格终局"] != summary["有效对局"])
                     or (args.require_terminal and summary["全部"]["BOT完整任务"] != summary["全部"]["BOT完整且终局"])
                     or (args.require_complete and summary["全部"]["仍缺完整结算"])))

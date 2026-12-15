@@ -3372,6 +3372,79 @@
         "EXP-JC097-DEC12-C02"
       ],
       "supersedes": []
+    },
+    {
+      "rulingId": "R186",
+      "decision": "按你的建议修复这两个问题，BOT和规则文档也同步修改，补充对应的回归测试。",
+      "decisionNormalized": "暗藏者没有先手势力，未横置时基础势力为 1，横置、势力压制与禁止参战照常生效。灵体防伤排除双方暗藏者提供的魔法领域。翻正后按当前数值和领域重新计算。",
+      "scope": {
+        "kind": "Global",
+        "branch": "暗藏者的势力与灵体防伤",
+        "affectedCards": [
+          "BQ004",
+          "JC022",
+          "XG025",
+          "JC023",
+          "JC123"
+        ]
+      },
+      "sourceDocument": "文档/综合规则/原版对照.md",
+      "sourceAnchor": "D05 暗藏者的先手势力",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-15",
+      "supersedes": []
+    },
+    {
+      "rulingId": "R187",
+      "decision": "可以按这个建议统一修复",
+      "decisionNormalized": "场上暗藏者不算角色或附属，相关目标、费用、条件与结算不读取正面信息。进场和死亡按事件发生时的身份判断，入墓后按墓地中的牌检查。地区附属潜伏后按暗藏者处理。保留明确针对暗藏者、检视、展示和翻开等效果。通缉令按公开卡池选择角色名。BOT 不依赖未获授权的对手暗藏牌正面。",
+      "scope": {
+        "kind": "Global",
+        "branch": "暗藏者的场上身份与信息隔离",
+        "affectedCards": [
+          "JZ003",
+          "LC002",
+          "XQ026",
+          "XQ005",
+          "XG013",
+          "CQ029",
+          "BQ004",
+          "JZ071",
+          "BQ085",
+          "BQ086",
+          "BQ094",
+          "JZ015",
+          "JZ034",
+          "WM035",
+          "XG007",
+          "XG027",
+          "WM027",
+          "CQ003",
+          "BQ013",
+          "XQ050",
+          "XG042",
+          "WM014",
+          "BQ063",
+          "WM076",
+          "JC057",
+          "WM044",
+          "JZ072",
+          "JZ073",
+          "JC037",
+          "WM046",
+          "WM078",
+          "BH031",
+          "MSWM04",
+          "MSJC014",
+          "MSJC013",
+          "JZ037"
+        ]
+      },
+      "sourceDocument": "文档/综合规则/原版对照.md",
+      "sourceAnchor": "D10 暗藏者的场上身份",
+      "status": "Confirmed",
+      "confirmedAt": "2026-12-15",
+      "supersedes": []
     }
   ]
 }

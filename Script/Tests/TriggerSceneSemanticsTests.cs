@@ -385,9 +385,13 @@ namespace Script.Tests
         public void TestTrigSem_来源已离场时场上动作被护栏拦住()
         {
             var ee = new EffectEngine();
-            var cm = new CardManager(); cm._Ready();
+            var cm = new CardManager();
+            using var cmLifetime = new StandaloneNode(cm);
+            cm._Ready();
             ee.CardManagerRef = cm;
-            var zm = new ZoneManager(); zm._Ready();
+            var zm = new ZoneManager();
+            using var zmLifetime = new StandaloneNode(zm);
+            zm._Ready();
             zm.Initialize(cm, null);
             cm.SetZoneManager(zm);
             ee.ZoneManagerRef = zm;

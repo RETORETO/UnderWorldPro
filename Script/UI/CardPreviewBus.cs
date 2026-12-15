@@ -240,6 +240,7 @@ namespace Script.UI
         {
             if (owner == null) return;
             var overlay = ResolveOverlay(sourceNode);
+            if (overlay?.ClickPinned == true) return;
             if (card == null) { overlay?.HidePreview(); return; }   // 隐藏占位（对手手牌/牌库）→ 直接收
             if (overlay == null) return;                            // 未接管：不弹（无副作用）
 

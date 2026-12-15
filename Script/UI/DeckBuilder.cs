@@ -36,6 +36,10 @@ public partial class DeckBuilder : Control
     /// <summary>卡组提示/确认弹窗（自绘，支持"点弹窗外关闭"）。</summary>
     private Control _deckModal;
     private LineEdit _searchBox;
+    private LineEdit _councilSearch;
+    private HBoxContainer _councilFields;
+    private OptionButton _councilColor, _councilOrg, _councilPack;
+    private bool _playerExpanded, _councilExpanded;
     private Button _prevPage;
     private Button _nextPage;
     private Label _pageLabel;
@@ -306,9 +310,17 @@ public partial class DeckBuilder : Control
         _deckLoadPanel = GetNode<PanelContainer>("DeckPanel/DeckLoadPanel");
         _deckLoadList = GetNode<VBoxContainer>("DeckPanel/DeckLoadPanel/DeckLoadScroll/DeckLoadList");
         _searchBox = GetNode<LineEdit>("PoolPanel/SearchBox");
+        _councilSearch = (LineEdit)_searchBox.Duplicate(0);
+        _councilSearch.Name = "CouncilSearchBox";
+        _councilSearch.Visible = false;
+        _searchBox.GetParent().AddChild(_councilSearch);
+        UITheme.ApplyLineEdit(_councilSearch);
+        _councilSearch.ClearButtonEnabled = true;
+        _councilSearch.PlaceholderText = "搜秘社：编号 / 名称 / 颜色 / 组织 / 卡包 / 卡文，空格分词";
+        _councilSearch.TextChanged += text => { if (_councilMode) OnSearchTextChanged(text); };
         UITheme.ApplyLineEdit(_searchBox);
         _searchBox.ClearButtonEnabled = true;
-        _searchBox.TextChanged += OnSearchTextChanged;
+        _searchBox.TextChanged += text => { if (!_councilMode) OnSearchTextChanged(text); };
         _prevPage = GetNode<Button>("PoolPanel/PoolPager/PrevPage");
         _nextPage = GetNode<Button>("PoolPanel/PoolPager/NextPage");
         _pageLabel = GetNode<Label>("PoolPanel/PoolPager/PageLabel");
@@ -690,7 +702,7 @@ public partial class DeckBuilder : Control
         return stem.StartsWith("TK", System.StringComparison.Ordinal);
     }
 
-    // 根据顶部搜索框的关键字过滤卡池（**全字段全文**；秘社模式按秘社名/编号）
+    // 根据顶部搜索框的关键字过滤卡池（两种模式各自叠加高级筛选）
     private void ApplyPoolFilter()
     {
         _poolPage = 0;   // 过滤后回到第一页
@@ -707,18 +719,11 @@ public partial class DeckBuilder : Control
         if (_councilMode)
         {
             _councilFilterPaths.Clear();
-            foreach (var p in _councilPaths)
+            var tokens = DeckFilterModel.SplitTokens(f);
+            foreach (var path in _councilPaths)
             {
-                if (f.Length == 0) { _councilFilterPaths.Add(p); continue; }
-                if (WebSafeText.ToLowerAscii(System.IO.Path.GetFileNameWithoutExtension(p)).Contains(f))
-                {
-                    _councilFilterPaths.Add(p);
-                    continue;
-                }
-                // 秘社数量少（十余张），允许按卡名搜，代价可接受
-                var c = Script.IO.CardTemplateLookup.LoadCouncilByPath(p);
-                if (c != null && !string.IsNullOrEmpty(c.CardName) && WebSafeText.ToLowerAscii(c.CardName).Contains(f))
-                    _councilFilterPaths.Add(p);
+                var card = CardTemplateLookup.LoadCouncilByPath(path);
+                if (card != null && MatchesCouncil(card, tokens)) _councilFilterPaths.Add(path);
             }
             return;
         }
@@ -806,42 +811,88 @@ public partial class DeckBuilder : Control
     {
         if (_syncingModeChecks) return;
         _syncingModeChecks = true;
+        _searchTimer?.Stop();
+        _filterDebounce?.Stop();
+        if (_councilMode) _councilExpanded = _filterExpanded;
+        else _playerExpanded = _filterExpanded;
         _councilMode = isCardCheck ? !pressed : pressed;
+        _poolFilter = (_councilMode ? _councilSearch : _searchBox).Text;
         _cardModeCheck.ButtonPressed = !_councilMode;
         _councilModeCheck.ButtonPressed = _councilMode;
         _syncingModeChecks = false;
 
-        ApplyPoolFilter();
-        RefreshPoolView();
         UpdateModeUi();
+        ApplyFilterFromUi();
         GD.Print($"【DeckBuilder】切换筛选模式 → {(_councilMode ? "秘社" : "卡牌")}");
     }
 
     /// <summary>按当前模式同步提示文案与控件显隐（秘社候选只有十余张，无需分页）。</summary>
     private void UpdateModeUi()
     {
-        if (_searchBox != null)
-            _searchBox.PlaceholderText = _councilMode
-                ? "输入秘社名或编号过滤，如 MSJC"
-                : "搜任意字段：卡号/卡名/类别/领域/颜色/组织/子类别/效果文，空格分词";
-        if (_poolPager != null)
-            _poolPager.Visible = !_councilMode;
-        // 【2026-10-17】秘社模式不做结构化筛选：收起并隐藏高级筛选入口，
-        // 保证秘社模式完全走原逻辑（ApplyPoolFilter 的秘社分支未改动）。
-        if (_filterToggleBar != null)
+        _searchBox.Visible = !_councilMode;
+        _councilSearch.Visible = _councilMode;
+        _searchBox.PlaceholderText = "搜任意字段：卡号/卡名/类别/领域/颜色/组织/子类别/效果文，空格分词";
+        if (_poolPager != null) _poolPager.Visible = !_councilMode;
+        if (_filterToggleButton == null) return;
+        _filterBox.Visible = !_councilMode;
+        _councilFields.Visible = _councilMode;
+        bool expanded = _councilMode ? _councilExpanded : _playerExpanded;
+        _filterToggleButton.SetPressedNoSignal(expanded);
+        OnFilterToggleToggled(expanded);
+    }
+
+    private static string CouncilPack(CouncilCardData card)
+    {
+        string uid = card.UID ?? "";
+        return uid.Length >= 4 && uid.StartsWith("MS", System.StringComparison.Ordinal)
+            ? uid.Substring(2, 2) : "";
+    }
+
+    private bool MatchesCouncil(CouncilCardData card, string[] tokens)
+    {
+        string pack = CouncilPack(card);
+        string org = string.IsNullOrEmpty(card.Organization) ? OrgNoneLabel : card.Organization;
+        if (_councilColor.Selected > 0 && !card.Colors.Contains((CardColor)(_councilColor.Selected - 1))) return false;
+        if (_councilOrg.Selected > 0 && org != _councilOrg.GetItemText(_councilOrg.Selected)) return false;
+        if (_councilPack.Selected > 0 && pack != _councilPack.GetItemMetadata(_councilPack.Selected).AsString()) return false;
+        if (tokens == null) return true;
+
+        string fields = $"{card.UID} {card.CardName} {card.SubType} {org} {CardCode.PackNameOf(pack)} {card.CardText}";
+        foreach (var color in card.Colors)
+            if ((int)color >= 0 && (int)color + 1 < FilterColorNames.Length)
+                fields += " " + FilterColorNames[(int)color + 1] + "色";
+        fields = WebSafeText.ToLowerAscii(fields);
+        foreach (var token in tokens)
+            if (!fields.Contains(token, System.StringComparison.Ordinal)) return false;
+        return true;
+    }
+
+    private void FillCouncilOptions()
+    {
+        var packs = new HashSet<string>(System.StringComparer.Ordinal);
+        var orgs = new SortedSet<string>(System.StringComparer.Ordinal);
+        foreach (var path in _councilPaths)
         {
-            _filterToggleBar.Visible = !_councilMode;
-            if (_councilMode && _filterExpanded)
-            {
-                _filterExpanded = false;
-                if (_filterToggleButton != null)
-                {
-                    _filterToggleButton.ButtonPressed = false;
-                    _filterToggleButton.Text = "▼ 高级筛选";
-                }
-                if (_filterBoxScroll != null) _filterBoxScroll.Visible = false;
-            }
-            Callable.From(ReflowPoolTop).CallDeferred();
+            var card = CardTemplateLookup.LoadCouncilByPath(path);
+            if (card == null) continue;
+            packs.Add(CouncilPack(card));
+            orgs.Add(string.IsNullOrEmpty(card.Organization) ? OrgNoneLabel : card.Organization);
+        }
+        _councilOrg.Clear();
+        _councilOrg.AddItem(OrgAnyLabel);
+        foreach (var org in orgs)
+        {
+            var icon = DeckFilterIcons.HasOrgIcon(org) ? DeckFilterIcons.OrgIcon(org) : null;
+            if (icon == null) _councilOrg.AddItem(org);
+            else _councilOrg.AddIconItem(DeckFilterIcons.SizedIcon(icon), org);
+        }
+        _councilPack.Clear();
+        _councilPack.AddItem(FilterPackAnyLabel);
+        foreach (string code in CardCode.PackCodes)
+        {
+            if (!packs.Contains(code)) continue;
+            _councilPack.AddItem(CardCode.PackNameOf(code));
+            _councilPack.SetItemMetadata(_councilPack.ItemCount - 1, code);
         }
     }
 
@@ -852,6 +903,7 @@ public partial class DeckBuilder : Control
         Script.IO.ResourceDirScan.TresRecursiveInto(CouncilCardsDir, _councilPaths);
         _councilPaths.RemoveAll(path => Script.IO.CardTemplateLookup.LoadCouncilByPath(path)?.CanBeInitialCouncil == false);
         _councilPaths.Sort(System.StringComparer.Ordinal);
+        FillCouncilOptions();
         ApplyPoolFilter();
         GD.Print($"【DeckBuilder】扫描到秘社 {_councilPaths.Count} 张");
     }
@@ -2442,7 +2494,7 @@ public partial class DeckBuilder : Control
         if (row == null)
         {
             _rowHoverMutePath = null;      // 指针离开所有行 ⇒ "刚加入"的静默一并解除
-            _hoverPreview?.HidePreview();
+            if (_hoverPreview?.ClickPinned != true) _hoverPreview?.HidePreview();
             return;
         }
 
@@ -2959,7 +3011,7 @@ public partial class DeckBuilder : Control
             // 【2026-11-22 报障】这里**不能**一刀切 `HidePreview()`：卡池行自己的"整行悬浮预览"
             // 用的是同一个浮层，鼠标一进卡池面板就会被本行每帧关掉 ⇒ 用户看到"完全没有显示"。
             // 只有卡池行没在弹的时候才收（那时浮层里的必然是卡组板的卡，即"穿透"）。
-            if (ShouldHideDeckHover(true, _rowHoverActive != null)) _hoverPreview.HidePreview();
+            if (!_hoverPreview.ClickPinned && ShouldHideDeckHover(true, _rowHoverActive != null)) _hoverPreview.HidePreview();
             return;
         }
 
@@ -2978,7 +3030,7 @@ public partial class DeckBuilder : Control
             {
                 SetGroupHoverChrome(_hoverGroupNode, false);
                 _hoverGroupNode = null;
-                _hoverPreview.HidePreview();
+                if (!_hoverPreview.ClickPinned) _hoverPreview.HidePreview();
             }
             return;
         }
@@ -3914,6 +3966,22 @@ public partial class DeckBuilder : Control
         _filterBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _filterBox.AddThemeConstantOverride("separation", FilterGap);
         padding.AddChild(_filterBox);
+        _councilFields = MkRow(FilterGap);
+        _councilFields.Visible = false;
+        padding.AddChild(_councilFields);
+        _councilColor = MkOption(FilterOptionWidth);
+        _councilOrg = MkOption(FilterOptionWidth);
+        _councilPack = MkOption(FilterOptionWidth);
+        _councilFields.AddChild(FilterField("颜色", _councilColor));
+        _councilFields.AddChild(FilterField("组织", _councilOrg));
+        _councilFields.AddChild(FilterField("卡包", _councilPack));
+        _councilColor.ItemSelected += OnFilterChoiceChanged;
+        _councilOrg.ItemSelected += index =>
+        {
+            _councilOrg.TooltipText = _councilOrg.GetItemText((int)index);
+            OnFilterChoiceChanged(index);
+        };
+        _councilPack.ItemSelected += OnFilterChoiceChanged;
 
         var row1 = MkRow(FilterFieldSpacing);
         _fNameBox = MkEdit("");
@@ -3964,8 +4032,16 @@ public partial class DeckBuilder : Control
         for (int i = 0; i < FilterColorNames.Length; i++)
         {
             var ctex = i > 0 ? DeckFilterIcons.ColorIcon((CardColor)(i - 1)) : null;
-            if (ctex != null) _fColorOption.AddIconItem(DeckFilterIcons.SizedIcon(ctex), FilterColorNames[i]);
-            else _fColorOption.AddItem(FilterColorNames[i]);
+            if (ctex != null)
+            {
+                _fColorOption.AddIconItem(DeckFilterIcons.SizedIcon(ctex), FilterColorNames[i]);
+                _councilColor.AddIconItem(DeckFilterIcons.SizedIcon(ctex), FilterColorNames[i]);
+            }
+            else
+            {
+                _fColorOption.AddItem(FilterColorNames[i]);
+                _councilColor.AddItem(FilterColorNames[i]);
+            }
         }
         _fColorOption.Select(0);
         _fColorOption.ItemSelected += OnFilterChoiceChanged;
@@ -4472,9 +4548,9 @@ public partial class DeckBuilder : Control
         if (_filterToggleButton != null)
             _filterToggleButton.Text = pressed ? "▲ 收起筛选" : "▼ 高级筛选";
         if (_filterBoxScroll != null) _filterBoxScroll.Visible = pressed;
-        if (_costBar != null) _costBar.Visible = pressed;
+        if (_costBar != null) _costBar.Visible = pressed && !_councilMode;
         // 组织项来自索引：展开时若索引已就绪但下拉还没填充过，补一次
-        if (pressed) RefreshOrgOptions();
+        if (pressed && !_councilMode) RefreshOrgOptions();
         // 等这一帧布局完成后再量内容高度
         Callable.From(ReflowPoolTop).CallDeferred();
     }
@@ -4503,18 +4579,20 @@ public partial class DeckBuilder : Control
             FitCostBar(costAvail);
         }
 
-        float toggleH = _councilMode ? 0f : _filterToggleBar.GetCombinedMinimumSize().Y;
+        float toggleH = _filterToggleBar.GetCombinedMinimumSize().Y;
         _filterToggleBar.Position = new Vector2(PoolInset, y);
         _filterToggleBar.Size = new Vector2(width, toggleH);
 
-        float yBoxTop = y + toggleH + (_councilMode ? 0f : FilterGap);
+        float yBoxTop = y + toggleH + FilterGap;
 
         // 优先保证卡池至少还能浏览一排，剩余高度由筛选区滚动。
         float poolBottom = h - (_councilMode ? PoolInset : PoolFooterHeight);
         float maxBoxH = Mathf.Max(0f, poolBottom - yBoxTop - FilterGap - 150f);
 
         float contentH = 0f;
-        if (_filterExpanded && !_councilMode)
+        if (_filterExpanded && _councilMode)
+            contentH = 2f * FilterPadding + _councilFields.GetCombinedMinimumSize().Y;
+        else if (_filterExpanded)
         {
             float scrollBarWidth = _filterBoxScroll.GetVScrollBar().GetCombinedMinimumSize().X;
             float fieldWidth = Mathf.Max(1f, width - 2f * FilterPadding - scrollBarWidth);
@@ -4763,6 +4841,13 @@ public partial class DeckBuilder : Control
     /// </summary>
     private void ApplyFilterFromUi()
     {
+        if (_councilMode)
+        {
+            _searchTimer?.Stop();
+            ApplyPoolFilter();
+            RefreshPoolView();
+            return;
+        }
         if (_filterDebounce != null) _filterDebounce.Stop();   // 立即生效时顺手取消尚在计时的防抖
 
         // 卡名由顶部搜索框实时提供（ApplyPoolFilter 里写 _filter.KeywordQuery），本面板只管「卡名」框

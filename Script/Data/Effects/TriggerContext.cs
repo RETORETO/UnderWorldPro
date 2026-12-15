@@ -52,6 +52,7 @@ namespace Script.Data.Effects
             ControllerId = card.ControllerId;
             AreaUid = areaUid;
             WasCharacter = wasCharacter;
+            WasCovert = card.IsCovert;
             WasSacrificed = wasSacrificed;
             WasSpirit = card.HadActiveKeywordAtDeath("灵体");
             SubCategories = new System.Collections.Generic.List<string>(card.SubCategoriesAtDeath).AsReadOnly();
@@ -66,6 +67,7 @@ namespace Script.Data.Effects
         public int ControllerId { get; }
         public string AreaUid { get; }
         public bool WasCharacter { get; }
+        public bool WasCovert { get; }
         public bool WasSacrificed { get; }
         public bool WasSpirit { get; }
         public System.Collections.ObjectModel.ReadOnlyCollection<string> SubCategories { get; }

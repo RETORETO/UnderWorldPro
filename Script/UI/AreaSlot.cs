@@ -70,6 +70,7 @@ public partial class AreaSlot : Control
         get => _mirrorSeats;
         set
         {
+            if (_mirrorSeats == value) return;
             _mirrorSeats = value;
             // 争夺区的红/蓝归属色依赖本标记 ⇒ 任何时刻被改写都要立刻重刷（不依赖调用方在 _Ready 前设好）。
             ApplyAreaBackdrop();
@@ -86,6 +87,10 @@ public partial class AreaSlot : Control
         _zoneManager = zoneManager;
         _playerManager = playerManager;
     }
+
+    // ArenaOl immediately calls Setup after insertion. Avoid loading the placeholder
+    // illustration before the actual index and orientation are known.
+    internal bool SetupOnInsertion { get; set; }
 
     public override void _Ready()
     {
@@ -110,7 +115,7 @@ public partial class AreaSlot : Control
         _player2Area.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
 
         // 【2026-10-20】地区背景：每个地区一张独立场景图，上下半区取同一张图的不同裁切窗口。
-        ApplyAreaBackdrop();
+        if (!SetupOnInsertion) ApplyAreaBackdrop();
 
         // 颜色由场景文件中的 modulate/self_modulate 控制，不在此覆盖
     }
@@ -637,8 +642,8 @@ public partial class AreaSlot : Control
     // 地区内能力统计（调查/战斗/势力）
     // 规则同 CombatManager：
     //   - 仅统计未横置的角色/附属/暗藏者
-    //   - 暗藏者：调查=0、战斗=0、势力=1（+先手势力加成），横置则归零
-    //   - 先手加成：卡牌操控者=当前先手玩家时，加算对应先手能力
+    //   - 暗藏者仅提供 1 点规则势力，无先手加成，横置或被压制时归零
+    //   - 正面卡操控者为当前先手玩家时，加算对应先手能力
     // 任一玩家在该区无任何上述卡时，对应 Label 隐藏
     // ============================================================
 

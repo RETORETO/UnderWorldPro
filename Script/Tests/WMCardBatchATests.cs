@@ -218,7 +218,8 @@ namespace Script.Tests
             Assert.IsTrue(e.PlayTiming == PlayTiming.Response, "「快速行动」⇒ 响应档");
             Assert.IsFalse(e.NeedsAreaTarget, "打出时只取本方罪犯角色为目标");
             Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.Friendly), "「本方」");
-            Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.StaticSubCategory), "「罪犯」＝子类别");
+            Assert.IsTrue(e.Target.Restrictions.Contains(TargetRestriction.CurrentSubCategory), "跑路读取当前罪犯类别，包含纹身授予");
+            Assert.IsFalse(e.Target.Restrictions.Contains(TargetRestriction.StaticSubCategory), "不能同时要求印刷类别为罪犯");
             Assert.IsTrue(e.Target.Param == "罪犯", $"子类别参数应为『罪犯』，实际『{e.Target.Param}』");
 
             Assert.AreEqual(2, e.Actions.Count, "两个动作：潜伏 + 移动");

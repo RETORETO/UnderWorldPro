@@ -51,6 +51,27 @@ namespace Script.Tests
             Assert.AreEqual(BotArchetypePolicy.Hold, policy.ConcealBonus(arbiter), "避免重复暗藏同一引擎");
         }
 
+        public void TestRadioCountsCovertPowerAcrossAreaAndAttachedViews()
+        {
+            var snap = new GameSnapshot();
+            var radio = Card(snap, "radio", "WM004_radio", CardZone.Hand);
+            var other = Card(snap, "other", "JZ072_daoheshenshetongzi", CardZone.AttachedZone, 2);
+            other.IsCovert = true;
+            other.ZoneDetailId = "a";
+            other.CurrentPower = 8;
+            int Value() => new BotArchetypePolicy(snap, 1, "rumor-radio").ConcealBonus(radio, "a");
+            int authorized = Value();
+            other.Zone = CardZone.AreaZone;
+            other.IsHidden = true;
+            other.TemplateUid = null;
+            Assert.AreEqual(authorized, Value(), "未授权时统一为争夺区暗藏者，势力不变");
+            other.IsTapped = true;
+            Assert.AreEqual(authorized + 12, Value(), "横置者不计势力");
+            other.IsTapped = false;
+            other.CovertPowerSuppressed = true;
+            Assert.AreEqual(authorized + 12, Value(), "受压制者不计势力");
+        }
+
         public void TestLockingHarvestUsesSocietyRunawayCounter()
         {
             var snap = new GameSnapshot();

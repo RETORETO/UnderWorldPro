@@ -61,8 +61,7 @@ namespace Script.Manager
             for (int pid = 1; pid <= 2; pid++)
             {
                 if (p[4] == "自己" && pid != self || p[4] == "对手" && pid == self) continue;
-                var cards = zone == CardZone.Graveyard ? ctx.ZoneManager.GetGraveyardCardsForEffect(self, pid)
-                    : ctx.ZoneManager.GetZoneCards(zone.Value, pid);
+                var cards = EffectValueResolver.ZoneCountCandidates(ctx.ZoneManager, zone.Value, self, pid, p[3]);
                 if (countAreaPermanents)
                     cards.AddRange(ctx.ZoneManager.GetZoneCards(CardZone.AttachedZone, pid, area));
                 foreach (var card in cards)
@@ -73,7 +72,7 @@ namespace Script.Manager
                     if (area != null && card.ZoneDetailId != area) continue;
                     if (p[3] == "暗藏者" ? !card.IsCovert
                         : category != CardCategory.None && (card.IsCovert || (card.EffectiveCategoryFlag & category) == 0)) continue;
-                    if (p[5].Length > 0 && !System.Array.Exists(subs, card.HasSubCategory)) continue;
+                    if (p[5].Length > 0 && (card.IsCovert || !System.Array.Exists(subs, card.HasSubCategory))) continue;
                     value++;
                 }
             }

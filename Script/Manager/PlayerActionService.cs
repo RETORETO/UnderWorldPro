@@ -49,7 +49,7 @@ public class PlayerActionService
         if (playerId is not (1 or 2) || string.IsNullOrEmpty(cardUid) || _playerManager.IsGameOver) return false;
         var card = _cardManager.GetInstance(cardUid);
         if (card == null || card.IsDying || card.EffectiveControllerId == playerId
-            || !(card.IsCovert && card.CurrentZone == Script.Enums.CardZone.AreaZone || card.IsPlanFaceDown)
+            || !(CardManager.IsCovertOnFieldForPaidReveal(card) || card.IsPlanFaceDown)
             || !CovertInspectRule.CanViewerSeeCardFace(card, playerId, _cardManager)) return false;
         _turnManager.EmitPoints?.CardAction(GameEvent.OnInspected, card, playerId);
         return true;

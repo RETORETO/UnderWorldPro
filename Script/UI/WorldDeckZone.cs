@@ -11,6 +11,9 @@ public partial class WorldDeckZone : Control
     // 【MVC 修复 M-07】不再缓存 WorldDeckManager 引用：UI 组件只持派生数据（牌库计数），
     // 不直接耦合 Manager。计数由外部（Arena）在事件驱动刷新时注入，避免 View→Manager 反向依赖。
     private int _countCache;
+#if GODOT_WEB
+    private DeckBackLayer _batch;
+#endif
     private PackedScene _areaCardUIScene;
     private List<AreaCardUI> _displayCards = new List<AreaCardUI>();
 
@@ -37,6 +40,17 @@ public partial class WorldDeckZone : Control
     public void RefreshDisplay(int count)
     {
         _countCache = count;
+#if GODOT_WEB
+        // AreaCardUI.tscn fixes the back texture rect at the full area-card size.
+        if (_batch == null)
+        {
+            _batch = new DeckBackLayer();
+            _cardContainer.AddChild(_batch);
+        }
+        _batch.SetPile(ResourceLoader.Load<Texture2D>("res://Assets/CardBacks/area_card_back.jpg"),
+            new Vector2(AreaCardUI.CARD_WIDTH, AreaCardUI.CARD_HEIGHT), System.Math.Min(count, 20));
+        if (_countLabel != null) _countLabel.Visible = false;
+#else
         // 清除旧卡背
         // 【7-1·第二批】先摘再销毁：`QueueFree` 是延迟释放，同帧内重建两次会让旧卡背与新卡背并存
         // （数量翻倍、子节点下标漂移）。真机帧末会清掉看不见，但让 `GetChildCount()` 在同一帧给出
@@ -73,6 +87,7 @@ public partial class WorldDeckZone : Control
             // 注意：只隐藏标签，卡背堆叠（displayCount）照旧渲染。
             _countLabel.Visible = false;
         }
+#endif
     }
 
     public int Count => _countCache;

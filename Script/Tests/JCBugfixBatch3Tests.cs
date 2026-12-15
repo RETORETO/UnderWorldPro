@@ -486,8 +486,20 @@ namespace Script.Tests
             var effect = FindEffect(jc107.PlayerTemplate, "JC107_1_DestroyAttachmentOrAsset");
             Assert.IsNotNull(effect, "JC107 应有『消灭目标附属或资产』效果");
             Assert.AreEqual(TargetKind.Asset, effect.Target.KindAlt, "效果目标第二大类＝资产（与附属 OR）");
+            int assetDeaths = 0;
+            game.CardManager.OnCardDied += dying => { if (dying == asset) assetDeaths++; };
             EffectEngine.Instance.ResolveEffect(effect, jc107, asset, null);
             Assert.AreEqual(CardZone.Graveyard, asset.CurrentZone, "以资产为目标结算 ⇒ 资产被消灭");
+            Assert.AreEqual(0, assetDeaths, "资产离区不产生场上死亡");
+            var outcome = game.EffectEngine.LastActionOutcome;
+            Assert.IsNotNull(outcome, "必须记录消灭资产的动作结果");
+            Assert.AreEqual(asset.UID, outcome.ObjectUid, "消灭的资产和目标实例一致");
+            Assert.AreEqual(Script.Data.Effects.Contracts.ActionOutcomeKind.Completed, outcome.Kind,
+                "资产已进墓地，消灭成功，不能误阻断后续依赖段");
+            Assert.IsFalse(game.CardManager.IsLegalPlayTarget(jc107, asset), "已经离区的资产不可再次指定");
+            EffectEngine.Instance.ResolveEffect(effect, jc107, asset, null);
+            Assert.IsTrue(ReferenceEquals(outcome, game.EffectEngine.LastActionOutcome),
+                "失效目标在复检阶段即应跳过，不生成第二条消灭结果");
         }
 
         // ==================== ④ JC108：目标角色含自身 ====================

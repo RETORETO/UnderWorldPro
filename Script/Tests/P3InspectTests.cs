@@ -133,6 +133,7 @@ namespace Script.Tests
         // ==================== ③ 端到端：打出 JC062 → 检视最多两个暗藏者 + 抓一张牌 ====================
 
         /// <summary>选两个暗藏者：两者都被检视；抓牌恰好 1 张（多目标不会重复抓）。</summary>
+        [Scenario("SCN-BOT-JC062-TWO")]
         public void TestInspect_JC062打出检视两个并抓一张()
         {
             var game = NewGame();
@@ -182,6 +183,7 @@ namespace Script.Tests
 
         /// <summary>FAQ：即使场上没有暗藏者也能打出（一个都不检视），仅仅为了抓一张牌。</summary>
         [Scenario("SCN-JC-ADMIT-062-DRAW")]
+        [Scenario("SCN-BOT-JC062-EMPTY")]
         public void TestInspect_JC062无暗藏者也可只抓牌()
         {
             var game = NewGame();
@@ -325,6 +327,7 @@ namespace Script.Tests
         /// </summary>
         [Scenario("SCN-JC-ADMIT-062-INSPECT")]
         [Scenario("SCN-JC-ADMIT-062-DRAW")]
+        [Scenario("SCN-BOT-JC062-SUSPEND")]
         public void TestInspect_JC062合并一个窗且确认后才抓牌()
         {
             var game = NewGame();

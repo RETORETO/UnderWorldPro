@@ -10,8 +10,8 @@ namespace Script.Manager
     /// 地区能力统计的单一真相源（纯计算，无 Godot 节点依赖）。
     /// 规则：某玩家在本地区（AreaZone）的【未横置】角色/附属/暗藏者对应能力分别求和。
     ///   - 横置(IsTapped)的卡不提供任何能力（含先手加成），但仍可被战斗对抗分配伤害。
-    ///   - 暗藏者(IsCovert)：调查=0、战斗=0、势力=1（+先手势力加成）；被横置同样归零。
-    ///   - 先手加成：若当前先手玩家是该卡操控者(ControllerId)，加算对应先手能力。
+    ///   - 暗藏者(IsCovert)：仅提供 1 点规则势力，无先手加成；横置或被压制时归零。
+    ///   - 正面卡的先手加成：若当前先手玩家是该卡操控者(ControllerId)，加算对应先手能力。
     ///   - 仅角色(Character) / 附属(Attachment) / 暗藏者 参与统计（暗藏者即使模板类别不含这两类也参与）。
     ///
     /// 该规则同时被 CombatManager（对抗结算）与 AreaSlot（UI 常驻标签显示）复用，
@@ -23,22 +23,15 @@ namespace Script.Manager
         public static int ValueOf(CardInstance card, CombatManager.CombatType type, PlayerManager playerManager)
         {
             if (card == null) return 0;
-            bool isFirst = playerManager != null && playerManager.IsFirstPlayer(card.ControllerId);
-
             if (card.IsCovert)
             {
-                // 暗藏者：调查=0、战斗=0、势力=1（+先手势力）
-                if (type == CombatManager.CombatType.Investigation) return 0;
-                if (type == CombatManager.CombatType.Strength) return 0;
-                // 【B-JC123-1】"失去所有［黑星］和［白星］能力图标"（JC123）对暗藏者同样成立：
-                // 暗藏者的势力＝**规则给的那 1 点**（不在任何属性字段里，属性减法抹不到）⇒ 由独立标记归零。
-                if (card.CovertPowerSuppressed) return 0;
-                // 【2026-10】先手势力读**实例**总值（印刷 ＋ 授予的白星），不再只读模板
-                return 1 + (isFirst ? card.FirstStrikePowerTotal : 0);
+                // 暗藏者的势力与隐藏正面无关。JC123 仍能压制这 1 点规则势力。
+                return type == CombatManager.CombatType.Power && !card.CovertPowerSuppressed ? 1 : 0;
             }
 
             var tmpl = card.PlayerTemplate;
             if (tmpl == null) return 0;
+            bool isFirst = playerManager != null && playerManager.IsFirstPlayer(card.ControllerId);
 
             return type switch
             {
@@ -74,7 +67,7 @@ namespace Script.Manager
         /// 「所有本地区的**敌方**暗藏者不能参与势力对抗」）。
         /// 只影响**暗藏者**：正面角色/附属不受影响；"敌方"＝非静止规则来源卡的控制者（不对称，本方暗藏者照常参与）。
         /// 判定入口＝`EffectEngine.ExcludesCovertPower`（按卡**当前**所在地实时匹配地区）。
-        /// 因暗藏者的调查/战斗本为 0，实际效果＝其势力贡献（1+先手势力）归零。</summary>
+        /// 因暗藏者的调查/战斗本为 0，实际效果是其 1 点规则势力归零。</summary>
         private static bool IsExcludedByAreaStaticRule(CardInstance card, string areaUid)
             => card.IsCovert
             && EffectEngine.Instance?.ExcludesCovertPower(areaUid, card.ControllerId) == true;

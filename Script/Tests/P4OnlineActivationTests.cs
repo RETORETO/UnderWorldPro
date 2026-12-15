@@ -188,7 +188,14 @@ namespace Script.Tests
 
         // ==================== ② 牺牲代价（K22） ====================
 
+        [Scenario("SCN-BOT-TK008-PAY-ORDERS")]
         public void TestOnlineBotPaysAllThreeTk008Sacrifices()
+        {
+            foreach (string order in new[] { "012", "021", "102", "120", "201", "210" })
+                CheckCultistOrder(order);
+        }
+
+        private void CheckCultistOrder(string order)
         {
             var game = NewGame();
             var areas = game.AreaManager.GetOrderedAreaUids();
@@ -212,7 +219,16 @@ namespace Script.Tests
             var gw = new ActivationGateway
             {
                 TargetAreaAnswer = areas[1],
-                DecideMultiCost = request => Script.Net.Godot.BotBrain.DecideChoice(request, new Script.Net.GameSnapshot(), 1),
+                DecideMultiCost = request =>
+                {
+                    var reply = Script.Net.Godot.BotBrain.DecideChoice(request, new Script.Net.GameSnapshot(), 1);
+                    var ids = reply.SelectedUids.ToArray();
+                    Assert.AreEqual(3, ids.Length, "BOT 必须提交三张不同的祭品");
+                    Assert.AreEqual(3, new HashSet<string>(ids).Count);
+                    reply.SelectedUids.Clear();
+                    foreach (char i in order) reply.SelectedUids.Add(ids[i - '0']);
+                    return reply;
+                },
             };
             game.TurnManager.InputGateway = gw;
 

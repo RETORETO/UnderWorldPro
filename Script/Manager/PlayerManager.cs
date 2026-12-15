@@ -314,21 +314,38 @@ public partial class PlayerManager : Node
     /// <param name="channel">付费通道：`打出`（`PlayCard` / 免费打出）/ `现身`（`RevealCovert` 付费翻面）。</param>
     public bool CanPayLoyalty(int playerId, PlayerCardData card, string channel = "打出")
     {
+        return CanPayLoyaltyCore(playerId, card, channel, null);
+    }
+
+    // Owned by a single viewer's synchronous legality pass. Never retained by a manager.
+    internal sealed class LoyaltyAssets
+    {
+        internal Dictionary<CardColor, int> Colors;
+        internal Dictionary<MagicDomain, int> Domains;
+        internal HashSet<CardColor> Ignored;
+        internal List<Script.Data.Effects.LoyaltySubstitutionSpec> Substitutions;
+    }
+
+    internal bool CanPayLoyaltyCore(int playerId, PlayerCardData card, string channel, LoyaltyAssets assets)
+    {
         if (card == null) return true;
         if (card.RequiresCoreLoyalty && !HasCoreLoyalty(playerId)) return false;
-        var colors = GetColorLoyalty(playerId);
-        var domains = GetDomainLoyalty(playerId);
+        if (card.ColorLoyaltyRequirements.Count == 0 && card.DomainLoyaltyRequirements.Count == 0) return true;
+        var colors = assets == null ? GetColorLoyalty(playerId) : (assets.Colors ??= GetColorLoyalty(playerId));
+        var domains = assets == null ? GetDomainLoyalty(playerId) : (assets.Domains ??= GetDomainLoyalty(playerId));
         if (card.ValidateLoyalty(colors, domains)) return true;
 
         // 【MSWM04②·2026-12-01】秘社持续"忽略某颜色忠诚需求"（梦魇主母：忽略所有【紫】忠诚需求）。
         // 顺序：精确匹配 → **忽略颜色重判** → 替代。忽略插在替代之前：需求按不存在处理，
         // 就不该再消耗替代池（替代是"补缺口"，本条是"需求不存在"，两者语义不同）。
         // 查询入口＝`EffectEngine.GetIgnoredLoyaltyColors`（未注入/无秘社持续 ⇒ 空 ⇒ 本段零影响）。
-        var ignoredColors = EffectEngineRef?.GetIgnoredLoyaltyColors(playerId);
+        var ignoredColors = assets == null ? EffectEngineRef?.GetIgnoredLoyaltyColors(playerId)
+            : (assets.Ignored ??= EffectEngineRef?.GetIgnoredLoyaltyColors(playerId));
         if (ignoredColors != null && ignoredColors.Count > 0
             && card.ValidateLoyaltyIgnoringColors(colors, domains, ignoredColors)) return true;
 
-        var substitutions = EffectEngineRef?.GetLoyaltySubstitutions(playerId);
+        var substitutions = assets == null ? EffectEngineRef?.GetLoyaltySubstitutions(playerId)
+            : (assets.Substitutions ??= EffectEngineRef?.GetLoyaltySubstitutions(playerId));
         if (substitutions == null || substitutions.Count == 0) return false;
 
         bool ok = card.ValidateLoyalty(colors, domains, substitutions, channel);

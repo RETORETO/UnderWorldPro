@@ -821,6 +821,33 @@ namespace Script.Tests
             }
         }
 
+        [Scenario("SCN-R187-HISTORY")]
+        public void TestWM044_公开记录不区分潜伏前是否为地区附属()
+        {
+            string reference = null;
+            foreach (bool attachment in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                var council = SetTestCouncil(game, 1, "MSJC014_shaobing");
+                var target = BtFixture.Hand(game, attachment ? "JZ072_daoheshenshetongzi" : "JC125_wuzhiluren", 2);
+                string area = JzWmFixture.Area(game);
+                if (attachment) game.ZoneManager.AttachAndRegister(target, null, area);
+                else game.ZoneManager.MoveToArea(target, area, 2);
+                target.SetCovert(true);
+                game.ZoneManager.AttachAndRegister(BtFixture.Hand(game, "WM044_qingbaofenxizhongxin"), council);
+                Assert.AreEqual(target.UID, game.StackManager.Entries.Single(entry =>
+                    entry.EffectDataEffect?.EffectId == "WM044_4_LockCovertIfSentinel").TargetCardUid);
+                foreach (int seat in new[] { 1, 2 })
+                {
+                    var row = game.BuildSnapshotFor(seat).PublicHistory.Single(e =>
+                        e.PublicEffectId == "WM044_4_LockCovertIfSentinel");
+                    Assert.IsTrue(row.TargetText?.Contains("暗藏者") == true);
+                    reference ??= row.TargetText;
+                    Assert.AreEqual(reference, row.TargetText);
+                }
+            }
+        }
+
         [Scenario("SCN-WM007-BOUNDARY-55F9B99E2D")]
         public void TestWM007_真实对抗后黄色或两个心灵都能横置敌方角色()
         {
@@ -1668,11 +1695,22 @@ namespace Script.Tests
             BtFixture.Action(g2);
             var enemy = Trauma(g2, 2, 0, 2);
             var allyFar = Trauma(g2, 1, 1, 2);
+            var hidden = JzWmFixture.Field(g2, ChoiceSpecTextSource.LoadByCardId("JC031"));
+            hidden.SetCovert(true);
+            g2.CardManager.AddCounter(hidden, CardInstance.TraumaMarkCounter, 1);
+            Assert.AreEqual(1, hidden.Trauma, "潜伏后才放创伤，确保过滤的是实际携带标志的背面牌");
+            g2.AreaManager.AddPowerMark(JzWmFixture.Area(g2), 1, 2);
+            var attached = g2.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ073"), 1);
+            g2.ZoneManager.AttachAndRegister(attached, null, JzWmFixture.Area(g2));
+            g2.CardManager.AddCounter(attached, CardInstance.TraumaMarkCounter, 1);
+            Assert.AreEqual(1, attached.Trauma);
             g2.PlayerManager.GrantTemporaryMana(1, 1);
             Assert.IsTrue(g2.PlayerActionService.ActivateAbility(card2, Find(card2.PlayerTemplate, eid), null));
             JzWmFixture.Settle(g2);
             Assert.AreEqual(2, enemy.Trauma, "★敌方角色的创伤保留（「本方」限定）");
             Assert.AreEqual(2, allyFar.Trauma, "★异区的本方角色创伤保留（「本地区」限定）");
+            Assert.AreEqual(1, hidden.Trauma, "本地区暗藏者不计为本方角色");
+            Assert.AreEqual(0, attached.Trauma, "本地区正面且保留角色资格的附属也受益");
             Assert.AreEqual(1, CouncilMark(g2, 1, CouncilMarks.Exposed), "本方秘社仍得到【暴露】");
         }
 

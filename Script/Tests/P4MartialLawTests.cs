@@ -19,6 +19,89 @@ namespace Script.Tests
     /// </summary>
     public class P4MartialLawTests : TestRunner
     {
+        public void TestProjectedTargetsMatchDirectChecksAcrossTemplates()
+        {
+            var game = NewGame();
+            ReadyToPlay(game, 1);
+            var cm = game.CardManager;
+            var host = cm.CreateCardInstance(Probe("projection_host", ""), 2);
+            game.ZoneManager.MoveToArea(host, FirstArea(game), 2);
+            var character = Probe("attach_character", "", CardCategory.Attachment);
+            character.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Character) };
+            var area = Probe("attach_area", "", CardCategory.Attachment);
+            area.TargetRules = new Array<TargetRule> { TargetRule.Make(TargetKind.Area) };
+            var cards = new List<CardInstance>();
+            foreach (var template in new[] { character, character, area, character })
+            {
+                var card = cm.CreateCardInstance(template, 1);
+                game.ZoneManager.MoveToHand(card, 1);
+                cards.Add(card);
+            }
+            var view = LegalityProjection.Build(cm, game.PlayerManager, game.TurnManager, game.ZoneManager, 1);
+            Assert.IsTrue(cm.IsLegalPlayTarget(cards[0], host));
+            Assert.IsFalse(cm.IsLegalPlayTarget(cards[2], host));
+            foreach (var card in cards)
+                Assert.AreEqual(cm.IsLegalPlayTarget(card, host),
+                    view.PlayTargets.Find(p => p.SourceUid == card.UID).TargetUids.Contains(host.UID));
+        }
+
+        public void TestProjectionLoyaltyTracksCurrentAssetsAndSeat()
+        {
+            var game = NewGame();
+            ReadyToPlay(game, 1);
+            var data = Probe("projection_loyalty", "");
+            data.ColorLoyaltyRequirements.Add(new ColorLoyaltyRequirement { Color = CardColor.Blue, Amount = 1 });
+            var first = game.CardManager.CreateCardInstance(data, 1);
+            var second = game.CardManager.CreateCardInstance(data, 1);
+            var enemy = game.CardManager.CreateCardInstance(data, 2);
+            game.ZoneManager.MoveToHand(first, 1);
+            game.ZoneManager.MoveToHand(second, 1);
+            game.ZoneManager.MoveToHand(enemy, 2);
+            Script.Net.GameViewSnap View(int seat) => LegalityProjection.Build(game.CardManager, game.PlayerManager,
+                game.TurnManager, game.ZoneManager, seat, game.PlayerActionService);
+            var before = View(1);
+            Assert.IsTrue(before.PlayTargets.Find(p => p.SourceUid == first.UID).NormalPlayBlocked);
+            var mana = Probe("projection_blue", "");
+            mana.Colors.Add(CardColor.Blue);
+            game.ZoneManager.MoveToAsset(game.CardManager.CreateCardInstance(mana, 1), 1);
+            using (game.EffectEngine.BeginLegalityProjection())
+            {
+                game.BuildPlayerProjectionSource();
+                var after = View(1);
+                var other = View(2);
+                Assert.IsFalse(after.PlayTargets.Find(p => p.SourceUid == first.UID).NormalPlayBlocked);
+                Assert.IsFalse(after.PlayTargets.Find(p => p.SourceUid == second.UID).NormalPlayBlocked);
+                Assert.IsFalse(other.PlayTargets.Exists(p => p.SourceUid == first.UID));
+                Assert.IsTrue(before.PlayTargets.Find(p => p.SourceUid == first.UID).NormalPlayBlocked);
+            }
+            ReadyToPlay(game, 2);
+            Assert.IsTrue(View(2).PlayTargets.Find(p => p.SourceUid == enemy.UID).NormalPlayBlocked);
+        }
+
+        public void TestProjectedAreasPreserveOrderAndSnapshotIsolation()
+        {
+            var game = NewGame(3);
+            var areas = game.AreaManager.GetOrderedAreaUids();
+            Assert.AreEqual(3, areas.Count);
+            ReadyToPlay(game, 1);
+            var card = game.CardManager.CreateCardInstance(Probe("area_projection_probe", ""), 1);
+            game.ZoneManager.MoveToHand(card, 1);
+            List<string> Project() => LegalityProjection.Build(game.CardManager, game.PlayerManager,
+                game.TurnManager, game.ZoneManager, 1, game.PlayerActionService)
+                .PlayTargets.Find(p => p.SourceUid == card.UID).LegalAreaUids;
+
+            Assert.IsTrue(Project() == null, "All areas available");
+            AttachMartialLaw(game, 2, areas[1]);
+            var partial = Project();
+            Assert.AreEqual(2, partial.Count);
+            Assert.AreEqual(areas[0], partial[0]);
+            Assert.AreEqual(areas[2], partial[1]);
+            AttachMartialLaw(game, 2, areas[0]);
+            AttachMartialLaw(game, 2, areas[2]);
+            Assert.AreEqual(0, Project().Count, "No area available");
+            Assert.AreEqual(2, partial.Count, "Earlier projection stays isolated");
+        }
+
         private const string Dir = "res://Cards/Data/PlayerCards/JC/";
 
         private static GameInitializer NewGame(int areas = 2)

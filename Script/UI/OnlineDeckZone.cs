@@ -28,7 +28,20 @@ namespace Script.UI
         private const float PILE_OFFSET = 0.5f;    // 堆叠错位基准（视觉上像一叠牌）
         private const float PILE_MAX_SHIFT = 10f;  // 总错位封顶：张数再多也不让整叠斜出面板
 
-        public int Count => _backs.Count;
+        internal bool BatchBacks { get; init; } = OS.HasFeature("web");
+        private DeckBackLayer _batch;
+        public int Count => BatchBacks ? _batch?.Count ?? 0 : _backs.Count;
+
+        private void DrawBacks(int count)
+        {
+            if (_batch == null)
+            {
+                _batch = new DeckBackLayer();
+                (_cardContainer ?? this).AddChild(_batch);
+            }
+            _batch.SetPile(CardUI.CardBackTexture(), new Vector2(CARD_WIDTH, CARD_HEIGHT), count);
+            UpdateCount();
+        }
 
         /// <summary>
         /// 【LC001 西比尔·2026-11-08】"随时检视你的牌库顶牌"的**取卡委托**（null＝无权检视/不显示）。
@@ -65,6 +78,12 @@ namespace Script.UI
         /// <summary>清空卡背节点。</summary>
         public void Clear()
         {
+            if (BatchBacks)
+            {
+                _batch?.SetPile(null, Vector2.Zero, 0);
+                UpdateCount();
+                return;
+            }
             var container = _cardContainer ?? this;
             // 🔴 **先摘再 QueueFree**：QueueFree 只排队到帧末，同一帧内旧节点仍算子节点
             // （`Count`/`GetChildren` 会把它们数进去 ⇒ "记录 8 实际 9"的假象与重影）。
@@ -93,6 +112,7 @@ namespace Script.UI
             Clear();
             if (_cardUIScene == null) { UpdateCount(); return; }
 
+            if (BatchBacks) { DrawBacks(count); return; }
             for (int i = 0; i < count; i++) _backs.Add(CreateBack(i));
             Relayout();
             UpdateCount();
@@ -115,6 +135,7 @@ namespace Script.UI
             if (cardUIScene != null) _cardUIScene = cardUIScene;
             if (_cardUIScene == null) { Clear(); UpdateCount(); return; }
 
+            if (BatchBacks) { DrawBacks(count); return; }
             var container = _cardContainer ?? this;
             if (!BacksConsistentWithContainer(container)) { Initialize(count, _cardUIScene); return; }
 

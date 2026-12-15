@@ -190,9 +190,8 @@ namespace Script.Manager
                 var operands = e.Split(':');
                 if (operands.Length != 4 || operands[2] != "全场" || string.IsNullOrWhiteSpace(operands[3]) || ctx.ZoneManager == null)
                 { reason = "标志角色计数参数非法"; return ValueEvalResult.Fail; }
-                foreach (var c in ctx.ZoneManager.GetZoneCards(CardZone.AreaZone, 0))
-                    if (c != null && !c.IsDying && (c.IsCovert || (c.EffectiveCategoryFlag & CardCategory.Character) != 0)
-                        && c.Counters.TryGetValue(operands[3], out int have) && have > 0) value++;
+                foreach (var c in ctx.ZoneManager.GetAreaCharactersAndCovert(0))
+                    if (c.Counters.TryGetValue(operands[3], out int have) && have > 0) value++;
                 return ValueEvalResult.Ok;
             }
             // 【NP60·2026-11-17】`计数:角色按图标:黑眼,白眼:敌方`
@@ -683,17 +682,24 @@ namespace Script.Manager
             }
 
             foreach (var p in players)
-                foreach (var c in zone == CardZone.Graveyard ? zm.GetGraveyardCardsForEffect(self, p) : zm.GetZoneCards(zone.Value, p))
+                foreach (var c in ZoneCountCandidates(zm, zone.Value, self, p, category))
                 {
                     if (c == null || c.IsHidden) continue;
                     if (!MatchCategory(c, category)) continue;
                     // 【⑯·2026-11-11】可选子类别过滤（空＝不筛，与旧行为一致）；
                     // 走 `HasSubCategory`（含形态改写/持续改写后的**有效**类别），不读模板印刷值。
-                    if (!string.IsNullOrWhiteSpace(subCategory) && !c.HasSubCategory(subCategory)) continue;
+                    if (!string.IsNullOrWhiteSpace(subCategory) && (c.IsCovert || !c.HasSubCategory(subCategory))) continue;
                     value++;
                 }
             return ValueEvalResult.Ok;
         }
+
+        // JC037 的「争夺区暗藏者」按场上身份取集合，包含仍存放在附属区的地区暗藏者。
+        internal static System.Collections.Generic.List<CardInstance> ZoneCountCandidates(
+            ZoneManager zones, CardZone zone, int self, int player, string category)
+            => zone == CardZone.Graveyard ? zones.GetGraveyardCardsForEffect(self, player)
+                : zone == CardZone.AreaZone && category == "暗藏者" ? zones.GetAreaCharactersAndCovert(player)
+                : zones.GetZoneCards(zone, player);
 
         /// <summary>类别筛选：`角色/附属/法术/事务/暗藏者/任意`
         ///（`暗藏者` 按"当前是否背面朝上"计，与印刷类别无关；暗藏只存在于场上，离场即清除）。</summary>
@@ -701,6 +707,7 @@ namespace Script.Manager
         {
             if (category == "任意" || string.IsNullOrEmpty(category)) return true;
             if (category == "暗藏者") return c.IsCovert;
+            if (c.IsCovert) return false;
             // 【P3·K4】用**有效类别**（含实例级形态覆盖：JC027 成为"地精角色"后按角色计数）
             var flag = c.EffectiveCategoryFlag;
             return category switch

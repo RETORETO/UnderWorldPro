@@ -18102,7 +18102,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "ac17533598d46ff1",
+      "fingerprint": "3a501364c7fa659d",
       "resourcePath": "res://Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres",
       "registered": true,
       "note": null
@@ -18451,10 +18451,9 @@
       ],
       "contractIds": [
         "EVENT.HISTORICAL_FACT",
-        "IDENTITY.SELECTED_OBJECT",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "7d6662b77236e653",
+      "fingerprint": "7f9a085cc2bced66",
       "resourcePath": "res://Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres",
       "registered": true,
       "note": null
@@ -18473,13 +18472,10 @@
         "MoveToZone"
       ],
       "fields": [
-        "Args=\u76EE\u6807,\u4E89\u593A\u533A,\u6B63\u9762,,\u672C\u5730\u533A,\u9501\u5B9A\u5893\u5730\u5BF9\u8C61,\u6A2A\u7F6E\u8FDB\u573A",
-        "RequireSourceVersionUnchanged"
+        "Args=\u76EE\u6807,\u4E89\u593A\u533A,\u6B63\u9762,,\u672C\u5730\u533A,\u9501\u5B9A\u5893\u5730\u5BF9\u8C61,\u6A2A\u7F6E\u8FDB\u573A"
       ],
-      "contractIds": [
-        "IDENTITY.SELECTED_OBJECT"
-      ],
-      "fingerprint": "68255957f766bac7",
+      "contractIds": [],
+      "fingerprint": "ddcdb13c5b624a1a",
       "resourcePath": "res://Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres",
       "registered": true,
       "note": null
@@ -24552,7 +24548,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "0f3ea80c61e20535",
+      "fingerprint": "97770448bd77cd5a",
       "resourcePath": "res://Cards/Data/PlayerCards/CQ/CQ013_mingdingdeweierdandi.tres",
       "registered": true,
       "note": null
@@ -44965,7 +44961,7 @@
       ],
       "fields": [],
       "contractIds": [],
-      "fingerprint": "1b35fda44c5fd234",
+      "fingerprint": "30a93e4388f33397",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ037_zhongyan.tres",
       "registered": true,
       "note": null
@@ -44984,10 +44980,10 @@
         "DestroyAll"
       ],
       "fields": [
-        "Args=\u89D2\u8272\u548C\u9644\u5C5E,\u4EFB\u610F"
+        "Args=\u89D2\u8272\u3001\u6697\u85CF\u8005\u548C\u9644\u5C5E,\u4EFB\u610F"
       ],
       "contractIds": [],
-      "fingerprint": "56423166b6a94810",
+      "fingerprint": "8a8dfcbcbb66a0c4",
       "resourcePath": "res://Cards/Data/PlayerCards/JZ/JZ037_zhongyan.tres",
       "registered": true,
       "note": null
@@ -66213,7 +66209,7 @@
         "ACTION.COMPLETION",
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "ebdaa5ff630db18e",
+      "fingerprint": "0a26c4f29e362271",
       "resourcePath": "res://Cards/Data/PlayerCards/WM/WM062_paolu.tres",
       "registered": true,
       "note": null

@@ -114,6 +114,8 @@ namespace Script.Net.Godot
                 return new GraveRecovery(template, template.Cost, 1, false);
 
             var view = new CardInstance(template, card.Uid) { OwnerId = enemy, ControllerId = enemy, CurrentZone = CardZone.Graveyard };
+            if (card._subCategories.Existing is { } current) view.CurrentSubCategories.UnionWith(current);
+            if (card._removedSubCategories.Existing is { } removed) view.CurrentSubCategories.ExceptWith(removed);
             var sources = nextWindow ? _nextEnemyRecoverySources ??= EnemyRecoverySources(true).SelectMany(RecoveryModes).ToArray()
                 : _enemyRecoverySources ??= EnemyRecoverySources().SelectMany(RecoveryModes).ToArray();
             GraveRecovery best = null;
@@ -137,7 +139,7 @@ namespace Script.Net.Godot
                 foreach (var route in GraveRoutes(source.Effect, source.Cost, source.Mode))
                 {
                     if (route.Limit is int cap && template.Cost > cap || !route.Direct && !CanRecast(route.Cost) ||
-                        !DeckSearchFilter.Matches(route.Filter, view, frozenSubCategories: card.SubCategories)) continue;
+                        !DeckSearchFilter.Matches(route.Filter, view)) continue;
                     double chance = confidence * (route.NeedsDuelWin ? duel : 1) * (route.Direct ? 1 : 0.75);
                     if (chance > 0) Keep(new GraveRecovery(template, route.Cost + (route.Direct ? 0 : template.Cost), chance, route.EntersTapped));
                 }

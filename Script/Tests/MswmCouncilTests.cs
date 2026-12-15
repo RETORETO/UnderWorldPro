@@ -516,6 +516,37 @@ namespace Script.Tests
             Assert.IsFalse(covert.IsCovert, "★暗藏角色免费现身（正面揭示）");
         }
 
+        [Scenario("SCN-R187-FREE-REVEAL")]
+        public void TestMSWM04_地区附属潜伏后可按费用门槛免费现身()
+        {
+            var g = NewGame();
+            var tmpl = Load("MSWM04_mengyanzhumu");
+            var council = PutCouncil(g, tmpl);
+            g.CardManager.AddCounter(council, "复苏标志", 2);
+            g.AreaManager.AddPowerMark(JzWmFixture.Area(g), 1, 2);
+            CardInstance Hidden(string id)
+            {
+                var card = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(id), 1);
+                g.ZoneManager.AttachAndRegister(card, null, JzWmFixture.Area(g));
+                card.SetCovert(true);
+                return card;
+            }
+            var legal = Hidden("JZ072");
+            var pricey = Hidden("JZ073");
+            var gateway = TestGateway.Install(g);
+            gateway.PreferUid = legal.UID;
+            BtFixture.Action(g);
+            Assert.IsTrue(g.EffectEngine.ActivateAbility(council, Opt(tmpl, 1), null));
+            JzWmFixture.Settle(g);
+            var choice = gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectZoneCard);
+            Assert.IsNotNull(choice);
+            Assert.IsTrue(choice.OptionUids.Contains(legal.UID));
+            Assert.IsFalse(choice.OptionUids.Contains(pricey.UID));
+            Assert.IsFalse(legal.IsCovert);
+            Assert.IsTrue(pricey.IsCovert);
+            Assert.AreEqual(CardZone.AttachedZone, legal.CurrentZone);
+        }
+
         [Scenario("SCN-MSWM04-FREE-UNCOVER-USES-LOCK-TAX")]
         public void TestMSWM04_免费现身仍受临时指挥部锁定税()
         {

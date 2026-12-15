@@ -28,7 +28,7 @@ namespace Script.Net.Godot
             return FollowingAttachments(new[] { card.Uid }).Sum(AttachmentImportance);
         }
         private static bool HasBattleImmunity(ZoneCardRef card) =>
-            card.GrantedKeywords?.Contains("永恒") == true || (!card.PrintedEffectsSuppressed &&
+            card.GrantedKeywords?.Contains("永恒") == true || (!card.IsCovert && !card.PrintedEffectsSuppressed &&
                 Template(card)?.HasUnconditionalInherentKeyword("永恒") == true);
 
         internal bool? ShouldSkipBattle(string sourceUid)

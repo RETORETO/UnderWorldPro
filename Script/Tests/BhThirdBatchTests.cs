@@ -1545,6 +1545,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-BH031-MODES-CORE-WATER-AND-SECRET-DUEL")]
+        [Scenario("SCN-R187-WATER")]
         public void TestBH031_三种真实选择分别保护核心_锁定水域_仅本方机构对抗加成()
         {
             for (int mode = 0; mode < 3; mode++)
@@ -1570,6 +1571,12 @@ namespace Script.Tests
                 var foe = JzWmFixture.Field(game, CharacterProbe("bh031-foe"), 2);
                 var covert = JzWmFixture.Field(game, SorceryProbe("bh031-covert"), 2);
                 covert.SetCovert(true);
+                var attachedCovert = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+                game.ZoneManager.AttachAndRegister(attachedCovert, null, water);
+                attachedCovert.SetCovert(true);
+                Assert.AreEqual(CardZone.AttachedZone, attachedCovert.CurrentZone);
+                var pureAttachment = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("BQ094"), 2);
+                game.ZoneManager.AttachAndRegister(pureAttachment, null, water);
                 var friend = JzWmFixture.Field(game, CharacterProbe("bh031-friend"));
                 var outside = JzWmFixture.Field(game, CharacterProbe("bh031-outside"), 2, 1);
                 var immune = JzWmFixture.Field(game, LoadCard("BH", "BH043_diyage"), 2);
@@ -1592,6 +1599,9 @@ namespace Script.Tests
                 Assert.AreEqual(mode == 0, TargetValidity.IsBarrierBlocking(core, 2));
                 Assert.AreEqual(mode == 1 ? 1 : 0, foe.Counters.GetValueOrDefault(GameMarkers.Lock));
                 Assert.AreEqual(mode == 1 ? 1 : 0, covert.Counters.GetValueOrDefault(GameMarkers.Lock));
+                Assert.AreEqual(mode == 1 ? 1 : 0, attachedCovert.Counters.GetValueOrDefault(GameMarkers.Lock),
+                    "水域中的敌方地区附属潜伏后也应按暗藏者锁定一次");
+                Assert.AreEqual(0, pureAttachment.Counters.GetValueOrDefault(GameMarkers.Lock), "不锁定纯附属");
                 Assert.AreEqual(0, friend.Counters.GetValueOrDefault(GameMarkers.Lock));
                 Assert.AreEqual(0, outside.Counters.GetValueOrDefault(GameMarkers.Lock));
                 Assert.AreEqual(0, immune.Counters.GetValueOrDefault(GameMarkers.Lock));

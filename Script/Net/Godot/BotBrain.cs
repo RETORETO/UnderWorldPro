@@ -943,7 +943,7 @@ namespace Script.Net.Godot
                         context.CanTapForMana?.Invoke(card.Uid) == true))
                     opportunities.Record(PlayerIntent.Kind.TapForMana, "save-mana:" + card.Uid, card.Uid);
                 if (card.ControllerId != seat || !card.IsCovert ||
-                    !(context?.IsRevealSource?.Invoke(card.Uid) ?? card.Zone == CardZone.AreaZone) ||
+                    !(context?.IsRevealSource?.Invoke(card.Uid) ?? SnapshotFilter.IsAreaCovert(card)) ||
                     view?.PaidRevealBlockedUids?.Contains(card.Uid) == true) continue;
                 var template = context?.TemplateOf?.Invoke(card.Uid);
                 if ((context?.RevealCost?.Invoke(card.Uid) ?? costOf?.Invoke(card.Uid)) is not int cost || cost < 0 || cost > mana ||
@@ -971,7 +971,7 @@ namespace Script.Net.Godot
                     hasPaidAction = true;
                 double revealReserve = Threatened(card.Uid) ? 0 : ReservePenalty(cost, card.Uid, PlayerIntent.Kind.RevealCovert);
                 OfferReserved(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost
-                    + (advanced?.CharacterPlay(template, card.ZoneDetailId, cost) ?? 0)
+                    + (advanced?.CharacterPlay(template, card.ZoneDetailId, cost, revealingUid: card.Uid) ?? 0)
                     + tactics.PlacementPrivilege(card.ZoneDetailId, template, cost, Reserve(), replacingUid: card.Uid)
                     + tactics.DrawLockDeployment(template, card.Uid, cost, context?.PlayCost ?? costOf)
                     - tactics.BlockedDrawInvestment(template, revealing: true)
@@ -1228,6 +1228,18 @@ namespace Script.Net.Godot
                     r.Confirmed = !r.Cancelled;
                     return r;
 
+                case ChoiceRequest.Kind.SelectHandCards when !string.IsNullOrEmpty(req.DrinkBloodRecipientUid):
+                    // 饮血的下限也为 0。只给己方接收者结附，候选和上限由服务端逐个接收者提供。
+                    if (snap?.Zones?.Any(c => c.Uid == req.DrinkBloodRecipientUid && c.Zone == CardZone.AreaZone &&
+                        !c.IsHidden && !c.IsCovert && c.ControllerId == seat) == true && req.OptionUids != null)
+                    {
+                        r.SelectedUids.AddRange(req.OptionUids.Where(id => !string.IsNullOrEmpty(id))
+                            .Distinct().Take(Math.Max(0, req.NumberMax)));
+                        r.SelectedUid = r.SelectedUids.FirstOrDefault();
+                    }
+                    r.Confirmed = true;
+                    return r;
+
                 case ChoiceRequest.Kind.SelectHandCards when req.OptionCostDiscounts?.Count > 0:
                     policy.RevealForDiscount(r);
                     return r;
@@ -1267,8 +1279,8 @@ namespace Script.Net.Godot
                                 ? Script.Manager.EffectEngine.DirectAskYesUid : Script.Manager.EffectEngine.DirectAskNoUid)
                             : req.OptionUids.Contains(Script.Manager.SecretDuelRule.OwnSecretOption)
                             ? policy.SecretDuelReward(archetype)
-                            : req.OptionUids.Contains("skip") && req.OptionUids.Contains("pay") && tactics.IsCarmen(req.SourceUid)
-                            ? (tactics.PayForCarmen(req.Amount) ? "pay" : "skip")
+                            : req.OptionUids.Contains("skip") && req.OptionUids.Contains("pay")
+                            ? (tactics.PayOptionalPlayCost(req.SourceUid, req.Amount) ? "pay" : "skip")
                             : policy.WantsOptionalPayment() ? "__optpay_yes" : "__optpay_no";
                         r.SelectedUid = req.OptionUids.Contains(option) ? option : req.OptionUids[0];
                         r.Cancelled = false;

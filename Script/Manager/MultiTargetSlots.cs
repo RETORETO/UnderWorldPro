@@ -11,6 +11,8 @@ namespace Script.Manager
     /// </summary>
     public struct TargetChoice
     {
+        // 仅供服务端结算复检使用。与声明时合法留空分开，不随选择请求传输。
+        internal bool InvalidatedAtResolve;
         /// <summary>true＝该选择是"目标地区"（<see cref="Uid"/> 是地区 UID）。</summary>
         public bool IsArea;
         /// <summary>

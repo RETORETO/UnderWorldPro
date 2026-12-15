@@ -1772,8 +1772,22 @@ public partial class ZoneManager : Node
     public List<CardInstance> GetFieldAttachments(int playerId)
     {
         var result = GetZoneCards(CardZone.AttachedZone, playerId);
+        // 地区角色潜伏后仍存放在附属区，但只具暗藏者身份。秘密计划仍是附属。
+        result.RemoveAll(card => card == null || card.IsCovert);
         result.AddRange(_area.Where(c => (playerId == 0 || c.ControllerId == playerId)
             && CardManager.IsStandaloneAreaAttachment(c)));
+        return result;
+    }
+
+    /// <summary>卡文明写「角色或暗藏者」的地区集合。地区附属潜伏后仍位于附属区，不包括秘密计划。</summary>
+    public List<CardInstance> GetAreaCharactersAndCovert(int playerId, string detailId = null)
+    {
+        var result = GetZoneCards(CardZone.AreaZone, playerId, detailId)
+            .Concat(GetZoneCards(CardZone.AttachedZone, playerId, detailId))
+            .Where(card => card != null && !card.IsDying
+                && (CardManager.IsFaceUpAreaCharacter(card) || CardManager.IsCovertOnFieldForPaidReveal(card)))
+            .ToList();
+        ApplyCovertDisplayOrder(result, card => card);
         return result;
     }
 

@@ -15,9 +15,12 @@ namespace Script.Net.Godot
             (card.SpiritActive ?? (card.GrantedKeywords?.Contains("灵体") == true || !card.PrintedEffectsSuppressed &&
                 (template ?? Template(card))?.HasUnconditionalInherentKeyword("灵体") == true));
 
+        // 只用于灵体领域比较。即使本方快照保留暗藏牌面，翻正前也不贡献领域。
+        private static int SpiritDomains(ZoneCardRef card) => card.IsCovert ? 0 : card.MagicDomains?.Count ?? 0;
+
         private int DomainBalance(string area, int controller, ISet<string> removed = null) => _cards
             .Where(c => c.ZoneDetailId == area && c.Zone is CardZone.AreaZone or CardZone.AttachedZone && removed?.Contains(c.Uid) != true)
-            .Sum(c => (c.ControllerId == controller ? 1 : -1) * (c.MagicDomains?.Count ?? 0));
+            .Sum(c => (c.ControllerId == controller ? 1 : -1) * SpiritDomains(c));
 
         internal bool IncomingSpiritPreventsDamage(string area, PlayerCardData card) => area != null &&
             card.HasUnconditionalInherentKeyword("灵体") && DomainBalance(area, _seat) + card.MagicDomains.Count > 0;
@@ -43,7 +46,7 @@ namespace Script.Net.Godot
         {
             if (area == null || card?.MagicDomains?.Count is not > 0) return 0;
             var source = Find(sourceUid);
-            int preexisting = source?.ZoneDetailId == area ? source.MagicDomains?.Count ?? 0 : 0;
+            int preexisting = source?.ZoneDetailId == area ? SpiritDomains(source) : 0;
             int gained = card.MagicDomains.Count - preexisting;
             double value = SpiritSwing(area, gained, sourceUid, null, Math.Max(0, card.Strength), remainingMana, quote);
             if (Pending(area, CombatType.Strength) && card.HasUnconditionalInherentKeyword("灵体") &&
@@ -69,7 +72,7 @@ namespace Script.Net.Godot
             string area = target.ZoneDetailId;
             bool Leaves(ZoneCardRef card) => card == target || card.AttachedToUid == targetUid;
             int loss = _field[area].Where(Leaves).Sum(c =>
-                (c.ControllerId == _seat ? -1 : 1) * (c.MagicDomains?.Count ?? 0));
+                (c.ControllerId == _seat ? -1 : 1) * SpiritDomains(c));
             int battle = target.IsTapped ? 0 : Stat(target, CombatType.Strength) * (target.ControllerId == _seat ? -1 : 1);
             return SpiritSwing(area, loss, sourceUid, Leaves, battle, remainingMana, quote);
         }
@@ -81,7 +84,7 @@ namespace Script.Net.Godot
             bool Travels(ZoneCardRef card) => card == mover || card.AttachedToUid == moverUid;
             var traveling = _field[origin].Where(Travels).ToArray();
             int Side(ZoneCardRef card) => card.ControllerId == _seat ? 1 : -1;
-            int domains = traveling.Sum(card => Side(card) * (card.MagicDomains?.Count ?? 0));
+            int domains = traveling.Sum(card => Side(card) * SpiritDomains(card));
             int battle = traveling.Where(card => !card.IsTapped).Sum(card => Side(card) * Stat(card, CombatType.Strength));
             double value = SpiritSwing(origin, -domains, moverUid, Travels, -battle, -1, null) +
                 SpiritSwing(destination, domains, moverUid, null, battle, -1, null);

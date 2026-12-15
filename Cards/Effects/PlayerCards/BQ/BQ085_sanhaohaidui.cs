@@ -47,9 +47,10 @@ namespace Cards.Effects.PlayerCards.BQ
                 {
                     new()
                     {
+                        // 同批牺牲的监听资格与本地区取死亡前快照，结算只锁定选中的墓地版本。
+                        // 骸堆本身也可以是该目标，不能用牺牲前的来源版本否决它。
                         Verb = ActionVerb.MoveToZone,
                         Args = new Array<string> { "目标", "争夺区", "正面", "", "本地区", "锁定墓地对象", "横置进场" },
-                        RequireSourceVersionUnchanged = true,
                     },
                 },
                 CardText = "触发：当一个本方非食尸鬼角色死亡时，你可以从本方墓地中将目标食尸鬼角色牌横置放置进场并置于本地区。",

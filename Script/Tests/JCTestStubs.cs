@@ -132,6 +132,9 @@ namespace Script.Tests
             Requests.Add(req);
             var r = new Script.Net.ChoiceResult { RequestId = req?.RequestId, Cancelled = false };
             if (CancelAll) { r.Cancelled = true; return System.Threading.Tasks.Task.FromResult(r); }
+            if (req?.HandCardsPurpose == Script.Net.ChoiceRequest.HandCardsPurposes.HandLimitDiscard &&
+                req.RequestKind == Script.Net.ChoiceRequest.Kind.SelectHandCards && req.ForceChoice)
+                return System.Threading.Tasks.Task.FromResult(Script.Net.ChoiceFallback.Build(req));
             switch (req?.RequestKind)
             {
                 case Script.Net.ChoiceRequest.Kind.SelectEffectMode:

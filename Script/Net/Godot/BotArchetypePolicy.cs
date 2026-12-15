@@ -140,12 +140,13 @@ namespace Script.Net.Godot
         private static bool RadioEngine(string id) => id is "WM004" or "WM066";
         private bool BlueFuel => Hand.Any(c => (Template(c)?.CategoryFlag & CardCategory.Attachment) == CardCategory.Attachment)
             || FaceUp.Any(c => Id(c) == "BQ026" && !c.IsAttached) || Grave.Any(c => Template(c)?.CardName == "鲜血");
-        private bool CriminalFuel => Grave.Any(c => CriminalPayload(Id(c)) || IsCharacter(c) && Cost(c) >= 4);
+        private bool CriminalFuel => Grave.Any(c => BotTactics.SebastianTarget(c) &&
+            (CriminalPayload(Id(c)) || Cost(c) >= 4));
         private bool PendingEnemyTarget(string uid) => _snapshot?.Stack?.Any(e =>
             e.ControllerId != _seat && e.Targets?.Any(t => t.CardUid == uid) == true) == true;
 
         private int ReadyPower(IEnumerable<ZoneCardRef> roles, string area) => roles
-            .Where(c => c.Zone == CardZone.AreaZone && c.ZoneDetailId == area && !c.IsTapped)
+            .Where(c => (c.Zone == CardZone.AreaZone || SnapshotFilter.IsAreaCovert(c)) && c.ZoneDetailId == area && !c.IsTapped)
             .Sum(c => c.IsCovert ? c.CovertPowerSuppressed ? 0 : 1 : c.CurrentPower);
 
         private int EarlyClaimRisk(string area, ZoneCardRef card)
@@ -698,7 +699,7 @@ namespace Script.Net.Godot
                     if (!Contains("BQ091") && !Contains("XQ036")) KeepCode("XG028");
                     KeepAssets(CardColor.Black);
                     KeepAssets(CardColor.Purple);
-                    if (candidates.Any(c => Character(c) && CostOf(c) >= 4)) KeepCode("BQ082");
+                    if (candidates.Any(c => BotTactics.SebastianTarget(c) && CostOf(c) >= 4)) KeepCode("BQ082");
                     break;
                 case Baku:
                     KeepCode("BQ005");

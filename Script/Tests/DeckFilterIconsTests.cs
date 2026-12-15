@@ -221,10 +221,10 @@ namespace Script.Tests
                     System.StringComparison.Ordinal),
                 "卡组构成图标须贴在费用右侧：StatsLabel 不能 ExpandFill");
 
-            // 编辑器的五处下拉与共用卡组颜色下拉都必须缩放图标。
+            // 编辑器的七处下拉与共用卡组颜色下拉都必须缩放图标。
             int allItems = CountSubstr(src, "AddIconItem(");
             int scaledItems = CountSubstr(src, "AddIconItem(DeckFilterIcons.SizedIcon(");
-            Assert.AreEqual(5, allItems, "编辑器内有领域、颜色、组织和两类忠诚的图标项");
+            Assert.AreEqual(7, allItems, "玩家卡与秘社的颜色、组织，以及领域和两类忠诚均有图标项");
             Assert.AreEqual(allItems, scaledItems,
                 $"全部 {allItems} 处下拉图标必须经 SizedIcon 缩放（当前 {scaledItems} 处）");
             var picker = new SavedDeckFilters(() => { });
@@ -386,9 +386,9 @@ namespace Script.Tests
         {
             string src = StripWholeLineComments(ReadDeckBuilderSource());
 
-            // ① 五个下拉统一走"两字宽"常量（类别/领域/颜色/组织 + 【2026-11-29】新增的卡包）
-            Assert.AreEqual(5, CountSubstr(src, "MkOption(FilterOptionWidth)"),
-                "类别/领域/颜色/组织/卡包五个下拉必须统一走两字宽（FilterOptionWidth）");
+            // ① 玩家卡五个下拉与秘社三个下拉统一使用同一宽度
+            Assert.AreEqual(8, CountSubstr(src, "MkOption(FilterOptionWidth)"),
+                "玩家卡和秘社的八个下拉必须统一走两字宽（FilterOptionWidth）");
             int widen = CountSubstr(src, "_fCategoryOption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill")
                       + CountSubstr(src, "_fDomainOption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill")
                       + CountSubstr(src, "_fColorOption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill")

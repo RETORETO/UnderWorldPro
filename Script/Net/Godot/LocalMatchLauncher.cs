@@ -14,12 +14,14 @@ namespace Script.Net.Godot
         private bool _deliveryPending, _planned;
         private ulong _start;
         internal bool Animating;
+        internal bool Delivering { get; private set; }
         internal bool Begin(double delta, ulong now, out double hostDelta)
         {
             _start = now;
             _planned = false;
             _hostElapsed += delta;
             hostDelta = 0;
+            Delivering = _deliveryPending;
             if (_deliveryPending)
             {
                 _deliveryPending = false;
@@ -30,11 +32,12 @@ namespace Script.Net.Godot
             return true;
         }
 
-        internal bool DeferDelivery(ulong now) => _deliveryPending = now - _start >= SliceUsec;
+        internal bool DeferDelivery(ulong now, bool publicationPending = false)
+            => _deliveryPending = publicationPending || now - _start >= SliceUsec;
 
         internal bool AdmitPlan(ulong now, ref int waited)
         {
-            if (_planned || (waited < 2 && (now - _start >= SliceUsec || Animating && waited == 0)))
+            if (_planned || (waited < 2 && (now - _start >= SliceUsec || (Animating || Delivering) && waited == 0)))
             {
                 waited++;
                 return false;
@@ -508,6 +511,7 @@ namespace Script.Net.Godot
 
 #if GODOT_WEB
         private readonly MatchFrameBudget _budget = new();
+        private LocalMatchTransport _localTransport;
         internal void SetPresentationBusy(bool value) => _budget.Animating = value;
 #endif
         public override void _Process(double delta) => PumpOnce(delta);
@@ -529,10 +533,14 @@ namespace Script.Net.Godot
             {
                 if (budget.Begin(delta, Time.GetTicksUsec(), out double elapsed))
                 {
+                    _localTransport.YieldAfterPublication = true;
                     _host?._Process(elapsed);
-                    if (_stage == Stage.InMatch && budget.DeferDelivery(Time.GetTicksUsec()))
+                    if (_stage == Stage.InMatch && budget.DeferDelivery(Time.GetTicksUsec(), _localTransport.HasTrailingPublication))
                         return;
                 }
+                // Flush before either client polls, and before another host tick.
+                // Never move the choice prompt ahead of its required snapshot.
+                _localTransport.FlushTrailingPublication();
             }
             else
 #endif
@@ -603,6 +611,9 @@ namespace Script.Net.Godot
             try
             {
                 var transport = new LocalMatchTransport();
+#if GODOT_WEB
+                _localTransport = transport;
+#endif
                 _host = new LobbyServerHost { Name = "LocalLobbyHost" };
                 AddChild(_host);
                 _host.SetProcess(false);

@@ -126,6 +126,20 @@ class BotBatchTests(BatchFixture):
         with self.assertRaises(ValueError):
             batch.schedule(self.plan)
 
+    def test_branch_replay_is_not_a_cross_product(self):
+        pairs = [["XQ033", "white-anglican", "green-black-renown",
+                  dict(ExploreEffect="a", ExploreZone="Hand", ExploreBranch="play:mode:" + str(i))] for i in range(2)]
+        replay = {batch.opening_key(pairs[0]): [555, 2, 1], batch.opening_key(pairs[1]): [777, 1, 2]}
+        plan = dict(Purpose="exploration", Full=True, Seeds=[71], ExplorationPairs=pairs, ReplayOpenings=replay)
+        jobs = [j["Input"] for j in batch.schedule(plan)]
+        self.assertEqual([(555, 2, 1), (777, 1, 2)], [(j["Seed"], j["ExploreSeat"], j["FirstPlayer"]) for j in jobs])
+        replay[batch.opening_key(pairs[1])][2] = True
+        with self.assertRaises(ValueError):
+            batch.schedule(plan)
+        replay.pop(batch.opening_key(pairs[1]))
+        with self.assertRaises(ValueError):
+            batch.schedule(plan)
+
     def test_six_weights_and_legacy_input(self):
         def expand(match):
             for profile in match["Experiment"]["Seats"]:

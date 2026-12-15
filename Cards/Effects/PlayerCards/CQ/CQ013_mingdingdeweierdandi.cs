@@ -88,6 +88,7 @@ namespace Cards.Effects.PlayerCards.CQ
                 EffectId = "CQ013_3_DestroyOtherCharactersLocal",
                 CardText = "离场强制触发：消灭本地区上的所有其他角色。",
                 Timing = EffectTiming.OnCardLeft,
+                EventCardMustBeSelf = true,
                 Forced = true,                           // 卡文写「离场**强制**触发」
                 Condition = new EffectCondition { Predicate = "Always" },
                 Target = new TargetSpec

@@ -679,8 +679,9 @@ namespace Script.Tests
         [Scenario("SCN-XG027-DECLINED-PAYMENT-AND-SOURCE-VERSION")]
         public void TestXG027_拒绝支付不入栈且已付款的失效来源不追回()
         {
-            foreach (bool accept in new[] { false, true })
+            foreach (string action in new[] { "decline", "move", "return" })
             {
+                bool accept = action != "decline";
                 var game = BtFixture.Game();
                 var gateway = TestGateway.InstallAny(game, new AutoAnswerGateway { ForceChoiceFirst = accept });
                 var source = ToHand(game, "XG027_hanlangdeyuanling", 1);
@@ -693,8 +694,10 @@ namespace Script.Tests
                 Assert.AreEqual(mana - (accept ? 1 : 0), game.PlayerManager.GetAvailableMana(1));
                 Assert.AreEqual(accept, game.StackManager.Entries.Any(e => e.SourceCardUid == source.UID));
                 if (accept) game.ZoneManager.MoveToDeckTop(source, 1);
+                if (action == "return") game.ZoneManager.MoveToGraveyard(source, 1);
                 JzWmFixture.Settle(game);
-                Assert.AreEqual(accept ? CardZone.Deck : CardZone.Graveyard, source.CurrentZone);
+                Assert.AreEqual(action == "move" ? CardZone.Deck : CardZone.Graveyard, source.CurrentZone);
+                Assert.AreEqual(mana - (accept ? 1 : 0), game.PlayerManager.GetAvailableMana(1));
             }
         }
 
@@ -741,6 +744,45 @@ namespace Script.Tests
             game.CardManager.MoveCardToGraveyard(tsunami);
             Assert.IsFalse(game.AreaManager.AreaHasSubCategory(area, "水域"));
         }
+
+        private static void OptionalCovertSlots(int count, bool reveal)
+        {
+            var game = BtFixture.Game();
+            BtFixture.Action(game);
+            var gateway = TestGateway.InstallAny(game, new PendingGateway { SuspendEffectMode = true });
+            var spell = ToHand(game, "XG019_qianghuotanpan", 1);
+            var cards = Enumerable.Range(0, count)
+                .Select(_ => JzWmFixture.Field(game, JzWmFixture.Load("BH", "BH039_yunhepandeliulanger"), 2, 1))
+                .ToArray();
+            foreach (var card in cards) card.SetCovert(true);
+            int dispatched = 0;
+            game.EffectEngine.OnActionDispatched += (effect, verb) =>
+            {
+                if (effect?.EffectId == "XG019_2_DestroyCovert" && verb == ActionVerb.Destroy) dispatched++;
+            };
+            var play = game.TurnManager.PlayModeCardAsync(1, spell.UID, freePlay: true);
+            gateway.AnswerAt(0, JzWmFixture.Area(game, 1));
+            gateway.AnswerModeAt(0, 0);
+            foreach (var card in cards) gateway.AnswerAt(0, card.UID);
+            Assert.IsTrue(play.IsCompleted && play.GetAwaiter().GetResult(), "可选槽没有候选时应结束选牌");
+            var entry = game.StackManager.Entries.Last();
+            if (reveal) cards[0].SetCovert(false);
+            JzWmFixture.Settle(game);
+            for (int i = 0; i < count; i++)
+                Assert.AreEqual(reveal && i == 0 ? CardZone.AreaZone : CardZone.Graveyard, cards[i].CurrentZone);
+            Assert.AreEqual(reveal ? Script.Net.PublicHistoryOutcome.Incomplete : Script.Net.PublicHistoryOutcome.Succeeded,
+                entry.HistoryOutcome, "合法留空不影响已选目标的结算，已选后失效单独记录");
+            Assert.AreEqual(count - (reveal ? 1 : 0), dispatched, "空槽或失效槽不得派发消灭");
+        }
+
+        [Scenario("SCN-BOT-XG019-0")]
+        public void TestXG019_零目标无需消灭() => OptionalCovertSlots(0, false);
+        [Scenario("SCN-BOT-XG019-1")]
+        public void TestXG019_单目标不向空槽派发() => OptionalCovertSlots(1, false);
+        [Scenario("SCN-BOT-XG019-2")]
+        public void TestXG019_两个同名实例各消灭一次() => OptionalCovertSlots(2, false);
+        [Scenario("SCN-BOT-XG019-3")]
+        public void TestXG019_已选目标失效保留另一槽() => OptionalCovertSlots(2, true);
 
         [Scenario("SCN-XG019-SHARED-AREA-THEN-MODE")]
         public void TestXG019_先选地区再选一项且无暗藏者仍可生成警察()

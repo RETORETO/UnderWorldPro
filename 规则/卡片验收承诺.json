@@ -41,9 +41,9 @@
       "effectId": "BQ063_2_CoreCommandModes",
       "nodePath": "Effects/BQ063_2_CoreCommandModes",
       "contractIds": ["IDENTITY.SELECTED_OBJECT", "ACTION.COMPLETION", "CHOICE.PROTOCOL"],
-      "semanticClaims": ["地区两个模式以本方核心及触手所在地区为范围。R68 和 R75 要求两次核心调用使用入栈时的核心快照，首次无法发动时仍独立尝试第二次。未能发动的核心不执行自己的动作。神话威严自身的遏制照常执行。"],
-      "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ063_shenhuaweiyan.tres"],
-      "requiredScenarios": ["SCN-BQ063-AREA-MODES-ONLY-FRIENDLY-CORE-AND-TENTACLE-AREAS", "SCN-R68-BQ063-TWO-DECLARED-CORE-INVOCATIONS-SURVIVE-REAL-REPLACEMENT", "SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS", "SCN-Q04-BQ063-NO-CORE-TARGETS-ONLY-COMMAND-CURBS"],
+      "semanticClaims": ["地区两个模式以本方核心及触手所在地区为范围。R68 和 R75 要求两次核心调用使用入栈时的核心快照，首次无法发动时仍独立尝试第二次。未能发动的核心不执行自己的动作。神话威严自身的遏制照常执行。", "第二项回手包括本地区潜伏的地区附属。"],
+      "sourceRefs": ["res://Cards/Data/PlayerCards/BQ/BQ063_shenhuaweiyan.tres", "R187 暗藏者的场上身份与信息隔离"],
+      "requiredScenarios": ["SCN-BQ063-AREA-MODES-ONLY-FRIENDLY-CORE-AND-TENTACLE-AREAS", "SCN-R68-BQ063-TWO-DECLARED-CORE-INVOCATIONS-SURVIVE-REAL-REPLACEMENT", "SCN-Q04-BQ063-FAILED-FIRST-CORE-TRIES-SECOND-AND-CURBS", "SCN-Q04-BQ063-NO-CORE-TARGETS-ONLY-COMMAND-CURBS", "SCN-R187-RETURN"],
       "decisionStatus": "Confirmed"
     },
     {
@@ -154,13 +154,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "本地区本方角色死亡后锁定敌方玩家。敌方从己方角色和暗藏者中选择一个真实牺牲。"
+        "本地区本方角色死亡后锁定敌方玩家。敌方从己方角色和暗藏者中选择一个真实牺牲。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ086_yajiadadesadijin.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ086_yajiadadesadijin.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-BQ086-LOCAL-FRIENDLY-DEATH-TARGETS-ENEMY-ROLE-OR-COVERT-SACRIFICE"
+        "SCN-BQ086-LOCAL-FRIENDLY-DEATH-TARGETS-ENEMY-ROLE-OR-COVERT-SACRIFICE",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -254,13 +257,16 @@
         "EVENT.HISTORICAL_FACT"
       ],
       "semanticClaims": [
-        "真实本地区本方角色死亡才放一枚本方势力；地区外或敌方死亡不触发。"
+        "真实本地区本方角色死亡才放一枚本方势力；地区外或敌方死亡不触发。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ094_feigemabianliangshiyanshi.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ094_feigemabianliangshiyanshi.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-BQ094-ONLY-LOCAL-FRIENDLY-CHARACTER-DEATH-PLACES-POWER"
+        "SCN-BQ094-ONLY-LOCAL-FRIENDLY-CHARACTER-DEATH-PLACES-POWER",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -1627,7 +1633,7 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "正常进场发起实际隐秘对抗，本方本次展示值加二。仅本次本方获胜时，把明确选中的本方墓地角色横置放入本地区。",
+        "正常进场发起实际隐秘对抗，本方本次展示值加二。仅本次本方获胜时，把明确选中的本方墓地非学者角色牌横置放入本地区。没有合法目标或原目标失效时仍进行对抗，不复活。",
         "修正随这次隐秘对抗动作结算。未得出有效对抗时随该动作失效，后续独立对抗不享有该修正。"
       ],
       "sourceRefs": [
@@ -1635,7 +1641,10 @@
         "R76"
       ],
       "requiredScenarios": [
-        "SCN-BQ082-EXPOSED-PUBLIC-REAL-DUEL-WIN-REVIVES-TAPPED-ONCE"
+        "SCN-BQ082-EXPOSED-PUBLIC-REAL-DUEL-WIN-REVIVES-TAPPED-ONCE",
+        "SCN-BOT-POISON-BQ082-SCHOLARSONLY",
+        "SCN-BOT-POISON-BQ082-MIXEDGRAVE",
+        "SCN-BOT-POISON-BQ082-LOSTTARGET"
       ],
       "decisionStatus": "Confirmed",
       "effectId": "BQ082_2_EnterDuelPlusTwoThenReviveIfWon"
@@ -3558,14 +3567,17 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "本方梦境实际进场时，可封印本方手中星领域牌，完成封印后抓牌。"
+        "本方梦境实际进场时，可封印本方手中星领域牌，完成封印后抓牌。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ004_qishoushejishi.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ004_qishoushejishi.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-BQ004-FRIENDLY-DREAM-SEALS-STAR-THEN-DRAWS",
-        "SCN-BQ004-NO-STAR-NO-DRAW"
+        "SCN-BQ004-NO-STAR-NO-DRAW",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -3658,14 +3670,17 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "选定地区先对横置角色造成四点伤害，再横置该地区其余未横置角色。第一段无合格目标时第二段照常。"
+        "选定地区先对横置角色造成四点伤害，再横置该地区其余未横置角色。第一段无合格目标时第二段照常。",
+        "暗藏的法师不能用来横置减费。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ013_zhaoxianleiting.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ013_zhaoxianleiting.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-BQ013-DAMAGE-TAPPED-THEN-TAP-UNTAPPED",
-        "SCN-BQ013-NO-TAPPED-TARGETS-DOES-NOT-STOP-TAP"
+        "SCN-BQ013-NO-TAPPED-TARGETS-DOES-NOT-STOP-TAP",
+        "SCN-R187-TAP-MAGE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -7385,13 +7400,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "真实快速行动选择保护本方核心、锁定水域敌方角色或暗藏者并获两名誉，或仅加强本方机构牌的隐秘对抗并获一名誉。"
+        "真实快速行动选择保护本方核心、锁定水域敌方角色或暗藏者并获两名誉，或仅加强本方机构牌的隐秘对抗并获一名誉。",
+        "水域锁定模式也覆盖已潜伏的地区附属。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BH/BH031_shuixiazuoye.tres"
+        "res://Cards/Data/PlayerCards/BH/BH031_shuixiazuoye.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-BH031-MODES-CORE-WATER-AND-SECRET-DUEL"
+        "SCN-BH031-MODES-CORE-WATER-AND-SECRET-DUEL",
+        "SCN-R187-WATER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -7723,13 +7741,16 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "本方非食尸鬼角色死亡后可选本方墓地食尸鬼。锁定目标版本，置于骸堆的地区，已横置时才触发进场。"
+        "本方非食尸鬼角色死亡后可选本方墓地食尸鬼。锁定目标版本，置于骸堆的地区，已横置时才触发进场。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres"
+        "res://Cards/Data/PlayerCards/BQ/BQ085_sanhaohaidui.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-BQ085-DEATH-RETURNS-OWN-GHOUL-TAPPED-ON-ENTRY"
+        "SCN-BQ085-DEATH-RETURNS-OWN-GHOUL-TAPPED-ON-ENTRY",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -10872,17 +10893,20 @@
         "SETTLEMENT.LIFECYCLE"
       ],
       "semanticClaims": [
-        "本方式神进场后，原触发座位预测 3，预测完成后封印其当时的牌库顶牌。封印执行前复检所选目标版本。敌方式神不产生本触发。"
+        "本方式神进场后，原触发座位预测 3，预测完成后封印其当时的牌库顶牌。封印执行前复检所选目标版本。敌方式神不产生本触发。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ071_tuyumenzhenzhizi.tres",
-        "文档/进度与核查/规则契约/JZ卡文优先十问与新规范接入复核-2026-11-28.md §二"
+        "文档/进度与核查/规则契约/JZ卡文优先十问与新规范接入复核-2026-11-28.md §二",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-JZ071-SHIKIGAMI-TRIGGER",
         "SCN-JZ-ORDINARY-TRIGGERS-CAN-DECLINE",
         "SCN-JZ071-PREDICT-SEAL-TRIGGER-SEAT",
-        "SCN-JZ071-PREDICT-SEAL-HOST-VERSION"
+        "SCN-JZ071-PREDICT-SEAL-HOST-VERSION",
+        "SCN-R187-PLACEMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -11219,15 +11243,18 @@
       ],
       "semanticClaims": [
         "可在触发排序中放弃此能力。放弃时此能力不入栈，也不执行抓牌。",
-        "仙灵角色死亡时检查本方是否为凛冬王廷。符合条件的触发入栈后，转回盛夏不取消原触发席的抓牌。"
+        "仙灵角色死亡时检查本方是否为凛冬王廷。符合条件的触发入栈后，转回盛夏不取消原触发席的抓牌。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ015_xianwangaobolong.tres",
-        "制作指南/卡文落地十问.md"
+        "制作指南/卡文落地十问.md",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-JZ-ORDINARY-TRIGGERS-CAN-DECLINE",
-        "SCN-JZ015-WINTER-DEATH-BEFORE-SUMMER"
+        "SCN-JZ015-WINTER-DEATH-BEFORE-SUMMER",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -11309,16 +11336,19 @@
       ],
       "semanticClaims": [
         "可在触发排序中放弃此能力。放弃时此能力不入栈，也不执行选毁灭地区并放置标志。",
-        "只列已毁灭地区，允许来源所在地区；回包与结算时复检所选地区。"
+        "只列已毁灭地区，允许来源所在地区；回包与结算时复检所选地区。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ034_zhujiyizipapaluote.tres",
-        "制作指南/卡文落地十问.md"
+        "制作指南/卡文落地十问.md",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-JZ-ORDINARY-TRIGGERS-CAN-DECLINE",
         "SCN-JZ034-DESTROYED-AREA-CHOICE",
-        "SCN-SYS01C-ATOMIC-DEATH-GROUP"
+        "SCN-SYS01C-ATOMIC-DEATH-GROUP",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -11501,15 +11531,18 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "敌方非人类角色进入本地区时可以支付一次费用。未支付不入栈，旧触发只闪烁原身份。"
+        "敌方非人类角色进入本地区时可以支付一次费用。未支付不入栈，旧触发只闪烁原身份。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/JZ/JZ003_xuexiaoxinshi.tres",
-        "制作指南/卡文落地十问.md"
+        "制作指南/卡文落地十问.md",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-JZ003-PAID-CROSS-AREA",
-        "SCN-JZ003-ARRIVAL-REVEAL"
+        "SCN-JZ003-ARRIVAL-REVEAL",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed",
       "admissionProfiles": {
@@ -11868,15 +11901,18 @@
         "时机是**旁观进场**：另一张卡进场时本卡响应；本卡自己进场**不**触发自己（否则一张卡触发两次）",
         "只认**本方**的**独有角色**；对手的独有角色、本方的非独有角色都不触发",
         "两个对象同时获得屏障直到回合结束：本卡（自身）＋ **进场的那张卡**（事件卡，不是目标卡）",
-        "屏障是目标合法性状态（`SetGuard`），不是关键字集合；到回合结束自动撤销"
+        "屏障是目标合法性状态（`SetGuard`），不是关键字集合；到回合结束自动撤销",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "卡文：触发：当另一个本方独有角色进场时，妖僧拉斯普京和该角色获得屏障直到回合结束。",
         "口径：旁观语义走 EffectTiming.EnterTriggerOther ＋ 事件卡门禁三件套（筛选/关系/排除自身），先在收集期判（事件是既成事实）",
-        "写法先例：XG013「每当另一个本方邪教徒进场时，在该角色上放置一个时间标志」"
+        "写法先例：XG013「每当另一个本方邪教徒进场时，在该角色上放置一个时间标志」",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-CQ029-BARRIER-BOTH"
+        "SCN-CQ029-BARRIER-BOTH",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -12704,17 +12740,20 @@
       "semanticClaims": [
         "未横置且在本地区时授权检视本地区暗藏者",
         "印刷文本被清空（JC101）后不再授权；解附后恢复",
-        "不得因授权而泄漏其他地区的暗藏者或手牌"
+        "不得因授权而泄漏其他地区的暗藏者或手牌",
+        "本地区潜伏的地区附属同样允许授权检视并记录，失去授权后不允许。"
       ],
       "sourceRefs": [
         "卡文：只要监控员未横置，你可以随时检视本地区的任一暗藏者",
-        "清单：JC J08"
+        "清单：JC J08",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-JC057-2-AUTHORIZED",
         "SCN-JC057-2-TEXT-BLANKED-REVOKED",
         "SCN-JC057-2-RESTORED",
-        "SCN-JC057-2-NO-LEAK"
+        "SCN-JC057-2-NO-LEAK",
+        "SCN-R187-HOVER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -13572,16 +13611,19 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "自身或另一本方法师角色进场时横置目标角色。每回合首次成功入栈即占用次数，放弃未入栈的触发保留次数。"
+        "自身或另一本方法师角色进场时横置目标角色。每回合首次成功入栈即占用次数，放弃未入栈的触发保留次数。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "真实卡文：XQ005 对应能力／前缀；不以实现反推预期",
-        "制作指南/卡文落地十问.md；既有裁定保持不变"
+        "制作指南/卡文落地十问.md；既有裁定保持不变",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-XQ005-ADMISSION-A5D5D15AF7",
         "SCN-XQ005-ADMISSION-A80B4503EF",
-        "SCN-XQ005-ADMISSION-E95162FF28"
+        "SCN-XQ005-ADMISSION-E95162FF28",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -14253,7 +14295,8 @@
         "IDENTITY.SELECTED_OBJECT"
       ],
       "semanticClaims": [
-        "进场说出的角色牌名记在该来源上"
+        "进场说出的角色牌名记在该来源上",
+        "名称来自公开角色卡池，候选不随本局未公开的牌变化。"
       ],
       "sourceRefs": [
         "真实卡文：XQ026 对应能力／前缀；不以实现反推预期",
@@ -14275,18 +14318,21 @@
         "TARGET.ELIGIBILITY"
       ],
       "semanticClaims": [
-        "同名角色进场时牺牲锁定身份的本卡，未实际完成牺牲不得消灭该角色"
+        "同名角色进场时牺牲锁定身份的本卡，未实际完成牺牲不得消灭该角色",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "真实卡文：XQ026 对应能力／前缀；不以实现反推预期",
-        "制作指南/卡文落地十问.md；既有裁定保持不变"
+        "制作指南/卡文落地十问.md；既有裁定保持不变",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-XQ026-ADMISSION-30ED72F844",
         "SCN-XQ026-ADMISSION-69B85AE5AA",
         "SCN-XQ026-ADMISSION-90D8DFC591",
         "SCN-XQ026-ADMISSION-B2AE21E791",
-        "SCN-XQ026-ADMISSION-E6C80102EB"
+        "SCN-XQ026-ADMISSION-E6C80102EB",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -14986,18 +15032,21 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "额外牺牲本方资产后以其印刷费用作X，消灭所有印刷费用不超过X的附属"
+        "额外牺牲本方资产后以其印刷费用作X，消灭所有印刷费用不超过X的附属",
+        "只按附属身份检查费用，地区暗藏者不受影响，秘密计划仍是附属。"
       ],
       "sourceRefs": [
         "真实卡文：XQ050 对应能力／前缀；不以实现反推预期",
-        "制作指南/卡文落地十问.md；既有裁定保持不变"
+        "制作指南/卡文落地十问.md；既有裁定保持不变",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-XQ050-ADMISSION-314F9C3B27",
         "SCN-XQ050-ADMISSION-92FBD95B05",
         "SCN-XQ050-ADMISSION-95DFA08C44",
         "SCN-XQ050-ADMISSION-9C9118C49F",
-        "SCN-XQ050-ADMISSION-DBCCE97372"
+        "SCN-XQ050-ADMISSION-DBCCE97372",
+        "SCN-R187-DESTROY-ATTACHMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -15269,12 +15318,14 @@
       ],
       "semanticClaims": [
         "暗藏时敌方印刷费用至少5的角色进入本地区（含从其他地区移入和在本地区现身），可免费现身但仍满足忠诚",
-        "免费现身还须保持入栈时的版本，现身再潜伏后不能沿用旧触发。"
+        "免费现身还须保持入栈时的版本，现身再潜伏后不能沿用旧触发。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/LC/LC002_chenganguohuangque.tres 对应原文能力；制作指南/卡文落地十问.md",
         "文档/进度与核查/规则契约/LC测试按新标准接入核查报告-2026-11-19.md；用户反馈及补充裁定；测试覆盖限制不等同规范合格",
-        "规则/裁定记录.json#R124"
+        "规则/裁定记录.json#R124",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-LC002-ADMISSION-1DA0602DC1",
@@ -15282,7 +15333,8 @@
         "SCN-LC002-ADMISSION-A70AFB3EB0",
         "SCN-LC002-ARRIVAL-BY-MOVE",
         "SCN-LC002-REVEAL-ARRIVAL",
-        "SCN-LC002-UNCOVER-VERSION"
+        "SCN-LC002-UNCOVER-VERSION",
+        "SCN-R187-ENTER"
       ],
       "admissionProfiles": {
         "AREA_ARRIVAL_REVEAL": "SCN-LC002-REVEAL-ARRIVAL"
@@ -17108,18 +17160,21 @@
         "额外费用**恰好一个**候选：传两个候选必须整张拒绝，不得静默只横置第一个",
         "额外费用**不减费**：支付后实付仍等于基础费用（与 LC008「每横置一个减 1」是两条规则）",
         "候选判据＝本方、场上、角色、未横置、子类别含「法师」；已横置或非本方不进候选",
-        "支付后把凭据写进该卡实例，且凭据必须活到入栈之后（入栈清理会重置它）"
+        "支付后把凭据写进该卡实例，且凭据必须活到入栈之后（入栈清理会重置它）",
+        "不能横置暗藏的法师支付额外费用。"
       ],
       "sourceRefs": [
         "卡文：额外费用：你可以横置一个本方法师角色。",
         "工单 NP63 §3 契约②③④（候选同源 LC008、凭据写在入栈之后）",
-        "裁定：额外费用不减费（用户 2026-11-18 放行 NP63 时确认）"
+        "裁定：额外费用不减费（用户 2026-11-18 放行 NP63 时确认）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-CQ003-EXTRA-COST-TAP-ONE-DISCOUNT-NONE",
         "SCN-CQ003-EXTRA-COST-DECLINE-ALLOWED",
         "SCN-CQ003-EXTRA-COST-REJECT-TWO",
-        "SCN-CQ003-EXTRA-COST-REJECT-TAPPED"
+        "SCN-CQ003-EXTRA-COST-REJECT-TAPPED",
+        "SCN-R187-TAP-MAGE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -18801,17 +18856,20 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "触发：每当一个本方宿主角色死亡时，抓一张牌。"
+        "触发：每当一个本方宿主角色死亡时，抓一张牌。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM035_andongnibuluoke.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM035-WIRING-3900020358",
         "SCN-WM035-DEATH-LISTENER-CONTROLLER",
         "SCN-WM035-AURA-GRANTED-HOST",
-        "SCN-WM035-SEQUENTIAL-DEATH-USES-EVENT-CATEGORY"
+        "SCN-WM035-SEQUENTIAL-DEATH-USES-EVENT-CATEGORY",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -19356,15 +19414,18 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "进场触发：若本方秘社为哨兵，在目标暗藏者上放置一个锁定标志。"
+        "进场触发：若本方秘社为哨兵，在目标暗藏者上放置一个锁定标志。",
+        "公开记录不能依据暗藏者潜伏前的类别产生差异。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM044_qingbaofenxizhongxin.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM044-WIRING-260C2DEE1D",
-        "SCN-WM044-BOUNDARY-260C2DEE1D"
+        "SCN-WM044-BOUNDARY-260C2DEE1D",
+        "SCN-R187-HISTORY"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -19450,16 +19511,19 @@
       "semanticClaims": [
         "触发：达成推进2时，牺牲计划：天眼，抓X张牌，X等于场上有锁定标志的角色和暗藏者数量之和。",
         "「牺牲」不带条件：X＝0 时照样牺牲本计划，只是抓 0 张（`AllowZeroValue`）；X＝0 不得被当成整条不发动。",
-        "推进未达 2 个标志时不触发。"
+        "推进未达 2 个标志时不触发。",
+        "处于附属区的地区暗藏者带锁定标志时也计一次。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM046_jihuatianyan.tres",
-        "制作指南/卡文落地十问.md；2026-12-01 NW04 零值边界（卡文「牺牲」无条件，不加 AllowZeroValue 会整条不发动）"
+        "制作指南/卡文落地十问.md；2026-12-01 NW04 零值边界（卡文「牺牲」无条件，不加 AllowZeroValue 会整条不发动）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM046-WIRING-4FBC3823D5",
         "SCN-WM046-BOUNDARY-4FBC3823D5",
-        "SCN-WM046-ZERO-STILL-SACRIFICES"
+        "SCN-WM046-ZERO-STILL-SACRIFICES",
+        "SCN-R187-LOCK-COUNT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -20889,15 +20953,18 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "对手可随时检视本卡操控者的秘密计划及本地区暗藏者；须有授权、按座位快照和实际查看入口。"
+        "对手可随时检视本卡操控者的秘密计划及本地区暗藏者；须有授权、按座位快照和实际查看入口。",
+        "同一检视许可覆盖两种存放区域的地区暗藏者。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM076_wodi.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM076-WIRING-77A63C4CD1",
-        "SCN-WM076-BOUNDARY-77A63C4CD1"
+        "SCN-WM076-BOUNDARY-77A63C4CD1",
+        "SCN-R187-INSPECT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -21000,15 +21067,18 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "持续：若本地区上的敌方角色或暗藏者上有锁定或创伤标志，则觅血猎犬获得［黑眼］。"
+        "持续：若本地区上的敌方角色或暗藏者上有锁定或创伤标志，则觅血猎犬获得［黑眼］。",
+        "同地区敌方地区附属潜伏后仍按暗藏者检查公开标志，增减标志立即重算。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM078_mixueliequan.tres",
-        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）"
+        "制作指南/卡文落地十问.md；2026-11-19本轮逐能力核查（非新人工裁定）",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM078-WIRING-B882EA80E2",
-        "SCN-WM078-BOUNDARY-B882EA80E2"
+        "SCN-WM078-BOUNDARY-B882EA80E2",
+        "SCN-R187-LOCK-AURA"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -27160,16 +27230,19 @@
         "另一个本方邪教徒进场时，若本方秘社有【隐秘】，在**进场的那个邪教徒**（事件卡）身上放一个时间标志。",
         "「该角色」指事件卡不是效果来源：进场类事件的 `ContextCard` 缺省为 null ⇒ 必须声明 `TargetIsEventCard` 才能让 `PlaceCounter{\"触发卡\"}` 解析到它。",
         "缺【隐秘】时条件不成立，一条都不收集；自身进场不触发（「另一个」）。",
-        "隐秘门槛只在事件收集时判定，已入栈后不再受隐秘数量变化影响。"
+        "隐秘门槛只在事件收集时判定，已入栈后不再受隐秘数量变化影响。",
+        "以暗藏者身份进入地区时不触发，翻正后再按进场时的身份判断。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG013_malilindeboge.tres",
-        "规则/裁定记录.json#R132"
+        "规则/裁定记录.json#R132",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-XG013-ENTER-REAL-TIME-MARKER",
         "SCN-XG013-ENTER-REAL-TIME-MARKER-NEG",
-        "SCN-XG013-ENTER-LOCKS-SECRET"
+        "SCN-XG013-ENTER-LOCKS-SECRET",
+        "SCN-R187-ENTER"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -30737,17 +30810,20 @@
       ],
       "semanticClaims": [
         "赢得隐秘对抗且（操控吸血鬼角色 或 本方秘社有【隐秘】标志）时，可从敌方牌库顶十张中选一张封印到**其拥有者**的秘社，其余洗回其牌库；触发可放弃。",
-        "条件不满足时不开检索窗、不动牌库；条件语法按『赢&吸血鬼 || 赢&隐秘』求值（无括号，& 结合更紧）。"
+        "条件不满足时不开检索窗、不动牌库；条件语法按『赢&吸血鬼 || 赢&隐秘』求值（无括号，& 结合更紧）。",
+        "只有暗藏的吸血鬼且没有隐秘标志时不能触发。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM027_yinyingzhidao.tres",
-        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查"
+        "制作指南/卡文落地十问.md；2026-11-30 WM 收尾批逐能力核查",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM027-WIN-DUEL-SEAL-ENEMY-TOP",
         "SCN-WM027-NO-CONDITION-NO-SEAL",
         "SCN-WM027-SEARCH-ANSWERER-LOCKED",
-        "SCN-WM027-INVALID-OR-STALE-SEARCH-REPLY"
+        "SCN-WM027-INVALID-OR-STALE-SEARCH-REPLY",
+        "SCN-R187-VAMPIRE"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -31041,11 +31117,13 @@
       "semanticClaims": [
         "赢得本卡参与的战斗对抗（控制者＝获胜方 ∧ 本卡在该地区 ∧ 未横置）时，控制者可以**不造成战斗伤害**，改为消灭本地区一个目标暗藏者。",
         "答『是』⇒ 本次战斗伤害整段不落地（创伤/护卫一并跳过），暗藏者按死亡统一出口被消灭；答『否』/取消/无网关 ⇒ 照常分配伤害。",
-        "本地区没有合法暗藏者、或败方在本地区没有可承伤目标时不询问（不白杀、也不白丢伤害）。"
+        "本地区没有合法暗藏者、或败方在本地区没有可承伤目标时不询问（不白杀、也不白丢伤害）。",
+        "同区仍在附属区的暗藏者也可被选为消灭目标。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/WM/WM014_zhixingbuteqianzu.tres",
-        "制作指南/卡文落地十问.md；2026-11-30 用户裁定：伤害分配前的可选替代窗"
+        "制作指南/卡文落地十问.md；2026-11-30 用户裁定：伤害分配前的可选替代窗",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-WM014-REPLACE-COMBAT-DAMAGE-WITH-DESTROY-COVERT",
@@ -31053,7 +31131,8 @@
         "SCN-WM014-NO-COVERT-NO-ASK",
         "SCN-WM014-TAPPED-NOT-PARTICIPATING",
         "SCN-WM014-NO-DAMAGE-TARGET-NO-FREE-KILL",
-        "SCN-WM014-MULTI-COVERT-PICK-ONE"
+        "SCN-WM014-MULTI-COVERT-PICK-ONE",
+        "SCN-R187-REPLACEMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -31589,15 +31668,18 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "免费通道只免牌面费用；免费现身仍走统一现身入口，因此照样受临时指挥部锁定税约束。"
+        "免费通道只免牌面费用；免费现身仍走统一现身入口，因此照样受临时指挥部锁定税约束。",
+        "免费现身可以选择本方已潜伏的地区附属。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/WM/MSWM04_mengyanzhumu.tres",
-        "制作指南/卡文落地十问.md；制作指南/新增工作接入门禁.md"
+        "制作指南/卡文落地十问.md；制作指南/新增工作接入门禁.md",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-MSWM04-FREE-PLAY-OR-UNCOVER",
-        "SCN-MSWM04-FREE-UNCOVER-USES-LOCK-TAX"
+        "SCN-MSWM04-FREE-UNCOVER-USES-LOCK-TAX",
+        "SCN-R187-FREE-REVEAL"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -32840,13 +32922,16 @@
       ],
       "semanticClaims": [
         "触发条件是「**本地区**的**敌方**角色进入墓地」：异地区或本方角色死亡都不抓牌。",
-        "抓牌发生且只发生一次（「你可以抓一张牌」按本卡既有裁定作强制触发处理时，仍需恰好一张）。"
+        "抓牌发生且只发生一次（「你可以抓一张牌」按本卡既有裁定作强制触发处理时，仍需恰好一张）。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/XG/XG007_yuxianqie.tres"
+        "res://Cards/Data/PlayerCards/XG/XG007_yuxianqie.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-XG007-LOCAL-ENEMY-DEATH-DRAW"
+        "SCN-XG007-LOCAL-ENEMY-DEATH-DRAW",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -33137,14 +33222,17 @@
       ],
       "semanticClaims": [
         "敌方角色死亡后可付一费，从墓地暗藏进入其死亡地区。",
-        "拒绝支付不入栈；付费后来源换版时不追回。"
+        "拒绝支付不入栈；付费后来源换版时不追回。",
+        "死亡前是暗藏者时，不满足此角色死亡条件。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/XG/XG027_hanlangdeyuanling.tres"
+        "res://Cards/Data/PlayerCards/XG/XG027_hanlangdeyuanling.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
         "SCN-XG027-GRAVEYARD-PLAY-AT-DEATH-AREA",
-        "SCN-XG027-DECLINED-PAYMENT-AND-SOURCE-VERSION"
+        "SCN-XG027-DECLINED-PAYMENT-AND-SOURCE-VERSION",
+        "SCN-R187-DEATH"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -33429,13 +33517,16 @@
         "PRODUCTION.REGISTRATION"
       ],
       "semanticClaims": [
-        "所选模式消灭结附在已毁灭地区上的附属。"
+        "所选模式消灭结附在已毁灭地区上的附属。",
+        "已毁灭地区上的暗藏者不按附属消灭。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/XG/XG042_lianhuanbaozha.tres"
+        "res://Cards/Data/PlayerCards/XG/XG042_lianhuanbaozha.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-XG042-HOST-MODES-PRODUCTION"
+        "SCN-XG042-HOST-MODES-PRODUCTION",
+        "SCN-R187-DESTROY-ATTACHMENT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -33907,16 +33998,18 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "灵体：被分配伤害时比较本地区双方魔法领域图标数（含自身、含暗藏者与附属）；对手**严格小于**本方 ⇒ 防止本次伤害。",
+        "灵体：被分配伤害时比较本地区双方魔法领域图标数（含自身与附属，排除双方暗藏者）；对手**严格小于**本方 ⇒ 防止本次伤害。",
         "相等或对手更多 ⇒ 不防止，伤害照常落地并参与判死。",
         "创伤不是伤害 ⇒ 灵体不防止创伤。"
       ],
       "sourceRefs": [
         "res://Cards/Data/PlayerCards/XG/XG025_changgui.tres",
-        "卡文：灵体"
+        "卡文：灵体",
+        "规则/裁定记录.json#R186"
       ],
       "requiredScenarios": [
-        "SCN-XG025-SPIRIT-PREVENTS-DAMAGE"
+        "SCN-XG025-SPIRIT-PREVENTS-DAMAGE",
+        "SCN-SPIRIT-COVERT-DOMAINS"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -34994,14 +35087,17 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "只按因此法实际消灭的数量抓。全被保护抓零，不重复算连带脱落。"
+        "只按因此法实际消灭的数量抓。全被保护抓零，不重复算连带脱落。",
+        "有三个时间标志的暗藏者不符合角色或附属身份，留场且不增加抓牌数。"
       ],
       "sourceRefs": [
         "res://Cards/Data/CouncilCards/JC/MSJC013_jishizhe.tres",
-        "规则/裁定记录.json#R179"
+        "规则/裁定记录.json#R179",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-JC-DEC12-D03"
+        "SCN-JC-DEC12-D03",
+        "SCN-R187-TIME"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -36333,13 +36429,16 @@
         "CONTINUOUS.LIFECYCLE"
       ],
       "semanticClaims": [
-        "每操控一名暗藏者获一黑眼，随本方暗藏者数量变动重算。"
+        "每操控一名暗藏者获一黑眼，随本方暗藏者数量变动重算。",
+        "包括附属区的本方暗藏者，不能据其正面类别增加其他类别计数。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/PlayerCards/JC/JC037_kelisidinaaifuluode.tres"
+        "res://Cards/Data/PlayerCards/JC/JC037_kelisidinaaifuluode.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-JC-ADMIT-037-EYE"
+        "SCN-JC-ADMIT-037-EYE",
+        "SCN-R187-COVERT-COUNT"
       ],
       "decisionStatus": "Confirmed"
     },
@@ -40419,13 +40518,16 @@
         "ACTION.COMPLETION"
       ],
       "semanticClaims": [
-        "支付3并横置，本方角色移至有锁定标志的角色或暗藏者所在地区。"
+        "支付3并横置，本方角色移至有锁定标志的角色或暗藏者所在地区。",
+        "潜伏的地区附属也按公开的锁定标志判定所在地。"
       ],
       "sourceRefs": [
-        "res://Cards/Data/CouncilCards/JC/MSJC014_shaobing.tres"
+        "res://Cards/Data/CouncilCards/JC/MSJC014_shaobing.tres",
+        "R187 暗藏者的场上身份与信息隔离"
       ],
       "requiredScenarios": [
-        "SCN-MSJC014-MOVE"
+        "SCN-MSJC014-MOVE",
+        "SCN-R187-LOCKED-AREA"
       ],
       "decisionStatus": "Confirmed"
     },

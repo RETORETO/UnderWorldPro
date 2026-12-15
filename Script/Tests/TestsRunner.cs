@@ -229,6 +229,7 @@ namespace Script.Tests
                 new P3MirrorSealedIconsTests(),        // P3：图标镜像（持续授予来源改写＝被封印角色牌的能力图标）+ JC066 封魔瓶瑟琳娜②
                 new P3SkipAreaCombatTests(),           // P3·K18 第一批：地区级"略过对抗"（静态规则）+ JC098 陷入疯狂的人群②
                 new P3CovertPowerExclusionTests(),     // P3·K21：地区级"敌方暗藏者不参与势力对抗" + JC023 范·弥尔顿
+                new CovertFieldIdentityTests(),        // R187 暗藏期间的费用、群体效果与地区附属
                 new P3CounterTargetTests(),            // P3·K21：目标须带卡上标志（HasCounter）+ 移动到目标所在地区 + JC069 警犬②
                 new P3AreaWinTriggerTests(),           // P3：赢取地区触发（触发先结算、赢取条目后入栈）+ JC079/JC120
                 new P3AreaWinTriggerEffectsTests(),    // P3：地区卡自身"赢取触发"能力（步骤5，AreaWinTrigger 栈条目）+ DQ007/DQ005
@@ -509,6 +510,11 @@ namespace Script.Tests
                 new BotPoolTests(),
                 new BotPassiveLifecycleTests(),
                 new BotEffectWindowTests(),
+                new BotCombinationTests(),
+                new BotFrozenInteractionTests(),
+                new BotComboLoopTests(),
+                new BotTurnBoundaryTests(),
+                new BotExceptionPathTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),
                 new HardBotParityMatchTests(),

@@ -15,7 +15,7 @@ namespace Cards.Effects.PlayerCards.WM
     ///     - `ThenDependent = true`：卡文有「然后」⇒ 前段潜伏**没做成**就不移动（判据§7.3）；
     ///     - 地区选择可取消，保留已执行的潜伏。
     ///
-    /// 目标：角色 ＋ 本方（`Friendly`）＋ 子类别"罪犯"（`StaticSubCategory`）。卡文没写"其他" ⇒
+    /// 目标：角色 ＋ 本方（`Friendly`）＋ 当前子类别"罪犯"（含 WM064 等授予）。卡文没写"其他" ⇒
     /// 事务卡自身不是角色候选，`CanTargetSelf` 保持缺省 true 不影响结果。
     ///
     /// 潜伏做成后才以该角色当前地区计算相邻候选。
@@ -40,7 +40,7 @@ namespace Cards.Effects.PlayerCards.WM
                     Restrictions = new Array<TargetRestriction>
                     {
                         TargetRestriction.Friendly,          // 「本方」
-                        TargetRestriction.StaticSubCategory, // 「罪犯」
+                        TargetRestriction.CurrentSubCategory, // 「罪犯」
                     },
                     Param = "罪犯",
                 },

@@ -91,8 +91,21 @@ namespace Script.UI
             return newest;
         }
 
+        private void FinishStackFollow()
+        {
+            _stackScrollTarget = null;
+            if (_stackContainer != null && IsInstanceValid(_stackContainer))
+                _stackContainer.CustomMinimumSize = new Vector2(_stackContainer.CustomMinimumSize.X, 0);
+        }
+
         private void FollowStackEntry(StackEntryUI entry)
         {
+            if (_stackScroll != null)
+            {
+                var bar = _stackScroll.GetVScrollBar();
+                _stackContainer.CustomMinimumSize = new Vector2(_stackContainer.CustomMinimumSize.X,
+                    (float)(bar.Value + bar.Page));
+            }
             _stackScrollTarget = entry;
             _stackScrollAge = 0f;
             _stackScrollFrom = null;
@@ -104,7 +117,7 @@ namespace Script.UI
             if (!IsInstanceValid(_stackScrollTarget) || _stackScrollTarget.GetParent() != _stackContainer ||
                 _stackScroll == null)
             {
-                _stackScrollTarget = null;
+                FinishStackFollow();
                 return;
             }
 
@@ -112,18 +125,25 @@ namespace Script.UI
             float bottom = _stackScrollTarget.Position.Y + _stackScrollTarget.Size.Y;
             _stackScrollAge += delta;
             // VBox 和 ScrollContainer 会在本帧结束前排版新条目。
-            if (_stackScrollAge <= delta || _stackScrollTarget.Size.Y < 1f || bottom > bar.MaxValue + 1f)
+            if ((!_stackScrollFrom.HasValue && _stackScrollAge <= delta) || _stackScrollTarget.Size.Y < 1f || bottom > bar.MaxValue + 1f)
             {
-                if (_stackScrollAge > 0.5f) _stackScrollTarget = null;
+                if (_stackScrollAge > 0.5f) FinishStackFollow();
                 return;
             }
-            _stackScrollFrom ??= (float)bar.Value;
+            if (!_stackScrollFrom.HasValue)
+            {
+                _stackScrollFrom = (float)bar.Value;
+                _stackScrollAge = 0;
+            }
             float end = RevealRegionScroll(_stackScrollFrom.Value, _stackScrollTarget.Position.Y,
                 _stackScrollTarget.Size.Y, (float)bar.Page);
-            float t = Mathf.Clamp(_stackScrollAge / 0.28f, 0f, 1f);
+            float contentEnd = _stackContainer.GetChildCount() == 0 ? 0 :
+                _stackContainer.GetChild<Control>(-1).GetRect().End.Y;
+            end = Mathf.Min(end, Mathf.Max(0, contentEnd - (float)bar.Page));
+            float t = Mathf.Clamp(_stackScrollAge / 0.36f, 0f, 1f);
             _stackScroll.ScrollVertical = Mathf.RoundToInt(Mathf.Lerp(_stackScrollFrom.Value, end,
                 Mathf.SmoothStep(0f, 1f, t)));
-            if (t >= 1f || Mathf.IsEqualApprox(end, _stackScrollFrom.Value)) _stackScrollTarget = null;
+            if (t >= 1f || Mathf.IsEqualApprox(end, _stackScrollFrom.Value)) FinishStackFollow();
         }
 
         private void CancelStackFollowOnScrollInput(InputEvent input)
@@ -133,9 +153,9 @@ namespace Script.UI
                 (pointer.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown
                     ? _stackScroll.GetGlobalRect().HasPoint(pointer.Position)
                     : _stackScroll.GetVScrollBar().GetGlobalRect().HasPoint(pointer.Position)))
-                _stackScrollTarget = null;
+                FinishStackFollow();
             if (input is InputEventPanGesture pan && _stackScroll.GetGlobalRect().HasPoint(pan.Position))
-                _stackScrollTarget = null;
+                FinishStackFollow();
         }
 
         internal static IEnumerable<DeckRepositionSnap> NewDeckRepositions(GameSnapshot previous, GameSnapshot next)
@@ -411,7 +431,7 @@ namespace Script.UI
             _observedStackCards.Clear();
             _stackLandings.Clear();
             _lastStackForScroll = null;
-            _stackScrollTarget = null;
+            FinishStackFollow();
             _flyLayer?.Clear();
         }
 

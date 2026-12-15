@@ -444,6 +444,44 @@ namespace Script.Tests
             Assert.AreEqual(0, other.Damage, "未选择地区的角色不受伤害");
         }
 
+        public void TestAreaMassCardsOfferRegionsOnly()
+        {
+            var game = NewGame();
+            var victim = OnField(game, Probe("candidate"), 2, Areas(game)[0]);
+            foreach (string uid in new[] { "JC047_liehuozhongwei", "JC050_sangzhonghuixiang", "JC127_zhongju",
+                "JC132_gouzhujingtaizhangbi", "BQ013_zhaoxianleiting" })
+            {
+                var data = JzWmFixture.Load(uid[..2], uid);
+                var card = game.CardManager.CreateCardInstance(data, 1);
+                game.ZoneManager.MoveToHand(card, 1);
+                Assert.IsTrue(Script.Net.Godot.BotPlayProfile.Describe(data)?.AreaOnly == true, uid);
+                Assert.IsFalse(game.CardManager.IsLegalPlayTarget(card, victim), uid);
+                Assert.AreEqual(0, game.TurnManager.GetLegalPlayTargetUids(card).Count, uid);
+            }
+        }
+
+        public void TestJC047_RejectCharacterInsteadOfRegionBeforeSpending()
+        {
+            var g = NewGame();
+            var area = Areas(g)[0];
+            var victim = OnField(g, Probe("victim"), 2, area);
+            var other = OnField(g, Probe("far"), 2, Areas(g)[1]);
+            var card = g.CardManager.CreateCardInstance(Load("JC047_liehuozhongwei"), 1);
+            JzWmFixture.Asset(g, 1, card.PlayerTemplate.Colors[0]);
+            g.ZoneManager.MoveToHand(card, 1);
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.ActionFirst;
+            g.TurnManager.PriorityPlayerId = 1;
+            Assert.IsFalse(g.TurnManager.PlayCard(1, card.UID, null, victim.UID, freePlay: true), "传角色代替地区");
+            Assert.IsFalse(g.TurnManager.PlayCard(1, card.UID, area, victim.UID, freePlay: true), "混传卡和地区");
+            Assert.IsFalse(g.TurnManager.PlayCard(1, card.UID, victim.UID, freePlay: true), "无效地区");
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone);
+            Assert.IsTrue(g.StackManager.IsEmpty);
+            Assert.IsTrue(g.TurnManager.PlayCard(1, card.UID, area, freePlay: true));
+            ResolveStackOnce(g);
+            Assert.AreEqual(1, victim.Damage);
+            Assert.AreEqual(0, other.Damage);
+        }
+
         /// <summary>连续让过直到堆叠清空（群体效果/死亡触发的结算收尾）。</summary>
         private static void ResolveStackOnce(GameInitializer game)
         {

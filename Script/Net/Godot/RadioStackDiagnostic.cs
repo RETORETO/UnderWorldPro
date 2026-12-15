@@ -362,18 +362,22 @@ internal sealed class RadioStackDiagnostic : IInputGateway
                 Advance();
             }
             WebDiagnostics.Mark("radio.snapshot");
-            var full = _game.BuildPlayerProjectionSource();
-            int depth = full.Stack.Count;
-            if (depth == 0 || depth >= 90 || depth == 45) TraceObjects(_draining ? "drain" : "build");
-            _peak = Math.Max(_peak, depth);
-            WebDiagnostics.Mark("radio.build", $"depth={depth} step={_step}");
-            for (int seat = 1; seat <= 2; seat++)
+            int depth;
+            using (_game.EffectEngine.BeginLegalityProjection())
             {
-                var legality = LegalityProjection.Build(_game.CardManager, _game.PlayerManager,
-                    _game.TurnManager, _game.ZoneManager, seat, _game.PlayerActionService);
-                WebDiagnostics.Mark("radio.legal", $"seat={seat}");
-                _delivery[seat - 1] = SnapshotFilter.ForLocalPlayer(full, seat, legality);
-                if (seat == 1) WebDiagnostics.Mark("radio.second");
+                var full = _game.BuildPlayerProjectionSource();
+                depth = full.Stack.Count;
+                if (depth == 0 || depth >= 90 || depth == 45) TraceObjects(_draining ? "drain" : "build");
+                _peak = Math.Max(_peak, depth);
+                WebDiagnostics.Mark("radio.build", $"depth={depth} step={_step}");
+                for (int seat = 1; seat <= 2; seat++)
+                {
+                    var legality = LegalityProjection.Build(_game.CardManager, _game.PlayerManager,
+                        _game.TurnManager, _game.ZoneManager, seat, _game.PlayerActionService);
+                    WebDiagnostics.Mark("radio.legal", $"seat={seat}");
+                    _delivery[seat - 1] = SnapshotFilter.ForLocalPlayer(full, seat, legality);
+                    if (seat == 1) WebDiagnostics.Mark("radio.second");
+                }
             }
             if (Time.GetTicksUsec() - start < MatchFrameBudget.SliceUsec) Deliver();
             else WebDiagnostics.Mark("radio.defer");

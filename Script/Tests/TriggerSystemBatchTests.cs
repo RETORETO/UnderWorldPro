@@ -97,6 +97,135 @@ namespace Script.Tests
             return n;
         }
 
+        private static int CountTrigger(GameInitializer game, CardInstance listener, string effectId)
+        {
+            int count = 0;
+            foreach (var entry in game.StackManager.Entries)
+                if (entry.SourceCardUid == listener.UID
+                    && (entry.EffectDataEffect ?? entry.StackEffect?.EffectDataRef)?.EffectId == effectId)
+                    count++;
+            return count;
+        }
+
+        private static CardInstance DeployHidden(GameInitializer game, string cardId)
+        {
+            var card = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(cardId), 1);
+            game.ZoneManager.MoveToHand(card, 1);
+            BtFixture.Action(game);
+            Assert.IsTrue(game.TurnManager.DeployCovert(1, card.UID, JzWmFixture.Area(game)), cardId + " 应能秘密派遣");
+            Assert.IsTrue(card.IsCovert, cardId);
+            Assert.AreEqual(CardZone.AreaZone, card.CurrentZone, cardId);
+            return card;
+        }
+
+        [Scenario("SCN-R187-ENTER")]
+        public void Test进场监听_秘密派遣不读正面_现身只触发一次()
+        {
+            foreach (var (id, entrant, owner, effectId) in new[]
+            {
+                ("JZ003", "JC001", 2, "JZ003_2_EnemyNonHumanEntersPayFlicker"),
+                ("LC002", "JC010", 2, "LC002_4_FreeRevealOnBigEnemyEnter"),
+                ("XQ026", "JC031", 2, "XQ026_B_AmbushNamedCharacter"),
+                ("XQ005", "JC031", 1, "XQ005_1_AllyMageEnterTapCharacter"),
+                ("XG013", "JC042", 1, "XG013_1_TimeCounterOnOtherCultistEnter"),
+                ("CQ029", "JC010", 1, "CQ029_4_BarrierOnOtherUniqueAllyEnter"),
+                ("BQ004", "JC100", 1, "BQ004_1_SealStarAndDrawOnDreamEnter"),
+            })
+            {
+                var game = BtFixture.Game();
+                var listener = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(id), owner);
+                if (id == "XQ026")
+                    game.ZoneManager.AttachAndRegister(listener, CouncilMarks.GetCouncil(game.ZoneManager, owner));
+                else
+                {
+                    if (id == "LC002") listener.SetCovert(true);
+                    game.ZoneManager.MoveToArea(listener, JzWmFixture.Area(game), owner);
+                }
+                JzWmFixture.Settle(game);
+                listener.ResetAbilityUsesThisTurn();
+                if (id == "XQ026") listener.NamedCardName = ChoiceSpecTextSource.LoadByCardId(entrant).CardName;
+                if (id == "XG013") CouncilMarks.Add(game.ZoneManager, game.CardManager, 1, CouncilMarks.Secret);
+
+                var card = DeployHidden(game, entrant);
+                Assert.AreEqual(0, CountTrigger(game, listener, effectId), id + " 不得用暗藏者的正面触发");
+                Assert.IsTrue(game.CardManager.RevealCard(card), id + " 对照牌应能现身");
+                Assert.AreEqual(1, CountTrigger(game, listener, effectId), id + " 正面进场应正常触发一次");
+                if (id == "XQ026")
+                {
+                    JzWmFixture.Settle(game);
+                    Assert.AreEqual(CardZone.Graveyard, card.CurrentZone, "同名角色现身后才消灭");
+                }
+            }
+        }
+
+        [Scenario("SCN-R187-PLACEMENT")]
+        public void Test进场监听_JZ071不把JC092暗藏放置的JZ072视作式神角色()
+        {
+            var game = BtFixture.Game();
+            string area = JzWmFixture.Area(game);
+            var mage = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JC031"), 1);
+            game.ZoneManager.MoveToAsset(mage, 1);
+            var spell = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JC092"), 1);
+            game.ZoneManager.MoveToHand(spell, 1);
+            var shiki = BtFixture.Grave(game, ChoiceSpecTextSource.LoadByCardId("JZ072"));
+            var listener = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JZ071"));
+            JzWmFixture.Settle(game);
+            BtFixture.Action(game);
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID,
+                multiChoices: new[] { TargetChoice.Area(area), TargetChoice.Card(shiki.UID) }));
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.AreEqual(CardZone.AreaZone, shiki.CurrentZone);
+            Assert.IsTrue(shiki.IsCovert);
+            const string effectId = "JZ071_3_ShikigamiPredictAndSeal";
+            Assert.AreEqual(0, CountTrigger(game, listener, effectId), "公开牌被效果暗藏放置也不能按正面触发");
+            var faceUp = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(faceUp, null, area);
+            Assert.AreEqual(1, CountTrigger(game, listener, effectId), "正面地区附属兼角色正常触发");
+        }
+
+        [Scenario("SCN-R187-DEATH")]
+        public void Test死亡监听_按死亡前身份判断角色_不读取暗藏者正面()
+        {
+            foreach (var (id, victimId, owner, effectId) in new[]
+            {
+                ("BQ085", "JC001", 1, "BQ085_2_ReturnGhoulOnFriendlyDeath"),
+                ("BQ086", "JC001", 1, "BQ086_2_LocalFriendlyDeathEnemySacrifice"),
+                ("BQ094", "JC001", 1, "BQ094_2_ForcedPlaceTokenOnLocalAllyDied"),
+                ("JZ015", "JC022", 1, "JZ015_2_WinterCourtFairyDeathDraw"),
+                ("JZ034", "JC001", 1, "JZ034_2_PlaceMarkOnDestroyedAreaOnOtherDeath"),
+                ("WM035", "JZ031", 1, "WM035_3_AllyHostDiedDraw"),
+                ("XG007", "JC001", 2, "XG007_3_EnemyLocalDeathDraw"),
+                ("XG027", "JC001", 2, "XG027_3_PaidGraveyardEntry"),
+            })
+            foreach (bool reveal in new[] { false, true })
+            {
+                var game = BtFixture.Game();
+                string area = JzWmFixture.Area(game);
+                if (id == "JZ015")
+                {
+                    game.EffectEngine.ReplaceCouncil(1, ChoiceSpecTextSource.LoadCouncilByCardId("MSJZ02"));
+                    game.CardManager.TransformCard(CouncilMarks.GetCouncil(game.ZoneManager, 1));
+                }
+                if (id == "BQ085") BtFixture.Grave(game, ChoiceSpecTextSource.LoadByCardId("BQ079"));
+                var listener = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId(id), owner);
+                if (id == "BQ094") game.ZoneManager.AttachAndRegister(listener, null, area);
+                else if (id == "XG027") game.ZoneManager.MoveToGraveyard(listener, owner);
+                else game.ZoneManager.MoveToArea(listener, area, owner);
+                JzWmFixture.Settle(game);
+                if (id == "JZ034") game.AreaManager.AddDestroyMark(area);
+
+                var victim = DeployHidden(game, victimId);
+                if (reveal) Assert.IsTrue(game.CardManager.RevealCard(victim), id);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(!reveal, victim.IsCovert, id + " 消灭前朝向");
+                Assert.AreEqual(CardZone.AreaZone, victim.CurrentZone, id);
+                game.CardManager.DestroyInstance(victim);
+                Assert.AreEqual(CardZone.Graveyard, victim.CurrentZone, id);
+                Assert.AreEqual(reveal ? 1 : 0, CountTrigger(game, listener, effectId),
+                    $"{id} 只应对死亡前正面的 {victimId} 收集一次角色死亡触发，现身={reveal}");
+            }
+        }
+
         /// <summary>按"候选里有没有偏好 uid"回答一个挂起请求（取牌类）。</summary>
         private static void AnswerPick(PendingGateway gw, int index, string preferUid)
         {

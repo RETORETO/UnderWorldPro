@@ -18,9 +18,7 @@ namespace Cards.Effects.PlayerCards.JZ
     ///    任一失败不阻断另一条（`ThenDependent` 保持缺省 false）。
     ///
     /// 两个动作各走一个原语：
-    ///  · `DestroyAll{"角色和附属","任意"}`——**新增动词**（2026-11-10）。与 `DestroyAllWithCostAtMost` 的
-    ///    唯一差别＝不按印刷费用筛；「暗藏者」是翻面的角色卡（`CategoryFlag` 仍是 Character）⇒ 天然含在内，
-    ///    集合口径＝争夺区角色 ∪ 附属区（含争夺区上 `IsAttached` 的卡），与 `DestroyWithMinCounters` 同源；
+    ///  · `DestroyAll{"角色、暗藏者和附属","任意"}` 显式收录暗藏者，不依赖背面的印刷类别或物理存放区域；
     ///  · `DestroyArea{"所有"}`——既有动词，对场上**所有**地区各放一个毁灭标志（每地区至多 1 个；
     ///    已有标志的地区本次**不增加**，实际**新**毁灭数记入动作结果）。
     /// </summary>
@@ -45,7 +43,7 @@ namespace Cards.Effects.PlayerCards.JZ
                     new EffectAction
                     {
                         Verb = ActionVerb.DestroyAll,
-                        Args = new Array<string> { "角色和附属", "任意" },
+                        Args = new Array<string> { "角色、暗藏者和附属", "任意" },
                     },
                     // ② 毁灭所有地区（并列，不是"然后"⇒ 不置 ThenDependent）
                     new EffectAction
@@ -55,7 +53,7 @@ namespace Cards.Effects.PlayerCards.JZ
                     },
                 },
                 Duration = "瞬时",
-                FaqNote = "消灭场上所有角色（含暗藏者，暗藏者是翻面的角色）与所有附属 → 随后给每个地区各放一个毁灭标志。"
+                FaqNote = "消灭场上所有角色、暗藏者和附属，随后给每个地区各放一个毁灭标志。"
                         + "两段是并列的两个动作：前一段即使一张都没消灭，第二段照样毁灭所有地区。",
             });
         }

@@ -840,6 +840,81 @@ namespace Script.Tests
 
         // ==================== UI 层 · 按座位隔离（单人热座 F1/F2） ====================
 
+        public void TestUi_智能让过_机动轮零费只保留实际能现身的暗藏者()
+        {
+            using var game = new GameInitializer { DebugSeed = 131 };
+            game.InitializeAll();
+            game.PlayerActionService.SetupInitialAreas(1);
+            var tm = game.TurnManager;
+            tm.EnterPhase(TurnManager.TurnPhase.ActionSecond);
+            tm.Pass(tm.PriorityPlayerId);
+            tm.Pass(tm.PriorityPlayerId);
+            Assert.AreEqual(TurnManager.TurnPhase.PreCombat, tm.CurrentPhase, "已到机动轮");
+            int seat = tm.PriorityPlayerId;
+            string area = game.AreaManager.GetOrderedAreaUids()[0];
+            var investigator = new PlayerCardData
+            {
+                UID = "TS_smart_pass_reveal_investigator", CardName = "调查探针", Cost = 1,
+                CategoryFlag = CardCategory.Character, Investigation = 1, Defense = 2, _effectsInjected = true,
+                Colors = new() { CardColor.White, CardColor.Purple },
+            };
+            Script.IO.CardTemplateLookup.RegisterTemplates(new[] { investigator });
+            game.ZoneManager.MoveToArea(game.CardManager.CreateCardInstance(investigator, seat), area, seat);
+            for (int i = 0; i < 3; i++)
+            {
+                var asset = game.CardManager.CreateCardInstance(investigator, seat);
+                game.ZoneManager.MoveToAsset(asset, seat);
+                asset.IsTapped = true;
+            }
+            game.SetInputGateway(new AutoInputGateway());
+
+            CardInstance Deploy(string path)
+            {
+                var template = ResourceLoader.Load<PlayerCardData>(path);
+                CardEffectFactory.EnsureEffects(template);
+                var card = game.CardManager.CreateCardInstance(template, seat);
+                game.ZoneManager.MoveToArea(card, area, seat);
+                card.SetCovert(true);
+                return card;
+            }
+
+            var payable = Deploy("res://Cards/Data/PlayerCards/JZ/JZ058_emengcanxiang.tres");
+            var unaffordable = Deploy("res://Cards/Data/PlayerCards/JC/JC081_yaluoer.tres");
+            var snapshot = game.BuildSnapshotFor(seat);
+            Assert.IsFalse(snapshot.NextContestHasNoAttributes, "1 地区有调查属性");
+            Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "只有横置资产，可用费用为零");
+            Assert.AreEqual(0, game.ZoneManager.GetZoneCards(CardZone.Hand, seat).Count, "空手牌无法展示减费");
+            Assert.IsFalse(snapshot.View.PayableRevealUids.Contains(unaffordable.UID), "付不起亚洛尔费用");
+            Assert.IsTrue(snapshot.View.PayableRevealUids.Contains(payable.UID), "可以零费现身噩梦残像");
+
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            try
+            {
+                int passes = 0;
+                client.BindSender((kind, args) =>
+                {
+                    if (kind == PlayerIntent.Kind.Pass) passes++;
+                    return "test";
+                }, null);
+                client.ApplySnapshot(snapshot);
+                arena.AttachLocalSeats(seat == 1 ? client : null, seat == 2 ? client : null, seat);
+                var bar = arena.GetNodeOrNull<HBoxContainer>("Player1Area/PassActionBar");
+                FindByName<Button>(bar, "SmartPassButton").EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(0, passes, "真的能零费现身时保留操作机会");
+
+                game.ZoneManager.MoveToGraveyard(payable, seat);
+                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(1, passes, "只剩付不起额外费用流程的暗藏者时自动让过");
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
+
         public void TestUi_智能让过_双方预判空对抗且响应时只看栈顶()
         {
             var arena = MakeArena(out var host);

@@ -27,6 +27,69 @@ namespace Script.Tests
         private const string AreaSlotScene = "res://Scenes/UI/AreaSlot.tscn";
         private const string PlayerCardTres = "res://Cards/Data/PlayerCards/BH/BH001_xunilangyouzhe.tres";
 
+        public void TestPhaseBanner_中间短滑并淡入淡出()
+        {
+            var banner = new PhaseBanner { Size = new Vector2(1920,1080) };
+            var host = AttachForTest(banner);
+            try
+            {
+                banner.Observe(new Script.Net.GameSnapshot { TurnCount = 1 });
+                var strip = banner.GetChild<Panel>(0);
+                Assert.IsTrue(strip.GetRect().GetCenter().X > 850 && strip.GetRect().GetCenter().X < 960);
+                Assert.IsTrue(strip.Modulate.A < .01f);
+                banner.Advance(PhaseBanner.Duration * .5);
+                Assert.IsTrue(strip.GetRect().GetCenter().IsEqualApprox(banner.Size/2));
+                Assert.IsTrue(strip.Modulate.A > .99f);
+                banner.Advance(PhaseBanner.Duration * .4);
+                Assert.IsTrue(strip.GetRect().GetCenter().X > 960 && strip.Modulate.A < .5f);
+                banner.Advance(PhaseBanner.Duration);
+                Assert.IsFalse(banner.IsPlaying || banner.Visible);
+            }
+            finally { DetachForTest(host, banner); }
+        }
+
+        public void Test视频设置_切换时保留音量且显示悬浮大小()
+        {
+            var settings = new SettingsWindow { Visible = false };
+            var host = AttachForTest(settings);
+            try
+            {
+                var tabs = settings.GetNode<TabBar>("Content/Tabs");
+                var volume = settings.GetNode<HSlider>("Content/Volume");
+                var zoom = settings.GetNode<HSlider>("Content/PreviewScale");
+                double old = volume.Value;
+                tabs.CurrentTab = 1;
+                Assert.IsTrue(zoom.Visible && !volume.Visible);
+                Assert.AreEqual(CardHoverPreview.DefaultPercent, (int)zoom.Value);
+                tabs.CurrentTab = 0;
+                Assert.IsTrue(!zoom.Visible && volume.Visible);
+                Assert.AreEqual(old, volume.Value);
+            }
+            finally { DetachForTest(host, settings); }
+        }
+
+        public void TestProjectedCardRebindUpdatesCostAndFaceTogether()
+        {
+            var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            var host = AttachForTest(card);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var inst = new Script.Game.Entities.CardInstance(data, "projection") { ControllerId = 1 };
+                card.SetupProjected(inst, 1, false);
+                var plate = card.GetNode<BattleCardPlate>("BattleCardPlate");
+                Assert.IsFalse(card.VisualFaceUp || plate.Visible);
+                card.SetFace(true);
+                Assert.AreEqual("2", plate.GetNode<Label>("TaskPlayCost").Text);
+                card.SetupProjected(inst, 0, true);
+                Assert.IsTrue(card.VisualFaceUp && plate.Visible);
+                Assert.AreEqual("3", plate.GetNode<Label>("TaskPlayCost").Text);
+                card.SetupProjected(inst, 2, false);
+                Assert.IsFalse(card.VisualFaceUp || plate.Visible);
+            }
+            finally { DetachForTest(host, card); }
+        }
+
         public void TestBattlePlate_费用标志翻面与悬浮隔离()
         {
             var scene = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
@@ -331,7 +394,7 @@ namespace Script.Tests
         // ============================================================
         // 需求 3：`~` 打开时悬浮浮层补"测试信息"
         // ============================================================
-        public void TestHover_开关关闭时不加测试信息块尺寸与旧版一致()
+        public void TestHover_开关关闭时不加测试信息块并使用视频设置()
         {
             var preview = new CardHoverPreview();
             var host = AttachForTest(preview);
@@ -346,7 +409,23 @@ namespace Script.Tests
                 preview.ShowFor(data, new Rect2(100f, 100f, 140f, 196f), null, PreviewSide.Right);
                 Assert.IsTrue(preview.IsShowing, "浮层应已显示");
                 Assert.AreEqual("", preview.TestInfoText, "开关关闭时不得显示测试信息");
-                Assert.AreEqual(364f, preview.FrameSize.Y, "关闭时浮层高度必须与旧版一致（260×364）");
+                float expected = Mathf.Min(364f * CardHoverPreview.DefaultPercent / 100f * CardHoverPreview.UserZoom,
+                    preview.GetViewportRect().Size.Y * CardHoverPreview.MaxViewportFraction);
+                Assert.IsTrue(Mathf.Abs(expected - preview.FrameSize.Y) < .1f, "使用设置比例并限制屏幕占比");
+                using var click = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
+                    GlobalPosition = new Vector2(150,160) };
+                preview.HandlePin(click);
+                Assert.IsTrue(preview.ClickPinned && preview.TryHoldOnPointerExit(), "移开保留单卡预览");
+                click.GlobalPosition = new Vector2(1,1);
+                preview.HandlePin(click);
+                Assert.IsFalse(preview.IsShowing, "点击外部关闭");
+                preview.ShowFor(data, new Rect2(100,100,140,196), null, PreviewSide.Right);
+                click.GlobalPosition = new Vector2(150,160);
+                preview.HandlePin(click);
+                using var drag = new InputEventMouseMotion { GlobalPosition = new Vector2(175,160),
+                    ButtonMask = MouseButtonMask.Left };
+                preview.HandlePin(drag);
+                Assert.IsFalse(preview.ClickPinned, "拖动不固定");
             }
             finally
             {

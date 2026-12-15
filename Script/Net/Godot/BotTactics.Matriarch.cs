@@ -85,7 +85,7 @@ namespace Script.Net.Godot
         {
             int recovery = Find(sourceUid)?.Counters?.GetValueOrDefault("复苏标志") ?? 0;
             var candidates = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat ||
-                c.Zone == CardZone.AreaZone && c.ControllerId == _seat && c.IsCovert).ToArray();
+                c.ControllerId == _seat && SnapshotFilter.IsAreaCovert(c)).ToArray();
             double Free(int cap) => candidates.Where(c => Template(c)?.Cost <= cap)
                 .Select(MotherFreeValue).DefaultIfEmpty(0).Max();
             if (effect == "MSWM04_4_FreePlayOrUncover")

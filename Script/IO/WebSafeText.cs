@@ -41,6 +41,11 @@ namespace Script.IO
     /// </summary>
     public static class WebSafeText
     {
+        // Card values, resource costs and stack counters occupy a small range.
+        // Keep immutable strings only, with a fixed bound even in long matches.
+        private const int MinCached = -32;
+        private static readonly string[] SmallNumbers = new string[257 - MinCached];
+
         /// <summary>
         /// 【Web 安全】整数转字符串，**完全不经过 NumberFormatInfo / 全球化**。
         /// 只要值可能为负就必须用它：`"x=" + negativeValue` 在 Web 上会直接 abort（见类头说明）。
@@ -49,13 +54,19 @@ namespace Script.IO
         public static string Int(int v)
         {
             if (v == 0) return "0";
+            if (v < MinCached || v > 256) return FormatInt(v);
+            return SmallNumbers[v - MinCached] ??= FormatInt(v);
+        }
+
+        private static string FormatInt(int v)
+        {
 
             // 用 long 承接，专门处理 int.MinValue（-int.MinValue 会溢出）
             long x = v;
             bool neg = x < 0;
             if (neg) x = -x;
 
-            char[] buf = new char[12];      // int 最长 "-2147483648" = 11 字符
+            System.Span<char> buf = stackalloc char[12];      // int 最长 "-2147483648" = 11 字符
             int i = buf.Length;
             while (x > 0)
             {
@@ -63,7 +74,7 @@ namespace Script.IO
                 x /= 10;
             }
             if (neg) buf[--i] = '-';
-            return new string(buf, i, buf.Length - i);
+            return new string(buf[i..]);
         }
 
         /// <summary>

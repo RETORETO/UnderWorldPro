@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dpbm7iisl57rg"
+
+[deps]
+
+files=["res://工具/bot-ten-boundaries.范围.translation", "res://工具/bot-ten-boundaries.场景.translation"]
+
+source_file="res://工具/bot-ten-boundaries.csv"
+dest_files=["res://工具/bot-ten-boundaries.范围.translation", "res://工具/bot-ten-boundaries.场景.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

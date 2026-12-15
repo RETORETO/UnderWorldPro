@@ -1604,8 +1604,7 @@ namespace Script.Manager
 
         /// <summary>
         /// 【XQ 批M】弹**卡名输入窗**并挂起结算（XQ026「进场触发：说出一个角色牌名称」）。
-        /// 候选＝本局**全部角色牌**的卡名（用户 2026-11-04 口径："整个卡池的角色牌名"；这里取的是本局
-        /// 已建实例的并集——不在这局里的牌哪怕被说出来也永远进不了场，等价且不必扫 1000+ 资源）。
+        /// 候选来自固定的公开角色牌名集合。不得通过候选名单透露本局的牌库、手牌或暗藏者。
         /// </summary>
         private bool BeginCardNamePrompt(EffectData data, CardInstance source, CardInstance target,
             string targetAreaId, int winnerId, int targetVersionId, int eventAmount,
@@ -1646,25 +1645,27 @@ namespace Script.Manager
             return true;
         }
 
-        /// <summary>本局全部**角色牌**的卡名（去重、字典序；取自已建实例，含双方牌库/手牌/墓地/场上）。</summary>
-        private System.Collections.Generic.List<string> CollectCharacterCardNames()
+        // 卡组索引含指示物，不含转变面。另读公开的转变面资源，补上只有转变后是角色的卡名。
+        private static string[] _publicCharacterCardNames;
+
+        private static System.Collections.Generic.List<string> CollectCharacterCardNames()
         {
-            var names = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
-            var all = CM?.GetAllInstances();
-            if (all != null)
+            if (_publicCharacterCardNames == null)
             {
-                foreach (var c in all)
+                var cards = Script.IO.CardSearchIndex.EnsureLoaded()
+                    ? Script.IO.CardSearchIndex.Cards : Script.Tools.CardIndexBuilder.Build().Cards;
+                var names = cards.Where(c => c != null && ((CardCategory)c.CategoryFlagValue & CardCategory.Character) != 0)
+                    .Select(c => c.CardName).ToHashSet(System.StringComparer.Ordinal);
+                foreach (var path in Script.IO.ResourceDirScan.TresRecursive(Script.Tools.CardIndexBuilder.PlayerCardsDir))
                 {
-                    var t = c?.PlayerTemplate;
-                    if (t == null) continue;
-                    if ((t.CategoryFlag & Script.Enums.CardCategory.Character) == 0) continue;
-                    if (string.IsNullOrWhiteSpace(t.CardName)) continue;
-                    names.Add(t.CardName);
+                    if (!Script.IO.CardSearchIndex.IsAlternateFace(path)) continue;
+                    var face = Script.IO.CardTemplateLookup.LoadPlayerByPath(path);
+                    if (face != null && (face.CategoryFlag & CardCategory.Character) != 0) names.Add(face.CardName);
                 }
+                _publicCharacterCardNames = names.Where(name => !string.IsNullOrWhiteSpace(name))
+                    .OrderBy(name => name, System.StringComparer.Ordinal).ToArray();
             }
-            var list = new System.Collections.Generic.List<string>(names);
-            list.Sort(System.StringComparer.Ordinal);
-            return list;
+            return new System.Collections.Generic.List<string>(_publicCharacterCardNames);
         }
 
         /// <summary>卡名输入窗的统一落地：回包写回 `_playerChosenCardName` → 重入结算。</summary>
@@ -1682,7 +1683,7 @@ namespace Script.Manager
             if (p == null) { SettleAfterValuePrompt(suspended); return; }
 
             string chosen = res == null || res.Cancelled ? null : res.SelectedUid;
-            // 只接受**候选里真有**的名字：卡文是"说出一张角色牌的名称"，说不出牌库里没有的牌。
+            // 只接受公开角色卡池内的名字，无需本局有该牌。
             // 空/不在候选 ⇒ 不发动（fail-closed，不替玩家编名字）。
             if (string.IsNullOrWhiteSpace(chosen) || !candidates.Contains(chosen))
             {
@@ -2169,7 +2170,8 @@ namespace Script.Manager
         ///  · 本方法是"一条序列 × 每动作自己的槽"——CQ004 档5「抓1；目标角色回手；消灭目标附属」
         ///    一条效果里操作两个不同 `TargetKind`，逐槽跑会把抓牌跑两遍、两个动作各误伤另一张。
         ///
-        /// **目标丢失**（槽里那张卡已离场/进墓地/被移除）⇒ 该动作 `target = null` 由动词自己的空目标分支跳过，
+        /// 消灭动作的可选槽留空时不派发，选定后失效则单独记录未完成。
+        /// 其他动词仍处理空目标。比如 XG008 即使没有可加刀的角色，仍要在该地区发动战斗。
         /// **继续执行后续动作**（用户 2026-11-20 口径：两个取对象效果丢失对象不影响剩余效果结算）。
         /// 因此这里不做"目标丢失 ⇒ 整条作废"的复检（那一步只在激活期用 `Validate`）。
         /// </summary>
@@ -2205,8 +2207,20 @@ namespace Script.Manager
                     {
                         string uid = MultiTargetSlots.SlotCardUid(data, _currentMultiChoices, action.TargetSlot);
                         if (!string.IsNullOrEmpty(uid)) slotTarget = CM?.GetInstance(uid);
-                        if (slotTarget == null)
-                            GD.Print($"[EffectEngine] 【顺序槽】动作#{idx} {action.Verb} 的槽{action.TargetSlot} 目标已丢失/未选 → 本动作跳过（其余照常）");
+                        if (slotTarget == null && action.Verb is ActionVerb.Destroy or ActionVerb.PutToArea)
+                        {
+                            int slot = action.TargetSlot - 1;
+                            bool omitted = slot < data.TargetSlots.Count && data.TargetSlots[slot].Optional &&
+                                string.IsNullOrEmpty(uid) && (_currentMultiChoices == null ||
+                                slot >= _currentMultiChoices.Count || !_currentMultiChoices[slot].InvalidatedAtResolve);
+                            ObserveStep(data, action, omitted ? "OptionalSlotEmpty" : "SlotTargetLost");
+                            if (!omitted)
+                            {
+                                MarkActionIneffective(action.Verb.ToString(), "顺序槽目标失效");
+                                RecordActionOutcome(action.Verb, 0, null, 1, ActionOutcomeKind.NotPerformed, "顺序槽目标失效");
+                            }
+                            continue;
+                        }
                     }
                     var single = new Array<EffectAction>();
                     single.Add(action);
@@ -3284,7 +3298,7 @@ namespace Script.Manager
                                    + $"确定性取首个合法候选 {target.PlayerTemplate?.CardName ?? target.UID}");
                 }
                 // ④ 询问期间目标可能已离场/翻面 ⇒ 该条失效（伤害照常，绝不凭空消灭）
-                if (target == null || target.IsDying || target.CurrentZone != CardZone.AreaZone || !target.IsCovert)
+                if (!CardManager.IsCovertOnFieldForPaidReveal(target) || target.IsDying || target.ZoneDetailId != areaUid)
                 {
                     GD.PrintErr($"[EffectEngine] ⛔ 替代战斗伤害「{e.EffectId}」：目标已失效 → 本次不替代");
                     continue;
@@ -3299,21 +3313,11 @@ namespace Script.Manager
             return false;
         }
 
-        /// <summary>本地区内**当前合法**的暗藏者候选（`AreaZone` ＋ `IsCovert` ＋ 未在死亡流程）。</summary>
+        /// <summary>本地区的暗藏者，含潜伏后仍在附属区的地区角色。</summary>
         private System.Collections.Generic.List<CardInstance> CollectCovertTargetsInArea(string areaUid)
         {
-            var list = new System.Collections.Generic.List<CardInstance>();
-            var zm = ZoneManagerRef;
-            if (zm == null || string.IsNullOrEmpty(areaUid)) return list;
-            foreach (var c in zm.GetAllCardsInAreaIncludingAttached(areaUid))
-            {
-                if (c == null || c.IsDying) continue;
-                if (c.CurrentZone != CardZone.AreaZone) continue;
-                if (!string.Equals(c.ZoneDetailId ?? "", areaUid, System.StringComparison.Ordinal)) continue;
-                if (!c.IsCovert) continue;
-                list.Add(c);
-            }
-            return list;
+            if (ZoneManagerRef == null || string.IsNullOrEmpty(areaUid)) return new();
+            return ZoneManagerRef.GetAreaCharactersAndCovert(0, areaUid).FindAll(c => c.IsCovert);
         }
 
         /// <summary>替代目标的多选一窗（`Kind.SelectTarget`，`ForceChoice=true`：已选"替代"就不能反悔成"不替代"）。</summary>
@@ -5166,10 +5170,10 @@ namespace Script.Manager
             var result = new System.Collections.Generic.List<CardInstance>();
             var zm = ZoneManagerRef;
             if (zm == null) return result;
-            foreach (var areaUid in zm.GetAllAreaSlotUids() ?? new System.Collections.Generic.List<string>())
+            // 区内可能只有潜伏的地区附属。按两区实例的首次出现顺序分组，不能仅靠争夺区推断地区。
+            foreach (var group in zm.GetAreaCharactersAndCovert(0).GroupBy(card => card.ZoneDetailId))
             {
-                foreach (var c in zm.GetZoneCards(CardZone.AreaZone, 0, areaUid)
-                             ?? new System.Collections.Generic.List<CardInstance>())
+                foreach (var c in group)
                 {
                     if (c?.Counters == null) continue;
                     bool locked = (c.Counters.TryGetValue("锁定标志", out int a) && a > 0)
@@ -5256,7 +5260,7 @@ namespace Script.Manager
             {
                 req.OptionUids.Add(c.UID);
                 req.OptionLabels.Add(c.PlayerTemplate?.CardName ?? c.UID);
-                req.OptionCardRefs.Add(global::ZoneManager.ProjectCard(c, CardZone.AreaZone, c.ControllerId));
+                req.OptionCardRefs.Add(global::ZoneManager.ProjectCard(c, c.CurrentZone, c.ControllerId));
             }
             var res = await AskAsync(chooser, req);
             CardInstance picked = null;
@@ -5405,8 +5409,11 @@ namespace Script.Manager
                         // 【CQ-F09】在 `DestroyInstance`（进墓地会重置 ControllerId→OwnerId）**之前**捕获死前操控者，
                         // 并以真实返回值判成功/被阻止，避免阻止消灭或目标失效时仍放行后续『然后』段。
                         int preDeathController = target.EffectiveControllerId;
-                        bool actuallyDestroyed = CM != null
-                            && CM.DestroyInstance(target, source?.EffectiveControllerId ?? TriggerContext.NoPlayer);
+                        // 资产不产生场上死亡。仅在上方目标许可通过且资产确实进入墓地或总部后记消灭成功。
+                        bool wasAsset = target.CurrentZone == CardZone.AssetZone;
+                        bool actuallyDestroyed = CM != null &&
+                            (CM.DestroyInstance(target, source?.EffectiveControllerId ?? TriggerContext.NoPlayer)
+                             || wasAsset && target.CurrentZone.IsGraveyardLike());
                         if (!actuallyDestroyed)
                         {
                             GD.Print($"[EffectEngine] ⏹ 消灭未生效（被阻止或无效）：{target.PlayerTemplate?.CardName}");
@@ -7143,9 +7150,8 @@ namespace Script.Manager
                             RecordActionOutcome(ActionVerb.RemoveTrauma, 0);
                             break;
                         }
-                        foreach (var c in ZoneManagerRef.GetZoneCards(CardZone.AreaZone, owner, areaUid))
+                        foreach (var c in ZoneManagerRef.GetFaceUpAreaCharacters(owner, areaUid))
                         {
-                            if (c == null || c.IsDying) continue;
                             int has = c.Trauma;
                             if (has <= 0) continue;
                             CM?.RemoveCounter(c, CardInstance.TraumaMarkCounter, has);
@@ -7675,16 +7681,11 @@ namespace Script.Manager
                         foreach (var c in zmCost.GetZoneCards(zone, 0, null)
                                      ?? new System.Collections.Generic.List<CardInstance>())
                         {
-                            if (c == null || c.IsDying) continue;
-                            if (costVictims.Contains(c)) continue;
+                            if (c == null || c.IsDying || c.IsCovert || costVictims.Contains(c)) continue;
                             var ctmpl = c.PlayerTemplate;
                             if (ctmpl == null) continue;
-                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached || CardManager.IsStandaloneAreaAttachment(c);
-                            // 【JC121·2026-11-28】角色筛选必须认「结附于角色但保留角色资格」的本体
-                            // （空鸣御守住在附属区，卡文里的"角色"仍然是它）。与单体候选/复检同源。
-                            bool isChar = (zone == CardZone.AreaZone
-                                           && (ctmpl.CategoryFlag & CardCategory.Character) != 0)
-                                          || CardManager.IsAttachedCharacterQualified(c);
+                            bool isAttach = IsFieldAttachment(c);
+                            bool isChar = CardManager.IsFaceUpAreaCharacter(c);
                             if (!((wantAttach && isAttach) || (wantChar && isChar))) continue;
                             if (ctmpl.Cost > costCap) continue;
                             if (sideId != 0 && c.ControllerId != sideId) continue;
@@ -7708,10 +7709,8 @@ namespace Script.Manager
                 }
 
                 // 【JZ037·2026-11-10】"消灭**所有**角色、暗藏者和附属"（**无条件**、群体、全场、不限敌我）。
-                // 与 `DestroyAllWithCostAtMost` **同源同口径**，唯一差别＝不按印刷费用筛（那条要求 `$X` 上限，
-                // 本卡的卡文根本没有"费用"这个限定词，硬塞一个假上限既误导又会卡在 `$X` 求值失败上）。
-                // 「暗藏者」不是独立类别：它是**翻面的角色卡**，`CategoryFlag` 仍是 Character ⇒ 天然被
-                // `isChar` 收进来，无需另扫一遍（与卡文"角色、暗藏者和附属"一致）。
+                // 角色与附属身份沿用费用筛选的判据。这里不按费用筛，集合还可显式指定暗藏者。
+                // 暗藏者单列。不能因为存放在附属区或印刷为角色而进入其他群体消灭集合。
                 case ActionVerb.DestroyAll:
                 {
                     var zmAll = ZoneManagerRef;
@@ -7728,7 +7727,8 @@ namespace Script.Manager
 
                     bool wantAttachAll = setAll.Contains("附属", System.StringComparison.Ordinal);
                     bool wantCharAll = setAll.Contains("角色", System.StringComparison.Ordinal);
-                    if (!wantAttachAll && !wantCharAll) { wantAttachAll = true; wantCharAll = true; }
+                    bool wantCovertAll = setAll.Contains("暗藏者", System.StringComparison.Ordinal);
+                    if (!wantAttachAll && !wantCharAll && !wantCovertAll) { wantAttachAll = true; wantCharAll = true; }
 
                     // 先快照集合（消灭会改写区域桶，边遍历边删会漏/错）。
                     var allVictims = new System.Collections.Generic.List<CardInstance>();
@@ -7737,18 +7737,11 @@ namespace Script.Manager
                         foreach (var c in zmAll.GetZoneCards(zone, 0, null)
                                      ?? new System.Collections.Generic.List<CardInstance>())
                         {
-                            if (c == null || c.IsDying) continue;
-                            if (allVictims.Contains(c)) continue;
-                            var ctmpl = c.PlayerTemplate;
-                            if (ctmpl == null) continue;
-                            bool isAttach = zone == CardZone.AttachedZone || c.IsAttached || CardManager.IsStandaloneAreaAttachment(c);
-                            // 【JC121·2026-11-28】与 `DestroyAllWithCostAtMost` 共用同一角色／附属资格：
-                            // 结附于角色但保留角色资格的本体同样属于「所有角色」。
-                            bool isChar = (zone == CardZone.AreaZone
-                                           && (ctmpl.CategoryFlag & CardCategory.Character) != 0)
-                                          || CardManager.IsAttachedCharacterQualified(c);
-                            if (!((wantAttachAll && isAttach) || (wantCharAll && isChar))) continue;
+                            if (c == null || c.IsDying || allVictims.Contains(c)) continue;
                             if (sideAllId != 0 && c.ControllerId != sideAllId) continue;
+                            bool isChar = CardManager.IsFaceUpAreaCharacter(c);
+                            if (!(wantAttachAll && IsFieldAttachment(c) || wantCharAll && isChar
+                                || wantCovertAll && CardManager.IsCovertOnFieldForPaidReveal(c))) continue;
                             bool matchesFilter = victimFilter switch
                             {
                                 "" => true,
@@ -8375,6 +8368,18 @@ namespace Script.Manager
                         break;
                     }
                     var damageTarget = HasArg(action, "自身") ? source : target;
+                    // “对该角色”跟随受伤时的实例版本。宿主死亡或闪烁后不能伤害墓地牌或重入的角色。
+                    // 附属自身离场不取消已入栈的触发。
+                    if (_currentEffectData is { TargetIsEventCard: true, Timing: EffectTiming.OnDamaged }
+                        && !HasArg(action, "自身") && !HasArg(action, "结附宿主")
+                        && (!CardManager.IsFaceUpAreaCharacter(damageTarget) ||
+                            (_currentContextCardVersionId >= 0 && damageTarget.VersionId != _currentContextCardVersionId)))
+                    {
+                        const string reason = "受伤事件中的角色已离场或换版";
+                        MarkActionIneffective("DealDamage", reason);
+                        RecordActionOutcome(ActionVerb.DealDamage, 0, damageTarget, 1, ActionOutcomeKind.NotPerformed, reason);
+                        break;
+                    }
                     if (HasArg(action, "结附宿主"))
                     {
                         var host = ResolveHostSubjectChecked("结附宿主", source, null);
@@ -10421,9 +10426,9 @@ namespace Script.Manager
                     handCands.Add(c);
                 }
             var covertCands = new System.Collections.Generic.List<CardInstance>();
-            foreach (var c in CM.GetAreaCards() ?? new System.Collections.Generic.List<CardInstance>())
+            foreach (var c in ZoneManagerRef.GetAreaCharactersAndCovert(0))
             {
-                if (c == null || c.IsDying || !c.IsCovert) continue;               // "从暗藏者状态现身"
+                if (!c.IsCovert) continue;
                 if (c.EffectiveControllerId != owner) continue;                    // "本方角色"
                 if (c.PlayerTemplate == null || c.PlayerTemplate.Cost > x) continue;
                 if (!pm.CanPayLoyalty(owner, c.PlayerTemplate, "现身")) continue;
@@ -10457,7 +10462,7 @@ namespace Script.Manager
                 foreach (var c in covertCands)
                 {
                     req.OptionUids.Add(c.UID);
-                    var refr = global::ZoneManager.ProjectCard(c, CardZone.AreaZone, owner);
+                    var refr = global::ZoneManager.ProjectCard(c, c.CurrentZone, owner);
                     if (refr != null) req.OptionCardRefs.Add(refr);
                     req.OptionLabels.Add($"现身：{c.PlayerTemplate?.CardName ?? c.UID}");
                 }
@@ -10490,7 +10495,7 @@ namespace Script.Manager
                 return;
             }
             // 现身分支：复检在场+暗藏+未被静止规则封翻面（与 Uncover 同收口）
-            if (!IsOnField(picked) || !picked.IsCovert)
+            if (!CardManager.IsCovertOnFieldForPaidReveal(picked) || picked.IsDying || picked.EffectiveControllerId != owner)
             {
                 GD.Print($"[EffectEngine] FreePlayOrUncover：{picked.PlayerTemplate?.CardName} 已不在暗藏状态 → 不现身");
                 return;
@@ -11972,12 +11977,10 @@ namespace Script.Manager
         private int CountAreaCharactersOf(int playerId, string areaUid = null)
             => playerId > 0 ? ZoneManagerRef?.GetFaceUpAreaCharacters(playerId, areaUid).Count ?? 0 : 0;
 
-        // WM027 的子类别判据单独保留原争夺区含暗藏口径。
+        // WM027 仅看当前正面角色，不能用暗藏者的印刷或授予子类别满足条件。
         private bool ControlsSubCategoryCharacter(int playerId, string subCategory)
-            => TurnManagerRef?.AreaManagerRef?.GetOrderedAreaUids().Any(area =>
-                !string.IsNullOrEmpty(area) && ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, playerId, area)
-                    .Any(card => card != null && !card.IsDying && (card.EffectiveCategoryFlag & CardCategory.Character) != 0
-                        && card.HasSubCategory(subCategory)) == true) == true;
+            => playerId > 0 && ZoneManagerRef?.GetFaceUpAreaCharacters(playerId)
+                .Any(card => card.HasSubCategory(subCategory)) == true;
 
         /// <summary>
         /// 【P2】把检索到的附属卡结附到场上的 `host`（`host == null` 时结附到本地区）。
@@ -12580,6 +12583,18 @@ namespace Script.Manager
                     }
                     subject = hostRes.Card ?? subject;
                 }
+                else if (subjectArg == "触发卡")
+                {
+                    subject = ResolveTriggerContextSubject(subjectArg);
+                    if (subject == null || (_currentContextCardVersionId >= 0 &&
+                        subject.VersionId != _currentContextCardVersionId))
+                    {
+                        MarkActionIneffective("Gain", "触发卡为空或已经失效");
+                        RecordActionOutcome(ActionVerb.Gain, 0, subject, 1,
+                            ActionOutcomeKind.NotPerformed, "触发卡为空或已经失效");
+                        return;
+                    }
+                }
                 else subject = subjectArg switch
                 {
                     "目标" => target ?? subject,
@@ -12590,11 +12605,6 @@ namespace Script.Manager
                     // 未带事件事实锁（旧条目/入堆叠时已无宿主）⇒ 走本旧路径，逐字不变。
                     "结附宿主" => ResolveAttachHost(source) ?? subject,
                     "本方核心角色" => ZoneManagerRef?.GetCoreCharacterInPlay(EffectController(source)),
-                    "触发卡" => ResolveTriggerContextSubject(subjectArg) ?? subject,
-                    // 【CQ029·2026-11-21】`"触发卡"`＝**引发本次触发的卡**（CQ029「妖僧拉斯普京**和该角色**
-                    // 获得屏障直到回合结束」——"该角色"是刚进场的那个，不是效果来源自己）。
-                    // 与 `PlaceCounter`（XG013）／`Seal`／`MoveToZone` 的 `"触发卡"` **同一口径**：
-                    // 统一解析 `TriggerContextCard`，其它写法（含拼错）仍回落到原 `subject`，旧卡行为不变。
                     _ => subject,
                 };
             }
@@ -12916,24 +12926,12 @@ namespace Script.Manager
 
         /// <summary>
         /// 【P3】取"全场"由某控制者掌控的**角色**卡（供群体主体类动词使用；跨全部争夺区，不是"本地区"）。
-        /// 暗藏者（背面）也算角色卡（`MapInstanceToTargetKind` 会映射为 Covert，故此处按**卡类别**判定）。
+        /// 只计正面角色，含保留角色资格的附属。
         /// </summary>
         private System.Collections.Generic.List<CardInstance> CollectFriendlyCharacters(CardInstance source)
         {
-            var result = new System.Collections.Generic.List<CardInstance>();
             int me = source?.ControllerId ?? -1;
-            if (me <= 0) return result;
-            var all = CM?.GetAreaCards();
-            if (all == null) return result;
-            foreach (var c in all)
-            {
-                if (c == null || c.IsDying) continue;
-                if (c.ControllerId != me) continue;
-                if (c.CurrentZone != CardZone.AreaZone) continue;
-                if (c.PlayerTemplate == null || (c.PlayerTemplate.CategoryFlag & CardCategory.Character) == 0) continue;
-                result.Add(c);
-            }
-            return result;
+            return me > 0 && ZoneManagerRef != null ? ZoneManagerRef.GetFaceUpAreaCharacters(me) : new();
         }
 
         /// <summary>
@@ -13643,6 +13641,10 @@ namespace Script.Manager
             _placementDedupByTag = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, int>>();
         private string _placementDedupKey(string areaUid, int controller)
             => $"{areaUid}|{controller}";
+
+        internal int PlacementsThisWindow(string tag, string areaUid, int controller)
+            => _placementDedupByTag.TryGetValue(tag, out var bucket) &&
+                bucket.TryGetValue(_placementDedupKey(areaUid, controller), out var n) ? n : 0;
 
         /// <summary>
         /// 【地区卡·批次3·DQ016】某标签在**该地区**本次广播内的落地上限（缺省 1）。
@@ -15441,9 +15443,7 @@ namespace Script.Manager
                 }
 
                 // 【LC 秘社批1·2026-11-08·MSLC01③】"**若敌方角色数量大于本方角色**，则从你的牌库中寻找一张…"。
-                // 统计口径：**全部争夺区**内的角色（`EffectiveCategoryFlag` 含【角色】），按**控制者**分边，
-                // **暗藏者也计入**（暗藏者是"处于暗藏者状态的角色"，不是另一种类别）；
-                // 不含秘社/资产/墓地/手牌里的牌（卡文说的是场上的角色数量）。
+                // 按控制者统计各地区的正面角色，包括保留角色资格的附属，排除暗藏者。
                 // 【WM 批B·2026-11-09·WM019 火力压制】"若本方角色的［黑刀］与［白刀］图标数量之和**大于**敌方"。
                 // `param` ＝ 图标清单（`黑刀,白刀`；逗号/加号/顿号/空格都认）。
                 // 计数与 `计数:图标:…:本方/敌方`、DQ020 的 `图标:` 参数**同一实现**（`IconCountRule`），
@@ -15599,9 +15599,7 @@ namespace Script.Manager
 
 
                 // 【WM027-2·2026-11-30】"若你操控吸血鬼角色"（`param`＝子类别，`,` 多值＝OR）。
-                // WM027 子类别分支独立于 LC 的正面角色计数。
-                // （争夺区、按**有效类别**含【角色】、**暗藏者计入**——暗藏的吸血鬼仍然是你操控的吸血鬼角色，
-                // 卡文没有"正面"限定）。与 `操控同名角色` 的分工：那条按**卡名**计数，本条按**子类别**。
+                // 仅正面角色能以当前子类别满足条件，潜伏期间不读取其印刷或授予的子类别。
                 case "操控子类别角色":
                 case "ControlsSubCategoryCharacter":
                 {
@@ -16912,6 +16910,7 @@ namespace Script.Manager
                 foreach (var c in cards)
                 {
                     if (c == null || c.IsDying) continue;
+                    if (bucketZone == CardZone.AttachedZone && c.IsCovert) continue;
                     if (requireTargetArea && (string.IsNullOrEmpty(targetAreaId) || c.ZoneDetailId != targetAreaId)) continue;
                     if (c.ControllerId != playerId && bucketZone != CardZone.Deck && bucketZone != CardZone.Graveyard) continue;
                     if (bucketZone == CardZone.AreaZone)
@@ -16935,6 +16934,11 @@ namespace Script.Manager
             }
             return result;
         }
+
+        // 附属身份和物理附属区分开。秘密计划仍是附属，潜伏的地区角色则只有暗藏者身份。
+        private static bool IsFieldAttachment(CardInstance card)
+            => card != null && !card.IsCovert && (card.CurrentZone == CardZone.AttachedZone
+                || card.CurrentZone == CardZone.AreaZone && card.IsAttached || CardManager.IsStandaloneAreaAttachment(card));
 
         /// <summary>处置落地（回手 / 翻面 / 进场 / 入手），并推一次刷新。</summary>
         private void LandEachPlayerPick(CardInstance card, int playerId, string dispose, string targetAreaId,
@@ -17502,8 +17506,7 @@ namespace Script.Manager
                 if (!string.IsNullOrEmpty(excludeUid)
                     && string.Equals(c.UID, excludeUid, System.StringComparison.Ordinal)) continue;
                 if (c.EffectiveControllerId != playerId) continue;
-                bool isAttachment = c.CurrentZone == CardZone.AttachedZone || c.CurrentZone == CardZone.AreaZone && c.IsAttached
-                    || CardManager.IsStandaloneAreaAttachment(c);
+                bool isAttachment = IsFieldAttachment(c);
                 bool isCharacter = CardManager.IsFaceUpAreaCharacter(c);
                 bool isCovert = CardManager.IsCovertOnFieldForPaidReveal(c);
                 bool ok = kind switch
@@ -18084,7 +18087,7 @@ namespace Script.Manager
                 case "本方正面角色": return CardManager.IsFaceUpAreaCharacter(candidate)
                     && candidate.EffectiveControllerId == source.EffectiveControllerId;
                 case "场上争夺区": return candidate.CurrentZone == CardZone.AreaZone;
-                case "场上附属": return candidate.CurrentZone == CardZone.AttachedZone && candidate.AttachedTo == null;
+                case "场上附属": return candidate.CurrentZone == CardZone.AttachedZone && !candidate.IsCovert && candidate.AttachedTo == null;
                 case "本方附属":
                 case "本方正面附属":
                     return source.EffectiveControllerId > 0 && (candidate.CurrentZone == CardZone.AttachedZone
@@ -18097,7 +18100,7 @@ namespace Script.Manager
                     return seat > 0
                            && candidate.CurrentZone == CardZone.AttachedZone
                            && candidate.EffectiveControllerId == seat
-                           && !candidate.IsPlanFaceDown
+                           && !candidate.IsCovert && !candidate.IsPlanFaceDown
                            && candidate.AttachedTo != null
                            && CardManager.IsFaceUpAreaCharacter(candidate.AttachedTo)
                            && candidate.AttachedTo.EffectiveControllerId == seat;
@@ -18409,7 +18412,9 @@ namespace Script.Manager
             bool lockGraveIdentity = ArgAt(action, 5, "") == "锁定墓地对象";
             if (lockGraveIdentity)
             {
-                int registered = ReferenceEquals(card, source) ? _currentSourceVersionId : _lockedTargetVersionId;
+                // 独有牺牲可能发生在进场与取目标之间。此时来源和墓地目标虽同 UID，
+                // 声明的“目标”仍应按取目标时的墓地版本复检，“自身”才用来源快照。
+                int registered = ArgAt(action, 0, "") == "自身" ? _currentSourceVersionId : _lockedTargetVersionId;
                 if (!card.CurrentZone.IsGraveyardLike() || (registered >= 0 && card.VersionId != registered))
                 {
                     MarkActionIneffective("MoveToZone", "登记的墓地对象已离墓或已变版 → 不从新区域回场");
@@ -18467,7 +18472,7 @@ namespace Script.Manager
                     string area = !string.IsNullOrEmpty(targetAreaId) ? targetAreaId : (source?.ZoneDetailId ?? "");
                     // 【XQ 批J·2026-11-03】`Args[4]` ＝ **地区落点**（缺省空串 ⇒ 下面逐字沿用旧逻辑）：
                     //   `"地区一"` / `"地区2"` ＝ 地区序列的第 N 个（1 起，`AreaManager.GetOrderedAreaUids`）；
-                    //   `"本地区"` ＝ 来源卡当前所在地区，独立于事件或目标的地区。
+                    //   `"本地区"` ＝ 来源触发时的地区，独立于事件或目标的地区。
                     // 用途：卡文「将其放置进场，**且置于地区一**」（XQ010 邪物克星 / XQ019 熵力化身 /
                     // XQ035 白骨仆人 / BQ075 / BQ112 / XG021 —— 全库 6 张同族）。这类效果发生时
                     // 来源卡还在**墓地/手牌**，`ZoneDetailId` 为空 ⇒ 旧逻辑会"推不出落点就跳过"，
@@ -18476,10 +18481,10 @@ namespace Script.Manager
                     if (areaSlot == "事件地区") area = targetAreaId;
                     if (areaSlot == "本地区")
                     {
-                        area = source?.ZoneDetailId;
+                        area = SourceAreaDeclaredAsLocal(source);
                         if (string.IsNullOrEmpty(area) || TurnManagerRef?.AreaManagerRef?.GetAreaInstance(area) == null)
                         {
-                            MarkActionIneffective("MoveToZone", "来源当前所在地区不可用");
+                            MarkActionIneffective("MoveToZone", "来源触发地区不可用");
                             break;
                         }
                     }
@@ -22033,11 +22038,11 @@ namespace Script.Manager
                     // 争夺区（0＝不限控制者；卡文没有「本方」限定）＋该地区的附属。
                     // 【WM050/068·2026-12-08 用户裁定】「角色卡只有**正面在场**时，才能供其他卡监听或取值；
                     // 暗藏者的印刷或授予子类别均不能满足此类场上条件」⇒ 暗藏者不计（印刷子类别也不作数）。
-                    // 与 `AreaHasOtherFriendlySubCategory` 的"暗藏者不是角色"同一口径；附属没有朝向，照常计入。
+                    // 角色附属潜伏后仍在附属区，两区执行相同的背面排除。
                     foreach (var c in zmCard.GetZoneCards(CardZone.AreaZone, 0, areaCard))
                         if (c != null && !c.IsDying && !c.IsCovert && c.HasSubCategory(subCard)) return true;
                     foreach (var c in zmCard.GetZoneCards(CardZone.AttachedZone, 0, areaCard))
-                        if (c != null && !c.IsDying && c.HasSubCategory(subCard)) return true;
+                        if (c != null && !c.IsDying && !c.IsCovert && c.HasSubCategory(subCard)) return true;
                     return false;
                 }
                 if (spec.Kind == PrereqKind.SelfHasSealedCards)
@@ -23131,11 +23136,13 @@ namespace Script.Manager
 
         /// <summary>统一判定打出、效果结附及结算时的结附禁令。</summary>
         public static bool IsAttachmentBlocked(CardInstance attachment, CardInstance host)
+            => attachment != null && host != null && IsAttachmentBlocked(attachment, host, GetCannotBeAttachedScope(host));
+
+        internal static bool IsAttachmentBlocked(CardInstance attachment, CardInstance host, string scope)
         {
-            if (attachment == null || host == null) return false;
             if ((attachment.EffectiveCategoryFlag & CardCategory.Attachment) != 0
                 && HasAttachmentAncestor(host, attachment)) return true;
-            if (GetCannotBeAttachedScope(host) is "任意" or "所有")
+            if (scope is "任意" or "所有")
                 return (attachment.EffectiveCategoryFlag & CardCategory.Attachment) != 0;
             return attachment.HasSubCategory("装备") && host.HasStaticFlag(StaticKind.CannotBeAttached);
         }
@@ -25147,6 +25154,7 @@ namespace Script.Manager
                     RequestKind = Script.Net.ChoiceRequest.Kind.SelectHandCards,
                     SourceUid = source?.UID ?? "",
                     SourceEffectId = effectId,
+                    DrinkBloodRecipientUid = recipient.UID,
                     Prompt = $"饮血{amount}：为「{recipient.PlayerTemplate?.CardName ?? recipient.UID}」选择至多 {maxPick} 张名为「鲜血」的牌结附（可选择 0 张）",
                     ForceChoice = false,
                     NumberMin = 0,

@@ -463,8 +463,10 @@ public partial class CardManager : Node
     {
         int playerId = instance.ControllerId;
         EE?.ReevaluatePrereqs(playerId);
-        // 地区中的标志及秘社标志可作为对手持续效果的前提或计数来源。
+        // WM078 等也依赖附属区内的地区角色或暗藏者。增减标志时同步重判对方的持续效果。
         bool affectsBothSeats = instance.CurrentZone == CardZone.AreaZone
+            || (instance.CurrentZone == CardZone.AttachedZone
+                && (IsFaceUpAreaCharacter(instance) || IsCovertOnFieldForPaidReveal(instance)))
             || (instance.CurrentZone == CardZone.CouncilZone && CouncilMarks.IsCouncilMark(type));
         if (affectsBothSeats && playerId is 1 or 2)
             EE?.ReevaluatePrereqs(3 - playerId);
@@ -1621,11 +1623,13 @@ public partial class CardManager : Node
         return (tmpl.CategoryFlag & both) == both;
     }
 
-    // 空鸣御守没有结附目标时仍兼具附属资格。此处不建立结附关系，不影响移动门禁。
+    // 争夺区的正面纯附属，以及没有结附目标时仍兼具附属资格的空鸣御守。
+    // 只按现有身份判断，不建立结附关系，不影响移动门禁。
     public static bool IsStandaloneAreaAttachment(CardInstance card)
         => card?.CurrentZone == CardZone.AreaZone && !card.IsCovert
-           && card.PlayerTemplate?.CharacterWhileAttached == true
-           && (card.EffectiveCategoryFlag & CardCategory.Attachment) != 0;
+           && ((!card.IsAttached && MapInstanceToTargetKind(card) == TargetKind.Attachment)
+               || (card.PlayerTemplate?.CharacterWhileAttached == true
+                   && (card.EffectiveCategoryFlag & CardCategory.Attachment) != 0));
 
     public static bool IsCovertOnFieldForPaidReveal(CardInstance card)
         => card != null && card.IsCovert
@@ -1667,15 +1671,41 @@ public partial class CardManager : Node
     {
         if (dragging == null || target == null || dragging == target) return false;
         var tmpl = dragging.PlayerTemplate;
-        if (tmpl == null || !tmpl.GetRequiresTarget()) return false;
+        if (!RequiresCardTarget(tmpl)) return false;
         return IsLegalRequiredPlayTarget(dragging, target, actingPlayerId);
     }
 
     // 批量投影先对来源牌做一次 GetRequiresTarget 及空值、自身检查。
-    internal bool IsLegalRequiredPlayTarget(CardInstance dragging, CardInstance target, int actingPlayerId)
+    internal static bool RequiresCardTarget(PlayerCardData template) =>
+        template != null && template.GetRequiresTarget() && !template.CastTargetsAreaOnlyForMass();
+
+    private bool IsLegalRequiredPlayTarget(CardInstance dragging, CardInstance target, int actingPlayerId)
+    {
+        ProjectedTarget facts = default;
+        return IsLegalRequiredPlayTarget(dragging, target, actingPlayerId, ref facts);
+    }
+
+    // One slot per fixed candidate during a single viewer's read-only pass.
+    internal struct ProjectedTarget
+    {
+        internal bool Ready;
+        internal string Scope, Whitelist;
+        internal PlayerCardData Template;
+        internal int Controller;
+        internal bool Matches;
+    }
+
+    internal bool IsLegalRequiredPlayTarget(CardInstance dragging, CardInstance target, int actingPlayerId,
+        ref ProjectedTarget facts)
     {
         var tmpl = dragging.PlayerTemplate;
-        if (EffectEngine.IsAttachmentBlocked(dragging, target))
+        if (!facts.Ready)
+        {
+            facts.Scope = EffectEngine.GetCannotBeAttachedScope(target);
+            facts.Whitelist = EffectEngine.GetAttachSubCategoryWhitelist(target);
+            facts.Ready = true;
+        }
+        if (EffectEngine.IsAttachmentBlocked(dragging, target, facts.Scope))
             return false;
         if (EE?.IsTargetBlockedBySourceDomain(dragging, target) == true) return false;
 
@@ -1684,7 +1714,7 @@ public partial class CardManager : Node
         // **打出阶段即拦截**：结附它的附属必须命中白名单之一，否则不能以它为目标。
         // 判定用静态 helper（读卡面印刷规则，客户端/服务端同解，不依赖 EffectEngine 实例）。
         {
-            string whitelist = EffectEngine.GetAttachSubCategoryWhitelist(target);
+            string whitelist = facts.Whitelist;
             if (whitelist != null && !EffectEngine.PassesAttachWhitelist(dragging, whitelist))
             {
                 GD.Print($"⛔ [目标拦截] {tmpl.CardName}（子类别 {string.Join("/", dragging.EffectiveSubCategories)}）"
@@ -1694,8 +1724,15 @@ public partial class CardManager : Node
         }
 
         int sourceController = actingPlayerId is 1 or 2 ? actingPlayerId : dragging.ControllerId;
-        if (MatchesTemplateTargets(tmpl, target, sourceController))
-            return true;
+        // Only the template test is independent of the source instance. Ancestors, domains
+        // and effective subcategories above must still be checked for each copy.
+        if (!ReferenceEquals(facts.Template, tmpl) || facts.Controller != sourceController)
+        {
+            facts.Matches = MatchesTemplateTargets(tmpl, target, sourceController);
+            facts.Template = tmpl;
+            facts.Controller = sourceController;
+        }
+        if (facts.Matches) return true;
 
         // 【2026-11-27 更正·用户裁定】这里**不做**"附属代理宿主"：用户报的"以角色上的附属为目标"
         // 是 **JZ036 血祭**（`TargetRules` 本来就含 `Attachment`），不是 JC036 初拥（卡文＝目标**角色**）。

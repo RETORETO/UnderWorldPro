@@ -513,7 +513,7 @@ namespace Script.Tests
         [Scenario("SCN-BQ082-EXPOSED-PUBLIC-REAL-DUEL-WIN-REVIVES-TAPPED-ONCE")]
         public void TestBQ082_暴露时不可暗藏_进场真实对抗仅胜方横置复活()
         {
-            foreach (bool win in new[] { false, true })
+            foreach (var (win, becomesScholar) in new[] { (false, false), (true, false), (true, true) })
             {
                 var game = NewGame();
                 string local = JzWmFixture.Area(game, 1);
@@ -528,6 +528,7 @@ namespace Script.Tests
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(ChoiceRequest.Kind.SelectZoneCard, gate.PendingRequestAt(0)?.RequestKind);
                 gate.AnswerAt(0, deceased.UID);
+                if (becomesScholar) deceased.Grant("SubCategory", "学者");
                 JzWmFixture.Settle(game);
                 foreach (var shown in new[] { ownShow, rivalShow })
                 {
@@ -538,8 +539,8 @@ namespace Script.Tests
                 Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, reward?.RequestKind);
                 Assert.AreEqual(win ? 1 : 2, reward.PlayerId);
                 gate.AnswerAt(0, SecretDuelRule.OwnSecretOption);
-                Assert.AreEqual(win ? CardZone.AreaZone : CardZone.Graveyard, deceased.CurrentZone);
-                if (win)
+                Assert.AreEqual(win && !becomesScholar ? CardZone.AreaZone : CardZone.Graveyard, deceased.CurrentZone);
+                if (win && !becomesScholar)
                 {
                     Assert.AreEqual(local, deceased.ZoneDetailId);
                     Assert.IsTrue(deceased.IsTapped);

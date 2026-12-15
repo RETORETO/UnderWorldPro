@@ -14,6 +14,29 @@ namespace Script.Net
         private int _nextSessionId;
         private bool _running;
         private bool _polling;
+        // A local Web host may yield between complete inbound messages. Both
+        // seats are always published by the same synchronous callback.
+        internal bool YieldAfterPublication { get; set; }
+        private bool _published;
+        internal bool HasPublishedInPoll => YieldAfterPublication && _polling && _published;
+        private Action _trailingPublication;
+        internal bool HasTrailingPublication => _trailingPublication != null;
+
+        // A choice can force an immediate two-seat projection midway through an
+        // intent. Only the enclosing batch's final publication may yield.
+        internal bool DeferTrailingPublication(Action publish)
+        {
+            if (!HasPublishedInPoll || HasTrailingPublication) return false;
+            _trailingPublication = publish;
+            return true;
+        }
+
+        internal void FlushTrailingPublication()
+        {
+            var publish = _trailingPublication;
+            _trailingPublication = null;
+            publish?.Invoke();
+        }
 
         public ClientEndpoint CreateClient() => new(this, $"local{++_nextSessionId}");
 
@@ -22,6 +45,7 @@ namespace Script.Net
         public void Stop()
         {
             _running = false;
+            _trailingPublication = null;
             foreach (var client in _clients.Values) client.Close();
             _clients.Clear();
             _inbox.Clear();
@@ -34,7 +58,17 @@ namespace Script.Net
             try
             {
                 int count = _inbox.Count;
-                for (int i = 0; i < count && _inbox.TryDequeue(out var deliver); i++) deliver();
+                _published = false;
+                if (HasTrailingPublication)
+                {
+                    FlushTrailingPublication();
+                    return;
+                }
+                for (int i = 0; i < count && _inbox.TryDequeue(out var deliver); i++)
+                {
+                    deliver();
+                    if (YieldAfterPublication && _published) break;
+                }
             }
             finally
             {
@@ -50,13 +84,16 @@ namespace Script.Net
         // Only typed local clients opt in. Legacy listeners keep receiving the wire protocol.
         internal bool TrySendSnapshot(string sessionId, GameSnapshot filtered)
         {
-            return _clients.TryGetValue(sessionId, out var client) && client.ReceiveSnapshot(filtered);
+            if (!_clients.TryGetValue(sessionId, out var client) || !client.ReceiveSnapshot(filtered)) return false;
+            _published = true;
+            return true;
         }
 
         internal bool TrySendPlayerSnapshot(string id, GameSnapshot full, int seat, GameViewSnap legality)
         {
             if (!_clients.TryGetValue(id, out var client) || client.OnSnapshot == null) return false;
             client.EnqueueOwned(SnapshotFilter.ForLocalPlayer(full, seat, legality));
+            _published = true;
             return true;
         }
 

@@ -48,8 +48,10 @@ namespace Script.Net.Godot
             var area = _snapshot?.AreaCards?.Find(card => card?.Uid != null && (card.Uid == uid || card.Uid == _request.AreaUid));
             var templateUid = area?.TemplateUid ?? _snapshot?.Stack?.LastOrDefault(entry => entry != null &&
                 !entry.FaceDown && entry.WonAreaUid != null && (entry.SourceUid == uid || entry.EffectId == id))?.SourceTemplateUid;
-            return (Script.IO.CardTemplateLookup.ResolveByUid(templateUid) as AreaCardData)?.EffectDataList
-                ?.FirstOrDefault(entry => entry?.EffectId == id);
+            if (Script.IO.CardTemplateLookup.ResolveByUid(templateUid) is not AreaCardData region) return null;
+            // 客户端按 UID 首次取地区时，可能尚未经过世界牌堆的模板初始化。
+            AreaEffectFactory.EnsureEffects(region);
+            return region.EffectDataList?.FirstOrDefault(entry => entry?.EffectId == id);
         }
 
         private EffectData Effect => FindEffect(_request.SourceUid, _request.SourceEffectId);
@@ -795,6 +797,15 @@ namespace Script.Net.Godot
                     id == "WM069_2_BlankSealedHost" &&
                     (_request.OptionSealedHostControllers?.ElementAtOrDefault(index) == _seat ||
                      Card(Card(_request.OptionUids[index])?.SealedByUid)?.ControllerId == _seat);
+                // 现身后独自在本区时，可选的本地单体袭击只会打中自己。
+                // 这里只筛可放弃的触发，强制项仍由下面的 Forced 分支执行。
+                if (effect is { IsStrike: true, Target: { Kind: TargetKind.Character, IsLocalZone: true },
+                        Actions: [{ Verb: ActionVerb.DealDamage }] } &&
+                    Card(_request.OptionUids[index]) is { Zone: CardZone.AreaZone, IsHidden: false } striker &&
+                    striker.ControllerId == _seat && !string.IsNullOrEmpty(striker.ZoneDetailId) &&
+                    _snapshot?.Zones?.Any(c => c?.Zone == CardZone.AreaZone && c.Uid != striker.Uid &&
+                        c.ZoneDetailId == striker.ZoneDetailId && !c.IsCovert) == false)
+                    decline = true;
                 decline |= _archetype == "rumor-radio" && id == "CQ032_2_SecretDuelWithBonus2ForNightmare" && _tactics.AlreadySecret;
                 if (id is "LC011_1_SkipCombatAfterInvestigationWon" or "XQ051_1_SkipCombatInAreaThisTurn")
                     decline |= _tactics.ShouldSkipBattle(_request.OptionUids[index]) == false;

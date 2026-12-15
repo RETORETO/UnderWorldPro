@@ -1,0 +1,714 @@
+{
+  "持续": {
+    "BH008_1_FirstPlayerManeuver": [
+      "BhSecondBatchTests.TestBH008_先手机动随NextTurn切换_敌方角色与暗藏者移动触发锁定与黑眼"
+    ],
+    "BH011_3_MindMindAuraWeiMingWhiteEye": [
+      "BhFourthBatchTests.TestBH011_资产区心心光环授予本方威名角色含自身白眼_不足两心不生效并自动撤销"
+    ],
+    "BH012_1_DirectDrawOnAttachedCovertPowerWin": [
+      "BhFourthBatchTests.TestBH012_结附目标仅限本方暗藏者_赢得所结附暗藏者参与的势力对抗无堆叠直结抓牌",
+      "BhFourthBatchTests.TestBH012_暗藏者横置或异区或敌方获胜不抓牌",
+      "BhFourthBatchTests.TestBH012_宿主翻面现身或SetCovertFalse版本号更新后立即脱落进墓地且影响结束"
+    ],
+    "BH014_2_HostFirstPlayerBarrier": [
+      "BhThirdBatchTests.TestBH014_只能结附本方角色_实际属性与威名猎手_随换先手更新屏障"
+    ],
+    "BH016_3_BlackEyeIfAttached": [
+      "DrinkBloodBatchATests.TestBH016_隐秘屏障动态开关与附属结附获黑眼"
+    ],
+    "BH018_4_LocalMageOrVampireBonus": [
+      "BhThirdBatchTests.TestBH018_隐匿不可装备结附_含自身持续加成与弃鲜血潜伏"
+    ],
+    "BH020_2_DuelBonusVampireOrScheme": [
+      "BhThirdBatchTests.TestBH020_实卡隐秘对抗中仅正面的计划为吸血鬼与阴谋加二"
+    ],
+    "BH022_1_InvestigationAndDefensePerSecret": [
+      "BqCoreAreaTests.TestBH022_核心构筑与权威忠诚_只按本方秘社隐秘变动_先真牺牲再加隐秘"
+    ],
+    "BH036_1_AttachmentAssetBarrier": [
+      "BhThirdBatchTests.TestBH036_本方附属资产获屏障_本方事务和激活能力免终止直到来源离场"
+    ],
+    "BH036_2_FriendlyStackTerminationProtection": [
+      "BhThirdBatchTests.TestBH036_本方附属资产获屏障_本方事务和激活能力免终止直到来源离场"
+    ],
+    "BH042_3_AuraScarabAreaAttachments": [
+      "BqFourthBatchATests.TestBH042_地区圣甲虫产业附属获黑眼黑星并计入地区属性_排除秘社附属与敌方",
+      "BqFourthBatchATests.TestMSBQ03_持续光环按封印角色牌数动态授黑星并计入地区势力_含解封与非角色排除及与BH042叠加"
+    ],
+    "BH043_1c_CannotBeLocked": [
+      "BhFourthBatchTests.TestBH043_固有智谋单触发与不能被锁定仅拦放标志不拦成为目标"
+    ],
+    "BH043_2_SecretRewriteWhiteEyeToBlackEye": [
+      "BhFourthBatchTests.TestBH043_秘社隐秘持续将本方黑或罪犯白眼替换为黑眼_并集覆盖与失隐秘还原"
+    ],
+    "BH044_2_HostCharacterDefenseAndDeathDomainProtection": [
+      "BhThirdBatchTests.TestBH044_只能墓地实打_角色拦双方死领域_圣甲虫二级附属同步离场"
+    ],
+    "BH044_3_HostAttachmentBlackEye": [
+      "BhThirdBatchTests.TestBH044_只能墓地实打_角色拦双方死领域_圣甲虫二级附属同步离场"
+    ],
+    "BH047_3_DreamwalkerCostMinusOne": [
+      "BhFirstBatchTests.TestBH047_本方梦境行者实际打出付款与付费现身各减一_来源离场恢复",
+      "BhFirstBatchTests.TestBH047_梦境行者打出与现身常驻减一费_非梦境行者与离场不减"
+    ],
+    "BQ001_1_SecretDuelAnchorBonus": [
+      "BqThirdBatchTests.TestBQ001_隐秘对抗按本方秘社封印精神锚点数加值_他名与敌方秘社不计"
+    ],
+    "BQ002_1_SecretWhiteEye": [
+      "MysticGambitBatchTests.TestBQ002_持续隐秘获得白眼_无隐秘不获得且抵消后立即撤销"
+    ],
+    "BQ008_5_DoubleCouncilSpiritAnchors": [
+      "BqThirdBatchTests.TestBQ008_七张门槛自动取上限且暗藏空白夺控与离场后立即清除",
+      "BqThirdBatchTests.TestBQ008_本方锚点双计使脑叶专家赢下真实隐秘对抗"
+    ],
+    "BQ016_GrantedDeathDraw": [
+      "BqTacticalFollowupTests.TestBQ016_公开不能移动_实牺牲让本方两类角色获得临时黑刀和死亡抓牌"
+    ],
+    "BQ023_2_QuickEquipmentAndWeapon": [
+      "BqArmoryTests.TestBQ023_限本方秘社_装备可响应_附属离场即撤回许可"
+    ],
+    "BQ024_3_GrantPerControlledCharacterAttachment": [
+      "BqEquipmentTests.TestBQ024_只结附人类或吸血鬼_无暴露抓牌_授予随本方角色附属增减"
+    ],
+    "BQ024_4_PreventHostTrauma": [
+      "BqEquipmentTests.TestBQ024_创伤防止保留旧创伤_不触发受创伤且战斗创伤不转伤害"
+    ],
+    "BQ026_5_AttachedMovementAndProtection": [
+      "BqBatAttachmentTests.TestBQ026_结附可放弃_宿主仅免敌方事务指定",
+      "BqBatAttachmentTests.TestBQ026_进区可选本地区吸血鬼_结附时不可独立移动但随宿主移动"
+    ],
+    "BQ035_3_AuraBloodManeuver": [
+      "BqFourthBatchATests.TestBQ035_变形为鲜血的附属同样命中鲜血机动光环",
+      "BqFourthBatchATests.TestBQ035_固有机动与威名不双触发_且光环按鲜血与装备武器授予本方吸血鬼",
+      "BqTacticalFollowupTests.TestBQ035_实际机动与战斗胜利各生效一次"
+    ],
+    "BQ035_4_AuraEquipWeaponWeiMing": [
+      "BqFourthBatchATests.TestBQ035_变形为鲜血的附属同样命中鲜血机动光环",
+      "BqFourthBatchATests.TestBQ035_固有机动与威名不双触发_且光环按鲜血与装备武器授予本方吸血鬼",
+      "BqTacticalFollowupTests.TestBQ035_实际机动与战斗胜利各生效一次"
+    ],
+    "BQ038_3_DuelBonusPerFriendlyCharacterWithGear": [
+      "BqTacticalFollowupTests.TestBQ038_装备武器状态按本方角色计数_实际对抗胜平随宿主变化"
+    ],
+    "BQ052_3_TentaclePowerWhenCoreOrSecret": [
+      "BqCoreAreaTests.TestBQ052_准备步骤随机生成_核心或隐秘只加一黑星_牺牲三触手实际放置核心"
+    ],
+    "BQ055_2_CoreCostReduction": [
+      "BqTacticalEffectsTests.TestBQ055_公开且仅减少本方登记核心的打出和付费现身费用"
+    ],
+    "BQ055_3_CoreInPlayShownBonus": [
+      "BqTacticalEffectsTests.TestBQ055_本方核心正面在场时对抗加三_暗藏和核心区不加"
+    ],
+    "BQ058_3_OwnCoreGainsBlackEyeBlackBladeAndManeuver": [
+      "BqCoreAreaTests.TestBQ058_检索只展示任务并入手_核心独享图标机动_赢区可移至相邻并避开回底"
+    ],
+    "BQ059_5_LocalFriendlyWithdraw": [
+      "BqTacticalEffectsTests.TestBQ059_公开禁止暗藏且有护卫四与杀伤四_撤回覆盖自身及本地友军"
+    ],
+    "BQ067_2_CoreDefensePerRestMarker": [
+      "BqCoreAreaTests.TestBQ067_结附本方秘社给真实核心按休整加防_付名誉牺牲换临时屏障"
+    ],
+    "BQ071_GrantedReturnOnDeath": [
+      "BqTacticalFollowupTests.TestBQ071_牺牲后敌方目标首次死亡原地区横置回场_换版本不回场"
+    ],
+    "BQ076_2_ReplaceDrawWithOwnSeal": [
+      "BhThirdBatchTests.TestBQ076_实打结附后封印本墓角色_抓牌步骤可以取封印牌"
+    ],
+    "BQ077_2_BlackBladeInWaterArea": [
+      "BqFirstBatchATests.TestBQ077_不能被装备结附与水域地区黑刀双通道开关"
+    ],
+    "BQ091_2_BlackEyeIfGraveyardAtLeast7": [
+      "BqFirstBatchBTests.TestBQ091_墓地七张阈值切换黑眼双通道"
+    ],
+    "BQ098_2_PlaySelfFromSupportedSealHost": [
+      "BqSealedPlayTests.TestBQ098_可从角色附属或本方秘社封印区正面打出_直接封地区和敌方秘社均禁止"
+    ],
+    "BQ099_5_PreventTermination": [
+      "BqSealedAndAreaTests.TestBQ099_非资产_真实终止事务无效_混乱决定落地且公开护盾一"
+    ],
+    "BQ099_6_SkipLocalInvestigation": [
+      "BqSealedAndAreaTests.TestBQ099_本区只略过调查且暗藏者迟缓_离场撤销_效果弃牌走传闻"
+    ],
+    "BQ099_7_LocalCovertsGainSlow": [
+      "BqSealedAndAreaTests.TestBQ099_本区只略过调查且暗藏者迟缓_离场撤销_效果弃牌走传闻"
+    ],
+    "BQ100_2_PlayOneOwnedSealedCharacterPerTurn": [
+      "BqSealedPlayTests.TestBQ100_同席两座宫殿各允许一次且真实换回合分别刷新",
+      "BqSealedPlayTests.TestBQ100_离场取消未用次数_重进只提供一个新次数",
+      "BqSealedPlayTests.TestBQ100_秘社封印降费用_拥有者能从合适宿主打出一张且回合刷新"
+    ],
+    "BQ105_3_ReduceFacilityOrScarabAttachmentCost": [
+      "BqFirstBatchBTests.TestBQ105_非资产公开与设施或圣甲虫产业附属持续减费不双减"
+    ],
+    "BQ113_4a_ScoredSecretDuelBonus": [
+      "BqCoreAreaTests.TestBQ113_进场真实对抗后可移动核心_计分区加一点且只有本方赢才可直接发动核心"
+    ],
+    "BQ113_4b_ScoredSecretDuelWinInvokesCore": [
+      "BqCoreAreaTests.TestBQ113_进场真实对抗后可移动核心_计分区加一点且只有本方赢才可直接发动核心"
+    ],
+    "BQ114_4_CoreStatsFromScoreZone": [
+      "BqCoreAreaTests.TestBQ114_实际进场获得名誉并可拒绝移动_赢区后核心实时得加成且任务离开计分区解除"
+    ],
+    "BQ114_4_CoreBladesPerRunawayFromScoreZone": [
+      "BqCoreAreaTests.TestBQ114_实际进场获得名誉并可拒绝移动_赢区后核心实时得加成且任务离开计分区解除"
+    ],
+    "BQ115_4_ScoredCoreInvocationMayDraw": [
+      "BqCoreAreaTests.TestBQ115_未赢取只发动核心并可移动_得分后每次本方核心发动可直接抓牌"
+    ],
+    "BQ116_3_CoreEntryDiscountAndCannotBeRespondedTo": [
+      "BqCoreAreaTests.TestBQ116_任务进场调用实际核心_赢取后打出与付费现身只减真实核心且双端禁止响应"
+    ],
+    "CQ014_1_PlayFromGraveyardIfGailuonie": [
+      "Cq014GraveCastNp75Tests.TestCQ014有盖罗涅_可从墓地打出且弃掉红牌",
+      "Cq014GraveCastNp75Tests.TestCQ014暗藏盖罗涅不算_墓地打出被拒",
+      "Sys02NonHandPlayTests.TestCQ014_盖罗涅不在场_墓地不可打出"
+    ],
+    "CQ022_3_ShownWhiteBonusIfCouncil": [
+      "CqNp68Tests.TestNP68_CQ022_仅收藏形态的本方白色展示牌获得加成"
+    ],
+    "CQ026_2_BlackEyeBlackBladeIfGrave7": [
+      "CqSecondBatchTests.TestCq026_墓地门槛"
+    ],
+    "CQ029_3_LoyaltySubstitution": [
+      "Cq029LoyaltySubstitutionTests.TestCq029_替代_场上才生效且限独有"
+    ],
+    "CQ030_4_EnemyCovertPaidRevealOnlyOwnAction": [
+      "CqTenQuestionsFinishTests.TestCQ030_非敌方行动步骤禁止敌方付费翻面_敌方行动步骤与效果翻面放行"
+    ],
+    "CQ039_2_AuraEngineersLocal": [
+      "Np64Tests.TestNp61_CQ039光环给本地区工程师白眼黑星"
+    ],
+    "CQ039_3_VirtualAttachmentInScoreZone": [
+      "Np64Tests.TestNp61_不在计分区不计数",
+      "Np64Tests.TestNp61_同一张卡只算一个虚拟附属",
+      "Np64Tests.TestNp61_虚拟附属不进区域实体计数",
+      "Np64Tests.TestNp61_计分区生效时操控计数加一",
+      "Np64Tests.TestNp61_阵营段区分敌我"
+    ],
+    "JC001_B_WhiteEye": [
+      "JcAdmissionATests.TestJC001和018和030_忠诚阈值与逐点缩放随资产进出重算"
+    ],
+    "JC010_A_Keywords": [
+      "JcAdmissionATests.TestJC010_灵体授予且只消灭已横置角色",
+      "P4LeaderTests.TestP4_领袖_真实卡端到端"
+    ],
+    "JC023_E_ExcludeEnemyCovertPower": [
+      "P3CovertPowerExclusionTests.TestCovertPower_换区后跟随新地区",
+      "P3CovertPowerExclusionTests.TestCovertPower_离场即失效",
+      "P3CovertPowerExclusionTests.TestCovertPower_端到端势力对抗翻转"
+    ],
+    "JC026_1_FirstEquipmentCostMinusOnePerTurn": [
+      "JcSecondATests.TestJC026_首张正面装备按席位记录含免费与先打后登场"
+    ],
+    "JC028_FormA_GrantHostDefenseAndBlade": [
+      "P4FormChangeTests.TestForm_JC028端到端"
+    ],
+    "JC030_C_BloodEyes": [
+      "JC030Tests.TestJC030_T2_条件持续黑眼与吸血鬼",
+      "BotPassiveLifecycleTests.TestJC030_JC085_BloodAndDeathThresholds"
+    ],
+    "JC033_A_RevealCostMinusOne": [
+      "RuleManagementCostTests.TestCost_单通道不串台_JC033持续只减现身"
+    ],
+    "JC034_A_UniquePathAtMostOne": [
+      "P3PathUniquenessTests.TestPath_暗藏道途不占名额_翻正后收敛",
+      "RuleSacrificeLockTests.TestPath_结附超限先选择并牺牲_随后统一排序",
+      "BotPassiveLifecycleTests.TestJC034_Path"
+    ],
+    "JC034_C_CombatWonDiscardIfAllyVampire": [
+      "JcRulingATests.TestJC034_仅暗藏血族不满足而正面参战血族可令对手弃牌",
+      "P3CombatWonAllyTests.TestCombatWonAlly_无吸血鬼参与则不问也不弃"
+    ],
+    "JC036_A_EmbraceHost": [
+      "P3EmbraceTests.TestEmbrace_多个初拥_最后登记者夺控且类别只改写一次",
+      "P3GrantToHostTests.TestGrantToHost_生产路径结附后全部兑现"
+    ],
+    "JC037_B_BlackEyePerCovert": [
+      "P3ScaledGrantTests.TestScaled_JC037按暗藏者数缩放"
+    ],
+    "JC038_B_AuraStrike1ToCourt": [
+      "P3StrikeStackingTests.TestK13_光环离场则授予撤销",
+      "P3StrikeStackingTests.TestK13_对手王座会不获得",
+      "P3StrikeStackingTests.TestK13_自带袭击2加授予袭击1_分别触发"
+    ],
+    "JC057_2_InspectLocalCovertAnyTime": [
+      "P4CovertInspectTests.TestJC057_未横置同地区可检视敌方暗藏者",
+      "P4CovertInspectTests.TestJC057_横置即失去授权_重置恢复",
+      "P4CovertInspectTests.TestJC057_离场后不授权",
+      "RuleManagementVisibilityTests.TestVisibility_JC057_文本失活后撤权_解除后恢复"
+    ],
+    "JC064_A_BlockNonOrgEntry": [
+      "P4MartialLawTests.TestMartialLaw_来源离场后限制消失",
+      "P4MartialLawTests.TestMartialLaw_正面打出被拒",
+      "P4MartialLawTests.TestMartialLaw_秘密派遣与放置进场放行",
+      "P4MartialLawTests.TestMartialLaw_移动进入被拒"
+    ],
+    "JC066_2_MirrorSealedIcons": [
+      "P3MirrorSealedIconsTests.TestMirror_端到端进场封印后镜像",
+      "BotPassiveLifecycleTests.TestJC066_MirrorReturnsToPrintedIcons"
+    ],
+    "JC067_D_ExtraPowerContest": [
+      "P3ExtraPowerContestTests.TestExtraPower_判定与离场",
+      "P3ExtraPowerContestTests.TestExtraPower_端到端势力步骤跑两次"
+    ],
+    "JC068_B_BlockDeployCovert": [
+      "JC068Tests.TestJC068_T1_打出目标本方秘社",
+      "JC068Tests.TestJC068_T4_横置解除封锁竖置恢复",
+      "JC068Tests.TestJC068_T5_未结附不生效"
+    ],
+    "JC077_B_RedirectFriendlyDamageToSelf": [
+      "P3DamageRedirectTests.TestRedirect_JC077本地区本方角色",
+      "P3DamageRedirectTests.TestRedirect_JC077边界",
+      "BotPassiveLifecycleTests.TestJC077_JC121_DamageRedirectExpires"
+    ],
+    "JC081_C_OnlyEquipAndBlessingAttachments": [
+      "ClientServerParityTests.TestParity_JC081_只受装备与祝福附属两端同解"
+    ],
+    "JC085_1_WhiteStar": [
+      "P2MoreCardsTests.TestJC085_资产区死领域时获得白星",
+      "BotPassiveLifecycleTests.TestJC030_JC085_BloodAndDeathThresholds"
+    ],
+    "JC098_A_SkipInvestigationStep": [
+      "JCBugfixBatch3Tests.TestB3_1A_JC098在1地区_机动轮后直接进1地区战斗步骤",
+      "JCBugfixBatch3Tests.TestB3_1B_JC098在2地区_1地区势力后直接进2地区战斗步骤",
+      "BotPassiveLifecycleTests.TestJC098_JZ075_SkipSourcesWithdrawIndependently"
+    ],
+    "JC099_3_SealedEnemyLoseDomains": [
+      "JcRulingCTests.TestJC099_异区附属角色封印与来源状态改变时重判领域"
+    ],
+    "JC101_1_BlankTextAndSuppressDomains": [
+      "JcRulingCTests.TestJC101_空白禁用印刷灵体与禁移动但不抹去能力栏或外部授予"
+    ],
+    "JC105_A_AuraWhiteStarToSpirits": [
+      "JcRulingCTests.TestJC105_结附灵体获得一次白星并跟随资格变化",
+      "RuleManagementKeywordTests.TestJC105_失去灵体后光环撤回_恢复后只一份"
+    ],
+    "JC108_2_NoUntapSealedEnemyCharacters": [
+      "P3NoUntapSealedTests.TestNoUntap_封印移除后恢复",
+      "P3NoUntapSealedTests.TestNoUntap_来源离场即失效",
+      "P3NoUntapSealedTests.TestNoUntap_端到端重置步骤"
+    ],
+    "JC121_B_RedirectHostDamageToSelf": [
+      "P3DamageRedirectTests.TestRedirect_JC121结附宿主",
+      "BotPassiveLifecycleTests.TestJC077_JC121_DamageRedirectExpires"
+    ],
+    "JC122_2_NoRevealForLockedCovert": [
+      "P3RulingBatchTests.TestBatch_JC122锁定暗藏者不能现身_来源离场后放行",
+      "P3RulingBatchTests.TestBatch_JC122锁定暗藏者的效果现身也被拦"
+    ],
+    "JC123_2_LockedLoseStarIcons": [
+      "JcRulingCTests.TestJC123_锁定附属角色与暗藏者失星且与失刀并存"
+    ],
+    "JZ015_1_SummerCourtFairyDiscount": [
+      "JZCardBatchB3Tests.TestJZ015_正面仙灵真实打出扣减二且转面撤销"
+    ],
+    "JZ016_2_OberonCondition": [
+      "JZCardBatchKTests.TestJZ016_操控奥伯龙则失去领袖并获得屏障",
+      "JzWmContinuousPrimitiveTests.TestJZ016_操控具名角色不把敌方或暗藏者算入"
+    ],
+    "JZ017_2_DeathDomainSluggish": [
+      "JzWmContinuousPrimitiveTests.TestJZ017_双方光环按正向领域过滤且离场撤销"
+    ],
+    "JZ021_2_BarrierIfFirstPlayer": [
+      "JZCardBatchBTests.TestJZ021_先手标志按玩家分叉"
+    ],
+    "JZ032_1_BlackStarsIfAreaRuined": [
+      "JZCardBatchB3Tests.TestJZ032_已毁灭地区才获得黑星",
+      "TenSystemGuaranteeTests.TestJZ032_毁灭状态变化即时重算"
+    ],
+    "JZ038_2_AdditionalHostDeath": [
+      "JzWmLifecyclePrimitiveTests.TestJZ038_额外死亡触发独立入栈并随雕像离场停止"
+    ],
+    "JZ052_2_BlockHandCharacters": [
+      "JzWmPermissionAndValueTests.TestJZ052_仅本方手牌角色被禁而墓地许可按领域筛选"
+    ],
+    "JZ052_3_DeathCharactersFromGrave": [
+      "JzWmPermissionAndValueTests.TestJZ052_仅本方手牌角色被禁而墓地许可按领域筛选",
+      "Sys02NonHandPlayTests.TestJZ052_墓地真实打出死领域角色到指定地区"
+    ],
+    "JZ056_2_ChosenCategoryDefense": [
+      "JzRemainderCardTests.TestJZ056_真实结附记住类别并动态增撤墓地光环",
+      "JzWmLifecyclePrimitiveTests.TestJZ056_类别选择持久化且两条光环分别登记撤销"
+    ],
+    "JZ056_3_GraveyardCategoryTrauma": [
+      "JzRemainderCardTests.TestJZ056_真实结附记住类别并动态增撤墓地光环",
+      "JzWmLifecyclePrimitiveTests.TestJZ056_类别选择持久化且两条光环分别登记撤销"
+    ],
+    "JZ057_1_GrantDefenseAndUndeadSkull": [
+      "JZCardBatchDTests.TestJZ057_宿主获得防御与两个类别",
+      "BotPassiveLifecycleTests.TestJZ057_JZ070_JZ076_IndependentTattoos"
+    ],
+    "JZ063_2_PlayWhileSealed": [
+      "JZCardBatchMTests.TestJZ063_进场仅选择本地区实际眼图标且封印可正常打出",
+      "Sys02NonHandPlayTests.TestJZ063_封印中真实打出必须声明落点"
+    ],
+    "JZ065_1_TransformWhenThreeSealed": [
+      "Jz065SealThresholdTests.TestJZ065_PM与正常封印达到三张后立即收集一次转变",
+      "Jz065SealThresholdTests.TestJZ065_回退后再次封印三张能重新转变"
+    ],
+    "JZ066_2_BlockDrawOutsideDrawStep": [
+      "JZCardBatchLTests.TestJZ066_双方顶底抓牌均受限但不计抓牌的取牌仍可用",
+      "JZCardBatchLTests.TestJZ066_抓牌步骤放行且暗藏和离场不再限制"
+    ],
+    "JZ066_4_SealingAreaSkipsInvestigation": [
+      "JZCardBatchLTests.TestJZ066_只略过直接封印宿主地区的调查且离开封印即失效"
+    ],
+    "JZ070_1_TattooScaling": [
+      "JzRemainderCardTests.TestJZ070_从墓地找纹身结附给自己且动态增加图标防御",
+      "BotPassiveLifecycleTests.TestJZ057_JZ070_JZ076_IndependentTattoos"
+    ],
+    "JZ071_1_ShikigamiDiscount": [
+      "BotPassiveLifecycleTests.TestJZ071_DiscountTracksOwnerCategoryAndSource"
+    ],
+    "JZ072_4_ShrineCombat": [
+      "JzRemainderCardTests.TestJZ072_地区神社授黑刀且离场撤销双方牌库搜索限制"
+    ],
+    "JZ072_5_BlockOwnDeckSearch": [
+      "JzRemainderCardTests.TestJZ072_地区神社授黑刀且离场撤销双方牌库搜索限制"
+    ],
+    "JZ073_2_DefenseEqualsAreaMarks": [
+      "JZCardBatchHTests.TestJZ073_防御力等于所结附地区本方标志数"
+    ],
+    "JZ075_1_SkipInvestigationWhileUntapped": [
+      "JZCardBatchCTests.TestJZ075_未横置则略过调查",
+      "BotPassiveLifecycleTests.TestJC098_JZ075_SkipSourcesWithdrawIndependently"
+    ],
+    "JZ076_1_GrantGuardAndCrook": [
+      "JZCardBatchDTests.TestJZ076_宿主获得护卫与罪犯类别",
+      "BotPassiveLifecycleTests.TestJZ057_JZ070_JZ076_IndependentTattoos"
+    ],
+    "LC001_1_InspectOwnDeckTopAnyTime": [
+      "LCCardBatchB4Tests.TestLC001_授权与快照随来源顶牌变化更新",
+      "RuleManagementVisibilityTests.TestVisibility_LC001_文本失活后不再下发顶牌"
+    ],
+    "LC010_2_AuraLocalFriendlyMonkDefense": [
+      "LCCardBatchB2Tests.TestLC010_光环_只加本地区本方僧侣",
+      "BotPassiveLifecycleTests.TestWM074_LC010_LocalEffectsAfterMovement"
+    ],
+    "LC011_2_BarrierInDuskArea": [
+      "LCCardBatchB2Tests.TestLC011_前提_黄昏地区才有屏障"
+    ],
+    "LC015_1_Eternal": [
+      "LCCardBatchB7Tests.TestLC015_永恒_在场受保护_不在场照常进墓地",
+      "LcAdmissionCoverageTests.TestLC015_永恒阻止能力移墓与死亡但保留规则性牺牲"
+    ],
+    "LC015_5_FreeSpellAndShadowWithJiangLian": [
+      "LCCardBatchB7Tests.TestLC015_行为_免付费的两条边界",
+      "LCCardBatchB7Tests.TestLC015_行为_封印江莲后法术牌免付费免忠诚"
+    ],
+    "LC018_2_Trauma3WhileWeaponAttached": [
+      "LCCardBatchBTests.TestPrereq_HasAttachedSub_布尔不叠加"
+    ],
+    "TK001_1_Slow": [
+      "Sys05KeywordFamilyTests.Test族_迟缓进场即横置",
+      "TkCqFirstBatchTests.TestTk_关键词卡行为"
+    ],
+    "TK002_1_GrantAreaSubCategories": [
+      "Sys06PrimitiveBatchBTests.TestTK002_地区获得黄昏与异界类别",
+      "TkCqFirstBatchTests.TestTK002_生产路径_地区获黄昏且消费者即时"
+    ],
+    "TK003_1_Public": [
+      "TkCqFirstBatchTests.TestTk_关键词卡行为",
+      "BotPassiveLifecycleTests.TestTK003_HandOnlyPublicDoesNotEnableTokenReturn"
+    ],
+    "TK004_1_CannotBeAttachedAny": [
+      "CqTkThirdBatchTests.TestTk004_拦所有附属而TK013只拦装备"
+    ],
+    "TK004_2_SecretDuelAlchemistShownBonus1": [
+      "BotPassiveLifecycleTests.TestTK004_XG048_ShownScoreByOrganizationAndPrintedBlades"
+    ],
+    "TK005_1_Spirit": [
+      "TkCqFirstBatchTests.TestTk_关键词卡行为"
+    ],
+    "TK006_1_Guard1": [
+      "Sys05KeywordFamilyTests.Test族_护卫1落属性通道",
+      "TkCqFirstBatchTests.TestTk_关键词卡行为"
+    ],
+    "TK009_2_BlackStarPerTimeMarker": [
+      "CqTkThirdBatchTests.TestTk009_标志数驱动势力值",
+      "BotPassiveLifecycleTests.TestTK009_TimeMarkers"
+    ],
+    "TK010_1_CoreDefense": [
+      "BqCoreAreaTests.TestBQ043_TK010_真实核心调用生成触手_防御绑定选定核心且白刀看实时地区"
+    ],
+    "TK010_2_TwoWhiteStrikesWithCore": [
+      "BqCoreAreaTests.TestBQ043_TK010_真实核心调用生成触手_防御绑定选定核心且白刀看实时地区"
+    ],
+    "TK013_1_CannotBeEquipped": [
+      "CqTkThirdBatchTests.TestTk004_拦所有附属而TK013只拦装备"
+    ],
+    "WM006_3_DefenseAndSecretDuelByRoles": [
+      "WmCardTextGapTests.TestWM006_其他本方三个子类别的并集同时用于防御与隐秘对抗"
+    ],
+    "WM013_2_FirstRaptorCostMinusTwoPerTurn": [
+      "P3RenewableCostModTests.TestRenewableCost_WM013副名减二且打出与现身共用额度",
+      "WMCardBatchOTests.TestWM013_副名首张减费双通道共用额度"
+    ],
+    "WM014_1_BuffIfSptOrBehindOnScore": [
+      "WmGapCardTests.TestWM014_分数落后时获得防御杀伤与撤回"
+    ],
+    "WM014_2_ReplaceCombatDamageWithDestroyCovert": [
+      "WmGapCardTests.TestWM014_本地区多个暗藏者时只消灭所选的那一张",
+      "WmGapCardTests.TestWM014_本地区没有暗藏者时不询问照常分配",
+      "WmGapCardTests.TestWM014_选择替代时伤害不落地改为消灭暗藏者"
+    ],
+    "WM015_1_UseStrengthIconsForContest": [
+      "WmCardTextGapTests.TestWM015_按行动顺位在每次适用对抗前独立确认图标用途"
+    ],
+    "WM018_3_GraveyardLock": [
+      "WmGapCardTests.TestWM018_墓地封锁的四处门禁",
+      "WmGapCardTests.TestWM018_未结附时不封锁"
+    ],
+    "WM021_1_ShownVampireBonus": [
+      "WmCardTextGapTests.TestWM021_WM076_WM083_实卡对抗按展示牌类别和现操控者计分"
+    ],
+    "WM024_1_ExtraCostPerExposed": [
+      "WMCardBatchPTests.TestWM024_额外费用乘算与双通道"
+    ],
+    "WM025_4_VampireRevealCostMinusSecretMarks": [
+      "JzWmPermissionAndValueTests.TestWM025_实际现身只减本方吸血鬼费用且正常打出不减",
+      "JzWmPermissionAndValueTests.TestWM025_持续动态减费按通道阵营类别实时变化"
+    ],
+    "WM027_1_UniquePathAtMostOne": [
+      "BotPassiveLifecycleTests.TestWM027_Path"
+    ],
+    "WM030_1_BlackStarInDestroyedArea": [
+      "WmCardTextGapTests.TestWM030_只有站在已毁灭地区的本方邪教徒获得黑星",
+      "WmD04D07GrantTests.TestWM030_自己只在毁灭地区且仍是邪教徒时获得光环黑星"
+    ],
+    "WM030_2_BlackEyeIfTwoSecret": [
+      "WmAdmissionCoverageTests.TestWM030_本方两枚隐秘只授予本方邪教徒黑眼并到阈值以下撤销",
+      "WmD04D07GrantTests.TestWM030_双隐秘下自己仍须符合邪教徒条件才得黑眼"
+    ],
+    "WM035_2_AllFriendlyHumansGainHost": [
+      "WmAdmissionCoverageTests.TestWM035_光环只授予本方人类且离场撤销跨区类别"
+    ],
+    "WM041_3_RenownToOwnPublic": [
+      "WmD04D07GrantTests.TestWM041_本方公开角色得声望_敌方角色失去声望"
+    ],
+    "WM041_3b_DenyRenownToEnemies": [
+      "JzWmContinuousPrimitiveTests.TestWM041_仅敌方声望被禁止且固有和后来授予均受约束",
+      "WmD04D07GrantTests.TestWM041_本方公开角色得声望_敌方角色失去声望"
+    ],
+    "WM044_2_AllCovertSlow": [
+      "WmCardTextGapTests.TestWM044_双方暗藏者获得迟缓且闪烁后保留横置"
+    ],
+    "WM054_2_ProtectHandFromEnemyDiscard": [
+      "WmCardTextGapTests.TestWM054_挡敌方能力弃牌但允许己方弃牌与离场后弃牌"
+    ],
+    "WM074_2_AuraLocalSlow": [
+      "BotPassiveLifecycleTests.TestWM074_LC010_LocalEffectsAfterMovement"
+    ],
+    "WM076_2_ShownPenalty": [
+      "WmCardTextGapTests.TestWM021_WM076_WM083_实卡对抗按展示牌类别和现操控者计分"
+    ],
+    "WM076_3_InspectionPermission": [
+      "JzWmPermissionAndValueTests.TestWM076_许可投影和撤销且秘密计划仍可被选择"
+    ],
+    "WM079_3_JoinPowerContestWherePasserby": [
+      "WmGapCardTests.TestWM079_异地区有无知路人时参与该地区势力对抗",
+      "WmGapCardTests.TestWM079_文本空白后不再跨区参与势力对抗"
+    ],
+    "WM082_3_DenyBarrier": [
+      "JzWmContinuousPrimitiveTests.TestWM082_禁止屏障不被重新授予绕过且来源离场恢复"
+    ],
+    "WM086_1_PlayFromAssetIfPsychic": [
+      "JzWmPermissionAndValueTests.TestJZ063_WM086_显式封印自身及资产区许可不扩大其他来源",
+      "WmGapCardTests.TestWM086_从资产区真实打出_扣费与结算后入墓"
+    ],
+    "WM093_2_DeployByCouncilMarks": [
+      "JzWmPermissionAndValueTests.TestWM093_每位玩家按自己的秘社标志派遣减费或禁止"
+    ],
+    "WM094_2_RevealLockTax": [
+      "WmGapCardTests.TestWM094_没有指挥部时不收现身税",
+      "WmGapCardTests.TestWM094_现身须为每个锁定标志付1否则终止"
+    ],
+    "WM095_2_GrantFamousToOwnedSubCategories": [
+      "WmGapCardTests.TestWM095_本方拥有的梦境梦魇幽灵牌获得传闻",
+      "WmGapCardTests.TestWM095_被授予传闻的牌同样被枯井命中"
+    ],
+    "WM096_2_LockAttachedHost": [
+      "WmAbilityEvidenceTests.TestWM096_宿主同步行动拒绝扣费及入栈_离场后能实际发动",
+      "WmGapCardTests.TestWM096_附属离场后四条禁止同时解除"
+    ],
+    "WM098_2_BlockEnemyFamousAbilities": [
+      "WmGapCardTests.TestWM098_阻止敌方传闻发动并保留本方传闻"
+    ],
+    "XG003_2_PreventTermination": [
+      "XgStackAndResetTests.TestXG003_允许响应但免于终止且按拥有者置底"
+    ],
+    "XG005_4_EnemyCharacterResetTax": [
+      "XgStackAndResetTests.TestXG005_效果只在实际重置时向被重置者的控制者收费",
+      "XgStackAndResetTests.TestXG005_重置步骤先恢复资产且仅向敌方角色控制者收费"
+    ],
+    "XG006_4_DiscountSelectedDomain": [
+      "XgRoundTwoDsTests.TestXG006_三态实际支付与异领域不减费"
+    ],
+    "XG015_5_DoubleIconsInWater": [
+      "XgStackAndResetTests.TestXG015_水域倍增六类当前图标且防御独立计算"
+    ],
+    "XG018_2_PlayRenownFromAsset": [
+      "XgRoundThreeDsTests.TestXG018_许可只覆盖声望角色且来源离场即撤权",
+      "XgRoundThreeDsTests.TestXG018_资产区真实声望角色按印刷费用打出且双方各加暴露"
+    ],
+    "XG020_3_BlockRememberedCost": [
+      "XgRoundTwoDsTests.TestXG020_禁令未生效可响应且只封所选费用",
+      "XgStackAndResetTests.TestXG020_选数前不封锁且选数后只封敌方印刷费用"
+    ],
+    "XG022_4_LoseSlow": [
+      "XgNextRoundDsTests.TestXG022_迟缓声望传闻与实付横置具名检索",
+      "XgStackAndResetTests.TestXG022_有隐秘时进场不因迟缓横置"
+    ],
+    "XG024_3_SuppressHostAbilities": [
+      "XgStackAndResetTests.TestXG024_叠加压制可以恢复原宿主且保留印刷领域",
+      "XgStackAndResetTests.TestXG024_新行动和新触发被压制而已入栈能力继续结算"
+    ],
+    "XG027_2_CurseDiscount": [
+      "XgStackAndResetTests.TestXG027_诅咒实付少一费且离场恢复原费用"
+    ],
+    "XG036_3_BlackEyeInWildMountainRuined": [
+      "XgFirstBatchTests.TestXg036_真实毁灭和移动自动重算黑眼且多前提只给一次"
+    ],
+    "XG038_5_SorceryTargetProtection": [
+      "XgStackAndResetTests.TestXG009和XG038_事务目标保护与两条合法分支共用打出和结算判据"
+    ],
+    "XG039_2_DiscountFirstBigCardPerTurn": [
+      "XgRoundThreeDsTests.TestXG039_免费打出消费资格且下回合恢复",
+      "XgRoundThreeDsTests.TestXG039_打出与付费现身共用首次资格且两种顺序"
+    ],
+    "XG040_3_HostWater": [
+      "XgStackAndResetTests.TestXG040_结附后只毁灭该地区且水域在离场时撤销"
+    ],
+    "XG046_4_CountPowerForAreaWin": [
+      "XgStackAndResetTests.TestXG046_双方独立次数用自己手牌且俱乐部标志算入地区阈值"
+    ],
+    "XG047_2_SkipResetAtAttachedArea": [
+      "XgStackAndResetTests.TestXG047_结附地区正背面角色略过重置且离场恢复"
+    ],
+    "XG048_5_ShownOutlawBonus": [
+      "XgThirdBatchTests.TestNp62_展示罪犯角色牌按自身印刷图标数加成",
+      "BotPassiveLifecycleTests.TestTK004_XG048_ShownScoreByOrganizationAndPrintedBlades"
+    ],
+    "XQ001_1_SilenceLocalCharacterAbilities": [
+      "XQCardBatchJTests.TestXQ001_封锁同地区角色且横置即解除",
+      "XqAdmissionCoverageTests.TestXQ001_角色附属行动及合成触发同受地区封锁"
+    ],
+    "XQ006_1_PreventNonCombatDamage": [
+      "XQCardBatchKTests.TestXQ006_创伤不被防止",
+      "XQCardBatchKTests.TestXQ006_战斗伤害只受灵体条件影响",
+      "XQCardBatchKTests.TestXQ006_非战斗伤害被防止"
+    ],
+    "XQ013_A_UniquePathAtMostOne": [
+      "XqAdmissionCoverageTests.TestXQ013_真实道途超限由控制者选择牺牲",
+      "BotPassiveLifecycleTests.TestXQ013_Path"
+    ],
+    "XQ013_B_RewriteAllyVampireIcons": [
+      "XqAdmissionCoverageTests.TestXQ013_四种图标逐项改写且离场恢复"
+    ],
+    "XQ015_A_RewriteOwnedCharacterSubCategories": [
+      "XqAdmissionCoverageTests.TestXQ015_非人类分支角色限定与离场恢复"
+    ],
+    "XQ022_1_BlockSorceryWhileUntapped": [
+      "XQCardBatchKTests.TestXQ022_事务封锁随横置重置离场更新"
+    ],
+    "XQ025_1_DeployCovertCostPlusWhileUntapped": [
+      "XqAdmissionCoverageTests.TestXQ025_向对方监控的地区秘密派遣按横置状态实付"
+    ],
+    "XQ030_A_AllyDefenseAndIconLoss": [
+      "XqAdmissionCoverageTests.TestXQ030_多来源重算与移除无残账",
+      "XqAdmissionCoverageTests.TestXQ030_附属区正面角色加防且失去黑白刀",
+      "XqAdmissionCoverageTests.TestXQ030_黑白刀都移除且来源离场恢复"
+    ],
+    "XQ031_1_AuraDefenseAndBarrierToRenown": [
+      "RuleManagementKeywordTests.TestXQ031_失去声望后加成撤回_恢复后只一份",
+      "XQCardBatchH2Tests.TestXQ031_敌方声望角色不受影响",
+      "XQCardBatchH2Tests.TestXQ031_本方声望角色获得加成而非声望角色不受影响"
+    ],
+    "XQ043_A_RewriteSpiritIconsInArea": [
+      "XQCardBatchC2Tests.TestXQ043_只改写所结附地区内的灵体",
+      "XqAdmissionCoverageTests.TestXQ043_空鸣御守结附角色后仍按同区灵体转换"
+    ],
+    "ZHBH005_2_WhiteEyePerAdvanceMarker": [
+      "BhThirdBatchTests.TestBH005_秘密打出后第一推进保持背面_第二选区公开_以转变面进场并清标志再抓"
+    ],
+    "ZHJZ065_1_DefenseEqualsSealedCount": [
+      "JZCardBatchHTests.TestZHJZ065_封印数变化后防御力实时跟随"
+    ],
+    "ZHWM026_1_Spirit": [
+      "WMCardBatchLTests.TestZHWM026_灵体与准备步骤转变",
+      "WmAbilityEvidenceTests.TestZHWM026_背面形态离场即回退印刷面且回场变成WM026"
+    ]
+  },
+  "动作": {
+    "BQ034_4_SacrificeAttachmentToTerminateTargetingCard": [
+      "BqTacticalFollowupTests.TestBQ034_仅敌方实际卡牌可终止_只能牺牲目标身上本方附属"
+    ],
+    "BQ041_2_LocalBloodAttachmentUnlessEnemyPays": [
+      "BqTacticalFollowupTests.TestBQ041_本地区鲜血触发敌方实付或弃牌_赢区真实撤回"
+    ],
+    "BQ044_1_OwnSacrificePayThenEnemySacrifice": [
+      "BqCoreAreaTests.TestBQ044_仅真实牺牲触发_按失控报价并由敌方选择角色或附属"
+    ],
+    "BQ048_1_CoreCommandModes": [
+      "BqCoreAreaTests.TestBQ048_重置仅本局选定核心且放真实黑刀标志"
+    ],
+    "BQ053_4_LeaveRemoveOutOfControl": [
+      "BqThirdBatchTests.TestBQ053_公开护卫1与进场离场各移除一个失控标志_他人离场不触发"
+    ],
+    "BQ115_3_InvokeCoreAndOptionalMove": [
+      "BqCoreAreaTests.TestBQ045_两张任务的进场触发在入栈前选核心目标"
+    ],
+    "BQ117_2_WinPlacePowerPerFriendlyUndeadAtTarget": [
+      "BqCoreAreaTests.TestBQ117_真实进场按实际横置研究数生成行尸_赢取按选区本方不死数放势力"
+    ],
+    "CQ021_1b_RenownTriggerIfSecret": [
+      "P3KeywordsTests.TestCQ021_SecretRenownSoloAndSharedCap"
+    ],
+    "JC040_1_CurbByDiscardCount": [
+      "JcSecondATests.TestJC040_敌方一次弃两张易主后仍遏制原对手两次量"
+    ],
+    "JZ030_1_DeathPredictByTimeMarkers": [
+      "JZCardBatchETests.TestJZ030_死亡触发按卡上时间标志预测",
+      "JZCardBatchETests.TestJZ030_预测零不打开窗口且同一实例两次死亡各读本次标志"
+    ],
+    "JZ041_2_ExtraTraumaOnHostDamaged": [
+      "JZCardBatchCTests.TestJZ041_宿主受伤追加创伤",
+      "Sys06PrimitiveBatchBTests.TestJZ041_宿主受伤额外造成创伤",
+      "JZCardBatchCTests.TestJZ041_LethalHitDoesNotDamageGraveyard",
+      "JZCardBatchCTests.TestJZ041_ReenteredHostDoesNotInheritOldHit",
+      "P3MassTests.TestJC047_RejectCharacterInsteadOfRegionBeforeSpending",
+      "P3MassTests.TestAreaMassCardsOfferRegionsOnly"
+    ],
+    "JZ067_1_RandomTopPredict": [
+      "JZCardBatchMTests.TestJZ067_对手空手仍预测且无梦魇不问洗牌",
+      "JZCardBatchMTests.TestJZ067_预测真实挂起期间锁住随后可选洗牌",
+      "JzSettlementUiTests.TestJZ067_确认洗牌后才清理事务及堆叠"
+    ],
+    "WM001_2_PredictAfterDuelIfYellow": [
+      "JzWmCardWiringTests.TestWM001_只有本次展示且本方有黄才开预测一窗口",
+      "SecretDuelAfterEffectTests.TestWM001_实际对抗后黄资产才预测且未展示不触发"
+    ],
+    "WM044_3_WinInspectCovertOrPlan": [
+      "WmCardTextGapTests.TestWM044_本方获胜后检视暗藏者或秘密计划"
+    ],
+    "WM045_4_Advance3LatentAll": [
+      "JzWmCardWiringTests.TestWM045_真实推进三才牺牲并仅洗同区同方多个暗藏者",
+      "WMCardBatchFTests.TestWM045_逐卡翻面与一次性洗混",
+      "SnapshotDeltaTests.TestDQ004_跨区洗混全量和增量保序且仅授权者可见附属身份",
+      "WmFeedbackD5Tests.TestS08_洗混表现事件按组发布且原序也播"
+    ],
+    "WM052_2_PlaceHandCharacterCovert": [
+      "WmAdmissionCoverageTests.TestWM052_公开角色可以经效果暗藏且只在隐士秘社预测"
+    ],
+    "XG009_1_SearchCosineAfterDuel": [
+      "XgNextRoundDsTests.TestXG009_隐秘段检索余弦切洗牌展示置顶且快速行动独立"
+    ],
+    "XG023_2_BarrierDuelAndPredict": [
+      "XgSharedRegressionTests.TestXG023_先对抗再按隐秘等级决定是否预测一张"
+    ],
+    "XG033_1_TraumaDuelAndDestroy": [
+      "XgStackAndResetTests.TestXG033_创伤先于对抗且隐秘领先时清除双方有创伤角色"
+    ]
+  }
+}

@@ -47,7 +47,7 @@ namespace Script.Net.Godot
             int strength = Stat(core, CombatType.Strength);
             int danger = Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength) -
                 (from == area && !core.IsTapped ? 0 : strength);
-            int gainedDomains = from == area ? 0 : core.MagicDomains?.Count ?? 0;
+            int gainedDomains = from == area ? 0 : SpiritDomains(core);
             bool protectedThere = core.HasDamageShield || IsSpirit(core) && DomainBalance(area, _seat) + gainedDomains > 0;
             if (Pending(area, CombatType.Strength) && danger >= RemainingDefense(core) &&
                 (!protectedThere || EnemyTrauma(area) >= RemainingDefense(core))) return -25;
@@ -101,7 +101,7 @@ namespace Script.Net.Godot
             if (loss < 2 || draws > LibraryBudget()) return 0;
             int cards = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
             bool unlock = _cards.Any(c => c.Uid != uid && (c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat ||
-                c.Zone == CardZone.AreaZone && c.ControllerId == _seat && c.IsCovert) && Template(c) is { } template &&
+                c.ControllerId == _seat && SnapshotFilter.IsAreaCovert(c)) && Template(c) is { } template &&
                 RunawayBlocks(template) && MeetsLoyalty(template) && (price?.Invoke(c.Uid) ?? template.Cost) is int cost &&
                 cost >= 0 && cost <= manaAfter);
             if (loss == 2 && (cards > 2 || IsLiveOfficer || draws == 0)) return 0;
@@ -115,7 +115,7 @@ namespace Script.Net.Godot
         {
             if (Runaway != 2 || card?.Colors.Contains(CardColor.Red) != true || IsCard(Find(sourceUid), "BQ064")) return 0;
             int blocked = _cards.Count(c => c.Uid != sourceUid && (c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat ||
-                c.Zone == CardZone.AreaZone && c.ControllerId == _seat && c.IsCovert) && Template(c) is { } next &&
+                c.ControllerId == _seat && SnapshotFilter.IsAreaCovert(c)) && Template(c) is { } next &&
                 !next.SubCategories.Contains("命令") && !CoreDeckRule.IsCoreCharacter(next) && MeetsLoyalty(next));
             if (blocked == 0) return 0;
             bool cure = LibraryBudget() >= 3 && _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat &&

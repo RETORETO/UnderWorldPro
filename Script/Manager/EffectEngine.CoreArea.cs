@@ -291,10 +291,8 @@ namespace Script.Manager
             int player = EffectController(source);
             bool latent = ArgAt(action, 0, "") == "潜伏";
             var targets = areas.Where(uid => ZoneManagerRef.IsCoreOrTentacleArea(player, uid))
-                .SelectMany(ZoneManagerRef.GetAllCardsInAreaIncludingAttached)
-                .Where(card => !card.IsDying && (latent
-                    ? CardManager.IsFaceUpAreaCharacter(card) || CardManager.IsAttachedCharacterQualified(card)
-                    : card.CurrentZone == CardZone.AreaZone && card.IsCovert))
+                .SelectMany(uid => ZoneManagerRef.GetAreaCharactersAndCovert(0, uid))
+                .Where(card => latent ? !card.IsCovert : card.IsCovert)
                 .Distinct().ToList();
             foreach (var card in targets)
             {

@@ -1096,6 +1096,16 @@ namespace Script.Tests
 
             ResolveStack(game);
             Assert.AreEqual(CardZone.Hand, fish2.CurrentZone, "版本锁生效：离墓后不得再从手牌拉回场上");
+
+            var fish3 = game.CardManager.CreateCardInstance(tmpl, 1);
+            game.ZoneManager.MoveToDeckTop(fish3, 1);
+            game.CardManager.MoveCardToGraveyard(fish3, GraveyardEntryCause.Effect);
+            gw.AnswerOnlyCandidate();
+            Assert.IsFalse(game.StackManager.IsEmpty);
+            game.CardManager.MoveCardToHand(fish3);
+            game.ZoneManager.MoveToGraveyard(fish3, 1);
+            ResolveStack(game);
+            Assert.AreEqual(CardZone.Graveyard, fish3.CurrentZone, "同一实例返回墓地，旧触发不能拉回新版本");
         }
     }
 }

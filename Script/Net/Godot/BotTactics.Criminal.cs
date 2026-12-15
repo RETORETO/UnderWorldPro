@@ -10,6 +10,11 @@ namespace Script.Net.Godot
         private bool SebastianReady => _cards.Any(c => IsCard(c, "BQ082") &&
             (c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat || c.Zone == CardZone.AreaZone && c.ControllerId == _seat));
 
+        internal static bool SebastianTarget(ZoneCardRef card) =>
+            Template(card) is { } template && template.CategoryFlag.HasFlag(CardCategory.Character) &&
+            (card._removedSubCategories.Existing?.Contains("学者") == true ||
+             card._subCategories.Existing?.Contains("学者") != true && !template.SubCategories.Contains("学者"));
+
         private static bool CriminalRevivalPayload(ZoneCardRef card) =>
             IsCard(card, "WM060") || IsCard(card, "BQ086") || IsCard(card, "BQ087") ||
             IsCard(card, "CQ031") || IsCard(card, "CQ032") || Template(card) is { Cost: >= 5 } template &&
@@ -19,7 +24,7 @@ namespace Script.Net.Godot
         {
             var data = Template(card);
             if (data == null || card.Zone != CardZone.Hand) return double.PositiveInfinity;
-            if (CriminalRevivalPayload(card) && SebastianReady && !_snapshot.GraveyardLocked) return -9;
+            if (SebastianTarget(card) && CriminalRevivalPayload(card) && SebastianReady && !_snapshot.GraveyardLocked) return -9;
             bool duplicates = _cards.Count(other => other.Zone == CardZone.Hand && other.ZoneOwnerId == _seat &&
                 other.TemplateUid == card.TemplateUid) > 1;
             return 4 + Math.Max(0, data.Investigation + data.Strength + data.Power) +
@@ -91,7 +96,7 @@ namespace Script.Net.Godot
 
         internal bool CriminalAcceptsRevivalDuel(string sourceUid)
         {
-            if (_snapshot.GraveyardLocked || !Grave(_seat).Any(c => CriminalRevival(c.Uid) >= 14)) return false;
+            if (_snapshot.GraveyardLocked || !Grave(_seat).Any(c => SebastianTarget(c) && CriminalRevival(c.Uid) >= 14)) return false;
             int own = OwnDuelForecast(sourceUid, _ => 2);
             int enemy = EnemyDuelForecast();
             return own >= 6 && own > enemy;

@@ -420,6 +420,9 @@ namespace Script.Net.Godot
         /// </summary>
         public bool HandleMessage(string sessionId, string envelopeType, string payload)
         {
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var messageAudit = new FrameAuditSpan("audit.message");
+#endif
             if (!_serving) return false;
             int seatOfSender = SeatOfSession(sessionId);
             if (envelopeType == NetEnvelope.Types.ChoiceResult)
@@ -519,9 +522,17 @@ namespace Script.Net.Godot
 
             public void Dispose()
             {
-                if (--_host._batchDepth == 0 && _host._publicationPending)
-                    _host.PushSnapshot();
+                if (--_host._batchDepth != 0 || !_host._publicationPending) return;
+                if (_host._transport is LocalMatchTransport local && local.HasPublishedInPoll &&
+                    local.DeferTrailingPublication(_host.FlushPendingPublication)) return;
+                _host.PushSnapshot();
             }
+        }
+
+        private void FlushPendingPublication()
+        {
+            // An explicit publication or StopServing may have superseded this request.
+            if (_serving && _publicationPending) PushSnapshot();
         }
 
         private void RequestSnapshot()
@@ -547,6 +558,9 @@ namespace Script.Net.Godot
         public void PushSnapshot()
         {
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.build");
+            // 本地传输只入队，整次同步发布内规则状态不变。回调和远程传输保持独立。
+            using var publication = _transport is LocalMatchTransport && OnServerSnapshot == null
+                ? Game?.TurnManager?.EffectEngineRef?.BeginLegalityProjection() : null;
             var snap = PublicationSource();
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.built");
             if (snap == null)
@@ -568,15 +582,21 @@ namespace Script.Net.Godot
             foreach (var z in snap.Zones) if (z.Zone == Script.Enums.CardZone.Hand) handCount++;
             GD.Print($"[MatchHost] {MatchId} 下行快照 总卡数={snap.Zones.Count} 手牌数={handCount}（按玩家过滤）");
 
-            for (int seat = 1; seat <= 2; seat++)
+            // Local sends only enqueue owned copies. The two viewers can share
+            // read-only rule scans until the next callback or authoritative action.
+            using (_transport is LocalMatchTransport && OnServerSnapshot == null
+                ? Game?.TurnManager?.EffectEngineRef?.JoinReadOnlyProjection() : null)
             {
-                string sid = SessionOfSeat(seat);
-                if (string.IsNullOrEmpty(sid) || !_transport.IsSessionConnected(sid)) continue;
-                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.legality", WebSafeText.Int(seat));
-                var legality = BuildLegalityView(seat);
-                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.filter");
-                SendSnapshotToSeat(seat, sid, snap, legality);
-                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.sent");
+                for (int seat = 1; seat <= 2; seat++)
+                {
+                    string sid = SessionOfSeat(seat);
+                    if (string.IsNullOrEmpty(sid) || !_transport.IsSessionConnected(sid)) continue;
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.legality", WebSafeText.Int(seat));
+                    var legality = BuildLegalityView(seat);
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.filter");
+                    SendSnapshotToSeat(seat, sid, snap, legality);
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.sent");
+                }
             }
 
             OnServerSnapshot?.Invoke(snap);

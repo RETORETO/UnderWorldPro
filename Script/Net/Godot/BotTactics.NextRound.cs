@@ -71,13 +71,14 @@ namespace Script.Net.Godot
         private int NextActionPower(ZoneCardRef card)
         {
             if (!ReadyNextAction(card)) return 0;
-            if (card.IsCovert && card.CovertPowerSuppressed) return 0;
+            // 换先手不等于现身。背面沿用规则势力，不读取印刷或授予的白星。
+            if (card.IsCovert) return Stat(card, CombatType.Power);
             var template = Template(card);
             int first = card.FinalIconCounts?.GetValueOrDefault("先手势力")
                 ?? (card.IconLossAttrs?.Contains("先手势力") == true ? 0 :
                     (card.PrintedEffectsSuppressed ? 0 : template?.FirstStrikePower ?? 0) +
                     (card.GrantedAttributes?.GetValueOrDefault("先手势力") ?? 0));
-            return (card.IsCovert ? 1 : card.CurrentPower) + (card.ControllerId == NextFirstSeat ? first : 0);
+            return card.CurrentPower + (card.ControllerId == NextFirstSeat ? first : 0);
         }
 
         private double RawNextWindowReactionValue(ZoneCardRef card, PlayerCardData template = null)

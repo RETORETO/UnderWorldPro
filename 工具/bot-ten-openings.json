@@ -1,0 +1,3715 @@
+[
+ {
+  "Key": "BH013|BH013_2_AttachFromGraveOnDiscard|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14492
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ016": "WM001",
+   "JZ008": "JC001",
+   "JZ012": "JC003",
+   "WM011": "JZ002"
+  },
+  "Deck": "auto-BH007"
+ },
+ {
+  "Key": "BH015|BH015_2_BecomeVampireMageThenDraw|AreaZone|activate",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14369
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund3",
+   "after:BH015_1_BecomeVampireThenDrink",
+   "rival:fund6"
+  ],
+  "Deck": "auto-BQ033"
+ },
+ {
+  "Key": "BH027|BH027_1_PrepareTraumaRemoveOutOfControlOptionalDraw|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14629
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund3",
+   "before:BH021",
+   "asset:JC042",
+   "asset:BQ056",
+   "local:1",
+   "hold:12"
+  ],
+  "Swap": {
+   "CQ018": "BH021"
+  },
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BH029|BH029_2_SecretShield|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14360
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "asset:BQ053"
+  ],
+  "Swap": {
+   "BQ072": "BH029",
+   "BQ074": "BQ053"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "BH033|BH033_2_ForcedDestroyOvercostedEntry|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 22083
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund3",
+   "before:JC042",
+   "after:turn4",
+   "after:JC042_1_CostReduce2",
+   "after:BQ047",
+   "asset:BQ053",
+   "asset:JC045",
+   "hold:12"
+  ],
+  "Swap": {
+   "CQ013": "BH033",
+   "JC046": "BQ053"
+  },
+  "Deck": "auto-BQ047"
+ },
+ {
+  "Key": "BH037|BH037_1_DiscardHandDrawEqualBonus|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:body"
+  ],
+  "Swap": {
+   "BQ072": "BH037"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "BH039|BH039_2_OnEnterGraveyardPlacePower|Graveyard|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14242
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ091",
+   "before:WM001",
+   "asset:JZ049",
+   "asset:JC001",
+   "discard:BH039"
+  ],
+  "Swap": {
+   "CQ028": "JC001",
+   "BQ084": "BQ091",
+   "BQ083": "WM001"
+  },
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BH040|BH040_1_UncoverReviveUndeadCovert|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14200
+  },
+  "Opponent": "green-black-renown",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "before:fund2",
+   "discard:JZ049"
+  ],
+  "Swap": {
+   "CQ028": "JZ003",
+   "BQ084": "JC001",
+   "BQ083": "WM001"
+  },
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BH041|BH041_2_EndDrawWithScarabOrDeparture|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14555
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BH045|BH045_3_WinDuelRecoverFromGrave|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14440
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BH039": "WM083",
+   "JC084": "JC001",
+   "BQ001": "JC003",
+   "BH006": "JZ002"
+  },
+  "Deck": "auto-BH042"
+ },
+ {
+  "Key": "BH054|BH054_2_FlickerWhenEnemyTargetsHost|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14201
+  },
+  "Opponent": "auto-WM041",
+  "Setup": [
+   "before:JC125",
+   "respond:WM043"
+  ],
+  "Deck": "auto-BH052"
+ },
+ {
+  "Key": "BH055|BH055_1_OnRenownOrWeiMingDeckTopToTappedAsset|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14181
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:LC005",
+   "asset:JC079"
+  ],
+  "Swap": {
+   "BH052": "JC079",
+   "BQ104": "LC005"
+  },
+  "Deck": "auto-BH052"
+ },
+ {
+  "Key": "BH057|BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14195
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund3",
+   "after:JC125",
+   "after:JC125",
+   "rival:fund3",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "BH058|BH058_2_EnterMoveFriendlyCovert|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14400
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:covert",
+   "local:other"
+  ],
+  "Deck": "auto-BQ043"
+ },
+ {
+  "Key": "BH059|BH059_3_WinRenownDrawAndOptionalCoreToHand|ScoreZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14578
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BQ005|BQ005_2_UntapOnFriendlyCouncilSealed|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14600
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund5",
+   "after:BQ005_3_QuickTapAnyPermanent",
+   "after:BQ011"
+  ],
+  "Swap": {
+   "LC001": "BQ011"
+  },
+  "Deck": "auto-XQ003"
+ },
+ {
+  "Key": "BQ008|BQ008_4_FriendlyMageEntersSealsTappedCharacter|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14520
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-BQ006"
+ },
+ {
+  "Key": "BQ010|BQ010_1_SealSelfAfterSecretDuel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14301
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "JC001": "WM083"
+  },
+  "Deck": "auto-XG006"
+ },
+ {
+  "Key": "BQ013|BQ013_1_DamageTappedAndTapUntappedInArea|Hand|play",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14588
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund3",
+   "before:WM001",
+   "before:JC125",
+   "before:enemy",
+   "rival:body",
+   "local:ally"
+  ],
+  "Swap": {
+   "JC007": "JC125",
+   "WM006": "BQ013"
+  },
+  "Deck": "auto-BH005"
+ },
+ {
+  "Key": "BQ017|BQ017_1_EnterAttachEquipFromGraveyard|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14197
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "before:fund2",
+   "discard:XQ047"
+  ],
+  "Swap": {
+   "BH008": "WM001",
+   "BH009": "XQ047",
+   "BH010": "JC001",
+   "BH014": "JZ003"
+  },
+  "Deck": "auto-BH007"
+ },
+ {
+  "Key": "BQ018|BQ018_3_EnterBuffSpiritIfAnchorSealed|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14343
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ011",
+   "asset:JC001",
+   "search:BQ009"
+  ],
+  "Swap": {
+   "BQ025": "JC001",
+   "CQ006": "BQ011",
+   "JZ016": "BQ009"
+  },
+  "Deck": "auto-JC015"
+ },
+ {
+  "Key": "BQ019|BQ019_2_BarrierAndAttachedCharacterDestructionProtection|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14545
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:XQ047",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "BQ024": "JC125",
+   "JC016": "XQ047"
+  },
+  "Deck": "auto-BQ019"
+ },
+ {
+  "Key": "BQ022|BQ022_1_RecycleOnHostLeave|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14472
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-BQ019"
+ },
+ {
+  "Key": "BQ025|BQ025_2_RevealAndReattachAfterHostDeath|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14625
+  },
+  "Opponent": "auto-JC109",
+  "Swap": {
+   "WM018": "JZ019"
+  },
+  "Deck": "auto-JC015"
+ },
+ {
+  "Key": "BQ027|BQ027_2_AfterSecretDuelDrinkBlood|DuelShown|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 60948
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "before:WM021",
+   "before:WM083",
+   "discard:BQ040",
+   "asset:JC028",
+   "asset:WM003"
+  ],
+  "Swap": {
+   "BH019": "WM083",
+   "XQ012": "BQ040",
+   "JC029": "WM001",
+   "XG010": "WM003"
+  },
+  "Deck": "auto-WM027"
+ },
+ {
+  "Key": "BQ030|BQ030_1_OnAttachedToFriendlyCharacterDraw|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14452
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "after:XQ047",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "XG011": "XQ047",
+   "BH019": "JC125"
+  },
+  "Deck": "auto-WM027"
+ },
+ {
+  "Key": "BQ031|BQ031_2_OnAttachedDiscardEnemy|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14173
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:BQ040",
+   "aim:BQ031",
+   "rival:fund6"
+  ],
+  "Swap": {
+   "BH019": "BQ040"
+  },
+  "Deck": "auto-WM027"
+ },
+ {
+  "Key": "BQ031|BQ031_3_OnSecretDuelWonDrinkBlood|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 36759
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM001",
+   "after:WM083",
+   "discard:BQ040",
+   "asset:WM003",
+   "asset:JC028",
+   "duel:win",
+   "hold:10"
+  ],
+  "Swap": {
+   "BH015": "WM083",
+   "XQ012": "BQ040",
+   "JC029": "WM001",
+   "XG010": "WM003"
+  },
+  "Deck": "auto-WM027"
+ },
+ {
+  "Key": "BQ033|BQ033_2_EnterRandomDiscard|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14241
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ011",
+   "asset:JC001",
+   "search:BQ009"
+  ],
+  "Swap": {
+   "CQ009": "JC001",
+   "JC038": "BQ009",
+   "WM025": "BQ011"
+  },
+  "Deck": "auto-BQ033"
+ },
+ {
+  "Key": "BQ034|BQ034_2_ShownInSecretDuelDrinksWithTarget|DuelShown|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 62832
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "before:WM021",
+   "before:WM083",
+   "discard:BQ040",
+   "asset:JC028",
+   "asset:WM003"
+  ],
+  "Swap": {
+   "BQ037": "WM083",
+   "JC029": "WM001",
+   "XG010": "WM003"
+  },
+  "Deck": "auto-BQ032"
+ },
+ {
+  "Key": "BQ034|BQ034_4_SacrificeAttachmentToTerminateTargetingCard|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14162
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:WM021",
+   "after:BQ040",
+   "aim:WM021",
+   "local:ally",
+   "respond:JC129"
+  ],
+  "Deck": "auto-BQ032"
+ },
+ {
+  "Key": "BQ038|BQ038_2_DrinkOnEachFriendlyStrike|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14339
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund6",
+   "before:deploy-BH017",
+   "before:reveal-BH017",
+   "after:deploy-JC029",
+   "after:reveal-JC029",
+   "rival:turn6",
+   "rival:JC125",
+   "local:1",
+   "aim:JC125",
+   "hold:14"
+  ]
+ },
+ {
+  "Key": "BQ041|BQ041_2_LocalBloodAttachmentUnlessEnemyPays|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14232
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM021",
+   "after:BQ040",
+   "aim:WM021",
+   "local:ally"
+  ],
+  "Deck": "auto-BQ032"
+ },
+ {
+  "Key": "BQ044|BQ044_1_OwnSacrificePayThenEnemySacrifice|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14171
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:JC125",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "aim:JC125",
+   "rival:body",
+   "rival:body",
+   "before:enemy",
+   "before:turn6"
+  ],
+  "Swap": {
+   "CQ018": "JC125",
+   "JC060": "WM036",
+   "JC066": "BH021"
+  },
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BQ045|BQ045_2_TapTentacleDestroyLockedAndRenown|AreaZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 82338
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:BQ052",
+   "after:enemy",
+   "after:WM043",
+   "mode:WM043-0",
+   "asset:JC042",
+   "asset:BQ048",
+   "asset:BQ056",
+   "rival:turn5",
+   "rival:JC125",
+   "rival:JC125",
+   "aim:JC125",
+   "local:1",
+   "hold:12"
+  ],
+  "Swap": {
+   "CQ018": "WM043",
+   "JC066": "BQ052"
+  }
+ },
+ {
+  "Key": "BQ047|BQ047_3_DestroyAreaAndSacrificeAssetsForDoomsdayClock|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 52613
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund7",
+   "before:XG040",
+   "before:XG040",
+   "before:XG040",
+   "before:JZ042",
+   "rival:fund8",
+   "hold:18"
+  ],
+  "Swap": {
+   "JZ031": "BQ047",
+   "JZ032": "XG040"
+  },
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "BQ048|BQ048_1_CoreCommandModes|Hand|play:mode:0",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14554
+  },
+  "Opponent": "auto-XQ003",
+  "Setup": [
+   "before:fund4",
+   "before:core",
+   "before:turn7",
+   "rival:turn7",
+   "rival:XQ003",
+   "asset:JC042",
+   "asset:BQ055"
+  ],
+  "Deck": "auto-BQ045"
+ },
+ {
+  "Key": "BQ049|BQ049_1_CoreCommandModes|Hand|play:mode:2",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14596
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ113",
+   "local:task"
+  ],
+  "Swap": {
+   "JC069": "BQ113"
+  },
+  "Deck": "auto-BQ046"
+ },
+ {
+  "Key": "BQ051|BQ051_2_DestroyNonCoreAtCoreOrTentacleAreasThenFillRunaway|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14369
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:core",
+   "local:ally"
+  ],
+  "Deck": "auto-BQ043"
+ },
+ {
+  "Key": "BQ053|BQ053_4_LeaveRemoveOutOfControl|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14409
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:fund6",
+   "before:BQ051",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BQ048",
+   "asset:BQ055",
+   "aim:BQ053",
+   "hold:12"
+  ],
+  "Swap": {
+   "BH058": "BQ051",
+   "JC066": "WM036"
+  },
+  "Deck": "auto-BQ045"
+ },
+ {
+  "Key": "BQ054|BQ054_1_EnterTapLocalCovert|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14573
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-BH027"
+ },
+ {
+  "Key": "BQ054|BQ054_2_HandDiscardPlaceLockMarker|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14207
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ055": "WM001",
+   "XQ023": "JC001",
+   "BQ056": "JC003",
+   "CQ016": "JZ002"
+  },
+  "Deck": "auto-BH027"
+ },
+ {
+  "Key": "BQ058|BQ058_2_WinAreaCanMoveCoreInsteadOfDeckBottom|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14246
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:core",
+   "after:body",
+   "after:body",
+   "local:ally",
+   "rival:fund8"
+  ],
+  "Deck": "auto-BH022"
+ },
+ {
+  "Key": "BQ062|BQ062_1_CoreCommandModes|Hand|play:mode:0",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14345
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:core",
+   "local:ally"
+  ],
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BQ065|BQ065_4_AdvanceToPrintedCoreCostAndPlaceWithOptionalShield|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14538
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-BH022"
+ },
+ {
+  "Key": "BQ070|BQ070_2_EnterTransferFriendlyCouncilSeal|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14242
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ011",
+   "asset:JC001",
+   "aim:BQ009"
+  ],
+  "Swap": {
+   "XQ033": "BQ009",
+   "BH036": "BQ011",
+   "LC007": "JC001"
+  },
+  "Deck": "auto-XQ033"
+ },
+ {
+  "Key": "BQ075|BQ075_1_PrepStepDrawIfGraveyardAtLeast7|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14183
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:WM061",
+   "after:WM061",
+   "asset:JZ049"
+  ],
+  "Swap": {
+   "BQ072": "JZ048",
+   "BQ074": "JZ049",
+   "CQ023": "WM061"
+  },
+  "Deck": "auto-BQ069"
+ },
+ {
+  "Key": "BQ075|BQ075_2_EnterArea1OnEnemyDiscard|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14441
+  },
+  "Opponent": "auto-JC040",
+  "Setup": [
+   "before:fund6",
+   "rival:fund3",
+   "rival:JZ029"
+  ],
+  "Deck": "auto-BQ069"
+ },
+ {
+  "Key": "BQ077|BQ077_3_EnterWaterAreaFromDeckToGraveyard|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14370
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:XG040",
+   "before:WM061",
+   "before:WM061",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "WM001": "WM061",
+   "BQ001": "XG040"
+  },
+  "Deck": "auto-BH042"
+ },
+ {
+  "Key": "BQ078|BQ078_3_DeathReturnUnnamedCorpse|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14476
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "before:fund2",
+   "discard:XQ046",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021"
+  ],
+  "Swap": {
+   "BH042": "XQ046",
+   "BH043": "WM036",
+   "BH056": "JZ003",
+   "BQ001": "BH021",
+   "BQ002": "JC001",
+   "BH006": "JC042"
+  },
+  "Deck": "auto-BH042"
+ },
+ {
+  "Key": "BQ080|BQ080_4_LatentOnScarabAttachmentEnter|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14227
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:BQ091"
+  ],
+  "Swap": {
+   "WM001": "BQ091"
+  },
+  "Deck": "auto-BH042"
+ },
+ {
+  "Key": "BQ081|BQ081_2_MillAfterShownInSecretDuel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14258
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM083"
+  ],
+  "Swap": {
+   "BQ084": "WM083"
+  },
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BQ081|BQ081_3_GraveyardCharacterThenDestroyAttachment|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14352
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ091",
+   "before:WM061"
+  ],
+  "Swap": {
+   "CQ028": "WM061",
+   "BQ084": "BQ091"
+  },
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BQ084|BQ084_3_EnterShuffleAnchorReanimateLocal|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14329
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ011",
+   "before:WM061",
+   "asset:JC001",
+   "search:BQ009",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "CQ028": "BQ009",
+   "BH041": "WM061",
+   "BQ083": "BQ011",
+   "CQ025": "JC001",
+   "JZ053": "JC003"
+  },
+  "Deck": "auto-CQ028"
+ },
+ {
+  "Key": "BQ085|BQ085_1_PrepareGraveyardUpkeep|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14409
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "BQ085|BQ085_2_ReturnGhoulOnFriendlyDeath|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14431
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "before:fund2",
+   "discard:JZ050",
+   "before:JC125",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "BQ083": "JC042",
+   "BQ086": "JC001",
+   "BQ087": "BH021",
+   "BQ090": "WM036",
+   "CQ025": "JC125",
+   "CQ026": "JZ003",
+   "BH041": "WM001"
+  },
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "BQ086|BQ086_3_EnterSealNamedCorpseOnResearch|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14634
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "discard:XQ046",
+   "before:BQ091",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "BQ083": "JC003",
+   "BQ085": "JC001",
+   "BQ087": "BQ091",
+   "CQ025": "JZ003",
+   "CQ026": "WM001",
+   "BH041": "XQ046"
+  },
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "BQ087|BQ087_3_PrepStepReviveToRandomArea|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14313
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM061",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "BQ086": "WM061"
+  },
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "BQ088|BQ088_1_MillRaiseZombieAndSealRepeat|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14438
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "before:fund2",
+   "discard:XQ046",
+   "before:BQ091"
+  ],
+  "Swap": {
+   "BQ083": "WM001",
+   "BQ085": "JZ003",
+   "BQ086": "JC001",
+   "BQ087": "BQ091",
+   "CQ025": "XQ046"
+  },
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "BQ093|BQ093_2_GrantBlackEyeToScarabAttachmentOnCharSealed|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14308
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ091",
+   "after:WM001",
+   "after:BQ088",
+   "asset:JC001",
+   "discard:XQ046",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "JC007": "BQ091",
+   "JC009": "BQ093",
+   "JC012": "JC084",
+   "WM006": "BQ088",
+   "BQ003": "JZ048",
+   "BQ004": "JZ049",
+   "CQ001": "XQ046"
+  },
+  "Deck": "auto-BH005"
+ },
+ {
+  "Key": "BQ098|BQ098_1_EndStepDuelAfterCouncilSeal|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14187
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "after:BQ011",
+   "asset:JC001"
+  ],
+  "Swap": {
+   "BQ006": "BQ011",
+   "JC013": "JC001"
+  },
+  "Deck": "auto-BH051"
+ },
+ {
+  "Key": "BQ101|BQ101_2_OnHostDeathUnsealCharacter|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14238
+  },
+  "Opponent": "auto-WM031",
+  "Setup": [
+   "before:BQ011",
+   "asset:JC001",
+   "search:JZ058",
+   "before:JC125",
+   "aim:JC125",
+   "asset:JC098",
+   "respond:WM036"
+  ],
+  "Swap": {
+   "JC007": "BQ101",
+   "JC009": "JC098",
+   "JC012": "JC125",
+   "WM006": "BQ011",
+   "BQ003": "JZ058",
+   "BQ004": "JZ065"
+  },
+  "Deck": "auto-BH005"
+ },
+ {
+  "Key": "BQ106|BQ106_3a_SpellShield|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14579
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "after:BQ009"
+  ],
+  "Swap": {
+   "JC124": "BQ009",
+   "JZ071": "JC125"
+  },
+  "Deck": "auto-WM092"
+ },
+ {
+  "Key": "BQ106|BQ106_3b_DuelShield|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14301
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ102": "WM083"
+  },
+  "Deck": "auto-WM092"
+ },
+ {
+  "Key": "BQ107|BQ107_3_PayRenownWhenCoreInvoked|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14550
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:BQ114",
+   "after:BQ116",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "CQ018": "BQ116",
+   "JC066": "BQ107"
+  },
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BQ110|BQ110_1_RecycleOnHostLeave|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14501
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-BQ108"
+ },
+ {
+  "Key": "BQ111|BQ111_1_RecycleOnHostLeave|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14500
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-BQ108"
+ },
+ {
+  "Key": "BQ112|BQ112_3_DrawAndOptionalMoveCore|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14537
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:core",
+   "local:other"
+  ],
+  "Deck": "auto-BH022"
+ },
+ {
+  "Key": "BQ112|BQ112_4_WinRenownPlaceCoreAtFirstAndShield|ScoreZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14399
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-BH022"
+ },
+ {
+  "Key": "BQ114|BQ114_3_RenownAndOptionalMoveCore|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14524
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:core",
+   "local:other",
+   "rival:fund8"
+  ],
+  "Deck": "auto-BQ044"
+ },
+ {
+  "Key": "BQ117|BQ117_1_TapResearchAttachmentsAndGenerateZombies|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14434
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ091",
+   "asset:JZ049"
+  ],
+  "Deck": "auto-BQ082"
+ },
+ {
+  "Key": "BQ117|BQ117_2_WinPlacePowerPerFriendlyUndeadAtTarget|ScoreZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14169
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:JZ049",
+   "before:JZ049",
+   "local:1",
+   "hold:9"
+  ],
+  "Deck": "auto-BQ082"
+ },
+ {
+  "Key": "CQ003|CQ003_1_MoveEnemyToOtherArea|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14332
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "rival:body",
+   "before:enemy"
+  ],
+  "Swap": {
+   "CQ002": "WM001"
+  },
+  "Deck": "auto-BQ006"
+ },
+ {
+  "Key": "CQ006|CQ006_4a_TokenOnSorceryPlayed|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14388
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:BQ009",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "JZ016": "BQ009"
+  },
+  "Deck": "auto-JC015"
+ },
+ {
+  "Key": "CQ006|CQ006_4b_TokenOnSecretDuelWon|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14568
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "JZ012": "WM083"
+  },
+  "Deck": "auto-JC015"
+ },
+ {
+  "Key": "CQ008|CQ008_2_PrepareStepSearchUniqueVampire|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 21811
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund8",
+   "after:CQ008",
+   "after:CQ008",
+   "local:other",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "CQ009|CQ009_1_SecretDuelWithBonus3ForThreeSubs|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14183
+  },
+  "Opponent": "green-black-renown",
+  "Setup": [
+   "before:WM061",
+   "after:WM083",
+   "asset:JZ049"
+  ],
+  "Swap": {
+   "CQ008": "WM083",
+   "JC032": "WM061",
+   "JC038": "JC028",
+   "JZ028": "WM021",
+   "WM025": "JZ049"
+  },
+  "Deck": "auto-BQ033"
+ },
+ {
+  "Key": "CQ009|CQ009_2_ReanimateFromGraveIfWonDuelThisTurn|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14183
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "discard:WM021",
+   "after:WM083",
+   "duel:win",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "CQ008": "WM083",
+   "JC032": "WM021",
+   "JC038": "JC001",
+   "JZ028": "WM001",
+   "WM025": "JZ003"
+  },
+  "Deck": "auto-BQ033"
+ },
+ {
+  "Key": "CQ010|CQ010_2_EnterDrawDiscardRepeatPerSecret|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14409
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-CQ007"
+ },
+ {
+  "Key": "CQ010|CQ010_3_PrepareStepTokenIfMostCardsInHand|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14369
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "rival:body",
+   "rival:body",
+   "rival:body"
+  ],
+  "Deck": "auto-CQ007"
+ },
+ {
+  "Key": "CQ013|CQ013_1_DestroyOrPlaceMark|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 52613
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund7",
+   "before:XG040",
+   "before:XG040",
+   "before:XG040",
+   "before:JZ042",
+   "rival:fund8",
+   "hold:18"
+  ],
+  "Swap": {
+   "JZ031": "CQ013",
+   "JZ032": "XG040"
+  },
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "CQ013|CQ013_3_DestroyOtherCharactersLocal|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14539
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-BQ047"
+ },
+ {
+  "Key": "CQ018|CQ018_1_LockMarkerIfSentinel|DuelShown|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14282
+  },
+  "Opponent": "auto-JC109",
+  "Swap": {
+   "BQ042": "WM083"
+  },
+  "Deck": "auto-XQ026",
+  "Council": "MSJC014"
+ },
+ {
+  "Key": "CQ019|CQ019_2_ChargeIfCouncilSentinel|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14369
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund4"
+  ],
+  "Swap": {
+   "BH028": "CQ019"
+  },
+  "Deck": "auto-BH027",
+  "Council": "MSJC014"
+ },
+ {
+  "Key": "CQ021|CQ021_1b_RenownTriggerIfSecret|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14652
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-XG024"
+ },
+ {
+  "Key": "CQ021|CQ021_4_DeathDrawByIconCount|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14431
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021"
+  ],
+  "Swap": {
+   "BQ071": "WM036",
+   "BQ072": "BH021",
+   "BQ074": "CQ021",
+   "CQ023": "JC042"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "CQ022|CQ022_2_DrawWhenHostBecomesSorceryTarget|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14452
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:JC125",
+   "after:JC078",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "BQ072": "JC078",
+   "BQ074": "JC125"
+  },
+  "Deck": "auto-BQ069"
+ },
+ {
+  "Key": "CQ023|CQ023_3_CopyMarkerOnHost|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14244
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "after:WM043",
+   "asset:BQ053",
+   "aim:JC125",
+   "rival:fund6"
+  ],
+  "Swap": {
+   "BQ071": "WM043",
+   "BQ072": "BQ053",
+   "BQ074": "JC125"
+  },
+  "Deck": "auto-BQ069"
+ },
+ {
+  "Key": "CQ024|CQ024_4_GainAttachmentControl|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "auto-BQ082",
+  "Setup": [
+   "rival:BQ091",
+   "before:fund4",
+   "duel:win",
+   "before:WM083"
+  ],
+  "Swap": {
+   "JC095": "WM083"
+  },
+  "Deck": "auto-CQ024"
+ },
+ {
+  "Key": "CQ026|CQ026_3_DiscardThenDrawOnDeckCharToGrave|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14345
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:WM061",
+   "asset:JZ049"
+  ],
+  "Swap": {
+   "BQ086": "WM061",
+   "BQ087": "JZ048"
+  },
+  "Deck": "auto-BQ083"
+ },
+ {
+  "Key": "CQ029|CQ029_4_BarrierOnOtherUniqueAllyEnter|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14378
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund4",
+   "after:JC017"
+  ],
+  "Deck": "auto-XQ009"
+ },
+ {
+  "Key": "CQ031|CQ031_3_PutIntoPlayFromGraveOnDuelWon|Graveyard|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 71
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-BH051"
+ },
+ {
+  "Key": "CQ032|CQ032_3_SealGraveCardOnEnemyThenStealIfNightmare|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14596
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "discard:JZ058",
+   "rival:body",
+   "before:enemy",
+   "after:WM083",
+   "duel:win"
+  ],
+  "Swap": {
+   "JC105": "JC001",
+   "BQ098": "WM001",
+   "CQ031": "WM083"
+  },
+  "Deck": "auto-CQ032"
+ },
+ {
+  "Key": "CQ033|CQ033_1_SealEachPlayerPick|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14399
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-XQ042"
+ },
+ {
+  "Key": "CQ033|CQ033_2_WinAreaIfSecretAndSevenSealed|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 295278
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund8",
+   "after:BH051",
+   "after:body",
+   "after:BH051",
+   "after:body",
+   "duel:win",
+   "asset:JC102",
+   "asset:JC106",
+   "aim:CQ033",
+   "rival:turn8",
+   "rival:JC125",
+   "rival:body",
+   "rival:body",
+   "rival:body",
+   "rival:body",
+   "local:other",
+   "hold:15"
+  ],
+  "Swap": {
+   "LC017": "JC125",
+   "JC099": "BH051",
+   "XQ045": "BH050",
+   "XQ043": "BQ103",
+   "JC111": "XQ046"
+  }
+ },
+ {
+  "Key": "JC012|JC012_2_Tap|AttachedZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14279
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-BH005"
+ },
+ {
+  "Key": "JC028|JC028_A_ReturnAsBloodAttachment|AreaZone|activate",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14198
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM021"
+  ],
+  "Deck": "auto-CQ007"
+ },
+ {
+  "Key": "JC031|JC031_1_DiscardOnAllyDeath|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14340
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:fund3",
+   "before:JC125",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "aim:JC125",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "CQ011": "JC125",
+   "CQ014": "JC028",
+   "JC043": "WM021",
+   "JC047": "JC031",
+   "JC053": "WM036",
+   "JC054": "BQ030"
+  },
+  "Deck": "auto-BH021"
+ },
+ {
+  "Key": "JC038|JC038_C_SacrificeVampireOrServant|AreaZone|activate",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14388
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund7",
+   "before:JC028",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "WM025": "JC028"
+  },
+  "Deck": "auto-BQ033"
+ },
+ {
+  "Key": "JC040|JC040_1_CurbByDiscardCount|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14646
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:body",
+   "rival:body",
+   "before:turn4"
+  ],
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JC041|JC041_1_EachPlayerDiscardsOne|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14482
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JC048|JC048_1_PreparePlaceDamageSacrifice|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14263
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:JC125",
+   "after:BH024",
+   "aim:JC048",
+   "local:2",
+   "hold:12"
+  ],
+  "Swap": {
+   "CQ013": "BH024",
+   "CQ015": "JC125"
+  }
+ },
+ {
+  "Key": "JC052|JC052_1_DestroyAllOthersInArea|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14492
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC052"
+ },
+ {
+  "Key": "JC058|JC058_1_DestroyCovert|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14578
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-JC058"
+ },
+ {
+  "Key": "JC061|JC061_1_PayToDestroyCovertOnEnter|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14263
+  },
+  "Opponent": "auto-BH018",
+  "Setup": [
+   "rival:fund5",
+   "rival:covert",
+   "before:facedown",
+   "before:fund6",
+   "local:covert"
+  ],
+  "Deck": "auto-JC058"
+ },
+ {
+  "Key": "JC061|JC061_2_PayToDestroyCovertOnMove|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14520
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC058"
+ },
+ {
+  "Key": "JC086|JC086_1_GraveyardToHand|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14509
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BH039": "WM001",
+   "BQ091": "JC001",
+   "BQ077": "JC003",
+   "JZ049": "JZ002"
+  },
+  "Deck": "auto-CQ024"
+ },
+ {
+  "Key": "JC092|JC092_1_ReviveGraveyardCharacterCovert|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14649
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-CQ027"
+ },
+ {
+  "Key": "JC099|JC099_2_SealDeckTopOnEnemy|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14550
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-XQ042"
+ },
+ {
+  "Key": "JC105|JC105_B_PayToSealDeadSpiritOnTarget|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14655
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:XG025",
+   "asset:JZ049",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "aim:XG025"
+  ],
+  "Swap": {
+   "CQ032": "BH021",
+   "JC100": "WM036",
+   "JC110": "XG025",
+   "BQ098": "JC042",
+   "CQ031": "JZ049"
+  },
+  "Deck": "auto-CQ032"
+ },
+ {
+  "Key": "JC107|JC107_1_DestroyAttachmentOrAsset|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14639
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund4",
+   "rival:fund8"
+  ]
+ },
+ {
+  "Key": "JC114|JC114_1_RevealHandOptionalSacrificeDiscard|AreaZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14150
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "rival:fund5",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "JC124|JC124_2_ReturnPhilosopherStoneDeadToField|DeckRegistered|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14575
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:JC124",
+   "after:JC124_1_PlacePhilosopherStone",
+   "after:WM036",
+   "aim:JC124",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "CQ014": "WM036",
+   "JC054": "JC124"
+  },
+  "Deck": "auto-BH021"
+ },
+ {
+  "Key": "JC127|JC127_1_ClearPowerMarksThenDestroyAll|Hand|play",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14553
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:BH021",
+   "before:BH021",
+   "before:turn6",
+   "local:2",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "JZ001|JZ001_1_EnemyTapPayFlicker|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14505
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC006"
+ },
+ {
+  "Key": "JZ003|JZ003_2_EnemyNonHumanEntersPayFlicker|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14154
+  },
+  "Opponent": "auto-BH005",
+  "Setup": [
+   "before:fund3",
+   "respond:JC001",
+   "local:1",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "JZ007|JZ007_2_CollectAfterHostFlicker|Graveyard|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14178
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM004",
+   "before:JZ007",
+   "before:WM004_2_QuickFlickerSelf",
+   "aim:WM004",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "WM090": "WM004"
+  },
+  "Deck": "auto-JZ004"
+ },
+ {
+  "Key": "JZ010|JZ010_2_MoveAndLatentAfterStrike|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14150
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:enemy",
+   "before:deploy-JZ010",
+   "before:reveal-JZ010",
+   "rival:turn4",
+   "rival:JC125",
+   "local:1",
+   "aim:JC125",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "JZ015|JZ015_2_WinterCourtFairyDeathDraw|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14382
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:JZ012",
+   "before:JZ020",
+   "after:body",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "BH010": "JZ015",
+   "BH014": "JZ020"
+  },
+  "Deck": "auto-BH007",
+  "Council": "MSJZ02"
+ },
+ {
+  "Key": "JZ018|JZ018_B_Maneuver|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14280
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund8",
+   "before:JZ012",
+   "before:JZ020",
+   "local:1",
+   "hold:12"
+  ],
+  "Swap": {
+   "BH010": "JZ018",
+   "BH014": "JZ020"
+  },
+  "Deck": "auto-BH007",
+  "Council": "MSJZ02"
+ },
+ {
+  "Key": "JZ020|JZ020_1_SacrificeSearchAndTransform|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14641
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JZ012",
+   "before:BQ016"
+  ],
+  "Swap": {
+   "BH010": "JZ020"
+  },
+  "Deck": "auto-BH007",
+  "Council": "MSJZ02"
+ },
+ {
+  "Key": "JZ023|JZ023_1_VampireUncover|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14154
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund7",
+   "after:deploy-BQ027",
+   "after:reveal-BQ027",
+   "local:1",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC126": "JZ023"
+  },
+  "Deck": "auto-BH018"
+ },
+ {
+  "Key": "JZ024|JZ024_1_UncoverForceSacrificeIfFewHands|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14574
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund4",
+   "rival:body",
+   "rival:body",
+   "rival:body",
+   "before:enemy",
+   "local:1"
+  ],
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JZ026|JZ026_3_Destroyed|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14573
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:enemy",
+   "before:fund3",
+   "before:hide",
+   "rival:body",
+   "rival:facedown",
+   "rival:LC028",
+   "local:enemy"
+  ],
+  "Deck": "auto-BH018"
+ },
+ {
+  "Key": "JZ026|JZ026_3_Inspected|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14479
+  },
+  "Opponent": "auto-JZ004",
+  "Setup": [
+   "before:enemy",
+   "before:fund3",
+   "before:hide",
+   "rival:body",
+   "rival:facedown",
+   "rival:WM090",
+   "local:enemy"
+  ],
+  "Deck": "auto-BH018"
+ },
+ {
+  "Key": "JZ028|JZ028_2_EnemyDiscardSearchTop|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14534
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JZ028|JZ028_2_Strike2|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14534
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JZ029|JZ029_3_UncoverAllyVampireReturnSelfToHand|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14466
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:covert",
+   "local:ally"
+  ],
+  "Swap": {
+   "WM025": "JC028",
+   "JC038": "WM021"
+  },
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "JZ030|JZ030_1_DeathPredictByTimeMarkers|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14524
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "JZ034|JZ034_1_EnterSacrificeOtherThenDestroyArea|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14407
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:JC125",
+   "local:ally",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "JZ037": "JC125"
+  },
+  "Deck": "auto-JC052"
+ },
+ {
+  "Key": "JZ034|JZ034_2_PlaceMarkOnDestroyedAreaOnOtherDeath|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14407
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:JC125",
+   "local:ally",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "JZ037": "JC125"
+  },
+  "Deck": "auto-JC052"
+ },
+ {
+  "Key": "JZ036|JZ036_1_BloodRitual|Hand|play",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 15159
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund4",
+   "before:BH021",
+   "before:BH021",
+   "before:JC125",
+   "local:2",
+   "hold:12"
+  ],
+  "Swap": {
+   "JZ037": "JC125",
+   "JC052": "BH021"
+  }
+ },
+ {
+  "Key": "JZ040|JZ040_1_PlaceTimeMarkerThenMaybeDestroyArea|AttachedZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14178
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund6",
+   "before:BH021",
+   "before:BH021",
+   "local:1",
+   "aim:BH021",
+   "hold:12"
+  ],
+  "Swap": {
+   "WM034": "BH021"
+  }
+ },
+ {
+  "Key": "JZ041|JZ041_2_ExtraTraumaOnHostDamaged|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14423
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:JC046",
+   "after:JC047",
+   "aim:JC046",
+   "local:ally",
+   "hold:12"
+  ],
+  "Swap": {
+   "WM034": "JC047"
+  },
+  "Deck": "auto-JC044"
+ },
+ {
+  "Key": "JZ042|JZ042_1_ReplaceCouncil|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14495
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "JZ044|JZ044_1_EnterLatentCriminalThenDraw|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14563
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JZ048",
+   "asset:JC084",
+   "local:ally"
+  ],
+  "Swap": {
+   "JC128": "JZ048",
+   "BH039": "JC084"
+  },
+  "Deck": "auto-JC068"
+ },
+ {
+  "Key": "JZ045|JZ045_1_EnterChooseOne|AreaZone|trigger:mode:1",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14523
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:WM043",
+   "local:ally",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "JC128": "WM043",
+   "BH039": "JC125"
+  },
+  "Deck": "auto-JC068"
+ },
+ {
+  "Key": "JZ046|JZ046_1_InspectCovertThenMaybeTapAndLock|AttachedZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14651
+  },
+  "Opponent": "auto-BQ082",
+  "Setup": [
+   "before:facedown",
+   "rival:deploy-BH039",
+   "local:1",
+   "hold:14"
+  ]
+ },
+ {
+  "Key": "JZ053|JZ053_1_DeathCharacterFromGraveToHand|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14497
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JZ050"
+ },
+ {
+  "Key": "JZ053|JZ053_2_RaiseZombieWhenCharacterLeavesGrave|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14497
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JZ050"
+ },
+ {
+  "Key": "JZ059|JZ059_1_TraumaOnDeath|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14526
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "rival:body",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "BH050": "BH021",
+   "JC103": "JC042",
+   "JC107": "WM036"
+  },
+  "Deck": "auto-BH047"
+ },
+ {
+  "Key": "JZ060|JZ060_1_DeathSpawnNightmare|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14576
+  },
+  "Opponent": "red-monastery",
+  "Deck": "auto-BH047"
+ },
+ {
+  "Key": "JZ061|JZ061_1_SearchAfterimageOnDeath|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14627
+  },
+  "Opponent": "auto-JC127",
+  "Swap": {
+   "WM074": "JZ058"
+  },
+  "Deck": "auto-JZ061"
+ },
+ {
+  "Key": "JZ066|JZ066_3_SealAfterEnteringGraveyard|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14452
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:XG040",
+   "before:WM001",
+   "asset:JC001",
+   "asset:JC098",
+   "discard:JZ066"
+  ],
+  "Swap": {
+   "JZ064": "WM001",
+   "WM070": "XG040",
+   "WM071": "JC001",
+   "XG031": "JC098"
+  },
+  "Deck": "auto-JZ063"
+ },
+ {
+  "Key": "JZ067|JZ067_1_RandomTopPredict|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14587
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JZ058"
+  ],
+  "Deck": "auto-JC109"
+ },
+ {
+  "Key": "JZ068|JZ068_3_Inspected|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14548
+  },
+  "Opponent": "auto-JZ004",
+  "Setup": [
+   "before:enemy",
+   "before:fund2",
+   "before:hide",
+   "rival:body",
+   "rival:facedown",
+   "rival:WM090",
+   "local:enemy"
+  ],
+  "Deck": "auto-JC117"
+ },
+ {
+  "Key": "JZ068|JZ068_4_Destroyed|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14657
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:enemy",
+   "before:fund2",
+   "before:hide",
+   "rival:body",
+   "rival:facedown",
+   "rival:LC028",
+   "local:enemy"
+  ],
+  "Deck": "auto-JC117"
+ },
+ {
+  "Key": "JZ071|JZ071_3_ShikigamiPredictAndSeal|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14466
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "asset:JC042",
+   "asset:JC001",
+   "after:JC121",
+   "aim:JZ071",
+   "rival:fund8"
+  ],
+  "Swap": {
+   "JC123": "JC121",
+   "CQ037": "JC001",
+   "JC124": "JC042"
+  },
+  "Deck": "auto-WM084"
+ },
+ {
+  "Key": "LC002|LC002_1_WeiMing|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14256
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:enemy",
+   "before:deploy-LC002",
+   "before:reveal-LC002",
+   "rival:turn4",
+   "rival:JC125",
+   "rival:JC125",
+   "local:1",
+   "asset:JZ008",
+   "aim:JC125",
+   "hold:12"
+  ]
+ },
+ {
+  "Key": "LC005|LC005_1_GrantDefenseMarkIfDivineLoyalty|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14643
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "asset:JC079",
+   "local:ally",
+   "aim:JC125"
+  ],
+  "Swap": {
+   "JC130": "JC125"
+  },
+  "Deck": "auto-JC072"
+ },
+ {
+  "Key": "LC006|LC006_1_DrawTwoOnTrauma|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14413
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "after:BH025",
+   "aim:LC006",
+   "asset:JC042"
+  ],
+  "Swap": {
+   "XQ031": "JC042",
+   "JC081": "BH025"
+  },
+  "Deck": "auto-LC006"
+ },
+ {
+  "Key": "LC007|LC007_3_ReflectDamageAsTrauma|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14186
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "rival:body",
+   "before:enemy",
+   "after:BH025",
+   "asset:JC042",
+   "aim:LC007",
+   "local:enemy"
+  ],
+  "Swap": {
+   "XQ031": "JC042",
+   "JC081": "BH025"
+  },
+  "Deck": "auto-LC006"
+ },
+ {
+  "Key": "LC009|LC009_2_HostDiedRevive|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14239
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:fund3",
+   "before:JC125",
+   "after:WM036",
+   "asset:JC042",
+   "asset:BH021",
+   "aim:JC125",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "CQ011": "LC005",
+   "CQ014": "JC079",
+   "JC043": "LC009",
+   "JC047": "JC125",
+   "JC053": "WM036",
+   "JC054": "JC075"
+  },
+  "Deck": "auto-BH021"
+ },
+ {
+  "Key": "LC015|LC015_6_ReturnSpellsOnPrepareStep|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14214
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:LC016",
+   "before:BQ009",
+   "asset:JC042",
+   "asset:JC001",
+   "asset:JZ012",
+   "asset:JC079",
+   "asset:JZ049"
+  ],
+  "Swap": {
+   "XG024": "JZ049",
+   "XQ029": "LC016",
+   "CQ021": "BQ009",
+   "JC076": "JC001",
+   "JC077": "JC042",
+   "JC083": "JZ012"
+  },
+  "Deck": "auto-XG024"
+ },
+ {
+  "Key": "LC018|LC018_3_DiedDealDamageAllLocal|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14426
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "asset:JC001",
+   "asset:JZ003",
+   "asset:JC042",
+   "asset:JC042",
+   "before:fund6",
+   "after:WM036",
+   "rival:body",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "CQ036": "BH021",
+   "BH001": "JC042",
+   "BQ006": "JZ030",
+   "JC003": "WM029",
+   "JC013": "WM036"
+  },
+  "Deck": "auto-CQ036"
+ },
+ {
+  "Key": "WM001|WM001_2_PredictAfterDuelIfYellow|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14614
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ001": "WM083"
+  },
+  "Deck": "auto-BH005"
+ },
+ {
+  "Key": "WM004|WM004_1_FlickerAfterDuelIfYellow3|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14378
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:fund3",
+   "before:WM083"
+  ],
+  "Swap": {
+   "XG001": "JC125",
+   "XG003": "WM083"
+  },
+  "Deck": "auto-JZ005"
+ },
+ {
+  "Key": "WM005|WM005_1_DrawAfterDuelIfYellowBlood|DuelShown|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14588
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ001": "WM083"
+  },
+  "Deck": "auto-XQ002"
+ },
+ {
+  "Key": "WM007|WM007_2_TapAfterDuelIfYellowOrHeart|DuelShown|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14202
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund4",
+   "before:body",
+   "before:WM083",
+   "rival:body",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "BQ001": "WM083"
+  },
+  "Deck": "auto-XQ003"
+ },
+ {
+  "Key": "WM009|WM009_1_DestroyAttachmentAfterDuel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14452
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:XQ047",
+   "before:fund3",
+   "before:WM083"
+  ],
+  "Swap": {
+   "XQ004": "XQ047",
+   "XQ006": "JC125",
+   "WM005": "WM083"
+  },
+  "Deck": "auto-XQ002"
+ },
+ {
+  "Key": "WM010|WM010_5_GraveyardReturnOnDuelWon|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14641
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ001": "WM083",
+   "JC001": "WM001",
+   "JZ003": "JZ002"
+  },
+  "Deck": "auto-JZ005"
+ },
+ {
+  "Key": "WM016|WM016_1_WhiteEyeIfParticipated|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14384
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JZ008",
+   "before:WM083",
+   "asset:WM011"
+  ],
+  "Swap": {
+   "XG039": "WM083"
+  },
+  "Deck": "auto-WM014"
+ },
+ {
+  "Key": "WM022|WM022_2_FirstDuelWinDiscard|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14424
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BH015": "WM083"
+  },
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "WM024|WM024_2_UncoverStrikePerExposed|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14306
+  },
+  "Opponent": "auto-BQ069",
+  "Setup": [
+   "before:WM042",
+   "before:WM042",
+   "asset:BQ053",
+   "rival:LC005",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "JZ023": "WM042",
+   "JZ027": "BQ053"
+  },
+  "Deck": "auto-JZ023"
+ },
+ {
+  "Key": "WM025|WM025_3_PowerMarkPerVampireArea|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14451
+  },
+  "Opponent": "red-monastery",
+  "Swap": {
+   "BH015": "WM083"
+  },
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "WM026|WM026_1_ReturnFromDeathAndTransform|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14607
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JC040"
+ },
+ {
+  "Key": "WM027|WM027_2_WinDuelSealEnemyTopCard|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14382
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BH015": "WM083"
+  },
+  "Deck": "auto-WM027"
+ },
+ {
+  "Key": "WM029|WM029_3_DeathMassGrants|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14411
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "before:BH021",
+   "asset:JC042",
+   "after:WM036",
+   "aim:WM029",
+   "local:ally"
+  ],
+  "Swap": {
+   "JZ031": "WM036"
+  },
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "WM031|WM031_3_FirstCounterTraumaEachPlayer|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14398
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:WM043",
+   "asset:BQ053",
+   "aim:WM031"
+  ],
+  "Swap": {
+   "WM097": "BQ053",
+   "CQ013": "WM043"
+  },
+  "Deck": "auto-WM031"
+ },
+ {
+  "Key": "WM032|WM032_1_PowerMarkOnDestroyedAreas|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14451
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:fund6",
+   "before:JC042",
+   "before:JZ034",
+   "local:ally",
+   "after:WM083",
+   "duel:win"
+  ],
+  "Swap": {
+   "BH021": "WM083",
+   "JZ032": "JZ034"
+  },
+  "Deck": "auto-JC127"
+ },
+ {
+  "Key": "WM035|WM035_3_AllyHostDiedDraw|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14578
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-WM035"
+ },
+ {
+  "Key": "WM036|WM036_2_TimeMarkerIfChronologist|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14163
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:WM083"
+  ],
+  "Swap": {
+   "CQ014": "WM036",
+   "JC047": "WM083",
+   "JC054": "JC125"
+  },
+  "Deck": "auto-BH021",
+  "Council": "MSJC013"
+ },
+ {
+  "Key": "WM037|WM037_2_TimeMarkerIfChronologist|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14163
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:WM083"
+  ],
+  "Swap": {
+   "CQ014": "WM037",
+   "JC047": "WM083",
+   "JC054": "JC125"
+  },
+  "Deck": "auto-BH021",
+  "Council": "MSJC013"
+ },
+ {
+  "Key": "WM037|WM037_3_DiscardThenDrawBottom|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14551
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BH021",
+   "before:BH021"
+  ],
+  "Deck": "auto-JZ035"
+ },
+ {
+  "Key": "WM043|WM043_2_LockMarkerIfSentinel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14271
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:WM083"
+  ],
+  "Swap": {
+   "BH027": "WM083",
+   "BH028": "JC125",
+   "BH034": "WM043"
+  },
+  "Deck": "auto-BH027",
+  "Council": "MSJC014"
+ },
+ {
+  "Key": "WM044|WM044_3_WinInspectCovertOrPlan|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14271
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:covert",
+   "before:facedown",
+   "after:WM083"
+  ],
+  "Swap": {
+   "BH028": "WM044",
+   "BH034": "WM083"
+  },
+  "Deck": "auto-BH027",
+  "Council": "MSJC014"
+ },
+ {
+  "Key": "WM044|WM044_4_LockCovertIfSentinel|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14369
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:covert",
+   "before:facedown"
+  ],
+  "Swap": {
+   "BH028": "WM044"
+  },
+  "Deck": "auto-BH027",
+  "Council": "MSJC014"
+ },
+ {
+  "Key": "WM045|WM045_4_Advance3LatentAll|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14600
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:advance",
+   "after:advance",
+   "after:advance",
+   "before:body",
+   "local:ally"
+  ],
+  "Deck": "auto-WM041"
+ },
+ {
+  "Key": "WM047|WM047_4_Advance5DestroyMagicDomain|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14555
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-WM041"
+ },
+ {
+  "Key": "WM048|WM048_2_QuickTransform|AreaZone|activate",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14617
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-XG024"
+ },
+ {
+  "Key": "WM049|WM049_3_PrepToScoreIfTripleSecret|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 17000
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:WM083",
+   "before:WM083",
+   "duel:win",
+   "discard:JC080",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC130": "WM083"
+  },
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "WM052|WM052_2_PlaceHandCharacterCovert|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:body"
+  ],
+  "Swap": {
+   "BQ072": "WM052"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "WM058|WM058_1_EnemyPlayTax|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14432
+  },
+  "Opponent": "auto-WM041",
+  "Setup": [
+   "before:JZ048",
+   "respond:WM043"
+  ],
+  "Deck": "auto-JZ055"
+ },
+ {
+  "Key": "WM060|WM060_2_UncoverPlaceTokensByOtherCriminals|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14505
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-JZ055"
+ },
+ {
+  "Key": "WM061|WM061_2_MillOneAfterSecretDuel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14338
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM083"
+  ],
+  "Swap": {
+   "JZ052": "WM083"
+  },
+  "Deck": "auto-JZ050"
+ },
+ {
+  "Key": "WM066|WM066_3a_NightmareWhenOtherSealed|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14398
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-WM066"
+ },
+ {
+  "Key": "WM067|WM067_3_QuickSealOntoIconCharacter|AreaZone|activate",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14280
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC075",
+   "asset:JZ058"
+  ],
+  "Swap": {
+   "BQ072": "JZ058",
+   "BQ074": "WM067"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "WM068|WM068_1_SealedOnSelfPlaceMark|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14172
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund5",
+   "before:XQ040",
+   "after:XQ040_1_DrawThenSealHandOnTarget",
+   "asset:JZ065",
+   "aim:WM068",
+   "local:1",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC129": "XQ040"
+  }
+ },
+ {
+  "Key": "WM069|WM069_1_SealSelfOnDuelWon|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14458
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "JZ058": "WM083"
+  },
+  "Deck": "auto-JC109"
+ },
+ {
+  "Key": "WM088|WM088_2_DrawTwoAndOptionalExposed|Hand|play:mode:1",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14392
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM042",
+   "asset:BQ053",
+   "rival:fund6"
+  ],
+  "Swap": {
+   "WM001": "BQ053",
+   "BQ001": "WM042"
+  },
+  "Deck": "auto-WM079"
+ },
+ {
+  "Key": "WM089|Keyword_传闻|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14659
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-WM079"
+ },
+ {
+  "Key": "WM089||Hand|forbidden",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14659
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-WM079"
+ },
+ {
+  "Key": "WM092|WM092_5_Destroy|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14155
+  },
+  "Opponent": "auto-XQ002",
+  "Setup": [
+   "before:fund3",
+   "mode:WM092-1",
+   "rival:plan",
+   "rival:WM009",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC130": "WM092"
+  },
+  "Deck": "auto-JC072",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "WM092|WM092_5_Inspect|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14155
+  },
+  "Opponent": "auto-JZ004",
+  "Setup": [
+   "before:fund3",
+   "mode:WM092-1",
+   "rival:plan",
+   "rival:WM090",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC130": "WM092"
+  },
+  "Deck": "auto-JC072",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "WM098|WM098_3_SealEnemyFamousFromGraveyard|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 21303
+  },
+  "Opponent": "auto-BQ047",
+  "Setup": [
+   "before:fund4",
+   "after:JZ029",
+   "asset:JC028",
+   "asset:WM021",
+   "give:BQ047",
+   "rival:fund2",
+   "hold:12"
+  ],
+  "Swap": {
+   "JC126": "WM098",
+   "JC039": "JZ029"
+  },
+  "Deck": "auto-BH018"
+ },
+ {
+  "Key": "XG004|XG004_2_DuelThenTerminate|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14442
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JZ004"
+ },
+ {
+  "Key": "XG007|XG007_2_TimeMarker|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14374
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "asset:JZ012"
+  ],
+  "Swap": {
+   "BQ072": "JZ012",
+   "BQ074": "XG007"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG007|XG007_4_DeathToDeckTop|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14225
+  },
+  "Opponent": "auto-JC109",
+  "Setup": [
+   "asset:JZ012",
+   "after:WM036",
+   "asset:JC042"
+  ],
+  "Swap": {
+   "BQ071": "XG007",
+   "BQ072": "JC042",
+   "BQ074": "JZ012",
+   "CQ023": "WM036"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG009|XG009_1_SearchCosineAfterDuel|DuelShown|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14318
+  },
+  "Opponent": "white-anglican",
+  "Swap": {
+   "BQ016": "WM083"
+  },
+  "Deck": "auto-JZ019"
+ },
+ {
+  "Key": "XG011|XG011_3_StrikeExtraIfSecret2|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14197
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM083",
+   "duel:win",
+   "asset:WM021",
+   "rival:body",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "BQ071": "XG011",
+   "BQ072": "JC028",
+   "BQ074": "WM021",
+   "CQ023": "WM083"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG011|XG011_4_StrikeExtraIfSecret3|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14469
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM083",
+   "before:WM083",
+   "duel:win",
+   "asset:WM021",
+   "rival:body",
+   "before:enemy",
+   "local:enemy"
+  ],
+  "Swap": {
+   "BQ071": "XG011",
+   "BQ072": "JC028",
+   "BQ074": "WM021",
+   "CQ023": "WM083"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG013|XG013_1_TimeCounterOnOtherCultistEnter|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14634
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "asset:JC042",
+   "after:BH021"
+  ],
+  "Swap": {
+   "BQ072": "BH021",
+   "BQ074": "JC042",
+   "CQ023": "XG013"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG014|XG014_5_DisasterPlacesPower|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14154
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "after:XG040",
+   "rival:fund6"
+  ],
+  "Swap": {
+   "XG016": "XG040"
+  },
+  "Deck": "auto-JZ035"
+ },
+ {
+  "Key": "XG015|XG015_4_DestroyAreaOnReveal|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14520
+  },
+  "Opponent": "green-black-renown",
+  "Deck": "auto-WM035"
+ },
+ {
+  "Key": "XG016|XG016_2_TimeMarkerOnEnter|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14518
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-JZ035"
+ },
+ {
+  "Key": "XG016|XG016_3_TimeMarkersByDestroyedAreas|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14628
+  },
+  "Opponent": "red-monastery",
+  "Setup": [
+   "before:fund5",
+   "before:XG040",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "CQ012": "XG040"
+  },
+  "Deck": "auto-JZ035"
+ },
+ {
+  "Key": "XG017|XG017_4_AdvanceOnRenownEntry|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14352
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM045",
+   "after:LC005",
+   "asset:JC079",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "WM041": "JC079",
+   "JC060": "LC005"
+  },
+  "Deck": "auto-WM041"
+ },
+ {
+  "Key": "XG018|XG018_3_ExposedOnBothCouncils|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14240
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "after:LC005",
+   "asset:JC079",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "XG019": "LC005",
+   "XQ024": "JC079"
+  },
+  "Deck": "auto-XG018"
+ },
+ {
+  "Key": "XG022|XG022_3_Famous|Graveyard|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14431
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:WM001",
+   "asset:JC001",
+   "discard:XG022",
+   "before:fund2"
+  ],
+  "Swap": {
+   "BQ071": "WM001",
+   "BQ072": "JC001",
+   "BQ074": "JC003",
+   "CQ023": "JZ003"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG023|XG023_2_BarrierDuelAndPredict|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "rival:fund6",
+   "duel:win"
+  ],
+  "Swap": {
+   "BQ072": "XG023"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG024|XG024_2_DrawIfSecret|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14634
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JC125",
+   "before:XQ047"
+  ],
+  "Swap": {
+   "BQ072": "JC125",
+   "BQ074": "XG024",
+   "CQ023": "XQ047"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG025|XG025_3_DeathSealSelf|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14290
+  },
+  "Opponent": "auto-WM031",
+  "Setup": [
+   "asset:JZ049",
+   "rival:body",
+   "rival:body",
+   "before:enemy",
+   "respond:WM036",
+   "local:enemy"
+  ],
+  "Swap": {
+   "BQ071": "XG025",
+   "BQ072": "JC084",
+   "BQ074": "JZ048",
+   "CQ023": "JZ049"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG027|XG027_3_PaidGraveyardEntry|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14575
+  },
+  "Opponent": "auto-JC109",
+  "Deck": "auto-XG027"
+ },
+ {
+  "Key": "XG028|XG028_2_ReturnCharacterAndUntap|AttachedZone|activate",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14177
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "asset:JZ049",
+   "asset:JC084",
+   "before:WM061"
+  ],
+  "Swap": {
+   "BQ071": "XG028",
+   "BQ072": "JC084",
+   "BQ074": "JZ049",
+   "CQ023": "WM061"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG032|XG032_2_TapAndRecover|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14155
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:JZ058",
+   "aim:JZ058"
+  ],
+  "Deck": "auto-WM075"
+ },
+ {
+  "Key": "XG033|XG033_1_TraumaDuelAndDestroy|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14584
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "rival:WM078",
+   "before:enemy",
+   "asset:JC098",
+   "duel:win"
+  ],
+  "Swap": {
+   "BQ072": "JC098",
+   "BQ074": "XG033"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG035|XG035_2_SearchOnHostDeath|AttachedZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14348
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "before:fund4",
+   "asset:JC098",
+   "before:JC125",
+   "after:WM036",
+   "asset:JC042",
+   "asset:JC042",
+   "aim:JC125",
+   "rival:fund7"
+  ],
+  "Swap": {
+   "BQ071": "WM036",
+   "BQ072": "JC042",
+   "BQ074": "JC098",
+   "BQ075": "XG035",
+   "CQ023": "JC125"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG038|XG038_4_EnterDuel|AreaZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "rival:fund6",
+   "duel:win"
+  ],
+  "Swap": {
+   "BQ072": "XG038"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XG040|XG040_2_DestroyHost|AttachedZone|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14421
+  },
+  "Opponent": "auto-LC025",
+  "Setup": [
+   "rival:body"
+  ],
+  "Swap": {
+   "BQ072": "XG040"
+  },
+  "Deck": "auto-BQ069",
+  "Council": "MSJC015"
+ },
+ {
+  "Key": "XQ002|XQ002_1_ShuffleSelfAndGraveyardThenCurb|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14310
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-XQ002"
+ },
+ {
+  "Key": "XQ006|XQ006_2_SealTappedCharacterOntoCouncil|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14651
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "rival:body",
+   "before:enemy",
+   "before:fund6",
+   "before:XG032",
+   "asset:JC098",
+   "local:enemy"
+  ],
+  "Swap": {
+   "XQ004": "XG032",
+   "WM005": "JC098"
+  },
+  "Deck": "auto-XQ002"
+ },
+ {
+  "Key": "XQ008|XQ008_1_DestroyNonHumanThenMaybeMarker|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14609
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:WM021",
+   "asset:JC028",
+   "aim:WM021"
+  ],
+  "Swap": {
+   "WM014": "WM021",
+   "XG039": "JC028"
+  },
+  "Deck": "auto-WM014"
+ },
+ {
+  "Key": "XQ010|XQ010_1_EnterFromGraveyardOnDiscard|Graveyard|trigger",
+  "First": 2,
+  "OpeningSeeds": {
+   "1": 14194
+  },
+  "Opponent": "auto-JC040",
+  "Setup": [
+   "before:fund6",
+   "rival:fund3",
+   "rival:JZ029"
+  ],
+  "Deck": "auto-XQ009"
+ },
+ {
+  "Key": "XQ011|XQ011_1_EnterTapSelfThenDestroyHighDefense|AreaZone|trigger",
+  "First": 1,
+  "OpeningSeeds": {
+   "1": 14378
+  },
+  "Opponent": "white-anglican",
+  "Setup": [
+   "before:BQ035",
+   "asset:WM021",
+   "local:ally",
+   "aim:BQ035",
+   "rival:fund9"
+  ],
+  "Swap": {
+   "XQ009": "JC028",
+   "XQ010": "WM021",
+   "CQ029": "BQ035",
+   "CQ012": "BQ027"
+  },
+  "Deck": "auto-XQ009"
+ },
+ {
+  "Key": "XQ018|XQ018_1_OnRevealPlaceOrRemoveTimeMarker|AreaZone|trigger:mode:1",
+  "First": 1,
+  "OpeningSeeds": {
+   "2": 14381
+  },
+  "Opponent": "green-black-renown",
+  "Setup": [
+   "before:BH021",
+   "asset:JC042",
+   "aim:BH021"
+  ],
+  "Swap": {
+   "WM034": "BH021"
+  },
+  "Deck": "auto-JC044"
+ },
+ {
+  "Key": "XQ045|XQ045_1_DestroyCharacterWithSeals|Hand|play",
+  "First": 2,
+  "OpeningSeeds": {
+   "2": 14283
+  },
+  "Opponent": "white-anglican",
+  "Deck": "auto-XQ042"
+ }
+]

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Godot.Collections;
 using Script.Data.Cards;
@@ -883,22 +884,34 @@ namespace Script.Tests
         {
             var game = NewGame();
             var council = Council(game, 1);
-            var wanted = InHand(game, Probe("T_xqm_026_wanted"), 1);   // 名字进候选（还没进场）
+            var wanted = ChoiceSpecTextSource.LoadByCardId("JZ003"); // 此时牌局没有雪鸮信使的实例。
+            var invented = InHand(game, Probe("T_xqm_026_wanted"), 1);
             var warning = AttachToCouncil(game, "XQ026_tongjiling", council);
 
             var gw = TestGateway.Install(game);
-            gw.CardNameAnswer = wanted.PlayerTemplate.CardName;
+            gw.CardNameAnswer = wanted.CardName;
 
             var tmpl = Load("XQ026_tongjiling");
             game.EffectEngine.ResolveEffect(Find(tmpl, "XQ026_A_NameACharacter"), warning, null, "");
 
             Assert.AreEqual(1, gw.CountOf(Script.Net.ChoiceRequest.Kind.TextInput), "必须弹一次卡名输入窗");
-            Assert.AreEqual(wanted.PlayerTemplate.CardName, warning.NamedCardName, "说出的名字记在通缉令上");
+            Assert.AreEqual(wanted.CardName, warning.NamedCardName, "未带进本局的公开角色也可命名");
+            var names = gw.LastOf(Script.Net.ChoiceRequest.Kind.TextInput).OptionLabels;
+            Assert.IsTrue(names.Contains("行尸"), "包含公开的角色指示物");
+            Assert.IsTrue(names.Contains("计划：虚拟导师"), "包含只有转变面是角色的卡名");
+            Assert.IsFalse(names.Contains(invented.PlayerTemplate.CardName), "本局合成角色名不进公开卡池");
+            Assert.IsFalse(names.Contains(tmpl.CardName), "纯附属不进角色名候选");
+            Assert.IsTrue(names.SequenceEqual(names.Distinct(System.StringComparer.Ordinal)
+                .OrderBy(name => name, System.StringComparer.Ordinal)), "角色名去重且稳定排序");
 
-            // 负例：说一个候选里没有的名字 ⇒ 不发动，不覆盖已记住的名字
-            gw.CardNameAnswer = "根本不存在的一张牌";
+            // 敌方牌库加进同名牌，不得据此增删候选。回包也不能用本局合成角色名。
+            game.ZoneManager.MoveToDeckTop(game.CardManager.CreateCardInstance(wanted, 2), 2);
+            gw.CardNameAnswer = invented.PlayerTemplate.CardName;
             var other = AttachToCouncil(game, "XQ026_tongjiling", council);
             game.EffectEngine.ResolveEffect(Find(tmpl, "XQ026_A_NameACharacter"), other, null, "");
+            Assert.AreEqual(2, gw.CountOf(Script.Net.ChoiceRequest.Kind.TextInput));
+            Assert.IsTrue(names.SequenceEqual(gw.LastOf(Script.Net.ChoiceRequest.Kind.TextInput).OptionLabels),
+                "敌方未公开牌库变化时，候选名单逐项不变");
             Assert.AreEqual("", other.NamedCardName,
                 "说了候选里没有的名字 ⇒ 整条不发动（绝不替玩家编一个名字）");
         }

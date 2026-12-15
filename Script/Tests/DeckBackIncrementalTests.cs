@@ -30,6 +30,50 @@ namespace Script.Tests
             return tree.Root;
         }
 
+        public void TestHiddenHandKeepsOnlyBackAndSupportsReuse()
+        {
+            var card = CardUI.CreateHiddenHandCard();
+            Host().AddChild(card);
+            try
+            {
+                card.Setup(null);
+                card.ResetForHandPool();
+                card.Setup(null);
+                Assert.IsFalse(card.IsFaceUp);
+                Assert.IsFalse(card.HasFrontArt);
+                Assert.IsTrue(card.Instance == null);
+                var back = card.GetNode<TextureRect>("Backface");
+                Assert.IsNotNull(back.Texture);
+                Assert.IsTrue(back.Visible);
+                Assert.AreEqual(card.Size, back.Size);
+            }
+            finally { card.Free(); }
+        }
+
+        public void TestWebDeckBackLayerKeepsOneNodeAndExactCount()
+        {
+            var zone = new OnlineDeckZone { BatchBacks = true, Size = new Vector2(100, 140) };
+            Host().AddChild(zone);
+            try
+            {
+                var scene = CardScene();
+                zone.Initialize(45, scene);
+                var layer = zone.GetChild<DeckBackLayer>(0);
+                Assert.AreEqual(Control.MouseFilterEnum.Ignore, layer.MouseFilter);
+                foreach (int n in new[] { 45, 44, 52, 1, 0, 37 })
+                {
+                    zone.AdjustTo(n, scene);
+                    Assert.AreEqual(n, zone.Count);
+                    Assert.AreEqual(1, zone.GetChildCount());
+                    Assert.IsTrue(zone.GetChild(0) == layer);
+                }
+                zone.Clear();
+                Assert.AreEqual(0, zone.Count);
+                Assert.AreEqual(0, Backs(zone).Count);
+            }
+            finally { zone.Free(); }
+        }
+
         private static OnlineDeckZone MakeZone()
         {
             var zone = new OnlineDeckZone { Name = "DeckBackTestZone", Size = new Vector2(100, 140) };

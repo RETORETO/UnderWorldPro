@@ -763,6 +763,82 @@ namespace Script.Tests
             Assert.AreEqual("other", policy.SelectChoice(snap, 1, search, normal).SelectedUid);
         }
 
+        public void TestPreparedModeAndPaymentNeedVisibleSourceAndMatchingQuote()
+        {
+            var snap = Window("WM092");
+            string[] route = { "mode:WM092-1", "rival:plan", "hold:10", "local:2" };
+            Assert.IsTrue(BotExplorationPolicy.ValidSetup(route));
+            Assert.IsFalse(BotExplorationPolicy.ValidSetup(new[] { "hold:999" }));
+            var explorer = new BotExplorationPolicy("WM092", true, "WM092_5_Inspect", "AttachedZone", "trigger", route);
+            var req = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.SelectEffectMode,
+                SourceUid = "goal", SourceEffectId = "WM092_test_secretplan_playchoice",
+                OptionLabels = { "正面", "背面" }, ModeOptionIndices = new() { 0, 1 }, OptionDisabled = { true, true } };
+            var fallback = new ChoiceResult { RequestId = "r", SelectedIndices = { 0 } };
+            int Pick() => explorer.SelectChoice(snap, 1, req, fallback).SelectedIndices.Single();
+            Assert.AreEqual(1, Pick());
+            req.OptionDisabled[1] = false;
+            Assert.AreEqual(0, Pick());
+            req.OptionDisabled[1] = true;
+            snap.Zones[0].IsHidden = true;
+            Assert.AreEqual(0, Pick());
+            var rival = new BotExplorationPolicy("BH057", false, "BH057_3_OpponentMayPayToDrawWhenChosenCategoryEnters",
+                "AttachedZone", "trigger", new[] { "hold:8" });
+            snap.Zones.Add(new ZoneCardRef { Uid = "pact", ControllerId = 2, Zone = CardZone.AttachedZone, TemplateUid = "BH057_test" });
+            req = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.NumberInput,
+                SourceUid = "pact", SourceEffectId = rival.Effect, NumberMax = 1 };
+            fallback = new ChoiceResult { RequestId = "r", SelectedAmounts = { 0 } };
+            int Pay() => rival.SelectChoice(snap, 1, req, fallback).SelectedAmounts.Single();
+            Assert.AreEqual(1, Pay());
+            req.SourceUid = "goal";
+            Assert.AreEqual(0, Pay());
+            req.SourceUid = "pact";
+            snap.TurnCount = 9;
+            Assert.AreEqual(0, Pay());
+        }
+
+        public void TestJZ020_OnlyUseFairiesForTheMatchingPlaySacrificeWindow()
+        {
+            var snap = Window("JZ020");
+            var p = new BotExplorationPolicy("JZ020", true, "JZ020_1_SacrificeSearchAndTransform", "Hand", "play",
+                new[] { "hold:7" });
+            snap.Zones.Add(new ZoneCardRef { Uid = "fairy", ControllerId = 1, Zone = CardZone.AreaZone, TemplateUid = "JZ012_tiexinlvban" });
+            var play = new PlannedAction { Kind = Kind.PlayCard, Args = new[] { "goal", "area" }, Key = "play:goal@area" };
+            Assert.AreEqual(play.Key, p.Select(snap, 1, Pass, new[] { (play, 10d), (Pass, 0d) }).Key);
+            var req = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.SelectHandCards,
+                SourceUid = "goal", OptionUids = { "fairy" }, NumberMax = 1 };
+            ChoiceResult Answer() => p.SelectChoice(snap, 1, req, new ChoiceResult { RequestId = "r" });
+            Assert.AreEqual(0, Answer().SelectedUids.Count);
+            req.HandCardsPurpose = ChoiceRequest.HandCardsPurposes.PlaySacrifice;
+            Assert.AreEqual("fairy", Answer().SelectedUids.Single());
+            req.SourceUid = "unrelated";
+            Assert.AreEqual(0, Answer().SelectedUids.Count);
+        }
+
+        public void TestPreparedSacrificeKeepsBloodRitualTargetAndMatchesHackersTemplate()
+        {
+            var snap = Window("JZ036");
+            var p = new BotExplorationPolicy("JZ036", true, "JZ036_1_BloodRitual", "Hand", "play", new[] { "hold:7" });
+            foreach (string uid in new[] { "target", "other" })
+                snap.Zones.Add(new ZoneCardRef { Uid = uid, ControllerId = 1, Zone = CardZone.AreaZone, TemplateUid = "BH021_test" });
+            var play = new PlannedAction { Kind = Kind.PlayCard, Args = new[] { "goal", null, "target" }, Key = "play:goal@target" };
+            Assert.AreEqual(play.Key, p.Select(snap, 1, Pass, new[] { (play, 10d), (Pass, 0d) }).Key);
+            var req = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.SelectHandCards,
+                SourceUid = "goal", OptionUids = { "target", "other" }, NumberMax = 2 };
+            Assert.AreEqual("other", p.SelectChoice(snap, 1, req, new ChoiceResult { RequestId = "r" }).SelectedUids.Single());
+            snap = Window("JC114");
+            snap.Zones[0].Zone = CardZone.AreaZone;
+            p = new BotExplorationPolicy("JC114", true, "JC114_1_RevealHandOptionalSacrificeDiscard", "AreaZone", "activate",
+                new[] { "hold:7" });
+            var act = new PlannedAction { Kind = Kind.ActivateAbility, Args = new[] { "goal", p.Effect }, Key = "act:goal" };
+            Assert.AreEqual(act.Key, p.Select(snap, 1, Pass, new[] { (act, 10d), (Pass, 0d) }).Key);
+            req = new ChoiceRequest { RequestId = "r", PlayerId = 1, RequestKind = ChoiceRequest.Kind.NumberInput,
+                SourceUid = "JC114_test", SourceEffectId = p.Effect, NumberMax = 1 };
+            int Pay() => p.SelectChoice(snap, 1, req, new ChoiceResult { RequestId = "r", SelectedAmounts = { 0 } }).SelectedAmounts.Single();
+            Assert.AreEqual(1, Pay());
+            req.SourceEffectId = "other";
+            Assert.AreEqual(0, Pay());
+        }
+
         public void TestPreparedPaymentAndInspectRequireTheRightWindow()
         {
             var snap = Window("XQ034");

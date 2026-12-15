@@ -346,6 +346,36 @@ namespace Script.Tests
             Assert.AreEqual(0, bystander.Trauma, "非宿主受伤不触发衰败之环");
         }
 
+        public void TestJZ041_LethalHitDoesNotDamageGraveyard()
+        {
+            var g = NewGame();
+            var host = OnField(g, Probe("fragile", CardCategory.Character, 1), 1, FirstArea(g));
+            var ring = g.CardManager.CreateCardInstance(Load("JZ041_shuaibaizhihuan"), 1);
+            g.ZoneManager.AttachAndRegister(ring, host, FirstArea(g));
+            AssertAttached(ring, host);
+            g.CardManager.DealDamageFrom(ring, host, 1);
+            Assert.AreEqual(CardZone.Graveyard, host.CurrentZone);
+            Assert.IsFalse(g.StackManager.IsEmpty, "受伤触发已入栈");
+            SettleAll(g);
+            Assert.AreEqual(0, host.Trauma, "宿主已经死亡，不能向墓地中的卡追加创伤");
+        }
+
+        public void TestJZ041_ReenteredHostDoesNotInheritOldHit()
+        {
+            var g = NewGame();
+            var host = OnField(g, Probe("blink", CardCategory.Character, 5), 1, FirstArea(g));
+            var ring = g.CardManager.CreateCardInstance(Load("JZ041_shuaibaizhihuan"), 1);
+            g.ZoneManager.AttachAndRegister(ring, host, FirstArea(g));
+            g.CardManager.DealDamageFrom(ring, host, 1);
+            Assert.IsFalse(g.StackManager.IsEmpty);
+            int old = host.VersionId;
+            g.ZoneManager.MoveToHand(host, 1);
+            g.ZoneManager.MoveToArea(host, FirstArea(g), 1);
+            Assert.IsTrue(host.VersionId != old);
+            SettleAll(g);
+            Assert.AreEqual(0, host.Trauma, "回手再进场已是新版本");
+        }
+
         private static void AssertAttached(CardInstance ring, CardInstance host)
         {
             Assert.AreEqual(host, ring.AttachedTo, "前置：衰败之环应结附在宿主上");

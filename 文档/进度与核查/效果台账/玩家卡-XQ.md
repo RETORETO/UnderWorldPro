@@ -74,8 +74,8 @@
 | XQ025-1 | XQ025 监控探头 | [前缀] 结附于目标地区 | ✅ 已核查 | XQ025_jiankongtantou.cs | `SCN-XQ025-LEDGER-HOST`<br>`XQLCPlayPathTests.TestC1_XQ025HostOnlyAreaAndAttaches` | 地区是唯一合法宿主，实际打出后绑定指定地区。 |
 | XQ025-2 | XQ025 监控探头 | 持续：只要监控探头未横置，玩家向其所结附的地区进行秘密派遣所需的费用额外增加1。 | ✅ 已核查 | XQ025_jiankongtantou.cs | `XQCardBatchLTests.TestXQ025_派遣加价生效且只对所结附地区`<br>`XQCardBatchLTests.TestXQ025_横置后加价失效`<br>`SCN-XQ025-LEDGER-PAY` | 探头未横置且目标是所附地区时附加一费。对方探头下秘密派遣实扣二，横置后实扣一。 |
 | XQ026-1 | XQ026 通缉令 | [前缀] 结附于本方秘社 | ✅ 已核查 | XQ026_tongjiling.cs | `SCN-XQ026-LEDGER-HOST` | 只接受本方秘社，拒绝对方秘社与角色。 |
-| XQ026-2 | XQ026 通缉令 | 进场触发：说出一个角色牌名称。 | ✅ 已核查 | XQ026_tongjiling.cs | `XQCardBatchMTests.TestXQ026_说出卡名记在通缉令上` | 进场选角色牌名，记在该通缉令上供后续匹配。 |
-| XQ026-3 | XQ026 通缉令 | 强制触发：每当该名称的角色进场时，牺牲通缉令，然后消灭该角色。 | ✅ 已核查 | XQ026_tongjiling.cs | `XQCardBatchMTests.TestXQ026_原身份牺牲成功才消灭进场角色`<br>`XQCardBatchMTests.TestXQ026_来源变版不能牺牲且不消灭角色`<br>`XQCardBatchMTests.TestXQ026_牺牲被阻止时然后不执行`<br>`XQCardBatchMTests.TestXQ026_不同名角色进场不触发` | 同名角色进场强制触发。原身份通缉令牺牲成功才消灭该角色。 |
+| XQ026-2 | XQ026 通缉令 | 进场触发：说出一个角色牌名称。 | ✅ 已核查 | XQ026_tongjiling.cs | `XQCardBatchMTests.TestXQ026_说出卡名记在通缉令上` | 从公开角色卡池选名，候选不随本局牌组变化。名称记在当前通缉令上供后续匹配（R187）。 |
+| XQ026-3 | XQ026 通缉令 | 强制触发：每当该名称的角色进场时，牺牲通缉令，然后消灭该角色。 | ✅ 已核查 | XQ026_tongjiling.cs | `XQCardBatchMTests.TestXQ026_原身份牺牲成功才消灭进场角色`<br>`XQCardBatchMTests.TestXQ026_来源变版不能牺牲且不消灭角色`<br>`XQCardBatchMTests.TestXQ026_牺牲被阻止时然后不执行`<br>`XQCardBatchMTests.TestXQ026_不同名角色进场不触发` | 同名角色正面进场强制触发。秘密派遣不触发，现身时才检查（SCN-R187-ENTER）。原身份通缉令牺牲成功才消灭该角色。 |
 | XQ027-1 | XQ027 定点清除行动 | 行动：消灭所有暗藏者。 | ✅ 已核查 | XQ027_dingdianqingchuxingdong.cs | `XQCardBatchBTests.TestXQ027_消灭所有地区的所有暗藏者` | 逐地区消灭双方暗藏者，正面角色不受影响。 |
 | XQ027-2 | XQ027 定点清除行动 | [FAQ] FAQ： ◆定点清除行动会消灭敌我双方在所有地区的暗藏者。 | ➖ 非效果 | XQ027_dingdianqingchuxingdong.cs | `XQCardBatchBTests.TestXQ027_消灭所有地区的所有暗藏者` | 范围说明与上述群体用例共用同一组敌我及跨区断言。 |
 | XQ028-1 | XQ028 冥想者 | 进场触发：从你的牌库中寻找一张修行牌，将你的牌库洗牌，然后展示该牌并将其置于你的牌库顶。 | ✅ 已核查 | XQ028_mingxiangzhe.cs | `XQCardBatchGTests.TestXQ028_找到修行牌并置于牌库顶`<br>`XQCardBatchGTests.TestXQ028_没有修行牌时不动牌库`<br>`XQCardBatchGTests.TestXQ028_禁止检索时不开选牌窗且不洗牌` | 检索修行牌后洗一次，展示并置顶。牌库非空且无匹配也洗一次，禁止检索时不洗。 |

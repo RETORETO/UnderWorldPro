@@ -92,6 +92,39 @@ namespace Script.Tests
             Assert.AreEqual("黑刀", e109.ContinuousGrants[0].Value, "授予黑刀");
         }
 
+        [Scenario("SCN-R187-COVERT-COUNT")]
+        public void TestScaled_JC037统计两区暗藏者且不泄露正面类别()
+        {
+            var game = NewGame();
+            var source = JzWmFixture.Field(game, Load("JC037_kelisidinaaifuluode"));
+            var ordinary = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC031"));
+            ordinary.SetCovert(true);
+            var local = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 1);
+            game.ZoneManager.AttachAndRegister(local, null, JzWmFixture.Area(game));
+            var enemy = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JZ072"), 2);
+            game.ZoneManager.AttachAndRegister(enemy, null, JzWmFixture.Area(game, 1));
+            enemy.SetCovert(true);
+            Assert.AreEqual(1, source.GetAttribute("调查"), "正面附属和敌方暗藏者不计入");
+            int Count(string expr) => JzWmFixture.Count(game, source, expr);
+            Assert.AreEqual(1, Count("计数:操控:自己:式神"));
+            Assert.AreEqual(1, Count("计数:区域:附属区:附属:自己:式神"));
+            local.SetCovert(true);
+            Assert.AreEqual(CardZone.AttachedZone, local.CurrentZone);
+            Assert.AreEqual(2, source.GetAttribute("调查"), "本方两种暗藏者各提供一个黑眼");
+            Assert.AreEqual(3, Count("计数:区域:争夺区:暗藏者:双方::全部"));
+            Assert.AreEqual(2, Count("计数:区域:争夺区:暗藏者:双方::本地区"));
+            Assert.AreEqual(0, Count("计数:操控:双方:式神"));
+            Assert.AreEqual(0, Count("计数:区域:附属区:附属:双方"));
+            Assert.AreEqual(0, Count("计数:区域:附属区:任意:双方:式神"));
+            Assert.AreEqual(0, Count("计数:区域:附属区:任意:双方:式神:全部"));
+            Assert.AreEqual(0, Count("计数:区域:争夺区:角色:自己:法师"));
+            Assert.AreEqual(0, Count("计数:区域:争夺区:任意:自己:法师"));
+            Assert.AreEqual(0, Count("计数:区域:争夺区:暗藏者:自己:式神"));
+            Assert.IsTrue(game.CardManager.RevealCard(local));
+            Assert.AreEqual(1, source.GetAttribute("调查"), "附属现身后撤回一个黑眼");
+            Assert.AreEqual(1, Count("计数:操控:自己:式神"));
+        }
+
         // ==================== ② JC037：暗藏者数量缩放（并按翻面/离场实时重算） ====================
 
         /// 【B-JC037-1】报障原话：「上场后派遣暗藏，没有获得黑眼」——只写 `Icon` 通道时图标有、`调查` 数值恒 0。

@@ -14,7 +14,7 @@ namespace Script.Manager
     ///
     /// 实现口径（已与用户确认的默认值）：
     ///  · 计数**包含灵体角色自身**（它就是该地区的一张角色卡）；
-    ///  · **包含暗藏者**（背面朝上的角色卡同样带领域图标）；
+    ///  · 双方暗藏者均不提供魔法领域图标，翻正后再按当前领域计数；
     ///  · **附属卡**按其 `ControllerId` 归属计入所在地区（附属的 ZoneDetailId = 所属地区）；
     ///  · "图标数量" = 各卡 `MagicDomains` 的元素个数之和（多领域卡算多个）；
     ///  · 比较为**严格小于**才防止（相等不防止）；
@@ -44,7 +44,7 @@ namespace Script.Manager
             int mine = 0, theirs = 0;
             foreach (var c in zm.GetAllCardsInAreaIncludingAttached(area))
             {
-                if (c == null) continue;
+                if (c == null || c.IsCovert) continue;
                 int icons = c.MagicDomains?.Count ?? 0;
                 if (icons <= 0) continue;
                 if (c.ControllerId == target.ControllerId) mine += icons;

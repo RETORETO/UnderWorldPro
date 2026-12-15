@@ -27,6 +27,94 @@ namespace Script.Tests
     /// </summary>
     public class LocalMatchFlowTests : TestRunner
     {
+        public void TestLocalPublicationYieldsOnlyAfterBothSeats()
+        {
+            var transport = new LocalMatchTransport { YieldAfterPublication = true };
+            var one = transport.CreateClient();
+            var two = transport.CreateClient();
+            var seats = new List<string>();
+            var received = new List<string>();
+            transport.OnSessionConnected(seats.Add);
+            one.OnSnapshot = snap => received.Add("A" + snap.TurnCount);
+            two.OnSnapshot = snap => received.Add("B" + snap.TurnCount);
+            transport.Start();
+            try
+            {
+                one.Start();
+                two.Start();
+                transport.Poll();
+                int turn = 0;
+                transport.OnSessionMessage((_, message) =>
+                {
+                    if (message == "noop") return;
+                    var snap = new GameSnapshot { TurnCount = ++turn };
+                    foreach (string seat in seats) Assert.IsTrue(transport.TrySendSnapshot(seat, snap));
+                    transport.Poll(); // Nested polling must not cross the boundary.
+                });
+                one.SendToServer("noop");
+                one.SendToServer("first");
+                two.SendToServer("second");
+                one.SendToServer("third");
+                transport.Poll();
+                one.Poll();
+                two.Poll();
+                Assert.AreEqual("A1,B1", string.Join(",", received));
+                transport.YieldAfterPublication = false;
+                transport.Poll();
+                one.Poll();
+                two.Poll();
+                Assert.AreEqual("A1,B1,A2,A3,B2,B3", string.Join(",", received));
+            }
+            finally { transport.Stop(); }
+        }
+
+        public void TestLocalPostChoicePublicationPrecedesNextIntent()
+        {
+            var transport = new LocalMatchTransport { YieldAfterPublication = true };
+            var client = transport.CreateClient();
+            string id = null;
+            var order = new List<string>();
+            transport.OnSessionConnected(s => id = s);
+            client.OnSnapshot = snap => order.Add("state" + snap.TurnCount);
+            client.OnSessionMessage((_, msg) => order.Add(msg));
+            void Send(int n) => Assert.IsTrue(transport.TrySendSnapshot(id, new GameSnapshot { TurnCount = n }));
+            transport.Start();
+            try
+            {
+                client.Start();
+                transport.Poll();
+                transport.OnSessionMessage((_, msg) =>
+                {
+                    Assert.IsFalse(transport.DeferTrailingPublication(() => Send(0)));
+                    if (msg == "next") { Send(3); return; }
+                    Send(1);
+                    transport.SendToSession(id, "choice");
+                    Assert.IsTrue(transport.DeferTrailingPublication(() => Send(2)));
+                });
+                client.SendToServer("play");
+                client.SendToServer("next");
+                transport.Poll();
+                Assert.IsTrue(transport.HasTrailingPublication);
+                var budget = new MatchFrameBudget();
+                budget.Begin(0.01, 0, out _);
+                Assert.IsTrue(budget.DeferDelivery(1, transport.HasTrailingPublication));
+                Assert.IsFalse(budget.Begin(0.01, 10000, out _));
+                transport.FlushTrailingPublication();
+                transport.FlushTrailingPublication();
+                client.Poll();
+                Assert.AreEqual("state1,choice,state2", string.Join(",", order));
+                transport.Poll();
+                client.Poll();
+                Assert.AreEqual("state1,choice,state2,state3", string.Join(",", order));
+                client.SendToServer("play");
+                transport.Poll();
+                Assert.IsTrue(transport.HasTrailingPublication);
+                transport.Stop();
+                Assert.IsFalse(transport.HasTrailingPublication);
+            }
+            finally { transport.Stop(); }
+        }
+
         public void TestDeferredMatchFrame()
         {
             var budget = new MatchFrameBudget();
@@ -34,6 +122,9 @@ namespace Script.Tests
             Assert.IsTrue(budget.DeferDelivery(5000));
             Assert.IsFalse(budget.Begin(.01, 10000, out dt));
             int a = 0, b = 0;
+            Assert.IsTrue(budget.Delivering);
+            Assert.IsFalse(budget.AdmitPlan(11000, ref a));
+            Assert.AreEqual(1, a);
             Assert.IsTrue(budget.AdmitPlan(11000, ref a));
             Assert.IsFalse(budget.AdmitPlan(11000, ref b));
             Assert.IsTrue(budget.Begin(.01, 20000, out dt) && dt == .02);
