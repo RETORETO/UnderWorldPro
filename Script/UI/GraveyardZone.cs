@@ -98,7 +98,7 @@ public partial class GraveyardZone : Control
             card.SnapRotation();   // 墓地卡强制立置；走 Snap 而不是裸写，避免残留的横置过渡把角度拉走
             card.PivotOffset = new Vector2(CARD_WIDTH, CARD_HEIGHT) / 2f;
             card.ZIndex = i;
-            card.SetFace(true);
+            if (!card.IsFaceUp) card.SetFace(true);
         }
     }
 

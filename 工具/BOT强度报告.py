@@ -11,6 +11,18 @@ from pathlib import Path
 from bot_batch import BAD_DATA, STRENGTH, compare, load, manifest_data, require, save, verify_receipt
 
 
+def decision_profile(match, seat):
+    """只统计受测席的真实决定，评分记录按决策窗口去重，不能当作合法动作全集。"""
+    actions = [a for a in match["ActionDecisions"] if a["Seat"] == seat]
+    choices = [c for c in match["ChoiceDecisions"] if c["Seat"] == seat]
+    windows = {t["DecisionIndex"] for t in match.get("ScoreTraces") or [] if t["Seat"] == seat}
+    timing = next(t for t in match["DecisionTiming"] if t["Seat"] == seat)
+    return dict(ActionCount=len(actions), ChoiceCount=len(choices), ScoredWindows=len(windows),
+                Actions=dict(Counter(a.get("SelectedKind") or "Unknown" for a in actions)),
+                Choices=dict(Counter(c.get("Kind") or "Unknown" for c in choices)),
+                DecisionP95Ms=timing["P95Ms"], ElapsedMs=match.get("ElapsedMs"))
+
+
 def check_pair(matches, job):
     old, new = matches
     seat = job["SubjectSeat"]
@@ -29,6 +41,7 @@ def check_pair(matches, job):
         return "Draw" if not winner else "Win" if winner == seat else "Loss"
     return dict(Pair=job["Pair"], Seed=old["Seed"], Seat=seat, FirstPlayer=old["FirstPlayer"],
                 Opponent=a[2 - seat]["Id"], SameParameters=same, FirstDifference=diff,
+                Decisions=dict(Baseline=decision_profile(old, seat), Candidate=decision_profile(new, seat)),
                 Baseline=result(old), Candidate=result(new))
 
 

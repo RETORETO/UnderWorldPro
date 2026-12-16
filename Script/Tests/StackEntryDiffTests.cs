@@ -24,6 +24,27 @@ namespace Script.Tests
     /// </summary>
     public class StackEntryDiffTests : TestRunner
     {
+        public void Test堆叠卡居中跟随条目尺寸且不拉回已移出的卡()
+        {
+            var row = GD.Load<PackedScene>("res://Scenes/UI/StackEntryUI.tscn").Instantiate<StackEntryUI>();
+            var host = new Control();
+            try
+            {
+                GameManager.Instance.AddChild(host);
+                host.AddChild(row);
+                var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+                row.AttachCard(card);
+                row.Size += new Vector2(40, 20);
+                row.Position += new Vector2(10, 15);
+                Assert.IsTrue((card.GlobalPosition + card.Size / 2).IsEqualApprox(row.GetGlobalCenter()));
+                card.Reparent(host);
+                card.Position = new Vector2(20, 10);
+                row.Size += new Vector2(40, 20);
+                Assert.IsTrue(card.Position == new Vector2(20, 10));
+            }
+            finally { host.Free(); }
+        }
+
         public void Test客户端堆叠仅复用显示与目标一致的条目()
         {
             using var stub = new StackStub();
@@ -176,17 +197,19 @@ namespace Script.Tests
             var filter = new WebNodeProcessing();
             var arrow = new StackArrow();
             var row = new StackEntryUI();
+            var animated = new CouncilCardUI();
             var native = new Control();
             try
             {
-                foreach (var node in new Control[] { arrow, row, native })
+                foreach (var node in new Control[] { arrow, row, animated, native })
                 {
                     node.SetProcess(true);
                     node.SetPhysicsProcess(true);
                     filter.Apply(node);
                 }
                 Assert.IsFalse(arrow.IsProcessing() || arrow.IsPhysicsProcessing(), "绘制节点没有帧回调");
-                Assert.IsTrue(row.IsProcessing() && !row.IsPhysicsProcessing(), "保留真实 _Process");
+                Assert.IsFalse(row.IsProcessing() || row.IsPhysicsProcessing(), "条目由尺寸变化驱动");
+                Assert.IsTrue(animated.IsProcessing() && !animated.IsPhysicsProcessing(), "保留卡牌动画 _Process");
                 Assert.IsTrue(native.IsProcessing() && native.IsPhysicsProcessing(), "不变更引擎原生节点");
                 row.SetProcess(false);
                 filter.Apply(row);
@@ -197,6 +220,7 @@ namespace Script.Tests
                 // 这些节点没有挂入场景树，释放原生节点才能同时释放 CanvasItem。
                 arrow.Free();
                 row.Free();
+                animated.Free();
                 native.Free();
             }
         }

@@ -66,6 +66,7 @@ public partial class GameManager : Node
             GD.Print($"[GameManager] 已在场景 {path}，跳过重载");
             return;
         }
+        WebArenaOpening.OnSceneChange(newState == GameState.OnlineArena);
         GetTree().ChangeSceneToFile(path);
     }
 
@@ -84,6 +85,7 @@ public partial class GameManager : Node
             return;
         }
         if (GetTree().CurrentScene?.SceneFilePath == path) return;   // 已在该场景：不重复切换
+        WebArenaOpening.OnSceneChange(newState == GameState.OnlineArena);
         GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, path);
     }
 

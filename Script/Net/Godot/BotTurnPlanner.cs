@@ -9,7 +9,7 @@ using Script.Manager;
 namespace Script.Net.Godot
 {
     /// <summary>Ranks legal first steps by what they leave available once priority returns.</summary>
-    internal sealed class BotTurnPlanner
+    internal sealed partial class BotTurnPlanner
     {
         private readonly BotBrain.ActionContext _context;
         private readonly int _mana;
@@ -50,6 +50,8 @@ namespace Script.Net.Godot
             Func<BotBrain.PlannedAction, double, double, double> adjust = null, double reserved = 0)
         {
             if (move.Args.Length == 0) return (move, score);
+            if (move.Kind == PlayerIntent.Kind.DeployCovert && (_tactics.PlanOptions & BotPlanOptions.Spare) != 0)
+                (_covertOffers ??= new())[(Source(move), move.Args[1])] = move;
             var best = (Action: move, Score: double.NegativeInfinity);
             void Register(BotBrain.PlannedAction action, double value)
             {
@@ -187,7 +189,8 @@ namespace Script.Net.Godot
                 best = line.Value;
             }
             var selected = SequenceThreats(fallback, moves, trace);
-            return selected?.Key == fallback?.Key ? SequenceDeployment(selected, best, moves, trace) : selected;
+            if (selected?.Key == fallback?.Key) selected = SequenceDeployment(selected, best, moves, trace);
+            return _covertOffers == null ? selected : SpendSurplus(selected, trace);
         }
 
         private sealed record GenesisRoute(BotBrain.PlannedAction First, double Value, double Utility, int Payment,

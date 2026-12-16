@@ -392,8 +392,10 @@ namespace Script.Tests
                 Assert.IsTrue(CardHoverPreview.WheelBelongsToScroller(inner),
                     "滚动容器**内部**的控件上滚轮应归列表（逐级上溯父链）");
                 Assert.IsTrue(CardHoverPreview.WheelBelongsToScroller(scroll), "滚动容器自己也算");
-                Assert.IsFalse(CardHoverPreview.WheelBelongsToScroller(new Control()),
-                    "普通控件不抢占滚轮（否则浮层缩放永远轮不到）");
+                var plain = new Control();
+                try { Assert.IsFalse(CardHoverPreview.WheelBelongsToScroller(plain),
+                    "普通控件不抢占滚轮（否则浮层缩放永远轮不到）"); }
+                finally { plain.Free(); }
                 Assert.IsFalse(CardHoverPreview.WheelBelongsToScroller(null), "空指针不得当成滚动列表");
             }
             finally

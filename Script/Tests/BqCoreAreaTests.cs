@@ -1479,6 +1479,21 @@ namespace Script.Tests
             Assert.IsFalse(game.TurnManager.IsAtomicLocked);
         }
 
+        // §604.4、605.1：第一项的牺牲在结算期执行，不属于宣告费用，也没有“然后”。
+        public void TestBQ049_首模式无祭品时仍获得四名誉()
+        {
+            var (game, gateway, core, _, router) = PrepareCoreRecast(0, 24, 0);
+            var enemy = JzWmFixture.Field(game, ChoiceSpecTextSource.LoadByCardId("JC125"), 2);
+            Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
+            Assert.AreEqual(0, game.EffectEngine.GetRenown(1));
+            PlayCoreCommandMode(game, gateway, router, 0, "BQ049_tunshimanyan");
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(0, gateway.PendingCount);
+            Assert.AreEqual(CardZone.CoreZone, core.CurrentZone);
+            Assert.AreEqual(CardZone.AreaZone, enemy.CurrentZone);
+            Assert.AreEqual(4, game.EffectEngine.GetRenown(1));
+        }
+
         [Scenario("SCN-BQ049-THREE-MODES-AND-FRIENDLY-TASK-MARK-ONLY")]
         public void TestBQ049_三模式牺牲加名誉_限本方机动_正反任务地区生成触手()
         {

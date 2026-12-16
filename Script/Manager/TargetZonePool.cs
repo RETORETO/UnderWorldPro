@@ -112,6 +112,8 @@ namespace Script.Manager
             {
                 var zone = ZoneOf(kind);
                 if (zone == null) continue;   // 该大类由别的候选池负责
+                // TargetValidity 使用当前引擎查墓地封锁。只共享当前候选扫描，不跨异步选择或支付。
+                using var scan = zone == CardZone.Graveyard ? EffectEngine.Instance?.JoinReadOnlyProjection() : null;
                 for (int p = 1; p <= 2; p++)
                 {
                     var cards = zone == CardZone.Graveyard ? zm.GetGraveyardCardsForEffect(sourceController, p)

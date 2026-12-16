@@ -17,7 +17,8 @@ class MultiTests(BatchFixture):
     def setUp(self):
         super().setUp()
         self.args.unlisted = self.args.train_only = False
-        self.args.ledger = self.args.budget = None
+        self.args.ledger = self.root / "history.json"
+        self.args.budget = None
         self.plan = batch.load(Path(__file__).with_name("bot-multi-example.json"))
         self.change = self.complete
         decks = {"blue-dragon-feast": "res://Decks/纯蓝龙之欢宴 BOT.json",
@@ -69,7 +70,7 @@ class MultiTests(BatchFixture):
         self.assertEqual((result["Status"], len(self.calls)), ("completed", 64), result.get("Error"))
         self.assertEqual(len({r["Candidate"]["ParameterVersion"] for r in result["Stages"][-3:]}), 1)
         self.assertEqual([x["Difficulty"] for x in result["Choices"]], list(multi.LEVELS))
-        self.assertTrue(all(x["ParameterVersion"] == "live" for x in result["Choices"]))
+        self.assertTrue(all(x["ParameterVersion"] == "baseline" for x in result["Choices"]))
         self.assertEqual(self.study()["Status"], "completed")
         self.assertEqual(len(self.calls), 64)
         self.args.resume = False
@@ -102,6 +103,25 @@ class MultiTests(BatchFixture):
         with self.assertRaisesRegex(ValueError, "轮次"):
             release.checked(folder, decks)
 
+    def test_split_baselines(self):
+        self.args.level = "Hard"
+        self.args.base = self.root / "old.json"
+        data = batch.load(batch.ROOT / "Cards/bot_release.json")["Data"]
+        for i, row in enumerate(data["Profiles"][:3]):
+            row["Parameters"]["DrawBias"] = i + 1
+            row["ParameterVersion"] = "prior-" + row["Difficulty"]
+        batch.save(self.args.base, dict(Data=data, Sha256=batch.sha(batch.encode(data))))
+        result = self.study()
+        self.assertEqual(result["Status"], "completed", result.get("Error"))
+        self.assertEqual(result["Stages"][0]["Parent"], "prior-Hard")
+        self.assertEqual([r["Parameters"]["DrawBias"] for r in result["Choices"]], [1, 2, 3])
+        dest = self.root / "new.json"
+        with redirect_stdout(io.StringIO()):
+            release.freeze([self.args.out], dest, None, self.args.base)
+        self.assertEqual(batch.load(dest), batch.load(self.args.base))
+        with self.assertRaisesRegex(ValueError, "现行版本"):
+            release.freeze([self.args.out], dest, None)
+
     def test_grouping_and_performance(self):
         entries = [(dict(Baseline="Loss", Candidate="Win", Seed=i, Opponent=str(j)), [1, 2], [1, 3])
                    for i in range(3) for j in range(3)]
@@ -128,6 +148,21 @@ class MultiTests(BatchFixture):
         with redirect_stdout(io.StringIO()):
             release.freeze([], dest, None, path)
         self.assertEqual(batch.load(dest), base)
+
+    def test_explicit_catalog_extension_never_overwrites_an_existing_bot(self):
+        old, new = self.root / "old.json", self.root / "extended.json"
+        with redirect_stdout(io.StringIO()):
+            release.freeze([], old, None)
+            decks = dict(release.catalog(), future="A"*64)
+            with patch.object(release, "catalog", return_value=decks):
+                with self.assertRaises(ValueError):
+                    release.freeze([], new, None, old)
+                release.freeze([], new, None, old, ["future"])
+                self.assertEqual(len(release.previous_profiles(new, decks)), len(decks)*3)
+                with self.assertRaises(ValueError):
+                    release.freeze([], old, None, new, ["future"])
+                with self.assertRaises(ValueError):
+                    release.freeze([], batch.ROOT / "Cards/bot_release.json", None, new)
 
     def test_roster_rotation_uses_distinct_opponents_and_seeds(self):
         ids = list(release.catalog())

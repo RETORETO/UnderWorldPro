@@ -503,6 +503,7 @@ namespace Script.Tests
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new BotDeckCatalogTests(),
                 new BotExperimentTests(),
+                new BotCurvePlannerTests(),
                 new BotScoringTests(),
                 new BotTrainingGateTests(),
                 new BotReleaseTests(),
@@ -514,6 +515,9 @@ namespace Script.Tests
                 new BotFrozenInteractionTests(),
                 new BotComboLoopTests(),
                 new BotTurnBoundaryTests(),
+                new BotHeadquartersTests(),
+                new BotEffectWitnessTests(),
+                new BotRiskSampleTests(),
                 new BotExceptionPathTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),

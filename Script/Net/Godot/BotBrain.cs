@@ -36,7 +36,10 @@ namespace Script.Net.Godot
             internal string ActivationArea;
             internal string ActivationPayload;
             internal int? CoreRenown;
+            internal SpareDeployment DelayedPlay;
         }
+
+        internal sealed record SpareDeployment(int Turn, string Uid, string Area);
 
         // Only the opt-in seeded test harness supplies this. No authority state or other seat is exposed.
         internal interface IExploration
@@ -124,6 +127,11 @@ namespace Script.Net.Godot
         public sealed class ActionContext
         {
             public string Archetype { get; init; }
+            internal bool PlanCurve { get; init; }
+            internal BotPlanOptions PlanOptions { get; init; }
+            internal SpareDeployment DelayedPlay { get; init; }
+            internal string SubmittedDeck { get; init; }
+            internal PlayerCardData[] CurveGoals { get; init; }
             public BotDifficulty Difficulty { get; init; }
             internal bool CalibrationRules { get; init; }
             internal double AssetBias { get; init; }
@@ -159,6 +167,8 @@ namespace Script.Net.Godot
 
             var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
             var hand = HandCards(snap, seat);
+            bool curveEnabled = context is { PlanCurve: true, Exploration: null, CalibrationRules: false, TemplateOf: not null }
+                && snap.View?.ViewerPlayerId == seat;
             var policy = new BotArchetypePolicy(snap, seat, context?.Archetype);
             if (phase == TurnManager.TurnPhase.Mulligan)
             {
@@ -166,7 +176,8 @@ namespace Script.Net.Godot
                 {
                     Kind = PlayerIntent.Kind.MulliganReport,
                     Args = (excluded?.Contains("mulligan") == true ? null
-                        : policy.Mulligan(hand, costOf, categoryOf))
+                        : policy.Mulligan(hand, costOf, categoryOf) ??
+                            (curveEnabled ? BotCurvePlanner.Mulligan(snap, seat, hand, context) : null))
                         ?? Array.Empty<string>(),
                     Key = "mulligan",
                 };
@@ -193,7 +204,13 @@ namespace Script.Net.Godot
             }
             int mana = player?.AvailableMana ?? 0;
             var difficulty = context?.Difficulty ?? BotDifficulty.Normal;
-            var tactics = new BotTactics(snap, seat, context?.Archetype, context?.Opponent, context?.OwnLibrary);
+            var tactics = new BotTactics(snap, seat, context?.Archetype, context?.Opponent, context?.OwnLibrary)
+            {
+                PlanOptions = curveEnabled && !stackLocked ? context.PlanOptions : BotPlanOptions.None
+            };
+            var delayed = (tactics.PlanOptions & BotPlanOptions.Spare) != 0 &&
+                context.DelayedPlay is { } delayPlan && delayPlan.Turn == snap.TurnCount ? delayPlan : null;
+            bool ambush = (tactics.PlanOptions & BotPlanOptions.CombatReveal) != 0;
             bool Threatened(string uid) => tactics.HasPendingEnemyTarget(uid);
             var advanced = difficulty == BotDifficulty.Normal ? null
                 : new BotDifficultyPolicy(difficulty, snap, seat, context?.Opponent,
@@ -210,8 +227,13 @@ namespace Script.Net.Godot
                 tactics.ReactionOptions(hand, context?.TemplateOf, context?.PlayCost ?? costOf,
                     context?.AbilityOf, context?.AbilityCost)
                     .OrderByDescending(option => option.Value).ThenBy(option => option.Cost)).ToArray();
+            int? delayedReserve = null;
+            BotTactics forecast = null;
+            BotTactics DelayView() => (tactics.PlanOptions & BotPlanOptions.StagedReveal) == 0 ? tactics
+                : forecast ??= BotTactics.ForContestForecast(snap, seat, context);
+            int DelayedReserve() => delayedReserve ??= delayed == null ? 0 : DelayView().DelayedReserve(delayed);
             int Reserve() => reservedMana ??= Math.Max(BotTactics.PlanWindowBudget(Responses(), untappedAssets,
-                renown: tactics.RenownBudget).Cost, RadioReserve());
+                renown: tactics.RenownBudget).Cost, Math.Max(RadioReserve(), DelayedReserve()));
             int Spendable() => Math.Max(0, mana - Reserve());
             Dictionary<(int Mana, string Source, PlayerIntent.Kind Kind), double> budgetLoss = null;
             double PaymentPenalty(PlannedAction move, int cost, ActivationAbilitySnap quote = null, bool consumesSource = false)
@@ -221,6 +243,10 @@ namespace Script.Net.Godot
                 double loss = tactics.ResponseLoss(futureWindows, move, untappedAssets, nextMana, privilege,
                     tactics.RenownBudget, quote, consumesSource);
                 return Math.Min(72, loss * 2) +
+                    (delayed != null && delayed.Uid != move.Args[0] && cost > temporary && nextMana < DelayedReserve()
+                        ? 140 : 0) +
+                    (ambush && cost > temporary && nextMana < tactics.AmbushReserve(move.Args[0])
+                        ? tactics.PlannedAmbush ? 104 : 64 : 0) +
                     (cost > temporary && nextMana < RadioReserve() ? 56 : 0);
             }
             double ReservePenalty(int cost, string source, PlayerIntent.Kind kind = PlayerIntent.Kind.PlayCard)
@@ -265,6 +291,9 @@ namespace Script.Net.Godot
             var monkActions = new List<(string Source, string Effect, double Score)>();
             var turnPlanner = ownStep && stackEmpty && context?.TemplateOf != null
                 ? new BotTurnPlanner(snap, seat, Spendable(), hand, context, tactics) : null;
+            BotCurvePlanner curve = null;
+            BotCurvePlanner Curve() => !curveEnabled || turnPlanner == null || stackLocked ? null
+                : curve ??= new BotCurvePlanner(snap, seat, hand, context, mana);
             bool Excluded(string key) => excluded?.Contains(key) == true;
             var opportunities = (context?.ObserveOpportunity != null || context?.Exploration != null) &&
                 view?.ViewerPlayerId == seat ? new OpportunitySet(snap, context, mana, areas, excluded, tactics) : null;
@@ -327,6 +356,9 @@ namespace Script.Net.Godot
                         score += tactics.QuickBattleIntervention(target, effect, cost, args[0]);
                 }
                 var pressure = tactics.AgainstShield(target, effect, cost);
+                if (delayed != null && (tactics.PlanOptions & BotPlanOptions.StagedReveal) != 0 &&
+                    kind == PlayerIntent.Kind.PlayCard && pressure.Counters == 0 && target != null)
+                    score += DelayView().CompareRemoval(delayed, key, args[0], target, effect, cost, reserved);
                 if (pressure.Counters > 0 && source?.ExtraCost == null)
                     turnPlanner?.AddShield(new PlannedAction { Kind = kind, Key = key, Args = args }, target, score, pressure);
                 if (pressure.Counters == 0)
@@ -336,7 +368,9 @@ namespace Script.Net.Godot
                         context?.PlayCost ?? costOf);
                 }
                 var move = new PlannedAction { Kind = kind, Key = key, Args = args };
-                if (turnPlanner == null && kind == PlayerIntent.Kind.ActivateAbility &&
+                if (kind == PlayerIntent.Kind.ActivateAbility && curveEnabled && !stackLocked)
+                    move.ActivationMaterials = tactics.PaidActionMaterials(args[0], args[1], target);
+                if (turnPlanner == null && move.ActivationMaterials == null && kind == PlayerIntent.Kind.ActivateAbility &&
                     view?.ActivationAbilities?.Find(row => row.SourceUid == args[0] && row.EffectId == args[1])
                         ?.PaymentOptions is { Count: > 0 } options)
                 {
@@ -466,6 +500,23 @@ namespace Script.Net.Godot
                         bonus += host;
                     }
                     if (bonus <= BotArchetypePolicy.Hold) return;
+                    if (Curve() is { } development && !core && !sorcery)
+                    {
+                        bonus += development.Play(card, template, targetPrice) + tactics.PlacementImpact(card, area ?? target, mana);
+                        if (template != null && areas.Contains(area ?? target))
+                        {
+                            bonus -= tactics.EarlyClaimPenalty(area ?? target, template.Power);
+                            bonus += tactics.RacePlacement(area ?? target, template);
+                            if (card.Zone == CardZone.Hand)
+                                bonus += development.MidEyeValue(area ?? target, template);
+                        }
+                        if (category.HasFlag(CardCategory.Attachment) && !category.HasFlag(CardCategory.Character)
+                            && areas.Contains(area ?? target))
+                            bonus += tactics.Landing(area ?? target, template);
+                    }
+                    if (tactics.PlannedAmbush && card.Zone == CardZone.Hand)
+                        bonus += tactics.AmbushFollowUp(Curve(), uid, area ?? target,
+                            category.HasFlag(CardCategory.Character), establish: false);
                     var millEffect = effects?.FirstOrDefault(tactics.HasMill);
                     if (millEffect != null)
                     {
@@ -667,6 +718,8 @@ namespace Script.Net.Godot
                             }
                         }
                         if (!FitsSide(target, side, allUnknown)) continue;
+                        if ((tactics.PlanOptions & BotPlanOptions.HostSafety) != 0 && category.HasFlag(CardCategory.Attachment)
+                            && tactics.HarmfulHost(template, target)) continue;
                         if (context?.Archetype == "green-black-renown" && BotTactics.IsCard(card, "BQ020"))
                         {
                             double move = tactics.NightPatrol(target);
@@ -738,6 +791,7 @@ namespace Script.Net.Godot
                         continue;
                     }
                     var side = context?.AbilitySide?.Invoke(ab.Uid, ab.EffectId) ?? TargetSide.Any;
+                    if (curveEnabled && ab.EffectId == "JZ040_1_PlaceTimeMarkerThenMaybeDestroyArea") side = TargetSide.Any;
                     if (ab.Target != null && !FitsSide(ab.Target, side, allUnknown: Control(ab.Target) <= 0)) continue;
                     var quote = view.ActivationAbilities.Find(row => row.SourceUid == ab.Uid && row.EffectId == ab.EffectId);
                     if (ab.EffectId == "MSJC010_3_UnsealCharacterToArea" && context?.Archetype == "yellow-purple-baku")
@@ -900,6 +954,14 @@ namespace Script.Net.Godot
                         bonus = tactics.RadioAnchorAbility(ab.Uid, ab.EffectId, mana);
                         if (bonus <= 0) continue;
                     }
+                    if (curveEnabled && !stackLocked && bonus > BotArchetypePolicy.Hold &&
+                        (turnPlanner != null || ab.EffectId == "JC096_1_SacrificeThenDraw" && !stackEmpty))
+                    {
+                        if (ab.EffectId == "JC042_1_CostReduce2" && context.Archetype != "red-monastery")
+                            bonus = Curve().Discount();
+                        else if (tactics.PaidActionBonus(ab.Uid, ab.EffectId, ab.Target, mana) is double paid)
+                            bonus = paid;
+                    }
                     if (bonus <= BotArchetypePolicy.Hold) continue;
                     if (abilityIsSafe?.Invoke(ab.Uid, ab.EffectId) == false &&
                         (bonus < 35 || context?.CanPayScoredAbilityCost?.Invoke(ab.Uid, ab.EffectId) != true)) continue;
@@ -931,6 +993,8 @@ namespace Script.Net.Godot
                             if (opportunities != null && areas.Contains(ability.AreaUid))
                                 opportunities.Record(PlayerIntent.Kind.ActivateAreaAbility, "area:" + ability.AreaUid,
                                     ability.AreaUid, ability.EffectId);
+                            if (delayed != null && DelayedReserve() > 0 &&
+                                tactics.AreaAbilityCost(ability.AreaUid, ability.EffectId) > mana - DelayedReserve()) continue;
                             Offer(PlayerIntent.Kind.ActivateAreaAbility, "area:" + ability.AreaUid, 20,
                                 ability.AreaUid, ability.EffectId);
                         }
@@ -944,6 +1008,8 @@ namespace Script.Net.Godot
                     opportunities.Record(PlayerIntent.Kind.TapForMana, "save-mana:" + card.Uid, card.Uid);
                 if (card.ControllerId != seat || !card.IsCovert ||
                     !(context?.IsRevealSource?.Invoke(card.Uid) ?? SnapshotFilter.IsAreaCovert(card)) ||
+                    ambush && view?.PayableRevealUids?.Contains(card.Uid) == false ||
+                    delayed?.Uid == card.Uid && view?.PayableRevealUids?.Contains(card.Uid) != true ||
                     view?.PaidRevealBlockedUids?.Contains(card.Uid) == true) continue;
                 var template = context?.TemplateOf?.Invoke(card.Uid);
                 if ((context?.RevealCost?.Invoke(card.Uid) ?? costOf?.Invoke(card.Uid)) is not int cost || cost < 0 || cost > mana ||
@@ -967,6 +1033,21 @@ namespace Script.Net.Godot
                 }
                 if (bonus <= BotArchetypePolicy.Hold) continue;
                 double timing = tactics.PaidRevealTiming(card, template, ownStep, Threatened(card.Uid));
+                if (delayed?.Uid == card.Uid && !Threatened(card.Uid) &&
+                    DelayView().DelayedTiming(delayed, card, template) is double planned)
+                {
+                    if (planned <= BotArchetypePolicy.Hold) continue;
+                    timing = planned;
+                }
+                if (ambush && tactics.AmbushTiming(card, template, Threatened(card.Uid)) is double plannedTiming)
+                {
+                    if (plannedTiming <= BotArchetypePolicy.Hold) continue;
+                    timing = plannedTiming;
+                }
+                if (curveEnabled && !stackLocked && stackEmpty && cost > 0 && !Threatened(card.Uid) &&
+                    (phase is TurnManager.TurnPhase.StartPrepare or TurnManager.TurnPhase.StartDraw ||
+                        phase == TurnManager.TurnPhase.ActionFirst && !ownStep))
+                    timing -= (curve ??= new BotCurvePlanner(snap, seat, hand, context, mana)).EarlySpend(cost);
                 if (ownStep && stackEmpty && cost > 0 && cost <= Spendable() && timing + bonus - cost >= 30)
                     hasPaidAction = true;
                 double revealReserve = Threatened(card.Uid) ? 0 : ReservePenalty(cost, card.Uid, PlayerIntent.Kind.RevealCovert);
@@ -1005,9 +1086,19 @@ namespace Script.Net.Godot
                             double bonus = policy.ConcealBonus(card, area);
                             if (bonus <= BotArchetypePolicy.Hold || Excluded("deploy:" + uid + "@" + area)) continue;
                             bonus += tactics.GreenEmployeeSetup(card, area, Spendable(), context?.PlayCost ?? costOf);
+                            bonus -= tactics.EarlyClaimPenalty(area, 1);
+                            if ((tactics.PlanOptions & BotPlanOptions.ProtectStar) != 0 && !tactics.DecisiveStar(area))
+                                bonus -= Curve()?.RouteLoss(uid, asset: false) ?? 0;
+                            if ((tactics.PlanOptions & BotPlanOptions.Tempo) != 0)
+                                bonus -= Curve()?.MidDeployLoss(uid, area) ?? 0;
+                            bonus += tactics.RacePlacement(area, null, covert: true);
+                            if (ambush)
+                                bonus += tactics.ConcealOpportunity(card, context.TemplateOf(uid), area, price, Curve(), Spendable());
+                            if (tactics.PlannedAmbush)
+                                bonus += tactics.AmbushFollowUp(Curve(), uid, area, true, establish: false);
                             if (tactics.PreferConcealMatuta(card)) bonus += 48;
                             double deployReserve = ReservePenalty(price, uid, PlayerIntent.Kind.DeployCovert);
-                            double value = 26 + bonus + tactics.Landing(area, null, covert: true)
+                            double value = 26 + bonus - (Curve()?.Commitment(uid) ?? 0) + tactics.Landing(area, null, covert: true)
                                 + tactics.PlacementPrivilege(area, null, price, Reserve(), covert: true)
                                 + (advanced?.CovertPlacement(area) ?? 0) - deployReserve;
                             hasPaidAction |= Spendable() > 0 && value >= 30;
@@ -1026,8 +1117,10 @@ namespace Script.Net.Godot
                         && c.Zone == CardZone.AttachedZone && BotTactics.IsCard(c, "BH032") && tactics.GenesisAdvance(c.Uid) > 0))
                         economy += 30;
                     double assetReserve = ReservePenalty(0, uid, PlayerIntent.Kind.EstablishAsset);
+                    if (tactics.PlannedAmbush)
+                        assetBonus += tactics.AmbushFollowUp(Curve(), uid, null, false, establish: true);
                     OfferReserved(PlayerIntent.Kind.EstablishAsset, "asset:" + uid,
-                        14 + economy + expensive + expendable + assetBonus - assetReserve -
+                        14 + economy + expensive + expendable + assetBonus + (Curve()?.Asset(uid) ?? 0) - assetReserve -
                         tactics.NextWindowReactionValue(card, context?.TemplateOf?.Invoke(uid)) -
                         tactics.AssetCommitmentPenalty(card, mana, context?.PlayCost ?? costOf), assetReserve, uid);
                 }
@@ -1061,6 +1154,8 @@ namespace Script.Net.Godot
             }
             if (context?.Trace != null && selected is { } decision)
             {
+                if (forecast?.StageTrace(decision) is string reason)
+                    plans[decision.Key] = new PlanTrace(plans.GetValueOrDefault(decision.Key)?.PlanScore, null, reason);
                 var candidates = tracedOffers.OrderByDescending(offer => offer.Action.Key == decision.Key)
                     .ThenByDescending(offer => plans.GetValueOrDefault(offer.Action.Key)?.PlanScore ?? offer.Score)
                     .Select(offer => new CandidateTrace(offer.Action.Key, offer.Action.Kind.ToString(),

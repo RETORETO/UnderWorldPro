@@ -1,0 +1,83 @@
+{
+  "deckName": "红黑鸣钟教派-早期原图",
+  "cards": [
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC042_morixintu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC049_shenyuanxiyu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC043_zonghuokuang.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC047_liehuozhongwei.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC044_zainanshizhe.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC045_zhongbaijisi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC050_sangzhonghuixiang.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC052_zhongyandeshikoudi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC092_silingzhaohuan.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC085_fushengxingshi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC089_duxuezuzhou.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC091_mousha.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC086_qieshiren.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC097_asiwang.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC087_gelunidezousike.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC096_agelipazhiquan.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC094_weidadetingbabadi.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC095_tanggeluni.tres",
+      "copies": 2
+    }
+  ],
+  "councils": [
+    {
+      "templatePath": "res://Cards/Data/CouncilCards/JC/MSJC004_mingzhongjiaopai.tres",
+      "copies": 1
+    }
+  ]
+}

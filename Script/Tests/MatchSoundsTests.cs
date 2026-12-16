@@ -19,6 +19,18 @@ namespace Script.Tests
             }
         }
 
+        public void TestSound_连续推进超过常驻声道仍全部起音()
+        {
+            var last = new System.Collections.Generic.Dictionary<string, ulong> { [GameSfx.Shuffle] = 1000 };
+            for (int i = 0; i < 6; i++)
+            {
+                Assert.IsFalse(GameSfx.ShouldSkip(GameSfx.Phase, 1000, i >= 3, last));
+                last[GameSfx.Phase] = 1000;
+            }
+            Assert.IsTrue(GameSfx.ShouldSkip(GameSfx.Move, 1000, false, last));
+            Assert.IsTrue(GameSfx.ShouldSkip(GameSfx.Click, 1000, true, last));
+        }
+
         public void TestSound_推进声长度匹配横幅且不等待牌面出队()
         {
             using var clip = GameSfx.LoadClip(GameSfx.Phase);
@@ -29,7 +41,16 @@ namespace Script.Tests
             queue.Enqueue(start);
             Assert.AreEqual(GameSfx.Phase, _sounds.Choose(queue.Latest, action, bannerOnly: true));
             queue.Enqueue(action);
-            Assert.IsNull(_sounds.Choose(queue.Latest, At(Step.ActionSecond), bannerOnly: true));
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(queue.Latest, At(Step.ActionSecond), bannerOnly: true));
+            var next = At(Step.CombatInvestigation);
+            next.DeckShuffleSeq = 1;
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(action, next, bannerOnly: true));
+            Assert.AreEqual(GameSfx.Shuffle, _sounds.Choose(action, next));
+            var area = At(Step.CombatInvestigation);
+            area.CombatAreaNo = next.CombatAreaNo + 1;
+            Assert.AreEqual(GameSfx.Phase, _sounds.Choose(next, area, bannerOnly: true));
+            Assert.IsNull(_sounds.Choose(area, area, bannerOnly: true));
+            Assert.IsNull(_sounds.Choose(null, area, bannerOnly: true));
             queue.Reset();
             Assert.IsNull(queue.Latest);
         }

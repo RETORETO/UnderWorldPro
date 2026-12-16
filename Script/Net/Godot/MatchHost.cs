@@ -464,7 +464,9 @@ namespace Script.Net.Godot
 
             bool mulligan = Game.TurnManager.IsMulliganPhase;
             using var batch = new PublicationBatch(this);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.intent");
             var resultJson = _hub.HandleIntent(sessionId, seat, payload);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.intent.done");
             bool success = IntentSerializer.DeserializeResult(resultJson)?.Success == true;
             OnIntentJudged?.Invoke(seat, intent, success);
             // 等待选择时，其他意图不能为正在作答的座位续时。调度也只认当前阶段有效的上报。
@@ -490,7 +492,10 @@ namespace Script.Net.Godot
         public bool TryHandleChoiceResult(string payload, int seat = 0)
         {
             using var batch = new PublicationBatch(this);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice");
             bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice.done");
+            if (handled && _transport is LocalMatchTransport local) local.OnChoiceProcessed();
             if (handled && !IsOver) PublishActionWindowIfReopened();
             return handled;
         }
@@ -513,18 +518,35 @@ namespace Script.Net.Godot
         private readonly struct PublicationBatch : IDisposable
         {
             private readonly MatchHost _host;
+#if GODOT_WEB
+            private readonly ulong _started;
+#endif
 
             public PublicationBatch(MatchHost host)
             {
                 _host = host;
                 host._batchDepth++;
+#if GODOT_WEB
+                _started = Time.GetTicksUsec();
+#endif
             }
 
             public void Dispose()
             {
                 if (--_host._batchDepth != 0 || !_host._publicationPending) return;
-                if (_host._transport is LocalMatchTransport local && local.HasPublishedInPoll &&
-                    local.DeferTrailingPublication(_host.FlushPendingPublication)) return;
+                if (_host._transport is LocalMatchTransport local)
+                {
+                    bool spent = false;
+#if GODOT_WEB
+                    spent = !_host.IsOver && MatchFrameBudget.YieldBeforeProjection(Time.GetTicksUsec() - _started);
+#endif
+                    if ((spent || local.HasPublishedInPoll) &&
+                        local.DeferTrailingPublication(_host.FlushPendingPublication, spent))
+                    {
+                        if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.yield");
+                        return;
+                    }
+                }
                 _host.PushSnapshot();
             }
         }
@@ -568,11 +590,13 @@ namespace Script.Net.Godot
                 GD.Print("[MatchHost] BuildSnapshot 返回 null（未下行）");
                 return;
             }
-            PushSnapshot(snap);
+            Publish(snap, _transport is LocalMatchTransport && OnServerSnapshot == null);
         }
 
         /// <summary>用给定快照下发（避免重复 Build；房间/测试可复用）。</summary>
-        public void PushSnapshot(GameSnapshot snap)
+        public void PushSnapshot(GameSnapshot snap) => Publish(snap, false);
+
+        private void Publish(GameSnapshot snap, bool fresh)
         {
             if (snap == null) return;
             _publicationPending = false;
@@ -594,7 +618,7 @@ namespace Script.Net.Godot
                     if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.legality", WebSafeText.Int(seat));
                     var legality = BuildLegalityView(seat);
                     if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.filter");
-                    SendSnapshotToSeat(seat, sid, snap, legality);
+                    SendSnapshotToSeat(seat, sid, snap, legality, fresh);
                     if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.sent");
                 }
             }
@@ -607,9 +631,9 @@ namespace Script.Net.Godot
         /// 全量/增量的判定与报文生成都在 `SnapshotStreamState` 里（一处实现，`MatchHost` 与
         /// `NetworkMatchLauncher` 的兜底下发路径共用），本方法只负责投递与日志。
         /// </summary>
-        private void SendSnapshotToSeat(int seat, string sid, GameSnapshot snap, GameViewSnap legality)
+        private void SendSnapshotToSeat(int seat, string sid, GameSnapshot snap, GameViewSnap legality, bool fresh = false)
         {
-            if (_transport is LocalMatchTransport local && local.TrySendPlayerSnapshot(sid, snap, seat, legality))
+            if (_transport is LocalMatchTransport local && local.TrySendPlayerSnapshot(sid, snap, seat, legality, fresh))
             {
                 if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.dispatch");
                 return;

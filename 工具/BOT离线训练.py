@@ -113,7 +113,8 @@ def analyze(folder, manifest, stage):
         by_seat[pair["Seat"]] += delta
         by_seed[pair["Seed"]] += delta
         gains.append(delta)
-    stage.update(Totals=result["Totals"], Gain=sum(gains), Improved=sum(g > 0 for g in gains),
+    stage.update(Totals=result["Totals"], Gain=sum(gains),
+                 DecisiveChanges=sum(pair["Baseline"] != pair["Candidate"] for pair in result["Pairs"]), Improved=sum(g > 0 for g in gains),
                  Declined=sum(g < 0 for g in gains), BySeat=dict(by_seat), BySeed=dict(by_seed),
                  BaselineSha256=reference, Scores=evidence, ChangedPairs=changed, Status="complete")
 

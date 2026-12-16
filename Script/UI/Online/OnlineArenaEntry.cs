@@ -77,8 +77,11 @@ namespace Script.UI.Online
                 return;
             }
 
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.load");
             var scene = GD.Load<PackedScene>("res://Scenes/Net/ArenaOl.tscn");
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.instantiate");
             _arena = scene?.Instantiate<ArenaOl>();
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.instantiated");
             if (_arena == null)
             {
                 GD.PrintErr("[OnlineArenaEntry] ArenaOl.tscn 加载失败（本地对局模式）");
@@ -87,9 +90,26 @@ namespace Script.UI.Online
 
             _localMode = true;
             _localLauncher = launcher;
+#if GODOT_WEB
+            _arena.AdoptOpeningCards(launcher.TakeOpeningCards());
+            _arena.StageLocalOpening = true;
+            _arena.ProcessMode = ProcessModeEnum.Disabled;
+            launcher.PreparingArena = true;
+#endif
             AddChild(_arena);
+#if GODOT_WEB
+            _openingStep = 1;
+#else
+            BindLocalSeats(launcher);
+#endif
+        }
+
+        private void BindLocalSeats(LocalMatchLauncher launcher)
+        {
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.attach");
             _arena.AttachLocalSeats(launcher.Seat1, launcher.Seat2);
 
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.attached");
             launcher.Seat1.OnRoomState += OnRoomState;
             launcher.Seat1.OnDisconnected += OnDisconnected;
             if (launcher.Seat2 != null)
@@ -101,8 +121,38 @@ namespace Script.UI.Online
             GD.Print("[OnlineArenaEntry] 本地对局战场已挂载（双会话：F1=玩家甲 / F2=玩家乙，空格=当前行动权玩家让过）");
         }
 
+#if GODOT_WEB
+        private int _openingStep;
+#endif
+
         public override void _Process(double delta)
         {
+#if GODOT_WEB
+            if (_openingStep != 0)
+            {
+                if (!IsInstanceValid(_localLauncher) || !IsInstanceValid(_arena)) return;
+                if (_openingStep == 1)
+                {
+                    _arena.BuildPresentationTools();
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.tools");
+                    _openingStep++;
+                    return;
+                }
+                if (_openingStep == 2)
+                {
+                    _arena.BuildArenaCommands();
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("arena.commands");
+                    _openingStep++;
+                    return;
+                }
+                _openingStep = 0;
+                _arena.StageLocalOpening = false;
+                BindLocalSeats(_localLauncher);
+                _arena.ProcessMode = ProcessModeEnum.Inherit;
+                _localLauncher.PreparingArena = false;
+                return;
+            }
+#endif
             // 本地模式下两条会话统一由 `LocalMatchLauncher._Process` 驱动，这里**不能**再 Poll
             // （同一个 WebSocket peer 一帧 poll 两次会丢/乱序）。
             if (_localMode)
@@ -258,6 +308,9 @@ namespace Script.UI.Online
 
         public override void _ExitTree()
         {
+#if GODOT_WEB
+            if (_openingStep != 0 && IsInstanceValid(_localLauncher)) _localLauncher.PreparingArena = false;
+#endif
             if (_session != null)
             {
                 _session.OnRoomState -= OnRoomState;
@@ -276,6 +329,7 @@ namespace Script.UI.Online
                     _localLauncher.Seat2.OnDisconnected -= OnDisconnected;
                 }
             }
+            WebArenaOpening.OnSceneChange(false);
             base._ExitTree();
         }
     }

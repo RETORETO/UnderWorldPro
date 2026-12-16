@@ -355,7 +355,7 @@ public partial class MainMenu : Control
         // 改用纯序数比较 StringComparison.OrdinalIgnoreCase（不需要 ICU 数据）。
         string target = WebPerfParams.AutoEnter;
 #if !UWPRO_WEB_RELEASE
-        if (target == "radio90")
+        if (target is "radio90" or "grave32" or "bottom12")
         {
             _radioCheck = new RadioRun();
             return;

@@ -48,7 +48,7 @@ namespace Script.Manager
         }
 
         // ---- 由 TurnManager 初始化时注入（实例属性，避免静态类直接依赖单例，方便测试） ----
-        public Func<List<CardInstance>> GetAllInstances { get; set; }
+        public Func<IReadOnlyList<CardInstance>> GetAllInstances { get; set; }
         public Action<List<StackEffectInstance>> RunTriggerPhase { get; set; }
 
         /// <summary>
@@ -892,6 +892,8 @@ namespace Script.Manager
         }
 
 
+        private Dictionary<Script.Data.Cards.PlayerCardData, (int First, int Count)> _idleMatches;
+
         /// <summary>
         /// 总线入口：由 GameEventBus.Dispatch 在每次事件广播时调用。统一负责"事件→时机→收集触发"的匹配。
         /// 处理流程：
@@ -922,7 +924,9 @@ namespace Script.Manager
             // （如 EnterTrigger 无结附目标时，仍应让谓词拿到刚进场的那张卡）
             var conditionCard = ctx.EffectiveContextCard;
 
+#if !GODOT_WEB
             GD.Print($"[Trigger] 事件 {evt} 上下文: {ctx}");
+#endif
 
             // 【隐秘对抗·2026-11-10 用户口径】「隐秘：」段（「在本次隐秘对抗后…」）的扫描集合
             // **只取本次的展示牌**，不走常规场上扫描：
@@ -938,28 +942,36 @@ namespace Script.Manager
 
             // Collecting listeners only reads the board. Share declaration scans here,
             // never across pending-effect consumption, dispatch or the next event.
+            bool MatchesEvent(EffectData data)
+            {
+                bool observesArrivalByMove = evt == GameEvent.OnMove
+                    && data.Timing is (EffectTiming.EnterTrigger or EffectTiming.EnterTriggerOther)
+                    && data.ObserveCrossAreaMove
+                    && ctx.PreviousZone == CardZone.AreaZone && ctx.SourceCard?.IsCovert == false
+                    && !string.IsNullOrEmpty(ctx.ExtraString) && ctx.ExtraString != ctx.SourceAreaAtTrigger;
+                return data.Timing == timing || observesArrivalByMove
+                    || (evt == GameEvent.EnterTrigger && data.Timing == EffectTiming.EnterTriggerOther)
+                    || (evt == GameEvent.UncoverTrigger && data.Timing == EffectTiming.UncoverTriggerOther)
+                    || (evt == GameEvent.OnSealed && data.Timing == EffectTiming.OnSealedOther)
+                    || (evt == GameEvent.OnMove && data.Timing == EffectTiming.OnMoveOther);
+            }
+
+            // 只在本次事件内共用印刷时点。死亡批次授予、关键词与来源版本仍逐实例判定。
+            // 同步嵌套事件独立租用；仅复用容器，不保留模板或匹配结果。
+            var areaMatches = evt == GameEvent.OnCardLeft ? EE?.ZoneManagerRef?.AreaLeaveMatches : null;
+            var firstMatches = areaMatches ?? _idleMatches ?? new Dictionary<Script.Data.Cards.PlayerCardData, (int First, int Count)>(
+                48, ReferenceEqualityComparer.Instance);
+            if (areaMatches == null) _idleMatches = null;
+            List<KeyValuePair<string, EffectData>> keywords = null;
+            foreach (var pair in KeywordEffects.RuntimeTriggerTemplates())
+                if (pair.Value?.Timing == timing) (keywords ??= new()).Add(pair);
+
             using (EE?.BeginLegalityProjection())
             foreach (var card in scanSource)
             {
                 if (card == null) continue;
                 var tmpl = card.PlayerTemplate;
                 if (tmpl == null) continue;
-                // 【P3·K20】"印刷文本框视作空白"（JC101）：被屏蔽的卡**失去效果** → 其效果不参与触发收集。
-                // 口径（用户 2026-09）：**不影响已经发动的效果**——已在堆叠上的条目照常结算（本处只管"收集"）。
-                if (EE?.IsTextBlank(card) == true) continue;
-
-                // 【WM018-3·2026-11-30】「所有墓地中的牌…不能在墓地中发动行动和触发能力」。
-                // **用户 2026-11-30 裁定**：只封「**牌本来就在墓地**」的触发——
-                //  · 死亡事件（`OnCardDied`）不改行为：死亡时点早于"在墓地中"，死亡触发照常收集；
-                //  · 其余事件在来源卡此刻位于墓地时一律不收集（含「进入墓地时触发」＝转生 WM071、
-                //    以及墓地自身发动的触发）。
-                if (card.CurrentZone.IsGraveyardLike() && evt != GameEvent.OnCardDied
-                    && EE?.IsGraveyardLocked(card) == true)
-                {
-                    GD.Print($"[Trigger] ⏭ {tmpl.CardName} 跳过：墓地被封锁（WM018-3），不能在墓地中发动触发能力");
-                    continue;
-                }
-
                 // 「隐秘：」段的门禁＝**本卡就是本次对抗的展示牌**（参与者身份即生效条件）。
                 // 它此刻在牌库底是**规则的正常结果**，不是"离场"，故其效果**不走**生效区判定
                 // （角色卡默认生效区＝争夺区，牌库永远不匹配 ⇒ 若照常判，这条通道永远收不到）。
@@ -971,19 +983,31 @@ namespace Script.Manager
                 // 已收敛为下方 foreach 内的 IsEffectActiveInZone(data, card) 效果粒度判定；
                 // 进场/现身例外（规则1.6）仍在 foreach 内单独保留（仅触发来源卡自身），勿在此重复写区判断。
 
-                IEnumerable<EffectData> effectDataList = tmpl.EffectDataList ?? new Godot.Collections.Array<EffectData>();
-                if (timing == EffectTiming.OnCardDied && ReferenceEquals(card, ctx.SourceCard))
-                {
-                    var grants = ctx.DeathBatchListeners?.For(card)?.GrantedDeathTriggers ?? EE?.GetGrantedDeathTriggers(card);
-                    if (grants?.Count > 0) effectDataList = effectDataList.Concat(grants.Where(effect =>
-                        effect.GrantedTriggerSourceVersion < 0 || effect.GrantedTriggerSourceVersion == card.VersionId));
-                }
+                var printed = tmpl.EffectDataList;
+                var grants = timing == EffectTiming.OnCardDied && ReferenceEquals(card, ctx.SourceCard)
+                    ? ctx.DeathBatchListeners?.For(card)?.GrantedDeathTriggers ?? EE?.GetGrantedDeathTriggers(card)
+                    : null;
                 // 【触发语义·场景校正】触发只判"条件是否满足过"，不看来源此刻身在何处：
                 // 当扫描到的正是"事件主体卡"（或事件本身无主体卡，如赢取地区）时，用上下文带来的
                 // **触发时区域**替代实时 CurrentZone 做生效区判定。覆盖两类必须成立的场景：
                 //   · 死亡触发：卡进入墓地之后才有窗口 → 角色卡（默认生效区=争夺区）不会被误杀；
                 //   · 进场即死：进场触发窗口打开时卡已在墓地 → 同样照常收集。
                 // 旁观者（反应类，如 XG001 看别人打出事务）不是事件主体，仍按实时区域判定。
+                if (!firstMatches.TryGetValue(tmpl, out var range))
+                {
+                    int count = printed?.Count ?? 0;
+                    int first = 0;
+                    while (first < count && !(printed[first] is { } effect && MatchesEvent(effect))) first++;
+                    firstMatches.Add(tmpl, range = (first, count));
+                }
+                int printedCount = range.Count;
+                int effectCount = printedCount + (grants?.Count ?? 0);
+                if (range.First == effectCount && keywords == null &&
+                    !(timing == EffectTiming.UncoverTrigger && card == ctx.SourceCard && card.GrantedStrikeAmounts.Count > 0))
+                    continue;
+                // 整卡限制也覆盖印刷列表之外的授予、固有关键词和袭击。
+                if (EE?.IsTextBlank(card) == true || (card.CurrentZone.IsGraveyardLike() &&
+                    evt != GameEvent.OnCardDied && EE?.IsGraveyardLocked(card) == true)) continue;
                 bool discardedSelf = evt == GameEvent.OnDiscard && ctx.DiscardedCards?.Contains(card) == true;
                 bool isEventSubject = ctx.SourceCard == null || card == ctx.SourceCard || discardedSelf;
                 // 【SYS-01 补项·2026-11-24】同批同时死亡：**非事件主体**（＝监听者）按批次开始那一刻的
@@ -1017,9 +1041,13 @@ namespace Script.Manager
                 // ⚠ 例外见 `UsesEventPlayerSemantics`：胜负/引发者语义的谓词必须拿**事件当事人**，
                 //    否则参与者分支会让它们恒真（2026-11-17 实测：WM069-1「若你赢得本次隐秘对抗」
                 //    在本方落败时仍被收集 = 该谓词被控制者值架空）。故下面按效果逐一取判定玩家。
-                foreach (var data in effectDataList)
+                // Printed effects precede granted death triggers. Only grants are version-bound.
+                for (int effectIndex = range.First; effectIndex < effectCount; effectIndex++)
                 {
-                    if (data == null) continue;
+                    bool granted = effectIndex >= printedCount;
+                    var data = granted ? grants[effectIndex - printedCount] : printed[effectIndex];
+                    if (data == null || (granted && data.GrantedTriggerSourceVersion >= 0 &&
+                        data.GrantedTriggerSourceVersion != card.VersionId)) continue;
                     if ((keepDuelCards || isSecretDuelEnded) && data.KeepOwnDuelShownUntilTrigger != keepDuelCards) continue;
                     if (keepDuelCards && (ctx.DuelShownReturn == null || listenerControllerId is not (1 or 2)
                         || ctx.DuelShownReturn.UnmovedShown(listenerControllerId) == null)) continue;
@@ -1028,16 +1056,7 @@ namespace Script.Manager
                     // 【JZ 批E·2026-11-11】同款：**旁观现身**（`UncoverTriggerOther`）与自身现身共用
                     // `GameEvent.UncoverTrigger`——广播侧一个字节都不动（`RevealCard` 早就带着
                     // `ctx.SourceCard`＝现身的那张卡在发，任何卡都收得到），缺的只是下面这条收集侧放行。
-                    bool observesArrivalByMove = evt == GameEvent.OnMove
-                        && data.Timing is (EffectTiming.EnterTrigger or EffectTiming.EnterTriggerOther)
-                        && data.ObserveCrossAreaMove
-                        && ctx.PreviousZone == CardZone.AreaZone && ctx.SourceCard?.IsCovert == false
-                        && !string.IsNullOrEmpty(ctx.ExtraString) && ctx.ExtraString != ctx.SourceAreaAtTrigger;
-                    if (data.Timing != timing && !observesArrivalByMove
-                        && !(evt == GameEvent.EnterTrigger && data.Timing == EffectTiming.EnterTriggerOther)
-                        && !(evt == GameEvent.UncoverTrigger && data.Timing == EffectTiming.UncoverTriggerOther)
-                        && !(evt == GameEvent.OnSealed && data.Timing == EffectTiming.OnSealedOther)
-                        && !(evt == GameEvent.OnMove && data.Timing == EffectTiming.OnMoveOther)) continue;
+                    if (!MatchesEvent(data)) continue;
                     // 【2026-11·JC061】`OnMove` 变体只处理"从**另一个地区**移动而来"（机动/夺控）。
                     // "非场地区 → 争夺区"的进场会**同时**发 EnterTrigger 与 OnMove（见 `ZoneManager.MoveToArea`），
                     // 进场已由同卡的 `EnterTrigger` 变体负责 ⇒ 这里跳过，避免"打出一次触发两次"。
@@ -1100,9 +1119,11 @@ namespace Script.Manager
                         // 【2026-10-30·可观测性】该效果**时机已命中**却因生效区判定被丢掉——这是"卡明明在场上
                         // 却完全不触发"的最常见静默失败（此前只有计数器、没有行日志，只能靠猜）。
                         // 显式打印 scope 与实时区，一眼能看出"附属在争夺区 / 角色在附属区 / 声明写错"。
+#if !GODOT_WEB
                         if (EE != null)
                             GD.Print($"[Trigger] ⚠ {tmpl.CardName} 跳过效果 {data.EffectId}：生效区不匹配"
                                    + $"（声明 Scope={data.Scope}，卡当前区={card.CurrentZone}，触发时区={(effectZoneAtTrigger?.ToString() ?? "—")}）");
+#endif
                         continue;
                     }
 
@@ -1559,7 +1580,8 @@ namespace Script.Manager
                 // 卡面固有的关键词由上面的 `EffectDataList` 扫描收集；运行期授予的没有对应 EffectData，
                 // 故在此**合成**该关键词的触发形态模板（`KeywordEffects.RuntimeTriggerTemplates`），
                 // 并复用同一套判定（生效区 / 暗藏模式 / 条件）。卡面已固有该关键词时跳过（避免与上方扫描重复）。
-                foreach (var kv in Script.Data.Effects.KeywordEffects.RuntimeTriggerTemplates())
+                if (keywords == null) continue;
+                foreach (var kv in keywords)
                 {
                     var template = kv.Value;
                     if (template == null || template.Timing != timing) continue;
@@ -1626,6 +1648,11 @@ namespace Script.Manager
 
                 // 传闻统一合成触发，卡面词条与授予使用相同的来源区及入墓致因门禁。
                 CollectInherentKeywordTriggers(evt, timing, ctx, card, zoneAtTrigger, isEventSubject, collected);
+            }
+            if (areaMatches == null)
+            {
+                firstMatches.Clear();
+                _idleMatches = firstMatches;
             }
 
             if (keepDuelCards)
@@ -1761,7 +1788,9 @@ namespace Script.Manager
                     trigger.DeathVersion = ctx.DeathVersion;
             }
 
+#if !GODOT_WEB
             GD.Print($"[Trigger] 事件 {evt} 扫描完成: 扫描={scanned}, 区域过滤跳过={skippedZone}, 条件不满足={skippedCond}, 收集={collected.Count}");
+#endif
             if (collected.Count == 0) return;
 
             // 【NP40·2026-11-17】**统一盖章：本次事件的标志名**（与上面 S06 同一收口位置、同一理由：
@@ -1852,13 +1881,17 @@ namespace Script.Manager
             {
                 if (card == null) continue;
                 var stateEffects = card.PlayerTemplate?.EffectDataList ?? card.CouncilTemplate?.StaticEffectList;
-                if (stateEffects == null || !stateEffects.Any(StateTriggerRule.IsStateTrigger)) continue;
+                int stateCount = stateEffects?.Count ?? 0;
+                int firstState = 0;
+                while (firstState < stateCount && !StateTriggerRule.IsStateTrigger(stateEffects[firstState])) firstState++;
+                if (firstState == stateCount) continue;
                 string cardName = card.Template?.CardName ?? card.UID;
                 // 与事件触发同款：文本框被抹除 ⇒ 失去效果（JC101 口径），不参与收集
                 if (EE?.IsTextBlank(card) == true) continue;
 
-                foreach (var data in stateEffects)
+                for (int i = firstState; i < stateCount; i++)
                 {
+                    var data = stateEffects[i];
                     if (!StateTriggerRule.IsStateTrigger(data)) continue;
 
                     // 记账键先算出来：已触发过就整条跳过（这是"不无限循环"的**唯一**守卫）

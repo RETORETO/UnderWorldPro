@@ -19,6 +19,7 @@ namespace Script.UI
         private readonly string[] _statText = new string[3];
         private bool _task, _token, _dual, _council, _land, _wide;
         private Script.Game.Entities.CardInstance _card;
+        internal const string ShieldPath = "res://Cards/Image/PlayerCards/JC/JC001_tonglingmaotouying.webp";
         private Texture2D _shieldArt;
         private string _templateId;
         private bool _defense, _printedGem;
@@ -141,7 +142,7 @@ namespace Script.UI
             _bottom = _token ? 179 : 182;
             _printedShield = tmpl.HasDefense;
             if (card.HasDefense && _shieldArt == null)
-                CardArtStore.Request("res://Cards/Image/PlayerCards/JC/JC001_tonglingmaotouying.webp", texture =>
+                CardArtStore.Request(ShieldPath, texture =>
                 {
                     if (!IsInstanceValid(this)) return;
                     _shieldArt = texture;
@@ -197,6 +198,7 @@ namespace Script.UI
                 DrawValues(rect.Grow(-2));
                 return;
             }
+            if (_card == null) return; // 预热节点尚未绑定实体
             if (_task)
             {
                 // 横版任务转竖后，原文字框在右侧。保留左下角赢取势力与右上角组织。
@@ -288,11 +290,11 @@ namespace Script.UI
 
         private static readonly Dictionary<(float, float, float, CornerGeometry), PaperGeometry> Papers = new();
 
-        private void DrawPaper(float l, float t, float b, CornerGeometry corners)
+        private static PaperGeometry PaperFor(float l, float t, float b, CornerGeometry corners)
         {
             if (!Papers.TryGetValue((l,t,b,corners), out var paper))
                 Papers[(l,t,b,corners)] = paper = new PaperGeometry(l,t,b,corners);
-            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), paper.Indices, paper.Points, paper.Colors);
+            return paper;
         }
 
         // Cache geometry for the finite printed layouts only. Texture ownership stays with the plate.
@@ -371,7 +373,13 @@ namespace Script.UI
 
         internal static ImageTexture BuildIcons()
         {
-            using var atlas = Image.CreateEmpty(4 * Pitch, 2 * Pitch, false, Image.Format.Rgba8);
+            using var atlas = CreateAtlas();
+            return atlas == null ? null : ImageTexture.CreateFromImage(atlas);
+        }
+
+        private static Image CreateAtlas()
+        {
+            var atlas = Image.CreateEmpty((int)AtlasSize.X, (int)AtlasSize.Y, false, Image.Format.Rgba8);
             atlas.Fill(new Color(0, 0, 0, 0));
             for (int i = 0; i < 8; i++)
             {
@@ -379,11 +387,14 @@ namespace Script.UI
                     : DeckFilterIcons.DomainIcon((Script.Enums.MagicDomain)(i - 3));
                 using var image = texture?.GetImage();
                 if (image == null || image.IsCompressed() || image.GetSize() != new Vector2I(IconSize, IconSize))
+                {
+                    atlas.Dispose();
                     return null;
+                }
                 if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
                 atlas.BlitRect(image, new Rect2I(Vector2I.Zero, image.GetSize()), IconRegion(i).Position);
             }
-            return ImageTexture.CreateFromImage(atlas);
+            return atlas;
         }
 
         private bool DrawIcon(int index, Rect2 rect)
@@ -419,35 +430,133 @@ namespace Script.UI
             var key = (center, gemX, _printedShield, gem, defense);
             if (!Corners.TryGetValue(key, out var corners))
                 Corners[key] = corners = new CornerGeometry(center, gemX, _printedShield, gem, defense);
-            // 无防御时角标与描边同色，可和底板合成一组顶点。盾心需覆盖描边，单独保留。
-            bool merge = !defense && corners.Indices.Length != 0 && _top + 22 < bottom - 22;
-            DrawPaper(left, _top, bottom, merge ? corners : null);
-            // When the corners are merged, both icon rows are disjoint. Submit
-            // the domain atlas immediately before the stat icons, ahead of text.
-            if (merge) DrawDomains(x, gemX, y);
-            if (HasStats) DrawValues(new Rect2(12,_top+1,116,19));
+            // Disjoint bands can share the paper mesh and submit all icons before text.
+            bool merge = _top + 22 < bottom - 22;
+            var paper = PaperFor(left, _top, bottom, merge ? corners : null);
+            bool combined = merge && defense && _shieldArt != null &&
+                TryDrawCachedPlate(paper, corners, x, gemX, y);
+            if (!combined)
+                RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), paper.Indices, paper.Points, paper.Colors);
+            var stats = new Rect2(12,_top+1,116,19);
+            if (!merge && HasStats) DrawValues(stats);
             if (!merge && corners.Indices.Length != 0)
                 RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), corners.Indices, corners.Points, corners.Tints);
-            if (defense)
+            if (defense && !combined)
             {
                 RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), corners.RingIndices, corners.Ring,
                     _shieldArt == null ? PlainBorder : SilverBorder, corners.UV, texture: _shieldArt?.GetRid() ?? default);
-                DrawDefense(center);
+                if (!merge) DrawDefense(center);
+            }
+            if (!combined) DrawDomains(x, gemX, y);
+            if (merge)
+            {
+                if (HasStats) DrawValues(stats);
+                if (defense) DrawDefense(center);
+            }
+        }
+
+        // A white patch tints the paper vertices. The shield and domain icons share
+        // the same texture. Never read an uploaded card back from the GPU.
+        private const int AtlasTop = 2 * Pitch;
+        private static readonly Vector2 AtlasSize = new(4 * Pitch, AtlasTop + 84);
+        private static ImageTexture _plateAtlas;
+        private static readonly Dictionary<(PaperGeometry, int), PlateMesh> PlateMeshes = new();
+
+        internal static void CaptureShield(Image source)
+        {
+            if (_plateAtlas != null || source.GetSize() != new Vector2I(400, 560)) return;
+            using var atlas = CreateAtlas();
+            if (atlas == null) return;
+            CopyShield(source, atlas);
+            if (_icons == null) _icons = ImageTexture.CreateFromImage(atlas);
+            else _icons.Update(atlas);
+            _triedIcons = true;
+            _plateAtlas = _icons;
+        }
+
+        internal static void CopyShield(Image source, Image atlas)
+        {
+            using var patch = source.GetRegion(new Rect2I(0, 480, 80, 80));
+            if (patch.GetFormat() != Image.Format.Rgba8) patch.Convert(Image.Format.Rgba8);
+            atlas.BlitRect(patch, new Rect2I(0, 0, 80, 80), new Vector2I(0, AtlasTop + 2));
+            atlas.FillRect(new Rect2I(86, AtlasTop + 2, 8, 8), Colors.White);
+        }
+
+        private sealed class PlateMesh
+        {
+            internal readonly Vector2[] Points, UV;
+            internal readonly Color[] Tints;
+            internal readonly int[] Indices;
+
+            internal PlateMesh(PaperGeometry paper, CornerGeometry corners, List<Script.Enums.MagicDomain> domains,
+                float x, float gemX, float y)
+            {
+                int p = paper.Points.Length, k = paper.Indices.Length;
+                Points = new Vector2[p + corners.Ring.Length + domains.Count * 4];
+                UV = new Vector2[Points.Length];
+                Tints = new Color[Points.Length];
+                Indices = new int[k + corners.RingIndices.Length + domains.Count * 6];
+                paper.Points.CopyTo(Points, 0);
+                paper.Colors.CopyTo(Tints, 0);
+                paper.Indices.CopyTo(Indices, 0);
+                System.Array.Fill(UV, new Vector2(90, AtlasTop + 6) / AtlasSize, 0, p);
+                System.Array.Fill(Tints, Colors.White, p, Tints.Length - p);
+                corners.Ring.CopyTo(Points, p);
+                foreach (int index in corners.RingIndices) Indices[k++] = p + index;
+                foreach (var uv in corners.UV)
+                    UV[p++] = (uv * new Vector2(400, 560) + new Vector2(0, AtlasTop + 2 - 480)) / AtlasSize;
+                for (int i = 0; i < domains.Count; i++)
+                {
+                    var box = DomainRect(x, gemX, y, domains.Count, i);
+                    Rect2 icon = IconRegion(3 + (int)domains[i]);
+                    foreach (int index in Quad) Indices[k++] = p + index;
+                    foreach (var offset in UnitCorners)
+                    {
+                        Points[p] = box.Position + box.Size * offset;
+                        UV[p++] = (icon.Position + icon.Size * offset) / AtlasSize;
+                    }
+                }
             }
 
-            if (!merge) DrawDomains(x, gemX, y);
+            private static readonly int[] Quad = { 0, 1, 2, 0, 2, 3 };
+            private static readonly Vector2[] UnitCorners = { Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down };
+        }
+
+        private bool TryDrawCachedPlate(PaperGeometry paper, CornerGeometry corners, float x, float gemX, float y)
+        {
+            if (_plateAtlas == null || _domains.Count > 3) return false;
+            int code = 0;
+            foreach (var domain in _domains)
+            {
+                if ((uint)domain >= 5) return false;
+                code = code * 6 + 1 + (int)domain;
+            }
+            // Paper identity includes its printed layout and shield geometry.
+            if (!PlateMeshes.TryGetValue((paper, code), out var mesh))
+            {
+                if (PlateMeshes.Count >= 128) return false;
+                PlateMeshes[(paper, code)] = mesh = new PlateMesh(paper, corners, _domains, x, gemX, y);
+            }
+            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), mesh.Indices, mesh.Points,
+                mesh.Tints, mesh.UV, texture: _plateAtlas.GetRid());
+            return true;
+        }
+
+        private static Rect2 DomainRect(float x, float gemX, float y, int count, int slot)
+        {
+            float side = count > 1 ? 26 : 34;
+            float step = Mathf.Min(23, (gemX - x - 23) / Mathf.Max(1, count-1));
+            return new Rect2(gemX-side/2-slot*step, y-side/2, side, side);
         }
 
         private void DrawDomains(float x, float gemX, float y)
         {
             int slot = 0;
             int count = _card.MagicDomains.Count;
-            float side = count > 1 ? 26 : 34;
-            float step = Mathf.Min(23, (gemX - x - 23) / Mathf.Max(1, count-1));
             foreach (var domain in _card.MagicDomains)
             {
                 if ((uint)domain < 5 && DrawIcon(3 + (int)domain,
-                    new Rect2(gemX-side/2-slot*step, y-side/2, side, side))) slot++;
+                    DomainRect(x, gemX, y, count, slot))) slot++;
             }
         }
 
@@ -485,25 +594,30 @@ namespace Script.UI
             }
             if (width == 0) return;
             float scale = Mathf.Min(1, rect.Size.X / width);
-            DrawSetTransform(rect.GetCenter(), 0, Vector2.One * scale);
+            var origin = rect.GetCenter();
             float baseline = (font.GetAscent(size)-font.GetDescent(size))/2;
             float x = -width / 2;
             for (int i = 0; i < 3; i++)
             {
                 if (_seat == 0 && _values[i] == 0) continue;
-                DrawIcon(i, new Rect2(x, -10, 20, 20));
+                DrawIcon(i, new Rect2(origin + new Vector2(x, -10) * scale, Vector2.One * (20 * scale)));
                 float advance = widths[i];
                 widths[i] = x + 18;
                 x += 21 + advance;
             }
             // Adjacent number glyphs can share a font draw batch.
+            if (scale != 1)
+            {
+                DrawSetTransform(origin, 0, Vector2.One * scale);
+                origin = Vector2.Zero;
+            }
             for (int i = 0; i < 3; i++)
             {
                 if (_seat == 0 && _values[i] == 0) continue;
-                DrawString(font, new Vector2(widths[i], baseline),
+                DrawString(font, origin + new Vector2(widths[i], baseline),
                     _statText[i], HorizontalAlignment.Left, -1, size, Ink);
             }
-            DrawSetTransform(Vector2.Zero);
+            if (scale != 1) DrawSetTransform(Vector2.Zero);
         }
     }
 }

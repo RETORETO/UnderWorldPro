@@ -171,7 +171,7 @@ namespace Script.UI.Online
                 if (option == null) continue;
                 int capturedSeat = seat;
                 _deckFilters[seat] = new SavedDeckFilters(() => RestoreSelection(capturedSeat));
-                _deckFilters[seat].AttachAbove(option);
+                _deckFilters[seat].AttachPicker(option, visible: false);
                 option.ItemSelected += index => OnDeckSelected(capturedSeat, option.GetItemId((int)index));
                 FillDropdown(seat, selected);
             }
@@ -461,14 +461,12 @@ namespace Script.UI.Online
             bool canEditDeck = occupied && (isMine || hostControlledBot);
             if (_seatOption[seat] != null)
             {
-                _seatOption[seat].Visible = canEditDeck;
+                _deckFilters[seat].SetPickerVisible(canEditDeck);
                 bool locked = st?.Ready == true || (state.Phase != RoomPhase.Waiting && state.Phase != RoomPhase.Ready);
                 _seatOption[seat].Disabled = locked;
-                _deckFilters[seat].Bar.Visible = canEditDeck;
-                _deckFilters[seat].SetLocked(locked);
-                _seatOption[seat].TooltipText = locked
+                _deckFilters[seat].SetLocked(locked, locked
                     ? "已准备：卡组已锁定，取消准备后可更换"
-                    : (hostControlledBot ? "为电脑选择卡组（选中即提交）" : "选择要使用的卡组（选中即提交给服务端校验）");
+                    : (hostControlledBot ? "为电脑选择卡组（选中即提交）" : "选择要使用的卡组（选中即提交给服务端校验）"));
             }
             if (_seatStatus[seat] != null)
                 _seatStatus[seat].Position = new Vector2(16, canEditDeck ? 128 : 56);
@@ -530,6 +528,7 @@ namespace Script.UI.Online
             int me = state.ViewerSeat;
             if (_seatOption[me] == null) return;
             _seatOption[me].Disabled = locked;
+            _deckFilters[me].SetLocked(locked);
             if (locked && _committedIndex[me] >= 0 && _committedIndex[me] < _deckPaths.Count)
             {
                 if (_seatOption[me].GetSelectedId() != _committedIndex[me])

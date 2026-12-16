@@ -273,7 +273,18 @@ namespace Script.Tests
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
                 LocalMatchLauncher.Instance?.PumpOnce(0.05);
-                if (arena != null && GodotObject.IsInstanceValid(arena)) arena._Process(0.05);
+                if (arena != null && GodotObject.IsInstanceValid(arena))
+                {
+                    arena._Process(0.05);
+                    // 同步测试循环不会推进子节点。带入场选择的卡（如冥想者）必须
+                    // 等飞行和翻面完成，才能继续消费下一份夺控快照。
+                    var layer = arena.GetNodeOrNull<CardFlyLayer>("CardFlyLayer");
+                    if (layer?.ActiveCount > 0) layer._Process(0.05);
+                    if (arena.SnapshotPendingForTest)
+                        foreach (var node in arena.FindChildren("*", "Control", true, false))
+                            if ((node is CardUI or CouncilCardUI) && node.IsProcessing() && node.CanProcess())
+                                node._Process(0.05);
+                }
                 if (until != null && until()) return true;
                 Thread.Sleep(5);
             }

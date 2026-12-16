@@ -209,8 +209,13 @@ namespace Script.Tests
             string fly = Read("Script/UI/CardFlyLayer.cs");
             Assert.IsTrue(fly.Contains("card is GhostCard g) g.SetFace(faceUp)"),
                 "飞行层的 ApplyFace 必须有 GhostCard 分支（否则预测卡永远停在起飞那面）");
-            Assert.IsTrue(fly.Contains("if (!f.KeepOnLand) f.Card.QueueFree()"),
-                "落地语义必须按 KeepOnLand 分叉（预测卡保留 / 离场卡自毁）");
+            int branch = fly.IndexOf("if (!f.KeepOnLand)", System.StringComparison.Ordinal);
+            int end = fly.IndexOf("_flights.RemoveAt(i)", System.Math.Max(0, branch), System.StringComparison.Ordinal);
+            Assert.IsTrue(branch >= 0 && end > branch, "预测卡必须跳过离场回收");
+            string disposal = fly.Substring(branch, end - branch);
+            Assert.IsTrue(disposal.Contains("GhostCard { ReturnOnly: true }") &&
+                disposal.Contains("proxy.BindReturn(null, null)") && disposal.Contains("_returnPool.Push(proxy)") &&
+                disposal.Contains("f.Card.QueueFree()"), "仅归底代理可以清空后入池，其他离场卡仍须释放");
         }
 
         /// <summary>

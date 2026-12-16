@@ -86,9 +86,9 @@ namespace Script.Tests
             // 【2026-11-06·A3】判定已收口到规划器：地区牌堆条目现在也带 `StableId`
             // （`WorldDeckManager.ToSnapshotUids`），于是"世界牌堆 → 槽位"就是一条普通的 `DeckDraw`
             // （`CardPool.Area`），起点由账本记的世界牌堆锚点给出 —— 不再需要"上一份在场地区 uid 集合"。
-            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Plan(ledger, next.AreaCards, CardPool.Area)"),
+            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Append(_ledger.Entries, next.AreaCards, CardPool.Area, list, _transitionIds)"),
                 "地区槽位必须按地区池规划迁移（补位起点走账本，不再靠 uid 集合差）");
-            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Plan(ledger, next.WorldDeckCards, CardPool.Area)"),
+            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Append(_ledger.Entries, next.WorldDeckCards, CardPool.Area, list, _transitionIds)"),
                 "地区牌堆必须一起规划（否则'地区卡回牌堆'这个方向没有终点锚点）");
             Assert.IsFalse(ol.Contains("_prevAreaCardUids"),
                 "旧的'上一份在场地区 uid 集合'必须删除（它把'重新进场的同一张地区'当成新卡）");

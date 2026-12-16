@@ -3614,6 +3614,12 @@ namespace Script.Tests
 
         [Scenario("SCN-JZ-AREA-ATTACHMENT-PAID-REVEAL-UI")]
         public void TestGuiJZ072_双击地区暗藏附属后发起付费现身()
+            => RevealAreaAttachment("JZ072_daoheshenshetongzi");
+
+        public void TestGuiJZ073_双击地区暗藏附属后发起付费现身()
+            => RevealAreaAttachment("JZ073_daozushen");
+
+        private void RevealAreaAttachment(string id)
         {
             Rig rig = null;
             try
@@ -3623,7 +3629,9 @@ namespace Script.Tests
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 string area = game.AreaManager.GetOrderedAreaUids().First();
-                var template = JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi");
+                var template = JzWmFixture.Load("JZ", id);
+                if (id == "JZ073_daozushen")
+                    game.AreaManager.AddPowerMark(area, 1, 2); // 正面防御按本方势力计算
                 var card = game.CardManager.CreateCardInstance(template, 1);
                 game.ZoneManager.AttachAndRegister(card, null, area);
                 card.SetCovert(true);
@@ -4341,8 +4349,8 @@ namespace Script.Tests
             var root = ui.GetNodeOrNull<Control>("__CardCounters");
             if (root == null) return list;
             foreach (var n in root.GetChildren())
-                if (n is Label l && GodotObject.IsInstanceValid(l) && l.Visible && !string.IsNullOrEmpty(l.Text))
-                    list.Add(l.Text);
+                if (n is CounterGlyph glyph && glyph.Visible && glyph.Icon != null)
+                    list.Add(glyph.Text);
             return list;
         }
 

@@ -3,7 +3,7 @@
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
     "suites": 558,
-    "methods": 6676,
+    "methods": 6681,
     "declared": 2893,
     "distinctScenarios": 2759,
     "sharedScenarios": 100,

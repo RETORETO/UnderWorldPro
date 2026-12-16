@@ -67,6 +67,20 @@ namespace Script.UI
 
         // 平滑移动目标位置（与 CardUI.TargetPosition 一致；PlaceCardInContainer 设置后由 _Process 平滑归位）。
         private Vector2 _targetPosition;
+        private Control _restOwner;
+        private Vector2 _restCenter;
+
+        internal void SetLayoutCenter(Control owner, Vector2 center)
+        {
+            _restOwner = owner;
+            _restCenter = center;
+        }
+
+        internal Vector2 LayoutOrigin()
+            => IsInstanceValid(_restOwner) && GetParent() == _restOwner
+                ? CardLayoutHelper.RestGlobalOrigin(this, _restOwner, _restCenter, RotationDegrees)
+                : GlobalPosition;
+
         public Vector2 TargetPosition
         {
             get => _targetPosition;
@@ -116,7 +130,7 @@ namespace Script.UI
             MouseExited += OnMouseExitedPreview;
         }
 
-        private void OnMouseEnteredPreview()
+        internal void OnMouseEnteredPreview()
         {
             var style = CardHoverPolicy.ForCouncil();
             _hoverStyle = style;
@@ -240,8 +254,11 @@ namespace Script.UI
         // 核心方法
         // ============================================================
         /// <summary>用秘社实例初始化 UI。读取 CouncilTemplate 展示字段，默认正面朝上。</summary>
+        internal string BoundTemplateUid { get; private set; }
+
         public void Setup(CardInstance council)
         {
+            BoundTemplateUid = council?.CouncilTemplate?.UID;
             if (council == null)
             {
                 _instance = null;

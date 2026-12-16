@@ -81,7 +81,7 @@ namespace Script.Tests
                 ("XQ013", "焚血之道"), ("XQ015", "爱弗罗德庄园"), ("XQ022", "贝伦·希恩斯"),
                 ("XQ030", "阿瓦隆岛的迷雾"), ("XQ031", "莫兰大主教"), ("XQ038", "金特"),
                 ("XQ039", "方碑徽记"), ("XQ043", "具现化"), ("XQ051", "凯特琳"),
-                ("WM019", "火力压制"),
+                ("WM019", "火力压制"), ("JC121", "空鸣御守"),
                 ("JZ009", "谢尔盖"), ("JZ010", "伯劳"), ("JZ027", "哈达莎"),
                 ("JZ070", "弗朗西斯科"), ("JZ071", "土御门真知子"),
                 ("BH002", "玛格丽特"), ("BH019", "阿黛尔"), ("BH022", "提嘉"),
@@ -148,7 +148,7 @@ namespace Script.Tests
                         game.ZoneManager.AttachAndRegister(attachment, null, FirstArea(game));
                     else
                     {
-                        var host = template.TargetRules.Any(r => r.Kind == TargetKind.Character)
+                        var host = id == "JC121" || template.TargetRules.Any(r => r.Kind == TargetKind.Character)
                             ? OnField(game, JzWmFixture.Probe($"unique-host-{controller}", "人类"), controller, FirstArea(game))
                             : CouncilMarks.GetCouncil(game.ZoneManager, controller);
                         // 隔离道途数量上限，确保第二张阴影之道由独有规则处理。
@@ -162,6 +162,13 @@ namespace Script.Tests
 
                 var first = Place(1);
                 var opposing = Place(2);
+                if (id == "JC121")
+                {
+                    Assert.AreEqual(CardZone.AttachedZone, first.CurrentZone);
+                    Assert.AreEqual(CardZone.AttachedZone, opposing.CurrentZone);
+                    Assert.AreEqual(CardZone.AreaZone, first.AttachedTo.CurrentZone);
+                    Assert.AreEqual(CardZone.AreaZone, opposing.AttachedTo.CurrentZone);
+                }
                 Assert.AreEqual(identity, UniqueRule.UniqueIdentity(first), id);
                 Assert.IsTrue(UniqueRule.SameIdentityOnField(game.CardManager, 1, identity).SequenceEqual(new[] { first }), id);
                 Assert.IsTrue(UniqueRule.SameIdentityOnField(game.CardManager, 2, identity).SequenceEqual(new[] { opposing }), id);

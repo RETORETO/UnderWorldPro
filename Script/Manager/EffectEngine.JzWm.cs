@@ -201,7 +201,7 @@ namespace Script.Manager
             internal List<(CardInstance Source, EffectData Effect)> Declarations;
             internal List<(CardInstance Source, EffectData Effect)> KeywordDenials;
             internal bool? DrawBlockedOutsideDrawStep;
-            internal bool? GraveyardLocked;
+            internal bool? GraveyardLocked, HeadquartersLocked1, HeadquartersLocked2;
             internal bool? BotSecretBoxBlanked;
             internal int SeatsWithoutDuelModifiers;
 
@@ -223,12 +223,15 @@ namespace Script.Manager
         private IEnumerable<(CardInstance Source, EffectData Effect)> EnumerateActiveDeclarations()
         {
             if (CM == null) yield break;
-            foreach (var source in CM.GetAllInstances())
+            var cards = CM.ScanInstances();
+            for (int c = 0; c < cards.Count; c++)
             {
-                if (source == null || source.IsDying || source.IsCovert || IsTextBlank(source)) continue;
+                var source = cards[c];
+                if (source == null || source.IsDying || source.IsCovert) continue;
                 var effects = source.EffectiveEffectView;
-                if (effects == null) continue;
-                for (int i = 0; i < effects.Count; i++)
+                int count = effects?.Count ?? 0;
+                if (count == 0 || IsTextBlank(source)) continue;
+                for (int i = 0; i < count; i++)
                 {
                     var effect = effects[i];
                     if (effect != null && effect.Timing == EffectTiming.Continuous && IsEffectActiveInZone(effect, source)
@@ -681,7 +684,7 @@ namespace Script.Manager
 
         private IEnumerable<(CardInstance Source, EffectData Effect)> EnumerateKeywordDenials(string keyword = null)
         {
-            foreach (var source in CM.GetAllInstances())
+            foreach (var source in CM.ScanInstances())
             {
                 if (source == null || !source.IsExertingEffects || source.IsDying || IsTextBlank(source)
                     || source.EffectiveEffectView is not { } effects) continue;

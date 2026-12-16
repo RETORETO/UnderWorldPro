@@ -214,7 +214,7 @@ namespace Script.UI.Online
             _difficultyOptions[seat] = difficulty;
 
             _deckFilters[seat] = new SavedDeckFilters(() => FillDropdown(seat, option));
-            _deckFilters[seat].AttachAbove(option);
+            _deckFilters[seat].AttachPicker(option);
             option.ItemSelected += index => OnSelectionChanged(seat, option.GetItemId((int)index));
             FillDropdown(seat, option);
         }
@@ -224,7 +224,8 @@ namespace Script.UI.Online
             if (option == null) return;
             bool isBot = IsBotSeat(seat);
             _suppressSignal = true;
-            _deckFilters[seat].Bar.Visible = !isBot;
+            option.Visible = isBot;
+            _deckFilters[seat].SetPickerVisible(!isBot);
             var difficulty = _difficultyOptions[seat];
             difficulty.Visible = isBot;
             option.OffsetLeft = isBot ? difficulty.OffsetRight + 10 : _pickerLeft[seat];

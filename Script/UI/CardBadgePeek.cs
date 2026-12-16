@@ -287,12 +287,6 @@ namespace Script.UI
             // ② 指针正压在胶囊上：这是"再展开一层"的动作，不弹整卡浮层（两件事会互相抢焦点）
             if (onPill) { HideMemberPreviewNow(); return; }
 
-            // ③ 鼠标已经在成员浮层上 ⇒ 保持（浮层 Ignore 收不到事件，只能靠几何判断）
-            if (_memberPreview.IsShowing)
-            {
-                if (_memberPreview.GetFrameGlobalRect().Grow(4f).HasPoint(mouse)) { _previewGraceUntilMs = 0; return; }
-            }
-
             // ④ 命中哪个成员槽
             Control hit = null;
             for (int i = 0; i < _slots.Count; i++)
@@ -302,6 +296,8 @@ namespace Script.UI
                 if (slot.GetGlobalRect().Grow(2f).HasPoint(mouse)) { hit = slot; break; }
             }
 
+            // 真实卡槽优先，预览边缘与相邻槽相交时也能切卡。
+            if (hit == null && _memberPreview.ContainsGlobalPoint(mouse)) { _previewGraceUntilMs = 0; return; }
             if (ReferenceEquals(hit, _hoverSlot) && (hit == null || _memberPreview.IsShowing)) return;   // 没换人（每帧都重建浮层会闪）
 
             // ⑤ 离开：留 120ms 宽限（鼠标斜穿 slot→浮层 的间隙）
@@ -509,8 +505,15 @@ namespace Script.UI
 
             var scene = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
             PackedScene areaScene = null;
-            float cardW = CardLayoutHelper.CARD_WIDTH * CardScale;
-            float cardH = CardLayoutHelper.CARD_HEIGHT * CardScale;
+            float scale = CardScale;
+            foreach (var member in members)
+                if (member != null && !member.IsHidden && member.Counters?.Count > 0)
+                {
+                    scale = .75f;
+                    break;
+                }
+            float cardW = CardLayoutHelper.CARD_WIDTH * scale;
+            float cardH = CardLayoutHelper.CARD_HEIGHT * scale;
             float contentWidth = 0f;
 
             // 【2026-10-19】不再按视口截断：**全部成员都造出来**，超出部分由横向滚动条查看。
@@ -550,7 +553,12 @@ namespace Script.UI
                     slot.AddChild(areaUi);
                     areaUi.Setup(inst.AreaTemplate, inst.UID);
                     areaUi.SetFace(true);
-                    areaUi.SetRestVisualScale(CardScale);
+                    areaUi.SetRestVisualScale(scale);
+                    if (inst.Counters != null)
+                    {
+                        areaUi.UpdateDestroyed(inst.Counters.TryGetValue("毁灭标志", out int destroyed) && destroyed > 0);
+                        if (inst.Counters.TryGetValue("时间标志", out int time)) areaUi.UpdateTimeMark(time);
+                    }
                     areaUi.MouseFilter = MouseFilterEnum.Ignore;
                     _slots.Add((slot, null, inst));
                     slot.GuiInput += ev => HandleMemberInput(ev, inst.UID, null);
@@ -564,7 +572,7 @@ namespace Script.UI
                 slot.AddChild(ui);
                 // 旋转/缩放都以左上角为基准，槽尺寸即"视觉包围盒"，命中区与画面天然一致
                 ui.PivotOffset = Vector2.Zero;
-                ui.Scale = new Vector2(CardScale, CardScale);
+                ui.Scale = new Vector2(scale, scale);
                 if (PrepareCard != null) PrepareCard(ui, inst);
                 else ui.Setup(inst);
                 ui.SetFace(!inst.IsHidden);
@@ -623,6 +631,14 @@ namespace Script.UI
             Visible = true;
         }
 
+        internal bool HitOverflow(Vector2 point)
+        {
+            foreach (var entry in _slots)
+                if (entry.Ui != null && entry.Slot.GetGlobalRect().HasPoint(point))
+                    return BattleCounters.HitOverflow(entry.Ui, point);
+            return false;
+        }
+
         /// <summary>
         /// 面板内成员的鼠标输入（**由命中槽转发**，不是 `CardUI` 自己）：
         ///  · 双击 ⇒ `onActivate`（发动激活能力）；单击 ⇒ `onPick`（只置选中、不提交）。**单击不关面板**。
@@ -634,6 +650,17 @@ namespace Script.UI
         /// </summary>
         private void HandleMemberInput(InputEvent ev, string uid, CardUI capturedUi)
         {
+            // 把镜像槽的点击、拖动和滚轮统一转回卡面坐标，兼容横置与缩放。
+            if (capturedUi != null && ev is InputEventMouse &&
+                capturedUi.GetNodeOrNull<BattleCounters>("__CardCounters") is { HasOverflow: true } counters)
+            {
+                using var local = ev.XformedBy(capturedUi.GetTransform().AffineInverse());
+                if (counters.HandleInput(local))
+                {
+                    AcceptEvent();
+                    return;
+                }
+            }
             if (ev is InputEventMouseMotion motion && _dragStart is Vector2 start)
             {
                 float dx = motion.GlobalPosition.X - start.X;

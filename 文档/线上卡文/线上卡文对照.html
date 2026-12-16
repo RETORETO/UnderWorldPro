@@ -1,0 +1,249 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>线上卡文对照 · 一对一对战</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ef;color:#20373b;margin:0;font:16px/1.72 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1070px;margin:auto;padding:32px 20px}h1,h2,p{margin:6px 0}h1{font:700 36px/1.4 serif}h2{font-size:21px}small,summary,details,output{color:#526668;font-size:14px}small{display:block;font-weight:bold;letter-spacing:.04em}a,strong{color:#00675d}a{font:bold 16px monospace}details{overflow-wrap:anywhere;margin-top:10px}summary,button{cursor:pointer}nav,header,section{display:flex;align-items:center;gap:9px;flex-wrap:wrap}nav{background:#f5f4ef;padding:12px 0;position:sticky;top:0;z-index:1;border-bottom:1px solid #c7d3cb}button,input{font:inherit;font-size:14px;color:inherit;background:white;border:1px solid #bdccc5;border-radius:7px;padding:6px 10px}input{flex:1;min-width:175px}button[aria-pressed=true],button:hover{background:#125952;color:white}article{background:white;border:1px solid #dde0d9;border-radius:14px;margin:18px 0;padding:20px;scroll-margin-top:100px}article:target{border-color:#00675d}b{margin-left:auto;font-size:13px;padding:2px 9px;background:#ebf0ef;border-radius:6px}[data-status=疑似漏改] b{background:#ffe8cf;color:#873c0a}section{align-items:stretch;margin-top:14px}section div,aside{background:#f6f6f4;border-radius:8px;padding:13px;flex:1}aside{margin-top:10px;background:#e9f5ef}mark{background:#ffe3ac;color:inherit}aside mark{background:#b7ead5}.copy{float:right;margin:0 0 5px 7px;padding:3px 9px}aside span{display:block;clear:both}#controls{padding:12px;background:#e5ece7}#empty{padding:24px}
+@media(max-width:720px){main{padding:18px 12px}section{display:block}section div+div{margin-top:7px}article{padding:13px;scroll-margin-top:185px}nav{gap:5px}input{flex-basis:100%}button{padding:5px 8px}h2{font-size:18px}}
+@media print{nav,button,#controls{display:none}article{break-inside:avoid}main{padding:0}}
+</style><main><small>规则校订　 /　 1 对 1　 ·　 2026.12.16</small><h1>线上卡文对照</h1>
+<p>34 张资源正文有改动，另有 9 张疑似漏改、3 张建议消歧。<strong>建议卡文供校订，未写回游戏。</strong></p>
+<details><summary>比对范围与标色</summary>按编号匹配项目旧档 Card.xml 和本地 .tres，共 738 个卡面。709 个有可比较正文，29 个 DQ 卡面没有对应正文。忽略空白、常见标点、FAQ 和起手数据。旧档是转录资料，差异不一定代表印刷规则改变。仅列对战相关内容，联席会议观察员只节录行动6。脚本补查聚焦时序与替代，未逐卡实机验证。<br>黄色标记旧档与资源的增删，二者相同时标出待改部分。绿色标记建议稿相对资源的新增文字。来源行号对应导出时的工程。裁定编号见规则/裁定记录.json。</details>
+<details id="controls"><summary>怎样区分触发和替代？另附 5 张保留原文的对照卡</summary>先看原事件是否发生。若抓牌被替代，就没有该次抓牌。若牌先入墓再被触发封印，入墓已经发生。原子锁只延后触发处理，不能据此推断入墓被替代。下列能力由 ContinuousDirect 直接处理，本身不另入触发堆叠。<p><strong>WM014　执行部特遣组</strong>　赢得其参与的战斗对抗后，可放弃造成战斗伤害，改为消灭当地目标暗藏者。这是直接替代。</p><p><strong>BH012　夜班员工</strong>　赢得指定势力对抗时直接抓牌。</p><p><strong>JC034　心兽之道</strong>　满足吸血鬼参战条件后可令对手弃牌。选择是否执行不会使它变成触发。</p><p><strong>BQ113　蝉屋</strong>　蝉屋在计分区时，赢得隐秘对抗后可直接发动核心能力。</p><p><strong>BQ115　水没镇区</strong>　水没镇区在计分区时，发动核心能力可直接抓牌。</p></details>
+<nav><input type="search" placeholder="编号、卡名、卡文或裁定号" aria-label="搜索卡文"><button aria-pressed="true">全部</button><button>疑似漏改</button><button>措辞建议</button><button>资源已改</button><button id="focus" aria-pressed="false">只看时序与效应</button><output aria-live="polite">46 / 46</output></nav>
+<div id="empty" hidden>没有匹配的卡牌，请清空搜索或切换分组。</div><article id="JC077" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#JC077">JC077</a><h2>庇佑圣灵</h2><b>疑似漏改</b></header>
+ <p><strong>伤害替代　触发→持续</strong>　伤害落下前改换承受者。仅保护同地区的本方非灵体角色，不先让原角色受伤。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>灵体 <mark>触发</mark>：每当一个位于本地区，且非灵体的本方角色将受到伤害时，该伤害改为对庇佑圣灵造成。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>灵体 <mark>持续</mark>：每当一个位于本地区，且非灵体的本方角色将受到伤害时，该伤害改为对庇佑圣灵造成。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC077_biyoushengling.tres<br>Cards/Effects/PlayerCards/JC/JC077_biyoushengling.cs#L51 · DamageRedirect</details></article>
+<article id="JC121" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#JC121">JC121</a><h2>空鸣御守</h2><b>疑似漏改</b></header>
+ <p><strong>伤害替代　触发→持续</strong>　进场结附仍是触发。只有宿主将受伤时的转移是持续替代，不另开响应窗口。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>公开 灵体 不能移动 进场触发：将空鸣御守结附于位于本地区的目标本方角色。 <mark>触发</mark>：每当受此结附的角色将受到伤害时，该伤害改为对空鸣御守造成。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>公开 灵体 不能移动 进场触发：将空鸣御守结附于位于本地区的目标本方角色。 <mark>持续</mark>：每当受此结附的角色将受到伤害时，该伤害改为对空鸣御守造成。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC121_kongmingyushou.tres<br>Cards/Effects/PlayerCards/JC/JC121_kongmingyushou.cs#L114 · DamageRedirect</details></article>
+<article id="BQ038" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#BQ038">BQ038</a><h2>掠食时刻</h2><b>疑似漏改</b></header>
+ <p><strong>持续修正　触发→持续</strong>　袭击时饮血仍是触发。隐秘对抗直接计算加值，按符合条件的角色数计，同一角色不因多件装备重复计算。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>结附于本方秘社 触发：每当一个本方角色袭击时，你可以令其饮血1（将一张本方墓地中或封印在本方秘社上，名为鲜血的牌放置进场并结附于该角色上）。 <mark>触发</mark>：在进行隐秘对抗时，你所展示的牌获得+X，X等于结附有装备、武器或状态附属牌的本方角色数量。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结附于本方秘社 触发：每当一个本方角色袭击时，你可以令其饮血1（将一张本方墓地中或封印在本方秘社上，名为鲜血的牌放置进场并结附于该角色上）。 <mark>持续</mark>：在进行隐秘对抗时，你所展示的牌获得+X，X等于结附有装备、武器或状态附属牌的本方角色数量。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ038_lveshishike.tres<br>Cards/Effects/PlayerCards/BQ/BQ038_lveshishike.cs#L30 · DuelBonus</details></article>
+<article id="JZ038" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#JZ038">JZ038</a><h2>仪式雕像</h2><b>疑似漏改</b></header>
+ <p><strong>持续修正　触发→持续</strong>　雕像直接增加宿主的死亡触发次数。原件与额外一份分别选择、排序和入栈，无须先结算雕像的触发。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>结附于本方秘社 <mark>触发</mark>：每当一个本方宿主角色死亡时，其死亡触发能力额外触发一次。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结附于本方秘社 <mark>持续</mark>：每当一个本方宿主角色死亡时，其死亡触发能力额外触发一次。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ038_yishidiaoxiang.tres<br>Cards/Effects/PlayerCards/JZ/JZ038_yishidiaoxiang.cs#L23 · ExtraDeathTriggerFilter · R105</details></article>
+<article id="WM094" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#WM094">WM094</a><h2>临时指挥部</h2><b>疑似漏改</b></header>
+ <p><strong>费用检查　强制触发→持续</strong>　现身前检查锁定标志并收取费用。未支付则不能现身，不会先现身再终止。第一项行动仍不能被响应。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>结附于本方秘社 行动X，横置：在目标暗藏者上放置X个锁定标志。该能力不能被响应。 <mark>强制触发</mark>：<mark>每当一个</mark>暗藏者现身<mark>时</mark>，<mark>除非</mark>其操控者<mark></mark>为<mark>每个在</mark>其上的<mark></mark>锁定标志支付1，否则<mark>终止之</mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结附于本方秘社 行动X，横置：在目标暗藏者上放置X个锁定标志。该能力不能被响应。 <mark>持续</mark>：<mark></mark>暗藏者现身<mark>前</mark>，<mark></mark>其操控者<mark>须</mark>为<mark></mark>其上的<mark>每个</mark>锁定标志支付1，否则<mark>该暗藏者不能现身</mark>。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM094_linshizhihuibu.tres<br>Cards/Effects/PlayerCards/WM/WM094_linshizhihuibu.cs#L80 · RevealTaxCounter</details></article>
+<article id="JC105" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#JC105">JC105</a><h2>噩梦领主</h2><b>疑似漏改</b></header>
+ <p><strong>入墓时序　替代措辞→死亡触发</strong>　另一个本方灵体死亡后先入墓。发动时选目标并决定是否支付2，结算时才从墓地封印。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>灵体 持续：所有其他本方灵体角色获得［白星］。 触发：当另一个本方灵体角色死亡时，你可以支付2，若如此做，则将该角色<mark></mark>封印在目标角色上<mark>，而非置入墓地</mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>灵体 持续：所有其他本方灵体角色获得［白星］。 触发：当另一个本方灵体角色死亡时，你可以支付2，若如此做，则将该角色<mark>牌从墓地</mark>封印在目标角色上<mark></mark>。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC105_emenglingzhu.tres<br>Cards/Effects/PlayerCards/JC/JC105_emenglingzhu.cs#L77 · OnCardDied</details></article>
+<article id="MSBQ01" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#MSBQ01">MSBQ01</a><h2>龙之欢宴</h2><b>疑似漏改</b></header>
+ <p><strong>入墓时序　替代措辞→离场触发</strong>　鲜血随宿主离场先入墓。结算时逐张检查，已离墓或离墓后又回来的牌跳过，其余照常封印。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>持续：构筑时你的牌组中只能包含【蓝】，【绿】和【中立】派系的牌。名称为鲜血的牌，构筑时在牌组中的数量没有限制。 触发：在抓取起始手牌前，从你的牌库中寻找一张名为鲜血的牌，将其封印在龙之欢宴上，然后洗牌。 触发：每当一个本方角色离场时，<mark>若有名为鲜血的附属</mark>结附于<mark>其上，将</mark>该<mark>附属</mark>封印在龙之欢宴上<mark>，而非置于墓地</mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>持续：构筑时你的牌组中只能包含【蓝】，【绿】和【中立】派系的牌。名称为鲜血的牌，构筑时在牌组中的数量没有限制。 触发：在抓取起始手牌前，从你的牌库中寻找一张名为鲜血的牌，将其封印在龙之欢宴上，然后洗牌。 触发：每当一个本方角色离场时，<mark>将原本</mark>结附于<mark></mark>该<mark>角色且因此进入墓地的每张「鲜血」从墓地</mark>封印在龙之欢宴上<mark></mark>。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/CouncilCards/BQ/MSBQ01_longzhihuanyan.tres<br>Cards/Script/CouncilCards/BQ/MSBQ01_longzhihuanyan.cs#L62 · SealLeftAttachedBloodToSelf · MS-R01</details></article>
+<article id="BQ007" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#BQ007">BQ007</a><h2>塞西莉亚</h2><b>疑似漏改</b></header>
+ <p><strong>展示牌去向　替代措辞→对抗结束触发</strong>　展示牌暂留，触发结算时才封印。放弃则按通常流程归位。与乔治先回库再封印的时序不同。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>灵体 护盾1 现身触发：将本方墓地中的所有名为精神锚点的牌封印在本方秘社上。 触发：当隐秘对抗结束时，将用于展示的本方卡牌封印在本方秘社上<mark>，而非洗入牌库</mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>灵体 护盾1 现身触发：将本方墓地中的所有名为精神锚点的牌封印在本方秘社上。 触发：当隐秘对抗结束时，将用于展示的本方卡牌封印在本方秘社上<mark></mark>。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ007_saixiliya.tres<br>Cards/Effects/PlayerCards/BQ/BQ007_saixiliya.cs#L44 · OnSecretDuelEnded · R50</details></article>
+<article id="BQ098" data-status="疑似漏改" data-focus="时序与效应">
+ <header><a href="#BQ098">BQ098</a><h2>达｀克哈</h2><b>疑似漏改</b></header>
+ <p><strong>打出许可　行动→持续</strong>　末项持续授予从指定封印区正面打出的许可。仍按正常打出步骤支付费用、检查忠诚，不另发动一次行动能力。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>结束阶段强制触发：若有卡牌于本回合中被封印在本方秘社上，进行一次隐秘对抗。本次隐秘对抗中敌方玩家所展示的牌获得-1。 <mark>行动</mark>：若达｀克哈被封印在角色、附属或本方秘社上，你可以如同其在手上一般将其正面打出。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结束阶段强制触发：若有卡牌于本回合中被封印在本方秘社上，进行一次隐秘对抗。本次隐秘对抗中敌方玩家所展示的牌获得-1。 <mark>持续</mark>：若达｀克哈被封印在角色、附属或本方秘社上，你可以如同其在手上一般将其正面打出。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ098_dakeha.tres<br>Cards/Effects/PlayerCards/BQ/BQ098_dakeha.cs#L33 · PlayPermissionZone</details></article>
+<article id="JC079" data-status="措辞建议" data-focus="时序与效应">
+ <header><a href="#JC079">JC079</a><h2>圣婴</h2><b>措辞建议</b></header>
+ <p><strong>赢取时序　删去歧义措辞</strong>　赢取时先处理可响应的触发。成功移至计分区才不参加后续归位，未移走时依通常规则处理。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>公开（该角色不能被秘密派遣为暗藏者）1分值 触发：当你赢取本地区时，将圣婴置入你的计分区<mark>，而非置入其拥有者的牌库底</mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>公开（该角色不能被秘密派遣为暗藏者）1分值 触发：当你赢取本地区时，将圣婴置入你的计分区<mark></mark>。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC079_shengying.tres<br>Cards/Effects/PlayerCards/JC/JC079_shengying.cs#L43 · OnAreaWon</details></article>
+<article id="BQ058" data-status="措辞建议" data-focus="时序与效应">
+ <header><a href="#BQ058">BQ058</a><h2>控制小组</h2><b>措辞建议</b></header>
+ <p><strong>赢取时序　删去歧义措辞</strong>　赢取触发结算时可以先移动核心角色。未移动时随地区正常处理，无须另设回底替代。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>进场触发：从你的牌库中寻找一张任务牌，展示该牌后置于你的手中，然后洗牌。 触发：当你赢得一个地区时，你可以将位于该地区的本方核心角色移动至相邻地区<mark>，而非置于牌库底</mark>。 持续：本方核心角色获得［黑眼］［黑刀］和机动。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>进场触发：从你的牌库中寻找一张任务牌，展示该牌后置于你的手中，然后洗牌。 触发：当你赢得一个地区时，你可以将位于该地区的本方核心角色移动至相邻地区<mark></mark>。 持续：本方核心角色获得［黑眼］［黑刀］和机动。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ058_kongzhixiaozu.tres<br>Cards/Effects/PlayerCards/BQ/BQ058_kongzhixiaozu.cs#L24 · OnAreaWon</details></article>
+<article id="XG011" data-status="措辞建议" data-focus="时序与效应">
+ <header><a href="#XG011">XG011</a><h2>阴魂术士</h2><b>措辞建议</b></header>
+ <p><strong>触发次数　拆成三条现身触发</strong>　现身时逐档判断。三个隐秘标志可产生三条独立的袭击1，各选目标并分别结算。响应中减少标志不取消已入栈的袭击。</p>
+ <section><div><small>旧档与资源 · 正文一致</small>【隐秘】灵体 现身触发：若本方秘社上有<mark></mark>【隐秘】<mark></mark>，袭击1。<mark></mark>若本方秘社上有<mark></mark>【隐秘】<mark>【隐秘】</mark>，<mark>则再</mark>袭击1。<mark></mark>若本方秘社上有<mark></mark>【隐秘】<mark>【隐秘】【隐秘】</mark>，<mark>则再</mark>袭击1。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>【隐秘】灵体 现身触发：若本方秘社上有<mark>至少1个</mark>【隐秘】<mark>标志</mark>，袭击1。<mark> 现身触发：</mark>若本方秘社上有<mark>至少2个</mark>【隐秘】<mark>标志</mark>，<mark></mark>袭击1。<mark> 现身触发：</mark>若本方秘社上有<mark>至少3个</mark>【隐秘】<mark>标志</mark>，<mark></mark>袭击1。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG011_yinhunshushi.tres<br>Cards/Effects/PlayerCards/XG/XG011_yinhunshushi.cs#L61 · StrikeTier · R132</details></article>
+<article id="MSJC015" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#MSJC015">MSJC015</a><h2>隐士</h2><b>资源已改</b></header>
+ <p><strong>开局时序　持续→触发</strong>　调度完成后只入栈一次，可以响应。以实际开局流程为准，不能仅凭脚本的持续标记判断。</p>
+ <section><div><small>旧档 · Card.xml</small>持续：构筑时你的牌组中，非【白】且非【中立】派系的牌不能超过12张。 <mark>持续</mark>：在每局游戏开始时，在本方秘社上放置一个【隐秘】标志。 行动3，横置：选择目标地区，若你的手牌数量大于或等于四张，你可以从手中展示一张角色牌，然后将其以暗藏者状态置于该地区。</div><div><small>资源 · .tres</small>持续：构筑时你的牌组中，非【白】且非【中立】派系的牌不能超过12张。 <mark>触发</mark>：在每局游戏开始时，在本方秘社上放置一个【隐秘】标志。 行动3，横置：选择目标地区，若你的手牌数量大于或等于四张，你可以从手中展示一张角色牌，然后将其以暗藏者状态置于该地区。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>持续：构筑时你的牌组中，非【白】且非【中立】派系的牌不能超过12张。 触发：在每局游戏开始时，在本方秘社上放置一个【隐秘】标志。 行动3，横置：选择目标地区，若你的手牌数量大于或等于四张，你可以从手中展示一张角色牌，然后将其以暗藏者状态置于该地区。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/CouncilCards/JC/MSJC015_yinshi.tres<br>Cards/Script/CouncilCards/JC/MSJC015_yinshi.cs#L72 · Continuous · R181</details></article>
+<article id="BQ076" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#BQ076">BQ076</a><h2>心脑系统重塑实验室</h2><b>资源已改</b></header>
+ <p><strong>抓牌替代　触发→持续</strong>　抓牌前选择。取出封印牌则略过该次抓牌，不产生该次抓牌事件。圣甲虫产业附属进场封印仍是触发。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于目标地区 触发：当一个副名为圣甲虫产业的本方附属进场时，将本方墓地中的目标角色牌封印在心脑系统重塑实验室上。 <mark>触发</mark>：当你将抓牌时，你可以略过本次抓牌，改为将一张封印在本附属上的牌置于手中。</div><div><small>资源 · .tres</small>结附于目标地区 触发：当一个副名为圣甲虫产业的本方附属进场时，将本方墓地中的目标角色牌封印在心脑系统重塑实验室上。 <mark>持续</mark>：当你将抓牌时，你可以略过本次抓牌，改为将一张封印在本附属上的牌置于手中。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于目标地区 触发：当一个副名为圣甲虫产业的本方附属进场时，将本方墓地中的目标角色牌封印在心脑系统重塑实验室上。 持续：当你将抓牌时，你可以略过本次抓牌，改为将一张封印在本附属上的牌置于手中。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ076_xinnaoxitongzhongsushiyanshi.tres<br>Cards/Effects/PlayerCards/BQ/BQ076_xinnaoxitongzhongsushiyanshi.cs#L46 · Static · R50</details></article>
+<article id="BQ078" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#BQ078">BQ078</a><h2>专业清理员</h2><b>资源已改</b></header>
+ <p><strong>进场时序　持续→进场触发</strong>　进场时将目标玩家牌库顶四张置入墓地。裁定已核对卡图，此处修正的是旧录入。</p>
+ <section><div><small>旧档 · Card.xml</small>【暴露】公开 <mark>持续</mark>：将目标玩家牌库顶的四张牌置于该玩家的墓地。 死亡触发：将你墓地中一张名为无名尸体的牌置于你的手中。</div><div><small>资源 · .tres</small>【暴露】公开 <mark>进场触发</mark>：将目标玩家牌库顶的四张牌置于该玩家的墓地。 死亡触发：将你墓地中一张名为无名尸体的牌置于你的手中。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>【暴露】公开 进场触发：将目标玩家牌库顶的四张牌置于该玩家的墓地。 死亡触发：将你墓地中一张名为无名尸体的牌置于你的手中。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ078_zhuanyeqingliyuan.tres<br>Cards/Effects/PlayerCards/BQ/BQ078_zhuanyeqingliyuan.cs#L49 · EnterTrigger · R54</details></article>
+<article id="JZ007" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#JZ007">JZ007</a><h2>咒法古卷</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　闪烁→因闪烁入墓</strong>　须因宿主闪烁导致古卷入墓才触发。改为收藏是结算动作，不能据此跳过入墓。</p>
+ <section><div><small>旧档 · Card.xml</small>选择一项： ·借阅：结附于目标角色 触发：当<mark></mark>受此结附的角色闪烁<mark></mark>时，将咒法古卷改为收藏，然后抓两张牌。 ·收藏：结附于本方秘社 行动1，横置：预测1。</div><div><small>资源 · .tres</small>选择一项： ·借阅：结附于目标角色 触发：当<mark>咒法古卷因</mark>受此结附的角色闪烁<mark>而进入墓地</mark>时，将咒法古卷改为收藏，然后抓两张牌。 ·收藏：结附于本方秘社 行动1，横置：预测1。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>选择一项： ·借阅：结附于目标角色 触发：当咒法古卷因受此结附的角色闪烁而进入墓地时，将咒法古卷改为收藏，然后抓两张牌。 ·收藏：结附于本方秘社 行动1，横置：预测1。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ007_zhoufagujuan.tres<br>Cards/Effects/PlayerCards/JZ/JZ007_zhoufagujuan.cs#L29 · OnEnterGraveyard</details></article>
+<article id="JZ018" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#JZ018">JZ018</a><h2>冬将军</h2><b>资源已改</b></header>
+ <p><strong>持续检查　强制触发→持续</strong>　秘社不符时必须牺牲，不安排可响应的强制触发。</p>
+ <section><div><small>旧档 · Card.xml</small>屏障 机动 <mark>强制触发</mark>：若你的秘社不是凛冬王廷，牺牲冬将军。 持续：冬将军的防御力等于本方仙灵角色数量。你每操控一个仙灵角色，冬将军就获得［黑刀］［黑星］。</div><div><small>资源 · .tres</small>屏障 机动 <mark>持续</mark>：若你的秘社不是凛冬王廷，牺牲冬将军。 持续：冬将军的防御力等于本方仙灵角色数量。你每操控一个仙灵角色，冬将军就获得［黑刀］［黑星］。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>屏障 机动 持续：若你的秘社不是凛冬王廷，牺牲冬将军。 持续：冬将军的防御力等于本方仙灵角色数量。你每操控一个仙灵角色，冬将军就获得［黑刀］［黑星］。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ018_dongjiangjun.tres<br>Cards/Effects/PlayerCards/JZ/JZ018_dongjiangjun.cs#L22 · SacrificeUnlessCouncilName</details></article>
+<article id="JZ066" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#JZ066">JZ066</a><h2>沉眠的海拉忒密沃森</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　替代措辞→入墓触发</strong>　从任一区域入墓后，资产区有紫才可选择封印在目标水域地区。</p>
+ <section><div><small>旧档 · Card.xml</small>屏障 持续：所有玩家在非抓牌步骤不能抓牌。 触发：当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有【紫】，你可以<mark>改为</mark>将其封印在目标水域地区。 封印持续：封印着沉眠的海拉忒密沃森的地区略过调查对抗。</div><div><small>资源 · .tres</small>屏障 持续：所有玩家在非抓牌步骤不能抓牌。 触发：当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有【紫】，你可以<mark></mark>将其封印在目标水域地区。 封印持续：封印着沉眠的海拉忒密沃森的地区略过调查对抗。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>屏障 持续：所有玩家在非抓牌步骤不能抓牌。 触发：当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有【紫】，你可以将其封印在目标水域地区。 封印持续：封印着沉眠的海拉忒密沃森的地区略过调查对抗。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.tres<br>Cards/Effects/PlayerCards/JZ/JZ066_chenmiandehailatemiwosen.cs#L40 · OnEnterGraveyard</details></article>
+<article id="JZ073" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#JZ073">JZ073</a><h2>道祖神</h2><b>资源已改</b></header>
+ <p><strong>持续修正　行动→持续</strong>　防御力随地区上的本方势力标志数量变化。令角色失去屏障仍须发动行动。</p>
+ <section><div><small>旧档 · Card.xml</small>公开 不能移动 结附于目标地区 <mark>行动</mark>：道祖神的防御力等于其所结附地区上的本方势力标志数量。 行动1，横置：本地区的所有角色失去屏障，且不能再获得屏障直到回合结束。</div><div><small>资源 · .tres</small>公开 不能移动 结附于目标地区 <mark>持续</mark>：道祖神的防御力等于其所结附地区上的本方势力标志数量。 行动1，横置：本地区的所有角色失去屏障，且不能再获得屏障直到回合结束。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>公开 不能移动 结附于目标地区 持续：道祖神的防御力等于其所结附地区上的本方势力标志数量。 行动1，横置：本地区的所有角色失去屏障，且不能再获得屏障直到回合结束。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ073_daozushen.tres<br>Cards/Effects/PlayerCards/JZ/JZ073_daozushen.cs#L48 · Continuous</details></article>
+<article id="LC005" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#LC005">LC005</a><h2>教堂执事</h2><b>资源已改</b></header>
+ <p><strong>进场时序　补关键词与进场触发</strong>　补公开、声望。资产区有圣时，进场能力给本地区另一个目标角色加标志。</p>
+ <section><div><small>旧档 · Card.xml</small><mark></mark>若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。</div><div><small>资源 · .tres</small><mark>公开 声望 进场触发：</mark>若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>公开 声望 进场触发：若你的资产区具有【圣】，则在本地区的另一个目标角色上放置一个+1防御力标志。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/LC/LC005_jiaotangzhishi.tres<br>Cards/Effects/PlayerCards/LC/LC005_jiaotangzhishi.cs#L55 · EnterTrigger</details></article>
+<article id="WM026" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#WM026">WM026</a><h2>古妮薇尔</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　持续替代→死亡触发</strong>　先死亡入墓，触发结算时移回死亡地区，然后转变。不能直接留场转变。</p>
+ <section><div><small>旧档 · Card.xml</small><mark>持续</mark>：<mark></mark>古妮薇尔死亡时<mark>不置入墓地</mark>，<mark>改为</mark>将其<mark></mark>转变。</div><div><small>资源 · .tres</small><mark>触发</mark>：<mark>当</mark>古妮薇尔死亡时<mark>，将其从</mark>墓地<mark>移回死亡时所在的地区</mark>，<mark>然后</mark>转变。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>触发：当古妮薇尔死亡时，将其从墓地移回死亡时所在的地区，然后转变。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM026_guniweier.tres<br>Cards/Effects/PlayerCards/WM/WM026_guniweier.cs#L18 · OnCardDied</details></article>
+<article id="WM055" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#WM055">WM055</a><h2>瓦伦丁的储存卡</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　替代措辞→入墓触发</strong>　从手中打出的法术正常结算并进入墓地后，再由触发从墓地封印。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于本方秘社 触发：当你从手中打出一张法术牌时，在<mark>其</mark>结算<mark></mark>后<mark></mark>将该牌<mark></mark>封印在瓦伦丁的储存卡上<mark>，而非置于墓地</mark>。 行动，横置：若本方秘社上有【隐秘】，牺牲瓦伦丁的储存卡。</div><div><small>资源 · .tres</small>结附于本方秘社 触发：当你从手中打出一张法术牌时，在<mark>该牌</mark>结算<mark>并置于墓地</mark>后<mark>，</mark>将该牌<mark>从墓地</mark>封印在瓦伦丁的储存卡上<mark></mark>。 行动，横置：若本方秘社上有【隐秘】，牺牲瓦伦丁的储存卡。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于本方秘社 触发：当你从手中打出一张法术牌时，在该牌结算并置于墓地后，将该牌从墓地封印在瓦伦丁的储存卡上。 行动，横置：若本方秘社上有【隐秘】，牺牲瓦伦丁的储存卡。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres<br>Cards/Effects/PlayerCards/WM/WM055_walundingdechucunka.cs#L35 · OnEnterGraveyard · R78</details></article>
+<article id="WM098" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#WM098">WM098</a><h2>枯井</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　拆分持续与强制触发</strong>　持续禁止全部敌方传闻发动。符合来源的传闻牌先入墓，再强制触发封印。删除离场洗回条款。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于目标地区<mark></mark> 强制触发：每当敌方玩家从手中弃掉<mark>一张</mark>传闻卡牌<mark>，</mark>或有传闻卡牌从敌方<mark>牌库置</mark>入墓地<mark>时</mark>，<mark>其传闻能力不能发动，改为将该牌</mark>封印在枯井上。<mark> 离场强制触发：将封印在枯井上的所有敌方卡牌洗入其拥有者的牌库。</mark></div><div><small>资源 · .tres</small>结附于目标地区<mark> 持续：所有敌方的传闻能力不能发动。</mark> 强制触发：每当敌方玩家从手中弃掉<mark></mark>传闻卡牌<mark></mark>或有传闻卡牌从敌方<mark>卡组进</mark>入墓地<mark></mark>，<mark></mark>封印在枯井上。<mark></mark></div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结附于目标地区 持续：所有敌方的传闻能力不能发动。 强制触发：每当<mark>一张传闻牌因</mark>敌方玩家从手中弃掉<mark>它而</mark>进入墓地，<mark>或从敌方牌库进入墓地时，将该牌从墓地</mark>封印在枯井上。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM098_kujing.tres<br>Cards/Effects/PlayerCards/WM/WM098_kujing.cs#L33 · OnEnterGraveyard · R79</details></article>
+<article id="XG005" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XG005">XG005</a><h2>德莫斯提尼的魔法立方</h2><b>资源已改</b></header>
+ <p><strong>费用检查　触发→持续</strong>　敌方角色重置前由其操控者支付1，未支付则不重置。进场检索保留触发。</p>
+ <section><div><small>旧档 · Card.xml</small>隐秘：+2 结附于本方秘社 进场触发：自你的牌库中寻找一张名为德莫斯提尼的角色牌，将其置于你的手中，然后洗牌。 <mark>触发</mark>：<mark>当</mark>敌方<mark>玩家将要重置一个</mark>角色<mark>时</mark>，<mark>除非</mark>其<mark></mark>支付1，否则该角色不<mark>能被</mark>重置。</div><div><small>资源 · .tres</small>隐秘：+2 结附于本方秘社 进场触发：自你的牌库中寻找一张名为德莫斯提尼的角色牌，将其置于你的手中，然后洗牌。 <mark>持续</mark>：<mark></mark>敌方<mark>角色</mark>重置<mark>前</mark>，<mark></mark>其<mark>操控者必须</mark>支付1，否则该角色不<mark></mark>重置。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>隐秘：+2 结附于本方秘社 进场触发：自你的牌库中寻找一张名为德莫斯提尼的角色牌，将其置于你的手中，然后洗牌。 持续：敌方角色重置前，其操控者必须支付1，否则该角色不重置。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG005_demositinidemofalifang.tres<br>Cards/Effects/PlayerCards/XG/XG005_demositinidemofalifang.cs#L28 · Continuous</details></article>
+<article id="XG007" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XG007">XG007</a><h2>余弦切</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　替代措辞→死亡触发</strong>　按死亡时是否有时间标志判断。先入墓，再选择是否从墓地放回牌库顶。</p>
+ <section><div><small>旧档 · Card.xml</small>隐秘：+3 【隐秘】时间标志1 触发：每当本地区的一个敌方角色死亡时，抓一张牌。 死亡触发：若<mark></mark>其上有时间标志，你可以<mark>改为</mark>将<mark>余弦切</mark>置于你的牌库顶。</div><div><small>资源 · .tres</small>隐秘：+3 【隐秘】时间标志1 触发：每当本地区的一个敌方角色死亡时，抓一张牌。 死亡触发：若<mark>余弦切死亡时</mark>其上有时间标志，你可以<mark></mark>将<mark>它从墓地</mark>置于你的牌库顶。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>隐秘：+3 【隐秘】时间标志1 触发：每当本地区的一个敌方角色死亡时，抓一张牌。 死亡触发：若余弦切死亡时其上有时间标志，你可以将它从墓地置于你的牌库顶。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG007_yuxianqie.tres<br>Cards/Effects/PlayerCards/XG/XG007_yuxianqie.cs#L22 · OnCardDied · R40</details></article>
+<article id="XG025" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XG025">XG025</a><h2>伥鬼</h2><b>资源已改</b></header>
+ <p><strong>入墓时序　替代措辞→死亡触发</strong>　先入墓。满足隐秘条件且有合法角色目标才可入栈，结算时从墓地封印。</p>
+ <section><div><small>旧档 · Card.xml</small>灵体 行动1：将相邻地区的目标敌方角色移动到本地区。该能力每回合只能发动一次。若伥鬼被封印在角色上，该能力也可发动。 死亡触发：若本方秘社上有【隐秘】，<mark></mark>将伥鬼封印在目标角色上<mark>，而非置于墓地</mark>。</div><div><small>资源 · .tres</small>灵体 行动1：将相邻地区的目标敌方角色移动到本地区。该能力每回合只能发动一次。若伥鬼被封印在角色上，该能力也可发动。 死亡触发：若本方秘社上有【隐秘】，<mark>从墓地</mark>将伥鬼封印在目标角色上<mark></mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>灵体 行动1：将相邻地区的目标敌方角色移动到本地区。该能力每回合只能发动一次。若伥鬼被封印在角色上，该能力也可发动。 死亡触发：若本方秘社上有【隐秘】，从墓地将伥鬼封印在目标角色上。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG025_changgui.tres<br>Cards/Effects/PlayerCards/XG/XG025_changgui.cs#L37 · OnCardDied · R41</details></article>
+<article id="XG030" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XG030">XG030</a><h2>乔治·帕佐，幻象大师</h2><b>资源已改</b></header>
+ <p><strong>展示牌去向　替代措辞→回库后触发</strong>　每回合首次隐秘对抗的展示牌先回库，再从牌库封印。首次结束后才进场不能补触发。</p>
+ <section><div><small>旧档 · Card.xml</small>触发：当一张本方卡牌被封印在敌方角色上时，横置该角色。 触发：当每回合的首次隐秘对抗结束时，将<mark>用于此次隐秘对抗的</mark>本方<mark>卡</mark>牌<mark></mark>封印在目标角色上<mark>，而非洗入牌库</mark>。</div><div><small>资源 · .tres</small>触发：当一张本方卡牌被封印在敌方角色上时，横置该角色。 触发：当每回合的首次隐秘对抗结束时，将<mark>本方</mark>此次<mark>展示</mark>的<mark></mark>牌<mark>从牌库</mark>封印在目标角色上<mark></mark>。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>触发：当一张本方卡牌被封印在敌方角色上时，横置该角色。 触发：当每回合的首次隐秘对抗结束时，将本方此次展示的牌从牌库封印在目标角色上。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG030_qiaozhipazuohuanxiangdashi.tres<br>Cards/Effects/PlayerCards/XG/XG030_qiaozhipazuohuanxiangdashi.cs#L25 · OnFirstSecretDuelEnded · R43</details></article>
+<article id="XQ006" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XQ006">XQ006</a><h2>入梦的费南迪尔</h2><b>资源已改</b></header>
+ <p><strong>伤害防止　触发→持续</strong>　非战斗伤害在造成前即被防止。进场时封印已横置角色仍是触发。</p>
+ <section><div><small>旧档 · Card.xml</small>领袖 灵体 <mark>触发</mark>：防止入梦的费南迪尔将受到的所有非战斗伤害。 进场触发：将目标位于相同地区且已横置的角色封印在本方秘社上。</div><div><small>资源 · .tres</small>领袖 灵体 <mark>持续</mark>：防止入梦的费南迪尔将受到的所有非战斗伤害。 进场触发：将目标位于相同地区且已横置的角色封印在本方秘社上。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>领袖 灵体 持续：防止入梦的费南迪尔将受到的所有非战斗伤害。 进场触发：将目标位于相同地区且已横置的角色封印在本方秘社上。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XQ/XQ006_rumengdefeinandier.tres<br>Cards/Effects/PlayerCards/XQ/XQ006_rumengdefeinandier.cs#L42 · Continuous</details></article>
+<article id="XQ043" data-status="资源已改" data-focus="时序与效应">
+ <header><a href="#XQ043">XQ043</a><h2>具现化</h2><b>资源已改</b></header>
+ <p><strong>持续修正　补结附与持续</strong>　明确结附目标地区，区内灵体的能力图标持续转换。</p>
+ <section><div><small>旧档 · Card.xml</small><mark></mark>所有位于具现化<mark>地区</mark>所结附<mark></mark>地区内的灵体角色，其能力栏内的所有［白眼］［白刀］［白星］能力图标分别替换为［黑眼］［黑刀］［黑星］。</div><div><small>资源 · .tres</small><mark>结附于目标地区 持续：</mark>所有位于具现化<mark></mark>所结附<mark>的</mark>地区内的灵体角色，其能力栏内的所有［白眼］［白刀］［白星］能力图标分别替换为［黑眼］［黑刀］［黑星］。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于目标地区 持续：所有位于具现化所结附的地区内的灵体角色，其能力栏内的所有［白眼］［白刀］［白星］能力图标分别替换为［黑眼］［黑刀］［黑星］。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XQ/XQ043_juxianhua.tres<br>Cards/Effects/PlayerCards/XQ/XQ043_juxianhua.cs#L41 · Continuous</details></article>
+<article id="MSLC01" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#MSLC01">MSLC01</a><h2>联席会议观察员</h2><b>资源已改</b></header>
+ <p><strong>检索范围　精确名称→名称包含</strong>　仅节录行动6。可找名称含防暴构装体的角色，敌方角色最多的地区并列时由你选择。</p>
+ <section><div><small>旧档 · Card.xml</small>行动6，横置：若敌方角色数量大于本方角色，则从你的牌库中寻找一张名<mark>为</mark>防暴构装体<mark></mark>的角色牌，将该牌放置于敌方角色最多的地区<mark></mark>，然后洗牌。</div><div><small>资源 · .tres</small>行动6，横置：若敌方角色数量大于本方角色，则从你的牌库中寻找一张名<mark>称含“</mark>防暴构装体<mark>”</mark>的角色牌，将该牌放置于敌方角色最多的地区<mark>（并列时由你选择其中一个）</mark>，然后洗牌。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 仅行动6</small><span>行动6，横置：若敌方角色数量大于本方角色，则从你的牌库中寻找一张名称含“防暴构装体”的角色牌，将该牌放置于敌方角色最多的地区（并列时由你选择其中一个），然后洗牌。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/CouncilCards/LC/MSLC01_lianxihui.tres<br>Cards/Script/CouncilCards/LC/MSLC01_lianxihui.cs#L44 · CouncilActivated</details></article>
+<article id="BH020" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#BH020">BH020</a><h2>计划：避世密约</h2><b>资源已改</b></header>
+ <p><strong>文字　勘误</strong>　可推荐改为可推进，统一秘密计划关键词。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于本方秘社 秘密计划 可推<mark>荐</mark> 持续：在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2。（在秘密计划状态下此能力不生效。） 快速行动，牺牲计划：避世密约：若本计划达成推进3，将至多三个本方角色潜伏。</div><div><small>资源 · .tres</small>结附于本方秘社 秘密计划 可推<mark>进</mark> 持续：在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2。（在秘密计划状态下此能力不生效。） 快速行动，牺牲计划：避世密约：若本计划达成推进3，将至多三个本方角色潜伏。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于本方秘社 秘密计划 可推进 持续：在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2。（在秘密计划状态下此能力不生效。） 快速行动，牺牲计划：避世密约：若本计划达成推进3，将至多三个本方角色潜伏。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BH/BH020_jihuabishimiyue.tres<br>Cards/Effects/PlayerCards/BH/BH020_jihuabishimiyue.cs#L81 · 推进</details></article>
+<article id="BQ101" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#BQ101">BQ101</a><h2>漩涡体质</h2><b>资源已改</b></header>
+ <p><strong>结附限制　补本方角色</strong>　限定本方角色为宿主，死亡触发不变。</p>
+ <section><div><small>旧档 · Card.xml</small>隐秘：+4<mark></mark> 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。</div><div><small>资源 · .tres</small>隐秘：+4<mark> 结附于本方角色</mark> 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>隐秘：+4 结附于本方角色 触发：当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ101_xuanwotizhi.tres<br>Cards/Effects/PlayerCards/BQ/BQ101_xuanwotizhi.cs#L24 · OnCardDied</details></article>
+<article id="BQ107" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#BQ107">BQ107</a><h2>古语专家佩德罗</h2><b>资源已改</b></header>
+ <p><strong>文字　勘误</strong>　触发条件句末的「是」改为「时」。</p>
+ <section><div><small>旧档 · Card.xml</small>修格斯秘社限定 进场触发：若本方核心角色牌位于核心区，从游戏外选择另一张副名为修格斯的角色牌并将其替换为你的新核心角色。 触发：当你发动一次【核心】能力<mark>是</mark>，你可以支付1【名誉点】然后抓一张牌。</div><div><small>资源 · .tres</small>修格斯秘社限定 进场触发：若本方核心角色牌位于核心区，从游戏外选择另一张副名为修格斯的角色牌并将其替换为你的新核心角色。 触发：当你发动一次【核心】能力<mark>时</mark>，你可以支付1【名誉点】然后抓一张牌。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>修格斯秘社限定 进场触发：若本方核心角色牌位于核心区，从游戏外选择另一张副名为修格斯的角色牌并将其替换为你的新核心角色。 触发：当你发动一次【核心】能力时，你可以支付1【名誉点】然后抓一张牌。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/BQ/BQ107_guyuzhuanjiapeideluo.tres<br>Cards/Effects/PlayerCards/BQ/BQ107_guyuzhuanjiapeideluo.cs#L23 · OnCoreAbilityInvoked</details></article>
+<article id="JC018" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#JC018">JC018</a><h2>魔刃传人</h2><b>资源已改</b></header>
+ <p><strong>关键词　展开威名</strong>　资源将威名移至末尾并展开。建议保留关键词，避免被理解为未参战也能放置势力标志。</p>
+ <section><div><small>旧档 · Card.xml</small><mark>威名 </mark>持续：你的资产区内每有一个【心】，魔刃传人就获得一个［黑刀］。<mark></mark></div><div><small>资源 · .tres</small><mark></mark>持续：你的资产区内每有一个【心】，魔刃传人就获得一个［黑刀］。<mark> 威名：当你在一场战斗中获胜时，在该地区放置一个势力标记。</mark></div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>持续：你的资产区内每有一个【心】，魔刃传人就获得一个［黑刀］。 威名<mark></mark></span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC018_morenchuanren.tres<br>Cards/Effects/PlayerCards/JC/JC018_morenchuanren.cs#L24 · Continuous</details></article>
+<article id="JC020" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#JC020">JC020</a><h2>隐蔽的飞刀</h2><b>资源已改</b></header>
+ <p><strong>结附限制　目标限本方</strong>　缩小结附目标范围。整理稿另清理了末尾多余的顿号。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于目标<mark></mark>角色 快速行动，横置：横置本地区的目标暗藏者。 快速行动，牺牲隐蔽的飞刀：对本地区的目标角色造成1点伤害。、</div><div><small>资源 · .tres</small>结附于目标<mark>本方</mark>角色 快速行动，横置：横置本地区的目标暗藏者。 快速行动，牺牲隐蔽的飞刀：对本地区的目标角色造成1点伤害。、</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 整理稿</small><span>结附于目标本方角色 快速行动，横置：横置本地区的目标暗藏者。 快速行动，牺牲隐蔽的飞刀：对本地区的目标角色造成1点伤害。<mark></mark></span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC020_yinbidefeidao.tres<br>Cards/Effects/PlayerCards/JC/JC020_yinbidefeidao.cs#L35 · AttachmentActivated</details></article>
+<article id="JC053" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#JC053">JC053</a><h2>鸣钟教派徽记</h2><b>资源已改</b></header>
+ <p><strong>费用　1→2</strong>　第二项快速行动费用升为2，仍须横置。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于本方秘社 快速行动，横置：本回合中你下一张正面打出或翻面的【鸣钟教派】牌所需费用减少1。 快速行动<mark>1</mark>，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。</div><div><small>资源 · .tres</small>结附于本方秘社 快速行动，横置：本回合中你下一张正面打出或翻面的【鸣钟教派】牌所需费用减少1。 快速行动<mark>2</mark>，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于本方秘社 快速行动，横置：本回合中你下一张正面打出或翻面的【鸣钟教派】牌所需费用减少1。 快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC053_mingzhongjiaopaihuiji.tres<br>Cards/Effects/PlayerCards/JC/JC053_mingzhongjiaopaihuiji.cs#L66 · Cost = 2</details></article>
+<article id="JC099" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#JC099">JC099</a><h2>徘徊的鬼魂</h2><b>资源已改</b></header>
+ <p><strong>文字　修正自指</strong>　持续能力中的徘徊的幽灵改为徘徊的鬼魂。</p>
+ <section><div><small>旧档 · Card.xml</small>灵体 现身触发：将你牌库顶的一张牌封印在本地区的目标敌方角色上。 持续：只要徘徊的<mark>幽灵</mark>在场且未横置，所有其上有牌封印的敌方角色失去魔法领域图标。</div><div><small>资源 · .tres</small>灵体 现身触发：将你牌库顶的一张牌封印在本地区的目标敌方角色上。 持续：只要徘徊的<mark>鬼魂</mark>在场且未横置，所有其上有牌封印的敌方角色失去魔法领域图标。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>灵体 现身触发：将你牌库顶的一张牌封印在本地区的目标敌方角色上。 持续：只要徘徊的鬼魂在场且未横置，所有其上有牌封印的敌方角色失去魔法领域图标。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JC/JC099_paihuaideguihun.tres<br>Cards/Effects/PlayerCards/JC/JC099_paihuaideguihun.cs#L31 · Continuous</details></article>
+<article id="JZ045" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#JZ045">JZ045</a><h2>警用直升机</h2><b>资源已改</b></header>
+ <p><strong>目标　补目标与术语</strong>　统一锁定标志的名称，并明确消灭分支需要指定目标。</p>
+ <section><div><small>旧档 · Card.xml</small>公开 机动 只能打出在城市地区。 进场触发：选择一项： ·在本地区的目标角色或暗藏者上放置一个锁定标志。 ·消灭位于本地区，且其上有锁定标<mark>记</mark>的<mark></mark>角色或暗藏者。</div><div><small>资源 · .tres</small>公开 机动 只能打出在城市地区。 进场触发：选择一项： ·在本地区的目标角色或暗藏者上放置一个锁定标志。 ·消灭位于本地区，且其上有锁定标<mark>志</mark>的<mark>目标</mark>角色或暗藏者。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>公开 机动 只能打出在城市地区。 进场触发：选择一项： ·在本地区的目标角色或暗藏者上放置一个锁定标志。 ·消灭位于本地区，且其上有锁定标志的目标角色或暗藏者。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/JZ/JZ045_jingyongzhishengji.tres<br>Cards/Effects/PlayerCards/JZ/JZ045_jingyongzhishengji.cs#L47 · EnterTrigger</details></article>
+<article id="LC009" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#LC009">LC009</a><h2>辟邪十字架</h2><b>资源已改</b></header>
+ <p><strong>费用　删除牺牲要求</strong>　宿主死亡后可以将其横置移回原地区，无须额外牺牲十字架。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于目标角色 额外费用：若结附的目标是僧侣角色，则辟邪十字架的所需费用减少2。 触发：当受此结附的角色死亡时，你可以<mark>牺牲辟邪十字架，若你如此做，则</mark>该角色移回场上，置于其之前所在的地区并横置。</div><div><small>资源 · .tres</small>结附于目标角色 额外费用：若结附的目标是僧侣角色，则辟邪十字架的所需费用减少2。 触发：当受此结附的角色死亡时，你可以<mark>将</mark>该角色移回场上，置于其之前所在的地区并横置。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于目标角色 额外费用：若结附的目标是僧侣角色，则辟邪十字架的所需费用减少2。 触发：当受此结附的角色死亡时，你可以将该角色移回场上，置于其之前所在的地区并横置。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/LC/LC009_bixieshizijia.tres<br>Cards/Effects/PlayerCards/LC/LC009_bixieshizijia.cs#L42 · OnCardDied</details></article>
+<article id="LC016" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#LC016">LC016</a><h2>江月</h2><b>资源已改</b></header>
+ <p><strong>关键词　创伤1→2</strong>　改动创伤数值，准备步骤能力不变。</p>
+ <section><div><small>旧档 · Card.xml</small>创伤<mark>1</mark> 准备步骤触发：从你的牌库中寻找一张法术或阴牌，将该牌置于你的墓地，然后洗牌。在目标地区上放置一个本方势力标志。</div><div><small>资源 · .tres</small>创伤<mark>2</mark> 准备步骤触发：从你的牌库中寻找一张法术或阴牌，将该牌置于你的墓地，然后洗牌。在目标地区上放置一个本方势力标志。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>创伤2 准备步骤触发：从你的牌库中寻找一张法术或阴牌，将该牌置于你的墓地，然后洗牌。在目标地区上放置一个本方势力标志。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/LC/LC016_jiangyue.tres<br>Cards/Effects/PlayerCards/LC/LC016_jiangyue.cs#L40 · OnTurnStarted</details></article>
+<article id="LC019" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#LC019">LC019</a><h2>外科医生</h2><b>资源已改</b></header>
+ <p><strong>费用　补横置</strong>　移除创伤须支付2并横置外科医生。</p>
+ <section><div><small>旧档 · Card.xml</small>公开 行动2<mark></mark>：选择本地区的目标角色，移除该角色上的所有创伤标志。</div><div><small>资源 · .tres</small>公开 行动2<mark>，横置</mark>：选择本地区的目标角色，移除该角色上的所有创伤标志。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>公开 行动2，横置：选择本地区的目标角色，移除该角色上的所有创伤标志。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/LC/LC019_waikeyisheng.tres<br>Cards/Effects/PlayerCards/LC/LC019_waikeyisheng.cs#L33 · CharacterActivated</details></article>
+<article id="WM058" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#WM058">WM058</a><h2>“弹簧刀”钱斯</h2><b>资源已改</b></header>
+ <p><strong>费用　明确支付者</strong>　额外的1由指定本方罪犯为目标的敌方卡牌的操控者支付。</p>
+ <section><div><small>旧档 · Card.xml</small>触发：当一个本方罪犯成为敌方卡牌的目标时，<mark>其</mark>操控者需额外支付1，否则终止该卡牌。 现身触发：移除本地区上所有敌方势力标志。</div><div><small>资源 · .tres</small>触发：当一个本方罪犯成为敌方卡牌的目标时，<mark>该敌方卡牌的</mark>操控者需额外支付1，否则终止该卡牌。 现身触发：移除本地区上所有敌方势力标志。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>触发：当一个本方罪犯成为敌方卡牌的目标时，该敌方卡牌的操控者需额外支付1，否则终止该卡牌。 现身触发：移除本地区上所有敌方势力标志。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM058_tanhuangdaoqiansi.tres<br>Cards/Effects/PlayerCards/WM/WM058_tanhuangdaoqiansi.cs#L32 · OnBecomeTarget</details></article>
+<article id="WM091" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#WM091">WM091</a><h2>灌顶宝瓶</h2><b>资源已改</b></header>
+ <p><strong>标志　移动→新放</strong>　按角色死亡前的种类与数量新放标志。后续主动能力仍为移动标志。</p>
+ <section><div><small>旧档 · Card.xml</small>结附于本方秘社 触发：当一个本方角色死亡时，<mark>将其上所有指示物标志移动到</mark>灌顶宝瓶上<mark></mark>。 行动，牺牲灌顶宝瓶：将灌顶宝瓶上的所有指示物标志移动到目标角色上。</div><div><small>资源 · .tres</small>结附于本方秘社 触发：当一个本方角色死亡时，<mark>在灌顶宝瓶</mark>上<mark>放置</mark>指示物标志<mark>，种类和数量等于该角色死亡前原有的指示物标志</mark>。 行动，牺牲灌顶宝瓶：将灌顶宝瓶上的所有指示物标志移动到目标角色上。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>结附于本方秘社 触发：当一个本方角色死亡时，在灌顶宝瓶上放置指示物标志，种类和数量等于该角色死亡前原有的指示物标志。 行动，牺牲灌顶宝瓶：将灌顶宝瓶上的所有指示物标志移动到目标角色上。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/WM/WM091_guandingbaoping.tres<br>Cards/Effects/PlayerCards/WM/WM091_guandingbaoping.cs#L21 · OnCardDied</details></article>
+<article id="XG006" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#XG006">XG006</a><h2>磁欧石残片遗物</h2><b>资源已改</b></header>
+ <p><strong>关键词　补暴露条件</strong>　非资产前增加暴露条件，不能无条件套用。</p>
+ <section><div><small>旧档 · Card.xml</small><mark></mark>非资产 结附于本方秘社 进场触发：选择一种魔法领域。 持续：只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少1。</div><div><small>资源 · .tres</small><mark>【暴露】</mark>非资产 结附于本方秘社 进场触发：选择一种魔法领域。 持续：只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少1。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>【暴露】非资产 结附于本方秘社 进场触发：选择一种魔法领域。 持续：只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少1。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres<br>Cards/Effects/PlayerCards/XG/XG006_cioushicanpianyiwu.cs#L17 · Continuous</details></article>
+<article id="XG010" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#XG010">XG010</a><h2>领地巡查使</h2><b>资源已改</b></header>
+ <p><strong>费用　首项补1费</strong>　第一项检索鲜血需支付1并横置，第二项仍为5并横置。</p>
+ <section><div><small>旧档 · Card.xml</small>行动<mark></mark>，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。 行动5，横置：自你的牌库中寻找一张名为初拥的附属牌，将其结附在目标人类角色上，然后洗牌。</div><div><small>资源 · .tres</small>行动<mark>1</mark>，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。 行动5，横置：自你的牌库中寻找一张名为初拥的附属牌，将其结附在目标人类角色上，然后洗牌。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>行动1，横置：自你的牌库中寻找一张名为鲜血的附属牌，将其结附在目标吸血鬼角色上，然后洗牌。 行动5，横置：自你的牌库中寻找一张名为初拥的附属牌，将其结附在目标人类角色上，然后洗牌。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG010_lingdixunchashi.tres<br>Cards/Effects/PlayerCards/XG/XG010_lingdixunchashi.cs#L24 · CharacterActivated</details></article>
+<article id="XG047" data-status="资源已改" data-focus="其他改动">
+ <header><a href="#XG047">XG047</a><h2>嗜睡症候群</h2><b>资源已改</b></header>
+ <p><strong>关键词　补撤回</strong>　新增独立关键词撤回，略过重置的持续能力不变。</p>
+ <section><div><small>旧档 · Card.xml</small>隐秘：+3<mark></mark> 结附于目标地区 持续：该地区上的所有角色和暗藏者略过重置步骤。</div><div><small>资源 · .tres</small>隐秘：+3<mark> 撤回</mark> 结附于目标地区 持续：该地区上的所有角色和暗藏者略过重置步骤。</div></section><aside><button class="copy">复制卡文</button><small>建议卡文 · 沿用资源</small><span>隐秘：+3 撤回 结附于目标地区 持续：该地区上的所有角色和暗藏者略过重置步骤。</span></aside>
+ <details><summary>核对来源</summary>Cards/Data/PlayerCards/XG/XG047_shishuizhenghouqun.tres<br>Cards/Effects/PlayerCards/XG/XG047_shishuizhenghouqun.cs#L24 · Static</details></article></main>
+<script>
+const q=document.querySelector('input'),cards=[...document.querySelectorAll('article')],buttons=[...document.querySelectorAll('nav button')],only=buttons.pop()
+function filter(){let count=0,s=buttons.find(b=>b.ariaPressed==='true').textContent
+for(let a of cards){a.hidden=(s!='全部'&&s!=a.dataset.status)||(only.ariaPressed==='true'&&a.dataset.focus!='时序与效应')||!q.value.trim().toLowerCase().split(/\s+/).every(w=>a.textContent.toLowerCase().includes(w));if(!a.hidden)count++}
+document.querySelector('output').textContent=count+' / '+cards.length;document.querySelector('#empty').hidden=!!count;scrollTo(0,0)}
+buttons.forEach(b=>b.onclick=()=>{buttons.forEach(x=>x.ariaPressed=String(x===b));filter()})
+only.onclick=()=>{only.ariaPressed=String(only.ariaPressed!='true');filter()};q.oninput=filter
+document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{let t=b.parentNode.querySelector('span');try{await navigator.clipboard.writeText(t.textContent);b.textContent='已复制'}catch{getSelection().selectAllChildren(t);b.textContent='已选中，请复制'}setTimeout(()=>b.textContent='复制卡文',2000)})
+</script></html>

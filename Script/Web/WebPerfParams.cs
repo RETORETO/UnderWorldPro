@@ -206,6 +206,7 @@ public static class WebPerfParams
                     EnduranceRounds = System.Math.Max(0, ParseInt(val, 0));
                     break;
                 case "frameaudit": FrameAudit = true; break;
+                case "drawgroups": DrawGroups = true; break;
 #endif
                 case "snapshotperf": SnapshotPerf = true; break;
                 case "botprofile": BotProfile = val; break;
@@ -299,6 +300,7 @@ public static class WebPerfParams
     public static bool Endurance { get; private set; }
     public static int EnduranceRounds { get; private set; }
     public static bool FrameAudit { get; private set; }
+    public static bool DrawGroups { get; private set; }
 #endif
     public static bool SnapshotPerf { get; private set; }
     /// <summary>自动进入前的等待秒数（默认 1.2s；`--wp-delayms=N` 可改）。</summary>

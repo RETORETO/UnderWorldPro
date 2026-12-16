@@ -35,6 +35,19 @@ namespace Script.UI
 
         /// <summary>预测卡对应的稳定身份（用于"这张卡的预测该撤了"的匹配）。</summary>
         public string SourceStableKey { get; set; }
+#if GODOT_WEB
+        internal bool ReturnOnly { get; private set; }
+
+        internal void BindReturn(Texture2D art, string key)
+        {
+            ReturnOnly = true;
+            SourceStableKey = key;
+            _front.Texture = art;
+            SetFace(art != null);
+            Modulate = Colors.White;
+            Visible = art != null;
+        }
+#endif
 
         /// <summary>
         /// 造一张预测卡。`faceTexture` 为空时只显示卡背（调用方拿不到卡图时的兜底）。

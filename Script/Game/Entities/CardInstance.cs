@@ -2098,6 +2098,15 @@ namespace Script.Game.Entities
             CurrentInvestigation = PlayerTemplate.Investigation;
             CurrentStrength = PlayerTemplate.Strength;
             CurrentPower = PlayerTemplate.Power;
+            // 通常没有图标增减。移动、发牌时全场重算仍需刷新印刷值及防御。
+            if (_grantedAttributes.Count == 0 && _iconLossAttrs.Count == 0 &&
+                _rewriteAttrDelta.Count == 0 && _counters.Count == 0)
+            {
+                CurrentFirstStrikeInvestigation = PlayerTemplate.FirstStrikeInvestigation;
+                CurrentFirstStrikeStrength = PlayerTemplate.FirstStrikeStrength;
+                CurrentDefense = CalculateDefense();
+                return;
+            }
             CurrentInvestigation += GetAttribute("调查") + IconMarkDeltaFor("调查");
             CurrentStrength += GetAttribute("战斗") + IconMarkDeltaFor("战斗");
             CurrentFirstStrikeInvestigation = PlayerTemplate.FirstStrikeInvestigation
@@ -2152,9 +2161,13 @@ namespace Script.Game.Entities
         {
             MagicDomains.Clear();
             if (AreDomainsSuppressed) return;
-            if (PlayerTemplate?.MagicDomains != null)
-                foreach (var d in PlayerTemplate.MagicDomains)
-                    if ((int)d != -1) MagicDomains.Add(d);
+            var printed = PlayerTemplate?.MagicDomains;
+            int count = printed?.Count ?? 0;
+            for (int i = 0; i < count; i++)
+            {
+                var domain = printed[i];
+                if ((int)domain != -1) MagicDomains.Add(domain);
+            }
             foreach (var d in _grantedDomains)
                 if (!MagicDomains.Contains(d)) MagicDomains.Add(d);
         }

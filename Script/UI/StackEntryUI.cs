@@ -43,29 +43,25 @@ namespace Script.UI
         {
             // 注意：tscn 不再内嵌 CardUI 子节点（改为 Setup 时动态挂入复用卡），
             // 因此此处只获取 EffectPanel 相关节点，_cardUI 由 Setup 赋值。
-            // 只有实际挂载卡牌时才需要逐帧对齐，纯触发条目由容器排版。
-            SetProcess(false);
+            // 条目尺寸变化时重新居中，滚动时由父节点带动。
+            Resized += CenterChildren;
             _effectPanel = GetNode<Panel>("EffectPanel");
             _effectBadge = GetNode<Label>("EffectPanel/EffectBadge");
             _effectText = GetNode<Label>("EffectPanel/EffectText");
             _triggerCardArt = GetNodeOrNull<TextureRect>("TriggerCardArt");
         }
 
-        public override void _Process(double delta)
+        // Scrolling moves the parent. Only a new child or a resized row needs layout.
+        private void CenterChildren()
         {
-            // 每帧把内部卡 UI 的全局位置硬锁定到本条目中心，与 GetGlobalCenter() 完全一致。
-            // 这样彻底绕开 VBox 容器布局 + 复用卡反复 RemoveChild/AddChild 带来的不可预测锚点偏移，
-            // 保证卡面中心永远与箭头起点（堆叠条目中心）重合，不再杂乱偏移。
-            // 仅当卡仍是本节点子节点时才锁定；结算移出堆叠后卡被挂到别的区域，
-            // GetParent() 不再是本节点，跳过以免把已移走的卡强行拉回堆叠。
-            if (_cardUI != null && _cardUI.GetParent() == this)
-            {
-                _cardUI.GlobalPosition = GlobalPosition + (Size - _cardUI.Size) / 2f;
-            }
-            if (_areaCardUI != null && _areaCardUI.GetParent() == this)
-            {
-                _areaCardUI.GlobalPosition = GlobalPosition + (Size - _areaCardUI.Size) / 2f;
-            }
+            CenterChild(_cardUI);
+            CenterChild(_areaCardUI);
+        }
+
+        private void CenterChild(Control child)
+        {
+            if (child != null && GodotObject.IsInstanceValid(child) && child.GetParent() == this)
+                child.Position = (Size - child.Size) * 0.5f;
         }
 
         /// <summary>
@@ -100,15 +96,15 @@ namespace Script.UI
             cardUI.Size = new Vector2(CardLayoutHelper.CARD_WIDTH, CardLayoutHelper.CARD_HEIGHT);
             cardUI.SetFace(true);
             cardUI.CanDrag = false;        // 堆叠中的卡不参与拖拽（ArrangeHandCards 会无脑设 true，故必须复位）
-            // 冻结平滑移动：卡进入 StackEntryUI 后由 _Process 每帧锁定全局位置，
+            // 冻结平滑移动：卡进入 StackEntryUI 后由条目按局部坐标居中，
             // 若保留平滑逻辑会基于旧 _targetPosition（手牌/拖拽时坐标）把它拉回原地，导致乱飞。
             // 结算移出堆叠时由 SyncCardUIToZone 解冻。
             cardUI.FreezeSmoothMove = true;
             // 任务牌保留悬浮事件入口，平滑移动仍由 FreezeSmoothMove 关闭。
             cardUI.ProcessMode = cardUI.Instance?.PlayerTemplate?.IsTaskArea == true
                 ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
-            SetProcess(true);
-            _cardUI = cardUI;              // 后续 GetGlobalCenter / _Process 用真卡定位
+            _cardUI = cardUI;
+            CenterChild(cardUI);
         }
 
         /// <summary>
@@ -146,8 +142,8 @@ namespace Script.UI
                 back.CanDrag = false;
                 back.FreezeSmoothMove = true;
                 back.ProcessMode = ProcessModeEnum.Disabled;
-                SetProcess(true);
                 _cardUI = back;
+                CenterChild(back);
                 return;
             }
 
@@ -176,8 +172,8 @@ namespace Script.UI
                     newCard.CanDrag = false;
                     newCard.FreezeSmoothMove = true;
                     newCard.ProcessMode = ProcessModeEnum.Disabled;
-                    SetProcess(true);
                     _cardUI = newCard;
+                    CenterChild(newCard);
                 }
             }
             else
@@ -265,8 +261,8 @@ namespace Script.UI
             ui.ZAsRelative = false;
             _effectPanel.Visible = false;   // 用卡图替代文字面板
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
-            SetProcess(true);
             _areaCardUI = ui;
+            CenterChild(ui);
         }
 
         /// <summary>
@@ -293,8 +289,8 @@ namespace Script.UI
             ui.ZAsRelative = false;
             _effectPanel.Visible = false;
             HideSmallArtForAreaCard();      // 只留这张大的（见方法注释）
-            SetProcess(true);
             _areaCardUI = ui;
+            CenterChild(ui);
         }
 
         /// <summary>

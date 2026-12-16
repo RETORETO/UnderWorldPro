@@ -18,15 +18,22 @@ namespace Script.Net
         // seats are always published by the same synchronous callback.
         internal bool YieldAfterPublication { get; set; }
         private bool _published;
+        private bool _choiceProcessed;
+        // 同时选择可能只在第二位玩家答复后发布快照。两次结算分帧，但不改变发布状态。
+        internal void OnChoiceProcessed()
+        {
+            if (_polling && YieldAfterPublication) _choiceProcessed = true;
+        }
         internal bool HasPublishedInPoll => YieldAfterPublication && _polling && _published;
         private Action _trailingPublication;
         internal bool HasTrailingPublication => _trailingPublication != null;
 
         // A choice can force an immediate two-seat projection midway through an
         // intent. Only the enclosing batch's final publication may yield.
-        internal bool DeferTrailingPublication(Action publish)
+        internal bool DeferTrailingPublication(Action publish, bool ruleBudgetSpent = false)
         {
-            if (!HasPublishedInPoll || HasTrailingPublication) return false;
+            if (!YieldAfterPublication || !_polling || HasTrailingPublication) return false;
+            if (!_published && !ruleBudgetSpent) return false;
             _trailingPublication = publish;
             return true;
         }
@@ -59,6 +66,7 @@ namespace Script.Net
             {
                 int count = _inbox.Count;
                 _published = false;
+                _choiceProcessed = false;
                 if (HasTrailingPublication)
                 {
                     FlushTrailingPublication();
@@ -67,7 +75,7 @@ namespace Script.Net
                 for (int i = 0; i < count && _inbox.TryDequeue(out var deliver); i++)
                 {
                     deliver();
-                    if (YieldAfterPublication && _published) break;
+                    if (YieldAfterPublication && (_published || _choiceProcessed || HasTrailingPublication)) break;
                 }
             }
             finally
@@ -89,10 +97,11 @@ namespace Script.Net
             return true;
         }
 
-        internal bool TrySendPlayerSnapshot(string id, GameSnapshot full, int seat, GameViewSnap legality)
+        internal bool TrySendPlayerSnapshot(string id, GameSnapshot full, int seat, GameViewSnap legality, bool fresh = false)
         {
             if (!_clients.TryGetValue(id, out var client) || client.OnSnapshot == null) return false;
-            client.EnqueueOwned(SnapshotFilter.ForLocalPlayer(full, seat, legality));
+            client.EnqueueOwned(fresh ? SnapshotFilter.ForFreshLocalSeat(full, seat, legality)
+                : SnapshotFilter.ForLocalPlayer(full, seat, legality));
             _published = true;
             return true;
         }

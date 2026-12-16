@@ -151,6 +151,12 @@ namespace Script.UI
                 foreach (var s in inst.SealedCards)
                     if (s != null && ReferenceEquals(s.SealedBy, inst)) sealedCount++;
 
+            if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
+            {
+                BattleCounters.Apply(host, inst.Counters);
+                ApplyRelations(host, attached, sealedCount, registerHover);
+                return;
+            }
             Apply(host, attached, sealedCount, BuildCounterTexts(inst), registerHover);
         }
 
@@ -165,7 +171,20 @@ namespace Script.UI
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
             if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
-                BattleCounters.Apply(host, counterTexts);
+            {
+                // 兼容手工传入的旧版角标列表，常规场上卡直接走 ApplyFor 的实例数据。
+                var counters = new Dictionary<string, int>();
+                if (counterTexts != null)
+                    foreach (var text in counterTexts)
+                    {
+                        if (string.IsNullOrEmpty(text)) continue;
+                        int split = text.LastIndexOf('×');
+                        if (split > 0 && int.TryParse(text.Substring(split + 1), out int n))
+                            counters[text.Substring(0, split)] = n;
+                        else counters[text] = 1;
+                    }
+                BattleCounters.Apply(host, counters);
+            }
             else ApplyCounters(host, counterTexts);
             ApplyRelations(host, attached, sealedCount, registerHover);
         }

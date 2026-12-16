@@ -1,10 +1,10 @@
-"""生成玩家端 11 套卡组的三档参数表。默认全零回退，仅合格的三档独立评测可以替换对应配置。"""
+"""生成玩家端三档参数表。增量换版沿用未晋级的现行配置，无目录时可生成全零回退表。"""
 import argparse
 import re
 from pathlib import Path
 
 import bot_batch as b
-from BOT多轮训练 import (LEVELS, selection, fixed_gate, evaluate, pairing, versions, proposal,
+from BOT多轮训练 import (LEVELS, selection, fixed_gate, evaluate, pairing, proposal,
                    advance, pick_trial)
 from BOT离线训练 import traces
 
@@ -29,7 +29,10 @@ def checked(folder, decks):
               lock["Archetype"] == subject and [c["Difficulty"] for c in choices] == list(LEVELS),
               "卡组、版本、档位或评测证据不完整")
     config = study["Plan"]
-    current = parent = history = versions(config)
+    bases = study["Bases"]
+    b.require(study["Version"] == 2 and bases == lock["Bases"] and set(bases) == set(LEVELS),
+              "缺少分档基线或锁定基线不一致")
+    current = parent = history = bases[study["TrainingLevel"]]
     rounds = len(config["Seeds"])
     ordered = [f"round-{i+1:02d}" for i in range(rounds)] + ["evaluation-" + level for level in LEVELS]
     owner = b.sha(b.encode([str(folder), study]))
@@ -56,7 +59,7 @@ def checked(folder, decks):
             b.verify_receipt(path, jobs[row["Id"]], manifest, row)
         if i < rounds:
             trial = proposal(config, parent, i + 1)
-            b.require(plan == pairing(config, parent, trial, history, i + 1, "Normal")
+            b.require(plan == pairing(config, parent, trial, history, i + 1, study["TrainingLevel"])
                       and trial == stage["Candidate"], "训练排程、历史对手或候选被替换")
             actual = evaluate(path, manifest, assembly, config)
             actual["ChangedPairs"] = traces(path, manifest)[2]
@@ -67,12 +70,12 @@ def checked(folder, decks):
         b.require(trained == lock["Trained"] and trial == lock["Trial"], "锁定候选与训练回执不一致")
         level = plan["Subject"]["Difficulty"]
         b.require(stage["Folder"] == "evaluation-" + level and plan["Candidate"] == lock["Trial"]
-                  and plan == pairing(study["Plan"], lock["Rollback"], lock["Trial"], lock["Rollback"], None, level),
+                  and plan == pairing(study["Plan"], bases[level], lock["Trial"], bases[level], None, level),
                   "独立评测输入变动")
         actual = evaluate(path, manifest, assembly, study["Plan"])
         b.require(actual == stage["Metrics"], "评测汇总与原始对局不一致")
         use, reason = selection(actual, trained)
-        expected = lock["Trial"] if use else lock["Rollback"]
+        expected = lock["Trial"] if use else bases[level]
         choice = next(c for c in choices if c["Difficulty"] == level)
         b.require(choice["Id"] == subject and choice["Archetype"] == subject and choice["DeckSha256"] == decks[subject]
                   and choice["Reason"] == reason
@@ -82,7 +85,7 @@ def checked(folder, decks):
     return choices
 
 
-def previous_profiles(path, decks):
+def previous_profiles(path, decks, additions=()):
     if path is None:
         return {}
     root = b.load(path)
@@ -96,21 +99,40 @@ def previous_profiles(path, decks):
                   and entry["DeckSha256"] == decks[key[0]] and entry["Rollback"] == "baseline"
                   and entry["ParameterVersion"] and (entry["ParameterVersion"] != "baseline"
                   or entry["Parameters"] == b.DEFAULT_WEIGHTS), "现行参数表的卡组、档位或回退版本不符")
+        params = entry["Parameters"]
+        b.require(set(params) == set(b.DEFAULT_WEIGHTS) and all(type(v) in (int, float) and
+                  abs(v) <= (12 if k == "AssetBias" else 6) for k, v in params.items()), "现行权重范围错误")
         previous[key] = entry
+    for key in additions:
+        b.require(key in decks and all((key, level) not in previous for level in LEVELS),
+                  "仅允许补入已注册且整套缺失的新卡组")
+        for level in LEVELS:
+            previous[key, level] = dict(Id=key, Difficulty=level, Archetype=key, DeckSha256=decks[key],
+                                        ParameterVersion="baseline", Parameters=b.DEFAULT_WEIGHTS, Rollback="baseline")
     b.require(len(previous) == len(decks) * len(LEVELS), "现行参数表缺少档位")
     return previous
 
 
-def freeze(paths, dest, report_path, base=None):
+def freeze(paths, dest, report_path, base=None, additions=()):
+    live = b.ROOT / "Cards/bot_release.json"
+    b.require(dest.resolve() != live.resolve() and (not report_path or report_path.resolve() != live.resolve()),
+              "请在独立目录生成待审核的冻结表和报告")
+    if paths and base is None:
+        base = live
     decks = catalog()
-    previous = previous_profiles(base, decks)
+    b.require(not additions or (base and not paths), "扩充名单须单独提供 --base，不接受评测目录")
+    b.require(not report_path or report_path.resolve() != dest.resolve(), "报告与冻结表不能使用同一文件")
+    previous = previous_profiles(base, decks, additions)
     selected = {}
     for path in paths:
-        current = b.load(path / "study.json")["Current"]
+        bases = b.load(path / "study.json")["Bases"]
         for row in checked(path.resolve(), decks):
             key = row["Id"], row["Difficulty"]
             b.require(key not in selected, "重复选择同一卡组同一档")
-            incumbent = previous.get(key, {})
+            incumbent = previous[key]
+            current = bases[key[1]]
+            b.require(current["StrategyVersion"] == "baseline" and current["ParameterVersion"] == incumbent["ParameterVersion"],
+                      f"{key} 现行版本已变更")
             b.require(current["Parameters"] == incumbent.get("Parameters", b.DEFAULT_WEIGHTS),
                       f"{key} 评测对照不是现行版本，不能替换")
             if row["Parameters"] == current["Parameters"]:
@@ -143,6 +165,7 @@ if __name__ == "__main__":
     ap.add_argument("folders", nargs="*", type=Path, help="已完成独立评测的目录。省略时生成全零回退表")
     ap.add_argument("-o", "--out", required=True, type=Path)
     ap.add_argument("--report", type=Path)
-    ap.add_argument("--base", type=Path, help="增量换版时核对并继承已有冻结表，省略时从零偏移基线生成")
+    ap.add_argument("--base", type=Path, help="增量换版时核对并继承已有冻结表，有评测目录时默认继承 Cards/bot_release.json")
+    ap.add_argument("--add-id", action="append", default=[], help="为新注册卡组生成三档零偏移，须配合 --base")
     args = ap.parse_args()
-    freeze(args.folders, args.out, args.report, args.base)
+    freeze(args.folders, args.out, args.report, args.base, args.add_id)

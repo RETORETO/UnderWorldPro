@@ -56,6 +56,7 @@ namespace Script.Net.Godot
 #endif
         private int? _actedSignature;
         private bool _mulliganSent;
+        private BotBrain.SpareDeployment _delayedPlay;
         private string _lastPlaySource;
         private string _lastPlayIntentKey;
         private string _lastPlayRetryKey;
@@ -77,9 +78,20 @@ namespace Script.Net.Godot
         /// <summary>日志前缀。</summary>
         public string Tag { get; set; }
         internal string Archetype { get; set; }
+        internal bool PlanCurve { get; set; }
+        internal BotPlanOptions PlanOptions { get; init; }
+        internal Script.Data.Cards.PlayerCardData[] CurveGoals { get; init; }
         public BotDifficulty Difficulty { get; init; }
-        internal Func<GameSnapshot, BotOpponentInfo> ReadOpponent { get; init; }
-        internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ReadOwnLibrary { get; init; }
+        internal Action<GameSnapshot> ObservePlanningView { get; init; }
+        internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ExplorationInventory { get; init; }
+        private IReadOnlyDictionary<string, int> Inventory(GameSnapshot snap)
+            => Exploration == null ? null : ExplorationInventory?.Invoke(snap);
+
+        private BotOpponentInfo PlanningView(GameSnapshot snap)
+        {
+            ObservePlanningView?.Invoke(snap);
+            return BotOpponentInfo.Visible(snap, MySeat, Difficulty);
+        }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
@@ -305,6 +317,11 @@ namespace Script.Net.Godot
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
+                    PlanCurve = PlanCurve,
+                    PlanOptions = PlanOptions,
+                    DelayedPlay = _delayedPlay,
+                    SubmittedDeck = DeckJson,
+                    CurveGoals = CurveGoals,
                     AssetBias = AssetBias,
                     Parameters = Parameters,
                     ObserveScore = ObserveScore,
@@ -315,8 +332,8 @@ namespace Script.Net.Godot
                     CanTapForMana = uid => ActivateEligibility.GetTapTemporaryManaAmount(InstanceOf(uid)) > 0,
                     ObserveCandidate = stats == null ? null : stats.Candidate,
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
-                    Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
-                    OwnLibrary = ReadOwnLibrary?.Invoke(snap),
+                    Opponent = PlanningView(snap),
+                    OwnLibrary = Inventory(snap),
                     TemplateOf = PlayerTemplateOf,
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
@@ -349,6 +366,8 @@ namespace Script.Net.Godot
         {
             if (snap == null) return;
             if ((TurnManager.TurnPhase)snap.CurrentPhase != TurnManager.TurnPhase.Mulligan) _mulliganSent = false;
+            if (_delayedPlay != null && (snap.TurnCount != _delayedPlay.Turn ||
+                (TurnManager.TurnPhase)snap.CurrentPhase == TurnManager.TurnPhase.Mulligan)) _delayedPlay = null;
 
             // 窗口变化（回合/阶段/优先权）→ 清空本轮黑名单（新窗口重新尝试）。
             // A choice can lock and unlock the same opportunity after an unsuccessful play.
@@ -393,7 +412,7 @@ namespace Script.Net.Godot
                 return card.IsHidden ? null : Script.IO.CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
             }
             var archetype = new BotArchetypePolicy(snap, MySeat, Archetype);
-            var opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap);
+            var opponent = PlanningView(snap);
             int? ChoiceCost(string uid) => uid == req.SourceUid && req.RequestKind == ChoiceRequest.Kind.SelectTarget &&
                 PlayerTemplateOf(uid)?.UID?.StartsWith("XQ050_", StringComparison.Ordinal) == true
                     ? EffectivePlayCost(uid) : CostOf(uid);
@@ -405,7 +424,7 @@ namespace Script.Net.Godot
                 PlannedActivationAnswer(req, _plannedActivation) ??
                 PlannedSacrificeAnswer(req, _lastPlaySource, _plannedSacrifice) ??
                 BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
-                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
+                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, Inventory(snap));
             if (Exploration != null) result = Exploration.SelectChoice(snap, MySeat, req, result);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
@@ -452,6 +471,7 @@ namespace Script.Net.Godot
             }
             // 允许在同一局面上重试（用更新后的黑名单挑下一条）。
             _actedSignature = null;
+            if (_delayedPlay is { } plan && rejectedKey == $"deploy:{plan.Uid}@{plan.Area}") _delayedPlay = null;
             LogErr($"意图被拒（{res?.Error}），拉黑 {rejectedKey}，改试下一条");
         }
 
@@ -464,6 +484,7 @@ namespace Script.Net.Godot
             string id = _session.SendMatchIntent(a.Kind, a.Args);
             if (string.IsNullOrEmpty(id)) return;
             _keyById[id] = a.Key;
+            if (a.Kind == PlayerIntent.Kind.DeployCovert) _delayedPlay = a.DelayedPlay;
             if (a.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert)
             {
                 _lastPlaySource = a.Args[0];

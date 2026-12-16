@@ -33,7 +33,7 @@ namespace Script.Tests
                 catch (Exception error) { checks.Add(new Check(name, false, error.Message)); }
             }
             var trace = new List<ScoreTrace>();
-            PlannedAction? Pick(ExperimentSeat profile, int priority = 1, bool establish = true)
+            PlannedAction? Pick(ExperimentSeat profile, int priority = 1, bool establish = true, string secret = "unknown")
             {
                 var snap = new GameSnapshot
                 {
@@ -45,12 +45,17 @@ namespace Script.Tests
                 };
                 foreach (string uid in new[] { "first", "spare" })
                     snap.Zones.Add(new ZoneCardRef { Uid = uid, Zone = CardZone.Hand, ControllerId = 1, ZoneOwnerId = 1 });
-                snap.Zones.Add(new ZoneCardRef { Uid = "hidden", Zone = CardZone.Hand, ControllerId = 2, ZoneOwnerId = 2, IsHidden = true });
+                snap.Zones.Add(new ZoneCardRef { Uid = "hidden", Zone = CardZone.Hand, ControllerId = 2, ZoneOwnerId = 2, IsHidden = true, TemplateUid = secret });
+                snap.Zones.Add(new ZoneCardRef { Uid = "deck", Zone = CardZone.Deck, ControllerId = 1,
+                    ZoneOwnerId = 1, IsHidden = true, TemplateUid = secret });
+                var visible = BotOpponentInfo.Visible(snap, 1, profile.Difficulty);
+                Assert.IsTrue(visible == null || (visible.Hand.Count == 0 && visible.OwnDeck.Count == 0 &&
+                    visible.OpponentDeck.Count == 0 && !visible.ControlsOwnLibrary));
                 trace.Clear();
                 return DecideAction(snap, 1, _ => 5, context: new ActionContext
                 {
                     Parameters = profile.Parameters, Archetype = profile.Archetype, Difficulty = profile.Difficulty,
-                    ObserveScore = trace.Add, CanEstablish = _ => establish,
+                    Opponent = visible, ObserveScore = trace.Add, CanEstablish = _ => establish,
                 });
             }
             var original = Pick(a)?.Key;
@@ -87,7 +92,15 @@ namespace Script.Tests
             });
             Verify("private-view", () =>
             {
-                Pick(b);
+                foreach (var level in Enum.GetValues<BotDifficulty>())
+                {
+                    var tested = b with { Difficulty = level };
+                    var key = Pick(tested, secret: "first-secret")?.Key;
+                    var scores = trace.Select(t => (t.Key, t.Score)).ToArray();
+                    Assert.IsTrue(key != null && key == Pick(tested, secret: "other-secret")?.Key);
+                    Assert.IsTrue(scores.SequenceEqual(trace.Select(t => (t.Key, t.Score))));
+                }
+                new SeededBotMatchTests().TestSmartBotOnlyReadsPlanningViewsWhenItCanActOrMustAnswer();
                 Assert.IsTrue(trace.All(t => !t.Args.Contains("hidden")));
                 new BotBrainTests().TestVisibleStackProjectionIsSerializedAndHiddenEntriesAreRedacted();
                 new BotExplorationTests().TestPublicCovertBackIsTargetableOnlyWhenQuoted();

@@ -27,6 +27,81 @@ namespace Script.Tests
     /// </summary>
     public class LocalMatchFlowTests : TestRunner
     {
+        public void Test昂贵结算的首份快照必须先于下一条上行()
+        {
+            var transport = new LocalMatchTransport { YieldAfterPublication = true };
+            var client = transport.CreateClient();
+            var order = new List<string>();
+            transport.Start();
+            try
+            {
+                client.Start();
+                transport.Poll();
+                Assert.IsFalse(transport.DeferTrailingPublication(() => order.Add("outside"), true));
+                transport.OnSessionMessage((_, message) =>
+                {
+                    order.Add(message);
+                    if (message != "slow") return;
+                    Assert.IsTrue(transport.DeferTrailingPublication(() => order.Add("snapshot"), true));
+                    Assert.IsFalse(transport.DeferTrailingPublication(() => order.Add("second"), true));
+                });
+                client.SendToServer("slow");
+                client.SendToServer("next");
+                transport.Poll();
+                Assert.AreEqual("slow", string.Join(",", order));
+                transport.Poll();
+                Assert.AreEqual("slow,snapshot", string.Join(",", order));
+                transport.Poll();
+                Assert.AreEqual("slow,snapshot,next", string.Join(",", order));
+            }
+            finally { transport.Stop(); }
+        }
+
+        public void Test同时选择在分帧模式逐条处理且不伪造快照()
+        {
+            foreach (bool split in new[] { true, false })
+            {
+                var transport = new LocalMatchTransport { YieldAfterPublication = split };
+                var client = transport.CreateClient();
+                var order = new List<string>();
+                transport.Start();
+                try
+                {
+                    client.Start();
+                    transport.Poll();
+                    transport.OnSessionMessage((_, message) =>
+                    {
+                        order.Add(message);
+                        transport.OnChoiceProcessed();
+                        Assert.IsFalse(transport.HasPublishedInPoll);
+                    });
+                    client.SendToServer("1");
+                    client.SendToServer("2");
+                    transport.Poll();
+                    Assert.AreEqual(split ? "1" : "1,2", string.Join(",", order));
+                    transport.Poll();
+                    Assert.AreEqual("1,2", string.Join(",", order));
+                }
+                finally { transport.Stop(); }
+            }
+        }
+
+        public void Test重投递后仅留一帧展示且不抢占待发布快照()
+        {
+            var budget = new MatchFrameBudget();
+            Assert.IsTrue(budget.Begin(.01, 0, out _));
+            Assert.IsFalse(budget.ReservePresentation(7999));
+            Assert.IsTrue(budget.DeferDelivery(8100));
+            Assert.IsFalse(budget.ReservePresentation(9000));
+            Assert.IsFalse(budget.Begin(.01, 10000, out _));
+            Assert.IsTrue(budget.ReservePresentation(18000));
+            Assert.IsFalse(budget.ReservePresentation(19000));
+            Assert.IsTrue(budget.ConsumePresentation(.01));
+            Assert.IsFalse(budget.ConsumePresentation(.01));
+            Assert.IsTrue(budget.Begin(.01, 30000, out var dt));
+            Assert.IsTrue(System.Math.Abs(dt - .03) < 1e-8);
+        }
+
         public void TestLocalPublicationYieldsOnlyAfterBothSeats()
         {
             var transport = new LocalMatchTransport { YieldAfterPublication = true };
@@ -113,6 +188,19 @@ namespace Script.Tests
                 Assert.IsFalse(transport.HasTrailingPublication);
             }
             finally { transport.Stop(); }
+        }
+
+        public void TestHeavyProjectionDefersDeliveryWithoutRepollingHost()
+        {
+            var budget = new MatchFrameBudget();
+            Assert.IsFalse(MatchFrameBudget.YieldBeforeProjection(2499));
+            Assert.IsTrue(MatchFrameBudget.YieldBeforeProjection(2500));
+            Assert.IsTrue(budget.Begin(.01, 0, out _));
+            Assert.IsTrue(budget.DeferDelivery(2500, true));
+            Assert.IsFalse(budget.Begin(.01, 10000, out _));
+            Assert.IsTrue(budget.YieldAfterProjection(15000));
+            Assert.IsFalse(budget.Begin(.01, 20000, out _));
+            Assert.IsTrue(budget.Begin(.01, 30000, out var dt) && dt == .03);
         }
 
         public void TestDeferredMatchFrame()
@@ -266,7 +354,7 @@ namespace Script.Tests
                 var picker = panel.GetNode<OptionButton>("Seat2Option");
                 var difficulty = panel.GetNode<OptionButton>("Seat2Difficulty");
                 var toggle = panel.GetNode<CheckBox>("Seat2BotCheck");
-                var filters = panel.GetNode<Control>("DeckLoadFilterBar");
+                var filters = panel.GetNode<Control>("DeckPicker");
                 var initialDeck = picker.GetSelectedId();
                 var preferredDeck = OnlineClientPrefs.LastDeckPath;
 

@@ -329,7 +329,14 @@ namespace Script.UI
                 //
                 // 且**不受 `moved` 限制** —— 原地横置没有位移，`ApplyAt` 会因位移 < 12px 返回 false，
                 // 但"转过去"这个视觉变化照样要播。
-                // 秘社卡（`CouncilCardUI`）不接这条：它恒正面且不进横置排版，保持瞬置即可。
+                // 秘社直接旋转，不能把绕中心旋转产生的原点变化当作跨区位移。
+                if (card is CouncilCardUI council && !Mathf.IsEqualApprox(old.RotationDeg, council.RotationDegrees))
+                {
+                    Cancel(council);
+                    council.MoveDelay = 0;
+                    council.GlobalPosition = goal;
+                    continue;
+                }
                 if (card is CardUI rotUi)
                     rotUi.BeginTappedRotationFrom(old.RotationDeg);
 

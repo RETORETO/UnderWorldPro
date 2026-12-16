@@ -2940,7 +2940,7 @@ namespace Script.Manager
 
             // 收集：顺序＝`GetAllInstances()`（实例创建顺序，与触发收集同源，保证可复现）
             var hits = new System.Collections.Generic.List<(CardInstance Card, EffectData Effect)>();
-            foreach (var card in cm.GetAllInstances())
+            foreach (var card in cm.ScanInstances())
             {
                 if (card?.PlayerTemplate is not PlayerCardData) continue;
                 // 与 `RegisterPersistent` 同口径：背面朝上（暗藏）或印刷文本被视作空白的卡**不提供**持续能力
@@ -3251,7 +3251,7 @@ namespace Script.Manager
 
             // 收集：与 `RunContinuousDirectAsync` 同源（实例创建顺序，可复现）
             var hits = new System.Collections.Generic.List<(CardInstance Card, EffectData Effect)>();
-            foreach (var card in cm.GetAllInstances())
+            foreach (var card in cm.ScanInstances())
             {
                 if (card?.PlayerTemplate is not PlayerCardData) continue;
                 if (card.IsCovert || IsTextBlank(card)) continue;
@@ -14871,7 +14871,7 @@ namespace Script.Manager
                         return false;
                     }
                     string wantSub = (param ?? "").Trim();
-                    foreach (var c in CM.GetAllInstances())
+                    foreach (var c in CM.ScanInstances())
                     {
                         // JC034：暗藏者即使有印刷子类别，也不能充当参战的正面角色。
                         if (!CardManager.IsFaceUpAreaCharacter(c) || c.IsDying || c == source) continue;
@@ -17500,7 +17500,7 @@ namespace Script.Manager
             var result = new System.Collections.Generic.List<CardInstance>();
             if (CM == null || playerId <= 0) return result;
             bool limitArea = areaScope != "任意";
-            foreach (var c in CM.GetAllInstances())
+            foreach (var c in CM.ScanInstances())
             {
                 if (c == null || c.IsDying) continue;
                 if (!string.IsNullOrEmpty(excludeUid)
@@ -17548,7 +17548,7 @@ namespace Script.Manager
                 result.Add(source);
                 return result;
             }
-            foreach (var c in CM.GetAllInstances())
+            foreach (var c in CM.ScanInstances())
             {
                 if (c == null || c.IsDying) continue;
                 if (c.ControllerId != source.ControllerId) continue;                 // 只数"本方卡牌"
@@ -18980,6 +18980,9 @@ namespace Script.Manager
         {
             // 注销被压制的来源会回调本入口。当前重算继续完成，其间不恢复刚注销的来源。
             if (_reapplyingSuppressions) return;
+            if (_domainsSuppressedCards.Count == 0 && _textBlankedCards.Count == 0 &&
+                _domainSuppressors.Count == 0 && _textBlankSuppressors.Count == 0 &&
+                !_timedModStack.Exists(static mod => mod.Kind == "TextBlank")) return;
             var formerlyBlanked = _textBlankedCards.ToArray();
             _reapplyingSuppressions = true;
             try
@@ -19287,19 +19290,21 @@ namespace Script.Manager
         public void ReapplyGrantedAbilities()
         {
             _grantedAbilities.Clear();
-            var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0)
-                ?? new System.Collections.Generic.List<CardInstance>();
-            var attached = ZoneManagerRef?.GetZoneCards(CardZone.AttachedZone, 0)
-                ?? new System.Collections.Generic.List<CardInstance>();
-            var sources = new System.Collections.Generic.List<CardInstance>(field);
-            sources.AddRange(attached);
-            foreach (var src in sources)
+            var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0);
+            var attached = ZoneManagerRef?.GetZoneCards(CardZone.AttachedZone, 0);
+            int fieldCount = field?.Count ?? 0;
+            int total = fieldCount + (attached?.Count ?? 0);
+            for (int index = 0; index < total; index++)
             {
+                var src = index < fieldCount ? field[index] : attached[index - fieldCount];
                 if (src == null || src.IsDying) continue;
                 if (src.PlayerTemplate is null) continue;
                 if (IsTextBlank(src)) continue;                       // 文本视作空白 → 失去效果（不再授予能力）
-                foreach (var e in EffectsOf(src))
+                var effects = src.EffectiveEffectView;
+                int effectCount = effects?.Count ?? 0;
+                for (int i = 0; i < effectCount; i++)
                 {
+                    var e = effects[i];
                     if (e?.GrantedAbility == null) continue;
                     if (!IsEffectActiveInZone(e, src)) continue;
                     if (!EvaluatePrereq(src, e)) continue;            // 前提（如"结附于角色"）不满足则不授予
@@ -19770,8 +19775,16 @@ namespace Script.Manager
         {
             // Only headquarters filters by controller. A normal graveyard lock
             // is identical for every listener within the same read-only scan.
-            if (_projection != null && graveCard?.CurrentZone != CardZone.HeadquartersZone && !_secretBoxScanGuard)
-                return _projection.GraveyardLocked ??= ReadGraveyardLock(null);
+            if (_projection != null && !_secretBoxScanGuard)
+            {
+                if (graveCard?.CurrentZone != CardZone.HeadquartersZone)
+                    return _projection.GraveyardLocked ??= ReadGraveyardLock(null);
+                // 总部只受己方来源影响，不能与普通墓地或另一座位共用。
+                if (graveCard.EffectiveControllerId == 1)
+                    return _projection.HeadquartersLocked1 ??= ReadGraveyardLock(graveCard);
+                if (graveCard.EffectiveControllerId == 2)
+                    return _projection.HeadquartersLocked2 ??= ReadGraveyardLock(graveCard);
+            }
             return ReadGraveyardLock(graveCard);
         }
 
@@ -19987,7 +20000,7 @@ namespace Script.Manager
         public bool HasGrantedLegend(CardInstance card)
         {
             if (card == null || CM == null) return false;
-            foreach (var src in CM.GetAllInstances())
+            foreach (var src in CM.ScanInstances())
             {
                 if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
                 if (!src.IsExertingEffects || IsTextBlank(src)) continue;
@@ -20027,7 +20040,7 @@ namespace Script.Manager
         {
             if (card == null || CM == null || card.Counters == null) return 0;
             int total = 0;
-            foreach (var src in CM.GetAllInstances())
+            foreach (var src in CM.ScanInstances())
             {
                 if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
                 if (!src.IsExertingEffects || IsTextBlank(src)) continue;
@@ -20067,7 +20080,7 @@ namespace Script.Manager
             if (string.IsNullOrEmpty(areaUid) || playerId <= 0 || CM == null || ZoneManagerRef == null) return 0;
             int total = 0;
             int contributorCount = 0;
-            foreach (var card in CM.GetAllInstances())
+            foreach (var card in CM.ScanInstances())
             {
                 if (card == null || card.IsDying || card.IsCovert || card.IsTapped) continue;
                 if (card.EffectiveControllerId != playerId) continue;
@@ -22203,7 +22216,7 @@ namespace Script.Manager
             if (CM == null) return;
             if (!force && _markerScaledDefenseCards.Count == 0) return;   // 无来源 ⇒ 不需要扫场（离场那次走 force）
 
-            var all = new System.Collections.Generic.List<CardInstance>(CM.GetAllInstances());
+            var all = CM.ScanInstances();
             var deltas = new System.Collections.Generic.Dictionary<CardInstance, int>();
             foreach (var src in _markerScaledDefenseCards)
             {
@@ -22280,15 +22293,15 @@ namespace Script.Manager
             EnforceCouncilLegality();
 
             // 全集 = 已生效(activePrereqCards) + 待定(pending)。去重后逐张用当前 ControllerId 重判。
-            var allCards = new System.Collections.Generic.HashSet<CardInstance>(_pendingPrereqCards);
-            foreach (var c in _activePrereqCards) allCards.Add(c);
-            if (allCards.Count == 0)
+            if (_pendingPrereqCards.Count == 0 && _activePrereqCards.Count == 0)
             {
                 if (_auraGrants.Count > 0) ReevaluateAuras(playerId);
                 return;
             }
 
-            foreach (var card in allCards.ToList())
+            var allCards = new System.Collections.Generic.HashSet<CardInstance>(_pendingPrereqCards);
+            foreach (var c in _activePrereqCards) allCards.Add(c);
+            foreach (var card in allCards)
             {
                 if (card == null || card.ControllerId != playerId) continue;
                 var tmpl = card.PlayerTemplate as PlayerCardData;
@@ -22977,7 +22990,16 @@ namespace Script.Manager
             var zm = ZoneManagerRef;
             if (zm == null) return;
             EnsureCouncilAurasRegistered();
+#if !GODOT_WEB
             GD.Print($"[光环LOG] ReevaluateAuras(p={playerId}) 光环源记录数={_auraGrants.Keys.Count}");
+#endif
+            // No aura sources still requires the post-move defense check.
+            if (_auraGrants.Count == 0)
+            {
+                Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
+                RecheckDeathsAfterDefenseDrop();
+                return;
+            }
             var entries = new System.Collections.Generic.List<(string AuraKey, CardInstance Src, EffectData AuraEffect, bool SrcOnField, System.Collections.Generic.List<CardInstance> Pool)>();
             foreach (var srcUid in _auraGrants.Keys.ToList())
             {
@@ -23007,9 +23029,11 @@ namespace Script.Manager
                 string srcName = entry.Src.PlayerTemplate?.CardName ?? entry.Src.CouncilTemplate?.CardName ?? entry.Src.UID;
                 foreach (var tUid in grantedTo.Keys.ToList())
                 {
-                    var t = entry.Pool.FirstOrDefault(c => c.UID == tUid) ?? CardManagerRef?.GetInstance(tUid);
-                    bool invalid = !entry.SrcOnField || t == null || !IsAuraTargetEligible(entry.AuraEffect, entry.Src, t)
-                        || !entry.Pool.Any(c => c.UID == tUid);
+                    CardInstance member = null;
+                    foreach (var candidate in entry.Pool)
+                        if (candidate.UID == tUid) { member = candidate; break; }
+                    var t = member ?? CardManagerRef?.GetInstance(tUid);
+                    bool invalid = !entry.SrcOnField || member == null || !IsAuraTargetEligible(entry.AuraEffect, entry.Src, t);
                     if (invalid)
                     {
                         if (t != null)

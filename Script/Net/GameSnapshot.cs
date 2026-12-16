@@ -134,7 +134,7 @@ namespace Script.Net
 
         // 仅接收尚未发布、由当前座位独占的区域、堆叠与历史列表。其它字段仍逐一隔离。
         internal GameSnapshot CopyWithOwnedProjection(List<ZoneCardRef> zones, List<ZoneCardRef> world,
-            List<StackEntrySnap> stack, List<PublicHistoryEvent> history)
+            List<StackEntrySnap> stack, List<PublicHistoryEvent> history, bool ownsView = false)
         {
             var copy = ShallowCopy();
             copy.Players = Players?.ConvertAll(x => x?.CopyForLocal());
@@ -159,7 +159,7 @@ namespace Script.Net
             copy.PublicZoneMoves = PublicZoneMoves?.ConvertAll(x => x?.CopyForLocal());
             copy.CovertShuffles = CovertShuffles?.ConvertAll(x => x?.CopyForLocal());
             copy.DeckRepositions = DeckRepositions?.ConvertAll(x => x?.CopyForLocal());
-            copy.View = View?.CopyForLocal();
+            copy.View = ownsView ? View : View?.CopyForLocal();
             return copy;
         }
     }
@@ -582,6 +582,17 @@ namespace Script.Net
         // filters and hashing must leave the optional storage unallocated.
         private sealed class ExtraFields
         {
+            // 牌库占位和多数普通牌不使用这些字段。写回默认值时不为它们创建扩展块。
+            internal int InspectionViewerId;
+            internal string ChosenSubCategory;
+            internal int? RememberedPrintedCost;
+            internal Script.Enums.MagicDomain? RememberedMagicDomain;
+            internal int CurrentFirstStrikeInvestigation;
+            internal int CurrentFirstStrikeStrength;
+            internal List<string> IconLossAttrs;
+            internal Dictionary<string, int> FinalIconCounts;
+            internal string CopySourceTemplateUid;
+            internal string CopyRetainedEffectId;
             internal Deferred<List<string>> _removedSubCategories;
             internal Deferred<List<string>> _grantedKeywords;
             internal Deferred<List<string>> _grantedIcons;
@@ -595,7 +606,9 @@ namespace Script.Net
 
             internal ExtraFields Clone()
             {
-                var copy = new ExtraFields();
+                var copy = (ExtraFields)MemberwiseClone();
+                copy.IconLossAttrs = IconLossAttrs == null ? null : new(IconLossAttrs);
+                copy.FinalIconCounts = FinalIconCounts == null ? null : new(FinalIconCounts);
                 copy._removedSubCategories = _removedSubCategories.Copy(static x => x.Count == 0 ? null : new(x));
                 copy._grantedKeywords = _grantedKeywords.Copy(static x => x.Count == 0 ? null : new(x));
                 copy._grantedIcons = _grantedIcons.Copy(static x => x.Count == 0 ? null : new(x));
@@ -670,10 +683,26 @@ namespace Script.Net
         /// 为 true 时对**非控制者**做信息隔离：服务端下发占位、客户端只画卡背（`SnapshotFilter` / `CardFaceRule`）。
         /// 与暗藏（`IsCovert`）无关：秘密计划在规则上照常生效，本字段只影响可见性。</summary>
         public bool IsPlanFaceDown;
-        public int InspectionViewerId;
-        public string ChosenSubCategory;
-        public int? RememberedPrintedCost;
-        public Script.Enums.MagicDomain? RememberedMagicDomain;
+        public int InspectionViewerId
+        {
+            get => (_extra?.InspectionViewerId ?? 0);
+            set { if (value != 0 || _extra != null) Extra.InspectionViewerId = value; }
+        }
+        public string ChosenSubCategory
+        {
+            get => _extra?.ChosenSubCategory;
+            set { if (value != null || _extra != null) Extra.ChosenSubCategory = value; }
+        }
+        public int? RememberedPrintedCost
+        {
+            get => _extra?.RememberedPrintedCost;
+            set { if (value != null || _extra != null) Extra.RememberedPrintedCost = value; }
+        }
+        public Script.Enums.MagicDomain? RememberedMagicDomain
+        {
+            get => _extra?.RememberedMagicDomain;
+            set { if (value != null || _extra != null) Extra.RememberedMagicDomain = value; }
+        }
         /// <summary>【P3】屏障（`CardInstance.HasGuard`）：不能被敌方卡牌或能力指定为目标。
         /// 客户端本地目标合法性判定（`TargetValidity.IsBarrierBlocking`）要读它，不投影会导致两端判定分叉。</summary>
         public bool HasGuard;
@@ -732,8 +761,16 @@ namespace Script.Net
         public Dictionary<string, int> GrantedAttributes { get => Extra._grantedAttributes.Value; set => Extra._grantedAttributes.Value = value; }
         /// <summary>先手调查/先手战斗当前值（模板固有 + 运行时授予，Grant 已折入）。
         /// 消费点：CardUI 白眼标签等读取 `CurrentFirstStrike*` 的展示。</summary>
-        public int CurrentFirstStrikeInvestigation;
-        public int CurrentFirstStrikeStrength;
+        public int CurrentFirstStrikeInvestigation
+        {
+            get => (_extra?.CurrentFirstStrikeInvestigation ?? 0);
+            set { if (value != 0 || _extra != null) Extra.CurrentFirstStrikeInvestigation = value; }
+        }
+        public int CurrentFirstStrikeStrength
+        {
+            get => (_extra?.CurrentFirstStrikeStrength ?? 0);
+            set { if (value != 0 || _extra != null) Extra.CurrentFirstStrikeStrength = value; }
+        }
         /// <summary>【B-JC123-1】暗藏者的"规则势力（＝1 点）"是否被持续失去图标（JC123）抹掉。
         /// 暗藏者的势力不走 `CurrentPower`（`AreaStatsCalculator` 直接按规则给 1）⇒ 抑制状态只能靠本字段下行，
         /// 否则客户端仍显示/结算 1 点势力（两端不同解）。消费点：`CardInstance.CovertPowerSuppressed` →
@@ -749,10 +786,18 @@ namespace Script.Net
         /// 与 `CovertPowerSuppressed` 同款：派生的"被抑制"状态只能靠快照搬。
         /// 消费点：`CardInstance.RestoreIconLosses` → `CurrentIconCount` / `GetAttribute`。
         /// </summary>
-        public List<string> IconLossAttrs;
+        public List<string> IconLossAttrs
+        {
+            get => _extra?.IconLossAttrs;
+            set { if (value != null || _extra != null) Extra.IconLossAttrs = value; }
+        }
 
         /// <summary>改写层生效时的六类能力图标最终数量，由权威端算好后投影给客户端。</summary>
-        public Dictionary<string, int> FinalIconCounts;
+        public Dictionary<string, int> FinalIconCounts
+        {
+            get => _extra?.FinalIconCounts;
+            set { if (value != null || _extra != null) Extra.FinalIconCounts = value; }
+        }
 
         // ---- 规则深化字段（M3）：用于门禁/结算判定 ----
         /// <summary>本回合是否登场过（登场同回合不可攻击/不可额外行动）。</summary>
@@ -785,11 +830,19 @@ namespace Script.Net
         /// `CardInstance.RestoreCopyProjection` 重建实例私有副本 ⇒ 卡面数值/子类别/领域与服务端同解。
         /// 🔴 加字段必须同步 `ZoneCardHash`（守门 `SnapshotDeltaTests`）。
         /// </summary>
-        public string CopySourceTemplateUid;
+        public string CopySourceTemplateUid
+        {
+            get => _extra?.CopySourceTemplateUid;
+            set { if (value != null || _extra != null) Extra.CopySourceTemplateUid = value; }
+        }
 
         /// <summary>【CQ005】复制时按卡文"仍然具有此能力"保留的那条效果 `EffectId`（空＝无）。
         /// 客户端据此从自己的模板里找回同一条 `EffectData` 挂进副本，避免"服务端还能再复制、客户端看不出"。</summary>
-        public string CopyRetainedEffectId;
+        public string CopyRetainedEffectId
+        {
+            get => _extra?.CopyRetainedEffectId;
+            set { if (value != null || _extra != null) Extra.CopyRetainedEffectId = value; }
+        }
 
         /// <summary>本卡是否已发动过能力（每回合重置，简化）。</summary>
         public bool AbilityUsedThisTurn;
@@ -827,8 +880,6 @@ namespace Script.Net
             copy._magicDomains = _magicDomains.Copy(static x => x.Count == 0 ? null : new(x));
             copy._staticFlags = _staticFlags.Copy(static x => x.Count == 0 ? null : new(x));
             copy._subCategories = _subCategories.Copy(static x => x.Count == 0 ? null : new(x));
-            copy.IconLossAttrs = IconLossAttrs == null ? null : new(IconLossAttrs);
-            copy.FinalIconCounts = FinalIconCounts == null ? null : new(FinalIconCounts);
             return copy;
         }
     }

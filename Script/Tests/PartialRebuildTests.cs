@@ -117,6 +117,40 @@ namespace Script.Tests
 
         // ==================== 用例 ====================
 
+        public void TestStagedReportSurvivesDetachAndMatchesImmediateSave()
+        {
+            using var rig = StartRig();
+            var room = rig.Launcher.Host.Lobby.GetRoom(rig.Launcher.RoomId);
+            var stats = new BotMatchPlayStatistics(rig.Host, room);
+            string path = null;
+            try
+            {
+                path = stats.Save(1);
+                var expected = System.IO.File.ReadAllBytes(path);
+                System.IO.File.Delete(path);
+                var stages = stats.SaveStages(1);
+                stats.Dispose();
+                stats = null;
+                int pauses = 0;
+                foreach (string saved in stages)
+                {
+                    if (saved == null)
+                    {
+                        pauses++;
+                        Assert.IsFalse(System.IO.File.Exists(path));
+                    }
+                    else Assert.AreEqual(path, saved);
+                }
+                Assert.IsTrue(pauses >= 2);
+                Assert.IsTrue(expected.SequenceEqual(System.IO.File.ReadAllBytes(path)));
+            }
+            finally
+            {
+                stats?.Dispose();
+                if (path != null) System.IO.File.Delete(path);
+            }
+        }
+
         public void TestPlayerProjectionPreservesBothSeatsAndDeckPeek()
         {
             using var rig = StartRig();
@@ -141,6 +175,20 @@ namespace Script.Tests
                     Assert.IsTrue(source.Zones.All(x => x.StableId != -999));
                 }
             }
+            Verify();
+            var previous = game.BuildPlayerProjectionSource().Zones
+                .Where(x => x.Zone == CardZone.Deck && x.ZoneOwnerId == 1).ToArray();
+            var drawn = deck[0];
+            deck.RemoveAt(0);
+            try
+            {
+                var after = game.BuildPlayerProjectionSource().Zones
+                    .Where(x => x.Zone == CardZone.Deck && x.ZoneOwnerId == 1).ToArray();
+                for (int i = 1; i < after.Length; i++)
+                    Assert.IsTrue(ReferenceEquals(previous[i + 1], after[i]), "抽顶后复用未变化的私有牌背");
+                Verify();
+            }
+            finally { deck.Insert(0, drawn); }
             Verify();
             (deck[0], deck[2]) = (deck[2], deck[0]);
             try { Verify(); }
@@ -304,6 +352,19 @@ namespace Script.Tests
                 && ReferenceEquals(score, rig.Arena.AnyCardUIForTest(b.UID)), "补位不得替换留场槽位或分数区卡牌");
             Assert.IsFalse(rig.Arena.LastRebuiltPartsForTest.Contains("Score", StringComparison.Ordinal),
                 "仅补位无需重建分数区");
+            var prize = FirstHandCard(rig, 1);
+            game.ZoneManager.MoveToScore(prize, 1);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            var prizeUi = rig.Arena.CardUIForTest(prize.UID);
+            Assert.IsNotNull(prizeUi);
+            Assert.IsTrue(ReferenceEquals(score, rig.Arena.AnyCardUIForTest(b.UID)), "同侧追加得分应复用地区牌");
+            var other = FirstHandCard(rig, 2);
+            game.ZoneManager.MoveToScore(other, 2);
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(prizeUi, rig.Arena.CardUIForTest(prize.UID))
+                && ReferenceEquals(score, rig.Arena.AnyCardUIForTest(b.UID)), "对手得分应保留本方两类牌");
             AssertNoInvalidMap(rig, "地区换位、赢取、补位");
             CompareWithFullRebuild(rig, "地区换位、赢取、补位");
         }
@@ -380,8 +441,11 @@ namespace Script.Tests
             var game = rig.Host.Game;
             var areas = game.AreaManager.GetOrderedAreaUids();
             Assert.IsTrue(areas.Count >= 2, "需要两个地区");
-            var first = FirstHandCharacter(rig, 1);
-            Assert.IsNotNull(first, "需要一张可横置的角色卡");
+            // 同排断言需要确定的入场位置。混乱会在 MoveToArea 内随机改换地区。
+            bool FixedArea(Script.Game.Entities.CardInstance c)
+                => !Script.Manager.ConfusionEntryRule.HasConfusion(c, game.EffectEngine);
+            var first = FirstHandCharacter(rig, 1, FixedArea);
+            Assert.IsNotNull(first, "需要一张可定点入场的角色卡");
             game.ZoneManager.MoveToArea(first, areas[0], 1);
             game.TurnManager.ExitAtomicWhenIdle();
             Sync(rig);
@@ -389,7 +453,8 @@ namespace Script.Tests
             Assert.IsNotNull(kept, "角色应已在场");
             int initialSetups = kept.SetupCountForTest;
 
-            var second = FirstHandCard(rig, 1);
+            var second = FirstHandCharacter(rig, 1, FixedArea);
+            Assert.IsNotNull(second, "需要第二张可定点入场的角色卡");
             game.ZoneManager.MoveToArea(second, areas[0], 1);
             game.TurnManager.ExitAtomicWhenIdle();
             Sync(rig);
@@ -397,6 +462,13 @@ namespace Script.Tests
             Assert.IsTrue(ReferenceEquals(kept, rig.Arena.CardUIForTest(first.UID)), "同排新增不能替换已有角色");
             Assert.IsTrue(moved != null && moved.GetParent() == kept.GetParent(), "两张卡应在同一半区");
             Assert.AreEqual(initialSetups, kept.SetupCountForTest, "同排新增不应重绘原牌");
+            int rowsBeforeStats = rig.Arena.RowLayoutsForTest;
+            int priorPower = first.CurrentPower;
+            first.CurrentPower++;
+            Sync(rig);
+            Assert.AreEqual(priorPower + 1, kept.Instance.CurrentPower);
+            Assert.AreEqual(initialSetups, kept.SetupCountForTest, "势力变化只应更新数值");
+            Assert.AreEqual(rowsBeforeStats, rig.Arena.RowLayoutsForTest, "势力变化无需整排重新排版");
             int neighborSetups = moved.SetupCountForTest;
 
             first.SetTapped(true);
@@ -422,6 +494,39 @@ namespace Script.Tests
             Assert.AreEqual(tappedSetups, kept.SetupCountForTest, "换区不应重绘留在原地的卡");
             AssertNoInvalidMap(rig, "争夺区换区");
             CompareWithFullRebuild(rig, "争夺区横置与换区");
+        }
+
+        public void Test秘社横置复用双方节点并同步朝向()
+        {
+            using var rig = StartRig();
+            Sync(rig);
+            var game = rig.Host.Game;
+            var own = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, 1).First();
+            var other = game.ZoneManager.GetZoneCards(CardZone.CouncilZone, 2).First();
+            var ownUi = rig.Arena.AnyCardUIForTest(own.UID) as CouncilCardUI;
+            var otherUi = rig.Arena.AnyCardUIForTest(other.UID) as CouncilCardUI;
+            Assert.IsNotNull(ownUi);
+            Assert.IsNotNull(otherUi);
+            var initial = ownUi.TargetPosition;
+            bool initialTapped = own.IsTapped;
+            own.IsTapped = !own.IsTapped;
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            Assert.IsTrue(ReferenceEquals(ownUi, rig.Arena.AnyCardUIForTest(own.UID)));
+            Assert.IsTrue(ReferenceEquals(otherUi, rig.Arena.AnyCardUIForTest(other.UID)));
+            Assert.AreEqual(own.IsTapped, ownUi.IsTapped);
+            var tappedOrigin = ownUi.TargetPosition;
+            own.IsTapped = initialTapped;
+            game.TurnManager.ExitAtomicWhenIdle();
+            Sync(rig);
+            // 模拟重置动画只走了一帧就收到下一张不改变秘社区的快照。
+            ownUi.GlobalPosition = tappedOrigin;
+            ownUi._Process(1.0 / 60);
+            rig.Arena.SyncSmoothTargetsForTest();
+            for (int frame = 0; frame < 120; frame++) ownUi._Process(1.0 / 60);
+            Assert.IsTrue(ownUi.GlobalPosition.DistanceTo(initial) < 0.1f,
+                $"重置后秘社必须归位，起点 {initial}，实位 {ownUi.GlobalPosition}，目标 {ownUi.TargetPosition}");
+            CompareWithFullRebuild(rig, "单方秘社重置");
         }
 
         public void Test资产横置和墓地追加保留原节点()

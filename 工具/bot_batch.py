@@ -94,6 +94,9 @@ def schedule(plan):
     require(purpose in PURPOSES, "未知对战用途")
     paired = purpose in STRENGTH
     if paired:
+        require(not set(plan).intersection((*EXPLORE_FIELDS, "ExploreCard", "ExploreSeat", "ExplorationPairs",
+                                            "EvaluationPolicy", "OpeningSeeds", "ReplayOpenings")),
+                "竞技计划不允许探索或校准设置")
         hold = plan.get("Holdout") or {}
         require(all(g.get("Seeds") and g.get("Opponents") for g in (plan, hold)), "训练和留出组均需对手及种子")
         require(not set(plan["Seeds"]) & set(hold["Seeds"]), "留出种子不能用于训练")
@@ -113,7 +116,15 @@ def schedule(plan):
         require(purpose == "exploration" and len(seeds) == len(plan["SubjectSeats"]) == 1 and
                 set(opening) <= {k for p in pairs for k in (p[0], opening_key(p))} and
                 all(type(s) is int and 0 <= s <= 2147483647 for s in opening.values()), "起手提示只适用于单席单种子的探索")
-    if "ReplayOpenings" in plan:
+    if plan.get("OneGamePerSeed"):
+        # 仅供常规诊断扩充自然起手。不得减少训练/评测中同种子、换席、换先手的配对。
+        require(purpose == "regression" and plan.get("Full") is True and "ReplayOpenings" not in plan
+                and plan.get("SubjectSeats") == plan.get("FirstPlayers") == [1, 2]
+                and pairs and seeds and len(set(seeds)) == len(seeds) and len(seeds) % (4 * len(pairs)) == 0,
+                "独立种子诊断需要完整的对手、席位和先手矩阵")
+        rotation = itertools.cycle(itertools.product(pairs, [1, 2], [1, 2]))
+        schedule_rows = ((p, seed, seat_id, first) for seed, (p, seat_id, first) in zip(seeds, rotation))
+    elif "ReplayOpenings" in plan:
         replay = plan["ReplayOpenings"]
         require(purpose == "exploration" and not opening and len(replay) == len(pairs)
                 and set(replay) == {opening_key(p) for p in pairs}, "复现清单须与探索分支一一对应")
@@ -204,15 +215,16 @@ def fingerprint(jobs, plan):
             # 目录内其他 JSON 也参与原文指纹，但不能作为预留对手的有效牌表。
             continue
     runtime = {"AssemblySha256": sha(DLL.read_bytes()), "Decks": decks, "Compositions": compositions}
-    if plan["Purpose"] == "exploration":
-        # 资源的数字改动（如任务所需势力）不会改变程序集。必须同样隔离历史回执。
-        runtime["CardDataSha256"] = card_data_sha()
+    # 卡牌数值变化不会改变程序集，所有用途都要绑定同一套资源。
+    runtime["CardDataSha256"] = card_data_sha()
     return runtime
 
 
 def card_data_sha():
     root = ROOT / "Cards/Data"
-    return sha(encode({p.relative_to(root).as_posix(): sha(p.read_bytes()) for p in root.rglob("*.tres")}))
+    cards = {p.relative_to(root).as_posix(): sha(p.read_bytes()) for p in root.rglob("*.tres")}
+    require(cards, "缺少卡牌资源，无法生成运行指纹")
+    return sha(encode(cards))
 
 
 def diagnostics(match):
@@ -268,6 +280,8 @@ def validate(match, job, runtime):
     require(match["Outcome"] == "terminal" or (not config["Full"] and match["Outcome"] == "checkpoint"),
             "未正常终局或未到达检查点")
     if purpose in STRENGTH:
+        require(match.get("FairPlay") is True and match.get("HardDeckReorders") == [0, 0],
+                "缺少公平对战证明或存在特权重排")
         winner = match["Result"]["Winner"]
         require(actual["Full"] is True and not actual.get("ExploreCard") and type(winner) is int
                 and winner in (0, 1, 2), "非正式强度局或缺少终局结果")
@@ -317,6 +331,11 @@ def verify_receipt(folder, job, manifest, row):
     match = json.loads(raw)
     validate(match, job, manifest["Runtime"])
     if match["Purpose"] in STRENGTH:
+        require(row.get("CardDataSha256") and row["CardDataSha256"] == manifest["Runtime"]["CardDataSha256"],
+                "卡牌资源摘要缺失或不符")
+        log = folder / "runner" / (uid + ".log")
+        require(row["LogSha256"] == sha(log.read_bytes()) and len(match_paths(log)) == 1,
+                "对战日志被替换或缺少唯一对局")
         check_holdout(manifest["Plan"], match["BuiltinDeckPaths"], manifest["Runtime"])
     require(sha(raw) == row["ReportSha256"], "对局报告被替换")
     require(row["Assembly"] == match["Assembly"], "程序集标识漂移")
@@ -398,7 +417,7 @@ def batch(args, plan, replay=None):
     if args.resume:
         prior = manifest_data(path)
         require(prior["InputSha256"] == stamp and prior.get("Replay") == manifest.get("Replay"),
-                "输入、重放清单、卡组或程序集已变，请使用新目录")
+                "输入、重放清单、卡组、卡牌资源或程序集已变，请使用新目录")
     else:
         save(path, manifest)
     rows, todo = {}, []
@@ -442,6 +461,8 @@ def batch(args, plan, replay=None):
             row.update(Report=f"matches/{uid}.json", ReportSha256=sha(raw), Assembly=match.get("Assembly"))
             save(out / row["Report"], raw)
             row.update(diagnostics(match))
+            if plan["Purpose"] in STRENGTH:
+                row.update(CardDataSha256=runtime["CardDataSha256"], LogSha256=sha(log.read_bytes()))
             require(ok, "TestsRunner 未通过")
             row["OK"] = True
             verify_receipt(out, job, manifest, row)
@@ -493,7 +514,7 @@ def batch(args, plan, replay=None):
                 future.cancel()
     manifest["Rows"] = [rows[j["Id"]] for j in jobs if j["Id"] in rows]
     manifest["Remaining"] = len(todo[args.budget:]) if args.budget else 0
-    require(runtime == fingerprint(jobs, plan), "运行期间程序集或牌组发生变化")
+    require(runtime == fingerprint(jobs, plan), "运行期间程序集、牌组或卡牌资源发生变化")
     require(len({r["Assembly"] for r in rows.values() if r["OK"]}) <= 1, "程序集标识混入")
     save(path, manifest)
     print(f"本批累计 {len(rows)} 局，待运行 {manifest['Remaining']} 局，清单 {path}")

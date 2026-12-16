@@ -637,7 +637,7 @@ public partial class TurnManager : Node
         _triggerEmitPoints = emitPoints;
         _gameEventBus = bus;
 
-        registry.GetAllInstances = () => _cardManager?.GetAllInstances() ?? new System.Collections.Generic.List<CardInstance>();
+        registry.GetAllInstances = () => _cardManager?.ScanInstances() ?? System.Array.Empty<CardInstance>();
         // 联机（InputGateway 注入）走网络化异步流程；单机/测试仍走原同步流程，行为不变。
         registry.RunTriggerPhase = (triggers) => RunTriggerPhaseDispatch(triggers, onAllCompleted: () =>
         {
@@ -6949,9 +6949,15 @@ public partial class TurnManager : Node
         return true;
     }
 
-    private bool CheckBoundedModePicks(EffectData effect, CardInstance source, int playerId, IList<StackModePick> picks)
+    // 直接提交定额多选时可以只提供目标。选择窗已锁定的版本必须复检，不能用当前版本覆盖。
+    // 在支付前复制每一项，避免调用方复用列表改变已入栈的选择。
+    private bool TryLockModePicks(EffectData effect, CardInstance source, int playerId, IList<StackModePick> picks,
+        out List<StackModePick> locked)
     {
-        if (picks == null || picks.Count < effect.ModePickMinimum || picks.Count > effect.ModePickCount)
+        locked = new List<StackModePick>();
+        bool bounded = effect.ModePickMinimum > 0;
+        int minimum = bounded ? effect.ModePickMinimum : effect.ModePickCount;
+        if (picks == null || picks.Count < minimum || picks.Count > effect.ModePickCount)
             return false;
         var indices = new HashSet<int>();
         foreach (var pick in picks)
@@ -6959,19 +6965,28 @@ public partial class TurnManager : Node
             if (pick == null || (!effect.ModePickRepeatable && !indices.Add(pick.ModeIndex))) return false;
             var sub = effect.ModeAt(pick.ModeIndex)?.Effect;
             var choices = pick.Choices;
-            if (sub == null || choices == null || pick.SelectedCardVersions?.Count != choices.Count)
+            if (sub == null || choices == null || choices.Count != (sub.TargetSlots?.Count ?? 0)
+                || ((bounded || pick.SelectedCardVersions != null) && pick.SelectedCardVersions?.Count != choices.Count))
                 return false;
             if (MultiTargetSlots.Validate(sub, choices, playerId, _zoneManager, _cardManager, _playerManager, source, _areaManager) != null)
                 return false;
+            var versions = new List<int>(choices.Count);
             for (int i = 0; i < choices.Count; i++)
             {
                 var choice = choices[i];
-                if (!choice.IsEmpty && !choice.IsArea && !choice.IsPlayer
-                    && (_cardManager.GetInstance(choice.Uid) is not { } target
-                        || target.VersionId != pick.SelectedCardVersions[i]))
-                    return false;
+                int version = -1;
+                if (!choice.IsEmpty && !choice.IsArea && !choice.IsPlayer)
+                {
+                    if (_cardManager.GetInstance(choice.Uid) is not { } target) return false;
+                    version = target.VersionId;
+                    if (pick.SelectedCardVersions != null && pick.SelectedCardVersions[i] != version) return false;
+                }
+                versions.Add(version);
             }
+            locked.Add(new StackModePick { ModeIndex = pick.ModeIndex, Choices = new List<TargetChoice>(choices),
+                SelectedCardVersions = versions });
         }
+        if (bounded) locked.Sort((a, b) => a.ModeIndex.CompareTo(b.ModeIndex));
         return true;
     }
 
@@ -8495,11 +8510,11 @@ public partial class TurnManager : Node
             bool hasModePicks = modePicks != null && modePicks.Count > 0;
             if (modeEffect?.ModePickSharedArea == true && !CheckSharedAreaModePicks(modeEffect, instance, playerId, modePicks))
                 return PlayDeny(PlayDenyStage.Target, $"「{tmpl.CardName}」的共用地区或模式目标无效");
-            if (modeEffect?.ModePickMinimum > 0)
+            if (modeEffect is { ModePickSharedArea: false, HasMultiModePick: true })
             {
-                if (!CheckBoundedModePicks(modeEffect, instance, playerId, modePicks))
+                if (!TryLockModePicks(modeEffect, instance, playerId, modePicks, out var lockedPicks))
                     return PlayDeny(PlayDenyStage.Target, $"「{tmpl.CardName}」所选模式或其目标已失效");
-                modePicks = modePicks.OrderBy(pick => pick.ModeIndex).ToList();
+                modePicks = lockedPicks;
             }
             if (modeEffect != null && !hasModePicks)
             {

@@ -195,12 +195,21 @@ public partial class ZoneManager : Node
     private DetachMode _detachMode = DetachMode.Normal;
 
     /// <summary>在地区赢取结算期间，让离场连带（含递归附属）一律回牌库底而非进墓地。try/finally 保证复原。</summary>
+    // 同一批归底只有印刷离场时点不变。控制者、区域和死亡状态仍逐次判定。
+    internal Dictionary<Script.Data.Cards.PlayerCardData, (int First, int Count)> AreaLeaveMatches { get; private set; }
+
     public void EnterAreaWonMode(Action body)
     {
         var prev = _detachMode;
+        var outer = AreaLeaveMatches;
         _detachMode = DetachMode.AreaWon;
+        AreaLeaveMatches = new(48, System.Collections.Generic.ReferenceEqualityComparer.Instance);
         try { body(); }
-        finally { _detachMode = prev; }
+        finally
+        {
+            AreaLeaveMatches = outer;
+            _detachMode = prev;
+        }
     }
 
     /// <summary>
@@ -335,12 +344,25 @@ public partial class ZoneManager : Node
         // 按 UID 移除所有匹配实例（而非 list.Remove(card) 只移一个引用）。
         // 防御跨进程下可能出现"同 UID 但不同引用/重复 entry"的残留：移动卡（如建立资产）时必须把该 UID 的所有
         // 副本从源桶清干净，否则快照手牌桶仍残留该卡，UI 会显示"建立资产的卡回到手牌"。
-        foreach (var dict in new[] { _hand, _graveyard, _asset, _score, _council, _coreZone })
-            foreach (var list in dict.Values) list.RemoveAll(c => c.UID == card.UID);
-        _area.RemoveAll(c => c.UID == card.UID);
-        _attached.RemoveAll(c => c.UID == card.UID);
-        _sealed.RemoveAll(c => c.UID == card.UID);
-        _stack.RemoveAll(c => c.UID == card.UID);
+        static void RemoveUid(List<CardInstance> cards, string uid)
+        {
+            for (int i = cards.Count - 1; i >= 0; --i)
+                if (cards[i].UID == uid) cards.RemoveAt(i);
+        }
+        static void RemoveFromBuckets(Dictionary<int, List<CardInstance>> buckets, string uid)
+        {
+            foreach (var list in buckets.Values) RemoveUid(list, uid);
+        }
+        RemoveFromBuckets(_hand, card.UID);
+        RemoveFromBuckets(_graveyard, card.UID);
+        RemoveFromBuckets(_asset, card.UID);
+        RemoveFromBuckets(_score, card.UID);
+        RemoveFromBuckets(_council, card.UID);
+        RemoveFromBuckets(_coreZone, card.UID);
+        RemoveUid(_area, card.UID);
+        RemoveUid(_attached, card.UID);
+        RemoveUid(_sealed, card.UID);
+        RemoveUid(_stack, card.UID);
 
         // D19-⑦：离开争夺区时注销该卡自身的持久效果（清除授予与静止标记，并从注册表移除），
         // 避免残留的 _continuousRegistry 在卡再次 MOVE 回场时触发 RegisterPersistent 的防重 return，
@@ -1765,6 +1787,9 @@ public partial class ZoneManager : Node
         }
     }
 
+    internal int StackProjectionCount => _stack.Count;
+    internal void AppendStackForProjection(List<CardInstance> target) => target.AddRange(_stack);
+
     public List<CardInstance> GetAreaCardsBySlot(string slotUid)
         => GetZoneCards(CardZone.AreaZone, 0, slotUid);
 
@@ -2001,6 +2026,12 @@ public partial class ZoneManager : Node
             {
                 var deck = GetZoneCards(CardZone.Deck, pid);
                 var cached = _deckProjection[pid - 1];
+                // Drawing from the top shifts every remaining back. Align the cache once,
+                // then still verify each identity and bucket (shuffle, bottom draw, hidden top).
+                int removed = cached.Count + 1 - deck.Count;
+                if (forPlayers && removed > 0 && deck.Count > 1 && deck[1] != null &&
+                    cached[removed]?.StableId == deck[1].StableId)
+                    cached.RemoveRange(0, removed);
                 bool topFound = false;
                 for (int i = 0; i < deck.Count; i++)
                 {

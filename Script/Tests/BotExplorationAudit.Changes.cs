@@ -33,6 +33,8 @@ namespace Script.Tests
                 Number(player, "mana", Game.PlayerManager.GetAvailableMana(i));
                 Number(player, "barrier", Game.EffectEngine.HasPlayerTargetBarrier(i) ? 1 : 0);
                 Number(player, "hand", Game.ZoneManager.GetZoneCards(CardZone.Hand, i).Count);
+                Number(player, "headquarters", Game.ZoneManager.HasHeadquarters(i) ? 1 : 0);
+                Number(player, "coreRest", Game.ZoneManager.GetCoreRestMarks(i));
             }
             var areas = Game.AreaManager.GetOrderedAreaInstances();
             foreach (var area in areas)
@@ -67,6 +69,12 @@ namespace Script.Tests
                 Number(id, "fight", c.CurrentStrength);
                 Number(id, "investigate", c.CurrentInvestigation);
                 Number(id, "power", c.CurrentPower);
+                if (!c.IsCovert && !c.IsPlanFaceDown)
+                {
+                    Number(id, "named", string.IsNullOrEmpty(c.NamedCardName) ? 0 : 1);
+                    Number(id, "costChosen", c.RememberedPrintedCost.HasValue ? 1 : 0);
+                    Number(id, "domainChosen", c.RememberedMagicDomain.HasValue ? 1 : 0);
+                }
                 if (!c.IsCovert)
                     foreach (var sub in c.CurrentSubCategories) Number(id, "sub:" + sub, 1);
                 if (c.CurrentZone == CardZone.AttachedZone && c.PlayerTemplate?.CardName == "鲜血")

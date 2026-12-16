@@ -47,6 +47,27 @@ namespace Script.Tests
             }
         }
 
+        public void TestJZ021_同一宿主换先手自动失去和恢复屏障()
+        {
+            var g = BtFixture.Game();
+            var host = Field(g, Probe("human", "人类"));
+            Assert.IsFalse(host.HasKeyword("屏障"));
+            var charm = g.CardManager.CreateCardInstance(Card("JZ021"), 1);
+            g.ZoneManager.AttachAndRegister(charm, host);
+            void Check(bool first)
+            {
+                Assert.AreEqual(first, g.PlayerManager.IsFirstPlayer(1));
+                Assert.AreEqual(host, charm.AttachedTo);
+                Assert.IsTrue(host.HasSubCategory("仙灵"));
+                Assert.AreEqual(first, host.HasKeyword("屏障"), "先手变化后应立即更新");
+            }
+            Stable(g, () => Check(true));
+            Cross(g);
+            Stable(g, () => Check(false));
+            Cross(g);
+            Stable(g, () => Check(true));
+        }
+
         public void TestLocalGlobalDefense_BothRemovalOrdersAndMovement()
         {
             foreach (int seat in new[] { 1, 2 })

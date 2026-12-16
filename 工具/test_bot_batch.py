@@ -71,7 +71,7 @@ class BatchFixture(unittest.TestCase):
                      Difficulties=["Normal"] * 2, DeckSha256=[batch.sha(s["DeckJson"].encode()) for s in exp["Seats"]],
                      Actions=["pass"], ActionsSha256=batch.sha(b"pass"), DecisionsSha256=batch.sha(b"choices"),
                      ActionDecisions=[{"Seat": 1}], ChoiceDecisions=[], Result={"Winner": 1}, Outcome="terminal",
-                     Rejections=0, AcknowledgedNoOps=0, EvaluationPolicy=None,
+                     Rejections=0, AcknowledgedNoOps=0, EvaluationPolicy=None, FairPlay=True, HardDeckReorders=[0, 0],
                      Coverage=dict(Version=1, Actions=[], Choices=[], Effects=[], Cards=[]),
                      DecisionTiming=[dict(Seat=i, Count=2, TotalMs=5, P95Ms=3) for i in (1, 2)])
         self.change(match)
@@ -185,16 +185,32 @@ class BotBatchTests(BatchFixture):
         self.change = lambda m: m.update(Result={"Winner": 2})
         self.assertEqual(self.execute(source)["Rows"][0]["FirstDifference"], "终局结果差异")
 
+    def test_card_data_binding_and_diagnostics(self):
+        for purpose in ("training", "evaluation", "regression"):
+            plan = dict(self.plan, Purpose=purpose)
+            self.assertEqual(batch.fingerprint(batch.schedule(plan), plan)["CardDataSha256"], "test-card-data")
+        with self.assertRaises(ValueError):
+            batch.schedule(dict(self.plan, ExploreSetup="custom"))
+        report = self.execute()
+        item = summarize([self.args.out])["Pairs"][0]
+        self.assertEqual(item["Decisions"]["Baseline"]["ActionCount"], 1)
+        self.args.resume = True
+        with patch.object(batch, "card_data_sha", return_value="changed"), self.assertRaisesRegex(ValueError, "卡牌资源"):
+            self.execute()
+        report["Rows"][0]["CardDataSha256"] = "other"
+        batch.save(self.args.out / "manifest.json", report)
+        self.assertEqual(summarize([self.args.out])["ValidPairs"], 0)
+
     def test_corrupt_input_suite_or_report(self):
         row = self.execute()["Rows"][0]
         for path in (self.args.out / "inputs" / (row["Id"] + ".json"), self.args.out / row["Report"],
-                     self.args.out / "runner" / (row["Id"] + ".json")):
+                     self.args.out / "runner" / (row["Id"] + ".json"), Path(row["Log"])):
             path.write_bytes(b"{}")
             self.assertEqual(summarize([self.args.out])["ValidPairs"], 0)
             self.args.resume, self.args.budget = True, 1
             self.execute()
             self.assertEqual(summarize([self.args.out])["ValidPairs"], 1)
-        self.assertEqual(len(self.calls), 5)
+        self.assertEqual(len(self.calls), 6)
         self.dll.write_bytes(b"new assembly")
         with self.assertRaisesRegex(ValueError, "程序集"):
             self.execute()
@@ -212,7 +228,7 @@ class BotBatchTests(BatchFixture):
         self.assertEqual((result["ValidPairs"], len(result["Excluded"])), (1, 2))
 
     def test_abnormal_matches_are_excluded(self):
-        for key, value in dict(Outcome="checkpoint", Purpose="regression", Rejections=1, AcknowledgedNoOps=1,
+        for key, value in dict(FairPlay=False, HardDeckReorders=[0, 1], Outcome="checkpoint", Purpose="regression", Rejections=1, AcknowledgedNoOps=1,
                                EvaluationPolicy="disable-new-anglican-action", AssemblySha256="old",
                                ExperimentSha256="old").items():
             self.change = lambda m: m.update({key: value})

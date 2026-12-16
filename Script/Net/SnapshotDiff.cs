@@ -157,8 +157,9 @@ namespace Script.Net
             || p.CurrentInvestigation != n.CurrentInvestigation
             || p.CurrentStrength != n.CurrentStrength
             || p.CurrentPower != n.CurrentPower || p.CurrentDefense != n.CurrentDefense
-            || !SameDomains(p.MagicDomains, n.MagicDomains)
-            || !SameCounters(p.Counters, n.Counters);
+            // 比较把未创建的集合视为空，不要为每张未变化的卡创建空列表和字典。
+            || !SameDomains(p._magicDomains.Existing, n._magicDomains.Existing)
+            || !SameCounters(p._counters.Existing, n._counters.Existing);
 
         private static bool SameDomains(List<Script.Enums.MagicDomain> a, List<Script.Enums.MagicDomain> b)
         {

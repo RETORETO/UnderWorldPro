@@ -282,6 +282,10 @@ namespace Script.Tests
             var resolving = new Script.Net.StackEntrySnap
                 { SourceStableId = 11, EffectId = "test-effect", Resolving = true };
             Assert.AreEqual(0, ArenaOl.FindNewestStackAddition(null, new[] { card }));
+            var alias = new Script.Net.StackEntrySnap { IsCard = true, SourceStableId = 10, SourceUid = "changed" };
+            var numeric = new Script.Net.StackEntrySnap { IsCard = true, SourceUid = "10" };
+            Assert.AreEqual(-1, ArenaOl.FindNewestStackAddition(new[] { card }, new[] { alias }));
+            Assert.AreEqual(0, ArenaOl.FindNewestStackAddition(new[] { card }, new[] { numeric }));
             Assert.AreEqual(1, ArenaOl.FindNewestStackAddition(new[] { card }, new[] { card, effect }));
             Assert.AreEqual(-1, ArenaOl.FindNewestStackAddition(new[] { card, effect }, new[] { card, resolving }));
             Assert.AreEqual(1, ArenaOl.FindNewestStackAddition(new[] { card, effect }, new[] { card, effect, resolving }));

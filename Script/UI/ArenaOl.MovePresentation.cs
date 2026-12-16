@@ -33,13 +33,13 @@ namespace Script.UI
         private float _stackScrollAge;
         private float? _stackScrollFrom;
 
-        private readonly record struct StackScrollKey(int Owner, bool IsCard, int Kind, string Source,
+        private readonly record struct StackScrollKey(int Owner, bool IsCard, int Kind, int StableId, string Source,
             string Effect, int? Mode);
 
         private static StackScrollKey StackFollowKey(StackEntrySnap entry)
         {
-            string source = entry.SourceStableId > 0 ? entry.SourceStableId.ToString() : entry.SourceUid;
-            return new StackScrollKey(entry.OwnerId, entry.IsCard, entry.Kind, source,
+            int stable = entry.SourceStableId > 0 ? entry.SourceStableId : 0;
+            return new StackScrollKey(entry.OwnerId, entry.IsCard, entry.Kind, stable, stable == 0 ? entry.SourceUid : null,
                 entry.IsCard ? null : entry.EffectId ?? entry.EffectText, entry.SelectedModeIndex);
         }
 

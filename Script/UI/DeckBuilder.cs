@@ -27,8 +27,9 @@ public partial class DeckBuilder : Control
     private bool _deckLoadOpen;
     private VBoxContainer _deckLoadList;
     /// <summary>卡组清单上方的筛选条（来源 + 颜色）。</summary>
-    private HBoxContainer _deckLoadFilterBar;
+    private VBoxContainer _deckLoadFilterBar;
     private SavedDeckFilters _deckLoadFilters;
+    private List<KeyValuePair<DeckCatalog.DeckSource, List<string>>> _deckLoadGroups;
     /// <summary>「删除」按钮（在「保存」左侧）。</summary>
     private Button _deckDeleteButton;
     /// <summary>当前载入/保存的卡组文件路径（删除按钮的默认目标；没载入任何卡组时为 null）。</summary>
@@ -933,7 +934,15 @@ public partial class DeckBuilder : Control
     private void RefreshDeckLoadList()
     {
         if (_deckLoadList == null) return;
+        _deckLoadGroups = DeckCatalog.GroupBySource();
+        FilterDeckLoadList();
+    }
+
+    private void FilterDeckLoadList()
+    {
+        if (_deckLoadGroups == null) return;
         ClearChildren(_deckLoadList);
+        if (_deckLoadList.GetParent() is ScrollContainer scroll) scroll.ScrollVertical = 0;
 
         // ① 账号行：玩家在组卡界面必须能直接看出"我现在是登录还是游客"，
         //    否则"为什么保存没上云"只能靠猜（这正是本批要修的报障）。
@@ -948,18 +957,13 @@ public partial class DeckBuilder : Control
         //   游客的云端区本来就是空的，如果按"空区不显示"处理，玩家看到的就只有「本地 / 内置」，
         //   会以为"云端卡组"这个功能根本没有（用户实测第一反应就是这个）。
         int shown = 0;
-        foreach (var group in DeckCatalog.GroupBySource())
+        foreach (var group in _deckLoadGroups)
         {
-            // 【2026-11-29】来源筛选：只保留选中的那一类（「不限」＝三类都保留）
             if (!_deckLoadFilters.MatchesSource(group.Key)) continue;
-            var paths = _deckLoadFilters.Color.Selected > 0
-                ? group.Value.FindAll(_deckLoadFilters.MatchesColor)
-                : group.Value;
+            var paths = group.Value.FindAll(_deckLoadFilters.Matches);
             shown += paths.Count;
-            // 颜色筛选把本区清空时，不能沿用"还没有本地卡组"那句（玩家明明有，只是不含该颜色）
-            string filteredHint = (group.Value.Count > 0 && paths.Count == 0)
-                ? "该来源下没有含「" + _deckLoadFilters.Color.GetItemText(_deckLoadFilters.Color.Selected) + "」的卡组"
-                : null;
+            string filteredHint = group.Value.Count > 0 && paths.Count == 0
+                ? "该来源下没有匹配的卡组" : null;
             switch (group.Key)
             {
                 case DeckCatalog.DeckSource.Cloud:
@@ -978,7 +982,7 @@ public partial class DeckBuilder : Control
 
         // 筛完一张都没有：给一句可执行的说明，别让玩家以为"卡组全没了"
         if (shown == 0)
-            _deckLoadList.AddChild(MkZoneEmptyRow("没有符合筛选条件的卡组：把「来源 / 颜色」改回「不限」试试", SourceLocalTint));
+            _deckLoadList.AddChild(MkZoneEmptyRow("没有匹配的卡组，请调整搜索词或筛选条件。", SourceLocalTint));
 
         // 面板高度按内容收紧（多了分区标题与筛选条，不能再按"行数 × 行高"硬算）
         float barH = (_deckLoadFilterBar != null && GodotObject.IsInstanceValid(_deckLoadFilterBar))
@@ -1188,6 +1192,8 @@ public partial class DeckBuilder : Control
         _deckLoadOpen = true;
         PopupTransition.ShowPanel(_deckLoadPanel);
         _deckLoadPanel.MoveToFront();
+        _deckLoadFilters.Search.GrabFocus();
+        _deckLoadFilters.Search.SelectAll();
         // 展开的瞬间就把"整卡悬浮预览 + 组悬浮态"收掉：预览是独立浮层，层级比面板高，
         // 留在屏幕上会正好盖住面板顶部（玩家看到的是"卡片预览挡住了卡组列表"）。
         if (_hoverGroupNode != null)
@@ -1228,7 +1234,7 @@ public partial class DeckBuilder : Control
         col.AddThemeConstantOverride("separation", 6);
         _deckLoadPanel.RemoveChild(scroll);
         _deckLoadPanel.AddChild(col);
-        _deckLoadFilters = new SavedDeckFilters(RefreshDeckLoadList);
+        _deckLoadFilters = new SavedDeckFilters(FilterDeckLoadList);
         _deckLoadFilterBar = _deckLoadFilters.Bar;
         col.AddChild(_deckLoadFilterBar);
         // 🔴 VBox 里没有 ExpandFill 的兄弟会把剩余高度留空：滚动区必须吃满"面板高度 − 筛选条"，
@@ -1240,8 +1246,6 @@ public partial class DeckBuilder : Control
     /// <summary>筛选下拉的弹窗是否打开着（打开时不能把清单面板收起来）。</summary>
     private bool IsDeckFilterPopupVisible()
     {
-        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source)
-            && _deckLoadFilters.Source.GetPopup().Visible) return true;
         if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color)
             && _deckLoadFilters.Color.GetPopup().Visible) return true;
         return false;
@@ -1249,8 +1253,6 @@ public partial class DeckBuilder : Control
 
     private void CloseDeckFilterPopups()
     {
-        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source))
-            PopupTransition.Close(_deckLoadFilters.Source.GetPopup());
         if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color))
             PopupTransition.Close(_deckLoadFilters.Color.GetPopup());
     }
@@ -2488,7 +2490,9 @@ public partial class DeckBuilder : Control
             if (ReferenceEquals(n, this)) break;
         }
 
-        if (ReferenceEquals(row, _rowHoverActive)) return;   // 行没变：浮层状态交给它自己（别每帧重弹）
+        if (ReferenceEquals(row, _rowHoverActive) &&
+            (row == null || _hoverPreview == null || _hoverPreview.ClickPinned ||
+             ReferenceEquals(_hoverPreview.CurrentOwner, row))) return;   // 行没变：浮层状态交给它自己（别每帧重弹）
         _rowHoverActive = row;
 
         if (row == null)
@@ -3037,7 +3041,8 @@ public partial class DeckBuilder : Control
 
         var (group, hitNode) = _groupNodes[hit];
         if (!GodotObject.IsInstanceValid(hitNode)) { _hoverGroupNode = null; return; }
-        if (ReferenceEquals(hitNode, _hoverGroupNode)) return;   // 没换组 ⇒ 什么都不用做
+        if (ReferenceEquals(hitNode, _hoverGroupNode) &&
+            (_hoverPreview.ClickPinned || ReferenceEquals(_hoverPreview.CurrentOwner, hitNode))) return;   // 没换组 ⇒ 什么都不用做
 
         if (_hoverGroupNode != null && GodotObject.IsInstanceValid(_hoverGroupNode))
             SetGroupHoverChrome(_hoverGroupNode, false);
@@ -3046,7 +3051,7 @@ public partial class DeckBuilder : Control
         SetGroupHoverChrome(hitNode, true);
 
         if (_boardData.TryGetValue(group.TemplatePath, out var data) && data != null)
-            _hoverPreview.ShowFor((BaseCardData)data, hitNode.GlobalPosition);
+            _hoverPreview.ShowFor((BaseCardData)data, hitNode.GetGlobalRect(), hitNode, PreviewSide.Right);
     }
 
     /// <summary>切某个组的"悬浮态外观"：抬层 + 显隐 +/- 微按钮。</summary>

@@ -17,6 +17,25 @@ namespace Script.Tests
 {
     public class SeededBotMatchTests : TestRunner
     {
+        public void TestBotReportFastWriterPreservesCoverageAndChineseText()
+        {
+            var cards = new[] { new BotMatchPlayStatistics.CardCount("test", "冥想者", 2, 1) };
+            var coverage = new BotMatchPlayStatistics.CoverageReport(1,
+                new[] { new BotDecisionStatistics.CardUsage(1, "test") { Draws = 3 } },
+                new[] { new BotDecisionStatistics.ActionUsage(1, "test", "Hand", "play", null) },
+                new[] { new BotDecisionStatistics.ChoiceUsage(1, "test", null, "target", null) { Confirmed = 1 } },
+                new[] { new BotEffectStatistics.EffectCount(1, "test", "id", "trigger", 1, 1, 0, 1, 0, 0, 0, 0,
+                    new[] { new BotEffectStatistics.ModeCount("1", 1) },
+                    new[] { new BotEffectStatistics.ActionCount("id", "draw", 1) }) });
+            var report = new BotMatchPlayStatistics.MatchReport("interrupted", null, "电台", "乙", 2, 1,
+                cards, coverage, new[] { new BotMatchPlayStatistics.AreaCount(1, "01", "area", "地区", cards) },
+                new[] { new BotMatchPlayStatistics.PositionCount(1, 2, 1) });
+            var bytes = BotMatchPlayStatistics.EncodeReport(report);
+            Assert.IsTrue(System.Text.Encoding.UTF8.GetString(bytes).Contains("冥想者"));
+            Assert.IsTrue(System.Text.Json.Nodes.JsonNode.DeepEquals(
+                System.Text.Json.Nodes.JsonNode.Parse(bytes), JsonSerializer.SerializeToNode(report)));
+        }
+
         private const string DeckA = "res://Decks/中立卡全量测试.json";
         private const string DeckB = "res://Script/Tests/Fixtures/seeded-bot-scarab.json";
         private const string ShoggothDeck = "res://Script/Tests/Fixtures/seeded-bot-shoggoth.json";
@@ -110,6 +129,7 @@ namespace Script.Tests
             public Dictionary<string, string> BuiltinDeckPaths => Experiment == null ? null :
                 BotDeckCatalog.Profiles.ToDictionary(profile => profile.Id, profile => profile.DeckPath);
             public string ExperimentSha256 => Experiment?.SourceSha256;
+            public bool FairPlay { get; set; }
             public string Purpose => Experiment?.Purpose ?? (EvaluationPolicy == "exploration-only" ? "exploration" : "regression");
             public Timing[] DecisionTiming { get; set; }
             public List<Opportunity> Opportunities { get; init; }
@@ -230,12 +250,11 @@ namespace Script.Tests
             bus.Start();
             var endpoint = new Endpoint(bus, "bot", _ => { }, _ => { });
             using var session = new ClientSession(endpoint, "Bot");
-            int opponentReads = 0, libraryReads = 0;
+            int reads = 0;
             var bot = new SmartBotClient(session, isHost: false, autoLobby: false)
             {
                 Difficulty = BotDifficulty.Hard,
-                ReadOpponent = _ => { opponentReads++; return null; },
-                ReadOwnLibrary = _ => { libraryReads++; return null; },
+                ObservePlanningView = _ => reads++,
             };
             bus.SendToSession("bot", NetEnvelope.Wrap(NetEnvelope.Types.RoomState, LobbySerializer.Serialize(
                 new RoomState { ViewerSeat = 2, Phase = RoomPhase.InMatch })));
@@ -250,8 +269,7 @@ namespace Script.Tests
             }
 
             Publish();
-            Assert.AreEqual(0, opponentReads);
-            Assert.AreEqual(0, libraryReads);
+            Assert.AreEqual(0, reads);
             Assert.AreEqual(0, bot.ActionsSent);
 
             snapshot.PendingInput = new ChoiceRequest { RequestId = "off-turn", PlayerId = 2,
@@ -259,20 +277,17 @@ namespace Script.Tests
             Publish();
             bot.Poll(0);
             Assert.AreEqual(1, bot.ChoicesAnswered);
-            Assert.AreEqual(1, opponentReads);
-            Assert.AreEqual(1, libraryReads);
+            Assert.AreEqual(1, reads);
             Assert.AreEqual(0, bot.ActionsSent);
 
             snapshot.PendingInput = null;
             snapshot.PriorityPlayerId = 2;
             snapshot.ActionWindowLocked = true;
             Publish();
-            Assert.AreEqual(1, opponentReads);
-            Assert.AreEqual(1, libraryReads);
+            Assert.AreEqual(1, reads);
             snapshot.ActionWindowLocked = false;
             Publish();
-            Assert.AreEqual(2, opponentReads);
-            Assert.AreEqual(2, libraryReads);
+            Assert.AreEqual(2, reads);
             Assert.AreEqual(1, bot.PassesSent);
         }
 
@@ -363,7 +378,7 @@ namespace Script.Tests
                 screenPair: $"{first.Id},{second.Id}", screenToEnd: true,
                 difficulties: new[] { BotDifficulty.Hard, BotDifficulty.Medium });
             Assert.AreEqual("terminal", run.Outcome, $"困难 / 中等对局应正常结算：{run.Detail}，{run.ReportPath}");
-            Assert.IsTrue(run.HardDeckReorders[0] > 0, "困难档应实际改变未观察牌的位置");
+            Assert.IsTrue(run.FairPlay && run.HardDeckReorders[0] == 0, "困难档不得改变牌库顺序");
             Assert.AreEqual(0, run.HardDeckReorders[1], "中等档不得改变牌库顺序");
         }
 
@@ -456,11 +471,7 @@ namespace Script.Tests
                 match = (MatchHost)factory.Create(room);
                 match.Game.TurnManager.OpeningFirstPlayerOverride = openingFirstPlayer;
                 engineAudit = new BotEngineAudit(match.Game);
-                if (difficulties != null)
-                    for (int seat = 1; seat <= 2; seat++)
-                        if (difficulties[seat - 1] == BotDifficulty.Hard)
-                            HardBotLibraryPolicy.Attach(match.Game, seat, experiment?.Seats[seat - 1].Archetype ??
-                                BotDeckCatalog.ProfileIdOf(run.Decks[seat - 1]));
+                run.FairPlay = !exploring && !calibration;
                 playStatistics = new BotMatchPlayStatistics(match, room);
                 if (exploring) audit = new BotExplorationAudit(match, exploreCode, exploreSeat, subject, support);
                 match.Game.TurnManager.OnPriorityChanged += _ => priorityChanges++;
@@ -529,6 +540,10 @@ namespace Script.Tests
                         Difficulty = difficulty,
                         DeckJson = profile?.DeckJson,
                         Archetype = profile?.Archetype ?? BotDeckCatalog.ProfileIdOf(run.Decks[i]),
+                        PlanCurve = BotCurvePlanner.IsCurve(profile?.StrategyVersion),
+                        PlanOptions = BotCurvePlanner.Options(profile?.StrategyVersion),
+                        CurveGoals = BotCurvePlanner.IsCurve(profile?.StrategyVersion)
+                            ? BotCurvePlanner.PrintedGoals(profile.DeckJson) : null,
                         Parameters = profile?.Parameters,
                         ObserveScore = run.ScoreTraces == null ? null :
                             trace => run.ScoreTraces.Add(trace with { DecisionIndex = run.ActionDecisions.Count }),
@@ -541,8 +556,7 @@ namespace Script.Tests
                         CalibrationRules = calibration,
                         ReadStatistics = () => playStatistics?.Decisions,
                         Exploration = seat == exploreSeat ? subject : support,
-                        ReadOpponent = snap => BotOpponentInfo.Read(match?.Game, snap, seat, difficulty),
-                        ReadOwnLibrary = snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat),
+                        ExplorationInventory = exploring ? snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat) : null,
                         ObserveDecision = (snap, decision, candidates) => run.ActionDecisions.Add(new ActionDecision(seat,
                             snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, decision.Key, decision.Kind.ToString(),
                             decision.Args, candidates, decision.ActivationMaterials, decision.VariableMana)),
@@ -564,6 +578,14 @@ namespace Script.Tests
 
                 while (run.Outcome == null)
                 {
+                    if (run.FairPlay && match != null && (match.Game.DeckManager.BotLibrary.CanReorder(1)
+                        || match.Game.DeckManager.BotLibrary.CanReorder(2)))
+                    {
+                        run.FairPlay = false;
+                        run.Outcome = "invariant-failed";
+                        run.Detail = "Unexpected BOT library control";
+                        break;
+                    }
                     if (audit != null)
                     {
                         audit.Poll();

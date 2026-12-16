@@ -395,8 +395,10 @@ namespace Script.Tests
                 var localOption = local.GetNode<OptionButton>("Panel/Seat1Panel/Seat1Option");
                 var filters = ((SavedDeckFilters[])Fld(local, "_deckFilters"))[1];
                 Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "单机房间应打开上次选择的卡组");
-                filters.Source.Select(2);
-                filters.Source.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                filters.Sources[Script.IO.DeckCatalog.DeckSource.Cloud].ButtonPressed = false;
+                TypeInto(filters.Search, "找不到的卡组名");
+                Assert.AreEqual(1, localOption.ItemCount, "搜索无结果时只保留原选中项的内部映射");
+                TypeInto(filters.Search, "");
                 filters.Color.Select(2);  // 黄，探针卡组仅有紫色卡
                 filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
                 Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "当前卡组被筛掉时仍保持选择");
@@ -408,8 +410,17 @@ namespace Script.Tests
                 filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 6L);
                 int secondItem = localOption.GetItemIndex(localPaths.IndexOf(second));
                 Assert.IsTrue(secondItem >= 0, "本地且含紫色的卡组应出现在房间下拉");
-                localOption.Select(secondItem);
-                localOption.EmitSignal(OptionButton.SignalName.ItemSelected, (long)secondItem);
+                var trigger = local.GetNode<Button>("Panel/Seat1Panel/DeckPicker");
+                var popup = trigger.GetNode<PopupPanel>("DeckPickerPopup");
+                Assert.IsTrue(popup.IsAncestorOf(filters.Bar), "筛选条只在选组弹窗内显示");
+                trigger.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(popup.Visible);
+                TypeInto(filters.Search, probe + "_2");
+                var rows = (VBoxContainer)popup.FindChild("DeckRows", true, false);
+                Assert.AreEqual(1, rows.GetChildCount());
+                rows.GetChild<Button>(0).EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(trigger.Text.Contains(probe + "_2"), "选组后应更新入口名称");
+                Assert.IsFalse(popup.Visible);
                 Assert.AreEqual(second, Script.IO.OnlineClientPrefs.LastDeckPath, "实际换牌才更新所有入口的默认卡组");
 
                 online = GD.Load<PackedScene>("res://Scenes/Net/RoomOl.tscn").Instantiate();
@@ -423,6 +434,13 @@ namespace Script.Tests
 
                 editor = Make(out _);
                 Assert.AreEqual(second, (string)Fld(editor, "_loadedDeckPath"), "组牌页应载入房间刚选的卡组");
+                var editorFilters = (SavedDeckFilters)Fld(editor, "_deckLoadFilters");
+                var nameEdit = (LineEdit)Fld(editor, "_nameEdit");
+                nameEdit.Text = "未保存的名称";
+                TypeInto(editorFilters.Search, probe.ToUpperInvariant() + "_1");
+                Assert.AreEqual("未保存的名称", nameEdit.Text, "搜索不能改写编辑中的名称");
+                FindButton((Node)Fld(editor, "_deckLoadList"), probe + "_1").EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(probe, nameEdit.Text, "点选后应回填卡组名");
             }
             finally
             {
@@ -861,12 +879,15 @@ namespace Script.Tests
                 Assert.AreEqual(save.GetIndex() - 1, del.GetIndex(), "「删除」必须紧贴「保存」左侧");
                 Assert.IsTrue(del.GetParent() is HBoxContainer, "删除按钮应与保存按钮同在卡组条上");
 
-                // ② 两个筛选下拉
                 var filters = (SavedDeckFilters)Fld(b, "_deckLoadFilters");
-                var src = filters.Source;
-                Assert.IsNotNull(src, "应有「来源」筛选下拉");
-                Assert.AreEqual(4, src.ItemCount, "来源＝不限/云端/本地/内置");
-                Assert.AreEqual("不限", src.GetItemText(0), "来源默认「不限」");
+                var src = filters.Sources;
+                Assert.AreEqual(3, src.Count);
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Cloud));
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Local));
+                Assert.IsFalse(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Builtin));
+                src[Script.IO.DeckCatalog.DeckSource.Builtin].ButtonPressed = true;
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Builtin));
+                src[Script.IO.DeckCatalog.DeckSource.Builtin].ButtonPressed = false;
                 var color = filters.Color;
                 Assert.IsNotNull(color, "应有「颜色」筛选下拉");
                 Assert.AreEqual(10, color.ItemCount, "颜色＝不限 + 9 色");
@@ -878,7 +899,7 @@ namespace Script.Tests
                 var scroll = (ScrollContainer)b.GetNode("DeckPanel/DeckLoadPanel/DeckLoadCol/DeckLoadScroll");
                 Assert.IsTrue((scroll.SizeFlagsVertical & Control.SizeFlags.Expand) != 0,
                     "卡组清单滚动区必须 ExpandFill（VBox 里否则会被压扁）");
-                Assert.IsTrue(color.GetParent() == src.GetParent(), "两个筛选下拉必须同处一行");
+                Assert.IsTrue(color.GetParent() == src[Script.IO.DeckCatalog.DeckSource.Local].GetParent());
 
                 // ③ 颜色口径
                 int mask = Script.IO.DeckCatalog.ColorMaskOf(path);
@@ -886,8 +907,12 @@ namespace Script.Tests
 
                 // ④ 来源=本地 + 颜色=紫 ⇒ 能看到探针；颜色=黄 ⇒ 看不到
                 Call(b, "RefreshDeckLoadList");
-                src.Select(2);
-                src.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                src[Script.IO.DeckCatalog.DeckSource.Cloud].ButtonPressed = false;
+                TypeInto(filters.Search, "匹配不到的名字");
+                Assert.IsFalse(HasDeckRow(b, probe));
+                TypeInto(filters.Search, probe);
+                Assert.IsTrue(HasDeckRow(b, probe));
+                TypeInto(filters.Search, "");
                 color.Select(6);   // 不限/棕/黄/白/绿/灰/**紫**
                 color.EmitSignal(OptionButton.SignalName.ItemSelected, 6L);
                 Assert.IsTrue(HasDeckRow(b, probe), "来源本地 + 颜色紫，应列出探针卡组");

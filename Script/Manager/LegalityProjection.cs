@@ -65,9 +65,8 @@ namespace Script.Manager
             // for activation checks, and apply headquarters privacy to targets only.
             var firstGrave = viewerPlayerId == 1 ? graveyard : zm.GetGraveyardCards(1);
             var secondGrave = viewerPlayerId == 2 ? graveyard : zm.GetGraveyardCards(2);
-            var stackCards = zm.GetZoneCards(CardZone.Stack, 0);
             var candidates = new List<CardInstance>(areaCards.Count + attachments.Count + councils.Count
-                + assets1.Count + assets2.Count + firstGrave.Count + secondGrave.Count + stackCards.Count);
+                + assets1.Count + assets2.Count + firstGrave.Count + secondGrave.Count + zm.StackProjectionCount);
             candidates.AddRange(areaCards);
             candidates.AddRange(attachments);
             zm.ApplyCovertDisplayOrder(candidates, card => card);
@@ -80,7 +79,7 @@ namespace Script.Manager
             candidates.AddRange(assets2);
             ZoneManager.AppendGraveyardTargets(candidates, firstGrave, viewerPlayerId);
             ZoneManager.AppendGraveyardTargets(candidates, secondGrave, viewerPlayerId);
-            candidates.AddRange(stackCards);
+            zm.AppendStackForProjection(candidates);
 
             if (includeQuickResponseForecast && tm.CanEnterBasicActionMask(viewerPlayerId))
             {
@@ -111,13 +110,22 @@ namespace Script.Manager
             // ---------- 1) 打出的合法卡目标（事务/附属/角色的"卡目标"）----------
             // 【K27】"墓地行动"（`PlayableFromGraveyard`）：墓地中声明该标志的卡**同为可打出源**
             // （"就如同其在你的手上一样"）→ 也为其枚举合法卡目标，供客户端拖拽/选择。
-            var playSources = new List<CardInstance>();
-            playSources.AddRange(handCards);
+            // 通常只有手牌可以打出。遇到额外来源再复制，保留原手牌列表供发动能力枚举。
+            var playSources = handCards;
+            void AddPlaySource(CardInstance extra)
+            {
+                if (ReferenceEquals(playSources, handCards))
+                {
+                    playSources = new List<CardInstance>(handCards.Count + 4);
+                    playSources.AddRange(handCards);
+                }
+                playSources.Add(extra);
+            }
             var core = zm.GetCoreCharacter(viewerPlayerId);
             if (tm.TryQuoteCorePlayForProjection(viewerPlayerId, core, out var coreQuote))
             {
                 view.CorePlayUids.Add(core.UID);
-                playSources.Add(core);
+                AddPlaySource(core);
             }
             // 【JZ-F03·2026-11-24】**墓地可打出源＝印刷 `PlayableFromGraveyard` ∪ 效果授予的
             // `PlayPermissionZone`**（JZ052 大维齐尔迈哈穆德「你可以从墓地中正面打出【死】领域的角色牌」、
@@ -137,7 +145,7 @@ namespace Script.Manager
                     // 字段语义＝「该查看者**实际**可从墓地打出的卡」（两种来源合一），
                     // 客户端只做成员判断；印刷标志保留为离线/旧快照的兜底判据。
                     view.GraveyardPlayUids.Add(gy.UID);
-                    playSources.Add(gy);
+                    AddPlaySource(gy);
                 }
 
             var sealedCards = zm.GetZoneCards(CardZone.SealedZone, 0);
@@ -145,7 +153,7 @@ namespace Script.Manager
                 if (tm.EffectEngineRef?.HasPlaySourcePermission(sealedCard, viewerPlayerId) == true)
                 {
                     view.SealedPlayUids.Add(sealedCard.UID);
-                    playSources.Add(sealedCard);
+                    AddPlaySource(sealedCard);
                 }
 
             // 【WM086·2026-12-01】**资产区可打出源**：`PlayPermissionZone="资产区"`（WM086 隔空御物
@@ -158,7 +166,7 @@ namespace Script.Manager
                     view.AssetPlayUids.Add(asset.UID);
                     if (!tm.CheckAssetPlayPreparation(viewerPlayerId, asset, out string reason))
                         view.AssetPlayBlockReasons[asset.UID] = reason;
-                    playSources.Add(asset);
+                    AddPlaySource(asset);
                 }
 
             bool quoteNormalPlay = tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked;

@@ -363,15 +363,15 @@ namespace Script.Tests
             Assert.IsFalse(string.IsNullOrEmpty(ol), "必须能读到 ArenaOl.cs");
 
             // 抽牌：新节点没有旧位置 ⇒ 必须靠"牌库位姿态"补起点
-            Assert.IsTrue(ol.Contains("AddOriginPoses(poses, prev, next)"),
+            Assert.IsTrue(ol.Contains("AddOriginPoses(poses, prev, next, transitions)"),
                 "抽牌必须给'本份刚抽到手'的卡补牌库位起点");
 
             // 【2026-11-06·A3】判据唯一入口是规划器：`CardXxxOrigin.Compute` 四套猜测已全部删除。
             // 这里只锁"接线存在"，判据正确性由 `CardTransitionPlannerTests` 与
             // `CardDrawRealSnapshotTests`（真实引擎快照）保证。
-            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Plan("),
+            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Append("),
                 "迁移判定必须走 CardTransitionPlanner（同一 StableId 换桶 ⇒ 一条迁移）");
-            Assert.IsTrue(ol.Contains("_ledger.Snapshot()"),
+            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Append(_ledger.Entries, next.Zones"),
                 "规划输入必须是姿态账本（键 StableId），不得再回退成扫 `_cardUIMap` 猜起点");
             Assert.IsFalse(ol.Contains("CardDrawOrigin.Compute("),
                 "四套猜测判据必须删除，不得残留（否则两套逻辑会抢同一张起点表）");
@@ -388,7 +388,7 @@ namespace Script.Tests
                 "牌库与堆叠这两个'没有卡节点'的桶必须显式给锚点姿态");
 
             // 洗回：旧节点必须在 ApplySnapshot 之前被接管（之后 ClearAllUI 就把它释放了）
-            int adopt = ol.IndexOf("AdoptFlyOutCards(prev, next, movedUids);", System.StringComparison.Ordinal);
+            int adopt = ol.IndexOf("AdoptFlyOutCards(prev, next, movedUids, transitions);", System.StringComparison.Ordinal);
             int apply = ol.IndexOf("ApplySnapshot(next, poses)", System.StringComparison.Ordinal);
             Assert.IsTrue(adopt >= 0, "必须存在洗回接管入口");
             Assert.IsTrue(apply > adopt, "接管必须排在 ApplySnapshot 之前");
