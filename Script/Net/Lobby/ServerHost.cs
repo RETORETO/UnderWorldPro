@@ -370,6 +370,7 @@ namespace Script.Net.Lobby
             LobbyRequestKind.SaveDeck => true,
             LobbyRequestKind.DeleteDeck => true,
             LobbyRequestKind.SyncDecks => true,
+            LobbyRequestKind.SyncChallenge => true,
             _ => false,
         };
 
@@ -458,6 +459,26 @@ namespace Script.Net.Lobby
                         + $"（已绑定={(guest.HasPassword ? "是" : "否")}）");
                     session.AccountId = guest.AccountId;
                     RespondAccount(session, req, guest, token);
+                    return;
+                }
+
+                case LobbyRequestKind.SyncChallenge:
+                {
+                    var cur = LoadAccount(session);
+                    if (cur == null || cur.AccountId != req.ChallengeOwner)
+                    {
+                        RespondFail(session, req, LobbyErrorCode.NotLoggedIn);
+                        return;
+                    }
+                    if (Script.IO.SoloChallenge.Merge(ref cur.ChallengeWins, req.ChallengeWins)
+                        && !_accounts.Store.Save(cur))
+                    {
+                        RespondFail(session, req, LobbyErrorCode.StorageUnavailable);
+                        return;
+                    }
+                    var result = LobbyResponse.Success(req.RequestId);
+                    result.Account = AccountView.From(cur);
+                    Respond(session, result);
                     return;
                 }
 

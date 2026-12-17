@@ -213,6 +213,7 @@ namespace Script.Net.Godot
         public bool IsBotSeat(int seat)
             => (seat == 1 && Seat1IsBot) || (seat == 2 && Seat2IsBot);
 
+        internal SoloChallenge.Rival Challenge { get; set; }
         public BotDifficulty Seat1BotDifficulty { get; set; }
         public BotDifficulty Seat2BotDifficulty { get; set; }
 
@@ -335,6 +336,12 @@ namespace Script.Net.Godot
                 error = $"当前阶段无法开始对局（{StageName}）。";
                 return false;
             }
+            if (Challenge != null && (Seat1IsBot || !Seat2IsBot ||
+                seat2DeckPath != Challenge.Deck.DeckPath || !Challenge.CanPlay((int)Seat2BotDifficulty)))
+            {
+                error = "挑战对手或难度无效，请重新选择。";
+                return false;
+            }
             if (!EnsureDeck(1, seat1DeckPath, out error)) return false;
             if (!EnsureDeck(2, seat2DeckPath, out error)) return false;
 
@@ -368,6 +375,8 @@ namespace Script.Net.Godot
             var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
             var path = seat == 1 ? _seat1DeckPath : _seat2DeckPath;
             var release = BotRelease.Resolve(path, difficulty);
+            bool plan = BotCurvePlanner.IsCurve(release.Strategy);
+            string deckJson = plan ? FileAccess.GetFileAsString(path).TrimStart('\uFEFF') : null;
 
             var bot = new SmartBotClient(session, isHost: seat == 1, deckPath: null, autoLobby: false, autoPoll: false)
             {
@@ -376,11 +385,15 @@ namespace Script.Net.Godot
                 ReadStatistics = () => _playStatistics?.Decisions,
                 Archetype = BotDeckCatalog.ProfileIdOf(path),
                 Parameters = release.Parameters,
+                DeckJson = deckJson,
+                PlanCurve = plan,
+                PlanOptions = BotCurvePlanner.Options(release.Strategy),
+                CurveGoals = plan ? BotCurvePlanner.PrintedGoals(deckJson) : null,
                 Release = release,
                 Difficulty = difficulty,
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
-            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"}");
+            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"} strategy={release.Strategy}");
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
             GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");
@@ -854,12 +867,20 @@ namespace Script.Net.Godot
                 if (room?.Match is MatchHost match)
                 {
                     match.IncludeQuickResponseForecast = IsBotSeat;
+                    if (Seat1Bot?.Difficulty == BotDifficulty.Hard)
+                        HardBotLibraryPolicy.Attach(match.Game, 1, Seat1Bot.Archetype);
+                    if (Bot?.Difficulty == BotDifficulty.Hard)
+                        HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
                     if (BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
                         _playStatistics = new BotMatchPlayStatistics(match, room);
                 }
             }
             if (state?.Phase == RoomPhase.Finished)
+            {
+                if (Challenge != null && state.MatchSummary != null)
+                    SoloChallenge.Finish(Challenge, Seat2BotDifficulty, state.MatchSummary.WinnerSeat);
                 FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat, staged: true);
+            }
         }
 
 #if GODOT_WEB

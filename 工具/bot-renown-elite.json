@@ -1,0 +1,25 @@
+{
+  "deckName": "绿黑速攻训练·执行部精锐与毒血诅咒",
+  "cards": [
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC014_gongluqishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH011_kuimilingnengzhe.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH009_xianqinshiren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH007_quanjishou.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM019_huoliyazhi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC016_zhixingbujingrui.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC089_duxuezuzhou.tres", "copies": 2},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC091_mousha.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC086_qieshiren.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC084_jietouhunhun.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JC/JC017_chuzhoushi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH010_moqidadang.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/JZ/JZ054_atamasifengxianyishi.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM011_yataiqutouzibuzhuguan.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/WM/WM015_shentanleimengdehamite.tres", "copies": 3},
+    {"templatePath": "res://Cards/Data/PlayerCards/BH/BH012_yebanyuangong.tres", "copies": 3}
+  ],
+  "councils": [
+    {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC002_liemoren.tres", "copies": 1}
+  ]
+}

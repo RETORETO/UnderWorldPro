@@ -1,0 +1,42 @@
+{
+  "Candidate": {
+    "StrategyVersion": "angel-score"
+  },
+  "Full": true,
+  "Holdout": {
+    "Opponents": [
+      "purple-matriarch"
+    ],
+    "Seeds": [
+      34891,
+      34892,
+      34893
+    ]
+  },
+  "Opponents": [
+    {
+      "Difficulty": "Medium",
+      "Id": "green-black-renown",
+      "StrategyVersion": "renown-v1"
+    }
+  ],
+  "Purpose": "training",
+  "Seeds": [
+    34501,
+    34502,
+    34503,
+    34504,
+    34505,
+    34506,
+    34601,
+    34602,
+    34603,
+    34604
+  ],
+  "Subject": {
+    "DeckPath": "res://工具/bot-anglican-child.json",
+    "Difficulty": "Hard",
+    "Id": "white-anglican",
+    "StrategyVersion": "angel-v1"
+  }
+}

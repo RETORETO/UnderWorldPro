@@ -17,6 +17,20 @@ namespace Script.Tests
              "Seats":[{"Id":"white-anglican"},{"Id":"green-black-renown"}]}
             """;
 
+        public void TestLibraryChallengeRequiresHardSeatAndFullMatch()
+        {
+            var normal = Baseline.Replace("training", "challenge");
+            var hard = normal.Replace("white-anglican", "white-anglican\",\"Difficulty\":\"Hard");
+            Assert.AreEqual("challenge", BotExperiment.Parse(hard).Purpose);
+            foreach (var json in new[] { normal, hard.Replace("true", "false") })
+            {
+                bool rejected = false;
+                try { BotExperiment.Parse(json); }
+                catch (InvalidDataException) { rejected = true; }
+                Assert.IsTrue(rejected);
+            }
+        }
+
         public void TestIndependentSeatParametersAndFrozenDecks()
         {
             var first = BotExperiment.Parse(Baseline);
@@ -39,7 +53,7 @@ namespace Script.Tests
             Assert.AreEqual("generic", seat.Archetype);
             Assert.AreEqual("名单外", seat.Name);
             Assert.IsFalse(BotDeckCatalog.Profiles.Any(p => p.Id == seat.Id));
-            Assert.AreEqual(11, BotDeckCatalog.Profiles.Count);
+            Assert.AreEqual(12, BotDeckCatalog.Profiles.Count);
         }
 
         public void TestAssetBiasChangesOnlyTheDecisionAtAnAuthorizedWindow()

@@ -51,6 +51,56 @@ namespace Script.Tests
 
         // ==================== 1. 游客身份 ====================
 
+        public void Test挑战进度按对手合并并在重启后保留()
+        {
+            var (svc, _, _, dir) = NewServer();
+            var bus = new Script.Net.LocalMatchTransport();
+            var host = new ServerHost(bus, new ServerConfig(), null, accounts: svc);
+            try
+            {
+                host.Start();
+                var client = bus.CreateClient();
+                LobbyResponse reply = null;
+                client.OnSessionMessage((_, message) =>
+                {
+                    if (Script.Net.NetEnvelope.UnwrapType(message) == Script.Net.NetEnvelope.Types.LobbyResponse)
+                        reply = LobbySerializer.DeserializeResponse(Script.Net.NetEnvelope.UnwrapPayload(message));
+                });
+                client.Start();
+                int seq = 0;
+                LobbyResponse Request(LobbyRequest req)
+                {
+                    reply = null;
+                    req.RequestId = (++seq).ToString();
+                    client.SendToServer(Script.Net.NetEnvelope.Wrap(Script.Net.NetEnvelope.Types.LobbyRequest,
+                        LobbySerializer.Serialize(req)));
+                    host.Poll();
+                    client.Poll();
+                    Assert.IsNotNull(reply);
+                    return reply;
+                }
+                var hello = Request(new LobbyRequest { Kind = LobbyRequestKind.Hello, GuestKey = GuestA,
+                    ProtocolVersion = LobbyProtocol.ProtocolVersion, PlayerName = "小明" });
+                string owner = hello.Account.AccountId;
+                const string bell = "red-black-bell", white = "white-anglican";
+                var first = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = owner, ChallengeWins = new() { [bell] = 2 } });
+                Assert.IsTrue(first.Ok);
+                Assert.AreEqual(1, first.Account.ChallengeWins.Count);
+                var other = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = "other", ChallengeWins = new() { [bell] = 3 } });
+                Assert.IsFalse(other.Ok);
+                var merged = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = owner, ChallengeWins = new() { [bell] = 1, [white] = 1, ["unknown"] = 2 } });
+                Assert.IsTrue(merged.Ok);
+                var wins = new FileAccountStore(dir).Load(owner).ChallengeWins;
+                Assert.AreEqual(2, wins.Count);
+                Assert.AreEqual(2, wins[bell]);
+                Assert.AreEqual(1, wins[white]);
+            }
+            finally { host.Stop(); Cleanup(dir); }
+        }
+
         public void Test首次进来自动建游客账号且落盘()
         {
             var (svc, store, _, dir) = NewServer();

@@ -77,6 +77,11 @@ namespace Script.Net.Godot
             int mana = Player?.AvailableMana ?? 3;
             double value = 5 - Math.Max(0, playCost - Math.Max(2, mana)) * 1.5;
             if (template == null) return value;
+            // The first angel is a cheap opening play. Preserve it on prediction and hand-limit discards.
+            if ((_tactics.PlanOptions & BotPlanOptions.Angel) != 0 && _snapshot?.TurnCount <= 3 &&
+                template.UID?.StartsWith("JC081_", StringComparison.Ordinal) == true &&
+                !_snapshot.Zones.Any(c => !c.IsHidden && c.ControllerId == _seat && c.Zone == CardZone.AreaZone &&
+                    !c.IsCovert && BotTactics.IsCard(c, "JC081"))) value += 30;
             if (_difficulty == BotDifficulty.Hard)
             {
                 if (template.CanPlayAsResponse() && playCost <= Math.Max(2, mana)) value += 3;
@@ -158,13 +163,60 @@ namespace Script.Net.Godot
             result.Confirmed = true;
         }
 
-        internal string SecretDuelCard()
+        internal string SecretDuelCard(bool duelBudget = false, bool duelStakes = false)
         {
             if (_request.OptionUids == null) return null;
             var options = _request.OptionUids.Zip(_request.SecretDuelScores, (uid, score) => (uid, score)).ToArray();
             int best = options.Select(c => c.score).DefaultIfEmpty(0).Max();
             bool timeFlow = _request.SourceEffectId == "BH024_2_DuelTimeMarkersAndDestroyArea";
             bool Reserve(string uid, int score) => timeFlow && _tactics.PreserveDoomDuelBid(uid, score, best);
+            if ((duelBudget || duelStakes) && options.Length > 1)
+            {
+                // 展示牌通常沉底。只用本席合法报价和公开场面，不把未知对手当成零点。
+                var visible = _snapshot?.Zones?.Where(c => c != null && !c.IsHidden && !c.IsCovert).ToArray()
+                    ?? Array.Empty<ZoneCardRef>();
+                var field = visible.Where(c => c.Zone is CardZone.AreaZone or CardZone.AttachedZone).ToArray();
+                int Presence(int seat) => field.Where(c => c.ControllerId == seat)
+                    .Sum(c => Math.Max(0, c.CurrentPower) + 2 * Math.Max(0, c.CurrentInvestigation));
+                bool behind = Presence(3 - _seat) >= Presence(_seat) + 3;
+                bool draw = field.Any(c => c.ControllerId == _seat && c.CurrentInvestigation > 0);
+                bool swing = visible.Any(c => c.Zone == CardZone.Graveyard &&
+                    BotTactics.HasGraveDuelPayoff(_templateOf?.Invoke(c.Uid)));
+                var bids = options.Select(c => (c.uid, c.score, card: _templateOf?.Invoke(c.uid))).ToArray();
+                int budget = Math.Max(Player?.AvailableMana ?? 0, visible.Count(c =>
+                    c.Zone == CardZone.AssetZone && c.ZoneOwnerId == _seat) + 1);
+                // 对手能靠这次获胜取得公开收益时，打平也有价值。不能假设尚未展示的点数。
+                bool needsAnswer = duelStakes && field.Any(c => c.ControllerId == 3 - _seat &&
+                    (c.CurrentInvestigation >= 2 || c.CurrentPower >= 3));
+                double Value(string uid, int points, PlayerCardData card)
+                {
+                    // 高点数仍有边际收益。只有抢回场面或阻止对手获得实际收益时才扩大投入。
+                    double bid = Math.Min(points, 5) + 0.55 * Math.Max(0, points - 5);
+                    double loss = Math.Clamp(HandValue(uid), 0, 16) * 0.16;
+                    if (Reserve(uid, points)) loss += 3;
+                    bool duplicate = card?.UID != null && bids.Any(b => b.uid != uid && b.card?.UID == card.UID);
+                    if (card != null && !duplicate && !card.CannotBePlayedNormally && !card.PlayFromGraveyardOnly)
+                    {
+                        bool core = card.Cost >= 5 && (card.Power >= 2 || card.Strength >= 3 ||
+                            card.Investigation + card.FirstStrikeInvestigation >= 2);
+                        if (core) loss += duelStakes
+                            ? (card.Cost <= budget ? 3.5 : 1.5) : (card.Cost <= budget ? 5 : 3);
+                        if (duelStakes && card.Cost <= budget)
+                        {
+                            var actions = card.EffectDataList.Where(e => e != null).SelectMany(BotTactics.CardActions);
+                            if (needsAnswer && actions.Any(a => a?.Verb == ActionVerb.Destroy)) loss += 3;
+                            if (!draw && card.Investigation > 0 && card.Cost < 5) loss += 2;
+                        }
+                        if (!draw && card.Investigation > 0 && card.Cost <= budget &&
+                            !bids.Any(b => b.uid != uid && b.card is { Investigation: > 0 } && b.card.Cost <= budget))
+                            loss += 2;
+                    }
+                    double weight = swing ? (behind ? 3.5 : 2) : (behind ? 1.45 : 1);
+                    if (duelStakes && behind && swing) weight += 0.5;
+                    return bid * weight - loss * (duplicate ? 0.35 : 1);
+                }
+                return bids.OrderByDescending(c => Value(c.uid, c.score, c.card)).First().uid;
+            }
             if (_opponent == null)
                 return options.OrderByDescending(c => c.score - (Reserve(c.uid, c.score) ? 2 : 0))
                     .ThenBy(c => HandValue(c.uid)).Select(c => c.uid).FirstOrDefault();
@@ -218,6 +270,9 @@ namespace Script.Net.Godot
         {
             var players = _request.OptionPlayerIds;
             if (players == null || players.Count == 0) return -1;
+            if (_request.SourceEffectId is "BQ010_3_InspectHandAndDraw" or
+                "BQ010_4_OnSealedFriendlyCouncilInspectHand" or "WM090_2_InspectOrPredict")
+                return players.Contains(3 - _seat) ? 3 - _seat : players[0];
             if (_request.SourceEffectId == "XQ002_1_ShuffleSelfAndGraveyardThenCurb")
             {
                 int target = _tactics.WheelDecision(0).Seat;
@@ -797,6 +852,9 @@ namespace Script.Net.Godot
                     id == "WM069_2_BlankSealedHost" &&
                     (_request.OptionSealedHostControllers?.ElementAtOrDefault(index) == _seat ||
                      Card(Card(_request.OptionUids[index])?.SealedByUid)?.ControllerId == _seat);
+                if ((_tactics.PlanOptions & BotPlanOptions.AnglicanScore) != 0)
+                    decline |= _tactics.DelayProfessorClaim(_request.OptionUids[index], id,
+                        _request.OptionDrawCounts?.ElementAtOrDefault(index) ?? 0);
                 // 现身后独自在本区时，可选的本地单体袭击只会打中自己。
                 // 这里只筛可放弃的触发，强制项仍由下面的 Forced 分支执行。
                 if (effect is { IsStrike: true, Target: { Kind: TargetKind.Character, IsLocalZone: true },

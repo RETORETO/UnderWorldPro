@@ -89,8 +89,10 @@ namespace Script.Tests
             if (input.Seed < 0 || input.FirstPlayer is not (1 or 2) ||
                 input.Seats is not [not null, not null] || input.ExploreSeat is not (1 or 2))
                 throw new InvalidDataException("需要非负种子、两席配置和有效先手");
-            if (input.Purpose is not ("regression" or "training" or "evaluation" or "exploration"))
+            if (input.Purpose is not ("regression" or "training" or "evaluation" or "exploration" or "challenge"))
                 throw new InvalidDataException("未知对战用途");
+            if (input.Purpose == "challenge" && (!input.Full || !input.Seats.Any(s => s.Difficulty == BotDifficulty.Hard)))
+                throw new InvalidDataException("牌库控制对照需要完整对局及困难席");
             if (!input.Full && input.Purpose is "training" or "evaluation")
                 throw new InvalidDataException("训练和独立评测只允许完整对战");
             if (input.Seats.Any(s => BotCurvePlanner.IsCurve(s.StrategyVersion)) &&

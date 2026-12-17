@@ -321,6 +321,11 @@ def run_suite(engine, dest, flags, timeout):
     return report, log, result.returncode == 0 and report.is_file() and load(report).get("ok") is True
 
 
+def verify_payment_log(raw):
+    # PlayCard 回执可能早于异步选择额外费用，失败时并不一定记入 Rejections。
+    require("无合法牺牲对象 → 不能打出".encode("utf-8") not in raw, "额外费用缺少合法牺牲对象")
+
+
 def verify_receipt(folder, job, manifest, row):
     uid = job["Id"]
     require(row.get("Id") == uid and row.get("OK") is True and not row.get("Error"),
@@ -334,7 +339,9 @@ def verify_receipt(folder, job, manifest, row):
         require(row.get("CardDataSha256") and row["CardDataSha256"] == manifest["Runtime"]["CardDataSha256"],
                 "卡牌资源摘要缺失或不符")
         log = folder / "runner" / (uid + ".log")
-        require(row["LogSha256"] == sha(log.read_bytes()) and len(match_paths(log)) == 1,
+        raw_log = log.read_bytes()
+        verify_payment_log(raw_log)
+        require(row["LogSha256"] == sha(raw_log) and len(match_paths(log)) == 1,
                 "对战日志被替换或缺少唯一对局")
         check_holdout(manifest["Plan"], match["BuiltinDeckPaths"], manifest["Runtime"])
     require(sha(raw) == row["ReportSha256"], "对局报告被替换")

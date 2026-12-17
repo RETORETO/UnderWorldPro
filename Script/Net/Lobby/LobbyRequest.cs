@@ -70,6 +70,8 @@ namespace Script.Net.Lobby
         /// **它就是游客号的凭据** —— 所以客户端只在 wss 上发、服务端只存它的 SHA-256。
         /// </summary>
         public string GuestKey;
+        public string ChallengeOwner;
+        public System.Collections.Generic.Dictionary<string, int> ChallengeWins;
 
         /// <summary>
         /// 登录令牌（`AuthTokenService` 签发）。仅 `Hello` 读取，优先级高于 `GuestKey`。

@@ -29,9 +29,70 @@ namespace Script.Net.Godot
             return ClaimSwing(area, gap, gap + delta);
         }
 
+        // Forecast only the next contest. A choice of damage recipients is not a forced loss.
+        internal bool LastUse(ZoneCardRef card)
+        {
+            if (card == null || card.ControllerId != _seat || !Character(card)) return false;
+            if (!string.IsNullOrEmpty(card.ZoneDetailId) && _stack.Any(e => e.WonAreaUid == card.ZoneDetailId))
+                return ReturnsToLibrary(card);
+            if (_stack.Length != 0)
+                return _stack.Length == 1 && IsEnemy(_stack[0]) && !_stack[0].FaceDown &&
+                    !_stack[0].BoardForecastOpaque && AimsAt(_stack[0], card.Uid) &&
+                    ProjectedStack.Cards.GetValueOrDefault(card.Uid)?.Departure == ActionVerb.Destroy;
+            string area = card.ZoneDetailId;
+            if (_phase != TurnManager.TurnPhase.CombatInvestigation || _snapshot.CombatAreaNo <= 0 ||
+                AreaSlot(area) != _snapshot.CombatAreaNo || RemainingDefense(card) <= 0 ||
+                BattleLoss(card) < RemainingDefense(card) || PreventsDamage(card) || HasBattleImmunity(card)) return false;
+            return !_field[area].Any(other => other.Uid != card.Uid && other.ControllerId == _seat &&
+                !other.IsCovert && other.CurrentDefense > 0);
+        }
+
+        internal bool CanCashIn => (PlanOptions & BotPlanOptions.Recycle) != 0 &&
+            (_stack.Length != 0 || _phase == TurnManager.TurnPhase.CombatInvestigation) && _cards.Any(LastUse);
+
+        // After the final influence contest even a small, non-renewable body can fund a short hand.
+        internal bool SpentBody(ZoneCardRef card)
+        {
+            if (_stack.Length != 0 || card?.ControllerId != _seat || !Character(card) ||
+                _phase is not (TurnManager.TurnPhase.CombatPower or TurnManager.TurnPhase.EndCleanup) ||
+                _cards.Count(c => c.ZoneOwnerId == _seat && c.Zone == CardZone.Hand) > 2 ||
+                FollowingAttachments(new[] { card.Uid }).Any() || !ReturnsToLibrary(card)) return false;
+            if (_phase == TurnManager.TurnPhase.CombatPower && (_snapshot.CombatAreaNo <= 0 ||
+                _snapshot.AreaCards.Any(a => AreaSlot(a.Uid) > _snapshot.CombatAreaNo))) return false;
+            return ReusableAlly(card) || Template(card) is { Cost: >= 0 and <= 2, Investigation: 0,
+                FirstStrikeInvestigation: 0 } && card.CurrentInvestigation == 0 && card.CurrentPower == 0 &&
+                card.CurrentStrength <= 1;
+        }
+
+        // A short hand alone does not justify spending an investigation character.
+        // Check again against the server's actual payment list after the spell is submitted.
+        internal string WhisperSpare(IReadOnlyCollection<string> legal = null) =>
+            _cards.Where(c => c.ControllerId == _seat && Character(c) && (legal == null || legal.Contains(c.Uid)) &&
+                (c.CategoryFlagOverride == 0 || ((CardCategory)c.CategoryFlagOverride & CardCategory.Character) != 0) &&
+                !FollowingAttachments(new[] { c.Uid }).Any() &&
+                (ReusableAlly(c) || Template(c) is { Cost: >= 0 and <= 2, Investigation: 0, FirstStrikeInvestigation: 0 }
+                    && c.CurrentInvestigation == 0 && c.CurrentFirstStrikeInvestigation == 0 && c.CurrentPower == 0 &&
+                    c.CurrentStrength <= 1))
+                .OrderByDescending(ReusableAlly).ThenBy(AllyPrice).FirstOrDefault()?.Uid;
+
+        internal string RefillVictim(IEnumerable<string> options, bool patient) =>
+            options?.Select(Find).Where(c => LastUse(c) || patient && SpentBody(c))
+                .OrderByDescending(ReusableAlly).ThenBy(c => Template(c)?.Cost).FirstOrDefault()?.Uid;
+
+        internal bool DeferredRefill(int price)
+        {
+            var payment = _cards.FirstOrDefault(LastUse);
+            if (payment == null && (PlanOptions & BotPlanOptions.Patient) != 0)
+                payment = _cards.FirstOrDefault(SpentBody);
+            if (payment == null) return false;
+            return _snapshot.FirstPlayerId != _seat || _player.RemainingTieBreaks <= 0 ||
+                _player.AvailableMana > price || !PrivilegeOpportunities(_seat, replaced: payment).Any(value => value > 0);
+        }
+
         private double AllyPrice(ZoneCardRef card)
         {
-            if (_stack.Any(entry => IsEnemy(entry) && AimsAt(entry, card.Uid) &&
+            if ((PlanOptions & BotPlanOptions.Recycle) != 0 && LastUse(card)) return 0;
+            if ((PlanOptions & BotPlanOptions.Recycle) == 0 && _stack.Any(entry => IsEnemy(entry) && AimsAt(entry, card.Uid) &&
                 (entry.Impact.HasFlag(StackImpact.Removal) || entry.FixedTargetDamage is int damage &&
                     !PreventsDamage(card) && damage >= RemainingDefense(card)))) return 0;
             double value = ReusableAlly(card) ? 3 : TraumaBoardValue(card) +
@@ -99,7 +160,11 @@ namespace Script.Net.Godot
             if (effectId == AllyDraw)
             {
                 if (mana < 1 || DrawBlocked(_seat) || LibraryBudget() <= 0) return DeclinePaidAction;
-                double draw = 9 - price - ProgressTapLoss(uid) + Math.Min(0, LostClaim(source));
+                bool last = (PlanOptions & BotPlanOptions.Recycle) != 0 && LastUse(material);
+                if (_phase == TurnManager.TurnPhase.CombatInvestigation && _stack.Length == 0 && !last)
+                    return DeclinePaidAction;
+                double draw = last && source == material ? 9 :
+                    9 - price - ProgressTapLoss(uid) + Math.Min(0, LostClaim(source));
                 return draw > 0 ? 35 + draw : DeclinePaidAction;
             }
             var victim = Find(target);

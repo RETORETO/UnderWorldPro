@@ -258,6 +258,14 @@ namespace Script.Net.Godot
             var current = Template(Find(uid)) ?? CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) as PlayerCardData;
             if (entry.IsCard && current?.CategoryFlag.HasFlag(CardCategory.Character) == true)
             {
+                if (_archetype == "yellow-white-spells" && answer?.UID?.StartsWith("XQ004_", StringComparison.Ordinal) == true)
+                {
+                    if (current.UID?.Split('_')[0] is "XQ031" or "JC080" or "JC052" or "JC094") return 150;
+                    if (!entry.Impact.HasFlag(StackImpact.Removal) && !entry.Impact.HasFlag(StackImpact.Damage) &&
+                        UseAnswerTiming && CanSaveErase(current, playCost)) return 0;
+                    if (MajorThreatWindow() && current.Cost <= 4 && !MustRace() &&
+                        !entry.Impact.HasFlag(StackImpact.Removal) && !entry.Impact.HasFlag(StackImpact.Damage)) return 0;
+                }
                 if (ReserveCounterForFollowUp(entry, current, answerUid, answer, price, hand, templateOf, playCost)) return 0;
                 return current.Cost >= 3 || current.Strength >= 3 ? 40 + Math.Max(0, current.Cost) : 0;
             }

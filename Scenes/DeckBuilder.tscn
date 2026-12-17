@@ -59,6 +59,12 @@ layout_mode = 2
 text = "卡组 ▾"
 tooltip_text = "选择已保存的卡组"
 
+[node name="ClearButton" type="Button" parent="DeckPanel/DeckBar"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+text = "清空"
+tooltip_text = "移除当前编辑区的所有卡牌和秘社，保留卡组名，不自动保存"
+
 [node name="SaveButton" type="Button" parent="DeckPanel/DeckBar"]
 custom_minimum_size = Vector2(76, 0)
 layout_mode = 2

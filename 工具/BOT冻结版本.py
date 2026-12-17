@@ -5,7 +5,7 @@ from pathlib import Path
 
 import bot_batch as b
 from BOT多轮训练 import (LEVELS, selection, fixed_gate, evaluate, pairing, proposal,
-                   advance, pick_trial)
+                   advance, pick_trial, trial_for_level)
 from BOT离线训练 import traces
 
 
@@ -69,15 +69,17 @@ def checked(folder, decks):
         trained, trial = pick_trial(current, parent, viable)
         b.require(trained == lock["Trained"] and trial == lock["Trial"], "锁定候选与训练回执不一致")
         level = plan["Subject"]["Difficulty"]
-        b.require(stage["Folder"] == "evaluation-" + level and plan["Candidate"] == lock["Trial"]
-                  and plan == pairing(study["Plan"], bases[level], lock["Trial"], bases[level], None, level),
+        level_trial = trial_for_level(bases[level], lock["Trial"])
+        b.require(stage["Folder"] == "evaluation-" + level and plan["Candidate"] == level_trial
+                  and plan == pairing(study["Plan"], bases[level], level_trial, bases[level], None, level),
                   "独立评测输入变动")
         actual = evaluate(path, manifest, assembly, study["Plan"])
         b.require(actual == stage["Metrics"], "评测汇总与原始对局不一致")
         use, reason = selection(actual, trained)
-        expected = lock["Trial"] if use else bases[level]
+        expected = level_trial if use else bases[level]
         choice = next(c for c in choices if c["Difficulty"] == level)
         b.require(choice["Id"] == subject and choice["Archetype"] == subject and choice["DeckSha256"] == decks[subject]
+                  and choice.get("StrategyVersion", "baseline") == expected.get("StrategyVersion", "baseline")
                   and choice["Reason"] == reason
                   and choice["Parameters"] == expected["Parameters"] and choice["ParameterVersion"] == expected["ParameterVersion"],
                   "发布参数和独立评测结论不一致")
@@ -99,6 +101,11 @@ def previous_profiles(path, decks, additions=()):
                   and entry["DeckSha256"] == decks[key[0]] and entry["Rollback"] == "baseline"
                   and entry["ParameterVersion"] and (entry["ParameterVersion"] != "baseline"
                   or entry["Parameters"] == b.DEFAULT_WEIGHTS), "现行参数表的卡组、档位或回退版本不符")
+        strategy = entry.get("StrategyVersion", "baseline")
+        b.require(strategy == "baseline" or key[0] == "red-black-bell" and
+                  (strategy in ("curve-basic", "curve-basic-patient") if key[1] == "Normal"
+                   else strategy in ("curve-host", "curve-stakes", "curve-patient-eye")),
+                  "未知策略或档位不符")
         params = entry["Parameters"]
         b.require(set(params) == set(b.DEFAULT_WEIGHTS) and all(type(v) in (int, float) and
                   abs(v) <= (12 if k == "AssetBias" else 6) for k, v in params.items()), "现行权重范围错误")
@@ -113,7 +120,9 @@ def previous_profiles(path, decks, additions=()):
     return previous
 
 
-def freeze(paths, dest, report_path, base=None, additions=()):
+def freeze(paths, dest, report_path, base=None, additions=(), bell_strategy=None):
+    b.require(bell_strategy is None or ("red-black-bell" in additions and bell_strategy in ("curve-host", "curve-stakes")),
+              "鸣钟策略只可随新注册卡组显式绑定")
     live = b.ROOT / "Cards/bot_release.json"
     b.require(dest.resolve() != live.resolve() and (not report_path or report_path.resolve() != live.resolve()),
               "请在独立目录生成待审核的冻结表和报告")
@@ -131,7 +140,7 @@ def freeze(paths, dest, report_path, base=None, additions=()):
             b.require(key not in selected, "重复选择同一卡组同一档")
             incumbent = previous[key]
             current = bases[key[1]]
-            b.require(current["StrategyVersion"] == "baseline" and current["ParameterVersion"] == incumbent["ParameterVersion"],
+            b.require(current["StrategyVersion"] == incumbent.get("StrategyVersion", "baseline") and current["ParameterVersion"] == incumbent["ParameterVersion"],
                       f"{key} 现行版本已变更")
             b.require(current["Parameters"] == incumbent.get("Parameters", b.DEFAULT_WEIGHTS),
                       f"{key} 评测对照不是现行版本，不能替换")
@@ -149,6 +158,11 @@ def freeze(paths, dest, report_path, base=None, additions=()):
             b.require(version != "baseline" or params == b.DEFAULT_WEIGHTS, "基线必须为零偏移")
             rows.append(dict(Id=key, Difficulty=level, DeckSha256=digest, Archetype=key, Parameters=params,
                              ParameterVersion=version, Rollback="baseline"))
+            strategy = previous.get((key, level), {}).get("StrategyVersion", "baseline")
+            if key == "red-black-bell" and bell_strategy:
+                strategy = "curve-basic" if level == "Normal" else bell_strategy
+            if strategy != "baseline":
+                rows[-1]["StrategyVersion"] = strategy
             notes.append(dict(Id=key, Difficulty=level, Version=version, Evaluated=(key, level) in selected,
                               Reason=choice.get("Reason", "本次未独立评测，沿用现行配置")))
     data = dict(Schema=1, StrategyVersion="baseline", Profiles=rows)
@@ -167,5 +181,6 @@ if __name__ == "__main__":
     ap.add_argument("--report", type=Path)
     ap.add_argument("--base", type=Path, help="增量换版时核对并继承已有冻结表，有评测目录时默认继承 Cards/bot_release.json")
     ap.add_argument("--add-id", action="append", default=[], help="为新注册卡组生成三档零偏移，须配合 --base")
+    ap.add_argument("--bell-strategy", choices=("curve-host","curve-stakes"), help="首次注册鸣钟，简单档固定为 curve-basic")
     args = ap.parse_args()
-    freeze(args.folders, args.out, args.report, args.base, args.add_id)
+    freeze(args.folders, args.out, args.report, args.base, args.add_id, args.bell_strategy)

@@ -93,8 +93,7 @@ text = "编辑卡组"
 
 [node name="ChallengeButton" type="Button" parent="ButtonContainer"]
 layout_mode = 2
-disabled = true
-text = "单机挑战 · 筹备中"
+text = "单人挑战"
 
 [node name="UtilityDivider" type="HSeparator" parent="ButtonContainer"]
 custom_minimum_size = Vector2(0, 10)

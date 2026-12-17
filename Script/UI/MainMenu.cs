@@ -47,6 +47,7 @@ public partial class MainMenu : Control
 
         // 绑定按钮点击事件
         _startButton.Pressed += OnStartPressed;
+        GetNode<Button>("ButtonContainer/ChallengeButton").Pressed += OpenChallenge;
         _deckButton.Pressed += OnDeckPressed;
         _quitButton.Pressed += OnQuitPressed;
         if (_onlineButton != null) _onlineButton.Pressed += OnOnlinePressed;
@@ -103,6 +104,8 @@ public partial class MainMenu : Control
         _loginPanel = new HomeLoginPanel { Name = "HomeLoginPanel" };
         AddChild(_loginPanel);
         _loginPanel.Changed += OnAccountStateChanged;
+        SoloChallenge.Load();
+        if (SoloChallenge.Pending) _loginPanel.SyncChallenge();
         RefreshAccountUi(null);
     }
 
@@ -431,6 +434,35 @@ public partial class MainMenu : Control
         int frames = (int)(WebPerfParams.AutoDelay * 60f);
         if (frames < 1) frames = 1;
         _autoEnterFramesLeft = frames;
+    }
+
+    private void OpenChallenge()
+    {
+        if (LocalMatchLauncher.IsActive)
+        {
+            ShowTempMessage("请先结束当前本地对局");
+            return;
+        }
+        SoloChallenge.Load();
+        _loginPanel.SyncChallenge();
+        var panel = new ChallengePanel();
+        panel.Selected += (rival, tier) =>
+        {
+            if (!rival.CanPlay(tier)) return;
+            if (!LocalMatchLauncher.Start(out var error, OnLocalMatchFailed))
+            {
+                panel.QueueFree();
+                ShowTempMessage(error);
+                return;
+            }
+            var local = LocalMatchLauncher.Instance;
+            local.Challenge = rival;
+            local.Seat1IsBot = false;
+            local.Seat2IsBot = true;
+            local.Seat2BotDifficulty = (BotDifficulty)tier;
+            GameManager.Instance.GoToState(GameManager.GameState.RoomLocal);
+        };
+        AddChild(panel);
     }
 
     private void OnStartPressed()

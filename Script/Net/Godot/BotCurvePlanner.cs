@@ -8,11 +8,23 @@ using Script.IO;
 namespace Script.Net.Godot
 {
     [Flags]
-    internal enum BotPlanOptions
+    internal enum BotPlanOptions : long
     {
         None = 0, PreserveDraw = 1, CombatReveal = 2, Race = 4, PlannedAmbush = 8, SweepOnly = 16,
         Spare = 32, Redraw = 64, Keep = 128, ProtectAsset = 256, ProtectStar = 512, Tempo = 1024,
-        StagedReveal = 2048, SecondSpare = 4096, HostSafety = 8192,
+        StagedReveal = 2048, SecondSpare = 4096, HostSafety = 8192, DuelBudget = 16384, OpeningOnly = 32768, DuelStakes = 65536, Recycle = 131072, Patient = 262144, OpeningReveal = 524288,
+        Street = 1 << 20, Answer = 1 << 21, Boxer = 1 << 22,
+        Renown = Street | Answer | Boxer,
+        Angel = 1 << 23,
+        AnglicanScore = 1 << 24,
+        AnglicanOrder = 1 << 25,
+        AngelTenure = 1 << 26, AngelShield = 1 << 27, AngelCover = 1 << 28, AngelSupport = 1 << 29,
+        AnglicanBase = Angel | AnglicanScore,
+        ProtectInvestigator = 1 << 30,
+        Funding = 1L << 31,
+        PreserveAnswers = 1L << 32, DistrictRace = 1L << 33, AnswerTiming = 1L << 34,
+        RenownResource = Renown | HostSafety | Funding,
+        PatientEyes = HostSafety | Recycle | Patient | ProtectInvestigator,
         Access = Redraw | Keep | ProtectAsset | ProtectStar
     }
 
@@ -23,8 +35,33 @@ namespace Script.Net.Godot
         internal const string Version = "curve-v1";
         internal static BotPlanOptions Options(string version) => version switch
         {
+            "answer-timing-v1" => BotPlanOptions.AnswerTiming,
+            "angel-v1" => BotPlanOptions.Angel,
+            "angel-score" => BotPlanOptions.Angel | BotPlanOptions.AnglicanScore,
+            "angel-order" => BotPlanOptions.Angel | BotPlanOptions.AnglicanScore | BotPlanOptions.AnglicanOrder,
+            "angel-tenure" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelTenure,
+            "angel-shield" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelShield,
+            "angel-cover" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelCover,
+            "angel-support" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelSupport,
+            "renown-street" => BotPlanOptions.Street,
+            "renown-answer" => BotPlanOptions.Street | BotPlanOptions.Answer,
+            "renown-boxer" => BotPlanOptions.Boxer,
+            "renown-v1" => BotPlanOptions.Renown,
+            "renown-elite" => BotPlanOptions.Renown | BotPlanOptions.HostSafety,
+            "renown-resource" => BotPlanOptions.RenownResource,
+            "renown-answers" => BotPlanOptions.RenownResource | BotPlanOptions.PreserveAnswers,
+            "renown-districts" => BotPlanOptions.RenownResource | BotPlanOptions.DistrictRace,
+            "renown-victory" => BotPlanOptions.RenownResource | BotPlanOptions.PreserveAnswers | BotPlanOptions.DistrictRace,
             "curve-window" => BotPlanOptions.Spare | BotPlanOptions.StagedReveal,
             "curve-flex" => BotPlanOptions.Spare | BotPlanOptions.StagedReveal | BotPlanOptions.SecondSpare,
+            "curve-open-eye" => BotPlanOptions.HostSafety | BotPlanOptions.OpeningOnly | BotPlanOptions.OpeningReveal,
+            "curve-basic" => BotPlanOptions.HostSafety | BotPlanOptions.OpeningOnly,
+            "curve-basic-patient" => BotPlanOptions.PatientEyes | BotPlanOptions.OpeningOnly,
+            "curve-patient-eye" => BotPlanOptions.PatientEyes,
+            "curve-stakes" => BotPlanOptions.HostSafety | BotPlanOptions.DuelStakes,
+            "curve-host-duel" => BotPlanOptions.HostSafety | BotPlanOptions.DuelBudget,
+            "curve-patient" => BotPlanOptions.HostSafety | BotPlanOptions.Recycle | BotPlanOptions.Patient,
+            "curve-recycle" => BotPlanOptions.HostSafety | BotPlanOptions.Recycle,
             "curve-host" => BotPlanOptions.HostSafety,
             "curve-v4" => BotPlanOptions.Spare | BotPlanOptions.StagedReveal | BotPlanOptions.SecondSpare | BotPlanOptions.HostSafety,
             "curve-redraw" => BotPlanOptions.Redraw,
@@ -295,6 +332,19 @@ namespace Script.Net.Godot
 
         private int Earliest(Held goal) => Math.Max(0, goal.Price -
             (_accelerator && goal.Discountable && !goal.Accelerator ? 2 : 0));
+
+        // A legal deployment can preserve an early eye when next turn's assets cover its reveal.
+        internal double DeploymentLoss(string uid)
+        {
+            double loss = Commitment(uid);
+            if (loss <= 0 || (_options & BotPlanOptions.OpeningReveal) == 0 || _engine) return loss;
+            var goal = _goals.FirstOrDefault(c => c.Uid == uid);
+            if (goal == null || !goal.Eye || goal.Card.ExtraCost != null ||
+                !goal.Card.CategoryFlag.HasFlag(CardCategory.Character) ||
+                goal.Card.Cost <= _mana || goal.Card.Cost > _assets.Length + 1) return loss;
+            if (_assets.Length >= goal.Card.Cost && Gap(goal.Card, _assets) == 0) return 0;
+            return _hand.Any(c => c.Asset && c.Uid != uid && Gap(goal.Card, _assets, c.Card) == 0) ? 0 : loss;
+        }
 
         internal double Commitment(string uid)
         {

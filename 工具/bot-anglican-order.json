@@ -1,0 +1,58 @@
+{
+  "Candidate": {
+    "StrategyVersion": "angel-order"
+  },
+  "Full": true,
+  "Holdout": {
+    "Opponents": [
+      {
+        "Id": "purple-matriarch",
+        "Difficulty": "Medium"
+      },
+      {
+        "Id": "blue-dragon-feast",
+        "Difficulty": "Medium"
+      }
+    ],
+    "Seeds": [
+      34891,
+      34892,
+      34893,
+      34991,
+      34992,
+      34993
+    ]
+  },
+  "Opponents": [
+    {
+      "Difficulty": "Medium",
+      "Id": "green-black-renown",
+      "StrategyVersion": "renown-v1"
+    },
+    {
+      "Difficulty": "Medium",
+      "Id": "red-black-bell",
+      "StrategyVersion": "curve-host"
+    },
+    {
+      "Difficulty": "Medium",
+      "Id": "red-monastery",
+      "StrategyVersion": "baseline"
+    }
+  ],
+  "Purpose": "training",
+  "Seeds": [
+    34901,
+    34902,
+    34903,
+    34904,
+    34905,
+    34906
+  ],
+  "Subject": {
+    "DeckPath": "res://工具/bot-anglican-child.json",
+    "Difficulty": "Hard",
+    "Id": "white-anglican",
+    "StrategyVersion": "angel-score"
+  }
+}

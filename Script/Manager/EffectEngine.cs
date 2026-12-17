@@ -24735,14 +24735,13 @@ namespace Script.Manager
         {
             if (TurnManagerRef?.CanReorderBotDeck(playerId) == true)
             {
-                int opponent = 3 - playerId;
-                int theirBest = TurnManagerRef.GetHandOf(opponent).Select(c => ScoreSecretDuelCard(c, opponent, state, log: false))
-                    .DefaultIfEmpty(0).Max();
+                // BOT 只按自己的牌和固定目标估价，不读取对方未展示的手牌。
+                const int targetPoints = 4;
                 int ownBest = TurnManagerRef.GetHandOf(playerId).Select(c => ScoreSecretDuelCard(c, playerId, state, log: false))
                     .DefaultIfEmpty(0).Max();
                 TurnManagerRef.PrepareBotDeck(playerId, new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Duel,
                     DuelPoints: card => ScoreSecretDuelCard(card, playerId, state, log: false),
-                    OwnDuelPoints: ownBest, OpposingDuelPoints: theirBest));
+                    OwnDuelPoints: ownBest, OpposingDuelPoints: targetPoints));
             }
             var deck = TurnManagerRef?.GetDeckOf(playerId);
             if (deck == null || deck.Count == 0)

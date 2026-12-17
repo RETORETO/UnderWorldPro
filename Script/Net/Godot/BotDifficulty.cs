@@ -26,6 +26,8 @@ namespace Script.Net.Godot
     /// <summary>Private information used in local BOT scoring. It never becomes a legal target or a network field.</summary>
     internal sealed class BotOpponentInfo
     {
+        // Template codes only, never opponent hand handles or a target map.
+        internal IReadOnlySet<string> InspectedHand { get; init; }
         internal int Mana { get; init; }
         internal int CheapestQuickDisruption { get; init; } = int.MaxValue;
         internal IReadOnlyList<int> HandCosts { get; init; } = Array.Empty<int>();
@@ -53,7 +55,8 @@ namespace Script.Net.Godot
         }
 
         // Competitive play receives only the seat-filtered snapshot, never the game host.
-        internal static BotOpponentInfo Visible(GameSnapshot view, int seat, BotDifficulty difficulty)
+        internal static BotOpponentInfo Visible(GameSnapshot view, int seat, BotDifficulty difficulty,
+            IReadOnlySet<string> inspectedHand = null)
         {
             if (difficulty == BotDifficulty.Normal || seat is not (1 or 2) || view?.View?.ViewerPlayerId != seat)
                 return null;
@@ -72,7 +75,7 @@ namespace Script.Net.Godot
             return new BotOpponentInfo
             {
                 Mana = view.Players?.Find(p => p?.PlayerId == enemy)?.AvailableMana ?? 0,
-                FaceDown = known, CovertCards = threats,
+                FaceDown = known, CovertCards = threats, InspectedHand = inspectedHand,
             };
         }
 

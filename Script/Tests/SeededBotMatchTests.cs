@@ -405,6 +405,11 @@ namespace Script.Tests
             int limit = code != null
                 ? (experiment.Full ? FullExplorationActionLimit : 420)
                 : (experiment.Full ? ActionLimit : ScreeningActionLimit);
+            // Combo-control games can spend thousands of priority passes resolving triggers.
+            // This opt-in is diagnostic only. Training, evaluation and stall timers stay unchanged.
+            if (code == null && experiment.Full && experiment.Purpose == "regression" &&
+                System.Environment.GetEnvironmentVariable("UW_BOT_LONG_REGRESSION") == "1")
+                limit = 6000;
             var run = Play(name, a.DeckPath ?? a.Id, b.DeckPath ?? b.Id, limit,
                 screenPair: $"{a.Id},{b.Id}", screenToEnd: experiment.Full,
                 difficulties: new[] { a.Difficulty, b.Difficulty }, openingFirstPlayer: experiment.FirstPlayer,
@@ -434,7 +439,7 @@ namespace Script.Tests
             var support = exploring ? new BotExplorationPolicy(exploreCode, false, experiment?.ExploreEffect,
                 experiment?.ExploreZone, experiment?.ExploreBranch, experiment?.ExploreSetup) : null;
             BotExplorationAudit audit = null;
-            string reportFolder = exploring ? "bot-exploration" : experiment != null ? "bot-experiments" : "bot-matches";
+            string reportFolder = experiment?.Purpose == "challenge" ? "bot-challenges" : exploring ? "bot-exploration" : experiment != null ? "bot-experiments" : "bot-matches";
             var timings = new[] { new List<double>(), new List<double>() };
             var run = new Run
             {
@@ -471,7 +476,11 @@ namespace Script.Tests
                 match = (MatchHost)factory.Create(room);
                 match.Game.TurnManager.OpeningFirstPlayerOverride = openingFirstPlayer;
                 engineAudit = new BotEngineAudit(match.Game);
-                run.FairPlay = !exploring && !calibration;
+                run.FairPlay = !exploring && !calibration && experiment?.Purpose != "challenge";
+                if (experiment?.Purpose == "challenge")
+                    for (int i = 0; i < 2; i++)
+                        if (experiment.Seats[i].Difficulty == BotDifficulty.Hard)
+                            HardBotLibraryPolicy.Attach(match.Game, i + 1, experiment.Seats[i].Archetype);
                 playStatistics = new BotMatchPlayStatistics(match, room);
                 if (exploring) audit = new BotExplorationAudit(match, exploreCode, exploreSeat, subject, support);
                 match.Game.TurnManager.OnPriorityChanged += _ => priorityChanges++;

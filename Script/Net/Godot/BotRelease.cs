@@ -11,7 +11,7 @@ namespace Script.Net.Godot
     internal static class BotRelease
     {
         internal const string FileName = "res://Cards/bot_release.json";
-        internal sealed record Selection(string Version, BotParameters Parameters, string Fallback = null);
+        internal sealed record Selection(string Version, BotParameters Parameters, string Fallback = null, string Strategy = "baseline");
         internal static bool InRange(BotParameters p) => p != null && Math.Abs(p.AssetBias) <= 12 &&
             Math.Abs(p.DrawBias) <= 6 && Math.Abs(p.InvestigationBias) <= 6 && Math.Abs(p.StrengthBias) <= 6 &&
             Math.Abs(p.PowerBias) <= 6 && Math.Abs(p.ResponseBias) <= 6;
@@ -65,7 +65,11 @@ namespace Script.Net.Godot
                 if (!InRange(selected) || string.IsNullOrWhiteSpace(version) || p.EnumerateObject().Count() != 6 ||
                     row.GetProperty("Rollback").GetString() != "baseline" ||
                     version == "baseline" && selected != BotParameters.Default) return Fallback("parameters");
-                return new Selection(version, selected);
+                var strategy = row.TryGetProperty("StrategyVersion", out var field) ? field.GetString() : "baseline";
+                if (strategy != "baseline" && (id != "red-black-bell" ||
+                    (difficulty == BotDifficulty.Normal ? strategy is not ("curve-basic" or "curve-basic-patient") :
+                        strategy is not ("curve-host" or "curve-stakes" or "curve-patient-eye")))) return Fallback("strategy");
+                return new Selection(version, selected, Strategy: strategy);
             }
             catch (Exception) { return Fallback("invalid"); }
         }

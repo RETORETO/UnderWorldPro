@@ -32,6 +32,7 @@ public partial class DeckBuilder : Control
     private List<KeyValuePair<DeckCatalog.DeckSource, List<string>>> _deckLoadGroups;
     /// <summary>「删除」按钮（在「保存」左侧）。</summary>
     private Button _deckDeleteButton;
+    private Button _deckClearButton;
     /// <summary>当前载入/保存的卡组文件路径（删除按钮的默认目标；没载入任何卡组时为 null）。</summary>
     private string _loadedDeckPath;
     /// <summary>卡组提示/确认弹窗（自绘，支持"点弹窗外关闭"）。</summary>
@@ -377,6 +378,9 @@ public partial class DeckBuilder : Control
         foreach (var button in new[] { backButton, _prevPage, _nextPage })
             UITheme.ApplySecondaryButton(button, shellFeedback: true);
         saveButton.Pressed += OnSave;
+        _deckClearButton = GetNode<Button>("DeckPanel/DeckBar/ClearButton");
+        UITheme.ApplySecondaryButton(_deckClearButton, shellFeedback: true);
+        _deckClearButton.Pressed += ClearEditedCards;
         // 【2026-11-29 用户口径】「删除」放在「保存」左侧：删的是**当前载入的卡组**，必须二次确认。
         var deckBar = GetNode<HBoxContainer>("DeckPanel/DeckBar");
         _deckDeleteButton = new Button
@@ -1182,6 +1186,17 @@ public partial class DeckBuilder : Control
         _nameEdit.Text = "";
         RefreshDeckView();
         GD.Print("【DeckBuilder】已切换为新建卡组");
+    }
+
+    // 只修改编辑副本，保留当前文件关联和输入中的名称。
+    private void ClearEditedCards()
+    {
+        HideDeckLoadPanel();
+        _hoverPreview?.HidePreview();
+        _workingCards.Clear();
+        _workingCouncil = "";
+        RefreshDeckView();
+        if (_councilMode) RefreshPoolView();
     }
 
     private void ToggleDeckLoadPanel()
@@ -3283,6 +3298,7 @@ public partial class DeckBuilder : Control
 
         int total = GetDeckCardCount();
         _countLabel.Text = $"{total} 张";
+        _deckClearButton.Disabled = total == 0 && string.IsNullOrEmpty(_workingCouncil);
         // 卡组构成统计条（颜色数量 + 费用数量），必须在 RebuildDeckBoard 之后调用：
         // 它复用那一趟已加载好的模板缓存 _boardData，不额外 Load 模板。
         RefreshDeckStats();

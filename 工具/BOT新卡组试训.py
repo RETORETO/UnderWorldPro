@@ -49,12 +49,17 @@ def baseline_plan(source, level):
     b.require(plan["FirstPlayers"] == [1, 2], "新卡组须交换席位与先手，FirstPlayers 使用 [1, 2]")
     roster = catalog()
     subject = plan["Subject"]
-    b.require(subject["Id"] not in roster and set(subject) <= {"Id","DeckPath","Name","Archetype","StrategyVersion"}
+    # 复跑已转入名单的旧试训配置时，牌表必须仍与注册 ID 绑定，不能冒用同名身份。
+    if subject["Id"] in roster:
+        path = b.ROOT / b.deck_key(subject["DeckPath"])
+        b.require(path.is_file() and b.sha(path.read_bytes().removeprefix(b"\xef\xbb\xbf")) == roster[subject["Id"]],
+                  "已入名单的试训只能复跑同一份牌表")
+    b.require(set(subject) <= {"Id","DeckPath","Name","Archetype","StrategyVersion"}
               and subject.get("StrategyVersion", "baseline") in STRATEGIES,
               "试训卡组须独立注册，使用 DeckPath 指向牌表")
     ids = plan["Opponents"]
     hold = plan["Holdout"]["Opponents"]
-    b.require(set(ids + hold) <= set(roster) and len(set(ids + hold)) == len(ids + hold),
+    b.require(set(ids + hold) <= set(roster) - {subject["Id"]} and len(set(ids + hold)) == len(ids + hold),
               "训练、留出对手须为不同的内置 ID")
     base = multi.versions(plan)
     profile = dict(subject, Difficulty=level)

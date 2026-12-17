@@ -28,6 +28,25 @@ class MultiTests(BatchFixture):
             mock.start()
             self.addCleanup(mock.stop)
 
+    def test_registered_bell_strategy_survives_incremental_freeze(self):
+        first, second = self.root / "first.json", self.root / "second.json"
+        live = batch.ROOT / "Cards/bot_release.json"
+        with redirect_stdout(io.StringIO()):
+            release.freeze([], first, None, live)
+            release.freeze([], second, None, first)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        rows = release.previous_profiles(second, release.catalog())
+        self.assertEqual(rows["red-black-bell", "Normal"]["StrategyVersion"], "curve-basic-patient")
+        for level in ("Medium", "Hard"):
+            self.assertEqual(rows["red-black-bell", level]["StrategyVersion"], "curve-patient-eye")
+
+    def test_difficulty_keeps_its_own_strategy(self):
+        trial = dict(StrategyVersion="curve-host", ParameterVersion="test", Parameters=batch.DEFAULT_WEIGHTS)
+        simple = multi.trial_for_level(dict(StrategyVersion="curve-basic"), trial)
+        self.assertEqual(simple["StrategyVersion"], "curve-basic")
+        self.assertEqual(simple["Parameters"], trial["Parameters"])
+        self.assertEqual(trial["StrategyVersion"], "curve-host")
+
     def gate(self, engine, dest, flags, timeout):
         entry = Path(flags[1].split("=", 1)[1])
         batch.save(Path(str(entry) + ".result.json"),

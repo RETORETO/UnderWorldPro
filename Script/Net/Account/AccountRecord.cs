@@ -46,6 +46,7 @@ namespace Script.Net.Account
         /// <summary>战绩（对局结算时累加；重启不丢）。</summary>
         public int Wins;
         public int Losses;
+        public System.Collections.Generic.Dictionary<string, int> ChallengeWins;
 
         /// <summary>该账号是否已经"可找回/可跨设备"（绑了密码）。</summary>
         public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);

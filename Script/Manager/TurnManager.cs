@@ -3447,6 +3447,9 @@ public partial class TurnManager : Node
                         OptionUids = remaining.ConvertAll(t => t.Source?.UID ?? t.DisplayName),
                         OptionForced = remaining.ConvertAll(t => t.EffectDataRef != null && t.EffectDataRef.Forced),
                         OptionEffectIds = remaining.ConvertAll(t => t.EffectDataRef?.EffectId),
+                        OptionDrawCounts = remaining.Exists(t => t.EffectDataRef?.EffectId == "JC080_1_PlaceMarksOnDraw")
+                            ? remaining.ConvertAll(t => t.EffectDataRef?.EffectId == "JC080_1_PlaceMarksOnDraw"
+                                ? Math.Max(0, t.EventAmount) : 0) : null,
                         OptionSealedHostControllers = remaining.ConvertAll(t =>
                             t.EffectDataRef?.EffectId == "WM069_2_BlankSealedHost" &&
                             t.SealedHostLock is { IsLocked: true } host

@@ -296,28 +296,8 @@ namespace Script.Net.Godot
                     (target.IsExertingEffects && target.PlayerTemplate.EffectDataList.Any(e => e?.Timing is
                         EffectTiming.CharacterActivated or EffectTiming.OnTurnStarted or EffectTiming.Continuous) ? 3 : 0)))
                 .DefaultIfEmpty(0).Max();
-            var rule = effect.Target;
-            if (rule == null || rule.Kind != TargetKind.Character || rule.IsLocalZone ||
-                rule.StructuredFilter || !string.IsNullOrEmpty(rule.Filter) || rule.SpecAlt != null ||
-                rule.Restrictions.Any(condition => condition is not (TargetRestriction.None or TargetRestriction.Enemy)))
-                return immediate;
-            var cardsInDeck = game.ZoneManager.GetZoneCards(CardZone.Deck, enemy);
-            var library = game.DeckManager.BotLibrary;
-            int enemyFunds = purpose == BotLibraryPurpose.Investigation
-                ? game.ZoneManager.GetZoneCards(CardZone.AssetZone, enemy).Count
-                : game.PlayerManager.GetAvailableMana(enemy);
-            bool window = game.TurnManager.CurrentPhase <= (game.TurnManager.FirstPlayerId == enemy
-                ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond);
-            if (!window && purpose != BotLibraryPurpose.Investigation) return immediate;
-            double followup = cardsInDeck.Take(1).Concat(cardsInDeck.TakeLast(1)).Distinct()
-                .Where(row => !library.CanReorder(enemy) || library.IsObserved(enemy, row))
-                .Where(row => row.PlayerTemplate is { Cost: >= 0, ExtraCost: null,
-                    CannotBePlayedNormally: false, PlayFromGraveyardOnly: false } body &&
-                    body.CategoryFlag.HasFlag(CardCategory.Character) && !body.HasUnconditionalInherentKeyword("屏障") &&
-                    game.TurnManager.CanPayNormalPlayLoyalty(enemy, body) && CurrentPrice(game, enemy, row) <= enemyFunds)
-                .Select(row => Math.Min(6, row.PlayerTemplate.Power + row.PlayerTemplate.Strength * 0.5))
-                .DefaultIfEmpty(0).Max();
-            return immediate + followup;
+            // 仅按场上可见的合法目标估值，不预测对手牌库顶底。
+            return immediate;
         }
 
         // 取牌仍按本身的打法估值，缺资产时只给可消耗的材料额外加分。

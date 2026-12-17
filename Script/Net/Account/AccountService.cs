@@ -732,6 +732,7 @@ namespace Script.Net.Account
                 if (d == null) continue;
                 if (target.FindDeck(d.Name) == null) target.Decks.Add(d);
             }
+            Script.IO.SoloChallenge.Merge(ref target.ChallengeWins, old.ChallengeWins);
             target.Wins += old.Wins;
             target.Losses += old.Losses;
         }

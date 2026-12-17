@@ -924,8 +924,26 @@ namespace Script.Tests
                 color.Select(0);
                 color.EmitSignal(OptionButton.SignalName.ItemSelected, 0L);
 
-                // ⑤ 删除：先弹确认；点弹窗外面＝取消
+                // 清空只影响编辑副本，保留尚未保存的名称和文件关联。
                 Call(b, "LoadDeckFromFile", path);
+                Call(b, "SetCouncil", "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres");
+                var clear = b.GetNode<Button>("DeckPanel/DeckBar/ClearButton");
+                var name = (LineEdit)Fld(b, "_nameEdit");
+                name.Text = "尚未保存的卡组名";
+                var saved = Godot.FileAccess.GetFileAsString(path);
+                Assert.IsFalse(clear.Disabled);
+                clear.EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual("0 张", ((Label)Fld(b, "_countLabel")).Text);
+                Assert.AreEqual("", (string)Fld(b, "_workingCouncil"));
+                Assert.AreEqual("尚未保存的卡组名", name.Text);
+                Assert.AreEqual(path, (string)Fld(b, "_loadedDeckPath"));
+                Assert.AreEqual(saved, Godot.FileAccess.GetFileAsString(path));
+                Assert.IsTrue(clear.Disabled);
+                Call(b, "LoadDeckFromFile", path);
+                Assert.AreEqual("1 张", ((Label)Fld(b, "_countLabel")).Text);
+                Assert.IsFalse(clear.Disabled);
+
+                // ⑤ 删除：先弹确认；点弹窗外面＝取消
                 Assert.AreEqual(path, (string)Fld(b, "_loadedDeckPath"), "载入后应记住当前卡组路径");
                 Call(b, "OnDeleteDeck");
                 var modal = (Control)Fld(b, "_deckModal");

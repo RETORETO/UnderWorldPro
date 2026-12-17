@@ -87,16 +87,20 @@ namespace Script.Net.Godot
         private IReadOnlyDictionary<string, int> Inventory(GameSnapshot snap)
             => Exploration == null ? null : ExplorationInventory?.Invoke(snap);
 
+        private readonly BotHandInspection _inspection = new();
+
         private BotOpponentInfo PlanningView(GameSnapshot snap)
         {
             ObservePlanningView?.Invoke(snap);
-            return BotOpponentInfo.Visible(snap, MySeat, Difficulty);
+            return BotOpponentInfo.Visible(snap, MySeat, Difficulty,
+                Archetype == "yellow-white-spells" ? _inspection.Current(snap, MySeat) : null);
         }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
         internal BotBrain.IExploration Exploration { get; init; }
         internal string DeckJson { get; init; }
+        private int? _submittedShields;
         internal double AssetBias { get; init; }
         internal BotParameters Parameters { get; init; }
         internal BotRelease.Selection Release { get; init; }
@@ -321,6 +325,7 @@ namespace Script.Net.Godot
                     PlanOptions = PlanOptions,
                     DelayedPlay = _delayedPlay,
                     SubmittedDeck = DeckJson,
+                    SubmittedShields = _submittedShields,
                     CurveGoals = CurveGoals,
                     AssetBias = AssetBias,
                     Parameters = Parameters,
@@ -344,6 +349,8 @@ namespace Script.Net.Godot
                     CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
                         Ability(uid, effect) != null,
                     PlayCost = PlayCost,
+                    QualifiesForReveal = (uid, filter) => InstanceOf(uid) is { PlayerTemplate: { } card } instance &&
+                        CostModFilter.Matches(filter, instance, card.CardName, card.Organization),
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
@@ -396,6 +403,8 @@ namespace Script.Net.Godot
         {
             if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
                 !ClaimChoice(req, MySeat, _answeredRequests)) return;
+            if (Archetype == "yellow-white-spells" && req.RequestKind == ChoiceRequest.Kind.InspectCards)
+                _inspection.Observe(snap, MySeat, req);
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
             bool audit = WebPerfParams.FrameAudit;
             ulong auditStart = audit ? Time.GetTicksUsec() : 0;
@@ -424,7 +433,9 @@ namespace Script.Net.Godot
                 PlannedActivationAnswer(req, _plannedActivation) ??
                 PlannedSacrificeAnswer(req, _lastPlaySource, _plannedSacrifice) ??
                 BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
-                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, Inventory(snap));
+                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, Inventory(snap),
+                    (PlanOptions & BotPlanOptions.DuelBudget) != 0, (PlanOptions & BotPlanOptions.DuelStakes) != 0,
+                    PlanOptions);
             if (Exploration != null) result = Exploration.SelectChoice(snap, MySeat, req, result);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
@@ -899,6 +910,9 @@ namespace Script.Net.Godot
                 _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = "{}" });
                 return;
             }
+            if ((PlanOptions & BotPlanOptions.Angel) != 0)
+                _submittedShields = deck.Cards.Where(c => System.IO.Path.GetFileNameWithoutExtension(c.TemplatePath)
+                    .StartsWith("JC078_", StringComparison.Ordinal)).Sum(c => c.Copies);
             _session.Send(new LobbyRequest
             {
                 Kind = LobbyRequestKind.SelectDeck,

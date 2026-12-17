@@ -18,6 +18,10 @@ namespace Script.Tests
                     var row = BotRelease.Resolve(deck.DeckPath, level);
                     Assert.IsNull(row.Fallback, $"{deck.Id} {level} {row.Fallback}");
                     Assert.IsTrue(BotRelease.InRange(row.Parameters));
+                    if (deck.Id == "red-black-bell")
+                        Assert.AreEqual(level == BotDifficulty.Normal ? "curve-basic-patient" : "curve-patient-eye",
+                            row.Strategy);
+                    else Assert.AreEqual("baseline", row.Strategy);
                     expected++;
                 }
             using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(BotRelease.FileName));

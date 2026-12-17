@@ -40,6 +40,174 @@ namespace Script.Tests
             }
         }
 
+        public void TestDeployEyeChecksSeparateAssetForNextRound()
+        {
+            var p = new Position();
+            p.Add("eye", "XQ028");
+            p.Add("first", "XQ029", CardZone.AssetZone);
+            BotCurvePlanner Plan() => new(p.Snap, 1, p.Hand, new BotBrain.ActionContext
+            {
+                TemplateOf = p.Context.TemplateOf, CanEstablish = _ => true, Difficulty = BotDifficulty.Medium,
+                PlanOptions = BotCurvePlanner.Options("curve-open-eye")
+            }, 1);
+            Assert.IsTrue(Plan().DeploymentLoss("eye") > 0);
+            p.Add("spare", "JC076");
+            Assert.AreEqual(0d, Plan().DeploymentLoss("eye"));
+            Assert.IsTrue(Plan().Commitment("eye") > 0);
+        }
+
+        private static Position RefillPosition()
+        {
+            var p = new Position();
+            p.Snap.AreaCards[0].ZoneDetailId = "1";
+            p.Snap.AreaCards[1].ZoneDetailId = "2";
+            p.Add("spell", "JC049");
+            p.Add("low", "JC043", CardZone.AreaZone, area: "a");
+            p.Add("eye", "JC044", CardZone.AreaZone, area: "b");
+            for (int i = 0; i < 8; ++i) p.Add("deck" + i, "JC042", CardZone.Deck);
+            p.Snap.View.QuickPlayUids = new() { "spell" };
+            p.Snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "spell" });
+            return p;
+        }
+
+        public void TestWhisperNeedsFaceUpPaymentAndWaitsWithFullHand()
+        {
+            var p = RefillPosition();
+            bool Offered(string strategy)
+            {
+                bool seen = false;
+                BotBrain.DecideAction(p.Snap, 1, context: new BotBrain.ActionContext
+                {
+                    PlanCurve = true, PlanOptions = BotCurvePlanner.Options(strategy),
+                    Difficulty = BotDifficulty.Medium, TemplateOf = p.Context.TemplateOf,
+                    ObserveCandidate = action => seen |= action.Key == "play:spell"
+                });
+                return seen;
+            }
+            Assert.IsTrue(Offered("curve-patient"));
+            p.Add("x", "JC052");
+            p.Add("y", "JC094");
+            Assert.IsTrue(Offered("curve-host"));
+            Assert.IsTrue(!Offered("curve-patient"));
+            foreach (var c in p.Snap.Zones.Where(c => c.Zone == CardZone.AreaZone)) c.IsCovert = true;
+            p.Add("skull", "JZ040", CardZone.AttachedZone, area: "a");
+            Assert.IsTrue(!Offered("curve-host"));
+        }
+
+        public void TestReleasedBellWaitsForInvestigationBeforeSacrificingHerald()
+        {
+            foreach (var level in System.Enum.GetValues<BotDifficulty>())
+            {
+                var deck = Script.IO.BotDeckCatalog.Profiles.First(d => d.Id == "red-black-bell");
+                var release = BotRelease.Resolve(deck.DeckPath, level);
+                var p = RefillPosition();
+                p.Snap.TurnCount = 5;
+                p.Snap.CombatAreaNo = 2;
+                p.Snap.Zones.First(c => c.Uid == "low").Zone = CardZone.Graveyard;
+                var eye = p.Snap.Zones.First(c => c.Uid == "eye");
+                eye.CurrentStrength = 1;
+                p.Add("enemy", "JC086", CardZone.AreaZone, 2, "b").CurrentStrength = 2;
+                p.Add("other1", "JC052");
+                p.Add("other2", "JC094");
+                bool UsesWhisper(TurnManager.TurnPhase phase)
+                {
+                    p.Snap.CurrentPhase = (int)phase;
+                    bool offered = false;
+                    var choice = BotBrain.DecideAction(p.Snap, 1, context: new BotBrain.ActionContext
+                    {
+                        PlanCurve = BotCurvePlanner.IsCurve(release.Strategy),
+                        PlanOptions = BotCurvePlanner.Options(release.Strategy), Archetype = deck.Id,
+                        Difficulty = level, TemplateOf = p.Context.TemplateOf,
+                        ObserveCandidate = a => offered |= a.Key == "play:spell"
+                    });
+                    return phase == TurnManager.TurnPhase.ActionFirst ? offered : choice?.Key == "play:spell";
+                }
+                Assert.IsTrue(!UsesWhisper(TurnManager.TurnPhase.ActionFirst), $"{level} should keep the eye");
+                foreach (var c in p.Hand.Where(c => c.Uid != "spell")) c.Zone = CardZone.Graveyard;
+                Assert.IsTrue(!UsesWhisper(TurnManager.TurnPhase.ActionFirst), $"{level} last card is not a reason to lose the eye");
+                Assert.IsTrue(UsesWhisper(TurnManager.TurnPhase.CombatInvestigation), $"{level} should use the lethal window");
+                eye.HasDamageShield = true;
+                Assert.IsTrue(!UsesWhisper(TurnManager.TurnPhase.CombatInvestigation));
+                p.Add("walker", "JC085", CardZone.AreaZone, area: "a");
+                Assert.IsTrue(UsesWhisper(TurnManager.TurnPhase.ActionFirst));
+                var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectTarget, ForceChoice = true,
+                    SourceUid = "spell", OptionUids = new() { "eye", "walker" } };
+                var payment = BotBrain.DecideChoice(req, p.Snap, 1, null, p.Context.TemplateOf, null, null,
+                    level, deck.Id, null, paymentOptions: BotCurvePlanner.Options(release.Strategy));
+                Assert.AreEqual("walker", payment.SelectedUid);
+            }
+        }
+
+        public void TestPatientRefillAtLastContestAndCleanup()
+        {
+            var p = RefillPosition();
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.CombatPower;
+            p.Snap.CombatAreaNo = 1;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Choose(p, "curve-patient").Kind);
+            p.Snap.CombatAreaNo = 2;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Choose(p, "curve-patient").Kind);
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.EndCleanup;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Choose(p, "curve-patient").Kind);
+            Assert.AreEqual("low", new BotTactics(p.Snap, 1).RefillVictim(new[] { "eye", "low" }, true));
+            p.Add("x", "JC052");
+            p.Add("y", "JC094");
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Choose(p, "curve-patient").Kind);
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            Assert.IsTrue(Choose(p, "curve-patient").Key != "play:spell");
+        }
+
+        public void TestQueuedClaimSelectsReturningCharacterFromLegalOptions()
+        {
+            var p = RefillPosition();
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.CombatPower;
+            p.Snap.Stack.Add(new StackEntrySnap { WonAreaUid = "b" });
+            var walk = p.Add("walk", "JC087", CardZone.AreaZone, area: "b");
+            Assert.IsTrue(!new BotTactics(p.Snap, 1).LastUse(walk));
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Choose(p, "curve-patient").Kind);
+            var req = new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectTarget, ForceChoice = true,
+                SourceUid = "spell", OptionUids = new() { "low", "walk", "eye" } };
+            var choice = BotBrain.DecideChoice(req, p.Snap, 1, null, p.Context.TemplateOf, null, null,
+                BotDifficulty.Medium, null, null, paymentOptions: BotCurvePlanner.Options("curve-patient"));
+            Assert.AreEqual("eye", choice.SelectedUid);
+            Assert.IsTrue(new BotTactics(p.Snap, 1).RefillVictim(new[] { "low", "walk" }, true) == null);
+        }
+
+        public void TestLastUseOnlyAfterInvestigationWithForcedLethal()
+        {
+            var p = new Position();
+            p.Snap.AreaCards[0].ZoneDetailId = "1";
+            p.Snap.CombatAreaNo = 1;
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.CombatInvestigation;
+            var eye = p.Add("eye", "JC044", CardZone.AreaZone, area: "a");
+            eye.CurrentStrength = 1;
+            var rival = p.Add("rival", "JC086", CardZone.AreaZone, 2, "a");
+            rival.CurrentStrength = 2;
+            p.Add("spell", "JC049");
+            for (int i = 0; i < 8; ++i) p.Add("deck" + i, "JC042", CardZone.Deck);
+            p.Snap.View.QuickPlayUids = new() { "spell" };
+            p.Snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "spell" });
+            bool AtRisk() => new BotTactics(p.Snap, 1).LastUse(eye);
+            Assert.IsTrue(AtRisk());
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Choose(p, "curve-host").Kind);
+            // The dying character cannot break a later influence tie.
+            p.Snap.Players[0].RemainingTieBreaks = 1;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Choose(p, "curve-recycle").Kind);
+            eye.HasDamageShield = true;
+            Assert.IsTrue(!AtRisk());
+            eye.HasDamageShield = false;
+            rival.CurrentStrength = 1;
+            Assert.IsTrue(!AtRisk());
+            rival.CurrentStrength = 2;
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            Assert.IsTrue(!AtRisk());
+            p.Snap.CurrentPhase = (int)TurnManager.TurnPhase.CombatInvestigation;
+            p.Snap.SkippedAreaContests = new() { ["a"] = 2 };
+            Assert.IsTrue(!AtRisk());
+            p.Snap.SkippedAreaContests.Clear();
+            p.Add("other", "JC085", CardZone.AreaZone, area: "a");
+            Assert.IsTrue(!AtRisk());
+        }
+
         public void TestOpeningFundsRetainedEyeAndDoesNotSpendItTwice()
         {
             var p = new Position();

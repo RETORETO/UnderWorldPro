@@ -202,6 +202,13 @@ def pick_trial(current, parent, viable):
     return trained, trial
 
 
+def trial_for_level(base, trial):
+    # 跨档仅移植六项权重，保持受测档自己已发布的决策范围。
+    if "StrategyVersion" in trial or base.get("StrategyVersion", "baseline") != "baseline":
+        return {**trial, "StrategyVersion": base.get("StrategyVersion", "baseline")}
+    return trial
+
+
 def immutable(path, data):
     if path.exists():
         require(load(path) == data, f"输入或锁定版本变化，无法复用 {path}")
@@ -285,7 +292,7 @@ def level_bases(plan, unlisted, path=None):
     from bot_batch import ROOT
     profiles = previous_profiles(path or ROOT / "Cards/bot_release.json", catalog())
     key = plan["Subject"]["Id"]
-    return {level: dict(StrategyVersion="baseline", ParameterVersion=row["ParameterVersion"],
+    return {level: dict(StrategyVersion=row.get("StrategyVersion","baseline"), ParameterVersion=row["ParameterVersion"],
                         Parameters=row["Parameters"])
             for level in LEVELS for row in [profiles[key, level]]}
 
@@ -373,7 +380,8 @@ def run(args, source):
         register(ledger, owner, plan, match, runtime, sha(encode(lock)))
         for level in LEVELS:
             base = bases[level]
-            outcome = stage(f"evaluation-{level}", base, trial, base, None, level)
+            level_trial = trial_for_level(base, trial)
+            outcome = stage(f"evaluation-{level}", base, level_trial, base, None, level)
             if not outcome:
                 return publish(out, report)
             row, evidence = outcome
@@ -381,7 +389,7 @@ def run(args, source):
             promote, reason = selection(row["Metrics"], trained)
             row["Reason"] = ("选择候选" if promote else "沿用现行版本") + "。" + reason
             choices.append(dict(Id=report["Subject"], Difficulty=level, Archetype=lock["Archetype"],
-                                DeckSha256=lock["DeckSha256"], Reason=reason, **{**base, **(trial if promote else {})}))
+                                DeckSha256=lock["DeckSha256"], Reason=reason, **{**base, **(level_trial if promote else {})}))
             publish(out, report)
         save(out / "choices.json", choices)
         report.update(Status="completed", Choices=choices)

@@ -13,7 +13,9 @@ class ReplayTests(unittest.TestCase):
         body = 'a\nconst GODOT_CONFIG = {"args":["--foo","--wp-auto=old"],"canvasResizePolicy":2};\nb'
         data = launch_page(body, "botvsbot").decode()
         config = json.loads(data.splitlines()[1].split("=", 1)[1].rstrip(";"))
-        self.assertEqual(config, {"args": ["--foo", "--wp-auto=botvsbot"], "canvasResizePolicy": 2})
+        self.assertEqual(config, {"args": ["--foo", "--wp-auto=botvsbot", "--wp-animlog"], "canvasResizePolicy": 2})
+        self.assertIn(b"--wp-botprofile=red-black-bell", launch_page(body, "botvsbot", "red-black-bell"))
+        self.assertNotIn(b"--wp-animlog", launch_page(body, "botcheck"))
         self.assertTrue(data.startswith("a\n") and data.endswith("\nb"))
         with self.assertRaises(ValueError):
             launch_page(body, "bad")
