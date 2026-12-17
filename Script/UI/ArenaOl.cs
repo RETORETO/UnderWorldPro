@@ -15387,9 +15387,6 @@ namespace Script.UI
                 && view.BasicPaidRevealQuotes?.Values.Any(cost => cost >= 0 && cost <= players.GetAvailableMana(seat)) == true)
                 return true;
             if (zones == null) return false;
-            if (zones.GetZoneCards(CardZone.AssetZone, seat).Any(card => card.ControllerId == seat && !card.IsTapped))
-                return true;
-
             return zones.GetZoneCards(CardZone.AreaZone, seat).Concat(zones.GetZoneCards(CardZone.AttachedZone, seat))
                 .Any(card => card.ControllerId == seat && !card.IsTapped
                     && ActivateEligibility.GetTapTemporaryManaAmount(card) > 0);

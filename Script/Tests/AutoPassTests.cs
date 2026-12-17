@@ -908,6 +908,16 @@ namespace Script.Tests
                 client.ApplySnapshot(game.BuildSnapshotFor(seat));
                 arena.TickAutoPassForTest();
                 Assert.AreEqual(1, passes, "只剩付不起额外费用流程的暗藏者时自动让过");
+
+                foreach (var asset in game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat))
+                    asset.IsTapped = false;
+                Assert.AreEqual(3, game.PlayerManager.GetAvailableMana(seat), "未横置资产仍提供可用费用");
+                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                var smart = FindByName<Button>(bar, "SmartPassButton");
+                smart.EmitSignal(Button.SignalName.Pressed);
+                smart.EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(2, passes, "单纯可以横置资产取费时仍应自动让过");
             }
             finally
             {

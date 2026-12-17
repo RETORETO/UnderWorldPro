@@ -66,7 +66,10 @@ namespace Script.Net.Godot
                     row.GetProperty("Rollback").GetString() != "baseline" ||
                     version == "baseline" && selected != BotParameters.Default) return Fallback("parameters");
                 var strategy = row.TryGetProperty("StrategyVersion", out var field) ? field.GetString() : "baseline";
-                if (strategy != "baseline" && (id != "red-black-bell" ||
+                if (strategy != "baseline" &&
+                    !(id == "white-anglican" && strategy == "angel-tenure") &&
+                    !(id == "green-black-renown" && strategy == "renown-victory") &&
+                    (id != "red-black-bell" ||
                     (difficulty == BotDifficulty.Normal ? strategy is not ("curve-basic" or "curve-basic-patient") :
                         strategy is not ("curve-host" or "curve-stakes" or "curve-patient-eye")))) return Fallback("strategy");
                 return new Selection(version, selected, Strategy: strategy);

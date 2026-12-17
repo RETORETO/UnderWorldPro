@@ -21,7 +21,10 @@ namespace Script.Tests
                     if (deck.Id == "red-black-bell")
                         Assert.AreEqual(level == BotDifficulty.Normal ? "curve-basic-patient" : "curve-patient-eye",
                             row.Strategy);
+                    else if (deck.Id == "white-anglican") Assert.AreEqual("angel-tenure", row.Strategy);
+                    else if (deck.Id == "green-black-renown") Assert.AreEqual("renown-victory", row.Strategy);
                     else Assert.AreEqual("baseline", row.Strategy);
+                    if (row.Strategy != "baseline") Assert.IsTrue(BotCurvePlanner.IsCurve(row.Strategy));
                     expected++;
                 }
             using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(BotRelease.FileName));
