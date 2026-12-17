@@ -25,6 +25,36 @@ namespace Script.Tests
     {
         private const string ArenaScenePath = "res://Scenes/Net/ArenaOl.tscn";
 
+        public void TestTouch_双击仅补标同一目标的连续轻触()
+        {
+            var taps = new ArenaOl.TouchDoubleTap();
+            bool Tap(ulong time, string uid, float x = 100, int device = (int)InputEvent.DeviceIdEmulation,
+                bool drag = false, bool native = false)
+            {
+                using var mb = new InputEventMouseButton
+                {
+                    ButtonIndex = MouseButton.Left, Device = device, GlobalPosition = new Vector2(x, 100),
+                    Pressed = true, DoubleClick = native
+                };
+                taps.Update(mb, time, uid);
+                bool result = mb.DoubleClick;
+                if (drag)
+                {
+                    using var move = new InputEventMouseMotion { Device = device, GlobalPosition = new Vector2(x + 80, 100) };
+                    taps.Update(move, time + 20);
+                }
+                mb.Pressed = false;
+                mb.DoubleClick = false;
+                taps.Update(mb, time + 40);
+                return result;
+            }
+
+            Assert.IsTrue(!Tap(0, "A") && Tap(240, "A", 110) && !Tap(340, "A"), "轻微偏移可双击，三连点只触发一次");
+            Assert.IsTrue(!Tap(450, "B") && !Tap(950, "B") && !Tap(1100, "B", 180), "换卡、超时、距离过远不触发");
+            Assert.IsTrue(!Tap(1700, "A", drag: true) && !Tap(1900, "A"), "拖出再返回不算轻触");
+            Assert.IsTrue(!Tap(2000, "A", device: 0) && Tap(2100, "A", device: 0, native: true), "保留鼠标原生判定");
+        }
+
         /// <summary>
         /// 实例化一个真战场并挂进场景树（触发 `_Ready` ⇒ 绑定 `CommandInput` 等节点）。
         ///

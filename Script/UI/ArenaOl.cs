@@ -8776,9 +8776,64 @@ namespace Script.UI
             }
         }
 
+        // Web 触屏模拟的左键可能没有 DoubleClick。只补标原事件，让拖拽、地区和 GUI 共用一次判定。
+        internal sealed class TouchDoubleTap
+        {
+            private const ulong WindowMs = 420;
+            private const float Slop = 24; // 战场视口坐标
+            private string _target;
+            private Vector2 _start;
+            private ulong _time;
+            private bool _released;
+
+            internal void Update(InputEvent ev, ulong now, string target = null)
+            {
+                if (ev is InputEventMouseMotion motion)
+                {
+                    if (_target != null && !_released && motion.GlobalPosition.DistanceTo(_start) > Slop)
+                        _target = null;
+                    return;
+                }
+                if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
+                if (mb.Device != InputEvent.DeviceIdEmulation || mb.Canceled || mb.DoubleClick)
+                {
+                    _target = null;
+                    return;
+                }
+                if (!mb.Pressed)
+                {
+                    _released = mb.GlobalPosition.DistanceTo(_start) <= Slop;
+                    return;
+                }
+                if (_released && target != null && target == _target && now - _time <= WindowMs
+                    && mb.GlobalPosition.DistanceTo(_start) <= Slop)
+                {
+                    mb.DoubleClick = true;
+                    _target = null;
+                    return;
+                }
+                _target = target;
+                _start = mb.GlobalPosition;
+                _time = now;
+                _released = false;
+            }
+        }
+
+        private readonly TouchDoubleTap _touchDoubleTap = new();
+
         /// <summary>反引号 ` 切换 PM 命令输入框可见性（与单机 Arena 的按键一致，Key 96）。</summary>
         public override void _Input(InputEvent @event)
         {
+            if (@event is InputEventMouse)
+            {
+                string target = null;
+                if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } touch
+                    && touch.Device == InputEvent.DeviceIdEmulation && !PhaseInputLocked
+                    && !_activationTargetActive && !_activationSelectionBusy && !_noticeWindowOpen
+                    && _badgePeek?.ContainsGlobalPoint(touch.GlobalPosition) != true)
+                    target = PickPmDirectUidAt(touch.GlobalPosition) ?? PickPmAreaAt(touch.GlobalPosition)?.AreaUID;
+                _touchDoubleTap.Update(@event, Time.GetTicksMsec(), target);
+            }
             CancelStackFollowOnScrollInput(@event);
             if (PanAreas(@event)) { AcceptEvent(); return; }
             if (PhaseInputLocked)
