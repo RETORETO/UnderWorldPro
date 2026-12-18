@@ -2521,6 +2521,7 @@ public partial class TurnManager : Node
                         : byChoice ? "选择要移除标志的卡（每张可多次点击累加，至少 1 个）" : "选择要移除标志的卡",
                     ForceChoice = true,
                     ActivationCost = Script.Net.ActivationCostSlot.Markers,
+                    IsTimeMarkerCost = ability.CounterCost.Markers.Contains(GameMarkers.Time),
                     Amount = exact > 0 ? exact : byChoice ? 1 : ability.CounterCost.Amount,
                     NumberMax = exact,
                 };
@@ -6496,6 +6497,7 @@ public partial class TurnManager : Node
                         ForceChoice = true,
                         Prompt = tmpl.ExtraCost.CounterCostIsPaymentOnly ? "额外费用：分配移除的时间标志"
                             : "额外费用：分配移除的时间标志（每个减少1费用）",
+                        IsTimeMarkerCost = spec.Markers.Contains(GameMarkers.Time),
                         NumberMin = optional ? 0 : 1,
                         NumberMax = EE.GetCounterCostAvailableTotal(instance, spec),
                     };
@@ -7702,7 +7704,7 @@ public partial class TurnManager : Node
                     if (picked == null)
                     { failReason = $"指定的弃牌候选 {extraRevealUids[0]} 不是手牌中的【{wantColor}】牌"; return false; }
                     extraRevealCards.Add(picked);
-                    GD.Print($"[TurnManager] 🗑 【K10 额外费用】{tmpl.CardName}：弃一张【{wantColor}】牌" +
+                    if (log) GD.Print($"[TurnManager] 🗑 【K10 额外费用】{tmpl.CardName}：弃一张【{wantColor}】牌" +
                              $"（{picked.PlayerTemplate?.CardName}，不展示）");
                     return true;
                 }
@@ -7774,7 +7776,7 @@ public partial class TurnManager : Node
                     extraRevealCards.Add(c);
                 }
                 extraDiscount = extraRevealCards.Count;   // 「每横置一个 … 减少 1」
-                GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：横置 {extraDiscount} 个" +
+                if (log) GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：横置 {extraDiscount} 个" +
                          $"『{extraSpec.TapSubCategory}』→ 减免 {extraDiscount}");
                 return true;
             }
@@ -9901,6 +9903,67 @@ public partial class TurnManager : Node
                 out _, out _, out int added, out int reduction, out _, log: false)) return null;
         bool free = Script.Manager.SorceryFreeCastRule.IsFreeCast(playerId, template, _cardManager);
         return free ? 0 : QuotePlayCost(playerId, card, target, false, reduction, out _) + added;
+    }
+
+    internal int? QuoteMinimumPlayMana(int playerId, CardInstance card, CardInstance target = null)
+    {
+        var template = card.PlayerTemplate;
+        var extra = template.ExtraCost;
+        List<string> choices = null;
+        if (ExtraCostAppliesNow(extra, card))
+        {
+            switch (extra.Kind)
+            {
+                case ExtraCostKind.RevealHandCards:
+                    var hand = GetExtraCostRevealCandidates(playerId, card)
+                        .Where(candidate => candidate.ControllerId == playerId).ToList();
+                    choices = hand.Where(candidate => IsQualifiedRevealCard(template, candidate))
+                        .Select(candidate => candidate.UID).ToList();
+                    if (extra.Mandatory && choices.Count == 0 && hand.Count > 0) choices.Add(hand[0].UID);
+                    break;
+                case ExtraCostKind.SacrificeMany:
+                    var victims = EE.GetSacrificeCandidates(card, extra.Sacrifice ?? new SacrificeCostSpec());
+                    choices = (extra.SacrificeCount > 0 ? victims.Take(extra.SacrificeCount) : victims)
+                        .Select(candidate => candidate.UID).ToList();
+                    break;
+                case ExtraCostKind.TapAnySubCategory:
+                    choices = GetExtraCostTapCandidates(playerId, extra.TapSubCategory, extra.TapIncludesAttachments)
+                        .Select(candidate => candidate.UID).ToList();
+                    break;
+                case ExtraCostKind.PayFixedMana when extra.Mandatory:
+                    choices = new List<string> { card.UID };
+                    break;
+                case ExtraCostKind.DiscardColored when extra.Mandatory:
+                    choices = GetExtraCostDiscardCandidates(playerId, card, extra.DiscardColor)
+                        .Take(1).Select(candidate => candidate.UID).ToList();
+                    break;
+            }
+        }
+        if (!TryResolveExtraCost(template, card, playerId, target?.UID, null, choices,
+                out _, out _, out int added, out int reduction, out _, log: false))
+            return null;
+        bool free = Script.Manager.SorceryFreeCastRule.IsFreeCast(playerId, template, _cardManager);
+        int cost = QuotePlayCost(playerId, card, target, free, reduction, out _);
+        if (extra?.CounterDiscount is { } counters)
+        {
+            int remaining = counters.SplitAmountAcrossCards ? counters.Amount : int.MaxValue;
+            var allocation = new Dictionary<string, int>();
+            foreach (var candidate in EE.GetCounterCostCandidates(card, counters))
+            {
+                int count = Math.Min(remaining, EE.GetMarkerCountOnCard(candidate, counters));
+                if (count <= 0) continue;
+                allocation[candidate.UID] = count;
+                remaining -= count;
+            }
+            if (allocation.Count == 0 && !extra.CounterDiscountOptional) return null;
+            if (allocation.Count > 0)
+            {
+                if (!EE.PayCounterCostAllocation(card, new EffectData { CounterCost = counters }, allocation,
+                    out int counterDiscount, commit: false)) return null;
+                if (!extra.CounterCostIsPaymentOnly) cost = Math.Max(0, cost - counterDiscount);
+            }
+        }
+        return free ? 0 : cost + added;
     }
 
     internal Script.Net.SacrificeDiscountSnap QuoteSacrificeDiscount(int playerId, CardInstance card)

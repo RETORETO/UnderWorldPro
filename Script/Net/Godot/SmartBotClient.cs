@@ -95,6 +95,7 @@ namespace Script.Net.Godot
             return BotOpponentInfo.Visible(snap, MySeat, Difficulty,
                 Archetype == "yellow-white-spells" ? _inspection.Current(snap, MySeat) : null);
         }
+        internal BotBrain.OfflineRank RankOffline { get; init; }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
@@ -334,6 +335,7 @@ namespace Script.Net.Godot
                     CalibrationRules = CalibrationRules,
                     Exploration = Exploration,
                     ObserveOpportunity = ObserveOpportunity,
+                    RankOffline = RankOffline,
                     CanTapForMana = uid => ActivateEligibility.GetTapTemporaryManaAmount(InstanceOf(uid)) > 0,
                     ObserveCandidate = stats == null ? null : stats.Candidate,
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),

@@ -50,6 +50,36 @@ namespace Script.Tests
             return c;
         }
 
+        public void TestNeuralViewMasksPrivateCardsAndChecksWindow()
+        {
+            var s = Snap();
+            s.View.ViewerPlayerId = 1;
+            var rival = HandCard(s, "private-hand", 2);
+            var top = HandCard(s, "private-top");
+            top.Zone = CardZone.Deck;
+            var covert = HandCard(s, "field", 2);
+            covert.Zone = CardZone.AreaZone;
+            covert.ControllerId = 2;
+            covert.IsCovert = true;
+            var secret = new StackEntrySnap { FaceDown = true };
+            s.Stack.Add(secret);
+            string Frame() => BotNeuralTrace.Encode(s, 1, 0, false);
+            var before = Frame();
+            Assert.IsTrue(!before.Contains("private-"));
+            rival.TemplateUid = top.TemplateUid = covert.TemplateUid = secret.SourceTemplateUid = "secret";
+            covert.CurrentPower = 99;
+            Assert.AreEqual(before, Frame());
+            foreach (bool wrongViewer in new[] { false, true })
+            {
+                s.PriorityPlayerId = wrongViewer ? 1 : 2;
+                s.View.ViewerPlayerId = wrongViewer ? 2 : 1;
+                bool refused = false;
+                try { Frame(); }
+                catch (System.IO.InvalidDataException) { refused = true; }
+                Assert.IsTrue(refused);
+            }
+        }
+
         public void TestRegionRewardUsesBothProjectedHandsAndProtectsEmptyLibrary()
         {
             Cards.Effects.AllEffects.RegisterAll();
@@ -262,6 +292,73 @@ namespace Script.Tests
             Assert.IsTrue(Reward() > 500, "已达到分数胜利时先处理分数胜利");
         }
 
+        public void TestBotAvoidsDuplicateUniqueAcrossAreasAndReveal()
+        {
+            var s = Snap();
+            s.Players[0].EstablishAssetCount = 0;
+            s.AreaCards.Add(new ZoneCardRef { Uid = "area2", ZoneDetailId = "2" });
+            var copy = HandCard(s, "copy");
+            FieldCardOf(s, "existing", 1);
+            var field = s.Zones.Last();
+            field.IsTapped = true;
+            field.PrintedEffectsSuppressed = true;
+            var context = new BotBrain.ActionContext
+            {
+                TemplateOf = uid => new PlayerCardData { UID = uid, Cost = 0, UniqueField = "shared", CategoryFlag = CardCategory.Character, Defense = 3, Power = 2 },
+                IsRevealSource = uid => uid == "copy",
+            };
+            PlayerIntent.Kind Next() => BotBrain.DecideAction(s, 1, _ => 0, context: context).Value.Kind;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Next());
+            field.ControllerId = 2;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Next());
+            field.ControllerId = 1;
+            field.IsCovert = true;
+            Assert.AreEqual(PlayerIntent.Kind.PlayCard, Next());
+            copy.Zone = CardZone.AreaZone;
+            copy.ControllerId = 1;
+            copy.ZoneDetailId = "area2";
+            copy.IsCovert = true;
+            field.IsCovert = false;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Next());
+            field.Zone = CardZone.Graveyard;
+            Assert.AreEqual(PlayerIntent.Kind.RevealCovert, Next());
+        }
+
+        public void TestBotOnlyTapsMissingAssetSacrifices()
+        {
+            var s = Snap();
+            foreach (string id in new[] { "a", "b", "c", "d" })
+                s.Zones.Add(new ZoneCardRef { Uid = id, ControllerId = 1, ZoneOwnerId = 1, Zone = CardZone.AssetZone });
+            var stack = new global::StackManager();
+            try
+            {
+                stack.Push(new StackEntry { OwnerId = 2, EffectDataEffect = new EffectData { Actions = {
+                    new EffectAction { Verb = ActionVerb.EachPlayerSacrificeAssetBatch, Args = { "2" } },
+                } } });
+                s.Stack = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(
+                    new GameSnapshot { Stack = stack.ToSnapshot() })).Stack;
+                Assert.AreEqual(2, s.Stack[0].BoardChange.Amount);
+                for (int i = 0; i < 2; i++)
+                {
+                    var tap = BotBrain.DecideAction(s, 1).Value;
+                    Assert.AreEqual(PlayerIntent.Kind.TapForMana, tap.Kind);
+                    s.Zones.Single(c => c.Uid == tap.Args[0]).IsTapped = true;
+                }
+                Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(s, 1).Value.Kind);
+                var choice = Req(ChoiceRequest.Kind.SelectTarget);
+                choice.CardLoss = ChoiceLossKind.Sacrifice;
+                choice.OptionUids.AddRange(new[] { "d", "a" });
+                Assert.AreEqual("a", BotBrain.DecideChoice(choice, s, 1).SelectedUid);
+                var batch = Req(ChoiceRequest.Kind.SelectHandCards);
+                batch.CardLoss = ChoiceLossKind.Sacrifice;
+                batch.NumberMin = batch.NumberMax = 2;
+                batch.OptionUids.AddRange(new[] { "d", "a", "c", "b" });
+                Assert.IsTrue(BotBrain.DecideChoice(batch, s, 1).SelectedUids.OrderBy(x => x)
+                    .SequenceEqual(new[] { "a", "b" }));
+            }
+            finally { stack.Free(); }
+        }
+
         public void TestBotSavesManaBeforeUnassignedAssetSacrificeUnlessCountered()
         {
             var snap = Snap();
@@ -281,6 +378,9 @@ namespace Script.Tests
                 snap.Stack = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(
                     new GameSnapshot { Stack = stack.ToSnapshot() })).Stack;
                 Assert.AreEqual(3, snap.Stack[0].BoardChange.AssetSacrificeSeats);
+                Assert.AreEqual(1, snap.Stack[0].BoardChange.Amount);
+                Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snap, 1).Value.Kind);
+                snap.Zones.RemoveAt(1);
                 var action = BotBrain.DecideAction(snap, 1).Value;
                 Assert.AreEqual(PlayerIntent.Kind.TapForMana, action.Kind);
                 Assert.AreEqual("ready", action.Args[0]);
@@ -3570,6 +3670,230 @@ namespace Script.Tests
             Assert.IsTrue(plan.AssetBonus(snap.Zones[5]) > plan.AssetBonus(snap.Zones[0]));
         }
 
+        private static GameSnapshot SilverWindow()
+        {
+            var s = Snap(phase: TurnManager.TurnPhase.CombatInvestigation);
+            s.CombatAreaNo = 1;
+            s.View.ViewerPlayerId = 1;
+            s.Players[0].VictoryThreshold = s.Players[1].VictoryThreshold = 8;
+            s.AreaCards.Add(new ZoneCardRef { Uid = "area1", TemplateUid = "DQ001_chenmodefeixu", ZoneDetailId = "1" });
+            for (int i = 0; i < 12; i++) HandCard(s, "d" + i).Zone = i < 3 ? CardZone.AssetZone : CardZone.Deck;
+            FieldCardOf(s, "silver", 1, defense: 2);
+            var silver = s.Zones.Last();
+            silver.TemplateUid = "XG001_yinyaotanqiuzhe";
+            silver.OwnerId = silver.CurrentPower = 1;
+            s.Zones[0].TemplateUid = "JC078_guangnengdun";
+            s.Zones[1].TemplateUid = "JC006_nizhuanyijiezhimen";
+            FieldCardOf(s, "blade", 2);
+            return s;
+        }
+
+        public void TestSpellCurseSkipsFriendlyTargetsButKeepsEnemyAssets()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            s.Players[0].EstablishAssetCount = 0;
+            var curse = JzWmFixture.Load("XG", "XG003_aliadeniedemozhou");
+            HandCard(s, "curse").TemplateUid = curse.UID;
+            var row = new PlayTargetSnap { SourceUid = "curse", TargetUids = { "silver", "d0" } };
+            s.View.PlayTargets.Add(row);
+            BotBrain.PlannedAction Pick() => BotBrain.DecideAction(s, 1,
+                playTargetOf: _ => BotPlayProfile.Describe(curse),
+                context: new BotBrain.ActionContext { Archetype = "yellow-white-spells",
+                    TemplateOf = uid => uid == "curse" ? curse : null, PlayCost = _ => 3 }).Value;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Pick().Kind);
+            var rival = HandCard(s, "rival", 2);
+            rival.Zone = CardZone.AssetZone;
+            rival.ControllerId = 2;
+            rival.TemplateUid = "JC017_chuzhoushi";
+            row.TargetUids.Add("rival");
+            Assert.AreEqual("play:curse@rival", Pick().Key);
+        }
+
+        public void TestSilverKeepsLastShieldAgainstPossibleSecondBlade()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            var blade = s.Zones.Last();
+            blade.CurrentStrength = 1;
+            HandCard(s, "unknown", 2).IsHidden = true;
+            var shield = HandCard(s, "shield");
+            shield.TemplateUid = "JC078_guangnengdun";
+            var spare = HandCard(s, "spare");
+            spare.TemplateUid = "XG006_cioushicanpianyiwu";
+            BotTactics Plan() => new(s, 1, "yellow-white-spells");
+            int Penalty(int assets) => Plan().SilverAssetPenalty(shield,
+                new List<ZoneCardRef> { shield, spare }, assets, _ => true);
+            Assert.IsTrue(Penalty(3) > 0);
+            Assert.AreEqual(0, Penalty(2));
+            Assert.AreEqual(1, Plan().SilverProtection(_ => 1).Cost);
+            Assert.AreEqual(0, Plan().ShieldFloor("shield", _ => 1));
+            s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "silver" } });
+            Assert.AreEqual(1, Plan().ShieldFloor("shield", _ => 1));
+            Assert.AreEqual(0, Plan().ShieldFloor("shield", _ => 0));
+            Assert.AreEqual(0d, Plan().Shield("silver"));
+            spare.TemplateUid = shield.TemplateUid;
+            Assert.AreEqual(0, Penalty(3));
+            spare.TemplateUid = "XG006_cioushicanpianyiwu";
+            blade.IsTapped = true;
+            Assert.AreEqual(0, Penalty(3));
+        }
+
+        public void TestSilverImmediateRevealNeedsFuelAndSpareMana()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            bool Reveal(int mana) => new BotArchetypePolicy(s, 1, "yellow-white-spells")
+                .WouldRevealSilverNow(mana, 3);
+            Assert.IsTrue(!Reveal(4));
+            HandCard(s, "anchor").TemplateUid = "BQ009_jingshenmaodian";
+            Assert.IsTrue(Reveal(4) && !Reveal(3));
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            Assert.IsTrue(!Reveal(4));
+        }
+
+        public void TestSpellTrialsValueVisibleContestsOnly()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            var foe = s.Zones.Last();
+            foe.TemplateUid = "WM015_shentanleimengdehamite";
+            foe.CurrentStrength = 1;
+            FieldCardOf(s, "second", 2);
+            s.Zones.Last().CurrentStrength = 1;
+            BotTactics Plan() => new(s, 1, "yellow-white-spells");
+            Assert.IsTrue(Plan().PeaceInvestigation("blade") > 0);
+            Assert.IsTrue(Plan().ElderLanding("area1") > 0);
+            foe.CurrentStrength = 2;
+            Assert.AreEqual(0, Plan().ElderLanding("area1"));
+            foe.IsHidden = foe.IsCovert = true;
+            Assert.AreEqual(0, Plan().PeaceInvestigation("blade"));
+            Assert.IsTrue(!Plan().BladePressure());
+        }
+
+        public void TestSilverPlacementValuesContestedPowerAndAffordableProtection()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            var silver = s.Zones.First(c => c.Uid == "silver");
+            silver.Zone = CardZone.Hand;
+            silver.ZoneOwnerId = 1;
+            silver.ZoneDetailId = null;
+            var foe = s.Zones.Last();
+            int Value(int spare) => new BotTactics(s, 1, "yellow-white-spells")
+                .SilverPlacement(silver, "area1", 1, false, spare);
+            int empty = Value(0);
+            foe.CurrentPower = 2;
+            foe.CurrentStrength = 1;
+            Assert.IsTrue(Value(0) > empty);
+            foe.CurrentStrength = 2;
+            HandCard(s, "shield").TemplateUid = "JC078_guangnengdun";
+            s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield" });
+            Assert.IsTrue(Value(0) < empty && Value(1) > empty);
+            s.View.PlayTargets.Last().NormalPlayBlocked = true;
+            Assert.AreEqual(Value(0), Value(1));
+        }
+
+        public void TestSilverShieldWaitsForLocalLethalOrStackHit()
+        {
+            var s = SilverWindow();
+            double Shield() => new BotTactics(s, 1, "yellow-white-spells").Shield("silver");
+            s.Zones.Last().CurrentStrength = 1;
+            Assert.AreEqual(0d, Shield());
+            s.Zones.Last().CurrentStrength = 2;
+            Assert.IsTrue(Shield() > 0);
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            Assert.AreEqual(0d, Shield());
+            s.Stack.Add(BoardChange(ActionVerb.DealDamage, "silver"));
+            s.Stack.Last().FixedTargetDamage = 2;
+            Assert.IsTrue(Shield() > 0);
+        }
+
+        public void TestSilverRescueUsesLegalTargetsAndPrefersShield()
+        {
+            var s = SilverWindow();
+            s.Zones.Last().CurrentStrength = 2;
+            var gate = JzWmFixture.Load("JC", "JC006_nizhuanyijiezhimen");
+            var shield = JzWmFixture.Load("JC", "JC078_guangnengdun");
+            HandCard(s, "gate").TemplateUid = gate.UID;
+            s.View.QuickPlayUids.Add("gate");
+            PlayerCardData Data(string uid) => uid == "gate" ? gate : uid == "shield" ? shield : null;
+            BotBrain.PlannedAction Pick() => BotBrain.DecideAction(s, 1,
+                playTargetOf: uid => BotPlayProfile.Describe(Data(uid)),
+                context: new BotBrain.ActionContext { Archetype = "yellow-white-spells",
+                    TemplateOf = Data, PlayCost = uid => Data(uid)?.Cost }).Value;
+            s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "gate", TargetUids = { "silver" } });
+            Assert.AreEqual("play:gate@silver", Pick().Key);
+            HandCard(s, "shield").TemplateUid = shield.UID;
+            s.View.QuickPlayUids.Add("shield");
+            s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "silver" } });
+            Assert.AreEqual("play:shield@silver", Pick().Key);
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            Assert.AreEqual(PlayerIntent.Kind.Pass, Pick().Kind);
+        }
+
+        public void TestSilverTapSpellsAndMazeUseProjectedTargets()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.CombatStrength;
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P1 = 3 });
+            var tap = JzWmFixture.Load("XQ", "XQ003_lichangshufu");
+            HandCard(s, "tap").TemplateUid = tap.UID;
+            s.View.QuickPlayUids.Add("tap");
+            s.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "tap", TargetUids = { "silver" } });
+            var context = new BotBrain.ActionContext { Archetype = "yellow-white-spells",
+                TemplateOf = uid => uid == "tap" ? tap : null, PlayCost = _ => 2 };
+            Assert.AreEqual("play:tap@silver", BotBrain.DecideAction(s, 1,
+                playTargetOf: _ => BotPlayProfile.Describe(tap), context: context).Value.Key);
+            s.Zones.RemoveAt(s.Zones.Count - 1);
+            s.View.QuickPlayUids.Clear();
+            s.View.PlayTargets.Clear();
+            FieldCardOf(s, "maze", 1);
+            s.Zones.Last().TemplateUid = "BQ005_duozhongmengjingmigong";
+            const string effect = "BQ005_3_QuickTapAnyPermanent";
+            AddAbility(s, "maze", effect, needsSelection: true);
+            s.View.AbilityTargets.Add(new AbilityTargetSnap { SourceUid = "maze", EffectId = effect, TargetUids = { "silver" } });
+            Assert.AreEqual("act:maze:" + effect + "@silver", BotBrain.DecideAction(s, 1, context: context).Value.Key);
+        }
+
+        public void TestSilverGateOnlyForLethalLoss()
+        {
+            var s = SilverWindow();
+            var blade = s.Zones.Last();
+            var gate = HandCard(s, "gate");
+            gate.TemplateUid = "JC006_nizhuanyijiezhimen";
+            int Save() => new BotTactics(s, 1, "yellow-white-spells").SaveSilver(gate, "silver", 2, null);
+            blade.CurrentStrength = 1;
+            Assert.AreEqual(0, Save());
+            blade.CurrentStrength = 2;
+            Assert.IsTrue(Save() > 0);
+            blade.CurrentStrength = 0;
+            s.Stack.Add(BoardChange(ActionVerb.Destroy, "silver"));
+            Assert.IsTrue(Save() > 0);
+            s.Stack.Add(BoardChange(ActionVerb.Bounce, "silver"));
+            Assert.AreEqual(0, Save());
+        }
+
+        public void TestSilverTapOnlyDelaysNonWinningSafeClaim()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.CombatStrength;
+            var blade = s.Zones.Last();
+            var tap = HandCard(s, "tap");
+            tap.TemplateUid = "XQ003_lichangshufu";
+            int Save() => new BotTactics(s, 1, "yellow-white-spells").SaveSilver(tap, "silver", 2, null);
+            Assert.AreEqual(0, Save());
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "area1", P1 = 3 });
+            Assert.IsTrue(Save() > 0);
+            tap.TemplateUid = "BQ005_duozhongmengjingmigong";
+            Assert.IsTrue(Save() > 0);
+            blade.CurrentStrength = 1;
+            Assert.AreEqual(0, Save());
+            blade.CurrentStrength = 0;
+            s.Players[0].VictoryThreshold = 4;
+            Assert.AreEqual(0, Save());
+        }
+
         public void TestSpellSilverAvoidsRegionsThatWillCloseBeforeReveal()
         {
             var snap = Snap();
@@ -3620,7 +3944,7 @@ namespace Script.Tests
             Assert.IsTrue(Plan().RecoverStorage(store.Uid));
         }
 
-        public void TestBotCanCycleFreeShieldWithSilverEngine()
+        public void TestBotKeepsEvenFreeShieldWithSilverEngine()
         {
             var snapshot = Snap();
             snapshot.Players[0].EstablishAssetCount = 0;
@@ -3631,7 +3955,7 @@ namespace Script.Tests
             snapshot.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "silver" } });
             var context = new BotBrain.ActionContext { Archetype = "yellow-white-spells",
                 TemplateOf = _ => shield, PlayCost = _ => 0 };
-            Assert.AreEqual(PlayerIntent.Kind.PlayCard, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
+            Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
             snapshot.View.ViewerPlayerId = 1;
             Assert.AreEqual(PlayerIntent.Kind.Pass, BotBrain.DecideAction(snapshot, 1, context: context).Value.Kind);
         }

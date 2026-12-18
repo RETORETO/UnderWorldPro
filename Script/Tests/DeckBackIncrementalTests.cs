@@ -1,6 +1,8 @@
 using Godot;
 using System.Collections.Generic;
 using System.Text;
+using Script.Data.Cards;
+using Script.Enums;
 using Script.UI;
 
 namespace Script.Tests
@@ -28,6 +30,35 @@ namespace Script.Tests
             var tree = Engine.GetMainLoop() as SceneTree;
             Assert.IsNotNull(tree, "测试必须运行在 Godot 场景树内");
             return tree.Root;
+        }
+
+        public void TestPublicCovertBackFitsFieldCardWithoutBackground()
+        {
+            var card = GD.Load<PackedScene>(CardUIScenePath).Instantiate<CardUI>();
+            Host().AddChild(card);
+            try
+            {
+                var template = new PlayerCardData
+                {
+                    UID = CardArtPath.PublicCovertUid, CardName = "暗藏者",
+                    CategoryFlag = CardCategory.Character, _effectsInjected = true
+                };
+                var inst = new Script.Game.Entities.CardInstance(template, "public_back") { IsCovert = true };
+                card.SetupProjected(inst, null, CardFaceRule.IsFaceUp(inst, 1));
+                // Web hides the redundant card-back background when the back texture is present.
+                card.GetNode<TextureRect>("Background").Hide();
+                var back = card.GetNode<TextureRect>("Backface");
+                Assert.IsTrue(back.Visible && back.Texture != null);
+                Assert.AreEqual(TextureRect.StretchModeEnum.KeepAspectCovered, back.StretchMode);
+                Assert.AreEqual(TextureRect.ExpandModeEnum.IgnoreSize, back.ExpandMode);
+                Assert.AreEqual(card.Size, back.Size, $"card={card.Size} back={back.Size}");
+                Assert.AreEqual(Vector2.Zero, back.Position);
+                card.SetFace(true);
+                Assert.IsFalse(back.Visible);
+                card.SetFace(false);
+                Assert.IsTrue(back.Visible && !card.VisualFaceUp);
+            }
+            finally { card.Free(); }
         }
 
         public void TestHiddenHandKeepsOnlyBackAndSupportsReuse()

@@ -217,6 +217,8 @@ namespace Script.Net
             (string.IsNullOrEmpty(uid) ? OptionalArea : LegalAreaUids.Contains(uid));
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, int> TargetCosts;
+        /// <summary>服务端按实际打出规则计算的最低法力费用，含静止减费与无需选择的额外费用。</summary>
+        public int? MinimumPlayMana;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SacrificeDiscountSnap SacrificeDiscount;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

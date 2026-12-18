@@ -173,7 +173,8 @@ void fragment() {
         private float _scroll, _limit;
         private bool _scrolling, _dragThumb, _dragged;
         private Vector2 _travel;
-        internal bool HasOverflow => Visible && _limit > 0;
+        private float? _beforeAllocation;
+        internal bool HasOverflow => Visible && _limit > 0 && !_beforeAllocation.HasValue;
         private float _rowHeight;
         private float ThumbHeight => Mathf.Max(6, Size.Y * Size.Y / (Size.Y + _limit));
         private Vector2 _origin;
@@ -300,6 +301,33 @@ void fragment() {
             if (_limit == 0) _scrolling = false;
             _scroll = Mathf.Min(_scroll, _limit);
             PositionCounters(_scroll);
+            if (_beforeAllocation.HasValue) FocusTime();
+        }
+
+        // 分配时点击硬币也应交给选卡处理。重排、快照刷新不能覆盖首次保存的位置。
+        internal void FocusTime()
+        {
+            if (!_beforeAllocation.HasValue)
+            {
+                _beforeAllocation = _scroll;
+                _scrolling = false;
+                InputRevision++; // 终止已排队的 CounterMotion 自动滚动
+            }
+            for (int i = 0; i < GetChildCount(); i++)
+            {
+                var glyph = GetChild<CounterGlyph>(i);
+                if (glyph.Key is not (GameMarkers.Time or "时间标记")) continue;
+                float target = RevealTarget(glyph);
+                if (target != _scroll) SlideTo(target);
+                return;
+            }
+        }
+
+        internal void ReleaseTime()
+        {
+            if (_beforeAllocation is not float saved) return;
+            _beforeAllocation = null;
+            SlideTo(saved);
         }
 
         internal float Scroll => _scroll;
@@ -353,7 +381,7 @@ void fragment() {
 
         internal bool ScrollWheel(MouseButton button, Vector2 hostPoint)
         {
-            if (_limit <= 0 || !Visible ||
+            if (!HasOverflow ||
                 !new Rect2(Vector2.Zero, Size).HasPoint(GetTransform().AffineInverse() * hostPoint)) return false;
             float previous = _scroll;
             InputRevision++;
@@ -364,7 +392,7 @@ void fragment() {
 
         internal bool HandleInput(InputEvent ev)
         {
-            if (_limit <= 0 || !Visible) return false;
+            if (!HasOverflow) return false;
             float previous = _scroll;
             if (ev is InputEventMouseMotion motion && _scrolling)
             {

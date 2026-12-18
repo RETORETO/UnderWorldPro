@@ -208,6 +208,8 @@ namespace Script.Net.Godot
                 if (!ProjectedDamageProtection(after, ProjectedStack) &&
                     HasUnprojectedThreat(uid, ProjectedStack, StackImpact.Damage)) return 82;
                 int battle = ProjectedBattleLoss(target, ProjectedStack);
+                if (_archetype == "yellow-white-spells")
+                    return prevented > 0 && battle >= ProjectedHealth(after, ProjectedStack) ? 76 : 0;
                 if (!ProjectedDamageProtection(after, ProjectedStack) && battle > 0 &&
                     (_phase == PreCombat || battle >= ProjectedHealth(after, ProjectedStack))) return 55 + Math.Min(battle, 8);
                 return prevented > 0 && prevented * 2 >= ProjectedHealth(shielded, withShield) ? 28 + Math.Min(14, prevented * 3) : 0;
@@ -215,6 +217,8 @@ namespace Script.Net.Godot
             if (PreventsDamage(target)) return 0;
             int health = RemainingDefense(target);
             int loss = BattleLoss(target);
+            if (_archetype == "yellow-white-spells" &&
+                (_stack.Length != 0 || loss < health || !BeforeLocalContest(target.ZoneDetailId, CombatType.Strength))) return 0;
             return loss > 0 && (_phase == PreCombat || loss >= health) ? 55 + Math.Min(loss, 8) : 0;
         }
 

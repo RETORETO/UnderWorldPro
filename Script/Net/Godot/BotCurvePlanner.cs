@@ -23,6 +23,7 @@ namespace Script.Net.Godot
         ProtectInvestigator = 1 << 30,
         Funding = 1L << 31,
         PreserveAnswers = 1L << 32, DistrictRace = 1L << 33, AnswerTiming = 1L << 34,
+        SpellElder = 1L << 35, SpellPeace = 1L << 36,
         RenownResource = Renown | HostSafety | Funding,
         PatientEyes = HostSafety | Recycle | Patient | ProtectInvestigator,
         Access = Redraw | Keep | ProtectAsset | ProtectStar
@@ -35,6 +36,8 @@ namespace Script.Net.Godot
         internal const string Version = "curve-v1";
         internal static BotPlanOptions Options(string version) => version switch
         {
+            "spell-elder" => BotPlanOptions.SpellElder,
+            "spell-peace" => BotPlanOptions.SpellPeace,
             "answer-timing-v1" => BotPlanOptions.AnswerTiming,
             "angel-v1" => BotPlanOptions.Angel,
             "angel-score" => BotPlanOptions.Angel | BotPlanOptions.AnglicanScore,

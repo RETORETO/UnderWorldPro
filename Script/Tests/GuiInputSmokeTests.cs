@@ -247,6 +247,68 @@ namespace Script.Tests
             }
         }
 
+        public sealed class TimeMarkerGuiTests : TestRunner
+        {
+            public void Test固定四个时间标志_场上和混合候选均按来源回包()
+            {
+                using var rig = StartRig();
+                AdvanceToFirstTurn(rig);
+                Assert.IsTrue(rig.Arena.SwitchViewSeat(1));
+                var game = rig.Host.Game;
+                var area = game.AreaManager.GetOrderedAreaUids().First();
+                var host = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("JC071"), 1);
+                game.ZoneManager.MoveToArea(host, area, 1);
+                game.CardManager.AddCounter(host, "时间标志", 5);
+                var device = game.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("BH026"), 1);
+                var council = game.ZoneManager.GetZoneCards(Script.Enums.CardZone.CouncilZone, 1).First();
+                device.IsAttached = true;
+                device.AttachedTo = council;
+                council.AttachedCards.Add(device);
+                game.ZoneManager.MoveToAttachedZone(device, "", 1, pendingHost: council);
+                game.CardManager.AddCounter(device, "时间标志", 2);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(host.UID) != null, 15000));
+                foreach (bool mixed in new[] { false, true })
+                {
+                    var req = new ChoiceRequest
+                    {
+                        RequestKind = ChoiceRequest.Kind.SelectActivationCost, ForceChoice = true,
+                        IsTimeMarkerCost = true, ActivationCost = ActivationCostSlot.Markers,
+                        Amount = 4, NumberMax = 4, OptionUids = new() { host.UID }, OptionMaxAmounts = new() { 5 },
+                    };
+                    if (mixed) { req.OptionUids.Add(device.UID); req.OptionMaxAmounts.Add(2); }
+                    var task = rig.Host.Gateway.RequestChoice(1, req);
+                    Button confirm;
+                    if (mixed)
+                    {
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindWindow<CardPickWindow>(rig.Arena)?.Visible == true, 10000));
+                        var grid = FindWindow<CardPickWindow>(rig.Arena);
+                        confirm = ButtonsOf(grid).Single(b => b.Text == "确认");
+                        grid.SelectByUid(host.UID);
+                        grid.SelectByUid(host.UID);
+                        grid.SelectByUid(device.UID);
+                        Assert.IsTrue(confirm.Disabled);
+                        grid.SelectByUid(device.UID);
+                    }
+                    else
+                    {
+                        var card = WaitForHighlightedFieldCard(rig.Arena, area, host.UID);
+                        confirm = FindWindow<TargetSelectionWindow>(rig.Arena).ConfirmButton;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            Assert.IsTrue(confirm.Disabled);
+                            GuiInputDriver.Click(rig.Arena, card.GetVisualGlobalRect().GetCenter(), MouseButton.Left);
+                        }
+                    }
+                    Assert.IsFalse(confirm.Disabled);
+                    confirm.EmitSignal(BaseButton.SignalName.Pressed);
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => task.IsCompleted, 10000));
+                    Assert.IsTrue(task.Result.SelectedUids.SequenceEqual(mixed ? new[] { host.UID, device.UID } : new[] { host.UID }));
+                    Assert.IsTrue(task.Result.SelectedAmounts.SequenceEqual(mixed ? new[] { 2, 2 } : new[] { 4 }));
+                }
+            }
+        }
+
         public sealed class SecretPlanDropGuiTests : TestRunner
         {
             public void TestWM010_拖向秘社后直接秘密打出()
@@ -4991,15 +5053,23 @@ namespace Script.Tests
 
                     var play = game.TurnManager.PlayWithExtraCostAsync(1, spell.UID, null, null);
                     Assert.IsTrue(PumpUntilArena(rig.Arena,
-                        () => FindWindow<OnlineActivationChoiceWindow>(rig.Arena)?.Visible == true, 15000));
+                        () => FindWindow<TargetSelectionWindow>(rig.Arena)?.Visible == true, 15000));
                     var request = rig.Host.Gateway.PeekPendingRequest(1);
                     Assert.AreEqual(ChoiceRequest.Kind.SelectActivationCost, request?.RequestKind);
+                    Assert.IsTrue(request.IsTimeMarkerCost);
                     Assert.AreEqual(spell.UID, request.SourceUid);
                     Assert.IsNull(rig.Host.Gateway.PeekPendingRequest(2), "费用只交给发动席");
-                    var panel = FindWindow<OnlineActivationChoiceWindow>(rig.Arena);
-                    var initial = ButtonsOf(panel);
-                    Assert.IsTrue(initial.Any(b => b.Text.Contains(contributor.PlayerTemplate.CardName) && b.Text.Contains("共 2")));
-                    initial.Single(b => b.Text == "取消（不发动）").EmitSignal(BaseButton.SignalName.Pressed);
+                    var panel = FindWindow<TargetSelectionWindow>(rig.Arena);
+                    Assert.IsTrue(panel.ConfirmButton.Disabled, "XG041 至少移除一个");
+                    var ui = WaitForHighlightedFieldCard(rig.Arena, area, contributor.UID);
+                    var center = ui.GetVisualGlobalRect().GetCenter();
+                    Assert.AreEqual(contributor.UID, rig.Arena.FieldCardHitProbeForTest(center));
+                    GuiInputDriver.Click(rig.Arena, center, MouseButton.Left);
+                    Assert.IsFalse(panel.ConfirmButton.Disabled, "选择一个后可确认");
+                    GuiInputDriver.Click(rig.Arena, center, MouseButton.Right);
+                    Assert.IsTrue(panel.ConfirmButton.Disabled, "撤回后不可确认");
+                    GuiInputDriver.Click(rig.Arena, center, MouseButton.Left);
+                    ButtonsOf(panel).Single(b => b.Visible && b.Text.Contains("取消")).EmitSignal(BaseButton.SignalName.Pressed);
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => play.IsCompleted, 15000));
                     Assert.IsFalse(play.Result);
                     Assert.AreEqual(0, rig.Host.Gateway.PendingCount(1));
@@ -5009,7 +5079,7 @@ namespace Script.Tests
                     Assert.AreEqual(2, contributor.Counters["时间标志"]);
                     Assert.AreEqual(Script.Enums.CardZone.Hand, spell.CurrentZone);
                     Assert.IsTrue(PumpUntilArena(rig.Arena,
-                        () => FindWindow<OnlineActivationChoiceWindow>(rig.Arena)?.Visible != true, 15000));
+                        () => !panel.Visible, 15000));
                 }
                 finally
                 {

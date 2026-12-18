@@ -144,6 +144,16 @@ namespace Script.Tests
                 float left = ui.GlobalPosition.DistanceTo(ui.TargetPosition);
                 Assert.IsTrue(left > 40f,
                     $"抽牌后第一帧应仍在飞行中（离手牌位 {left:F1}px），实际已贴到目标位 ⇒ 没回跳");
+
+                // Web 会隐藏重复底图，抽牌前半程只能依靠 Backface 自身绘制。
+                var back = ui.GetNode<TextureRect>("Backface");
+                Assert.IsTrue(ui.IsFlipping && !ui.VisualFaceUp && back.Visible && back.Texture != null,
+                    "抽牌起飞时应先显示卡背");
+                Assert.AreEqual(TextureRect.StretchModeEnum.KeepAspectCovered, back.StretchMode);
+                for (int i = 0; i < 48 && ui.IsFlipping; i++) ui._Process(1.0 / 60);
+                Assert.IsTrue(!ui.IsFlipping && ui.VisualFaceUp && !back.Visible,
+                    "抽牌翻面完成后应显示正面");
+                Assert.IsTrue(ui.GetNode<TextureRect>("CardImage").Visible);
             }
             finally
             {

@@ -134,6 +134,10 @@ namespace Script.Net.Godot
         private ZoneCardRef Area(string uid) => _snapshot?.AreaCards?.FirstOrDefault(c => c.Uid == uid);
         private bool IsTask(string area) => Template(Area(area))?.IsTaskArea == true;
         private static bool SpellFuel(ZoneCardRef card) => Id(card) is "BQ010" or "WM090" or "BQ009" or "JC005";
+        internal bool WouldRevealSilverNow(int afterDeploy, int revealCost) =>
+            _archetype == Spells && !Contest && !End && DeckCount > 1 && revealCost >= 0 &&
+            afterDeploy > revealCost && Hand.Any(SpellFuel);
+
         private static bool BlueEngine(string id) => id is "BQ030" or "BQ036" or "BQ034" or "BQ031" or "BQ035" or "CQ007" or "BH016";
         private static bool PurpleEngine(string id) => id is "JZ062" or "JZ064" or "WM066" or "WM071" or "CQ033";
         private static bool CriminalPayload(string id) => id is "WM060" or "BQ086" or "BQ087";
@@ -529,7 +533,7 @@ namespace Script.Net.Godot
                     if (PendingEnemyTarget(card.Uid)) return 70;
                     if (DeckCount <= 1) return Hold;
                     if (End) return 80;
-                    return !Contest && Mana > Cost(card) && Hand.Any(SpellFuel) ? 62 : Hold;
+                    return WouldRevealSilverNow(Mana, Cost(card)) ? 62 : Hold;
                 case Spells when id == "XG022" && Turn <= 2:
                     return End || PendingEnemyTarget(card.Uid) ? 60 : Hold;
                 case Blue:

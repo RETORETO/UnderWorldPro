@@ -1464,6 +1464,7 @@ namespace Script.UI
         /// </summary>
         private void ResetViewStateForSeatSwitch()
         {
+            ClearFieldTimeMarkers();
             _counterMotion?.Reset();
             _activationSelectionBusy = false;
             _noticeWindowOpen = false;
@@ -3771,6 +3772,7 @@ namespace Script.UI
 
         private bool OpenOnlineActivationCostWindow(Script.Net.ChoiceRequest req)
         {
+            if (req.IsTimeMarkerCost && OpenTimeMarkerCost(req)) return true;
             var uids = req.OptionUids ?? new List<string>();
             var labels = req.OptionLabels ?? new List<string>();
             var maxes = req.OptionMaxAmounts ?? new List<int>();
@@ -4947,6 +4949,7 @@ namespace Script.UI
                 CancelLabel = string.IsNullOrEmpty(call.CancelLabel) ? "取消" : call.CancelLabel,
                 PickCount = maxCards,
                 MinPick = minCards,
+                TimeMarkerLimits = call.TimeMarkerLimits,
                 OnPickedMany = picked =>
                 {
                     var uids = new List<string>();
@@ -6902,6 +6905,11 @@ namespace Script.UI
             if (_handPickActive)
             {
                 RefreshHandPick();
+                return;
+            }
+            if (_fieldTimeMarkers != null)
+            {
+                RefreshFieldTimeMarkers();
                 return;
             }
             if (_onlineMultiPickActive)
@@ -8945,6 +8953,18 @@ namespace Script.UI
                 return;
             }
 
+            if (_fieldTimeMarkers != null && @event is InputEventMouseButton { Pressed: true } markerClick
+                && markerClick.ButtonIndex is MouseButton.Left or MouseButton.Right)
+            {
+                string uid = PickLegalActivationTargetAt(markerClick.GlobalPosition);
+                if (uid != null)
+                {
+                    ChangeFieldTimeMarkers(uid, markerClick.ButtonIndex == MouseButton.Left ? 1 : -1);
+                    AcceptEvent();
+                }
+                return;
+            }
+
             // 指示物翻页交给卡面 GUI，避免同时发动能力或起拖。
             if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } tap &&
                 _activateDragSource == null && BattleCounters.HitOverflow(GetViewport().GuiGetHoveredControl(), tap.GlobalPosition))
@@ -10786,6 +10806,7 @@ namespace Script.UI
         /// </summary>
         private bool PresentFieldMultiConfirm(PickCall call)
         {
+            if (call.TimeMarkerLimits != null) return BeginFieldTimeMarkers(call);
             bool fromHand = call.Cards.Count > 0;
             foreach (var c in call.Cards)
                 if (c == null || c.CurrentZone != CardZone.Hand || c.OwnerId != call.ChooserId)
@@ -10941,6 +10962,7 @@ namespace Script.UI
         /// <summary>清理场上高亮、关闭提示窗、复位目标选择状态与本地模态锁。</summary>
         private void ClearActivationTargetSelection()
         {
+            ClearFieldTimeMarkers();
             foreach (var kv in _cardUIMap)
             {
                 var ui = kv.Value;
@@ -11364,6 +11386,7 @@ namespace Script.UI
             {
                 _counterMotion?.Advance((float)delta);
                 TickFrame(delta);
+                TickGuide(delta);
 #if GODOT_WEB
                 var local = LocalMatchLauncher.Instance;
                 bool inMatch = local?.IsInMatchStage == true;
@@ -15432,7 +15455,8 @@ namespace Script.UI
                     .Concat(view.SealedPlayUids ?? Enumerable.Empty<string>())
                     .Select(uid => client.ClientCardManager?.GetInstance(uid)).ToArray();
                 if (AutoPassRule.HandHasPlayableCandidate(otherPlaySources, seat, client.ClientTurnManager,
-                    client.ClientPlayerManager, card => ComputeClientCostMod(client, card)))
+                    client.ClientPlayerManager, card => ComputeClientCostMod(client, card),
+                    card => view.PlayTargets?.FirstOrDefault(play => play.SourceUid == card.UID)?.MinimumPlayMana))
                     return true;
             }
 
@@ -15549,7 +15573,8 @@ namespace Script.UI
                 var cpm = client.ClientPlayerManager;
                 var hand = client.ClientZoneManager?.GetZoneCards(CardZone.Hand, seat);
                 bool hasPlayable = view?.PlayLockedByStack != true && AutoPassRule.HandHasPlayableCandidate(
-                    hand, seat, tm, cpm, inst => ComputeClientCostMod(client, inst));
+                    hand, seat, tm, cpm, inst => ComputeClientCostMod(client, inst),
+                    inst => view?.PlayTargets?.FirstOrDefault(play => play.SourceUid == inst.UID)?.MinimumPlayMana);
                 // 【2026-11-05】基础行动也算可操作内容：次数走**快照投影**（服务端权威计数，
                 // 客户端复现不出来）；未收到投影时查询侧按"还有次数"处理（保守，不替玩家跳过）。
                 bool hasBasicAction = AutoPassRule.HasBasicActionContent(

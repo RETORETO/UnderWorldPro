@@ -18,6 +18,7 @@ namespace Script.Net.Godot
             internal readonly Dictionary<string, StackCard> Cards = new(StringComparer.Ordinal);
             internal readonly HashSet<StackEntrySnap> Skipped = new();
             internal readonly HashSet<string> ChangedTargets = new(StringComparer.Ordinal);
+            internal readonly HashSet<string> AllocatedAssets = new(StringComparer.Ordinal);
             internal readonly HashSet<string> ThreatenedAssets = new(StringComparer.Ordinal);
         }
 
@@ -182,9 +183,19 @@ namespace Script.Net.Godot
                 var assets = board.Cards.Values.Where(card => card.Departure == null && !card.Card.IsHidden &&
                     card.Card.Zone == CardZone.AssetZone && card.Card.ControllerId is 1 or 2 &&
                     (change.AssetSacrificeSeats & (1 << (card.Card.ControllerId - 1))) != 0).ToArray();
-                foreach (var asset in assets)
-                    if (!asset.Tapped) board.ThreatenedAssets.Add(asset.Card.Uid);
-                return assets.Length > 0;
+                // Reserve the loss only once per asset across pending sacrifices. On the
+                // next snapshot the newly tapped card already covers one payment.
+                bool appliedLoss = false;
+                foreach (var side in assets.GroupBy(asset => asset.Card.ControllerId))
+                    foreach (var asset in side.Where(a => !board.AllocatedAssets.Contains(a.Card.Uid))
+                        .OrderByDescending(a => a.Tapped).ThenBy(a => a.Card.Uid, StringComparer.Ordinal)
+                        .Take(Math.Max(1, change.Amount)))
+                    {
+                        board.AllocatedAssets.Add(asset.Card.Uid);
+                        if (!asset.Tapped) board.ThreatenedAssets.Add(asset.Card.Uid);
+                        appliedLoss = true;
+                    }
+                return appliedLoss;
             }
             // 弥生还要在结算时选中并实际牺牲附属，不能把原卡当作必定被终止。
             if (change.Verb == ActionVerb.SacrificeTargetHostAttachmentToTerminate) return false;

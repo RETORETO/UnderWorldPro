@@ -224,7 +224,12 @@ namespace Script.Manager
                     entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
                 view.PlayTargets.Add(entry);
                 // 费用和可选地区仍需投影，只有卡牌目标枚举可以跳过。
-                if (!CardManager.RequiresCardTarget(hand.PlayerTemplate)) continue;
+                if (!CardManager.RequiresCardTarget(hand.PlayerTemplate))
+                {
+                    if (quoteNormalPlay && !entry.NormalPlayBlocked)
+                        entry.MinimumPlayMana = tm.QuoteMinimumPlayMana(viewerPlayerId, hand);
+                    continue;
+                }
                 int actingPlayerId = hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1;
                 targetFacts ??= new CardManager.ProjectedTarget[candidates.Count];
                 for (int index = 0; index < candidates.Count; index++)
@@ -235,6 +240,10 @@ namespace Script.Manager
                     if (cm.IsLegalRequiredPlayTarget(hand, t, actingPlayerId, ref targetFacts[index]))
                     {
                         entry.TargetUids.Add(t.UID);
+                        if (quoteNormalPlay && !entry.NormalPlayBlocked
+                            && tm.QuoteMinimumPlayMana(viewerPlayerId, hand, t) is int mana)
+                            entry.MinimumPlayMana = entry.MinimumPlayMana.HasValue
+                                ? System.Math.Min(entry.MinimumPlayMana.Value, mana) : mana;
                         if (quoteNormalPlay && !entry.NormalPlayBlocked && tm.QuoteTargetPayment(viewerPlayerId, hand, t) is int amount)
                             (entry.TargetCosts ??= new Dictionary<string, int>())[t.UID] = amount;
                     }

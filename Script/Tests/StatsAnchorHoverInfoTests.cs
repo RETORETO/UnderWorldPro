@@ -435,6 +435,39 @@ namespace Script.Tests
             }
         }
 
+        public void TestTimeAllocationPinsAndRestoresCounterRows()
+        {
+            var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            var host = AttachForTest(card);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var inst = new Script.Game.Entities.CardInstance(data, "counter_alloc") { ControllerId = 1 };
+                inst.AddCounter("锁定标志", 1);
+                inst.AddCounter("休整标志", 2);
+                inst.AddCounter("时间标志", 4);
+                card.Setup(inst);
+                var rows = card.GetNode<BattleCounters>("__CardCounters");
+                var time = rows.GetChild<CounterGlyph>(2);
+                Assert.IsFalse(time.Visible, "初始时第三枚指示物在下一页");
+                foreach (bool grid in new[] { false, true })
+                {
+                    CardBadges.ShowTimeAllocation(card, 0, 4, grid);
+                    Assert.IsTrue(time.Visible && rows.Scroll > 0);
+                    Assert.IsFalse(rows.ScrollWheel(MouseButton.WheelUp, rows.Position + Vector2.One));
+                    rows.SetRows(inst.Counters);
+                    CardBadges.ShowTimeAllocation(card, 2, 4, grid);
+                    Assert.IsTrue(time.Visible);
+                    Assert.AreEqual("已选 2/4", card.GetNode<Label>("__TimeAllocation").Text);
+                    Assert.AreEqual(4, inst.Counters["时间标志"]);
+                    CardBadges.ClearTimeAllocation(card);
+                    Assert.IsFalse(card.HasNode("__TimeAllocation"));
+                    Assert.IsTrue(rows.HasOverflow && !time.Visible && rows.Scroll == 0);
+                }
+            }
+            finally { DetachForTest(host, card); }
+        }
+
         public void TestBattlePlate_费用标志翻面与悬浮隔离()
         {
             var scene = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");

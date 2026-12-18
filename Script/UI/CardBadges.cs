@@ -53,6 +53,50 @@ namespace Script.UI
     public static class CardBadges
     {
         private const string CounterRootName = "__CardCounters";
+        private const string AllocationName = "__TimeAllocation";
+
+        /// <summary>复用场上和选卡窗的 BattleCardPlate 文本遮罩、指示物视窗，不改实例上的标志。</summary>
+        public static void ShowTimeAllocation(Control host, int selected, int available, bool grid = false)
+        {
+            if (!GodotObject.IsInstanceValid(host)) return;
+            if (host is CardUI { VisualFaceUp: false } or CouncilCardUI { IsFaceUp: false })
+            {
+                ClearTimeAllocation(host);
+                return;
+            }
+            // 选卡窗有时只收到区域引用，缺失的时间标志按请求上限补画。
+            if (grid && host is CardUI { Instance: { } inst } && available > 0 &&
+                !inst.Counters.ContainsKey("时间标志") && !inst.Counters.ContainsKey("时间标记"))
+            {
+                var display = new Dictionary<string, int>(inst.Counters) { ["时间标志"] = available };
+                BattleCounters.Apply(host, display);
+            }
+            host.GetNodeOrNull<BattleCounters>(CounterRootName)?.FocusTime();
+            var label = host.GetNodeOrNull<Label>(AllocationName);
+            if (label == null)
+            {
+                label = new Label
+                {
+                    Name = AllocationName, ZIndex = 6,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                host.AddChild(label);
+                label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+                label.GrowHorizontal = Control.GrowDirection.Both;
+                label.GrowVertical = Control.GrowDirection.Both;
+                CardBadgeStyle.Apply(label, 15, CardBadgeStyle.ValueOutline);
+            }
+            label.Text = $"已选 {selected}/{available}";
+        }
+
+        public static void ClearTimeAllocation(Control host)
+        {
+            if (!GodotObject.IsInstanceValid(host) || !host.HasNode(AllocationName)) return;
+            RemoveNode(host, AllocationName);
+            host.GetNodeOrNull<BattleCounters>(CounterRootName)?.ReleaseTime();
+            if (host is CardUI { Instance: { } inst, KeepPrintedFace: false })
+                BattleCounters.Apply(host, inst.Counters);
+        }
         private const string RelationRootName = "__CardRelations";
 
         // ---- 指示物（右下角）----

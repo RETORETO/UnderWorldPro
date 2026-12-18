@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using Script.Net;
+using Script.Game.Entities;
 using Script.UI;
 
 namespace Script.Tests
@@ -379,6 +380,63 @@ namespace Script.Tests
                 Detach(host, notice);
                 Detach(host, choice);
                 Detach(host, pick);
+            }
+        }
+
+        public void Test时间标志网格_同卡可重复分配并按下限确认()
+        {
+            foreach (int min in new[] { 0, 1, 4 })
+            {
+                var a = new CardInstance(XqLcFixRig.Probe("timeA"), "timeA") { ControllerId = 1 };
+                var b = new CardInstance(XqLcFixRig.Probe("timeB"), "timeB") { ControllerId = 1 };
+                a.AddCounter("时间标志", 2);
+                b.AddCounter("时间标志", 3);
+                var win = new CardPickWindow();
+                Node host = Attach(win);
+                List<CardInstance> result = null;
+                try
+                {
+                    win.Init(new CardPickRequest
+                    {
+                        Cards = new() { a, b }, ChooserId = 1, PickCount = 4, MinPick = min,
+                        TimeMarkerLimits = new() { [a.UID] = 2, [b.UID] = 3 },
+                        OnPickedMany = cards => result = cards,
+                    });
+                    var confirm = ButtonWithText(win, "确认");
+                    Assert.AreEqual(min > 0, confirm.Disabled);
+                    if (min > 0)
+                    {
+                        win.SelectByUid(a.UID);
+                        Assert.AreEqual(min == 4, confirm.Disabled);
+                    }
+                    if (min == 4)
+                    {
+                        win.SelectByUid(a.UID);
+                        win.SelectByUid(a.UID);
+                        Assert.AreEqual(2, win.CopySelectedCardUids().Length, "单卡上限");
+                        win.SelectByUid(b.UID);
+                        Assert.IsTrue(confirm.Disabled);
+                        win.SelectByUid(b.UID);
+                        win.SelectByUid(b.UID);
+                        Assert.AreEqual(4, win.CopySelectedCardUids().Length, "合计上限");
+                        var ui = Descendants<CardUI>(win, "Control").Find(c => c.Instance == a);
+                        Assert.IsNotNull(ui);
+                        using var right = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true };
+                        ui.EmitSignal(Control.SignalName.GuiInput, right);
+                        Assert.IsTrue(confirm.Disabled, "撤回一个后应重新锁定确认");
+                        Assert.IsTrue(Descendants<Label>(ui, "Label").Exists(l => l.Text.Contains("已选 1/2")),
+                            "撤回后卡面仍应显示剩余选取数");
+                        Assert.IsTrue(Descendants<Label>(win, "Label").Exists(l => l.Text.Contains("已选 3/4")));
+                        win.SelectByUid(b.UID);
+                    }
+                    Assert.IsFalse(confirm.Disabled);
+                    confirm.EmitSignal(BaseButton.SignalName.Pressed);
+                    Assert.IsNotNull(result);
+                    Assert.AreEqual(min, result.Count);
+                    if (min == 4) Assert.AreEqual(3, result.FindAll(c => c == b).Count);
+                    Assert.AreEqual(2, a.Counters["时间标志"], "窗口不得提前扣除标志");
+                }
+                finally { Detach(host, win); }
             }
         }
 

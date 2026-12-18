@@ -398,6 +398,8 @@ namespace Script.Net
         public int ActivationSacrificeCount;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public ActivationCostSlot ActivationCost;
+        /// <summary>仅用于选卡界面定位时间标志页，支付条件仍由服务端校验。</summary>
+        public bool IsTimeMarkerCost;
 
         /// <summary>`ChoiceRequest.HandCardsPurpose` 的取值常量（避免各处散落魔术数字）。</summary>
         public static class HandCardsPurposes

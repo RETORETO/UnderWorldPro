@@ -509,11 +509,13 @@ public partial class StackManager : Node
                     "对手" => 1 << (2 - actor),
                     _ => 0,
                 };
+            int count = 1;
             if (seats == 0 || action.Verb == ActionVerb.EachPlayerSacrificeAssetBatch &&
-                (!Script.IO.WebSafeText.TryParseInt(subject, out int count) || count <= 0)) return null;
+                (!Script.IO.WebSafeText.TryParseInt(subject, out count) || count <= 0)) return null;
             return new StackBoardChangeSnap(action.Verb, null, null, requiresSource, staleSource)
             {
                 AssetSacrificeSeats = seats,
+                Amount = count,
                 Attribute = action.RequirePredicate == "秘社是" ? action.RequireParam : null,
             };
         }

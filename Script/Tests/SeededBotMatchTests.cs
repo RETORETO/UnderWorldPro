@@ -459,6 +459,7 @@ namespace Script.Tests
                     $"--only=BotBugScreenTests --seed={seed} --bot-pair={screenPair}{(screenToEnd ? " --bot-full" : "")}{(calibration ? " --bot-calibration" : "")}{botArgs}",
                 ReportPath = ProjectSettings.GlobalizePath($"res://logs/{reportFolder}/{name}-{seed}-{Guid.NewGuid():N}.json"),
             };
+            using var neural = BotNeuralTrace.Open(experiment, calibration);
             var bus = new LoopbackTransport();
             var cfg = new ServerConfig();
             var factory = new ServerMatchFactory(null, bus) { MatchSeed = seed };
@@ -556,6 +557,7 @@ namespace Script.Tests
                         Parameters = profile?.Parameters,
                         ObserveScore = run.ScoreTraces == null ? null :
                             trace => run.ScoreTraces.Add(trace with { DecisionIndex = run.ActionDecisions.Count }),
+                        RankOffline = BotOfflineRanker.Create(experiment, calibration, seat),
                         ObserveDecisionMs = timings[i].Add,
                         ObserveOpportunity = run.Opportunities == null ? null : action =>
                             run.Opportunities.Add(new Opportunity(run.ActionDecisions.Count, seat,
@@ -566,21 +568,31 @@ namespace Script.Tests
                         ReadStatistics = () => playStatistics?.Decisions,
                         Exploration = seat == exploreSeat ? subject : support,
                         ExplorationInventory = exploring ? snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat) : null,
-                        ObserveDecision = (snap, decision, candidates) => run.ActionDecisions.Add(new ActionDecision(seat,
-                            snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, decision.Key, decision.Kind.ToString(),
-                            decision.Args, candidates, decision.ActivationMaterials, decision.VariableMana)),
-                        ObserveChoice = (snap, request, result) => run.ChoiceDecisions.Add(new ChoiceDecision(seat,
-                            snap?.TurnCount, snap?.CurrentPhase, snap?.CombatAreaNo, request.RequestId,
-                            request.RequestKind.ToString(), request.SourceUid, request.SourceEffectId,
-                            request.OptionUids?.ToArray(), request.OptionAreaUids?.ToArray(), request.OptionPlayerIds?.ToArray(),
-                            request.ModeOptionIndices?.ToArray(), request.OptionLabels?.ToArray(),
-                            request.SlotIndex, request.SlotCount, request.SlotOptional,
-                            new ChoiceReply(result.Cancelled, result.Confirmed, result.Pay, result.SelectedUid,
-                                result.SelectedPlayerId, result.SelectedUids?.ToArray(), result.SelectedAreaUids?.ToArray(),
-                                result.BottomUids?.ToArray(), result.SelectedIndices?.ToArray(),
-                                result.SelectedAmounts?.ToArray(), result.SelectedTraumaAmounts?.ToArray()),
-                            request.ActivationCost, request.OptionMaxAmounts?.ToArray(), request.NumberMin, request.NumberMax,
-                            request.ForceChoice, request.SelectCount, request.OptionDisabled?.ToArray())),
+                        ObserveDecision = (snap, decision, candidates) =>
+                        {
+                            neural?.Write(snap, seat, run.ActionDecisions.Count, false);
+                            run.ActionDecisions.Add(new ActionDecision(seat,
+                                snap.TurnCount, snap.CurrentPhase, snap.CombatAreaNo, decision.Key, decision.Kind.ToString(),
+                                decision.Args, candidates, decision.ActivationMaterials, decision.VariableMana));
+                        },
+                        ObserveChoice = (snap, request, result) =>
+                        {
+                            if (neural != null && request.PlayerId != seat)
+                                throw new System.IO.InvalidDataException("Choice addressed to another seat.");
+                            neural?.Write(snap, seat, run.ChoiceDecisions.Count, true);
+                            run.ChoiceDecisions.Add(new ChoiceDecision(seat,
+                                snap?.TurnCount, snap?.CurrentPhase, snap?.CombatAreaNo, request.RequestId,
+                                request.RequestKind.ToString(), request.SourceUid, request.SourceEffectId,
+                                request.OptionUids?.ToArray(), request.OptionAreaUids?.ToArray(), request.OptionPlayerIds?.ToArray(),
+                                request.ModeOptionIndices?.ToArray(), request.OptionLabels?.ToArray(),
+                                request.SlotIndex, request.SlotCount, request.SlotOptional,
+                                new ChoiceReply(result.Cancelled, result.Confirmed, result.Pay, result.SelectedUid,
+                                    result.SelectedPlayerId, result.SelectedUids?.ToArray(), result.SelectedAreaUids?.ToArray(),
+                                    result.BottomUids?.ToArray(), result.SelectedIndices?.ToArray(),
+                                    result.SelectedAmounts?.ToArray(), result.SelectedTraumaAmounts?.ToArray()),
+                                request.ActivationCost, request.OptionMaxAmounts?.ToArray(), request.NumberMin, request.NumberMax,
+                                request.ForceChoice, request.SelectCount, request.OptionDisabled?.ToArray()));
+                        },
                     };
                     if (verifyShoggoth && seat == 1) bots[i].Archetype = "shoggoth-locking";
                 }

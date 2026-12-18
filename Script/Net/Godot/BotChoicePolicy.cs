@@ -264,7 +264,10 @@ namespace Script.Net.Godot
         }
 
         internal IEnumerable<string> OrderTargets(IEnumerable<string> cards)
-            => cards.OrderByDescending(TargetScore);
+            => _request.CardLoss == ChoiceLossKind.Sacrifice
+                ? cards.OrderByDescending(uid => Card(uid) is { Zone: CardZone.AssetZone, IsTapped: true } asset &&
+                    asset.ControllerId == _seat).ThenByDescending(TargetScore)
+                : cards.OrderByDescending(TargetScore);
 
         internal int PlayerTarget()
         {

@@ -133,6 +133,7 @@ namespace Script.Tests
                 new GuiInputSmokeTests.CqPaidRevealGuiTests(),
                 new GuiInputSmokeTests.BqAssetActionGuiTests(),
                 new GuiInputSmokeTests.CoreAreaLayoutGuiTests(),
+                new GuiInputSmokeTests.TimeMarkerGuiTests(),
                 new GuiInputSmokeTests.SecretPlanDropGuiTests(),
                 new Np40MarkerCopyTests(),             // NP40：本次标志名透传 ＋ 复制标志防自指（CQ023④）
                 new Np47Np49Tests(),                   // NP47 本回合曾赢隐秘对抗（CQ009②）＋ NP49 墓地牌封印夺控（CQ032③）

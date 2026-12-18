@@ -42,6 +42,8 @@ namespace Script.UI
         /// <summary>多选下限 / 上限（`FieldMultiConfirm` 用；上限 ≤0 表示不限制）。</summary>
         public int MinCount;
         public int MaxCount;
+        /// <summary>时间标志分配时，每张卡的可取上限。确认时每个标志对应一个 UID，允许重复。</summary>
+        public Dictionary<string, int> TimeMarkerLimits;
 
         /// <summary>是否给取消出口。强制流程（如手牌上限弃牌）为 false ⇒ 窗关不掉。</summary>
         public bool AllowCancel = true;
