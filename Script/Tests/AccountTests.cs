@@ -51,6 +51,56 @@ namespace Script.Tests
 
         // ==================== 1. 游客身份 ====================
 
+        public void Test挑战进度按对手合并并在重启后保留()
+        {
+            var (svc, _, _, dir) = NewServer();
+            var bus = new Script.Net.LocalMatchTransport();
+            var host = new ServerHost(bus, new ServerConfig(), null, accounts: svc);
+            try
+            {
+                host.Start();
+                var client = bus.CreateClient();
+                LobbyResponse reply = null;
+                client.OnSessionMessage((_, message) =>
+                {
+                    if (Script.Net.NetEnvelope.UnwrapType(message) == Script.Net.NetEnvelope.Types.LobbyResponse)
+                        reply = LobbySerializer.DeserializeResponse(Script.Net.NetEnvelope.UnwrapPayload(message));
+                });
+                client.Start();
+                int seq = 0;
+                LobbyResponse Request(LobbyRequest req)
+                {
+                    reply = null;
+                    req.RequestId = (++seq).ToString();
+                    client.SendToServer(Script.Net.NetEnvelope.Wrap(Script.Net.NetEnvelope.Types.LobbyRequest,
+                        LobbySerializer.Serialize(req)));
+                    host.Poll();
+                    client.Poll();
+                    Assert.IsNotNull(reply);
+                    return reply;
+                }
+                var hello = Request(new LobbyRequest { Kind = LobbyRequestKind.Hello, GuestKey = GuestA,
+                    ProtocolVersion = LobbyProtocol.ProtocolVersion, PlayerName = "小明" });
+                string owner = hello.Account.AccountId;
+                const string bell = "red-black-bell", white = "white-anglican";
+                var first = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = owner, ChallengeWins = new() { [bell] = 2 } });
+                Assert.IsTrue(first.Ok);
+                Assert.AreEqual(1, first.Account.ChallengeWins.Count);
+                var other = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = "other", ChallengeWins = new() { [bell] = 3 } });
+                Assert.IsFalse(other.Ok);
+                var merged = Request(new LobbyRequest { Kind = LobbyRequestKind.SyncChallenge,
+                    ChallengeOwner = owner, ChallengeWins = new() { [bell] = 1, [white] = 1, ["unknown"] = 2 } });
+                Assert.IsTrue(merged.Ok);
+                var wins = new FileAccountStore(dir).Load(owner).ChallengeWins;
+                Assert.AreEqual(2, wins.Count);
+                Assert.AreEqual(2, wins[bell]);
+                Assert.AreEqual(1, wins[white]);
+            }
+            finally { host.Stop(); Cleanup(dir); }
+        }
+
         public void Test首次进来自动建游客账号且落盘()
         {
             var (svc, store, _, dir) = NewServer();
@@ -543,6 +593,64 @@ namespace Script.Tests
                 Assert.IsFalse(svc.DeleteDeck(rec, "不存在", Now()), "删不存在的应返回 false");
             }
             finally { Cleanup(dir); }
+        }
+
+        public void Test云端删除后重连不会重新上传本地副本()
+        {
+            var (svc, _, _, dir) = NewServer();
+            try
+            {
+                var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+                Assert.IsTrue(svc.UpsertDeck(rec, "删掉", "{\"removed\":true}", Now(), out _, out _));
+                Assert.IsTrue(svc.UpsertDeck(rec, "保留", "{\"keep\":true}", Now(), out _, out _));
+                Assert.IsTrue(svc.DeleteDeck(rec, "删掉", Now(), out var code));
+                Assert.AreEqual(LobbyErrorCode.None, code);
+                var (fresh, store, _, _) = NewServer(dir);
+                rec = store.Load(rec.AccountId);
+                Assert.IsTrue(fresh.SyncDecks(rec, new List<StoredDeck>
+                {
+                    new StoredDeck { Name = "删掉", Json = "{\"removed\":true}" }
+                }, Now(), out var decks, out int added, out _, out _, out _));
+                Assert.AreEqual(0, added);
+                Assert.AreEqual(1, decks.Count);
+                Assert.AreEqual("保留", decks[0].Name);
+                Assert.IsTrue(fresh.UpsertDeck(rec, "删掉", "{\"explicit\":true}", Now(), out _, out _));
+                Assert.IsNotNull(fresh.GetDeck(rec, "删掉"), "手动保存仍可恢复同名云端卡组");
+            }
+            finally { Cleanup(dir); }
+        }
+
+        public void Test删除改名的云端卡组不会换后缀复活()
+        {
+            var (svc, _, _, dir) = NewServer();
+            try
+            {
+                var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+                Assert.IsTrue(svc.UpsertDeck(rec, "卡组", "{\"first\":true}", Now(), out _, out _));
+                var copy = new List<StoredDeck> { new StoredDeck { Name = "卡组", Json = "{\"second\":true}" } };
+                Assert.IsTrue(svc.SyncDecks(rec, copy, Now(), out _, out int added, out _, out _, out _));
+                Assert.AreEqual(1, added);
+                Assert.IsTrue(svc.DeleteDeck(rec, "卡组 (2)", Now()));
+                Assert.IsTrue(svc.SyncDecks(rec, copy, Now(), out var decks, out added, out _, out _, out _));
+                Assert.AreEqual(0, added);
+                Assert.AreEqual(1, decks.Count);
+                Assert.AreEqual("卡组", decks[0].Name);
+            }
+            finally { Cleanup(dir); }
+        }
+
+        public void Test云端卡组删除写盘失败保留原卡组()
+        {
+            var mem = new InMemoryAccountStore();
+            var svc = new AccountService(mem, new AuthTokenService(new byte[32]));
+            var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+            Assert.IsTrue(svc.UpsertDeck(rec, "保留", "{}", Now(), out _, out _));
+
+            mem.FailNextSave = true;
+            Assert.IsFalse(svc.DeleteDeck(rec, "保留", Now(), out var code));
+            Assert.AreEqual(LobbyErrorCode.StorageUnavailable, code);
+            Assert.IsNotNull(svc.GetDeck(rec, "保留"));
+            Assert.IsFalse(rec.DeletedDecks.ContainsKey("保留"));
         }
 
         // ==================== 4. 重启不丢（这才是部署时的真问题）====================

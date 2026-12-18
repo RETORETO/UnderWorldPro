@@ -71,22 +71,25 @@ namespace Script.Tests
         /// `TerminateStackPlay` 认的是 `StackManager` 里的**卡片型条目**（`StackEntry.IsCard`）——
         /// 少了条目，"堆叠里有卡"就只是假象（首版用例就栽在这里：结算日志 `剩0`）。
         /// </summary>
-        private static (GameInitializer game, CardInstance spell, CardInstance stacked) Rig()
+        internal static (GameInitializer game, CardInstance spell, CardInstance stacked) Rig()
         {
             var game = NewGame();
             var spell = InHand(game, Load("XQ004_mochuxianshi"), 1);
-            var stackedTmpl = Probe("T_xq004_stacked", defense: 2, category: CardCategory.Sorcery, cost: 1);
-            var stacked = game.CardManager.CreateCardInstance(stackedTmpl, 2);
-            game.ZoneManager.MoveToStack(stacked, 2);
-            var entry = new StackEntry(2, stacked) { Kind = ResolveKind.EventToGraveyard };
-            entry.ControllerId = 2;
-            game.StackManager.Push(entry);
-            return (game, spell, stacked);
+            return (game, spell, PushStackCard(game, 2));
+        }
+
+        internal static CardInstance PushStackCard(GameInitializer game, int seat)
+        {
+            var tmpl = Probe($"T_xq004_stacked_{seat}", category: CardCategory.Sorcery, cost: 1);
+            var card = game.CardManager.CreateCardInstance(tmpl, seat);
+            game.ZoneManager.MoveToStack(card, seat);
+            game.StackManager.Push(new StackEntry(seat, card) { Kind = ResolveKind.EventToGraveyard, ControllerId = seat });
+            return card;
         }
 
         /// <summary>
         /// 服务端**合法性投影**（客户端就靠它判能否打出）必须把堆叠卡算进 XQ004 的候选。
-        /// 反验证：删掉 `LegalityProjection` 里新增的 `GetZoneCards(CardZone.Stack, 0)` ⇒ 本用例红。
+        /// 反验证：从合法性投影的候选池中移除堆叠卡后，本用例失败。
         /// </summary>
         [Scenario("SCN-XQ004-ADMISSION-61CCF87C83")]
         public void TestXQ004_投影含堆叠卡()

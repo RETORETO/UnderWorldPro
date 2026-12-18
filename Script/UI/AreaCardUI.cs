@@ -1,5 +1,7 @@
 using Godot;
 using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Game.Entities;
 
 namespace Script.UI
 {
@@ -39,39 +41,12 @@ namespace Script.UI
         /// </summary>
         public string InstanceUid { get; set; } = "";
 
-        // ---------- 【2026-10-20】地区卡新增角标 ----------
-        /// <summary>势力点角标（"红方势力：X" / "蓝方势力：X"）：代码创建，走封/附同款角标风格。</summary>
-        private Label _influenceLabel;
-        /// <summary>当前势力方（0＝无、1＝红方、2＝蓝方）——用于翻面/开关变化时恢复显隐。</summary>
-        private int _influenceSide;
+        // 圆币跨在描述框上沿，下方给厚边、阴影和属性条留空。
+        private const float MarkerTop = 78, MarkerSize = 32, MarkerGap = 4, MarkerLeft = 13;
+        private CounterGlyph _influenceLabel, _destroyLabel, _timeMarkLabel;
+        private int _influenceSide, _timeMarkCount;
+        private bool _destroyed, _inScore;
 
-        /// <summary>
-        /// 【毁灭标记·2026-11-22 用户口径】地区上的"已毁灭"文字角标。
-        ///
-        /// 卡文口径：「毁灭的效果是在地区放置一个毁灭标记，**有毁灭标记的地区是被毁灭的地区**」
-        /// ⇒ 判据唯一收口 `AreaManager.IsAreaDestroyed`（读地区卡实例的 `Counters["毁灭标志"]`），
-        /// 本控件只负责**把它显示出来** —— 玩家必须能从盘面一眼看出"这个地区已经废了"，
-        /// 否则 JZ032「若位于已毁灭的地区」之类的前提在 UI 上完全不可读。
-        ///
-        /// 位置（用户原话）：**地区居中的位置显示文字**；若同时有势力标记，则**显示在势力标记下方**。
-        /// 势力标记（`_influenceLabel`）本身就在正中（136×22，±11）⇒ 有势力时毁灭文字下移到
-        /// `13..35`，无势力时占据正中 `-11..11`。位置由 `RelayoutBadges()` 统一决定（两处调用不各算一份）。
-        /// </summary>
-        private Label _destroyLabel;
-        /// <summary>本地区是否已毁灭（`UpdateDestroyed` 写入；翻面时用来恢复显隐）。</summary>
-        private bool _destroyed;
-        /// <summary>
-        /// 【JZ-RF03·2026-11-23】地区上的"时间标志：N"角标（JZ036 血祭「在该地区放置 X 个时间标志」）。
-        ///
-        /// 服务端早已把地区卡实例的 `Counters` 下发到快照（`AreaManager.ToSnapshot`），客户端也还原进了实例，
-        /// 但旧 UI 只把"毁灭布尔"投给地区控件 ⇒ 玩家放完时间标志**盘面上完全看不到**，
-        /// 而"该地区有四个或更多时间标志"又是血祭后半段的判定条件。本角标只显示数量，
-        /// 判据仍由调用方从模型取（`AreaManager.GetAreaCounter`），控件不猜标志语义。
-        /// 位置：排在"已毁灭"文字下方一行（两者互不遮挡，见 `RelayoutBadges`）。
-        /// </summary>
-        private Label _timeMarkLabel;
-        /// <summary>地区时间标志数量（0＝不显示）。</summary>
-        private int _timeMarkCount;
         /// <summary>正/背面状态（`SetFace` 无 `IsFaceUp` 属性，故自己记一份）。</summary>
         private bool _isFaceUp = true;
 
@@ -111,7 +86,7 @@ namespace Script.UI
         public override void _Ready()
         {
             CheckExports();
-            EnsureInfluenceLabel();
+            _influenceLabel ??= CreateMarker("__InfluenceBadge");
             _display = GetNodeOrNull<Control>("AreaCardDisplay");
             CardTextVisibility.Changed += OnCardTextVisibilityChanged;
             SetFace(false); // 默认显示背面（安全起见）
@@ -133,7 +108,7 @@ namespace Script.UI
 
         private void OnCardTextVisibilityChanged() => SetFace(_isFaceUp);
 
-        private void OnMouseEnteredPreview()
+        internal void OnMouseEnteredPreview()
         {
             if (!_isFaceUp) return;
             // 【2026-10-21】策略表：争夺区槽位 / 分数区赢取地区 = 放大 + 浮层；世界牌堆 = 不响应；
@@ -251,103 +226,54 @@ namespace Script.UI
         /// <summary>真实视觉包围盒（与 `CardUI.GetVisualGlobalRect` 同款：旋转/缩放后的 AABB）。</summary>
         public Rect2 GetVisualGlobalRect() => CardLayoutHelper.VisualGlobalRect(this);
 
-        /// <summary>
-        /// 【2026-10-20】创建"势力点"角标。只在没有时创建一次，之后只改文本/颜色/显隐。
-        ///
-        /// 【2026-10-22·用户口径】**位置改为地区卡正中**（原为右下角）。
-        /// 原因：右下角与下半区的「调查/战斗/势力」统计行、以及 `MarksLabel`（P1/P2 计数）抢同一块地方；
-        /// 统计行本轮已移进地区卡内部底边（见 `Scenes/UI/AreaSlot.tscn`），角标挪到中央才不与它重叠。
-        /// 尺寸仍为 136×22（够放"红方势力：99"，12px 字号），锚点四边取 0.5 以中心对称偏移。
-        /// </summary>
-        private void EnsureInfluenceLabel()
+        private CounterGlyph CreateMarker(string name)
         {
-            if (_influenceLabel != null && GodotObject.IsInstanceValid(_influenceLabel)) return;
-            _influenceLabel = new Label
+            var glyph = new CounterGlyph
             {
-                Name = "__InfluenceBadge",
-                MouseFilter = MouseFilterEnum.Ignore,   // 纯显示：不抢点击/hover
-                AnchorLeft = 0.5f, AnchorTop = 0.5f,
-                AnchorRight = 0.5f, AnchorBottom = 0.5f,
-                OffsetLeft = -68f, OffsetTop = -11f,
-                OffsetRight = 68f, OffsetBottom = 11f,
-                ZAsRelative = true,
-                ZIndex = 1,
+                Name = name, ZIndex = 1,
+                Visible = false
             };
-            CardBadgeStyle.Apply(_influenceLabel);
-            _influenceLabel.Visible = false;
-            AddChild(_influenceLabel);
+            AddChild(glyph);
+            return glyph;
         }
 
-        /// <summary>
-        /// 【2026-10-20·用户口径】势力点改为「红方势力：X」/「蓝方势力：X」，走封/附同款角标风格。
-        /// 规则上红蓝不可能同时在同区有势力（`AreaManager.AddPowerMark` 先抵扣对方），故**只显示非零的那一方**；
-        /// 两方都为 0 时不显示。
-        /// <para>注意：本方法吃的是**座位原始值**（p1＝红方/座位1、p2＝蓝方/座位2），
-        /// **不得**按镜像视图交换——"红方"是绝对身份，不是"本方/对手"。</para>
-        /// </summary>
         public void UpdateInfluence(int redSide, int blueSide)
         {
-            EnsureInfluenceLabel();
-            if (_influenceLabel == null) return;
-
-            if (redSide > 0)
+            _influenceSide = redSide > 0 ? 1 : blueSide > 0 ? 2 : 0;
+            _influenceLabel ??= CreateMarker("__InfluenceBadge");
+            if (_influenceSide != 0)
             {
-                _influenceSide = 1;
-                _influenceLabel.Text = $"红方势力：{redSide}";
-                CardBadgeStyle.Apply(_influenceLabel, CardBadgeStyle.BadgeFontSize, CardBadgeStyle.BadgeOutline,
-                    CardBadgeStyle.RedSide);
+                bool red = _influenceSide == 1;
+                float width = _influenceLabel.Bind(GameMarkers.AreaPower, red ? redSide : blueSide, MarkerSize, 46, _influenceSide);
+                _influenceLabel.Size = new Vector2(width, MarkerSize);
             }
-            else if (blueSide > 0)
-            {
-                _influenceSide = 2;
-                _influenceLabel.Text = $"蓝方势力：{blueSide}";
-                CardBadgeStyle.Apply(_influenceLabel, CardBadgeStyle.BadgeFontSize, CardBadgeStyle.BadgeOutline,
-                    CardBadgeStyle.BlueSide);
-            }
-            else
-            {
-                _influenceSide = 0;
-                _influenceLabel.Text = "";
-            }
+            else _influenceLabel.Order = 0;
             _influenceLabel.Visible = _isFaceUp && _influenceSide != 0;
-            RelayoutBadges();   // 势力标记出现/消失 ⇒ 毁灭文字要跟着换位（居中 ↔ 下方）
+            RelayoutBadges();
         }
 
-        /// <summary>创建"已毁灭"文字角标（只在没有时创建一次）。</summary>
-        private void EnsureDestroyLabel()
+        internal static bool ScoreDestroyed(CardInstance card) =>
+            card.Counters.TryGetValue(CardInstance.AreaDestroyStateCounter, out int count) && count > 0;
+
+        internal void UpdateScoredArea(CardInstance card)
         {
-            if (_destroyLabel != null && GodotObject.IsInstanceValid(_destroyLabel)) return;
-            _destroyLabel = new Label
-            {
-                Name = "__DestroyBadge",
-                MouseFilter = MouseFilterEnum.Ignore,
-                AnchorLeft = 0.5f, AnchorTop = 0.5f,
-                AnchorRight = 0.5f, AnchorBottom = 0.5f,
-                OffsetLeft = -68f, OffsetTop = -11f,
-                OffsetRight = 68f, OffsetBottom = 11f,
-                ZAsRelative = true,
-                ZIndex = 1,          // 与势力角标同层；两者不重叠（下方见 RelayoutBadges）
-            };
-            CardBadgeStyle.Apply(_destroyLabel, CardBadgeStyle.BadgeFontSize, CardBadgeStyle.BadgeOutline,
-                CardBadgeStyle.Neutral);
-            _destroyLabel.Visible = false;
-            AddChild(_destroyLabel);
+            _inScore = true;
+            UpdateDestroyed(ScoreDestroyed(card));
         }
 
-        /// <summary>
-        /// 【毁灭·2026-11-22】更新"已毁灭"显示。
-        ///
-        /// **只吃布尔**（由调用方从 `AreaManager.IsAreaDestroyed` 取值）：本控件不去猜"哪个标志算毁灭"，
-        /// 判据与 `EffectData.AreaTargetDestroyedOnly` / `PrereqKind.SelfAreaDestroyed` 同源。
-        /// </summary>
         public void UpdateDestroyed(bool destroyed)
         {
-            EnsureDestroyLabel();
-            if (_destroyLabel == null) return;
+            _destroyLabel ??= CreateMarker("__DestroyBadge");
             _destroyed = destroyed;
-            _destroyLabel.Text = destroyed ? "已毁灭" : "";
-            RelayoutBadges();
+            if (destroyed)
+            {
+                float size = _inScore ? 22 : MarkerSize;
+                _destroyLabel.Bind(GameMarkers.AreaDestroy, 1, size, size);
+                _destroyLabel.Size = Vector2.One * size;
+            }
+            else _destroyLabel.Order = 0;
             _destroyLabel.Visible = _isFaceUp && destroyed;
+            RelayoutBadges();
         }
 
         /// <summary>测试观测口：毁灭角标当前是否可见 / 文本（headless 用例不读渲染，读这两个）。</summary>
@@ -355,75 +281,59 @@ namespace Script.UI
                                            && _destroyLabel.Visible;
         /// <summary>测试观测口：毁灭角标文本。</summary>
         public string DestroyBadgeText => _destroyLabel != null && GodotObject.IsInstanceValid(_destroyLabel)
-                                          ? _destroyLabel.Text : "";
-        /// <summary>测试观测口：毁灭角标的纵向位置（有势力标记时应在下方，否则居中）。</summary>
-        public Vector2 DestroyBadgeOffsetTop => _destroyLabel != null && GodotObject.IsInstanceValid(_destroyLabel)
-            ? new Vector2(_destroyLabel.OffsetLeft, _destroyLabel.OffsetTop) : Vector2.Zero;
-
+                                          && _destroyed ? "已毁灭" : "";
         /// <summary>
         /// 【JZ-RF03·2026-11-23】更新地区"时间标志"角标（只吃数量，判据在调用方）。
         /// `count &lt;= 0` ⇒ 隐藏（标志归零后必须立刻消失，不能留一个"时间标志：0"）。
         /// </summary>
         public void UpdateTimeMark(int count)
         {
-            EnsureTimeMarkLabel();
-            if (_timeMarkLabel == null) return;
+            _timeMarkLabel ??= CreateMarker("__TimeMarkBadge");
             _timeMarkCount = count > 0 ? count : 0;
-            _timeMarkLabel.Text = _timeMarkCount > 0 ? $"时间标志：{_timeMarkCount}" : "";
-            RelayoutBadges();
-            _timeMarkLabel.Visible = _isFaceUp && _timeMarkCount > 0;
-        }
-
-        private void EnsureTimeMarkLabel()
-        {
-            if (_timeMarkLabel != null && GodotObject.IsInstanceValid(_timeMarkLabel)) return;
-            _timeMarkLabel = new Label
+            if (_timeMarkCount > 0)
             {
-                Name = "__TimeMarkBadge",
-                MouseFilter = MouseFilterEnum.Ignore,
-                AnchorLeft = 0.5f, AnchorTop = 0.5f,
-                AnchorRight = 0.5f, AnchorBottom = 0.5f,
-                OffsetLeft = -68f, OffsetTop = 37f,
-                OffsetRight = 68f, OffsetBottom = 59f,
-                ZAsRelative = true,
-                ZIndex = 1,
-            };
-            CardBadgeStyle.Apply(_timeMarkLabel, CardBadgeStyle.BadgeFontSize, CardBadgeStyle.BadgeOutline,
-                CardBadgeStyle.Gold);
-            _timeMarkLabel.Visible = false;
-            AddChild(_timeMarkLabel);
+                float width = _timeMarkLabel.Bind(GameMarkers.Time, _timeMarkCount, MarkerSize, 46);
+                _timeMarkLabel.Size = new Vector2(width, MarkerSize);
+            }
+            else _timeMarkLabel.Order = 0;
+            _timeMarkLabel.Visible = _isFaceUp && _timeMarkCount > 0;
+            RelayoutBadges();
         }
 
         /// <summary>测试观测口：时间标志角标是否可见 / 文本。</summary>
         public bool TimeMarkBadgeVisible => _timeMarkLabel != null && GodotObject.IsInstanceValid(_timeMarkLabel)
                                              && _timeMarkLabel.Visible;
         public string TimeMarkBadgeText => _timeMarkLabel != null && GodotObject.IsInstanceValid(_timeMarkLabel)
-                                           ? _timeMarkLabel.Text : "";
-        /// <summary>测试观测口：时间标志角标的纵向区间（用于断言不与势力/毁灭角标重叠）。</summary>
-        public Vector2 TimeMarkBadgeOffsetTop => _timeMarkLabel != null && GodotObject.IsInstanceValid(_timeMarkLabel)
-            ? new Vector2(_timeMarkLabel.OffsetTop, _timeMarkLabel.OffsetBottom) : Vector2.Zero;
+                                           && _timeMarkCount > 0 ? $"时间标志：{_timeMarkCount}" : "";
 
-        /// <summary>
-        /// 两个中央角标的**互让位置**（唯一实现）：
-        ///  · 有势力标记 ⇒ 势力占正中（-11..11），毁灭文字下移到 13..35；
-        ///  · 无势力标记 ⇒ 毁灭文字自己占正中（-11..11）；
-        ///  · 时间标志永远排在"毁灭文字"的下方一行（无毁灭时紧跟其后），两者不重叠。
-        /// </summary>
-        private void RelayoutBadges()
+        internal void RelayoutBadges()
         {
-            float y = _isFaceUp && _influenceSide != 0 ? 13f : -11f;
-            if (_destroyLabel != null && GodotObject.IsInstanceValid(_destroyLabel))
+            if (!_isFaceUp) return;
+            if (_inScore)
             {
-                _destroyLabel.OffsetTop = y;
-                _destroyLabel.OffsetBottom = y + 22f;
+                // 分数区只露左侧卡边，毁灭标志保持在露出的区域。
+                if (_destroyLabel != null) _destroyLabel.Position = new Vector2(9, 59);
+                return;
             }
-            // 【JZ-RF03】时间标志排在"毁灭文字**实际显示**"的下一行：没毁灭时不留空行（否则居中位置空一格）。
-            if (_destroyed) y += 24f;
-            if (_timeMarkLabel != null && GodotObject.IsInstanceValid(_timeMarkLabel))
+
+            CounterGlyph first = _influenceLabel, second = _destroyLabel, third = _timeMarkLabel;
+            static void SortPair(ref CounterGlyph a, ref CounterGlyph b)
             {
-                _timeMarkLabel.OffsetTop = y;
-                _timeMarkLabel.OffsetBottom = y + 22f;
+                if ((a?.Order ?? long.MaxValue) > (b?.Order ?? long.MaxValue)) (a, b) = (b, a);
             }
+            SortPair(ref first, ref second);
+            SortPair(ref second, ref third);
+            SortPair(ref first, ref second);
+            float x = MarkerLeft;
+            void Place(CounterGlyph glyph)
+            {
+                if (glyph?.Visible != true) return;
+                glyph.Position = new Vector2(x, MarkerTop);
+                x += glyph == _destroyLabel ? MarkerSize + MarkerGap : 46 + MarkerGap;
+            }
+            Place(first);
+            Place(second);
+            Place(third);
         }
 
         // ============================================================
@@ -434,6 +344,7 @@ namespace Script.UI
         /// </summary>
         public void Setup(AreaCardData data, string instanceUid = null)
         {
+            if (instanceUid != null) _inScore = false;
             // null＝"不声明实例身份"（`RefreshDisplay` 重刷时保持原值）；空串＝明确清空
             if (instanceUid != null) InstanceUid = instanceUid;
             if (data == null)

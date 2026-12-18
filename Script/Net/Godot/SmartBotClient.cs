@@ -56,6 +56,7 @@ namespace Script.Net.Godot
 #endif
         private int? _actedSignature;
         private bool _mulliganSent;
+        private BotBrain.SpareDeployment _delayedPlay;
         private string _lastPlaySource;
         private string _lastPlayIntentKey;
         private string _lastPlayRetryKey;
@@ -77,14 +78,30 @@ namespace Script.Net.Godot
         /// <summary>日志前缀。</summary>
         public string Tag { get; set; }
         internal string Archetype { get; set; }
+        internal bool PlanCurve { get; set; }
+        internal BotPlanOptions PlanOptions { get; init; }
+        internal Script.Data.Cards.PlayerCardData[] CurveGoals { get; init; }
         public BotDifficulty Difficulty { get; init; }
-        internal Func<GameSnapshot, BotOpponentInfo> ReadOpponent { get; init; }
-        internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ReadOwnLibrary { get; init; }
+        internal Action<GameSnapshot> ObservePlanningView { get; init; }
+        internal Func<GameSnapshot, IReadOnlyDictionary<string, int>> ExplorationInventory { get; init; }
+        private IReadOnlyDictionary<string, int> Inventory(GameSnapshot snap)
+            => Exploration == null ? null : ExplorationInventory?.Invoke(snap);
+
+        private readonly BotHandInspection _inspection = new();
+
+        private BotOpponentInfo PlanningView(GameSnapshot snap)
+        {
+            ObservePlanningView?.Invoke(snap);
+            return BotOpponentInfo.Visible(snap, MySeat, Difficulty,
+                Archetype == "yellow-white-spells" ? _inspection.Current(snap, MySeat) : null);
+        }
+        internal BotBrain.OfflineRank RankOffline { get; init; }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
         internal Action<GameSnapshot, ChoiceRequest, ChoiceResult> ObserveChoice { get; init; }
         internal Func<BotDecisionStatistics> ReadStatistics { get; init; }
         internal BotBrain.IExploration Exploration { get; init; }
         internal string DeckJson { get; init; }
+        private int? _submittedShields;
         internal double AssetBias { get; init; }
         internal BotParameters Parameters { get; init; }
         internal BotRelease.Selection Release { get; init; }
@@ -305,6 +322,12 @@ namespace Script.Net.Godot
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
+                    PlanCurve = PlanCurve,
+                    PlanOptions = PlanOptions,
+                    DelayedPlay = _delayedPlay,
+                    SubmittedDeck = DeckJson,
+                    SubmittedShields = _submittedShields,
+                    CurveGoals = CurveGoals,
                     AssetBias = AssetBias,
                     Parameters = Parameters,
                     ObserveScore = ObserveScore,
@@ -312,11 +335,12 @@ namespace Script.Net.Godot
                     CalibrationRules = CalibrationRules,
                     Exploration = Exploration,
                     ObserveOpportunity = ObserveOpportunity,
+                    RankOffline = RankOffline,
                     CanTapForMana = uid => ActivateEligibility.GetTapTemporaryManaAmount(InstanceOf(uid)) > 0,
                     ObserveCandidate = stats == null ? null : stats.Candidate,
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
-                    Opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap),
-                    OwnLibrary = ReadOwnLibrary?.Invoke(snap),
+                    Opponent = PlanningView(snap),
+                    OwnLibrary = Inventory(snap),
                     TemplateOf = PlayerTemplateOf,
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
@@ -327,6 +351,8 @@ namespace Script.Net.Godot
                     CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
                         Ability(uid, effect) != null,
                     PlayCost = PlayCost,
+                    QualifiesForReveal = (uid, filter) => InstanceOf(uid) is { PlayerTemplate: { } card } instance &&
+                        CostModFilter.Matches(filter, instance, card.CardName, card.Organization),
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
@@ -349,6 +375,8 @@ namespace Script.Net.Godot
         {
             if (snap == null) return;
             if ((TurnManager.TurnPhase)snap.CurrentPhase != TurnManager.TurnPhase.Mulligan) _mulliganSent = false;
+            if (_delayedPlay != null && (snap.TurnCount != _delayedPlay.Turn ||
+                (TurnManager.TurnPhase)snap.CurrentPhase == TurnManager.TurnPhase.Mulligan)) _delayedPlay = null;
 
             // 窗口变化（回合/阶段/优先权）→ 清空本轮黑名单（新窗口重新尝试）。
             // A choice can lock and unlock the same opportunity after an unsuccessful play.
@@ -377,6 +405,8 @@ namespace Script.Net.Godot
         {
             if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
                 !ClaimChoice(req, MySeat, _answeredRequests)) return;
+            if (Archetype == "yellow-white-spells" && req.RequestKind == ChoiceRequest.Kind.InspectCards)
+                _inspection.Observe(snap, MySeat, req);
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
             bool audit = WebPerfParams.FrameAudit;
             ulong auditStart = audit ? Time.GetTicksUsec() : 0;
@@ -393,7 +423,7 @@ namespace Script.Net.Godot
                 return card.IsHidden ? null : Script.IO.CardTemplateLookup.ResolveByUid(card.TemplateUid) as PlayerCardData;
             }
             var archetype = new BotArchetypePolicy(snap, MySeat, Archetype);
-            var opponent = Difficulty == BotDifficulty.Normal ? null : ReadOpponent?.Invoke(snap);
+            var opponent = PlanningView(snap);
             int? ChoiceCost(string uid) => uid == req.SourceUid && req.RequestKind == ChoiceRequest.Kind.SelectTarget &&
                 PlayerTemplateOf(uid)?.UID?.StartsWith("XQ050_", StringComparison.Ordinal) == true
                     ? EffectivePlayCost(uid) : CostOf(uid);
@@ -405,7 +435,9 @@ namespace Script.Net.Godot
                 PlannedActivationAnswer(req, _plannedActivation) ??
                 PlannedSacrificeAnswer(req, _lastPlaySource, _plannedSacrifice) ??
                 BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
-                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, ReadOwnLibrary?.Invoke(snap));
+                    archetype.AcquisitionBonus, Difficulty, Archetype, opponent, Inventory(snap),
+                    (PlanOptions & BotPlanOptions.DuelBudget) != 0, (PlanOptions & BotPlanOptions.DuelStakes) != 0,
+                    PlanOptions);
             if (Exploration != null) result = Exploration.SelectChoice(snap, MySeat, req, result);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
@@ -452,6 +484,7 @@ namespace Script.Net.Godot
             }
             // 允许在同一局面上重试（用更新后的黑名单挑下一条）。
             _actedSignature = null;
+            if (_delayedPlay is { } plan && rejectedKey == $"deploy:{plan.Uid}@{plan.Area}") _delayedPlay = null;
             LogErr($"意图被拒（{res?.Error}），拉黑 {rejectedKey}，改试下一条");
         }
 
@@ -464,6 +497,7 @@ namespace Script.Net.Godot
             string id = _session.SendMatchIntent(a.Kind, a.Args);
             if (string.IsNullOrEmpty(id)) return;
             _keyById[id] = a.Key;
+            if (a.Kind == PlayerIntent.Kind.DeployCovert) _delayedPlay = a.DelayedPlay;
             if (a.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.RevealCovert)
             {
                 _lastPlaySource = a.Args[0];
@@ -878,6 +912,9 @@ namespace Script.Net.Godot
                 _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = "{}" });
                 return;
             }
+            if ((PlanOptions & BotPlanOptions.Angel) != 0)
+                _submittedShields = deck.Cards.Where(c => System.IO.Path.GetFileNameWithoutExtension(c.TemplatePath)
+                    .StartsWith("JC078_", StringComparison.Ordinal)).Sum(c => c.Copies);
             _session.Send(new LobbyRequest
             {
                 Kind = LobbyRequestKind.SelectDeck,

@@ -67,14 +67,19 @@ namespace Script.Net.Godot
             var ability = move.Kind == Kind.ActivateAbility ? context.AbilityOf?.Invoke(uid, move.Args[1]) : null;
             double draw = RefillFeature(source, template, ability, reveal);
             bool character = (play || reveal) && template != null && (template.CategoryFlag & CardCategory.Character) != 0;
-            string area = reveal ? source?.ZoneDetailId : character || deploy ? move.Args.ElementAtOrDefault(1) : null;
-            bool entersTapped = character && (template.HasUnconditionalInherentKeyword("迟缓") || reveal && source?.IsTapped == true);
+            bool districtAttachment = context.PlanCurve && play && !character && template != null &&
+                (template.CategoryFlag & CardCategory.Attachment) != 0;
+            string area = reveal ? source?.ZoneDetailId : character || deploy ? move.Args.ElementAtOrDefault(1) :
+                districtAttachment ? move.Args.Skip(1).FirstOrDefault(id => id != null &&
+                    _snapshot.AreaCards?.Any(a => a.Uid == id) == true) : null;
+            bool entersTapped = (character || districtAttachment) &&
+                (template.HasUnconditionalInherentKeyword("迟缓") || reveal && source?.IsTapped == true);
             double Swing(CombatType type)
             {
                 if (area == null || !Pending(area, type) || _stack.Any(entry => entry.WonAreaUid == area) ||
                     type == CombatType.Investigation && (DrawBlocked(_seat) || LibraryBudget() == 0)) return 0;
                 int gain = deploy ? (type == CombatType.Power ? 1 : 0)
-                    : !character || entersTapped ? 0 : PrintedStat(template, type, _seat == _snapshot.FirstPlayerId);
+                    : (!character && !districtAttachment) || entersTapped ? 0 : PrintedStat(template, type, _seat == _snapshot.FirstPlayerId);
                 if (reveal && source?.IsTapped == false) gain -= Stat(source, type);
                 if (move.SacrificeUids != null)
                     foreach (var card in _field[area])

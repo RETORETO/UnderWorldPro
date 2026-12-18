@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "subjects": [
+    "red-black-bell",
+    "white-anglican",
+    "green-black-renown",
+    "yellow-white-spells"
+  ],
+  "holdout": [
+    "grey-white-exposure",
+    "purple-matriarch"
+  ],
+  "profiles": {
+    "red-black-bell": {
+      "Id": "red-black-bell",
+      "StrategyVersion": "curve-patient-eye",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "1CB4B1BD6C7633584312D2D76D08BCB7E534791B5024A0CECCCFB57C69270D50",
+      "Difficulty": "Medium"
+    },
+    "white-anglican": {
+      "Id": "white-anglican",
+      "StrategyVersion": "angel-tenure",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "0C477BFE9445486D4AD8D3E4C6F8A0726C3A75635FA884CC150BD1A7A67EBB30",
+      "Difficulty": "Medium"
+    },
+    "green-black-renown": {
+      "Id": "green-black-renown",
+      "StrategyVersion": "renown-victory",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "E7A5AA99D5B431C4E8931B5B0EB13182ED92CB1F2599ADAA7F5D8BEE2D13641C",
+      "Difficulty": "Medium"
+    },
+    "yellow-white-spells": {
+      "Id": "yellow-white-spells",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "D10744CFF01C791E05608EF4E22EE1663A9A519D88FF4469F64F6D9810427EFF",
+      "Difficulty": "Medium"
+    },
+    "grey-white-exposure": {
+      "Id": "grey-white-exposure",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "9CB5A6B3533BF3A256677C1F3A77507C1AD9556A1DE67C7A38D680F1D188FF24",
+      "Difficulty": "Medium"
+    },
+    "purple-matriarch": {
+      "Id": "purple-matriarch",
+      "ParameterVersion": "baseline",
+      "Parameters": {
+        "AssetBias": 0,
+        "DrawBias": 0,
+        "InvestigationBias": 0,
+        "PowerBias": 0,
+        "ResponseBias": 0,
+        "StrengthBias": 0
+      },
+      "DeckSha256": "11EA9618C2D256D6821AA07EC52D4E92F8F7107D7043F816747C8F4ECC236DA4",
+      "Difficulty": "Medium"
+    }
+  },
+  "seeds": {
+    "smoke": 6100000,
+    "train": 6200000,
+    "validation": 6300000,
+    "evaluation": 6400000
+  }
+}

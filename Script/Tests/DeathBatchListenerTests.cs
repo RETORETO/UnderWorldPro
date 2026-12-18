@@ -30,6 +30,23 @@ namespace Script.Tests
     /// </summary>
     public class DeathBatchListenerTests : TestRunner
     {
+        public void Test规则扫描复用成员快照且增删不影响在途扫描()
+        {
+            var cm = NewGame(1, out _).CardManager;
+            var before = cm.ScanInstances();
+            Assert.IsTrue(ReferenceEquals(before, cm.ScanInstances()));
+            var card = cm.CreateCardInstance(Glass("scan_member"), 1);
+            var during = cm.ScanInstances();
+            Assert.IsFalse(before.Contains(card));
+            Assert.IsTrue(during.Contains(card));
+            card.CurrentZone = Script.Enums.CardZone.Exiled;
+            cm.ForgetExiledInstance(card);
+            Assert.IsTrue(during.Contains(card));
+            Assert.IsTrue(before.SequenceEqual(cm.ScanInstances()));
+            cm.GetAllInstances().Clear();
+            Assert.IsTrue(before.SequenceEqual(cm.ScanInstances()));
+        }
+
         private static PlayerCardData Load(string pack, string uid) => JzWmFixture.Load(pack, uid);
 
         private static GameInitializer NewGame(int areas, out List<string> areaUids)

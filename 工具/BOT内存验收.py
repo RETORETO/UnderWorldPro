@@ -19,7 +19,7 @@ def terminals(text, web, count):
               "冻结表、回退检查或终局标记缺失")
     rows = [json.loads(line) for line in re.findall(r"\[BotCheck\] (\{[^\r\n]+\})", text)]
     b.require(len(rows) == 2, "应有两场终局，检查是否混入上次日志")
-    for r, (mode, left, right) in zip(rows, (("scripted-human", "Normal", "Normal"),
+    for r, (mode, left, right) in zip(rows, (("scripted-human", "Normal", "Medium"),
                                             ("two-bots", "Medium", "Hard"))):
         b.require(r["Web"] is web and (r["Mode"], r["First"], r["Second"]) == (mode, left, right),
                   "平台、测试模式或档位不符")

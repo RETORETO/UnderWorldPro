@@ -41,8 +41,8 @@ page=r"""<!doctype html>
 </style>
 <header><div class="bar"><a href="#top" class="brand"><span>UW</span>隐秘世界</a><input id="find" type="search" aria-label="检索规则" placeholder="搜索条号或关键词" autocomplete="off"><button id="menu" aria-expanded="false">目录</button><button id="print">打印</button></div></header>
 <div class="wrap"><nav aria-label="章节">NAVLIST</nav>
-<main><div id="top" style="scroll-margin-top:100px"><div class="hero"><small>UWPRO　/　双人对战　·　2026.12.15</small><h1>电子版综合规则</h1><div class="links"><a href="#sQ">对局速查</a><a href="#302.2">再调度</a><a href="#s500">响应时机</a><a href="#s800">地区对抗</a><a href="#sD">原版差异</a><a href="#sA">暗藏者裁定</a></div></div>
-<p class="intro">第一版　·　COUNT 条规则　·　点击条号可定位并分享地址。对局按电子版现行裁定处理。卡号例外限所述情形。R 编号对应项目裁定记录。原版页码按书内印刷页标注。对照覆盖已核实的通则与代表性卡例，未逐卡比对。</p></div>
+<main><div id="top" style="scroll-margin-top:100px"><div class="hero"><small>UWPRO　/　双人对战　·　2026.12.16</small><h1>电子版综合规则</h1><div class="links"><a href="#sQ">对局速查</a><a href="#302.2">再调度</a><a href="#s500">响应时机</a><a href="#s800">地区对抗</a><a href="#sD">原版差异</a><a href="#sA">暗藏者裁定</a><a href="#505.1">原子锁</a><a href="#604.1">按句结算</a><a href="#605.1">部分结算</a></div></div>
+<p class="intro">第一版修订　·　COUNT 条规则　·　点击条号可定位并分享地址。对局按电子版现行裁定处理。卡号例外限所述情形。R 编号对应项目裁定记录。原版页码按书内印刷页标注。对照覆盖已核实的通则与代表性卡例，未逐卡比对。</p></div>
 <div id="status" role="status" hidden><span></span><button>清空搜索</button></div>RULEBODY
 <footer>《隐秘世界》双人对战 · UWPro 电子版　 <a href="#top">返回顶部 ↑</a></footer></main></div>
 <script>

@@ -111,7 +111,23 @@ namespace Script.Tests
         ///   ② Bot 接得住发给座位2 的决策请求（调度等），不会把对局卡死在"等某人回答"上；
         ///   ③ Bot 的意图走真实协议、被服务端接受，且**真的打出过手牌**。
         /// </summary>
-        public void TestBotSeatDrivesMatchWhileHumanIdle()
+        public void TestBotSeatDrivesMatchWhileHumanIdle() => RunHumanVsBot(BotDifficulty.Normal);
+
+        public void TestHardBotControlsOnlyOwnLibrary() => RunHumanVsBot(BotDifficulty.Hard);
+
+        private static void AssertLibraryMode(MatchHost authority, bool hardSecond)
+        {
+            // 只检查 BOT 专属重排，不限制正式卡效允许的检索、堆墓和牌序调整。
+            var library = authority.Game.DeckManager.BotLibrary;
+            for (int seat = 1; seat <= 2; seat++)
+            {
+                bool enabled = seat == 2 && hardSecond;
+                Assert.AreEqual(enabled, library.CanReorder(seat), $"座位{seat}牌库权限错误");
+                if (!enabled) Assert.AreEqual(0, library.Reorders(seat), $"座位{seat}不应重排");
+            }
+        }
+
+        private void RunHumanVsBot(BotDifficulty difficulty)
         {
             bool prevAutoArena = LocalMatchLauncher.AutoEnterArena;
             LocalMatchLauncher.AutoEnterArena = false;   // 单测不能真的切场景（会拆掉 TestsRunner 自己）
@@ -124,11 +140,16 @@ namespace Script.Tests
                 SubmitDecks(launcher, humanDeck, BotDeckPath);
 
                 launcher.Seat2IsBot = true;
+                launcher.Seat2BotDifficulty = difficulty;
                 Assert.IsTrue(launcher.BeginMatch(humanDeck, BotDeckPath, out var beginError),
                     $"应可开始对局：{beginError}");
                 Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000),
                     $"应进入对局（当前：{DescribeStage(launcher)}）");
                 Assert.IsNotNull(launcher.Bot, "座位2 应挂着 Bot（人机对战）");
+                Assert.AreEqual(difficulty, launcher.Bot.Difficulty);
+                var authority = launcher.Host.Lobby.GetRoom(launcher.RoomId)?.Match as MatchHost;
+                Assert.IsNotNull(authority);
+                AssertLibraryMode(authority, difficulty == BotDifficulty.Hard);
 
                 // 人类座位（1）由本用例扮演，只上报调度 + 轮到自己就让过。
                 var seat1 = launcher.Seat1;
@@ -176,6 +197,7 @@ namespace Script.Tests
 
                 var bot = launcher.Bot;
                 Assert.IsNotNull(bot, "座位2 应仍挂着 Bot");
+                AssertLibraryMode(authority, difficulty == BotDifficulty.Hard);
                 Assert.IsFalse(bot.GaveUp, "Bot 不应放弃");
                 Assert.IsTrue(bot.ActionsSent > 0, "Bot 应实际发出过意图（人类座位只让过、不出牌）");
                 Assert.IsTrue(bot.CardsPlayed > 0,
@@ -236,8 +258,7 @@ namespace Script.Tests
                 Assert.AreEqual(BotDifficulty.Hard, launcher.Bot.Difficulty);
                 var authority = launcher.Host.Lobby.GetRoom(launcher.RoomId)?.Match as MatchHost;
                 Assert.IsNotNull(authority);
-                Assert.IsFalse(authority.Game.DeckManager.BotLibrary.CanReorder(1));
-                Assert.IsTrue(authority.Game.DeckManager.BotLibrary.CanReorder(2));
+                AssertLibraryMode(authority, true);
                 Assert.AreEqual(anglican.Id, launcher.Seat1Bot.Archetype, "座位1 使用卡组绑定策略");
                 Assert.AreEqual(renown.Id, launcher.Bot.Archetype, "座位2 使用卡组绑定策略");
 
@@ -271,6 +292,7 @@ namespace Script.Tests
 
                 var b1 = launcher.Seat1Bot;
                 var b2 = launcher.Bot;
+                AssertLibraryMode(authority, true);
                 Assert.IsFalse(b1.GaveUp || b2.GaveUp, "两个 Bot 都不应放弃");
                 Assert.IsTrue(maxTurn >= 2 || finished,
                     $"双 Bot 对局应推进到第 2 回合（或已分出胜负）：maxTurn={maxTurn} finished={finished} 已跑={elapsedMs}ms");

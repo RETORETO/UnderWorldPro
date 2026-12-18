@@ -840,6 +840,163 @@ namespace Script.Tests
 
         // ==================== UI 层 · 按座位隔离（单人热座 F1/F2） ====================
 
+        public void TestUi_智能让过_动态减费到零时保留打出机会()
+        {
+            using var game = new GameInitializer { DebugSeed = 131 };
+            game.InitializeAll();
+            game.PlayerActionService.SetupInitialAreas(1);
+            var tm = game.TurnManager;
+            tm.EnterPhase(TurnManager.TurnPhase.ActionSecond);
+            tm.Pass(tm.PriorityPlayerId);
+            tm.Pass(tm.PriorityPlayerId);
+            int seat = tm.PriorityPlayerId;
+            var template = new PlayerCardData
+            {
+                UID = "TS_smart_pass_dynamic_zero", CardName = "动态减费探针", Cost = 1,
+                CategoryFlag = CardCategory.Sorcery, _effectsInjected = true,
+            };
+            template.EffectDataList.Add(new EffectData
+            {
+                EffectId = "TS_smart_pass_discount", Timing = EffectTiming.Continuous, Scope = ZoneScope.HandZone,
+                ContinuousPrereq = "常驻",
+                ContinuousCostMod = new ContinuousCostModSpec
+                {
+                    AmountExpr = "计数:区域:手牌:任意:自己", CostScope = "打出", PerTurn = false,
+                },
+            });
+            template.EffectDataList.Add(new EffectData
+            {
+                EffectId = "TS_smart_pass_quick", Timing = EffectTiming.OnSorceryCast, PlayTiming = PlayTiming.Response,
+                Target = new TargetSpec { Kind = TargetKind.None },
+            });
+            Script.IO.CardTemplateLookup.RegisterTemplates(new[] { template });
+            var card = game.CardManager.CreateCardInstance(template, seat);
+            game.ZoneManager.MoveToHand(card, seat);
+            var snapshot = game.BuildSnapshotFor(seat);
+            snapshot.NextContestHasNoAttributes = false;
+            Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "零可用费用");
+            Assert.AreEqual(0, snapshot.CostMods.Count, "动态减费未包含在普通减费条目中");
+            Assert.AreEqual(0, snapshot.View.PlayTargets.Find(play => play.SourceUid == card.UID).MinimumPlayMana.Value,
+                "服务端实际报价已降到零");
+            snapshot = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(snapshot));
+
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            try
+            {
+                client.ApplySnapshot(snapshot);
+                arena.AttachLocalSeats(seat == 1 ? client : null, seat == 2 ? client : null, seat);
+                var bar = arena.GetNodeOrNull<HBoxContainer>("Player1Area/PassActionBar");
+                FindByName<Button>(bar, "SmartPassButton").EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(0, arena.AutoPassSentCountForTest, "减费到零的快速牌能打，应保留操作机会");
+
+                template.EffectDataList.RemoveAt(0);
+                snapshot = game.BuildSnapshotFor(seat);
+                snapshot.NextContestHasNoAttributes = false;
+                Assert.AreEqual(1, snapshot.View.PlayTargets.Find(play => play.SourceUid == card.UID).MinimumPlayMana.Value,
+                    "减费失效后恢复一费");
+                client.ApplySnapshot(snapshot);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(1, arena.AutoPassSentCountForTest, "费用不足且无其他操作时让过");
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
+
+        public void TestUi_智能让过_展示牺牲横置及标志减费到零()
+        {
+            using var game = new GameInitializer { DebugSeed = 131 };
+            game.InitializeAll();
+            game.PlayerActionService.SetupInitialAreas(1);
+            var tm = game.TurnManager;
+            tm.EnterPhase(TurnManager.TurnPhase.ActionSecond);
+            tm.Pass(tm.PriorityPlayerId);
+            tm.Pass(tm.PriorityPlayerId);
+            int seat = tm.PriorityPlayerId;
+            var template = new PlayerCardData
+            {
+                UID = "TS_smart_pass_choice_discount", CardName = "选择减费探针", Cost = 1,
+                CategoryFlag = CardCategory.Sorcery, _effectsInjected = true,
+            };
+            template.EffectDataList.Add(new EffectData
+            {
+                EffectId = "TS_choice_quick", Timing = EffectTiming.OnSorceryCast, PlayTiming = PlayTiming.Response,
+                Target = new TargetSpec { Kind = TargetKind.None },
+            });
+            var helper = new PlayerCardData
+            {
+                UID = "TS_smart_pass_discount_helper", CardName = "减费素材", Cost = 3,
+                CategoryFlag = CardCategory.Character, Investigation = 1, Defense = 3,
+                Organization = "圣贤", _effectsInjected = true,
+            };
+            helper.SubCategories.Add("僧侣");
+            Script.IO.CardTemplateLookup.RegisterTemplates(new[] { template, helper });
+            var card = game.CardManager.CreateCardInstance(template, seat);
+            game.ZoneManager.MoveToHand(card, seat);
+            var shown = game.CardManager.CreateCardInstance(helper, seat);
+            game.ZoneManager.MoveToHand(shown, seat);
+            var victim = game.CardManager.CreateCardInstance(helper, seat);
+            game.ZoneManager.MoveToArea(victim, game.AreaManager.GetOrderedAreaUids()[0], seat);
+            game.CardManager.AddCounter(victim, "时间标志");
+
+            var specs = new[]
+            {
+                new ExtraCostSpec { Kind = ExtraCostKind.RevealHandCards, RevealFilter = "组织:圣贤" },
+                new ExtraCostSpec { Kind = ExtraCostKind.SacrificeMany, DiscountEqualsSacrificeCount = true },
+                new ExtraCostSpec { Kind = ExtraCostKind.SacrificeMany, SacrificeCount = 1, DiscountPerSacrifice = 2 },
+                new ExtraCostSpec { Kind = ExtraCostKind.TapAnySubCategory, TapSubCategory = "僧侣" },
+                new ExtraCostSpec { CounterDiscount = new CounterCostSpec
+                    { AmountByPlayerChoice = true, Markers = new() { "时间标志" } } },
+                new ExtraCostSpec { Kind = ExtraCostKind.ConditionalDiscount,
+                    ConditionKind = ExtraCostDiscountCondition.ControlsSubCategoryCharacter,
+                    ConditionParam = "僧侣", DiscountAmount = 1 },
+                new ExtraCostSpec { Kind = ExtraCostKind.DynamicDiscount, DiscountExpr = "计数:区域:手牌:任意:自己" },
+            };
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            try
+            {
+                int passes = 0;
+                client.BindSender((kind, args) => { if (kind == PlayerIntent.Kind.Pass) passes++; return "test"; }, null);
+                bool attached = false;
+                foreach (var spec in specs)
+                {
+                    template.ExtraCost = spec;
+                    var snapshot = game.BuildSnapshotFor(seat);
+                    Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "没有可用费用");
+                    Assert.IsFalse(snapshot.NextContestHasNoAttributes, "下一场对抗有调查属性");
+                    Assert.AreEqual(0, snapshot.View.PlayTargets.Find(play => play.SourceUid == card.UID).MinimumPlayMana.Value,
+                        $"{spec.Kind} 可通过合法选择减至零费");
+                    client.ApplySnapshot(SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(snapshot)));
+                    if (!attached)
+                    {
+                        arena.AttachLocalSeats(seat == 1 ? client : null, seat == 2 ? client : null, seat);
+                        var bar = arena.GetNodeOrNull<HBoxContainer>("Player1Area/PassActionBar");
+                        FindByName<Button>(bar, "SmartPassButton").EmitSignal(Button.SignalName.Pressed);
+                        attached = true;
+                    }
+                    arena.TickAutoPassForTest();
+                    Assert.AreEqual(0, passes, $"{spec.Kind} 减费后能打出时保留操作机会");
+                    Assert.IsFalse(victim.IsTapped, "报价不会代替玩家横置角色");
+                    Assert.AreEqual(1, victim.Counters["时间标志"], "报价不会移除标志");
+                    Assert.AreEqual(CardZone.AreaZone, victim.CurrentZone, "报价不会牺牲角色");
+                    Assert.AreEqual(CardZone.Hand, shown.CurrentZone, "报价不会消耗展示手牌");
+                }
+
+                template.ExtraCost = new ExtraCostSpec { Kind = ExtraCostKind.RevealHandCards, RevealFilter = "组织:不存在" };
+                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(1, passes, "缺少合格减费素材且无其他操作时让过");
+            }
+            finally
+            {
+                FreeArena(host, arena);
+            }
+        }
+
         public void TestUi_智能让过_机动轮零费只保留实际能现身的暗藏者()
         {
             using var game = new GameInitializer { DebugSeed = 131 };
@@ -908,6 +1065,16 @@ namespace Script.Tests
                 client.ApplySnapshot(game.BuildSnapshotFor(seat));
                 arena.TickAutoPassForTest();
                 Assert.AreEqual(1, passes, "只剩付不起额外费用流程的暗藏者时自动让过");
+
+                foreach (var asset in game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat))
+                    asset.IsTapped = false;
+                Assert.AreEqual(3, game.PlayerManager.GetAvailableMana(seat), "未横置资产仍提供可用费用");
+                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                var smart = FindByName<Button>(bar, "SmartPassButton");
+                smart.EmitSignal(Button.SignalName.Pressed);
+                smart.EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(2, passes, "单纯可以横置资产取费时仍应自动让过");
             }
             finally
             {

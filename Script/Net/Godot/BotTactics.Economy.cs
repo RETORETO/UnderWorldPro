@@ -168,6 +168,280 @@ namespace Script.Net.Godot
             _snapshot.View?.PlayTargets?.Any(play => play.SourceUid == uid && !play.NormalPlayBlocked &&
                 play.TargetUids?.Count > 0) == true;
 
+        internal int SpellControlTarget(ZoneCardRef target)
+        {
+            if (_archetype != "yellow-white-spells" || target == null ||
+                target.ControllerId != 3 - _seat || target.IsHidden || target.IsCovert) return 0;
+            if (target.Zone == CardZone.AssetZone)
+            {
+                // Prefer breaking a unique color source over removing a duplicate.
+                var assets = _cards.Where(c => c.Zone == CardZone.AssetZone &&
+                    c.ZoneOwnerId == 3 - _seat && !c.IsHidden).ToArray();
+                bool lastColor = Template(target)?.Colors.Any(color =>
+                    !assets.Any(c => c.Uid != target.Uid && Template(c)?.Colors.Contains(color) == true)) == true;
+                return 30 + (lastColor ? 9 : 0) + (target.IsTapped ? 0 : 4);
+            }
+            if (target.Zone != CardZone.AreaZone) return 10;
+            string area = target.ZoneDetailId;
+            int eye = Stat(target, CombatType.Investigation);
+            if (eye > 0 && !target.IsTapped && Pending(area, CombatType.Investigation))
+            {
+                int lead = Total(area, 3 - _seat, CombatType.Investigation) - Total(area, _seat, CombatType.Investigation);
+                return lead >= 0 && lead <= eye ? 76 : 54;
+            }
+            if (!target.IsTapped && Stat(target, CombatType.Strength) > 0 &&
+                _field[area].Any(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001")
+                    && !PreventsDamage(c) && BattleRisk(area) >= RemainingDefense(c))) return 65;
+            return eye > 0 ? 26 : 10;
+        }
+
+        private bool SilverBladeRisk(ZoneCardRef body)
+        {
+            string area = body.ZoneDetailId;
+            if (!Pending(area, CombatType.Strength) || PreventsDamage(body) || HasBattleImmunity(body)) return false;
+            int risk = BattleRisk(area);
+            if (risk >= RemainingDefense(body)) return true;
+            // Leave room for one more blade only when the opponent can still develop.
+            int enemy = 3 - _seat;
+            var rival = _snapshot.Players?.Find(p => p.PlayerId == enemy);
+            return risk > 0 && risk + 1 >= RemainingDefense(body) &&
+                (_field[area].Any(c => c.ControllerId == enemy && c.IsCovert) ||
+                 _phase == TurnManager.TurnPhase.ActionFirst && _snapshot.FirstPlayerId == _seat &&
+                 EnemyHand > 0 && (rival?.AvailableMana > 0 || rival?.EstablishAssetCount > 0));
+        }
+
+        internal int SilverAssetPenalty(ZoneCardRef card, List<ZoneCardRef> hand, int assets, Func<string, bool> canBuild)
+        {
+            if (_archetype != "yellow-white-spells" || !Silver || SorceryLocked || assets < 3 ||
+                !(IsCard(card, "JC078") || IsCard(card, "JC006") || IsCard(card, "JZ005")) ||
+                hand.Any(c => c.Uid != card.Uid && c.TemplateUid == card.TemplateUid) ||
+                !MeetsLoyalty(Template(card))) return 0;
+            bool alternative = hand.Any(c => c.Uid != card.Uid && canBuild?.Invoke(c.Uid) == true);
+            if (!alternative && assets < 5) return 0;
+            foreach (var body in _cards.Where(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001")))
+            {
+                if (IsCard(card, "JZ005"))
+                {
+                    if (EnemyHand > 0 && _cards.Any(a => a.Zone == CardZone.AssetZone && a.ZoneOwnerId == 3 - _seat &&
+                        !a.IsHidden && Template(a)?.Colors.Contains(CardColor.Black) == true)) return 85;
+                    continue;
+                }
+                if (!SilverBladeRisk(body)) continue;
+                if (IsCard(card, "JC078")) return 115;
+                if (body.OwnerId == _seat && !hand.Any(c => IsCard(c, "JC078") && MeetsLoyalty(Template(c)))) return 85;
+            }
+            return 0;
+        }
+
+        // Isolated offline trials. Adapt to visible blades, never an opponent deck identifier.
+        internal bool BladePressure() => _cards.Where(c => c.ControllerId == 3 - _seat &&
+            ActiveFieldCard(c) && c.Zone == CardZone.AreaZone).Sum(c => Stat(c, CombatType.Strength)) >= 2;
+
+        private bool ConvertsBlades(ZoneCardRef card) =>
+            !card.IsTapped && ActiveFieldCard(card) && card.Zone == CardZone.AreaZone &&
+            Template(card)?.EffectDataList?.Any(e => e.MayUseStrengthIconsInOtherContests) == true &&
+            !_cards.Any(c => c.Zone == CardZone.CouncilZone && c.ZoneOwnerId == card.ControllerId &&
+                c.Counters?.GetValueOrDefault(Script.Manager.CouncilMarks.Exposed) > 0);
+
+        internal int ElderLanding(string area)
+        {
+            if (!Pending(area, CombatType.Investigation) || !BladePressure() || BattleRisk(area) <= 0) return 0;
+            int gap = Total(area, _seat, CombatType.Investigation) - Total(area, 3 - _seat, CombatType.Investigation);
+            gap -= _field[area].Where(c => c.ControllerId == 3 - _seat && ConvertsBlades(c))
+                .Sum(c => Stat(c, CombatType.Strength));
+            if (gap + 2 <= 0) return 0;
+            bool silver = _field[area].Any(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001"));
+            return 90 + (silver ? 32 : 0) + (gap <= 0 ? 18 : 0);
+        }
+
+        internal int PeaceInvestigation(string uid)
+        {
+            var target = Find(uid);
+            if (target == null || target.ControllerId != 3 - _seat || !ActiveFieldCard(target) || target.IsTapped ||
+                !Pending(target.ZoneDetailId, CombatType.Investigation)) return 0;
+            // The detective converts blades during contests. Only credit the potential here.
+            if (ConvertsBlades(target) && Stat(target, CombatType.Strength) > 0) return 80;
+            return Stat(target, CombatType.Investigation) > 0 ? 36 : 0;
+        }
+
+        internal int ShieldFloor(string uid, Func<string, int?> quote)
+        {
+            if (uid == null || !IsCard(Find(uid), "JC078")) return 0;
+            var row = _snapshot.View?.PlayTargets?.Find(r => r.SourceUid == uid);
+            if (row == null || row.NormalPlayBlocked || row.ChoicePending || row.TargetUids == null) return 0;
+            foreach (string id in row.TargetUids)
+            {
+                var body = Find(id);
+                if (body?.ControllerId != _seat || !IsCard(body, "XG001") || !ActiveFieldCard(body) ||
+                    !SilverBladeRisk(body)) continue;
+                int cost = row.TargetCosts?.TryGetValue(id, out int exact) == true ? exact : quote?.Invoke(uid) ?? 1;
+                if (cost > 0 && cost <= _player.AvailableMana) return cost;
+            }
+            return 0;
+        }
+
+        internal (int Cost, string Shield, string Blink) SilverProtection(Func<string, int?> quote)
+        {
+            if (_archetype != "yellow-white-spells" || !Silver || SorceryLocked) return default;
+            int enemy = 3 - _seat;
+            int open = _snapshot.Players?.Find(p => p.PlayerId == enemy)?.AvailableMana ?? 0;
+            bool murder = _phase is TurnManager.TurnPhase.ActionFirst or TurnManager.TurnPhase.ActionSecond &&
+                EnemyHand > 0 && open >= 3 && (_opponent?.InspectedHand?.Contains("JC091") ?? true) && _cards.Any(c => c.Zone == CardZone.AssetZone &&
+                    c.ZoneOwnerId == enemy && !c.IsHidden && Template(c)?.Colors.Contains(CardColor.Black) == true);
+            bool damage = false, ambush = false;
+            foreach (var body in _cards.Where(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001")))
+            {
+                damage |= SilverBladeRisk(body);
+                // Public presence only. Never identify the concealed card.
+                ambush |= open >= 2 && _field[body.ZoneDetailId].Any(c => c.ControllerId == enemy && c.IsCovert);
+            }
+            if (!murder && !damage && !ambush) return default;
+            (int Cost, string Uid) Ready(string code)
+            {
+                foreach (var c in _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, code)))
+                {
+                    if (Template(c) is not { } data || !MeetsLoyalty(data)) continue;
+                    int cost = quote?.Invoke(c.Uid) ?? data.Cost;
+                    if (cost >= 0 && cost <= _player.AvailableMana) return (cost, c.Uid);
+                }
+                return default;
+            }
+            var shield = damage ? Ready("JC078") : default;
+            if (damage && _phase is TurnManager.TurnPhase.ActionFirst or TurnManager.TurnPhase.ActionSecond)
+            {
+                var peace = Ready("BQ073");
+                if (peace.Uid != null && (shield.Uid == null || peace.Cost <= shield.Cost) &&
+                    _snapshot.View?.PlayTargets?.Any(row => row.SourceUid == peace.Uid && !row.NormalPlayBlocked &&
+                        row.TargetUids?.Any(uid => PeaceProtection(uid) > 0) == true) == true)
+                    shield = peace;
+            }
+            var blink = murder || ambush ? Ready("JZ005") : default;
+            int both = shield.Cost + blink.Cost;
+            return (both <= _player.AvailableMana ? both : Math.Max(shield.Cost, blink.Cost), shield.Uid, blink.Uid);
+        }
+
+        internal int QuietPower(string area)
+        {
+            if (_archetype != "yellow-white-spells" || !Silver || !Pending(area, CombatType.Power)
+                || _field[area].Any(c => c.ControllerId == _seat && IsCard(c, "XG001"))) return 0;
+            int enemy = 3 - _seat;
+            int capacity = _cards.Count(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == enemy);
+            if (_snapshot.TurnCount < 5 || capacity > _snapshot.TurnCount - 2) return 0;
+            int lead = Total(area, _seat, CombatType.Power) - Total(area, enemy, CombatType.Power);
+            return lead == 0 ? ProtectLead ? 44 : 9 : 0;
+        }
+
+        private bool BeforeLocalContest(string area, CombatType type)
+        {
+            int slot = AreaSlot(area);
+            if (slot <= 0 || !Pending(area, type)) return false;
+            int skips = _snapshot.SkippedAreaContests?.GetValueOrDefault(area) ?? 0;
+            for (int i = (int)type - 1; i >= 0; --i)
+                if ((skips & (1 << i)) == 0)
+                    return _snapshot.CombatAreaNo == slot && (int)_phase == (int)TurnManager.TurnPhase.CombatInvestigation + i;
+            return slot == 1 ? _phase == TurnManager.TurnPhase.PreCombat :
+                _phase == TurnManager.TurnPhase.CombatPower && _snapshot.CombatAreaNo == slot - 1;
+        }
+
+        private bool SilverCover(string area, int mana, Func<string, int?> quote, string body = null, bool stack = false)
+        {
+            if (SorceryLocked || mana < 0) return false;
+            foreach (var c in _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat))
+            {
+                bool shield = IsCard(c, "JC078");
+                if (!shield && !IsCard(c, "JZ005") && !IsCard(c, "BQ073") && !IsCard(c, "XQ003") &&
+                    !IsCard(c, "JC006") && !IsCard(c, "XG003")) continue;
+                var row = _snapshot.View?.PlayTargets?.Find(r => r.SourceUid == c.Uid);
+                if (row == null || row.NormalPlayBlocked || row.ChoicePending) continue;
+                int cost = quote?.Invoke(c.Uid) ?? Template(c)?.Cost ?? -1;
+                // Before arrival the seeker is not yet a projected shield target.
+                if (shield && body == null && cost >= 0 && cost <= mana && MeetsLoyalty(Template(c))) return true;
+                if (row.TargetUids == null) continue;
+                if (shield || IsCard(c, "JZ005"))
+                {
+                    if (body != null && ReadyAnswer(c, body, quote, mana) &&
+                        (shield ? Shield(body) > 0 : stack && Flicker(body, cost, false) > 0)) return true;
+                    continue;
+                }
+                if (stack) continue;
+                foreach (var uid in row.TargetUids)
+                    if (Find(uid) is { IsCovert: false, IsHidden: false, IsTapped: false } blade &&
+                        blade.ControllerId == 3 - _seat && blade.ZoneDetailId == area && ReadyAnswer(c, uid, quote, mana) &&
+                        Stat(blade, CombatType.Strength) > 0 &&
+                        BattleRisk(area) - Stat(blade, CombatType.Strength) < (body == null ? 2 : RemainingDefense(Find(body)))) return true;
+            }
+            return false;
+        }
+
+        // The public snapshot carries base power, unlike the contest total.
+        // Only count printed first-player icons on visible, unsuppressed cards.
+        private int SilverPower(ZoneCardRef card) => Stat(card, CombatType.Power) +
+            (card.ControllerId == _snapshot.FirstPlayerId && !card.IsCovert && !card.IsHidden &&
+                !card.PrintedEffectsSuppressed ? Template(card)?.FirstStrikePower ?? 0 : 0);
+
+        private int SilverPower(string area, int seat) => _field[area]
+            .Where(c => c.ControllerId == seat && !c.IsTapped).Sum(SilverPower);
+
+        internal int SaveSilver(ZoneCardRef spell, string uid, int mana, Func<string, int?> quote)
+        {
+            var body = Find(uid);
+            if (_archetype != "yellow-white-spells" || !IsCard(body, "XG001") || !ActiveFieldCard(body) ||
+                body.ControllerId != _seat || body.OwnerId != _seat || LibraryBudget() < 3) return 0;
+            string area = body.ZoneDetailId;
+            if (IsCard(spell, "XQ003") || IsCard(spell, "BQ005"))
+            {
+                if (_stack.Length != 0 || body.IsTapped || !BeforeLocalContest(area, CombatType.Power) ||
+                    Total(area, 3 - _seat, CombatType.Strength) > 0 || IsWinningClaim(area, _seat)) return 0;
+                var (ours, theirs) = ClaimMarks(area);
+                int lead = SilverPower(area, _seat) - SilverPower(area, 3 - _seat);
+                int after = lead - SilverPower(body);
+                return lead > 0 && Claimable(area, ours + lead, theirs) &&
+                    !Claimable(area, ours + Math.Max(0, after), theirs) &&
+                    !Claimable(area, theirs + Math.Max(0, -after), ours) ? 68 : 0;
+            }
+            if (!IsCard(spell, "JC006") || _cards.Count(c => c.ZoneOwnerId == _seat && c.Zone == CardZone.AssetZone) < 3)
+                return 0;
+            bool stack = _stack.Length != 0;
+            if (stack)
+            {
+                if (!ProjectedStack.Cards.TryGetValue(uid, out var state) || state.Departure != ActionVerb.Destroy) return 0;
+            }
+            else if (!BeforeLocalContest(area, CombatType.Strength) || PreventsDamage(body) ||
+                HasBattleImmunity(body) || BattleLoss(body) < RemainingDefense(body) ||
+                _field[area].Any(c => c.ControllerId == _seat && c.Uid != uid && Character(c))) return 0;
+            return SilverCover(area, mana, quote, uid, stack) ? 0 : 84;
+        }
+
+        // A hidden seeker contributes one power before it can flip. Allow enough
+        // contests for the setup and a full turn of spell draws after revealing.
+        internal int SilverPlacement(ZoneCardRef card, string area, int addedPower, bool covert,
+            int remaining = 0, Func<string, int?> quote = null)
+        {
+            if (_archetype != "yellow-white-spells" || string.IsNullOrEmpty(area) ||
+                Prize(area).Threshold <= 0 || !Pending(area, CombatType.Power)) return 0;
+            bool seeker = IsCard(card, "XG001");
+            bool shared = _field[area].Any(c => c.ControllerId == _seat && IsCard(c, "XG001"));
+            if (!seeker && !shared || LibraryBudget() < 3) return 0;
+            int enemy = 3 - _seat;
+            var (mine, theirs) = ClaimMarks(area);
+            int opposing = SilverPower(area, enemy);
+            int gap = SilverPower(area, _seat) - opposing;
+            if (!covert && _snapshot.FirstPlayerId == _seat) addedPower += Template(card)?.FirstStrikePower ?? 0;
+            int lead = gap + addedPower;
+            bool Claimed(int n) => Claimable(area, mine + n * Math.Max(0, lead), theirs + n * Math.Max(0, -lead))
+                || Claimable(area, theirs + n * Math.Max(0, -lead), mine + n * Math.Max(0, lead));
+            if (lead > 0 && Claimed(1) && IsWinningClaim(area, _seat) ||
+                ProjectedClaimant(area) == enemy && IsWinningClaim(area, enemy)) return 0;
+            if (!seeker) return lead > 0 && lead > gap && Claimed(2) ? -46 : 0;
+            int risk = BattleRisk(area);
+            if (risk >= 2 && (covert || !SilverCover(area, remaining, quote))) return -64;
+            int setup = covert ? Math.Max(1, 4 - _snapshot.TurnCount) : 1;
+            if (Claimed(setup)) return -68;
+            int contest = opposing > 0 && Math.Abs(lead) <= 1
+                ? (lead == 0 ? 36 : 18) - Math.Min(2, risk) * 5 : 0;
+            return (shared ? -30 : 0) + (Claimed(setup + 1) ? -18 : 22) + contest;
+        }
+
         internal double RefillEngine(string uid, string area, int remaining, Func<string, int?> quote)
         {
             var source = Find(uid);
@@ -203,12 +477,25 @@ namespace Script.Net.Godot
             return copies == 0 ? available ? 90 : 15 : available ? 30 : -12;
         }
 
-        internal double SearchShield(string uid)
+        internal double SearchShield(string uid, bool preparingAngel = false, int? submitted = null)
         {
             var source = Find(uid);
-            if (source == null || source.IsTapped || LibraryBudget() == 0 ||
-                OwnLibraryCount("JC078") == 0)
-                return 0;
+            if (source == null || source.IsTapped || LibraryBudget() == 0) return 0;
+            // A filtered snapshot does not enumerate the library. Bound possible hits by
+            // the submitted list minus visible copies outside it, without consulting deck order.
+            if (submitted is int copies)
+            {
+                if (copies <= _cards.Count(c => c.Zone != CardZone.Deck && c.OwnerId == _seat &&
+                    !c.IsHidden && IsCard(c, "JC078"))) return 0;
+            }
+            else if (OwnLibraryCount("JC078") == 0) return 0;
+            if (preparingAngel)
+            {
+                // Keep Matuta untapped for renown when safe. On turn three replenish before playing.
+                if (_snapshot.TurnCount < 3 && Pending(source.ZoneDetailId, CombatManager.CombatType.Power) &&
+                    !PendingLethalTargeting(source) && !HasPendingEnemyTarget(uid)) return 0;
+                return 105;
+            }
             var shields = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "JC078"));
             double opportunity = Math.Max(0, EntryContestSwing(source.ZoneDetailId, source, null));
             return shields == 0 && opportunity < 18 ? 40 - opportunity : 0;

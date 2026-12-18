@@ -48,6 +48,8 @@ namespace Script.UI
         /// 只放宽"确认"的门槛；上限仍是 `PickCount`（再多点会被忽略）。
         /// </summary>
         public int MinPick = -1;
+        /// <summary>非空时按标志数计数，同一张卡可多次选择，直至达到该卡上限。</summary>
+        public Dictionary<string, int> TimeMarkerLimits;
 
         public bool DistinctCardNames;
         public bool RightClickDeselect;
@@ -109,8 +111,8 @@ namespace Script.UI
             = new System.Collections.Generic.List<string>();
         private bool _done;
 
-        /// <summary>本窗是否多选（`PickCount &gt; 1`）。</summary>
-        private bool MultiMode => (_req?.PickCount ?? 1) > 1;
+        private bool TimeAllocation => _req?.TimeMarkerLimits != null;
+        private bool MultiMode => TimeAllocation || (_req?.PickCount ?? 1) > 1;
         private int NeedCount => System.Math.Max(1, _req?.PickCount ?? 1);
         /// <summary>
         /// 【XQ 批G】本窗"确认"所需的最低张数：`MinPick &gt;= 0` 时用它（至多 N 张，可为 0），
@@ -236,6 +238,8 @@ namespace Script.UI
                     ui.Setup(inst);               // 再 Setup（否则 _Ready 的 SetFace(false) 盖成卡背）
                     // 隐藏占位（对手手牌/牌库）只画卡背；其余一律显示真卡面（单机热座无信息隔离问题）
                     ui.SetFace(!inst.IsHidden && !inst.IsPlanFaceDown);
+                    if (TimeAllocation && _req.TimeMarkerLimits.TryGetValue(inst.UID, out int available))
+                        CardBadges.ShowTimeAllocation(ui, 0, available, grid: true);
                     ui.GuiInput += ev => OnCardGuiInput(ev, ui);
                     if (!string.IsNullOrEmpty(inst.UID)) _cardUis[inst.UID] = ui;
                 }
@@ -375,7 +379,7 @@ namespace Script.UI
         {
             if (_done || ev is not InputEventMouseButton { Pressed: true } mb || ui?.Instance == null) return;
             if (mb.ButtonIndex == MouseButton.Left) Select(ui.Instance.UID);
-            else if (mb.ButtonIndex == MouseButton.Right && MultiMode && _req.RightClickDeselect) DeselectMulti(ui);
+            else if (mb.ButtonIndex == MouseButton.Right && MultiMode && (TimeAllocation || _req.RightClickDeselect)) DeselectMulti(ui);
             else return;
             ui.AcceptEvent();
         }
@@ -407,6 +411,11 @@ namespace Script.UI
             if (MultiMode)
             {
                 if (!_cardUis.TryGetValue(uid, out var mui) || mui == null || !GodotObject.IsInstanceValid(mui)) return;
+                if (TimeAllocation)
+                {
+                    ChangeTimeAllocation(mui, true);
+                    return;
+                }
                 if (_selectedUids.Contains(uid))
                 {
                     if (!_req.RightClickDeselect) DeselectMulti(mui);
@@ -448,8 +457,36 @@ namespace Script.UI
 
         private void DeselectMulti(CardUI ui)
         {
+            if (TimeAllocation)
+            {
+                ChangeTimeAllocation(ui, false);
+                return;
+            }
             if (!_selectedUids.Remove(ui.Instance.UID)) return;
             ui.SetPickedHighlight(false);
+            UpdateMultiConfirmState();
+        }
+
+        private void ChangeTimeAllocation(CardUI ui, bool add)
+        {
+            string uid = ui.Instance.UID;
+            if (!_req.TimeMarkerLimits.TryGetValue(uid, out int limit)) return;
+            int count = _selectedUids.Count(id => id == uid);
+            if (add)
+            {
+                if (count >= limit || _selectedUids.Count >= NeedCount) return;
+                _selectedUids.Add(uid);
+                count++;
+            }
+            else
+            {
+                if (count == 0) return;
+                _selectedUids.RemoveAt(_selectedUids.LastIndexOf(uid));
+                count--;
+            }
+            ui.SetPickedHighlight(count > 0);
+            CardBadges.ShowTimeAllocation(ui, count, limit, grid: true);
+            _scroll?.EnsureControlVisible(ui);
             UpdateMultiConfirmState();
         }
 
@@ -511,6 +548,12 @@ namespace Script.UI
         /// </summary>
         private string MultiHint(int got)
         {
+            if (TimeAllocation)
+            {
+                string rule = NeedMin == NeedCount ? $"须选满 {NeedCount} 个"
+                    : NeedMin == 0 ? "可不选" : $"至少选 {NeedMin} 个";
+                return $"时间标志已选 {got}/{NeedCount} 个（{rule}）。左键增加，右键减少，点击「确认」提交。";
+            }
             if (_req.RightClickDeselect && _req.DistinctCardNames)
                 return $"已选 {got}/{NeedCount} 张（每个名称限一张）。左键选牌，右键取消选中，点击「确认」提交。";
             if (NeedMin < NeedCount)

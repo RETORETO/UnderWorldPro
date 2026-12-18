@@ -297,6 +297,8 @@ namespace Script.Net
         public List<bool> OptionForced = new List<bool>();
         /// <summary>触发排序候选各自的效果 ID，与 OptionUids 同序。</summary>
         public List<string> OptionEffectIds = new List<string>();
+        /// <summary>触发来源为己方凯拉时，本次自己实际抓牌的数量。其他条目为零。</summary>
+        public List<int> OptionDrawCounts;
         /// <summary>与触发候选同序。已知封印宿主的控制者，未知或无宿主时为 0。</summary>
         public List<int> OptionSealedHostControllers = new List<int>();
         /// <summary>
@@ -396,6 +398,8 @@ namespace Script.Net
         public int ActivationSacrificeCount;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public ActivationCostSlot ActivationCost;
+        /// <summary>仅用于选卡界面定位时间标志页，支付条件仍由服务端校验。</summary>
+        public bool IsTimeMarkerCost;
 
         /// <summary>`ChoiceRequest.HandCardsPurpose` 的取值常量（避免各处散落魔术数字）。</summary>
         public static class HandCardsPurposes
@@ -489,6 +493,7 @@ namespace Script.Net
             copy.OptionDisabled = OptionDisabled == null ? null : new(OptionDisabled);
             copy.OptionForced = OptionForced == null ? null : new(OptionForced);
             copy.OptionEffectIds = OptionEffectIds == null ? null : new(OptionEffectIds);
+            copy.OptionDrawCounts = OptionDrawCounts == null ? null : new(OptionDrawCounts);
             copy.OptionSealedHostControllers = OptionSealedHostControllers == null ? null : new(OptionSealedHostControllers);
             copy.OptionLabels = OptionLabels == null ? null : new(OptionLabels);
             copy.OptionTexts = OptionTexts == null ? null : new(OptionTexts);

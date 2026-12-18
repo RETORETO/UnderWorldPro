@@ -1,4 +1,5 @@
-using System.Linq;
+using System.Collections.Generic;
+using Script.Data.Effects;
 using Script.Enums;
 using Script.Game.Entities;
 
@@ -14,11 +15,27 @@ namespace Script.Manager
             try
             {
                 // 先按新字段筛选，再评估前提；未声明该规则的旧牌不进入新判定路径。
-                var requirements = CM.GetAllInstances().Where(c => c != null)
-                    .SelectMany(c => c.EffectiveEffects.Select(e => (Source: c, Effect: e)))
-                    .Where(x => x.Effect != null && (!string.IsNullOrWhiteSpace(x.Effect.SacrificeUnlessCouncilOrganization)
-                        || !string.IsNullOrWhiteSpace(x.Effect.SacrificeUnlessCouncilName)))
-                    .ToArray();
+                // Freeze eligible pairs before the first sacrifice. A death can change
+                // which card is in play, so zone checks still belong in the second pass.
+                List<(CardInstance, EffectData)> requirements = null;
+                var members = CM.ScanInstances();
+                for (int i = 0; i < members.Count; i++)
+                {
+                    var card = members[i];
+                    // Before the first field candidate, no sacrifice can have
+                    // moved a previously skipped card onto the field.
+                    if (requirements == null && card?.CurrentZone != CardZone.AreaZone) continue;
+                    var effects = card?.EffectiveEffectView;
+                    int count = effects?.Count ?? 0;
+                    for (int j = 0; j < count; j++)
+                    {
+                        var candidate = effects[j];
+                        if (candidate == null || (string.IsNullOrWhiteSpace(candidate.SacrificeUnlessCouncilOrganization)
+                            && string.IsNullOrWhiteSpace(candidate.SacrificeUnlessCouncilName))) continue;
+                        (requirements ??= new()).Add((card, candidate));
+                    }
+                }
+                if (requirements == null) return;
                 foreach (var (source, effect) in requirements)
                 {
                     if (source.IsDying || source.IsCovert || source.CurrentZone != CardZone.AreaZone || IsTextBlank(source)

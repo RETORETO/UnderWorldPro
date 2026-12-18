@@ -116,6 +116,8 @@ namespace Script.Game.Entities
         public void BumpVersion()
         {
             int? faceUpFieldVersion = CaptureFaceUpFieldVersion();
+            using var departure = BeginFieldVersionDeparture?.Invoke(this, "VersionChanged", true);
+            ZoneBeforeVersionChange = CurrentZone;
             BumpVersionForTransition();
             if (faceUpFieldVersion.HasValue) FaceUpFieldVersionAdvancedHook?.Invoke(this, faceUpFieldVersion.Value);
         }
@@ -783,6 +785,7 @@ namespace Script.Game.Entities
         /// 与 `AfterTemplateSwap` 同一模式，由 `CardManager` 工厂装配。
         /// ⚠ 反方向（背面→正面，含 `ResetToBaseState` 的复位）**不算离场**，钩子不触发。
         /// </summary>
+        internal Func<CardInstance, string, bool, IDisposable> BeginFieldVersionDeparture;
         internal Action<CardInstance, int?> CovertToFaceDownHook;
         internal Action<CardInstance, int> FaceUpFieldVersionAdvancedHook;
 
@@ -820,47 +823,15 @@ namespace Script.Game.Entities
         /// 结算时 IsTargetLost 比对 TargetVersionId 不一致即判丢失。
         /// OnStateChanged 仍照常发出，但仅供 UI 刷新（Arena 箭头重绘）使用。
         /// <summary>
-        /// 【CQ-F10·离场前快照】`SetCovert(true)` 在 `IsCovert=true` 与 `BumpVersion()`（会清标志）**之前**
-        /// 捕获的离场前事实，由 `ZoneManager.ResolveFaceDownFlip` 经离场事件发点一次性读取并清零。
-        /// 这样既不改 `CovertToFaceDownHook` 签名，也不回退通用"翻面变版清标志"规则。
-        /// </summary>
-        internal readonly struct FlipLeaveSnapshot
-        {
-            public readonly bool WasCharacter;
-            public readonly bool WasCovert;
-            public readonly int ControllerId;
-            public readonly System.Collections.Generic.Dictionary<string, int> Counters;
-
-            public FlipLeaveSnapshot(bool wasCharacter, bool wasCovert, int controllerId,
-                System.Collections.Generic.Dictionary<string, int> counters)
-            {
-                WasCharacter = wasCharacter;
-                WasCovert = wasCovert;
-                ControllerId = controllerId;
-                Counters = counters;
-            }
-        }
-
-        internal FlipLeaveSnapshot? PendingFlipLeaveSnapshot { get; set; }
-
-        /// <summary>
         /// 设置暗藏状态（潜伏 / 现身）。
         /// </summary>
         public void SetCovert(bool covert)
         {
             if (IsCovert == covert) return;
             int? faceUpFieldVersion = CaptureFaceUpFieldVersion();
-            // 【CQ-F10】正→背属于离场（A13）：必须在修改 `IsCovert` 与 `BumpVersion()`（清空卡上标志）**之前**
-            // 抓取角色资格、控制者与卡上标志快照，供翻背时的 `OnCardLeft` 收集门禁使用。
-            if (covert)
-            {
-                bool wasChar = CurrentZone == CardZone.AreaZone
-                    && (EffectiveCategoryFlag & CardCategory.Character) != 0;
-                var counterSnap = Counters != null && Counters.Count > 0
-                    ? new System.Collections.Generic.Dictionary<string, int>(Counters, System.StringComparer.Ordinal)
-                    : null;
-                PendingFlipLeaveSnapshot = new FlipLeaveSnapshot(wasChar, wasCovert: false, ControllerId, counterSnap);
-            }
+            // 正→背离开旧角色身份。先用正面的整套资格收集，之后才清标志和变版。
+            // 批次贯穿潜伏与附属处理；背→正作为现身不重复收离场。
+            using var departure = covert ? BeginFieldVersionDeparture?.Invoke(this, "Covert", false) : null;
             IsCovert = covert;
             // 【闪烁动画·2026-11-22】翻面**次数**（累计计数，不取反）：唯一用途是让表现层看见
             // "**净朝向没变但中间翻过面**"的情形。`Flicker`（闪烁）在一个结算内走
@@ -882,11 +853,7 @@ namespace Script.Game.Entities
             BumpVersionForTransition();   // 规则③：翻面使目标版本号失效（结算时判丢失）
             OnStateChanged?.Invoke(this, CardChangeKind.CovertChanged);
             // 先通知持续规则重算，再由翻背钩子收集触发并处理连带离场。
-            if (covert)
-            {
-                try { CovertToFaceDownHook?.Invoke(this, faceUpFieldVersion); }
-                finally { PendingFlipLeaveSnapshot = null; }
-            }
+            if (covert) CovertToFaceDownHook?.Invoke(this, faceUpFieldVersion);
         }
 
         /// <summary>
@@ -2098,6 +2065,15 @@ namespace Script.Game.Entities
             CurrentInvestigation = PlayerTemplate.Investigation;
             CurrentStrength = PlayerTemplate.Strength;
             CurrentPower = PlayerTemplate.Power;
+            // 通常没有图标增减。移动、发牌时全场重算仍需刷新印刷值及防御。
+            if (_grantedAttributes.Count == 0 && _iconLossAttrs.Count == 0 &&
+                _rewriteAttrDelta.Count == 0 && _counters.Count == 0)
+            {
+                CurrentFirstStrikeInvestigation = PlayerTemplate.FirstStrikeInvestigation;
+                CurrentFirstStrikeStrength = PlayerTemplate.FirstStrikeStrength;
+                CurrentDefense = CalculateDefense();
+                return;
+            }
             CurrentInvestigation += GetAttribute("调查") + IconMarkDeltaFor("调查");
             CurrentStrength += GetAttribute("战斗") + IconMarkDeltaFor("战斗");
             CurrentFirstStrikeInvestigation = PlayerTemplate.FirstStrikeInvestigation
@@ -2152,9 +2128,13 @@ namespace Script.Game.Entities
         {
             MagicDomains.Clear();
             if (AreDomainsSuppressed) return;
-            if (PlayerTemplate?.MagicDomains != null)
-                foreach (var d in PlayerTemplate.MagicDomains)
-                    if ((int)d != -1) MagicDomains.Add(d);
+            var printed = PlayerTemplate?.MagicDomains;
+            int count = printed?.Count ?? 0;
+            for (int i = 0; i < count; i++)
+            {
+                var domain = printed[i];
+                if ((int)domain != -1) MagicDomains.Add(domain);
+            }
             foreach (var d in _grantedDomains)
                 if (!MagicDomains.Contains(d)) MagicDomains.Add(d);
         }
@@ -2267,17 +2247,27 @@ namespace Script.Game.Entities
         // ============================================================
 
         /// <summary>把这张卡转到 <paramref name="form"/> 那一面。返回值＝是否真的发生了改变。</summary>
-        public bool ApplyTransform(BaseCardData form)
+        public bool ApplyTransform(BaseCardData form) => ApplyTransformCore(form, advanceForForm: true);
+
+        /// <summary>附属以另一面进入争夺区的准备步骤；版本和离场由外层实际换区统一处理。</summary>
+        internal bool ApplyTransformForAreaEntry(BaseCardData form)
+            => CurrentZone == CardZone.AttachedZone && ApplyTransformCore(form, advanceForForm: false);
+
+        private bool ApplyTransformCore(BaseCardData form, bool advanceForForm)
         {
             if (form == null) return false;
             if (ReferenceEquals(_transformTemplate, form)) return false;
+            // 原地换卡面仍结束旧版本，但保留现有结附／封印（如 JZ065 的转变面依赖封印数）。
+            using var departure = advanceForForm && CouncilTemplate == null
+                ? BeginFieldVersionDeparture?.Invoke(this, "VersionChanged", false) : null;
+            if (advanceForForm) ZoneBeforeVersionChange = CurrentZone;
             // 【JZ065·2026-11-26】`RefreshAfterTemplateChange` 末尾会 bump 版本号，而 bump 又会
             // 强制"变回原卡"（见 `AdvanceVersion`）⇒ 这一次必须让它跳过，否则刚转过去就弹回来。
             _applyingTransform = true;
             try
             {
                 _transformTemplate = form;
-                RefreshAfterTemplateChange();
+                RefreshAfterTemplateChange(advanceVersion: advanceForForm);
             }
             finally { _applyingTransform = false; }
             return true;
@@ -2287,6 +2277,9 @@ namespace Script.Game.Entities
         public bool RevertTransform()
         {
             if (_transformTemplate == null) return false;
+            using var departure = CouncilTemplate == null
+                ? BeginFieldVersionDeparture?.Invoke(this, "VersionChanged", false) : null;
+            ZoneBeforeVersionChange = CurrentZone;
             // 【JZ065·2026-11-27 线上复现】状态触发的"本局只触发一次"记账必须跟着回退一起清：
             // 不清的话，变回原卡后**再也没有机会**再次满足条件（实测：转变 → 翻面 → 翻回 → 再封印三张，
             // 卡停在印刷面永远不变）。秘社与玩家卡同一口径——回退就是"这一次形态状态作废并重开"。
@@ -2337,6 +2330,8 @@ namespace Script.Game.Entities
         public bool ApplyCopyOf(PlayerCardData form, EffectData retainedAbility)
         {
             if (form == null) return false;
+            using var departure = BeginFieldVersionDeparture?.Invoke(this, "VersionChanged", false);
+            ZoneBeforeVersionChange = CurrentZone;
             // "卡名与编号保留自己"里的**编号＝模板编号**（`CQ005_huanshenglingmakeximu`），
             // 不是引擎内的实例身份 `UID`（`inst_N`）——后者本来就不随模板走，无需也不该抄进来。
             string keepName = PlayerTemplate?.CardName ?? UID;
@@ -2373,10 +2368,12 @@ namespace Script.Game.Entities
             return true;
         }
 
-        /// <summary>清除复制品（离场复位用；**不发事件、不刷版本号**，纯账本回印刷面）。</summary>
+        /// <summary>显式清除复制面并推进版本；迁区复位不通过此入口。</summary>
         public bool ClearCopy()
         {
             if (_copyTemplate == null) return false;
+            using var departure = BeginFieldVersionDeparture?.Invoke(this, "VersionChanged", false);
+            ZoneBeforeVersionChange = CurrentZone;
             _copyTemplate = null;
             _copySourceTemplateUid = "";
             _copyRetainedEffectId = null;
@@ -2453,8 +2450,7 @@ namespace Script.Game.Entities
             // 否则 ZHJZ065 这类"印刷防御 0、靠持续规则撑起来"的卡会在换面瞬间被自己的 0 防御判死。
             AfterTemplateSwap?.Invoke(this);
 
-            // 【JZ065·2026-11-26】`advanceVersion:false` 只有"版本号变动引发的强制回退"用：
-            // 那一次 bump 由外层 `AdvanceVersion` 负责，这里再 bump 就成了一次事件两次版本号。
+            // 强制回退、或 BH005 先换卡面再进场时，版本已交给外层推进，不在此重复更新。
             if (advanceVersion && CouncilTemplate == null) AdvanceVersion();
             OnStateChanged?.Invoke(this, CardChangeKind.Transformed);
             if (advanceVersion && CouncilTemplate == null && faceUpFieldVersion.HasValue)

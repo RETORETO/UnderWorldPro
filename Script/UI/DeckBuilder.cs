@@ -4,6 +4,9 @@ using System.Linq;
 using Script.Data.Cards;
 using Script.Enums;
 using Script.IO;
+using Script.Net.Godot;
+using Script.Net.Lobby;
+using Script.UI.Online;
 using Script.UI;
 
 public partial class DeckBuilder : Control
@@ -27,12 +30,15 @@ public partial class DeckBuilder : Control
     private bool _deckLoadOpen;
     private VBoxContainer _deckLoadList;
     /// <summary>卡组清单上方的筛选条（来源 + 颜色）。</summary>
-    private HBoxContainer _deckLoadFilterBar;
+    private VBoxContainer _deckLoadFilterBar;
     private SavedDeckFilters _deckLoadFilters;
+    private List<KeyValuePair<DeckCatalog.DeckSource, List<string>>> _deckLoadGroups;
     /// <summary>「删除」按钮（在「保存」左侧）。</summary>
     private Button _deckDeleteButton;
+    private Button _deckClearButton;
     /// <summary>当前载入/保存的卡组文件路径（删除按钮的默认目标；没载入任何卡组时为 null）。</summary>
     private string _loadedDeckPath;
+    private bool _cloudDeckDeletePending;
     /// <summary>卡组提示/确认弹窗（自绘，支持"点弹窗外关闭"）。</summary>
     private Control _deckModal;
     private LineEdit _searchBox;
@@ -376,6 +382,9 @@ public partial class DeckBuilder : Control
         foreach (var button in new[] { backButton, _prevPage, _nextPage })
             UITheme.ApplySecondaryButton(button, shellFeedback: true);
         saveButton.Pressed += OnSave;
+        _deckClearButton = GetNode<Button>("DeckPanel/DeckBar/ClearButton");
+        UITheme.ApplySecondaryButton(_deckClearButton, shellFeedback: true);
+        _deckClearButton.Pressed += ClearEditedCards;
         // 【2026-11-29 用户口径】「删除」放在「保存」左侧：删的是**当前载入的卡组**，必须二次确认。
         var deckBar = GetNode<HBoxContainer>("DeckPanel/DeckBar");
         _deckDeleteButton = new Button
@@ -933,7 +942,15 @@ public partial class DeckBuilder : Control
     private void RefreshDeckLoadList()
     {
         if (_deckLoadList == null) return;
+        _deckLoadGroups = DeckCatalog.GroupBySource();
+        FilterDeckLoadList();
+    }
+
+    private void FilterDeckLoadList()
+    {
+        if (_deckLoadGroups == null) return;
         ClearChildren(_deckLoadList);
+        if (_deckLoadList.GetParent() is ScrollContainer scroll) scroll.ScrollVertical = 0;
 
         // ① 账号行：玩家在组卡界面必须能直接看出"我现在是登录还是游客"，
         //    否则"为什么保存没上云"只能靠猜（这正是本批要修的报障）。
@@ -948,18 +965,13 @@ public partial class DeckBuilder : Control
         //   游客的云端区本来就是空的，如果按"空区不显示"处理，玩家看到的就只有「本地 / 内置」，
         //   会以为"云端卡组"这个功能根本没有（用户实测第一反应就是这个）。
         int shown = 0;
-        foreach (var group in DeckCatalog.GroupBySource())
+        foreach (var group in _deckLoadGroups)
         {
-            // 【2026-11-29】来源筛选：只保留选中的那一类（「不限」＝三类都保留）
             if (!_deckLoadFilters.MatchesSource(group.Key)) continue;
-            var paths = _deckLoadFilters.Color.Selected > 0
-                ? group.Value.FindAll(_deckLoadFilters.MatchesColor)
-                : group.Value;
+            var paths = group.Value.FindAll(_deckLoadFilters.Matches);
             shown += paths.Count;
-            // 颜色筛选把本区清空时，不能沿用"还没有本地卡组"那句（玩家明明有，只是不含该颜色）
-            string filteredHint = (group.Value.Count > 0 && paths.Count == 0)
-                ? "该来源下没有含「" + _deckLoadFilters.Color.GetItemText(_deckLoadFilters.Color.Selected) + "」的卡组"
-                : null;
+            string filteredHint = group.Value.Count > 0 && paths.Count == 0
+                ? "该来源下没有匹配的卡组" : null;
             switch (group.Key)
             {
                 case DeckCatalog.DeckSource.Cloud:
@@ -978,7 +990,7 @@ public partial class DeckBuilder : Control
 
         // 筛完一张都没有：给一句可执行的说明，别让玩家以为"卡组全没了"
         if (shown == 0)
-            _deckLoadList.AddChild(MkZoneEmptyRow("没有符合筛选条件的卡组：把「来源 / 颜色」改回「不限」试试", SourceLocalTint));
+            _deckLoadList.AddChild(MkZoneEmptyRow("没有匹配的卡组，请调整搜索词或筛选条件。", SourceLocalTint));
 
         // 面板高度按内容收紧（多了分区标题与筛选条，不能再按"行数 × 行高"硬算）
         float barH = (_deckLoadFilterBar != null && GodotObject.IsInstanceValid(_deckLoadFilterBar))
@@ -1180,6 +1192,17 @@ public partial class DeckBuilder : Control
         GD.Print("【DeckBuilder】已切换为新建卡组");
     }
 
+    // 只修改编辑副本，保留当前文件关联和输入中的名称。
+    private void ClearEditedCards()
+    {
+        HideDeckLoadPanel();
+        _hoverPreview?.HidePreview();
+        _workingCards.Clear();
+        _workingCouncil = "";
+        RefreshDeckView();
+        if (_councilMode) RefreshPoolView();
+    }
+
     private void ToggleDeckLoadPanel()
     {
         if (_deckLoadPanel == null) return;
@@ -1188,6 +1211,8 @@ public partial class DeckBuilder : Control
         _deckLoadOpen = true;
         PopupTransition.ShowPanel(_deckLoadPanel);
         _deckLoadPanel.MoveToFront();
+        _deckLoadFilters.Search.GrabFocus();
+        _deckLoadFilters.Search.SelectAll();
         // 展开的瞬间就把"整卡悬浮预览 + 组悬浮态"收掉：预览是独立浮层，层级比面板高，
         // 留在屏幕上会正好盖住面板顶部（玩家看到的是"卡片预览挡住了卡组列表"）。
         if (_hoverGroupNode != null)
@@ -1228,7 +1253,7 @@ public partial class DeckBuilder : Control
         col.AddThemeConstantOverride("separation", 6);
         _deckLoadPanel.RemoveChild(scroll);
         _deckLoadPanel.AddChild(col);
-        _deckLoadFilters = new SavedDeckFilters(RefreshDeckLoadList);
+        _deckLoadFilters = new SavedDeckFilters(FilterDeckLoadList);
         _deckLoadFilterBar = _deckLoadFilters.Bar;
         col.AddChild(_deckLoadFilterBar);
         // 🔴 VBox 里没有 ExpandFill 的兄弟会把剩余高度留空：滚动区必须吃满"面板高度 − 筛选条"，
@@ -1240,8 +1265,6 @@ public partial class DeckBuilder : Control
     /// <summary>筛选下拉的弹窗是否打开着（打开时不能把清单面板收起来）。</summary>
     private bool IsDeckFilterPopupVisible()
     {
-        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source)
-            && _deckLoadFilters.Source.GetPopup().Visible) return true;
         if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color)
             && _deckLoadFilters.Color.GetPopup().Visible) return true;
         return false;
@@ -1249,13 +1272,11 @@ public partial class DeckBuilder : Control
 
     private void CloseDeckFilterPopups()
     {
-        if (_deckLoadFilters?.Source != null && GodotObject.IsInstanceValid(_deckLoadFilters.Source))
-            PopupTransition.Close(_deckLoadFilters.Source.GetPopup());
         if (_deckLoadFilters?.Color != null && GodotObject.IsInstanceValid(_deckLoadFilters.Color))
             PopupTransition.Close(_deckLoadFilters.Color.GetPopup());
     }
 
-    /// <summary>删除按钮：目标是**当前载入的卡组**；内置/云端卡组给明确说明而不是静默失败。</summary>
+    /// <summary>删除当前载入的卡组；云端与本地分别确认，内置卡组只读。</summary>
     private void OnDeleteDeck()
     {
         string path = ResolveDeckPathForDelete();
@@ -1268,8 +1289,12 @@ public partial class DeckBuilder : Control
         string name = DeckCatalog.DisplayName(path);
         if (DeckCatalog.IsCloudDeck(path))
         {
-            ShowMessage("「" + name + "」是云端卡组。\n\n云端那份属于账号数据，当前版本不在这里删除"
-                + "（本地缓存会在下次同步时被云端覆盖，删了也会回来）。");
+            ShowDeckConfirm("删除云端卡组",
+                "确定从账号删除云端卡组「" + name + "」吗？\n\n"
+                + "· 云端那份将从所有设备的云端清单移除\n"
+                + "· 不会删除本地卡组\n"
+                + "· 点击弹窗外面 = 取消",
+                "确认", () => DeleteCloudDeck(path));
             return;
         }
         if (!DeckCatalog.IsUserDeck(path))
@@ -1298,6 +1323,92 @@ public partial class DeckBuilder : Control
             if (string.Equals(DeckCatalog.DisplayName(p), name, System.StringComparison.Ordinal))
                 return p;
         return null;
+    }
+
+    private void DeleteCloudDeck(string path)
+    {
+        if (_cloudDeckDeletePending)
+        {
+            ShowMessage("正在等待云端删除结果，请稍候。");
+            return;
+        }
+
+        var session = OnlineClientContext.Session;
+        var token = OnlineClientPrefs.AuthToken;
+        if (!OnlineClientPrefs.AccountBound || string.IsNullOrEmpty(token)
+            || session == null || !session.IsConnected || !session.IsHelloAcked)
+        {
+            ShowMessage("请登录并连接联机服务器，再删除云端卡组。");
+            return;
+        }
+        if (CloudDeckSync.Active)
+        {
+            ShowMessage("正在同步卡组，请等同步完成后再删除。");
+            return;
+        }
+
+        string name = DeckCatalog.DisplayName(path);
+        var request = new LobbyRequest
+        {
+            RequestId = "delete-deck-" + System.Guid.NewGuid().ToString("N"),
+            Kind = LobbyRequestKind.DeleteDeck,
+            DeckName = name,
+        };
+        var timeout = GetTree().CreateTimer(12);
+        bool finished = false;
+        _cloudDeckDeletePending = true;
+
+        bool SameAccount() => ReferenceEquals(session, OnlineClientContext.Session)
+            && OnlineClientPrefs.AccountBound
+            && string.Equals(token, OnlineClientPrefs.AuthToken, System.StringComparison.Ordinal);
+        bool CanUpdateView() => GodotObject.IsInstanceValid(this) && IsInsideTree();
+
+        void Finish()
+        {
+            finished = true;
+            session.OnLobbyResponse -= OnResponse;
+            session.OnDisconnected -= OnUnconfirmed;
+            timeout.Timeout -= OnUnconfirmed;
+            _cloudDeckDeletePending = false;
+        }
+
+        void OnUnconfirmed()
+        {
+            if (finished) return;
+            Finish();
+            if (CanUpdateView())
+                ShowMessage("没能确认云端删除结果。请重新连接并同步卡组后查看。");
+        }
+
+        void OnResponse(LobbyResponse response)
+        {
+            if (finished || response?.RequestId != request.RequestId) return;
+            Finish();
+            if (!SameAccount()) return;
+            if (!response.Ok)
+            {
+                if (CanUpdateView())
+                    ShowMessage(response.ErrorCode == LobbyErrorCode.DeckNotFound
+                        ? "云端未找到这份卡组。请重新连接并同步，刷新云端清单。"
+                        : "云端删除失败：" + (response.ErrorText ?? "服务器未确认删除。"));
+                return;
+            }
+
+            // 服务端确认之后只移除这一份镜像；删除应答里的清单不带卡组内容。
+            bool removed = CloudDeckCache.Remove(path);
+            if (!CanUpdateView()) return;
+            if (removed && string.Equals(_loadedDeckPath, path, System.StringComparison.Ordinal))
+                _loadedDeckPath = null;
+            RefreshDeckLoadList();
+            ShowMessage(removed
+                ? "云端卡组「" + name + "」已删除。本地卡组未改动。"
+                : "云端卡组「" + name + "」已删除，但此设备的云端清单未能更新。请重新同步。");
+        }
+
+        session.OnLobbyResponse += OnResponse;
+        session.OnDisconnected += OnUnconfirmed;
+        timeout.Timeout += OnUnconfirmed;
+        if (string.IsNullOrEmpty(session.Send(request))) OnUnconfirmed();
     }
 
     private void DeleteDeckFile(string path)
@@ -2488,7 +2599,9 @@ public partial class DeckBuilder : Control
             if (ReferenceEquals(n, this)) break;
         }
 
-        if (ReferenceEquals(row, _rowHoverActive)) return;   // 行没变：浮层状态交给它自己（别每帧重弹）
+        if (ReferenceEquals(row, _rowHoverActive) &&
+            (row == null || _hoverPreview == null || _hoverPreview.ClickPinned ||
+             ReferenceEquals(_hoverPreview.CurrentOwner, row))) return;   // 行没变：浮层状态交给它自己（别每帧重弹）
         _rowHoverActive = row;
 
         if (row == null)
@@ -3037,7 +3150,8 @@ public partial class DeckBuilder : Control
 
         var (group, hitNode) = _groupNodes[hit];
         if (!GodotObject.IsInstanceValid(hitNode)) { _hoverGroupNode = null; return; }
-        if (ReferenceEquals(hitNode, _hoverGroupNode)) return;   // 没换组 ⇒ 什么都不用做
+        if (ReferenceEquals(hitNode, _hoverGroupNode) &&
+            (_hoverPreview.ClickPinned || ReferenceEquals(_hoverPreview.CurrentOwner, hitNode))) return;   // 没换组 ⇒ 什么都不用做
 
         if (_hoverGroupNode != null && GodotObject.IsInstanceValid(_hoverGroupNode))
             SetGroupHoverChrome(_hoverGroupNode, false);
@@ -3046,7 +3160,7 @@ public partial class DeckBuilder : Control
         SetGroupHoverChrome(hitNode, true);
 
         if (_boardData.TryGetValue(group.TemplatePath, out var data) && data != null)
-            _hoverPreview.ShowFor((BaseCardData)data, hitNode.GlobalPosition);
+            _hoverPreview.ShowFor((BaseCardData)data, hitNode.GetGlobalRect(), hitNode, PreviewSide.Right);
     }
 
     /// <summary>切某个组的"悬浮态外观"：抬层 + 显隐 +/- 微按钮。</summary>
@@ -3278,6 +3392,7 @@ public partial class DeckBuilder : Control
 
         int total = GetDeckCardCount();
         _countLabel.Text = $"{total} 张";
+        _deckClearButton.Disabled = total == 0 && string.IsNullOrEmpty(_workingCouncil);
         // 卡组构成统计条（颜色数量 + 费用数量），必须在 RebuildDeckBoard 之后调用：
         // 它复用那一趟已加载好的模板缓存 _boardData，不额外 Load 模板。
         RefreshDeckStats();

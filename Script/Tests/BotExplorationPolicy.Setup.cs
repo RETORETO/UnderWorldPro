@@ -85,7 +85,30 @@ namespace Script.Tests
             internal ChoiceResult Choice(GameSnapshot snap, int seat, ChoiceRequest request, string code, bool ownEffect,
                 string preserveTarget = null)
             {
-                if (!Enabled || request.OptionUids == null || request.SecretDuelScores is { Count: > 0 }) return null;
+                if (!Enabled || request.SecretDuelScores is { Count: > 0 }) return null;
+                // 仅限明确要求正例的专项。命名从己方可见配合牌和服务端公开名单取交集。
+                if (Combo && _subject && code == "XQ026" &&
+                    request.RequestKind == ChoiceRequest.Kind.TextInput &&
+                    request.SourceEffectId == "XQ026_A_NameACharacter" &&
+                    snap.Zones.Any(c => !c.IsHidden && c.ControllerId == seat && c.Zone == CardZone.AttachedZone &&
+                        (c.Uid == request.SourceUid || c.TemplateUid == request.SourceUid) && BotTactics.IsCard(c, code)))
+                {
+                    var name = snap.Zones.Where(c => !c.IsHidden && c.OwnerId == seat && c.Zone == CardZone.Hand &&
+                            _aim.Any(id => BotTactics.IsCard(c, id)))
+                        .Select(c => Template(c)?.CardName)
+                        .FirstOrDefault(n => n != null && request.OptionLabels?.Contains(n) == true);
+                    if (name != null) return new ChoiceResult { RequestId = request.RequestId, SelectedUid = name };
+                }
+                if (Combo && _subject && ownEffect && code == "BQ010" &&
+                    request.RequestKind == ChoiceRequest.Kind.SelectPlayer &&
+                    request.OptionPlayerIds?.Contains(3 - seat) == true)
+                    return new ChoiceResult { RequestId = request.RequestId, SelectedPlayerId = 3 - seat };
+                if (Combo && _subject && code == "JZ009" && request.SourceEffectId == "JZ009_2_RecruitRaptor" &&
+                    snap.Zones.Any(c => !c.IsHidden && c.ControllerId == seat && c.Uid == request.SourceUid &&
+                        BotTactics.IsCard(c, code)) &&
+                    request.RequestKind == ChoiceRequest.Kind.NumberInput && request.NumberMin <= 2 && request.NumberMax >= 2)
+                    return new ChoiceResult { RequestId = request.RequestId, SelectedAmounts = { 2 } };
+                if (request.OptionUids == null) return null;
                 if (Combo && _subject && request.OptionUids.Count > 0)
                 {
                     // 仅在专项中按服务器提供的候选选择。暗藏者只使用可见的卡背标识。

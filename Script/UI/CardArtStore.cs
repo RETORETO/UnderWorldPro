@@ -390,7 +390,10 @@ namespace Script.UI
             {
                 using var img = new Image();
                 if (img.LoadWebpFromBuffer(body) == Error.Ok && img.GetWidth() > 0)
+                {
                     tex = ImageTexture.CreateFromImage(img);
+                    if (resPath == BattleCardPlate.ShieldPath) BattleCardPlate.CaptureShield(img);
+                }
             }
             catch (Exception e)
             {

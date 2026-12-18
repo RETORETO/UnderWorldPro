@@ -1,0 +1,29 @@
+{
+  "Unlisted": {
+    "Id": "red-black-bell",
+    "Name": "红黑鸣钟教派（早期）",
+    "Archetype": "generic",
+    "DeckPath": "res://Decks/红黑鸣钟教派（早期）.json"
+  },
+  "UnlistedSeedOffset": 0,
+  "BaselineSeeds": [31601, 31602, 31603, 31604],
+  "Opponents": ["white-anglican", "yellow-white-spells", "green-black-renown", "red-monastery", "shoggoth-locking"],
+  "Seeds": [31701, 31702, 31703, 31704, 31705],
+  "Holdout": {
+    "Opponents": ["blue-dragon-feast", "black-purple-criminals", "purple-matriarch", "yellow-purple-baku", "rumor-radio"],
+    "Seeds": [31901, 31902, 31903, 31904, 31905, 31906, 31907, 31908, 31909, 31910]
+  },
+  "FirstPlayers": [1, 2],
+  "SearchSeed": 20261216,
+  "SharedWeights": {
+    "AssetBias": 0, "DrawBias": 0, "InvestigationBias": 0,
+    "StrengthBias": 0, "PowerBias": 0, "ResponseBias": 0
+  },
+  "DeckOffsets": {},
+  "Step": {
+    "AssetBias": 10, "DrawBias": 5, "InvestigationBias": 5,
+    "StrengthBias": 5, "PowerBias": 5, "ResponseBias": 5
+  },
+  "MaxP95Ratio": 1.75,
+  "P95ToleranceMs": 5
+}

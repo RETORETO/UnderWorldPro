@@ -26,6 +26,8 @@ namespace Script.Net.Godot
     /// <summary>Private information used in local BOT scoring. It never becomes a legal target or a network field.</summary>
     internal sealed class BotOpponentInfo
     {
+        // Template codes only, never opponent hand handles or a target map.
+        internal IReadOnlySet<string> InspectedHand { get; init; }
         internal int Mana { get; init; }
         internal int CheapestQuickDisruption { get; init; } = int.MaxValue;
         internal IReadOnlyList<int> HandCosts { get; init; } = Array.Empty<int>();
@@ -52,6 +54,32 @@ namespace Script.Net.Godot
             return deck.Where(card => card.Position == null).Select(Score).DefaultIfEmpty(0).Max();
         }
 
+        // Competitive play receives only the seat-filtered snapshot, never the game host.
+        internal static BotOpponentInfo Visible(GameSnapshot view, int seat, BotDifficulty difficulty,
+            IReadOnlySet<string> inspectedHand = null)
+        {
+            if (difficulty == BotDifficulty.Normal || seat is not (1 or 2) || view?.View?.ViewerPlayerId != seat)
+                return null;
+            int enemy = 3 - seat;
+            var known = new List<BotKnownCard>();
+            var threats = new List<(string, int, int, int, int)>();
+            foreach (var z in view.Zones ?? new List<ZoneCardRef>())
+            {
+                if (z == null || z.IsHidden || z.ControllerId != enemy || !SnapshotFilter.IsAreaCovert(z)
+                    || string.IsNullOrEmpty(z.TemplateUid) || view.View.InspectableCovertUids?.Contains(z.Uid) != true
+                    || Script.IO.CardTemplateLookup.ResolveByUid(z.TemplateUid) is not PlayerCardData card) continue;
+                known.Add(new BotKnownCard(card, z.Zone, z.ZoneDetailId, card.Cost, null));
+                if (!z.IsTapped) threats.Add((z.ZoneDetailId, -1, card.Strength, card.Investigation,
+                    card.Power - (z.CovertPowerSuppressed ? 0 : 1)));
+            }
+            return new BotOpponentInfo
+            {
+                Mana = view.Players?.Find(p => p?.PlayerId == enemy)?.AvailableMana ?? 0,
+                FaceDown = known, CovertCards = threats, InspectedHand = inspectedHand,
+            };
+        }
+
+        // Historical parity fixtures only. Never wire this into a client.
         internal static BotOpponentInfo Read(GameInitializer game, GameSnapshot view, int seat, BotDifficulty difficulty)
         {
             var turn = game?.TurnManager;

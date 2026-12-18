@@ -134,9 +134,15 @@ namespace Script.UI
             Dictionary<int, LedgerEntry> prev, List<ZoneCardRef> next, CardPool pool)
         {
             var result = new List<CardTransition>();
-            if (prev == null || prev.Count == 0 || next == null) return result;
+            Append(prev, next, pool, result, new HashSet<int>());
+            return result;
+        }
 
-            var seen = new HashSet<int>();
+        internal static void Append(IReadOnlyDictionary<int, LedgerEntry> prev, List<ZoneCardRef> next,
+            CardPool pool, List<CardTransition> result, HashSet<int> seen)
+        {
+            seen.Clear();
+            if (prev == null || prev.Count == 0 || next == null) return;
             foreach (var r in next)
             {
                 if (r == null) continue;
@@ -167,7 +173,6 @@ namespace Script.UI
                     p.Zone, r.Zone, p.Seat, toSeat,
                     kind, p.Pose, p.HasPose, pool));
             }
-            return result;
         }
 
         /// <summary>

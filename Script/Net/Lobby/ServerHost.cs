@@ -370,6 +370,7 @@ namespace Script.Net.Lobby
             LobbyRequestKind.SaveDeck => true,
             LobbyRequestKind.DeleteDeck => true,
             LobbyRequestKind.SyncDecks => true,
+            LobbyRequestKind.SyncChallenge => true,
             _ => false,
         };
 
@@ -461,6 +462,26 @@ namespace Script.Net.Lobby
                     return;
                 }
 
+                case LobbyRequestKind.SyncChallenge:
+                {
+                    var cur = LoadAccount(session);
+                    if (cur == null || cur.AccountId != req.ChallengeOwner)
+                    {
+                        RespondFail(session, req, LobbyErrorCode.NotLoggedIn);
+                        return;
+                    }
+                    if (Script.IO.SoloChallenge.Merge(ref cur.ChallengeWins, req.ChallengeWins)
+                        && !_accounts.Store.Save(cur))
+                    {
+                        RespondFail(session, req, LobbyErrorCode.StorageUnavailable);
+                        return;
+                    }
+                    var result = LobbyResponse.Success(req.RequestId);
+                    result.Account = AccountView.From(cur);
+                    Respond(session, result);
+                    return;
+                }
+
                 case LobbyRequestKind.ListDecks:
                 {
                     var cur = LoadAccount(session);
@@ -511,9 +532,11 @@ namespace Script.Net.Lobby
                 {
                     var cur = LoadAccount(session);
                     if (cur == null) { RespondFail(session, req, LobbyErrorCode.NotLoggedIn); return; }
-                    if (!_accounts.DeleteDeck(cur, req.DeckName, NowUnix()))
+                    if (!_accounts.DeleteDeck(cur, req.DeckName, NowUnix(), out var code))
                     {
-                        RespondFail(session, req, LobbyErrorCode.DeckNotFound);
+                        RespondFail(session, req, code, code == LobbyErrorCode.StorageUnavailable
+                            ? "服务端存储暂时不可用，请稍后再试。"
+                            : null);
                         return;
                     }
                     var res = LobbyResponse.Success(req.RequestId);

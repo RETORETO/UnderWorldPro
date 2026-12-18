@@ -10,9 +10,32 @@ namespace Script.Net.Godot
     internal sealed class MatchFrameBudget
     {
         internal const ulong SliceUsec = 5000;
+        // Leave room for both seat projections before starting a trailing publication.
+        internal static bool YieldBeforeProjection(ulong ruleUsec) => ruleUsec >= SliceUsec / 2;
+
+        internal bool YieldAfterProjection(ulong now)
+            => Delivering && DeferDelivery(now);
         private double _hostElapsed;
         private bool _deliveryPending, _planned;
         private ulong _start;
+        private bool _presentationReserved;
+
+        // 只在已完成投递且本帧工作较重时，给已排队的 UI 留一帧。
+        // 不抢占待下发的尾快照，也不能连续占用两帧。
+        internal bool ReservePresentation(ulong now)
+        {
+            if (_deliveryPending || _presentationReserved || now - _start < 8000) return false;
+            return _presentationReserved = true;
+        }
+
+        internal bool ConsumePresentation(double delta)
+        {
+            if (!_presentationReserved) return false;
+            _presentationReserved = false;
+            _hostElapsed += delta;
+            return true;
+        }
+
         internal bool Animating;
         internal bool Delivering { get; private set; }
         internal bool Begin(double delta, ulong now, out double hostDelta)
@@ -190,6 +213,7 @@ namespace Script.Net.Godot
         public bool IsBotSeat(int seat)
             => (seat == 1 && Seat1IsBot) || (seat == 2 && Seat2IsBot);
 
+        internal SoloChallenge.Rival Challenge { get; set; }
         public BotDifficulty Seat1BotDifficulty { get; set; }
         public BotDifficulty Seat2BotDifficulty { get; set; }
 
@@ -312,8 +336,17 @@ namespace Script.Net.Godot
                 error = $"当前阶段无法开始对局（{StageName}）。";
                 return false;
             }
+            if (Challenge != null && (Seat1IsBot || !Seat2IsBot ||
+                seat2DeckPath != Challenge.Deck.DeckPath || !Challenge.CanPlay((int)Seat2BotDifficulty)))
+            {
+                error = "挑战对手或难度无效，请重新选择。";
+                return false;
+            }
             if (!EnsureDeck(1, seat1DeckPath, out error)) return false;
             if (!EnsureDeck(2, seat2DeckPath, out error)) return false;
+
+            // Wait until the player commits both decks. Cover the host and both projections.
+            if (AutoEnterArena) WebArenaOpening.OnSceneChange(true);
 
             GD.Print($"[LocalMatchLauncher] 玩家已确认卡组：座位1={DescribeDeckPath(seat1DeckPath)}，"
                      + $"座位2={DescribeDeckPath(seat2DeckPath)}，开始开局流程");
@@ -342,6 +375,8 @@ namespace Script.Net.Godot
             var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
             var path = seat == 1 ? _seat1DeckPath : _seat2DeckPath;
             var release = BotRelease.Resolve(path, difficulty);
+            bool plan = BotCurvePlanner.IsCurve(release.Strategy);
+            string deckJson = plan ? FileAccess.GetFileAsString(path).TrimStart('\uFEFF') : null;
 
             var bot = new SmartBotClient(session, isHost: seat == 1, deckPath: null, autoLobby: false, autoPoll: false)
             {
@@ -350,18 +385,15 @@ namespace Script.Net.Godot
                 ReadStatistics = () => _playStatistics?.Decisions,
                 Archetype = BotDeckCatalog.ProfileIdOf(path),
                 Parameters = release.Parameters,
+                DeckJson = deckJson,
+                PlanCurve = plan,
+                PlanOptions = BotCurvePlanner.Options(release.Strategy),
+                CurveGoals = plan ? BotCurvePlanner.PrintedGoals(deckJson) : null,
                 Release = release,
                 Difficulty = difficulty,
-                ReadOpponent = snap =>
-                {
-                    var room = _host?.Lobby?.GetRoom(_roomId);
-                    return BotOpponentInfo.Read((room?.Match as MatchHost)?.Game, snap, seat, difficulty);
-                },
-                ReadOwnLibrary = snap => BotTactics.ReadOwnLibrary(
-                    (_host?.Lobby?.GetRoom(_roomId)?.Match as MatchHost)?.Game, snap, seat),
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
-            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"}");
+            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"} strategy={release.Strategy}");
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
             GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");
@@ -449,6 +481,10 @@ namespace Script.Net.Godot
         {
             if (_stopping) return;
             _stopping = true;
+#if GODOT_WEB
+            WebArenaOpening.OnSceneChange(false);
+            System.Array.Clear(_openingAssets);
+#endif
             try
             {
                 FinishBotPlayStatistics(_room1?.MatchSummary?.WinnerSeat);
@@ -510,11 +546,89 @@ namespace Script.Net.Godot
         }
 
 #if GODOT_WEB
+        // 本地双座位在分帧装配结束前保持初始状态，避免首份快照被 Bot 行动覆盖。
+        internal bool PreparingArena { get; set; }
         private readonly MatchFrameBudget _budget = new();
         private LocalMatchTransport _localTransport;
         internal void SetPresentationBusy(bool value) => _budget.Animating = value;
+        private ulong _deliveredFrame = ulong.MaxValue;
+        internal bool ReservePresentationFrame() => _stage == Stage.InMatch &&
+            _deliveredFrame == Engine.GetProcessFrames() && _budget.ReservePresentation(Time.GetTicksUsec());
 #endif
-        public override void _Process(double delta) => PumpOnce(delta);
+#if GODOT_WEB
+        private Control _openingCards;
+        private PackedScene _openingScene;
+        // Keep resources cached across the handoff to ArenaOl._Ready.
+        private readonly Resource[] _openingAssets = new Resource[10];
+        private int _nextOpeningAsset;
+        private static bool _choiceRequestWarmed;
+        private bool _yieldedMatchStart, _mountNextFrame;
+
+        private void WarmOpeningAsset()
+        {
+            int index = _nextOpeningAsset++;
+            string path = index switch
+            {
+                0 => "res://Scenes/Net/ArenaOl.tscn",
+                1 => Script.UI.ArenaBackdrop.PlayerZoneImage,
+                2 => "res://Scenes/UI/AreaSlot.tscn",
+                3 => "res://Scenes/UI/AreaCardUI.tscn",
+                7 => "res://Scenes/UI/CouncilCardUI.tscn",
+                8 => "res://Scenes/UI/StackEntryUI.tscn",
+                9 => "res://Scenes/UI/StackArrow.tscn",
+                _ => Script.UI.ArenaBackdrop.AreaImage(index - 3)
+            };
+            _openingAssets[index] = ResourceLoader.Load(path);
+        }
+
+        internal Control TakeOpeningCards()
+        {
+            var reserve = _openingCards;
+            _openingCards = null;
+            _openingScene = null;
+            reserve?.GetParent()?.RemoveChild(reserve);
+            return reserve;
+        }
+#endif
+
+        public override void _Process(double delta)
+        {
+#if GODOT_WEB
+            ulong start = Time.GetTicksUsec();
+#endif
+            PumpOnce(delta);
+#if GODOT_WEB
+            if (WebPerfParams.SnapshotPerf && Time.GetTicksUsec() - start >= 4000)
+                WebDiagnostics.Mark("room.pump", $"{Time.GetTicksUsec() - start}");
+            // Use only existing room frames. Never hold a ready match for a card.
+            if (!AutoEnterArena || _stage is Stage.Idle or Stage.Failed or Stage.InMatch ||
+                Time.GetTicksUsec() - start >= 2000) return;
+            // 首次请求会构建 JSON 字段元数据。仅在房间空闲帧初始化，不入队、不创建真实选择。
+            if (!_choiceRequestWarmed)
+            {
+                _choiceRequestWarmed = true;
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.choiceWarm");
+                _ = ChoiceSerializer.Serialize(new ChoiceRequest { RequestKind = ChoiceRequest.Kind.SelectTriggerOrder });
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.choiceReady");
+                return;
+            }
+            if (_nextOpeningAsset < 2 || (_openingCards?.GetChildCount() ?? 0) >= 7)
+            {
+                if (_nextOpeningAsset < _openingAssets.Length) WarmOpeningAsset();
+                return;
+            }
+            if (_openingCards == null)
+            {
+                _openingCards = new Control { Visible = false, ProcessMode = ProcessModeEnum.Disabled,
+                    MouseFilter = Control.MouseFilterEnum.Ignore };
+                AddChild(_openingCards);
+            }
+            _openingScene ??= ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
+            var card = _openingScene.Instantiate<Script.UI.CardUI>();
+            _openingCards.AddChild(card);
+            card.PrepareBattlePlate();
+#endif
+        }
 
         /// <summary>
         /// 推进一帧：Poll 两条会话 + 状态机。
@@ -525,12 +639,38 @@ namespace Script.Net.Godot
         /// </summary>
         public void PumpOnce(double delta)
         {
+#if GODOT_WEB
+            if (_reportSteps != null)
+            {
+                ulong reportStart = Time.GetTicksUsec();
+                AdvanceReport(false);
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("stats.step", $"{Time.GetTicksUsec() - reportStart}");
+            }
+#endif
             if (_stage == Stage.Idle || _stage == Stage.Failed) return;
 
 #if GODOT_WEB
+            if (PreparingArena) return;
+            if (_mountNextFrame)
+            {
+                _mountNextFrame = false;
+                if (_stage == Stage.StartingMatch && _room1?.Phase == RoomPhase.InMatch)
+                {
+                    AdvanceStage();
+                    return;
+                }
+            }
+            bool starting = _stage == Stage.StartingMatch && AutoEnterArena;
+            ulong startUsec = starting ? Time.GetTicksUsec() : 0;
+            if (starting && WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.start.host");
             var budget = _stage == Stage.InMatch ? _budget : null;
             if (budget != null)
             {
+                if (budget.ConsumePresentation(delta))
+                {
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.present");
+                    return;
+                }
                 if (budget.Begin(delta, Time.GetTicksUsec(), out double elapsed))
                 {
                     _localTransport.YieldAfterPublication = true;
@@ -540,11 +680,33 @@ namespace Script.Net.Godot
                 }
                 // Flush before either client polls, and before another host tick.
                 // Never move the choice prompt ahead of its required snapshot.
-                _localTransport.FlushTrailingPublication();
+                if (_localTransport.HasTrailingPublication)
+                {
+                    _localTransport.FlushTrailingPublication();
+                    // No new host poll until both clients have received this publication.
+                    if (budget.YieldAfterProjection(Time.GetTicksUsec()))
+                    {
+                        if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.yield");
+                        return;
+                    }
+                }
             }
             else
 #endif
                 _host?._Process(delta);
+#if GODOT_WEB
+            if (starting)
+            {
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.start.hosted");
+                // Keep both seat deliveries together, but let the browser present a frame
+                // between a costly match creation and mounting the arena.
+                if (!_yieldedMatchStart && Time.GetTicksUsec() - startUsec >= 8000)
+                {
+                    _yieldedMatchStart = true;
+                    return;
+                }
+            }
+#endif
             // 两条会话都由本类驱动（`OnlineArenaEntry` 在本地模式下不再 Poll，见其 `_localMode` 分支）。
             _seat1?.Poll();
             _seat2?.Poll();
@@ -553,6 +715,7 @@ namespace Script.Net.Godot
             // 放在两条会话都 Poll 完之后：这一帧收到的快照已经落地，Bot 的决策当帧就能上行。
             // 两个 Bot 顺序驱动（座位1 先）：两条会话各自独立，顺序不影响正确性，只影响同帧内的相对先后。
 #if GODOT_WEB
+            if (budget != null) _deliveredFrame = Engine.GetProcessFrames();
             if (Seat1Bot != null) Seat1Bot.Budget = budget;
             if (Bot != null) Bot.Budget = budget;
             // Give a deferred seat first access to the next planning slot.
@@ -587,6 +750,17 @@ namespace Script.Net.Godot
                 }
             }
 
+#if GODOT_WEB
+            // Both seats now own the opening state. Avoid mounting the scene in
+            // the same frame as an expensive initial client projection.
+            if (starting && _stage == Stage.StartingMatch && _room1?.Phase == RoomPhase.InMatch &&
+                Time.GetTicksUsec() - startUsec >= 8000)
+            {
+                _mountNextFrame = true;
+                if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.start.projected");
+                return;
+            }
+#endif
             AdvanceStage();
         }
 
@@ -693,21 +867,64 @@ namespace Script.Net.Godot
                 if (room?.Match is MatchHost match)
                 {
                     match.IncludeQuickResponseForecast = IsBotSeat;
-                    if (Seat1Bot?.Difficulty == BotDifficulty.Hard) HardBotLibraryPolicy.Attach(match.Game, 1, Seat1Bot.Archetype);
-                    if (Bot?.Difficulty == BotDifficulty.Hard) HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
+                    if (Seat1Bot?.Difficulty == BotDifficulty.Hard)
+                        HardBotLibraryPolicy.Attach(match.Game, 1, Seat1Bot.Archetype);
+                    if (Bot?.Difficulty == BotDifficulty.Hard)
+                        HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
                     if (BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
                         _playStatistics = new BotMatchPlayStatistics(match, room);
                 }
             }
             if (state?.Phase == RoomPhase.Finished)
-                FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat);
+            {
+                if (Challenge != null && state.MatchSummary != null)
+                    SoloChallenge.Finish(Challenge, Seat2BotDifficulty, state.MatchSummary.WinnerSeat);
+                FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat, staged: true);
+            }
         }
 
-        private void FinishBotPlayStatistics(int? winnerSeat)
+#if GODOT_WEB
+        private System.Collections.Generic.IEnumerator<string> _reportSteps;
+
+        private void AdvanceReport(bool drain)
         {
+            if (_reportSteps == null) return;
+            try
+            {
+                while (_reportSteps.MoveNext())
+                {
+                    if (_reportSteps.Current != null)
+                    {
+                        BotPlayReportPath = _reportSteps.Current;
+                        GD.Print($"[LocalMatchLauncher] BOT 出牌统计已保存：{BotPlayReportPath}");
+                        break;
+                    }
+                    if (!drain) return;
+                }
+            }
+            catch (System.IO.IOException error)
+            {
+                GD.PrintErr($"[LocalMatchLauncher] {error.Message}");
+            }
+            _reportSteps.Dispose();
+            _reportSteps = null;
+        }
+#endif
+        private void FinishBotPlayStatistics(int? winnerSeat, bool staged = false)
+        {
+#if GODOT_WEB
+            if (!staged) AdvanceReport(true);
+#endif
             if (_playStatistics == null) return;
             try
             {
+#if GODOT_WEB
+                if (staged)
+                {
+                    _reportSteps = _playStatistics.SaveStages(winnerSeat).GetEnumerator();
+                    return;
+                }
+#endif
                 BotPlayReportPath = _playStatistics.Save(winnerSeat);
                 GD.Print($"[LocalMatchLauncher] BOT 出牌统计已保存：{BotPlayReportPath}");
             }
@@ -814,11 +1031,15 @@ namespace Script.Net.Godot
                     if (_room1 == null || _room1.Phase != RoomPhase.Ready) return;
                     GD.Print("[LocalMatchLauncher] 房间进入 Ready，房主开始对局");
                     _seat1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+#if GODOT_WEB
+                    _yieldedMatchStart = false;
+#endif
                     Enter(Stage.StartingMatch);
                     break;
 
                 case Stage.StartingMatch:
                     if (_room1 == null || _room1.Phase != RoomPhase.InMatch) return;
+                    if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.start.ready");
                     Enter(Stage.InMatch);
                     GD.Print($"[LocalMatchLauncher] 本地对局已开始（房间 {_roomId}）：F1/F2 切视角，空格=当前行动权玩家让过");
                     // 延迟切场景：此处位于 `_Process`（节点处理期），直接 `ChangeSceneToFile` 会撞 "Parent node is busy"。
@@ -891,6 +1112,7 @@ namespace Script.Net.Godot
         private void Fail(string reason)
         {
             if (_stage == Stage.Failed || _stage == Stage.Idle) return;
+            WebArenaOpening.OnSceneChange(false);
             _stage = Stage.Failed;
             LastError = reason;
             GD.PrintErr($"[LocalMatchLauncher] 本地对局启动失败：{reason}");

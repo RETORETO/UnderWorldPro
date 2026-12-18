@@ -403,6 +403,8 @@ namespace Script.UI
             //   而结附于它的附属用的是自锁写法 `TargetPosition = GlobalPosition`（不漂移）
             //   ⇒ 宿主漂移、附属不动 ⇒ 表现为"横置角色与它的附属性分离"。
             // 与 Arena.Layout 附属/封印定位（ui.TargetPosition = ui.GlobalPosition）完全同口径。
+            if (card is CouncilCardUI council)
+                council.SetLayoutCenter(container, new Vector2(visCenterX, visCenterY));
             SetSmoothTarget(card, container, localPos);
             // ③ 目标位已取好 ⇒ 现在可以退回起点角，让 `_Process` 边转边滑。
             // **必须排在 `CardMoveAnim.Apply` 之前**：它读的是此刻（目标姿态）的 `GlobalPosition`。

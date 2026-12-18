@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Script.Data.Cards;
+using Script.Data.Effects;
+using Script.Enums;
+using static CombatManager;
+using static TurnManager.TurnPhase;
+
+namespace Script.Net.Godot
+{
+    // A full inspection is a point-in-time observation, not permanent visibility.
+    internal sealed class BotHandInspection
+    {
+        private HashSet<string> _codes;
+        private string _match;
+        private int _turn, _count, _shuffle, _seat;
+        private long _seq;
+
+        internal void Observe(GameSnapshot view, int seat, ChoiceRequest request)
+        {
+            if (view?.View?.ViewerPlayerId != seat || request?.PlayerId != seat ||
+                request.RequestKind != ChoiceRequest.Kind.InspectCards || request.OptionCardRefs is not { Count: > 0 } cards ||
+                cards.Any(c => c == null || c.IsHidden || c.Zone != CardZone.Hand || c.ZoneOwnerId != 3 - seat ||
+                    string.IsNullOrEmpty(c.TemplateUid)) || cards.Count != view.Zones.Count(c =>
+                    c.ZoneOwnerId == 3 - seat && c.Zone == CardZone.Hand)) return;
+            _codes = cards.Select(c => c.TemplateUid.Split('_')[0]).ToHashSet(StringComparer.Ordinal);
+            _match = view.PublicHistoryMatchId;
+            _seat = seat;
+            _turn = view.TurnCount;
+            _count = cards.Count;
+            _shuffle = view.DeckShuffleSeq;
+            _seq = view.PublicHistory?.LastOrDefault()?.Seq ?? 0;
+        }
+
+        internal IReadOnlySet<string> Current(GameSnapshot view, int seat)
+        {
+            if (_codes == null) return null;
+            if (seat != _seat || view?.View?.ViewerPlayerId != seat || view.TurnCount != _turn ||
+                view.PublicHistoryMatchId != _match || view.DeckShuffleSeq != _shuffle ||
+                view.Zones.Count(c => c.ZoneOwnerId == 3 - seat && c.Zone == CardZone.Hand) != _count ||
+                view.PublicHistory?.Any(e => e.Seq > _seq && e.Seat == 3 - seat &&
+                    e.Kind is PublicHistoryKind.Play or PublicHistoryKind.EstablishAsset or
+                        PublicHistoryKind.DeployCovert or PublicHistoryKind.PlayPlan or PublicHistoryKind.Activate or
+                        PublicHistoryKind.Resolved or PublicHistoryKind.Trigger) == true ||
+                view.PublicHistory?.FirstOrDefault()?.Seq > _seq + 1)
+                _codes = null;
+            return _codes;
+        }
+    }
+
+    internal sealed partial class BotTactics
+    {
+        private int? _silverDraws;
+        internal int SilverDraws => _silverDraws ??= DrawBlocked(_seat) ? 0 :
+            _cards.Count(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001"));
+
+        private bool? _closing;
+        internal bool ProtectLead => _closing ??= _archetype == "yellow-white-spells" &&
+            _snapshot.TurnCount >= 5 && Silver && !MustRace() &&
+            _cards.Count(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == 3 - _seat)
+                <= Math.Min(4, _snapshot.TurnCount - 2);
+
+        // Stop paying for pure cycling once the hand is already overflowing.
+        // Keep interactive spells, a refill and genuinely useful inspection available.
+        private int? _handSize;
+        private int SpellHandSize => _handSize ??= _cards.Count(c => c.ZoneOwnerId == _seat && c.Zone == CardZone.Hand);
+        internal bool FullSpellHand => _archetype == "yellow-white-spells" && SilverDraws > 0 &&
+            SpellHandSize >= Math.Max(8, (_player?.HandLimit ?? 7) + 1);
+
+        internal bool HoldSpell(ZoneCardRef source, PlayerCardData data, bool proactive, Func<string, int?> quote = null)
+        {
+            if (_archetype != "yellow-white-spells" || data == null) return false;
+            if (IsCard(source, "XG001") && (LibraryBudget() == 0 ||
+                Silver && (ProtectLead || LibraryBudget() <= 2 * SilverDraws + 2))) return true;
+            if (!data.SubCategories.Contains("法术")) return false;
+            int deck = DeckSize(_seat);
+            if (deck == 0 && _snapshot.View?.ViewerPlayerId != _seat) return false;
+            int draws = SilverDraws;
+            if (IsCard(source, "XQ002")) return deck < draws;
+            if (IsCard(source, "BQ010") && !DrawBlocked(_seat)) draws++;
+            if (draws == 0) return false;
+            // Leave enough cards for existing obligations and the next wheel's own triggers.
+            // A quick response draws too. A pending region return is not a guaranteed refill.
+            if (deck < draws || LibraryBudget() - draws < SilverDraws) return true;
+            if (!proactive) return false;
+            bool cycle = IsCard(source, "BQ009") || IsCard(source, "WM090") || IsCard(source, "BQ010");
+            if (!cycle) return false;
+            if (UseAnswerTiming && IsCard(source, "BQ009") && SeekLiveAnswer(quote)) return false;
+            if (FullSpellHand && (IsCard(source, "BQ009") || EnemyHand == 0 ||
+                _opponent?.InspectedHand != null || deck <= 2 * SilverDraws + 6)) return true;
+            return ProtectLead && (SpellHandSize >= 4 || deck <= 2 * SilverDraws + 6);
+        }
+
+        internal bool MajorThreatWindow()
+        {
+            if (_archetype != "yellow-white-spells" || SorceryLocked) return false;
+            bool white = IsCard(RivalCouncil, "MSLC04");
+            if (!white && !IsCard(RivalCouncil, "MSJC004")) return false;
+            int enemy = 3 - _seat;
+            var rival = _snapshot.Players?.Find(p => p.PlayerId == enemy);
+            if (rival == null) return false;
+            bool later = _phase == ActionFirst && _snapshot.FirstPlayerId == _seat;
+            bool acting = _phase == (_snapshot.FirstPlayerId == enemy ? ActionFirst : ActionSecond);
+            bool hidden = _cards.Any(c => c.ControllerId == enemy && c.IsCovert && SnapshotFilter.IsAreaCovert(c));
+            if (!hidden && (!(later || acting) || EnemyHand == 0)) return false;
+            int build = (later || acting) && rival.EstablishAssetCount > 0 &&
+                EnemyHand >= (hidden ? 1 : 2) ? 1 : 0;
+            int mana = rival.AvailableMana + build;
+            bool Can(CardColor color, int loyalty, int price) => mana >= price &&
+                _cards.Count(c => c.ZoneOwnerId == enemy && c.Zone == CardZone.AssetZone &&
+                    !c.IsHidden && Template(c)?.Colors.Contains(color) == true) + build >= loyalty;
+            bool Possible(string code) => hidden || _opponent?.InspectedHand == null ||
+                _opponent.InspectedHand.Contains(code);
+            if (white)
+                return Possible("JC080") && Can(CardColor.White, 3, 6) ||
+                    Possible("XQ031") && Can(CardColor.White, 3, 5) &&
+                    !_cards.Any(c => c.ControllerId == enemy && ActiveFieldCard(c) && IsCard(c, "XQ031"));
+            return Possible("JC094") && Can(CardColor.Black, 3, 6) ||
+                Possible("JC052") && Can(CardColor.Red, 4, 7);
+        }
+
+        internal (int Cost, string Uid) MajorReserve(Func<string, int?> quote)
+        {
+            if (!MajorThreatWindow() || LibraryBudget() < SilverDraws) return default;
+            var answer = _cards.FirstOrDefault(c => c.ZoneOwnerId == _seat && c.Zone == CardZone.Hand &&
+                IsCard(c, "XQ004") && MeetsLoyalty(Template(c)));
+            if (answer == null) return default;
+            int cost = quote?.Invoke(answer.Uid) ?? Math.Max(0, 4 - StarRelics);
+            return (cost >= 0 && cost <= _player.AvailableMana ? cost : 0, answer.Uid);
+        }
+
+        internal int PeaceProtection(string uid)
+        {
+            var blade = Find(uid);
+            if (blade == null || blade.IsCovert || blade.IsHidden || blade.IsTapped ||
+                blade.ControllerId != 3 - _seat || blade.Zone != CardZone.AreaZone) return 0;
+            int strength = Stat(blade, CombatType.Strength);
+            int risk = BattleRisk(blade.ZoneDetailId);
+            return strength > 0 && _field[blade.ZoneDetailId].Any(c => c.ControllerId == _seat &&
+                ActiveFieldCard(c) && IsCard(c, "XG001") && !PreventsDamage(c) &&
+                risk >= RemainingDefense(c) && risk - strength < RemainingDefense(c)) ? 1 : 0;
+        }
+
+        // Only postpone a reversible timing decision when no intervening effect needs answering.
+        internal bool WaitForContest(string source, string target, EffectData effect, bool actionOnly)
+        {
+            if (actionOnly || _phase is not (ActionFirst or ActionSecond) || _stack.Length != 0 ||
+                effect?.Actions is not { Count: 1 } actions || actions[0]?.Verb != ActionVerb.Tap ||
+                !SimpleSpiritAction(actions[0]) || ImminentHandLoss(source) || HasPendingEnemyTarget(source)) return false;
+            var body = Find(target);
+            if (body == null || body.ControllerId != 3 - _seat || body.IsHidden || body.IsCovert ||
+                body.Zone != CardZone.AreaZone || body.IsTapped || !Character(body)) return false;
+            // An early tap can deny an activated ability. Keep that opportunity.
+            return Template(body) is { } data && data.EffectDataList?.Any(e =>
+                !string.IsNullOrEmpty(e?.ActivateWindow)) != true &&
+                (Pending(body.ZoneDetailId, CombatType.Investigation) || Pending(body.ZoneDetailId, CombatType.Strength));
+        }
+    }
+}

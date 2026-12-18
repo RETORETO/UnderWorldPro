@@ -93,6 +93,7 @@ namespace Script.Net.Lobby
         /// 完全一致的跳过，同名不同内容的由服务端自动改名为 `名字 (2)`…。
         /// </summary>
         SyncDecks,
+        SyncChallenge,
     }
 
     /// <summary>大厅/房间请求的错误码（`LobbyResponse.ErrorCode` 与 `ServerNotice.Code` 共用）。</summary>

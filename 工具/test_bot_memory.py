@@ -7,7 +7,7 @@ from BOT内存验收 import terminals
 
 class MemoryTests(unittest.TestCase):
     def setUp(self):
-        self.first = dict(Web=False, Mode="scripted-human", First="Normal", Second="Normal",
+        self.first = dict(Web=False, Mode="scripted-human", First="Normal", Second="Medium",
                           FirstDecisions=0, FirstVersion=None, SecondDecisions=1, SecondVersion="baseline",
                           Errors=0, Illegal=0, Rejected=0, Pending=0, Actions=2, Judged=2, Choices=1, Acks=1,
                           Winner=1, Samples=3, P95Ms=1)

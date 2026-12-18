@@ -301,52 +301,50 @@ namespace Script.Tests
     }
 
     /// <summary>
-    /// 【批 2 教训①】"能力存在 ≠ 接到调用链上"：同一语义的多条手写实现必须**逐条**守住。
-    ///
-    /// XQ004「终止堆叠中的卡」的候选池有**三条**独立实现（服务端投影 / JC119 免费打出 / 无投影兜底），
-    /// 漏一条就表现为"堆叠上有卡却判无合法目标"。行为用例只能覆盖前两条，第三条（`ArenaOl` 兜底）
-    /// 只能靠源码契约守——这也是"入口穷举"教训的落点。
+    /// XQ004 的服务端投影与免费打出直接核对候选 UID。无投影时的联机界面兜底仍用源码检查。
     /// </summary>
     public class CandidateEntryExhaustiveTests : TestRunner
     {
-        /// <summary>
-        /// 三条候选拼装都**必须**含堆叠区。用宽松判据（`CardZone.Stack, 0`）而不是整行文本，
-        /// 以免变量改名就假红；但任一文件缺这一行即失败。
-        ///
-        /// 反验证：删掉其中任意一条 `GetZoneCards(CardZone.Stack, 0)` ⇒ 本用例红（点名是哪个文件）。
-        /// </summary>
+        private static void AssertStackTargets(GameInitializer game, CardInstance spell, params CardInstance[] expected)
+        {
+            var view = LegalityProjection.Build(game.CardManager, game.PlayerManager, game.TurnManager,
+                game.ZoneManager, viewerPlayerId: spell.ControllerId);
+            var entry = view?.PlayTargets.Find(x => x?.SourceUid == spell.UID);
+            Assert.IsNotNull(entry, "合法性投影应包含 XQ004 的打出条目");
+            var freePlay = game.TurnManager.GetLegalPlayTargetUids(spell);
+            foreach (var card in expected)
+            {
+                string target = $"P{card.ControllerId} 的堆叠卡 {card.UID}";
+                Assert.IsTrue(entry.TargetUids.Contains(card.UID), $"服务端投影遗漏了{target}");
+                Assert.IsTrue(freePlay.Contains(card.UID), $"免费打出候选遗漏了{target}");
+            }
+            Assert.AreEqual(expected.Length, entry.TargetUids.Count, "服务端投影含重复或额外目标");
+            Assert.AreEqual(expected.Length, freePlay.Count, "免费打出候选含重复或额外目标");
+        }
+
         [Scenario("SCN-XQ004-ADMISSION-42654F1DAF")]
         public void TestXQ004_AllThreeCandidatePathsIncludeStack()
         {
-            var files = new[]
-            {
-                "res://Script/Manager/LegalityProjection.cs",
-                "res://Script/Manager/TurnManager.cs",
-                "res://Script/UI/ArenaOl.cs",
-            };
-            foreach (var f in files)
-            {
-                string src = StripCommentLines(Read(f));
-                Assert.IsTrue(src.Contains("CardZone.Stack, 0", System.StringComparison.Ordinal),
-                    $"{f}：卡目标候选池必须包含堆叠区（`GetZoneCards(CardZone.Stack, 0)`）——"
-                    + "漏掉这条路径 ⇒ 该入口下『堆叠有卡却判无合法目标』");
-            }
+            var (game, spell, stacked) = XQ004StackTargetTests.Rig();
+            AssertStackTargets(game, spell, stacked);
+
+            string src = StripCommentLines(Read("res://Script/UI/ArenaOl.cs"));
+            Assert.IsTrue(src.Contains("CardZone.Stack, 0", System.StringComparison.Ordinal),
+                "ArenaOl 无投影时必须将双方堆叠卡加入打出候选");
         }
 
-        /// <summary>
-        /// 陪跑守卫：堆叠区必须是**不过滤控制者**的（`playerId = 0`）。
-        /// 堆叠是公开区，写死 1/2 会让一半的堆叠卡从候选里消失——这种"能过上面那条、却只覆盖一半"的写法必须堵住。
-        /// </summary>
+        /// <summary>双方各有一张卡同时在堆叠中，按控制者过滤或只取栈顶都会漏掉目标。</summary>
         [Scenario("SCN-XQ004-ADMISSION-3A720A7693")]
         public void TestXQ004_StackCandidatesAreControllerAgnostic()
         {
-            foreach (var f in new[] { "res://Script/Manager/LegalityProjection.cs", "res://Script/Manager/TurnManager.cs", "res://Script/UI/ArenaOl.cs" })
-            {
-                string src = StripCommentLines(Read(f));
-                Assert.IsFalse(src.Contains("CardZone.Stack, 1", System.StringComparison.Ordinal)
-                               || src.Contains("CardZone.Stack, 2", System.StringComparison.Ordinal),
-                    $"{f}：堆叠候选不得按单个控制者过滤（堆叠是公开区，用 `CardZone.Stack, 0`）");
-            }
+            var (game, spell, enemy) = XQ004StackTargetTests.Rig();
+            var mine = XQ004StackTargetTests.PushStackCard(game, 1);
+            AssertStackTargets(game, spell, enemy, mine);
+
+            string src = StripCommentLines(Read("res://Script/UI/ArenaOl.cs"));
+            Assert.IsFalse(src.Contains("CardZone.Stack, 1", System.StringComparison.Ordinal)
+                           || src.Contains("CardZone.Stack, 2", System.StringComparison.Ordinal),
+                "ArenaOl 无投影时不得按单个控制者过滤堆叠候选");
         }
     }
 

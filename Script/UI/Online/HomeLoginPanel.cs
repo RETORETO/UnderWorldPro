@@ -360,6 +360,17 @@ namespace Script.UI.Online
             Script.IO.OnlineClientPrefs.SaveConnection(host, port, Script.IO.OnlineClientPrefs.LastName);
         }
 
+        internal void SyncChallenge()
+        {
+            if (_session is { IsConnected: true, IsHelloAcked: true })
+                Script.IO.SoloChallenge.Sync(_session);
+            else if (Script.IO.OnlineClientPrefs.AccountBound && _pending == Pending.None)
+            {
+                var (host, port) = PrefsEndpoint();
+                EnsureConnected(host, port);
+            }
+        }
+
         /// <summary>
         /// 保证"有一条已 Hello 的会话"：有就复用（玩家可能刚从大厅退回来），没有就新建。
         /// Hello 完成前不做事，全部挂在 <see cref="_pending"/> 上等应答。

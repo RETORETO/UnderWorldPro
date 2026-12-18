@@ -16,19 +16,25 @@ from Web.Web预览服务器 import ThreadingTCPServer, make_handler
 MODES = ("botcheck", "botmatch", "botvsbot")
 
 
-def launch_page(text, mode):
+def launch_page(text, mode, profile=None):
     marker = re.compile(r"(?m)^(\s*const GODOT_CONFIG\s*=\s*)(\{.*\})(;?\s*)$")
     match = marker.search(text)
     b.require(mode in MODES and match is not None, "缺少可识别的 Web 导出启动配置")
     config = json.loads(match[2])
     config["args"] = [s for s in config.get("args", []) if not s.startswith("--wp-auto=")]
     config["args"].append("--wp-auto=" + mode)
+    # Web 仅在详细显示日志开启时输出快照重建完成标记。
+    if mode != "botcheck" and "--wp-animlog" not in config["args"]:
+        config["args"].append("--wp-animlog")
+    if mode == "botvsbot" and profile:
+        config["args"] = [a for a in config["args"] if not a.startswith("--wp-botprofile=")]
+        config["args"].append("--wp-botprofile=" + profile)
     return (text[:match.start(2)] + json.dumps(config, ensure_ascii=False) + text[match.end(2):]).encode()
 
 
-def handler(directory):
+def handler(directory, profile=None):
     text = (directory / "index.html").read_text(encoding="utf-8-sig")
-    pages = {"/" + mode + ".html": launch_page(text, mode) for mode in MODES}
+    pages = {"/" + mode + ".html": launch_page(text, mode, profile) for mode in MODES}
 
     class TestHandler(make_handler(str(directory))):
         def do_GET(self):
@@ -82,10 +88,10 @@ def smoke(edge, prefix, url, mode, timeout):
                                         "ws://127.0.0.1:" + addr[0] + addr[1]], timeout=8)
                 if browser.poll() is None:
                     try:
-                        browser.wait(timeout=5)
+                        browser.wait(timeout=30)
                     except subprocess.TimeoutExpired:
                         browser.terminate()
-                        browser.wait(timeout=10)
+                        browser.wait(timeout=45)
 
 
 def main():
@@ -94,9 +100,10 @@ def main():
     p.add_argument("-o", "--prefix", type=Path, required=True)
     p.add_argument("--edge", type=Path, default=Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"))
     p.add_argument("--wait", type=int, default=600)
+    p.add_argument("--profile", choices=list(catalog()), help="双 BOT 页面指定内置卡组")
     args = p.parse_args()
     args.prefix.parent.mkdir(parents=True, exist_ok=True)
-    with ThreadingTCPServer(("127.0.0.1", 0), handler(args.directory.resolve())) as server:
+    with ThreadingTCPServer(("127.0.0.1", 0), handler(args.directory.resolve(), args.profile)) as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:

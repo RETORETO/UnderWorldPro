@@ -13,7 +13,7 @@ namespace Script.Tests
             var ids = new HashSet<string>();
             var decks = new HashSet<string>();
 
-            Assert.AreEqual(11, BotDeckCatalog.Profiles.Count, "上游 10 套公开 BOT 卡组和电台测试卡组");
+            Assert.AreEqual(12, BotDeckCatalog.Profiles.Count, "上游十套、电台及鸣钟");
             foreach (var profile in BotDeckCatalog.Profiles)
             {
                 Assert.IsTrue(ids.Add(profile.Id), $"重复 BOT ID：{profile.Id}");

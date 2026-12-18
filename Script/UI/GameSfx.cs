@@ -144,22 +144,26 @@ namespace Script.UI
         }
 
         // No queued sounds: a cluster of movements should sound like one gesture.
-        private bool Recent(string id, ulong now, ulong ms) =>
-            _last.TryGetValue(id, out var at) && now - at < ms;
+        internal static bool ShouldSkip(string id, ulong now, bool voicesFull, IReadOnlyDictionary<string, ulong> last)
+        {
+            bool Recent(string cue, ulong ms) => last.TryGetValue(cue, out var at) && now - at < ms;
+            // 每次横幅都要起音，允许与上一声和洗牌声重叠。
+            if (id == Phase) return false;
+            return voicesFull || (id switch
+            {
+                Click => Recent(Click, 45),
+                Shuffle => Recent(Shuffle, 700),
+                Move => Recent(Move, 245) || Recent(Shuffle, 550) || Recent(Phase, 250),
+                _ => true
+            });
+        }
 
         private void EmitClip(string id)
         {
             if (_quitting || _volume == 0) return;
             ulong now = Time.GetTicksMsec();
-            bool skip = id switch
-            {
-                Click => Recent(Click, now, 45),
-                Shuffle => Recent(Shuffle, now, 700),
-                Phase => Recent(Phase, now, 1200) || Recent(Shuffle, now, 550),
-                Move => Recent(Move, now, 245) || Recent(Shuffle, now, 550) || Recent(Phase, now, 250),
-                _ => true
-            };
-            if (skip) return;
+            var voice = _voices.Find(v => !v.Playing);
+            if (ShouldSkip(id, now, voice == null && _voices.Count >= 4, _last)) return;
             if (!_clips.TryGetValue(id, out var clip))
             {
                 clip = LoadClip(id);
@@ -170,13 +174,20 @@ namespace Script.UI
                 }
                 _clips[id] = clip;
             }
-            var voice = _voices.Find(v => !v.Playing);
             if (voice == null)
             {
-                if (_voices.Count >= 4) return;
                 // Web sample playback bypasses bus effects. Use the same mixer on all platforms.
                 voice = new AudioStreamPlayer { Bus = BusName, PlaybackType = AudioServer.PlaybackType.Stream };
                 AddChild(voice);
+                if (_voices.Count >= 4)
+                {
+                    // 突发推进临时扩容，播放完归还节点，常驻池仍为四路。
+                    voice.Finished += () =>
+                    {
+                        _voices.Remove(voice);
+                        voice.QueueFree();
+                    };
+                }
                 _voices.Add(voice);
             }
             voice.Stream = clip;

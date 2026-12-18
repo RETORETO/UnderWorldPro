@@ -17,11 +17,15 @@ namespace Script.Manager
 
         private bool TransformAttachmentIntoArea(CardInstance source, string area)
         {
-            if (!CanEnterAreaAsAlternateForm(source, area) || CM == null || ZoneManagerRef == null) return false;
+            if (!CanEnterAreaAsAlternateForm(source, area) || ZoneManagerRef == null) return false;
             var alternate = Script.IO.CardTemplateLookup.ResolveAlternateForm(source.PlayerTemplate);
+            // BH005 先收附属旧身份，再清状态并以角色面进场。后续换面／迁区沿用此批次，
+            // 既不会重复收离场，也不会把进场后才合法的状态误当作离场前状态。
+            using var departure = ZoneManagerRef.BeginFieldDeparture(source, CardZone.AreaZone.ToString());
             UnregisterPersistent(source);
             source.ResetToBaseState();
-            if (!CM.TransformCard(source, alternate)) return false;
+            // 这次换面只是准备角色面；只有随后真实换区才更新版本号。
+            if (!source.ApplyTransformForAreaEntry(alternate)) return false;
             ZoneManagerRef.MoveTransformedAttachmentToArea(source, area);
             return source.CurrentZone == CardZone.AreaZone && source.IsTransformed;
         }

@@ -72,6 +72,8 @@ namespace Cards.Effects.PlayerCards.WM
                 EffectId = "WM071_3_RebirthFromGraveyard",
                 Timing = EffectTiming.OnEnterGraveyard,
                 Scope = ZoneScope.Graveyard,
+                EventCardMustBeSelf = true,
+                RequireSourceVersionUnchanged = true,
                 Forced = true,
                 Condition = new EffectCondition { Predicate = "Always" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },
@@ -81,7 +83,7 @@ namespace Cards.Effects.PlayerCards.WM
                 },
                 Duration = "瞬时",
                 CardText = "转生（进入墓地时洗入其拥有者牌库）",
-                FaqNote = "进墓地是**替换**掉『留在墓地』这件事：洗回后墓地不留尸体，死亡触发已先结算。",
+                FaqNote = "只响应本卡进入墓地；其他牌入墓不触发。若本卡在结算前已变版，旧触发不洗回新身份。",
             });
 
             data.EffectDataList.Add(new EffectData
@@ -89,6 +91,8 @@ namespace Cards.Effects.PlayerCards.WM
                 EffectId = "WM071_3b_RebirthFromSealed",
                 Timing = EffectTiming.OnSealed,
                 Scope = ZoneScope.SealedZone,
+                EventCardMustBeSelf = true,
+                RequireSourceVersionUnchanged = true,
                 Forced = true,
                 Condition = new EffectCondition { Predicate = "Always" },
                 Target = new TargetSpec { Kind = TargetKind.None, NeedsSelection = false },

@@ -40,19 +40,7 @@ namespace Script.Tests
     {
         // ==================== ① JZ034 毁灭角标（UI） ====================
 
-        /// <summary>
-        /// 用户口径：「毁灭的效果是在地区放置一个毁灭标记，有毁灭标记的地区是被毁灭的地区，
-        /// UI 上需要表现，**在地区居中的位置显示文字，如果同时有势力标记则显示在势力标记下方**」。
-        ///
-        /// 三个判别面：
-        ///  · 文案＝「已毁灭」，无势力时**居中**（纵向 `-11..11`）；
-        ///  · 有势力时**让位到势力角标下方**（`13..35`）——势力角标本身是 `-11..11`；
-        ///  · 背面不显示（地区卡翻到背面时角标一律隐藏，与势力角标同一条 `_isFaceUp` 判据）。
-        ///
-        /// 为什么不用"有没有子节点"当判据：角标只创建一次、之后靠 `Visible` 开关
-        /// ⇒ 看 `Visible` 才是真的"显示/不显示"。
-        /// </summary>
-        public void TestJZ034_毁灭角标居中且有势力时下移()
+        public void TestJZ034_毁灭与势力圆标并排()
         {
             var ui = new AreaCardUI { Name = "AreaUI" };
             try
@@ -60,16 +48,15 @@ namespace Script.Tests
                 ui.UpdateDestroyed(true);
                 Assert.IsTrue(ui.DestroyBadgeVisible, "★有毁灭标志的地区必须显示毁灭文字");
                 Assert.AreEqual("已毁灭", ui.DestroyBadgeText, "文案固定为「已毁灭」");
-                Assert.AreEqual(-11f, ui.DestroyBadgeOffsetTop.Y,
-                    "★无势力标记时居中（纵向 -11..11，与本地区卡中心对齐）");
-
-                ui.UpdateInfluence(3, 0);   // 红方有势力
-                Assert.AreEqual(13f, ui.DestroyBadgeOffsetTop.Y,
-                    "★同时有势力标记 ⇒ 毁灭文字下移到势力角标下方（纵向 13..35）");
-                Assert.IsTrue(ui.DestroyBadgeVisible, "让位不等于隐藏");
-
-                ui.UpdateInfluence(0, 0);   // 势力清空 ⇒ 回中央
-                Assert.AreEqual(-11f, ui.DestroyBadgeOffsetTop.Y, "势力消失后必须回到居中，不能停在下方");
+                var destroy = ui.GetNode<Control>("__DestroyBadge");
+                var alone = destroy.Position;
+                ui.UpdateInfluence(3, 0);
+                var power = ui.GetNode<Control>("__InfluenceBadge");
+                Assert.IsTrue(ui.DestroyBadgeVisible && power.Visible);
+                Assert.AreEqual(power.Position.Y, destroy.Position.Y);
+                Assert.IsTrue(destroy.GetRect().End.X < power.Position.X);
+                ui.UpdateInfluence(0, 0);
+                Assert.AreEqual(alone, destroy.Position, "势力消失后恢复单标位置");
 
                 ui.UpdateDestroyed(false);
                 Assert.IsFalse(ui.DestroyBadgeVisible, "★标志被移除（地区不再毁灭）⇒ 文字消失");
@@ -174,11 +161,16 @@ namespace Script.Tests
 
             var e = BtFixture.Effect(had, "JZ027_1_ControlHumanUntilLeave");
             Assert.IsNotNull(e, "JZ027① 必须已落地");
+            int version = victim.VersionId;
+            int sourceVersion = had.VersionId;
             game.EffectEngine.ResolveEffect(e, had, victim, had.ZoneDetailId);
             Assert.AreEqual(1, victim.ControllerId, "前置：控制权已被夺走");
             Assert.IsTrue(victim.HasSubCategory("奴仆"), "前置：已额外获得奴仆类别");
+            Assert.AreEqual(version, victim.VersionId, "JZ027 夺控不变版");
 
             had.SetCovert(true);
+            Assert.AreEqual(sourceVersion + 1, had.VersionId, "真正翻背仍变版");
+            Assert.AreEqual(version, victim.VersionId, "归还不连带更新受控角色版本");
             Assert.AreEqual(2, victim.ControllerId,
                 "★来源翻面＝离场（A13）⇒ 控制权立刻归还原控制者");
             Assert.IsFalse(victim.HasSubCategory("奴仆"),

@@ -1,0 +1,53 @@
+{
+  "Purpose": "training",
+  "Full": true,
+  "Subject": {
+    "Id": "green-black-renown",
+    "DeckPath": "res://工具/bot-renown-elite.json",
+    "Difficulty": "Medium",
+    "StrategyVersion": "renown-resource"
+  },
+  "Opponents": [
+    {
+      "Id": "white-anglican",
+      "DeckPath": "res://工具/bot-anglican-child.json",
+      "Difficulty": "Hard",
+      "StrategyVersion": "angel-tenure"
+    },
+    {
+      "Id": "red-black-bell",
+      "Difficulty": "Medium",
+      "StrategyVersion": "curve-patient-eye"
+    }
+  ],
+  "Seeds": [
+    36511,
+    36512,
+    36513,
+    36514,
+    36515,
+    36516
+  ],
+  "SubjectSeats": [
+    1,
+    2
+  ],
+  "FirstPlayers": [
+    1,
+    2
+  ],
+  "Candidate": {
+    "StrategyVersion": "renown-victory"
+  },
+  "Holdout": {
+    "Seeds": [
+      36591,
+      36592,
+      36593
+    ],
+    "Opponents": [
+      "blue-dragon-feast",
+      "red-monastery"
+    ]
+  }
+}

@@ -25,6 +25,12 @@ namespace Script.UI
             if (before == null || after == null || before.PublicHistoryMatchId != after.PublicHistoryMatchId
                 || after.Players.Exists(p => p.IsGameOver)) return null;
 
+            // 横幅在快照入队前触发，子阶段和地区切换也会各自显示一次。
+            // 洗牌等音效由出队路径独立处理。
+            if (bannerOnly)
+                return (before.TurnCount, before.CurrentPhase, before.CombatAreaNo)
+                    != (after.TurnCount, after.CurrentPhase, after.CombatAreaNo) ? GameSfx.Phase : null;
+
             if (after.DeckShuffleSeq > before.DeckShuffleSeq ||
                 (after.CovertShuffles is { Count: > 0 } shuffles &&
                  shuffles[^1].Seq > (before.CovertShuffles is { Count: > 0 } old ? old[^1].Seq : 0)))
@@ -39,7 +45,6 @@ namespace Script.UI
             var phase = MajorPhase(after.CurrentPhase);
             if (phase != Step.Mulligan && (after.TurnCount > before.TurnCount || phase != MajorPhase(before.CurrentPhase)))
                 return GameSfx.Phase;
-            if (bannerOnly) return null;
 
             // StableId survives face-down transitions. Ignore layout changes and stack cleanup.
             _previous.Clear();

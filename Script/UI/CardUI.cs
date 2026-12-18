@@ -42,6 +42,8 @@ namespace Script.UI
         // ---------- 内部状态 ----------
         private CardInstance _instance;
         private string _pendingArtPath;
+        private string _appliedArtPath;
+        private bool _appliedPrintedFace;
         private System.Action<Texture2D> _artCallback;
         public CardInstance Instance => _instance;
         public bool IsSelected { get; private set; }
@@ -593,6 +595,17 @@ namespace Script.UI
 
         // ---------- 卡背缓存（避免重复加载） ----------
         private static Texture2D _cachedBackTexture;
+#if GODOT_WEB
+        private TextureRect _artFallback;
+        private bool _opaqueFront;
+
+        private void UpdateArtFallback(bool faceUp)
+        {
+            if (_artFallback == null) return;
+            bool covered = faceUp ? _opaqueFront : _backface?.Texture != null;
+            _artFallback.Visible = !covered;
+        }
+#endif
         private bool _deckBackOnly;
         private bool _hiddenHandOnly;
 
@@ -652,6 +665,9 @@ namespace Script.UI
             SetPhysicsProcess(false);
             if (_deckBackOnly) return;
             if (!_hiddenHandOnly) CheckExports();
+#if GODOT_WEB
+            if (!_hiddenHandOnly) _artFallback = GetNodeOrNull<TextureRect>("Background");
+#endif
 
             // 【转变·2026-11-26】卡图倒置的枢轴＝卡图自身中心，尺寸变了要重算。
             // 【2026-11-27】`Resized` 只重算枢轴：动画中途重排不能把角度瞬置回目标值（会掐断转变过渡）。
@@ -782,7 +798,7 @@ namespace Script.UI
             }
         }
 
-        private void OnMouseEnteredPreview()
+        internal void OnMouseEnteredPreview()
         {
             // 【2026-11-03·M0·用户口径】翻面期间屏蔽该卡的悬浮 UI：
             //  ① `UpdateHoverVisual` 每帧写 `Scale = (s,s)`，会把翻面的压缩曲线直接抹平；
@@ -1178,7 +1194,13 @@ namespace Script.UI
                 TaskCardPresentation.SetOrientation(_cardImage, template.IsTaskArea ? false : null);
                 if (KeepPrintedFace && !template.IsTaskArea) TaskCardPresentation.SetCost(_frontface, null);
                 string imagePath = ResolveCardImagePath(template.UID);
-                if (_pendingArtPath != imagePath || _artCallback == null)
+                if (_appliedArtPath != null && _appliedArtPath == imagePath &&
+                    _appliedPrintedFace == KeepPrintedFace && _frontface.Texture != null)
+                {
+                    // 转变后又切回原图时，仍需取消尚未完成的异步请求。
+                    if (_artCallback != null) CancelPendingArt();
+                }
+                else if (_pendingArtPath != imagePath || _artCallback == null)
                 {
                     CancelPendingArt();
                     _pendingArtPath = imagePath;
@@ -1188,16 +1210,25 @@ namespace Script.UI
                         _pendingArtPath = null;
                         _artCallback = null;
                         if (texture == null || !GodotObject.IsInstanceValid(this)) return;
+#if GODOT_WEB
+                        // Check the decoded WebP before FitArt wraps it in an AtlasTexture.
+                        _opaqueFront = texture is ImageTexture image && image.GetFormat() == Image.Format.Rgb8;
+#endif
                         if (!KeepPrintedFace) texture = BattleCardPlate.FitArt(texture);
                         _plate?.SetArtWidth(texture.GetWidth());
                         if (_frontface != null && GodotObject.IsInstanceValid(_frontface))
                         {
                             TaskCardPresentation.SetTexture(_frontface, texture);
+                            _appliedArtPath = imagePath;
+                            _appliedPrintedFace = KeepPrintedFace;
                             _frontface.Modulate = Colors.White;                  // 清掉可能的占位灰
                         }
                         // 同步赋值给 CardImage 节点，确保任意显示节点都有卡图（避免正面不显示）
                         if (_cardImage != null && GodotObject.IsInstanceValid(_cardImage))
                             TaskCardPresentation.SetTexture(_cardImage, texture);
+#if GODOT_WEB
+                        UpdateArtFallback(VisualFaceUp);
+#endif
                     };
                     CardArtStore.Request(imagePath, _artCallback);
                 }
@@ -1339,6 +1370,12 @@ namespace Script.UI
         /// 而那正是用户要求的「不能因为卡前后状态是一致的自动省略中间态动画」。
         /// </summary>
         public bool VisualFaceUp => _frontface != null && _frontface.Visible;
+#if GODOT_WEB
+        // 仅复用当前已公开且已加载的画面。切图、翻面或暗藏中的牌仍由原节点播放。
+        internal Texture2D ReturnFlightTexture => VisualFaceUp && IsFaceUp && !IsFlipping && !IsInverted &&
+            _instance?.IsHidden == false && !_instance.IsCovert && _pendingArtPath == null &&
+            _instance.PlayerTemplate?.IsTaskArea == false ? _frontface.Texture : null;
+#endif
 
         /// <summary>
         /// 【2026-11-07·S1d】是否已经有**正面卡图**。
@@ -1459,6 +1496,9 @@ namespace Script.UI
         {
             if (_frontface != null) _frontface.Visible = isFaceUp;
             if (_backface != null) _backface.Visible = !isFaceUp;
+#if GODOT_WEB
+            UpdateArtFallback(isFaceUp);
+#endif
 
             // 【2026-10-20·用户口径】分两类：
             //  · **提示性文字**（实例ID/类别/子类型/领域）= 与印刷卡图重复的说明 ⇒ 默认隐藏，只有打开 GM 命令框才显示；

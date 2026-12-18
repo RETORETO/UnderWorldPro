@@ -133,6 +133,7 @@ namespace Script.Tests
                 new GuiInputSmokeTests.CqPaidRevealGuiTests(),
                 new GuiInputSmokeTests.BqAssetActionGuiTests(),
                 new GuiInputSmokeTests.CoreAreaLayoutGuiTests(),
+                new GuiInputSmokeTests.TimeMarkerGuiTests(),
                 new GuiInputSmokeTests.SecretPlanDropGuiTests(),
                 new Np40MarkerCopyTests(),             // NP40：本次标志名透传 ＋ 复制标志防自指（CQ023④）
                 new Np47Np49Tests(),                   // NP47 本回合曾赢隐秘对抗（CQ009②）＋ NP49 墓地牌封印夺控（CQ032③）
@@ -503,6 +504,7 @@ namespace Script.Tests
                 new BotPlayProfileTests(),             // 【对战自动机·路线B】卡模板 → 打出形态：废牌/地区目标/服务端接管（真 .tres 断言）
                 new BotDeckCatalogTests(),
                 new BotExperimentTests(),
+                new BotCurvePlannerTests(),
                 new BotScoringTests(),
                 new BotTrainingGateTests(),
                 new BotReleaseTests(),
@@ -514,6 +516,9 @@ namespace Script.Tests
                 new BotFrozenInteractionTests(),
                 new BotComboLoopTests(),
                 new BotTurnBoundaryTests(),
+                new BotHeadquartersTests(),
+                new BotEffectWitnessTests(),
+                new BotRiskSampleTests(),
                 new BotExceptionPathTests(),
                 new BotRosterMatchTests(),
                 new BotBugScreenTests(),

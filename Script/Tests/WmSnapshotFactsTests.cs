@@ -162,8 +162,11 @@ namespace Script.Tests
             int version = source.VersionId;
             game.ZoneManager.ChangeController(source, 2);
             Assert.AreEqual(2, source.ControllerId);
+            Assert.AreEqual(version, source.VersionId, "夺控不影响当时入栈的版本");
+            Assert.IsTrue(source.IsTransformed, "夺控不改变当前卡面");
+            source.BumpVersion();
             Assert.AreNotEqual(version, source.VersionId);
-            Assert.IsFalse(source.IsTransformed, "普通夺控换版，来源已复原");
+            Assert.IsFalse(source.IsTransformed, "真正变版才复原来源");
             JzWmFixture.Settle(game);
             Assert.IsFalse(source.IsTransformed, "旧背面效果不能重新翻回背面");
         }

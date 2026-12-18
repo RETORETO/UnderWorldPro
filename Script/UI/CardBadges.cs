@@ -53,6 +53,50 @@ namespace Script.UI
     public static class CardBadges
     {
         private const string CounterRootName = "__CardCounters";
+        private const string AllocationName = "__TimeAllocation";
+
+        /// <summary>复用场上和选卡窗的 BattleCardPlate 文本遮罩、指示物视窗，不改实例上的标志。</summary>
+        public static void ShowTimeAllocation(Control host, int selected, int available, bool grid = false)
+        {
+            if (!GodotObject.IsInstanceValid(host)) return;
+            if (host is CardUI { VisualFaceUp: false } or CouncilCardUI { IsFaceUp: false })
+            {
+                ClearTimeAllocation(host);
+                return;
+            }
+            // 选卡窗有时只收到区域引用，缺失的时间标志按请求上限补画。
+            if (grid && host is CardUI { Instance: { } inst } && available > 0 &&
+                !inst.Counters.ContainsKey("时间标志") && !inst.Counters.ContainsKey("时间标记"))
+            {
+                var display = new Dictionary<string, int>(inst.Counters) { ["时间标志"] = available };
+                BattleCounters.Apply(host, display);
+            }
+            host.GetNodeOrNull<BattleCounters>(CounterRootName)?.FocusTime();
+            var label = host.GetNodeOrNull<Label>(AllocationName);
+            if (label == null)
+            {
+                label = new Label
+                {
+                    Name = AllocationName, ZIndex = 6,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                host.AddChild(label);
+                label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+                label.GrowHorizontal = Control.GrowDirection.Both;
+                label.GrowVertical = Control.GrowDirection.Both;
+                CardBadgeStyle.Apply(label, 15, CardBadgeStyle.ValueOutline);
+            }
+            label.Text = $"已选 {selected}/{available}";
+        }
+
+        public static void ClearTimeAllocation(Control host)
+        {
+            if (!GodotObject.IsInstanceValid(host) || !host.HasNode(AllocationName)) return;
+            RemoveNode(host, AllocationName);
+            host.GetNodeOrNull<BattleCounters>(CounterRootName)?.ReleaseTime();
+            if (host is CardUI { Instance: { } inst, KeepPrintedFace: false })
+                BattleCounters.Apply(host, inst.Counters);
+        }
         private const string RelationRootName = "__CardRelations";
 
         // ---- 指示物（右下角）----
@@ -151,6 +195,12 @@ namespace Script.UI
                 foreach (var s in inst.SealedCards)
                     if (s != null && ReferenceEquals(s.SealedBy, inst)) sealedCount++;
 
+            if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
+            {
+                BattleCounters.Apply(host, inst.Counters);
+                ApplyRelations(host, attached, sealedCount, registerHover);
+                return;
+            }
             Apply(host, attached, sealedCount, BuildCounterTexts(inst), registerHover);
         }
 
@@ -165,7 +215,20 @@ namespace Script.UI
         {
             if (host == null || !GodotObject.IsInstanceValid(host)) return;
             if (host is CardUI { KeepPrintedFace: false } or CouncilCardUI)
-                BattleCounters.Apply(host, counterTexts);
+            {
+                // 兼容手工传入的旧版角标列表，常规场上卡直接走 ApplyFor 的实例数据。
+                var counters = new Dictionary<string, int>();
+                if (counterTexts != null)
+                    foreach (var text in counterTexts)
+                    {
+                        if (string.IsNullOrEmpty(text)) continue;
+                        int split = text.LastIndexOf('×');
+                        if (split > 0 && int.TryParse(text.Substring(split + 1), out int n))
+                            counters[text.Substring(0, split)] = n;
+                        else counters[text] = 1;
+                    }
+                BattleCounters.Apply(host, counters);
+            }
             else ApplyCounters(host, counterTexts);
             ApplyRelations(host, attached, sealedCount, registerHover);
         }

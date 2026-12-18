@@ -329,28 +329,48 @@ namespace Script.UI
             if (!IsShowing || !IsVisibleInTree()) return;
             if (ClickPinned && ev.IsActionPressed("ui_cancel")) { HidePreview(); return; }
             if (ev is InputEventMouseMotion motion && _pinStart is Vector2 start &&
-                motion.ButtonMask.HasFlag(MouseButtonMask.Left) && start.DistanceTo(motion.GlobalPosition) > 7)
+                start.DistanceTo(motion.GlobalPosition) > 7)
             {
-                HidePreview();
+                _pinStart = null;
                 return;
             }
             if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
-            if (!mb.Pressed) { _pinStart = null; return; }
-            if (ClickPinned)
+            var point = mb.GlobalPosition;
+            if (mb.Pressed)
             {
-                if (AnchorRectNow().HasPoint(mb.GlobalPosition) || ContainsGlobalPoint(mb.GlobalPosition))
+                _pinStart = null;
+                if (BattleCounters.HitOverflow(GetViewport().GuiGetHoveredControl(), point)) return;
+                if (ClickPinned && !AnchorRectNow().HasPoint(point) && !ContainsGlobalPoint(point))
                 {
-                    ClickPinned = false;
-                    _pinStart = null;
-                    _pointerGraceUntilMs = Time.GetTicksMsec() + PointerHoldGraceMs;
+                    HidePreview();
+                    if (KeepOpenWhilePointerInside)
+                        CardPreviewBus.RefreshHoveredCard(this, GetViewport().GuiGetHoveredControl());
+                    return;
                 }
-                else HidePreview();
+                if (ClickPinned || (!mb.DoubleClick && AnchorRectNow().HasPoint(point)))
+                    _pinStart = point;
                 return;
             }
-            if (mb.DoubleClick || !AnchorRectNow().HasPoint(mb.GlobalPosition)) return;
+
+            // 按下时仍是普通悬浮。只有同一张牌上完成短距离按放才切换固定状态。
+            var down = _pinStart;
+            _pinStart = null;
+            if (!down.HasValue || down.Value.DistanceTo(point) > 7) return;
+            _pointerPinned = false;
+            _pointerGraceUntilMs = 0;
+            if (ClickPinned)
+            {
+                ClickPinned = false;
+                if (!AnchorRectNow().HasPoint(point))
+                {
+                    HidePreview();
+                    if (KeepOpenWhilePointerInside)
+                        CardPreviewBus.RefreshHoveredCard(this, GetViewport().GuiGetHoveredControl());
+                }
+                return;
+            }
+            if (!AnchorRectNow().HasPoint(point)) return;
             _curAnchor = AnchorRectNow();
-            _anchorProvider = null;
-            _pinStart = mb.GlobalPosition;
             ClickPinned = true;
         }
 
@@ -573,12 +593,13 @@ namespace Script.UI
             if (card == null) { HidePreview(); return; }
             if (_frame == null) return;   // 尚未 _Ready
 
+            if (!ReferenceEquals(CurrentOwner, owner) || !ReferenceEquals(_current, card)) _pinStart = null;
+            _anchorProvider = null;
             _current = card;
             CurrentOwner = owner;
             _pointerPinned = false;          // 新的一次悬浮：指针保持状态从头算（见上方"指针保持"段）
             _pointerGraceUntilMs = 0;
             BaseCardData template = (BaseCardData)card.AreaTemplate ?? card.Template;
-            if (ClickPinned) return;
             if (template == null) { HidePreview(); return; }
 
             NoteWheelZoomTarget(template, card, null);   // 换卡才重新攒"停留 2s"，同一张卡重复弹不打断
@@ -605,9 +626,13 @@ namespace Script.UI
         public void ShowFor(BaseCardData template, Rect2 anchorRect, object owner, PreviewSide side,
             string areaHint = null, string instanceUid = null)
         {
+            if (ClickPinned) return;
             if (template == null) { HidePreview(); return; }
             if (_frame == null) return;   // 尚未 _Ready
 
+            if (!ReferenceEquals(CurrentOwner, owner) || !ReferenceEquals(_curTemplate, template) || _curUid != instanceUid)
+                _pinStart = null;
+            _anchorProvider = null;
             _current = null;
             CurrentOwner = owner;
             _pointerPinned = false;          // 新的一次悬浮：指针保持状态从头算（见上方"指针保持"段）
@@ -912,7 +937,8 @@ namespace Script.UI
                 return;
             }
 
-            // ① 指针在浮层上 ⇒ 钉住（滚轮放大、细看卡面都在这段时间里）
+            // 只有收到源卡退出事件后才能进入过桥状态，浮层与源卡重叠不会自行锁住。
+            if (!_pointerPinned && _pointerGraceUntilMs == 0) return;
             if (ContainsGlobalPoint(pointer))
             {
                 _pointerPinned = true;
@@ -941,12 +967,21 @@ namespace Script.UI
         /// <summary>锚点跟随：浮层可见期间每帧按 `_anchorProvider` 重算位置（见 `TrackAnchor`）。</summary>
         public override void _Process(double delta)
         {
+            if (CurrentOwner is Control source && (!IsInstanceValid(source) || !source.IsVisibleInTree()))
+            {
+                HidePreview();
+                return;
+            }
             TickWheelZoomDwell();   // 【2026-11-22】滚轮接管前的"静止 2s"计时（见上方段落注释）
             if (ClickPinned)
             {
-                if (CurrentOwner is Control source && (!IsInstanceValid(source) || !source.IsVisibleInTree() ||
-                    source is CardUI card && !card.VisualFaceUp)) HidePreview();
+                if (CurrentOwner is CardUI card && !card.VisualFaceUp) HidePreview();
                 return;
+            }
+            if (KeepOpenWhilePointerInside && IsShowing && IsInsideTree())
+            {
+                // 浮层忽略鼠标。穿过旧预览时，以其下真实命中的牌为准，补上漏掉的进入事件。
+                CardPreviewBus.RefreshHoveredCard(this, GetViewport().GuiGetHoveredControl());
             }
             TickPointerHold();   // 【2026-11-20】"指针停在浮层上就不关"（仅总线驱动的单卡浮层开启）
             if (_anchorProvider == null || _frame == null || !_frame.Visible) return;

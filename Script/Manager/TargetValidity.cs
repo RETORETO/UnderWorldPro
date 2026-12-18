@@ -34,7 +34,7 @@ namespace Script.Manager
     /// 所以子类别这一维**永远不会**走到 `IsTargetLost` 的第②段（版本号比对），
     /// 它必须由本类的 `NotCurrentSubCategory / StaticSubCategory / CurrentSubCategory` 分支在结算复检（第③段）里接住。
     /// 换句话说：**本类在"子类别"这一维上是主判定，不是补充判定**，改这几个分支等于改规则。
-    /// （翻面/离场/夺控换边才刷版本号；夺控按 `TargetSnapshot.SourceControllerId` 快照比敌我。）
+    /// （翻面、实际离场等会变版；夺控不变版，按 `TargetSnapshot.SourceControllerId` 快照和目标当前操控者比敌我。）
     /// </summary>
     public static class TargetValidity
     {

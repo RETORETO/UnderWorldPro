@@ -43,9 +43,13 @@ namespace Script.Net.Account
         /// <summary>云端卡组（登录后以服务端为准；未登录不落库）。</summary>
         public List<StoredDeck> Decks = new List<StoredDeck>();
 
+        /// <summary>已删除的云端名称与内容指纹；阻止其他设备的旧本地副本自动上传。</summary>
+        public Dictionary<string, string> DeletedDecks;
+
         /// <summary>战绩（对局结算时累加；重启不丢）。</summary>
         public int Wins;
         public int Losses;
+        public System.Collections.Generic.Dictionary<string, int> ChallengeWins;
 
         /// <summary>该账号是否已经"可找回/可跨设备"（绑了密码）。</summary>
         public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);

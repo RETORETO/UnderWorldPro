@@ -203,7 +203,8 @@ namespace Script.UI
         /// 三者都不满足 ⇒ 手上什么都打不出（此时返回 false 是**确定**的，不是保守估计）。
         /// </summary>
         public static bool HandHasPlayableCandidate(IReadOnlyList<CardInstance> hand, int playerId,
-            TurnManager tm, PlayerManager pm, System.Func<CardInstance, int> costMod = null)
+            TurnManager tm, PlayerManager pm, System.Func<CardInstance, int> costMod = null,
+            System.Func<CardInstance, int?> playManaQuote = null)
         {
             if (hand == null || hand.Count == 0) return false;
             // 没有权威投影/管理器 ⇒ 无法判断时机与费用，保守认为"可能有能打的牌"
@@ -231,7 +232,7 @@ namespace Script.UI
                     if (!hasPriority) continue;
                 }
 
-                int cost = t.Cost - (costMod != null ? costMod(inst) : 0);
+                int cost = playManaQuote?.Invoke(inst) ?? (t.Cost - (costMod != null ? costMod(inst) : 0));
                 if (cost < 0) cost = 0;
                 if (pm.GetAvailableMana(playerId) < cost) continue;
                 if (!pm.CanPayLoyalty(playerId, t)) continue;

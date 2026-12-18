@@ -2940,7 +2940,7 @@ namespace Script.Manager
 
             // 收集：顺序＝`GetAllInstances()`（实例创建顺序，与触发收集同源，保证可复现）
             var hits = new System.Collections.Generic.List<(CardInstance Card, EffectData Effect)>();
-            foreach (var card in cm.GetAllInstances())
+            foreach (var card in cm.ScanInstances())
             {
                 if (card?.PlayerTemplate is not PlayerCardData) continue;
                 // 与 `RegisterPersistent` 同口径：背面朝上（暗藏）或印刷文本被视作空白的卡**不提供**持续能力
@@ -3251,7 +3251,7 @@ namespace Script.Manager
 
             // 收集：与 `RunContinuousDirectAsync` 同源（实例创建顺序，可复现）
             var hits = new System.Collections.Generic.List<(CardInstance Card, EffectData Effect)>();
-            foreach (var card in cm.GetAllInstances())
+            foreach (var card in cm.ScanInstances())
             {
                 if (card?.PlayerTemplate is not PlayerCardData) continue;
                 if (card.IsCovert || IsTextBlank(card)) continue;
@@ -5098,7 +5098,7 @@ namespace Script.Manager
         // 【2026-11-12 用户实测·XQ009 第 2 条】登记时必须**连版本号一起记**：
         // 卡文限定的是"**因此效果进场的**那个角色仍然在场"，即"还是同一张、没被重新定位过"。
         // 只看 `CurrentZone == AreaZone` 会漏掉"闪烁"（离场再入场回到争夺区，区域相同但已不是同一次进场）
-        // 以及"被效果改写过状态"（形态转换/翻面/夺控换边）——那些都会 `BumpVersion`。
+        // 以及形态转换、翻面等真正变版；原地夺控仍是同一身份。
         // 判据＝登记时的 `VersionId` 与兑现时不一致 ⇒ 跳过（与 D16 丢失目标同源）。
         private readonly System.Collections.Generic.List<(string CardUid, int Turn, int VersionId)> _pendingTurnEndLatents
             = new System.Collections.Generic.List<(string, int, int)>();
@@ -5118,7 +5118,7 @@ namespace Script.Manager
         /// 之后就是时效清理/换回合）；门禁与 `ActionVerb.Latent` 完全一致（在场 + 未被禁止翻面）。
         ///
         /// 额外门禁（XQ009 用户实测第 2 条）：**版本号必须与登记时一致**——「若**因此效果进场的**角色仍然在场」
-        /// 指的是"还是当时那一张、状态没被重新定位过"。被闪烁/回手再进场/翻面/形态迁移/夺控换边，
+        /// 指的是"还是当时那一张、状态没被重新定位过"。被闪烁/回手再进场/翻面/形态迁移，
         /// 区域可能仍是争夺区，但已不是同一次进场 ⇒ 不潜伏。
         /// </summary>
         public void ApplyTurnEndLatents()
@@ -5562,6 +5562,8 @@ namespace Script.Manager
                         break;
                     }
 
+                    // 潜伏与现身是同一次操作：离场/附属死亡/现身一并交给最外层排序。
+                    using var flickerBatch = ZoneManagerRef?.DeferFieldTriggers();
                     // ① 潜伏（正面 → 背面）：版本号 +1（规则③：翻面即判旧目标丢失）；
                     //    `CovertChanged` 装配层分支负责广播 `OnLatent` 并消灭其上附属
                     //    （`AttachmentRule.EnforceOnCovertChange`）；裸测试无装配时由下一行兜底退还封印/摘附属。
@@ -7841,7 +7843,7 @@ namespace Script.Manager
                 // 【P3】获得控制权（JC129「行动：你获得目标敌方角色的控制权**直到回合结束**」）。
                 // Args[0]＝对象（`目标` 缺省 / `自身`）；Args[1]＝期限（`直到回合结束` 缺省 / `常驻`）。
                 // 语义：只改**控制者**（`ControllerId`，OwnerId 不变，与引擎内各处"夺控"口径一致）；
-                // 走 `ZoneManager.ChangeController` 统一出口（版本号/光环/前提取舍/UI 一并刷新）；
+                // 走 `ZoneManager.ChangeController`：不变版，仍更新光环、前提与界面；
                 // 期限为"直到回合结束"时登记时效项，回合结束由 `ExpireTurnEndEffects` **归还**给原控制者。
                 case ActionVerb.GainControl:
                 {
@@ -13697,7 +13699,6 @@ namespace Script.Manager
             _noUntapWithSealedCardsBy.Clear();
             _extraPowerContestBy.Clear();
             _damageRedirects.Clear();
-            _controlGains.Clear();   // 【P3·K4】持续夺控表（JC036）
             _nonOrgEntryBlockers.Clear();   // 【P3·K21】JC064 戒严：非指定组织不可进入
             _noRevealWithLockCounterBy.Clear();
             _enemyPaidRevealOnlyOwnActionBy.Clear();
@@ -14871,7 +14872,7 @@ namespace Script.Manager
                         return false;
                     }
                     string wantSub = (param ?? "").Trim();
-                    foreach (var c in CM.GetAllInstances())
+                    foreach (var c in CM.ScanInstances())
                     {
                         // JC034：暗藏者即使有印刷子类别，也不能充当参战的正面角色。
                         if (!CardManager.IsFaceUpAreaCharacter(c) || c.IsDying || c == source) continue;
@@ -17500,7 +17501,7 @@ namespace Script.Manager
             var result = new System.Collections.Generic.List<CardInstance>();
             if (CM == null || playerId <= 0) return result;
             bool limitArea = areaScope != "任意";
-            foreach (var c in CM.GetAllInstances())
+            foreach (var c in CM.ScanInstances())
             {
                 if (c == null || c.IsDying) continue;
                 if (!string.IsNullOrEmpty(excludeUid)
@@ -17548,7 +17549,7 @@ namespace Script.Manager
                 result.Add(source);
                 return result;
             }
-            foreach (var c in CM.GetAllInstances())
+            foreach (var c in CM.ScanInstances())
             {
                 if (c == null || c.IsDying) continue;
                 if (c.ControllerId != source.ControllerId) continue;                 // 只数"本方卡牌"
@@ -18259,7 +18260,7 @@ namespace Script.Manager
         ///  · `Args[1]` 朝向：`"正面"`（缺省）/ `"暗藏"`；
         ///  · `Args[2]` 宿主：`"自身"`（缺省，＝来源卡上的封印牌）/ `"任意"`（不分宿主）；
         ///  · `Args[3]` 筛选（`DeckSearchFilter` 语法，空＝不限）；
-        ///  · `Args[4]` 归属：`"由我操控"` ⇒ 进场后控制者改写为来源控制者（MSJC010③）。
+        ///  · `Args[4]` 归属：`"由我操控"` ⇒ 由效果操控者操控进场（MSJC010③）。
         ///
         /// 选择路径（与其它"选牌"动词一致，**单一实现**）：
         ///  · 单机 → `（已删除的）IGameUIHooks.PromptPickCard`（回调式，挂起动作链；无取消）；
@@ -18554,21 +18555,15 @@ namespace Script.Manager
                         GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} 结附进场 → 地区 {area}（AttachedZone）");
                         break;
                     }
-                    // 显式死亡回场分支在进场广播前确定控制者，不先回拥有者再夺控。
-                    CM?.MoveCardToArea(card, area, restoreDeathController ? deathController : -1,
+                    // 在进场广播前确定最终操控者：JC124 归拥有者，其他死亡回场可显式使用死亡快照。
+                    int controllerAtEntry = ArgAt(action, 3, "") == "拥有者" ? card.OwnerId
+                        : restoreDeathController ? deathController : -1;
+                    CM?.MoveCardToArea(card, area, controllerAtEntry,
                         enterTapped: HasArg(action, "横置进场"));
                     if (lockDeathIdentity && card.CurrentZone != CardZone.AreaZone)
                     {
                         MarkActionIneffective("MoveToZone", "死亡对象未能回场");
                         break;
-                    }
-                    // 【JC124】`Args[3]="拥有者"`：回场后**由拥有者操控**（卡文"并由其拥有者操控"）——
-                    // 走夺控统一出口 `ZoneManager.ChangeController`（OwnerId 不变、控制者改为拥有者），
-                    // 用于"该角色此前被夺控（如 JC036 初拥）后死亡再回场"的场合。
-                    if (ArgAt(action, 3, "") == "拥有者" && card.ControllerId != card.OwnerId)
-                    {
-                        ZoneManagerRef?.ChangeController(card, card.OwnerId);
-                        GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} 回场后交回**拥有者**（玩家{card.OwnerId}）操控");
                     }
                     GD.Print($"[EffectEngine] MoveToZone：{card.PlayerTemplate?.CardName} → 争夺区 {area}");
                     break;
@@ -18671,7 +18666,7 @@ namespace Script.Manager
             return result;
         }
 
-        /// <summary>把选定的一张牌从封印区/墓地放进目标地区（先解封印关系，再移动，最后按"归属"改写控制者）。</summary>
+        /// <summary>把选定的一张牌从封印区/墓地放进目标地区，进场时即使用指定操控者。</summary>
         private void LandUnsealToArea(EffectAction action, CardInstance source, CardInstance picked, string areaUid)
         {
             if (picked == null) { MarkActionIneffective("UnsealToArea", "选中的牌为空"); return; }
@@ -18715,12 +18710,9 @@ namespace Script.Manager
             bool asCovert = ArgAt(action, 1, "正面") == "暗藏";
             picked.SetCovert(asCovert);
 
-            // ③ 进场（照常广播进场触发）。
-            CM?.MoveCardToArea(picked, areaUid);
-
-            // ④ 归属："由我操控" ⇒ 控制者改写为来源控制者（MSJC010③"且由你操控"）。
-            if (ArgAt(action, 4, "") == "由我操控" && picked.ControllerId != source.ControllerId)
-                ZoneManagerRef?.ChangeController(picked, source.ControllerId);
+            // ③ MSJC010③「且由你操控」：进场广播和进场触发直接看正确的操控者。
+            int controllerAtEntry = ArgAt(action, 4, "") == "由我操控" ? EffectController(source) : -1;
+            CM?.MoveCardToArea(picked, areaUid, controllerAtEntry);
 
             GD.Print($"[EffectEngine] UnsealToArea：{picked.PlayerTemplate?.CardName} {(asCovert ? "以暗藏者状态" : "正面")}" +
                      $"进场到地区 {areaUid}（控制者=P{picked.ControllerId}）");
@@ -18840,29 +18832,14 @@ namespace Script.Manager
         private readonly System.Collections.Generic.List<string> _damageRedirects
             = new System.Collections.Generic.List<string>();
 
-        // ==================== 持续夺控表（JC036 初拥） ====================
-        /// <summary>
-        /// 一条已生效的**持续夺控**记录：来源卡（初拥）→ 被夺控的宿主卡。
-        /// `AppliedControllerId` 记录**我们写进去的那一份控制者**，归还前比对，
-        /// 以防期间该卡被别的夺控改过（那时不越权改写他人结果）。
-        /// </summary>
-        public sealed class ControlGainRecord
-        {
-            public string SourceUid;
-            public string HostUid;
-            public int AppliedControllerId;
-        }
-
-        private readonly System.Collections.Generic.List<ControlGainRecord> _controlGains
-            = new System.Collections.Generic.List<ControlGainRecord>();
-
-        /// <summary>防重入：夺控会驱动 `ChangeController` → `FireMoved` → 各类持续重算，重算期不得再次进入夺控。</summary>
+        // ==================== 持续夺控（JC036 初拥） ====================
+        // 持续、限时与来源型夺控共用一张按生效顺序排列的表。
+        // 即便当前已经由同一席操控，也要登记初拥：较早的临时夺控到期时仍有它生效。
         private bool _controlGainBusy;
 
         /// <summary>当前在册的持续夺控条数（测试/取证用）。</summary>
-        public int ControlGainCount => _controlGains.Count;
+        public int ControlGainCount => _controlEffects.Count(effect => effect.IsContinuous);
 
-        /// <summary>取某卡声明的持续夺控声明（扫描其模板的持续效果）。</summary>
         private static ControlGainSpec FindControlGainSpec(CardInstance card)
         {
             if (card == null) return null;
@@ -18872,76 +18849,28 @@ namespace Script.Manager
             return null;
         }
 
-        /// <summary>
-        /// 【P3·K4】登记/注销**持续夺控**（JC036 初拥「持续：你获得受此结附角色的控制权」）。
-        ///  · `active=true`：解析受害者（`AttachedHost`＝本卡所结附的宿主；无宿主 → 不夺控）→
-        ///    经 `ZoneManager.ChangeController` 统一出口把宿主交给**本卡控制者**（只改 `ControllerId`、
-        ///    `OwnerId` 不变、**卡不移动地区**——"受控角色所在地区不变"）；
-        ///    **不刷版本号**（`bumpVersion:false`）：与既有口径"争夺区内的夺控换边不刷新版本号"一致，
-        ///    D16 目标丢失改由结算时的 `TargetValidity.CheckRestrictions`（按入栈来源控制者快照）承担；
-        ///    并登记一条记录；
-        ///  · `active=false`（来源离场/解除结附/前提丧失/卡失效）：按记录**归还给拥有者**
-        ///    （卡面 FAQ 原文"该角色的操控权交还给其拥有者"），幂等。
-        /// 用户 2026-09 口径（A16）：**不另设"版本号"判据**——版本号变化一般伴随初拥离场（持续效果自然注销），
-        /// 被初拥角色离场时作为附属的初拥也一同进墓地，两条路径都落在本方法的注销分支上。
-        /// </summary>
         private void SetControlGain(CardInstance card, bool active)
         {
             if (card == null) return;
             if (!active) { ReleaseControlGainsFor(card.UID); return; }
-            if (_controlGainBusy) return;                                // 重入保护（见字段说明）
+            if (_controlGainBusy) return;
             var spec = FindControlGainSpec(card);
-            if (spec == null) return;
-            var host = spec.Victim == ControlGainVictim.AttachedHost ? card.AttachedTo : null;
-            if (host == null)
-            {
-                GD.Print($"[EffectEngine] ⚠ 持续夺控 {card.PlayerTemplate?.CardName}：无结附宿主 → 不夺控");
-                return;
-            }
-            foreach (var r in _controlGains)
-                if (string.Equals(r.SourceUid, card.UID, System.StringComparison.Ordinal)) return;   // 已登记（幂等）
-            int newController = card.ControllerId;
-            if (newController <= 0) return;
-            var rec = new ControlGainRecord { SourceUid = card.UID, HostUid = host.UID, AppliedControllerId = newController };
-            _controlGains.Add(rec);
-            if (host.ControllerId == newController)
-            {
-                GD.Print($"[EffectEngine] 👑 持续夺控登记：{host.PlayerTemplate?.CardName} 已在玩家{newController} 手中（{card.PlayerTemplate?.CardName}）");
-                return;
-            }
+            var host = spec?.Victim == ControlGainVictim.AttachedHost ? card.AttachedTo : null;
+            if (host == null || card.ControllerId <= 0) return;
+            if (_controlEffects.Any(effect => effect.IsContinuous && effect.Source == card)) return;
+
             _controlGainBusy = true;
-            try { ZoneManagerRef?.ChangeController(host, newController, bumpVersion: false); }
+            try { ApplyControlEffect(host, card.ControllerId, card, isContinuous: true); }
             finally { _controlGainBusy = false; }
-            GD.Print($"[EffectEngine] 👑 持续夺控：{host.PlayerTemplate?.CardName} → 玩家{newController}"
-                   + $"（来源 {card.PlayerTemplate?.CardName}，所在地区不变）");
-            Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
         }
 
-        /// <summary>归还并移除**某来源卡**的全部持续夺控（幂等；`ClearAllStaticRulesFor`/离场注销共用）。</summary>
         private void ReleaseControlGainsFor(string sourceUid)
         {
             if (string.IsNullOrEmpty(sourceUid)) return;
-            for (int i = _controlGains.Count - 1; i >= 0; i--)
-            {
-                var rec = _controlGains[i];
-                if (!string.Equals(rec.SourceUid, sourceUid, System.StringComparison.Ordinal)) continue;
-                _controlGains.RemoveAt(i);
-                if (_controlGainBusy) continue;
-                var host = CM?.GetInstance(rec.HostUid);
-                if (host == null) continue;
-                // 只归还"仍是我们写进去的那一份"：期间若被别的夺控改过，不越权改写
-                if (host.ControllerId != rec.AppliedControllerId)
-                {
-                    GD.Print($"[EffectEngine] 👑 持续夺控归还跳过：{host.PlayerTemplate?.CardName} 现由玩家{host.ControllerId} 控制（非本效果施加）");
-                    continue;
-                }
-                if (host.ControllerId == host.OwnerId) continue;         // 已是拥有者 → 无需动作
-                _controlGainBusy = true;
-                try { ZoneManagerRef?.ChangeController(host, host.OwnerId, bumpVersion: false); }
-                finally { _controlGainBusy = false; }
-                GD.Print($"[EffectEngine] 👑 持续夺控结束：{host.PlayerTemplate?.CardName} 控制权归还拥有者 玩家{host.OwnerId}");
-                Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
-            }
+            bool wasBusy = _controlGainBusy;
+            _controlGainBusy = true;
+            try { ExpireControlEffects(effect => effect.IsContinuous && effect.Source?.UID == sourceUid); }
+            finally { _controlGainBusy = wasBusy; }
         }
 
         // ==================== 持续型"失去图标"表（JC123 饮魂者朱迪） ====================
@@ -18980,6 +18909,9 @@ namespace Script.Manager
         {
             // 注销被压制的来源会回调本入口。当前重算继续完成，其间不恢复刚注销的来源。
             if (_reapplyingSuppressions) return;
+            if (_domainsSuppressedCards.Count == 0 && _textBlankedCards.Count == 0 &&
+                _domainSuppressors.Count == 0 && _textBlankSuppressors.Count == 0 &&
+                !_timedModStack.Exists(static mod => mod.Kind == "TextBlank")) return;
             var formerlyBlanked = _textBlankedCards.ToArray();
             _reapplyingSuppressions = true;
             try
@@ -19287,19 +19219,21 @@ namespace Script.Manager
         public void ReapplyGrantedAbilities()
         {
             _grantedAbilities.Clear();
-            var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0)
-                ?? new System.Collections.Generic.List<CardInstance>();
-            var attached = ZoneManagerRef?.GetZoneCards(CardZone.AttachedZone, 0)
-                ?? new System.Collections.Generic.List<CardInstance>();
-            var sources = new System.Collections.Generic.List<CardInstance>(field);
-            sources.AddRange(attached);
-            foreach (var src in sources)
+            var field = ZoneManagerRef?.GetZoneCards(CardZone.AreaZone, 0);
+            var attached = ZoneManagerRef?.GetZoneCards(CardZone.AttachedZone, 0);
+            int fieldCount = field?.Count ?? 0;
+            int total = fieldCount + (attached?.Count ?? 0);
+            for (int index = 0; index < total; index++)
             {
+                var src = index < fieldCount ? field[index] : attached[index - fieldCount];
                 if (src == null || src.IsDying) continue;
                 if (src.PlayerTemplate is null) continue;
                 if (IsTextBlank(src)) continue;                       // 文本视作空白 → 失去效果（不再授予能力）
-                foreach (var e in EffectsOf(src))
+                var effects = src.EffectiveEffectView;
+                int effectCount = effects?.Count ?? 0;
+                for (int i = 0; i < effectCount; i++)
                 {
+                    var e = effects[i];
                     if (e?.GrantedAbility == null) continue;
                     if (!IsEffectActiveInZone(e, src)) continue;
                     if (!EvaluatePrereq(src, e)) continue;            // 前提（如"结附于角色"）不满足则不授予
@@ -19770,8 +19704,16 @@ namespace Script.Manager
         {
             // Only headquarters filters by controller. A normal graveyard lock
             // is identical for every listener within the same read-only scan.
-            if (_projection != null && graveCard?.CurrentZone != CardZone.HeadquartersZone && !_secretBoxScanGuard)
-                return _projection.GraveyardLocked ??= ReadGraveyardLock(null);
+            if (_projection != null && !_secretBoxScanGuard)
+            {
+                if (graveCard?.CurrentZone != CardZone.HeadquartersZone)
+                    return _projection.GraveyardLocked ??= ReadGraveyardLock(null);
+                // 总部只受己方来源影响，不能与普通墓地或另一座位共用。
+                if (graveCard.EffectiveControllerId == 1)
+                    return _projection.HeadquartersLocked1 ??= ReadGraveyardLock(graveCard);
+                if (graveCard.EffectiveControllerId == 2)
+                    return _projection.HeadquartersLocked2 ??= ReadGraveyardLock(graveCard);
+            }
             return ReadGraveyardLock(graveCard);
         }
 
@@ -19987,7 +19929,7 @@ namespace Script.Manager
         public bool HasGrantedLegend(CardInstance card)
         {
             if (card == null || CM == null) return false;
-            foreach (var src in CM.GetAllInstances())
+            foreach (var src in CM.ScanInstances())
             {
                 if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
                 if (!src.IsExertingEffects || IsTextBlank(src)) continue;
@@ -20027,7 +19969,7 @@ namespace Script.Manager
         {
             if (card == null || CM == null || card.Counters == null) return 0;
             int total = 0;
-            foreach (var src in CM.GetAllInstances())
+            foreach (var src in CM.ScanInstances())
             {
                 if (src == null || src.IsDying || ReferenceEquals(src, card)) continue;
                 if (!src.IsExertingEffects || IsTextBlank(src)) continue;
@@ -20067,7 +20009,7 @@ namespace Script.Manager
             if (string.IsNullOrEmpty(areaUid) || playerId <= 0 || CM == null || ZoneManagerRef == null) return 0;
             int total = 0;
             int contributorCount = 0;
-            foreach (var card in CM.GetAllInstances())
+            foreach (var card in CM.ScanInstances())
             {
                 if (card == null || card.IsDying || card.IsCovert || card.IsTapped) continue;
                 if (card.EffectiveControllerId != playerId) continue;
@@ -22203,7 +22145,7 @@ namespace Script.Manager
             if (CM == null) return;
             if (!force && _markerScaledDefenseCards.Count == 0) return;   // 无来源 ⇒ 不需要扫场（离场那次走 force）
 
-            var all = new System.Collections.Generic.List<CardInstance>(CM.GetAllInstances());
+            var all = CM.ScanInstances();
             var deltas = new System.Collections.Generic.Dictionary<CardInstance, int>();
             foreach (var src in _markerScaledDefenseCards)
             {
@@ -22280,15 +22222,15 @@ namespace Script.Manager
             EnforceCouncilLegality();
 
             // 全集 = 已生效(activePrereqCards) + 待定(pending)。去重后逐张用当前 ControllerId 重判。
-            var allCards = new System.Collections.Generic.HashSet<CardInstance>(_pendingPrereqCards);
-            foreach (var c in _activePrereqCards) allCards.Add(c);
-            if (allCards.Count == 0)
+            if (_pendingPrereqCards.Count == 0 && _activePrereqCards.Count == 0)
             {
                 if (_auraGrants.Count > 0) ReevaluateAuras(playerId);
                 return;
             }
 
-            foreach (var card in allCards.ToList())
+            var allCards = new System.Collections.Generic.HashSet<CardInstance>(_pendingPrereqCards);
+            foreach (var c in _activePrereqCards) allCards.Add(c);
+            foreach (var card in allCards)
             {
                 if (card == null || card.ControllerId != playerId) continue;
                 var tmpl = card.PlayerTemplate as PlayerCardData;
@@ -22977,7 +22919,16 @@ namespace Script.Manager
             var zm = ZoneManagerRef;
             if (zm == null) return;
             EnsureCouncilAurasRegistered();
+#if !GODOT_WEB
             GD.Print($"[光环LOG] ReevaluateAuras(p={playerId}) 光环源记录数={_auraGrants.Keys.Count}");
+#endif
+            // No aura sources still requires the post-move defense check.
+            if (_auraGrants.Count == 0)
+            {
+                Script.Manager.UiNotificationBus.Instance?.NotifyVisualDirty();
+                RecheckDeathsAfterDefenseDrop();
+                return;
+            }
             var entries = new System.Collections.Generic.List<(string AuraKey, CardInstance Src, EffectData AuraEffect, bool SrcOnField, System.Collections.Generic.List<CardInstance> Pool)>();
             foreach (var srcUid in _auraGrants.Keys.ToList())
             {
@@ -23007,9 +22958,11 @@ namespace Script.Manager
                 string srcName = entry.Src.PlayerTemplate?.CardName ?? entry.Src.CouncilTemplate?.CardName ?? entry.Src.UID;
                 foreach (var tUid in grantedTo.Keys.ToList())
                 {
-                    var t = entry.Pool.FirstOrDefault(c => c.UID == tUid) ?? CardManagerRef?.GetInstance(tUid);
-                    bool invalid = !entry.SrcOnField || t == null || !IsAuraTargetEligible(entry.AuraEffect, entry.Src, t)
-                        || !entry.Pool.Any(c => c.UID == tUid);
+                    CardInstance member = null;
+                    foreach (var candidate in entry.Pool)
+                        if (candidate.UID == tUid) { member = candidate; break; }
+                    var t = member ?? CardManagerRef?.GetInstance(tUid);
+                    bool invalid = !entry.SrcOnField || member == null || !IsAuraTargetEligible(entry.AuraEffect, entry.Src, t);
                     if (invalid)
                     {
                         if (t != null)
@@ -24711,14 +24664,13 @@ namespace Script.Manager
         {
             if (TurnManagerRef?.CanReorderBotDeck(playerId) == true)
             {
-                int opponent = 3 - playerId;
-                int theirBest = TurnManagerRef.GetHandOf(opponent).Select(c => ScoreSecretDuelCard(c, opponent, state, log: false))
-                    .DefaultIfEmpty(0).Max();
+                // BOT 只按自己的牌和固定目标估价，不读取对方未展示的手牌。
+                const int targetPoints = 4;
                 int ownBest = TurnManagerRef.GetHandOf(playerId).Select(c => ScoreSecretDuelCard(c, playerId, state, log: false))
                     .DefaultIfEmpty(0).Max();
                 TurnManagerRef.PrepareBotDeck(playerId, new Script.Game.BotLibraryRequest(Script.Game.BotLibraryPurpose.Duel,
                     DuelPoints: card => ScoreSecretDuelCard(card, playerId, state, log: false),
-                    OwnDuelPoints: ownBest, OpposingDuelPoints: theirBest));
+                    OwnDuelPoints: ownBest, OpposingDuelPoints: targetPoints));
             }
             var deck = TurnManagerRef?.GetDeckOf(playerId);
             if (deck == null || deck.Count == 0)

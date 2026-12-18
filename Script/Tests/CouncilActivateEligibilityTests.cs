@@ -96,6 +96,7 @@ namespace Script.Tests
             var pm = new PlayerManager();
             // ZoneManager 用无参构造 + Initialize；引用仅用于内部存储，传 null 不影响 GetZoneCards。
             var zm = new ZoneManager();
+            pm.AddChild(zm);
             zm.Initialize(null, null);
             var assetDict = (System.Collections.Generic.Dictionary<int, List<CardInstance>>)GetField(zm, "_asset");
             for (int p = 0; p <= 1; p++)
@@ -113,6 +114,30 @@ namespace Script.Tests
             }
             SetMember(pm, "_zoneManager", zm);
             return pm;
+        }
+
+        // 这些管理器不挂入场景树，用回合管理器作为根，在每次矩阵迭代结束后一起释放。
+        private StandaloneNode CreateManagers(bool empty, int mana, out TurnManager tm, out CardManager cm)
+        {
+            tm = new TurnManager();
+            var owner = new StandaloneNode(tm);
+            try
+            {
+                var stack = NewStack(empty);
+                tm.AddChild(stack);
+                var players = NewPlayerManager(mana);
+                tm.AddChild(players);
+                cm = new CardManager();
+                tm.AddChild(cm);
+                tm.SetStackManager(stack);
+                tm.Initialize(null, players, null);
+                return owner;
+            }
+            catch
+            {
+                owner.Dispose();
+                throw;
+            }
         }
 
         private static object GetField(object obj, string name)
@@ -163,15 +188,13 @@ namespace Script.Tests
                 string pName = controller == 0 ? "P1" : "P2";
                 string label = $"控制者={pName},先手={(first == 0 ? "P1" : "P2")},优先权={(priority == 0 ? "P1" : "P2")},堆叠={(stackEmpty ? "空" : "非空")},阶段={phase}";
 
-                var tm = new TurnManager();
-                tm.SetStackManager(NewStack(stackEmpty));   // 公有方法，避免反射 StackManagerRef
-                tm.Initialize(null, NewPlayerManager(8), null); // 充足费用
+                using var managers = CreateManagers(stackEmpty, 8, out var tm, out var cm); // 充足费用
                 SetMember(tm, "FirstPlayerId", first);
                 SetMember(tm, "PriorityPlayerId", priority);
                 SetMember(tm, "CurrentPhase", phase);
 
                 var pm = tm.PlayerManagerRef;
-                var cm = new CardManager();
+
 
                 var inst = NewCouncil(controller, tapped: false);
 
@@ -186,30 +209,26 @@ namespace Script.Tests
         /// <summary>堆叠非空时，即使其余条件全满足也不可弹出（用户规则：堆叠为空才能弹出）。</summary>
         public void TestStackNotEmptyBlocks()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: false));
-            tm.Initialize(null, NewPlayerManager(8), null);
+            using var managers = CreateManagers(false, 8, out var tm, out var cm);
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 0);              // 控制权归 P1
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst); // P1 先手→行动步骤
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
             Assert.IsFalse(actual, "堆叠非空时秘社激活窗口不应弹出");
         }
 
         /// <summary>玩家不持有优先权时不可弹出。</summary>
         public void TestPriorityMismatchBlocks()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: true));
-            tm.Initialize(null, NewPlayerManager(8), null);
+            using var managers = CreateManagers(true, 8, out var tm, out var cm);
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 1);              // 优先权在 P2，但秘社属 P1
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst);
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
             Assert.IsFalse(actual, "优先权不归控制者时秘社激活窗口不应弹出");
         }
 
@@ -218,15 +237,13 @@ namespace Script.Tests
         {
             foreach (var phase in AllPhases)
             {
-                var tm = new TurnManager();
-                tm.SetStackManager(NewStack(empty: true));
-                tm.Initialize(null, NewPlayerManager(8), null);
+                using var managers = CreateManagers(true, 8, out var tm, out var cm);
                 SetMember(tm, "FirstPlayerId", 0);             // P1 先手
                 SetMember(tm, "PriorityPlayerId", 0);          // 优先权归 P1
                 SetMember(tm, "CurrentPhase", phase);
                 var pm = tm.PlayerManagerRef;
 
-                bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+                bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
                 bool expect = phase == TurnManager.TurnPhase.ActionFirst;
                 Assert.AreEqual(expect, actual, $"[先手] 阶段={phase} 期望={expect} 实际={actual}");
             }
@@ -237,15 +254,13 @@ namespace Script.Tests
         {
             foreach (var phase in AllPhases)
             {
-                var tm = new TurnManager();
-                tm.SetStackManager(NewStack(empty: true));
-                tm.Initialize(null, NewPlayerManager(8), null);
+                using var managers = CreateManagers(true, 8, out var tm, out var cm);
                 SetMember(tm, "FirstPlayerId", 0);             // P1 先手 → P2 为后手
                 SetMember(tm, "PriorityPlayerId", 1);          // 优先权归 P2（后手在 ActionSecond 优先）
                 SetMember(tm, "CurrentPhase", phase);
                 var pm = tm.PlayerManagerRef;
 
-                bool actual = ActivateEligibility.CanActivate(NewCouncil(1, false), tm, pm, new CardManager());
+                bool actual = ActivateEligibility.CanActivate(NewCouncil(1, false), tm, pm, cm);
                 bool expect = phase == TurnManager.TurnPhase.ActionSecond;
                 Assert.AreEqual(expect, actual, $"[后手] 阶段={phase} 期望={expect} 实际={actual}");
             }
@@ -254,61 +269,53 @@ namespace Script.Tests
         /// <summary>秘社已横置时不可弹出（需横置本秘社作为代价，已横置则不满足）。</summary>
         public void TestTappedBlocks()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: true));
-            tm.Initialize(null, NewPlayerManager(8), null);
+            using var managers = CreateManagers(true, 8, out var tm, out var cm);
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 0);
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst);
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, tapped: true), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, tapped: true), tm, pm, cm);
             Assert.IsFalse(actual, "秘社已横置时激活窗口不应弹出");
         }
 
         /// <summary>费用不足时不可弹出。</summary>
         public void TestInsufficientManaBlocks()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: true));
-            tm.Initialize(null, NewPlayerManager(0), null); // 0 张未横置资产 → 费用 0
+            using var managers = CreateManagers(true, 0, out var tm, out var cm); // 0 张未横置资产 → 费用 0
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 0);
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst);
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
             Assert.IsFalse(actual, "费用不足时激活窗口不应弹出");
         }
 
         /// <summary>原子锁定（如正在结算一个序列）期间不可弹出。</summary>
         public void TestAtomicLockBlocks()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: true));
-            tm.Initialize(null, NewPlayerManager(8), null);
+            using var managers = CreateManagers(true, 8, out var tm, out var cm);
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 0);
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst);
             tm.EnterAtomic(); // 原子操作进行中（模拟模态窗口已打开），真实置 _atomicLock=true
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
             Assert.IsFalse(actual, "原子锁定期间激活窗口不应弹出");
         }
 
         /// <summary>正常可弹出组合冒烟：P1 先手 + 优先权 P1 + 堆叠空 + ActionFirst。</summary>
         public void TestHappyPathPops()
         {
-            var tm = new TurnManager();
-            tm.SetStackManager(NewStack(empty: true));
-            tm.Initialize(null, NewPlayerManager(8), null);
+            using var managers = CreateManagers(true, 8, out var tm, out var cm);
             SetMember(tm, "FirstPlayerId", 0);
             SetMember(tm, "PriorityPlayerId", 0);
             SetMember(tm, "CurrentPhase", TurnManager.TurnPhase.ActionFirst);
             var pm = tm.PlayerManagerRef;
 
-            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, new CardManager());
+            bool actual = ActivateEligibility.CanActivate(NewCouncil(0, false), tm, pm, cm);
             Assert.IsTrue(actual, "正常条件（P1 先手/优先权/空堆叠/ActionFirst）下应弹出");
         }
 

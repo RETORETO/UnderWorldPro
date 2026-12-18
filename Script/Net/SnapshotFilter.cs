@@ -121,7 +121,23 @@ namespace Script.Net
             return result?.CopyWithOwnedProjection(result.Zones, result.WorldDeckCards, result.Stack, result.PublicHistory);
         }
 
-        private static GameSnapshot Project(GameSnapshot full, int viewerPlayerId, GameViewSnap view, bool copyVisible)
+        // Only for BuildPlayerProjectionSource and a newly built per-seat view.
+        // Seat 1 takes copies. Seat 2 is the last reader of this disposable source
+        // and may take its visible zone and stack rows. History remains server-owned.
+        internal static GameSnapshot ForFreshLocalSeat(GameSnapshot full, int seat, GameViewSnap ownedView)
+        {
+            if (seat is not (1 or 2) || ownedView?.ViewerPlayerId != seat)
+                return ForLocalPlayer(full, seat, ownedView);
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            using var filterAudit = new FrameAuditSpan("audit.filter");
+#endif
+            var result = Project(full, seat, ownedView, true, transferRows: seat == 2);
+            return result?.CopyWithOwnedProjection(result.Zones, result.WorldDeckCards, result.Stack,
+                result.PublicHistory, ownsView: true);
+        }
+
+        private static GameSnapshot Project(GameSnapshot full, int viewerPlayerId, GameViewSnap view, bool copyVisible,
+            bool transferRows = false)
         {
             if (full == null) return null;
             if (viewerPlayerId <= 0) return full;   // 不过滤（服务端自省/测试）
@@ -144,8 +160,8 @@ namespace Script.Net
             bool ownProjection = projection?.ViewerPlayerId == viewerPlayerId;
             var zones = FilterZonesForViewer(full.Zones, viewerPlayerId, hiddenStackUids, stackPlaceholders,
                 ownProjection ? projection.InspectableCovertUids : null,
-                ownProjection ? projection.SealedPlayUids : null, copyVisible);
-            var stack = FilterStackForViewer(full.Stack, viewerPlayerId, stackPlaceholders, copyVisible);
+                ownProjection ? projection.SealedPlayUids : null, copyVisible && !transferRows);
+            var stack = FilterStackForViewer(full.Stack, viewerPlayerId, stackPlaceholders, copyVisible && !transferRows);
             var history = new List<PublicHistoryEvent>(full.PublicHistory?.Count ?? 0);
             if (full.PublicHistory != null)
                 foreach (var ev in full.PublicHistory)
@@ -329,7 +345,9 @@ namespace Script.Net
             var result = new List<ZoneCardRef>(src?.Count ?? 0);
             if (src == null) return result;
 
-            var seq = new Dictionary<(CardZone, int, string), int>();
+            // 仅旧数据缺少稳定编号时才需要桶内序号。混合输入仍从头计数。
+            var seq = src.Exists(static c => c != null && c.StableId <= 0)
+                ? new Dictionary<(CardZone, int, string), int>() : null;
             for (int i = 0; i < src.Count; i++)
             {
                 var r = src[i];
@@ -355,9 +373,13 @@ namespace Script.Net
                 if (!IsHiddenFor(r, viewerPlayerId) && !extraHidden) { result.Add(copyVisible ? r.CopyForLocal() : r); continue; }
 
                 // 桶键：区域 + 归属 + 宿主（封印占位按宿主分开编号，否则两个宿主的封印卡会互相顶号）
-                var key = (r.Zone, r.ZoneOwnerId, r.ZoneDetailId ?? string.Empty);
-                seq.TryGetValue(key, out int n);
-                seq[key] = n + 1;
+                int n = 0;
+                if (seq != null)
+                {
+                    var key = (r.Zone, r.ZoneOwnerId, r.ZoneDetailId ?? string.Empty);
+                    seq.TryGetValue(key, out n);
+                    seq[key] = n + 1;
+                }
                 var placeholder = MakeHiddenRef(r, n);
                 result.Add(placeholder);
                 // 同一条目在堆叠载荷里的来源引用必须指向这个占位（两份载荷同一个 UID ⇒ 卡背节点稳定）

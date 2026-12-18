@@ -677,11 +677,11 @@ namespace Script.Tests
                 "求值对象＝本次被展示的那张牌（不是本卡自己）");
         }
 
-        // ==================== ⑩ JZ037 消灭所有角色与附属，再毁灭所有地区 ====================
+        // ==================== ⑩ JZ037 消灭所有角色、暗藏者和附属，再毁灭所有地区 ====================
 
         /// <summary>
-        /// 判别力：把 `DestroyAll` 的 `"角色和附属"` 改成 `"角色"` ⇒ 附属留场 → 红；
-        /// 给两段之间加 `ThenDependent` ⇒ 一段失败就阻断另一段（卡文是并列）→ 红。
+        /// R187 下暗藏者有独立身份。终焉明示消灭暗藏者，两个区域的暗藏者都应入墓。
+        /// 毁灭地区与消灭卡牌是并列动作。
         /// </summary>
         [Scenario("SCN-JZ037-DESTROY-ALL-THEN-AREAS")]
         public void TestJZ037_消灭所有角色与附属再毁灭所有地区()
@@ -692,16 +692,22 @@ namespace Script.Tests
             var e = Find(tmpl, "JZ037_1_DestroyAllThenAllAreas");
 
             Assert.AreEqual(EffectTiming.OnSorceryCast, e.Timing, "事务牌结算时发动");
-            Assert.AreEqual(ActionVerb.DestroyAll, e.Actions[0].Verb, "① 消灭所有角色与附属");
-            Assert.AreEqual("角色和附属", e.Actions[0].Args[0], "★集合口径必须含附属（只写角色会漏掉全部附属）");
+            Assert.AreEqual(ActionVerb.DestroyAll, e.Actions[0].Verb, "① 消灭所有角色、暗藏者和附属");
+            Assert.AreEqual("角色、暗藏者和附属", e.Actions[0].Args[0], "终焉明确包含暗藏者");
             Assert.AreEqual(ActionVerb.DestroyArea, e.Actions[1].Verb, "② 毁灭所有地区");
             Assert.AreEqual("所有", e.Actions[1].Args[0], "★不限地区（不是本地区）");
             Assert.IsFalse(e.Actions[1].ThenDependent, "★两段并列（不是「然后」，前段无对象也照样毁灭地区）");
 
-            // 行为：铺两个角色 ＋ 一个附属 ＋ 两个地区 → 结算后角色与附属都没了、两地区各一个毁灭标志
             var c1 = JzWmFixture.Field(g, JzWmFixture.Probe("p_j37_a"), 1, 0);
             var c2 = JzWmFixture.Field(g, JzWmFixture.Probe("p_j37_b"), 2, 1);
-            var host = JzWmFixture.Field(g, JzWmFixture.Probe("p_j37_host"), 1, 1);
+            var covert = JzWmFixture.Field(g, JzWmFixture.Probe("p_j37_covert"), 1, 1);
+            covert.SetCovert(true);
+            var attachedCovert = g.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ072_daoheshenshetongzi"), 2);
+            g.ZoneManager.AttachAndRegister(attachedCovert, null, a1);
+            attachedCovert.SetCovert(true);
+            Assert.IsTrue(covert.IsCovert && attachedCovert.IsCovert);
+            Assert.AreEqual(CardZone.AreaZone, covert.CurrentZone);
+            Assert.AreEqual(CardZone.AttachedZone, attachedCovert.CurrentZone);
             var att = g.CardManager.CreateCardInstance(JzWmFixture.Load("JZ", "JZ004_chuansongmen"), 1);
             g.ZoneManager.AttachAndRegister(att, null, a0);
 
@@ -709,6 +715,8 @@ namespace Script.Tests
 
             Assert.AreNotEqual(CardZone.AreaZone, c1.CurrentZone, "★第一个角色被消灭");
             Assert.AreNotEqual(CardZone.AreaZone, c2.CurrentZone, "★敌方角色同样被消灭（不限敌我）");
+            Assert.AreEqual(CardZone.Graveyard, covert.CurrentZone, "争夺区暗藏者被消灭");
+            Assert.AreEqual(CardZone.Graveyard, attachedCovert.CurrentZone, "潜伏后仍在附属区的暗藏者也被消灭");
             Assert.AreNotEqual(CardZone.AttachedZone, att.CurrentZone, "★附属也被消灭");
             Assert.IsTrue(g.AreaManager.IsAreaDestroyed(a0), "★本地区获得毁灭标志");
             Assert.IsTrue(g.AreaManager.IsAreaDestroyed(a1), "★所有地区都毁灭（不是只毁灭本地区）");

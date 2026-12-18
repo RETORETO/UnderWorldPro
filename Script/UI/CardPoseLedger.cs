@@ -92,6 +92,7 @@ namespace Script.UI
 
         /// <summary>当前账本条目数（诊断/测试用）。</summary>
         public int Count => _byStableId.Count;
+        internal IReadOnlyDictionary<int, LedgerEntry> Entries => _byStableId;
 
         public void Clear() => _byStableId.Clear();
 

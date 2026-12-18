@@ -67,6 +67,13 @@ namespace Script.Net.Godot
             if (WheelAlreadyTargeted(_seat)) return (0, 0);
             int deck = DeckSize(_seat);
             int grave = Grave(_seat).Length;
+            if (_archetype == "yellow-white-spells")
+            {
+                // Silver triggers resolve before the wheel, even when targeting ourselves.
+                if (deck < SilverDraws) return (0, 0);
+                if (deck <= SilverDraws + 2 || SilverDraws > 0 && grave > 0 && LibraryBudget() <= SilverDraws * 2 + 1)
+                    return (_seat, 310);
+            }
             bool afterDisruption = WheelAlreadyTargeted(enemy);
             bool needsRefill = grave >= (afterDisruption || deck <= 2 ? 1 : 3) && (afterDisruption || deck <= 10);
             if (_archetype == "yellow-white-spells" && !afterDisruption && Silver && MindRelics >= 2 &&

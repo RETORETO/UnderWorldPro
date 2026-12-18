@@ -20,6 +20,22 @@ namespace Script.Tests
     /// </summary>
     public class DeckFilterIconsTests : TestRunner
     {
+        public void Test护盾图集裁切保留像素与底板白点()
+        {
+            using var source = Image.CreateEmpty(400, 560, false, Image.Format.Rgb8);
+            source.Fill(Colors.Black);
+            source.SetPixel(39, 515, Colors.Red);
+            using var texture = BattleCardPlate.BuildIcons();
+            using var atlas = texture.GetImage();
+            var icon = BattleCardPlate.IconRegion(7);
+            using var before = atlas.GetRegion(icon);
+            BattleCardPlate.CopyShield(source, atlas);
+            using var after = atlas.GetRegion(icon);
+            Assert.IsTrue(System.Linq.Enumerable.SequenceEqual(before.GetData(), after.GetData()));
+            Assert.AreEqual(Colors.Red, atlas.GetPixel(39, 297));
+            Assert.AreEqual(Colors.White, atlas.GetPixel(90, 266));
+        }
+
         public void Test战场图集八个区域与原图逐像素相同()
         {
             using var texture = BattleCardPlate.BuildIcons();

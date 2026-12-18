@@ -316,7 +316,7 @@ namespace Script.Tests
             string ol = Read("Script/UI/ArenaOl.cs");
             Assert.IsFalse(string.IsNullOrEmpty(ol), "必须能读到 ArenaOl.cs");
 
-            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Plan("), "必须走规划器");
+            Assert.IsTrue(ol.Contains("CardTransitionPlanner.Append("), "必须走规划器");
             Assert.IsTrue(ol.Contains("WriteLedger(snap)"), "每份快照排版后必须写账本");
             Assert.IsTrue(ol.Contains("_ledger.Clear()"), "换视角/重连必须清账本（否则从上一局的坐标起飞）");
 

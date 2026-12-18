@@ -68,6 +68,43 @@ namespace Script.Tests
             finally { DetachForTest(host, settings); }
         }
 
+        public void TestHover_旧预览下的卡片漏掉进入事件仍可切换()
+        {
+            var preview = new CardHoverPreview();
+            var host = AttachForTest(preview);
+            var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            host.AddChild(card);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var inst = new Script.Game.Entities.CardInstance(data, "hover_switch")
+                    { ControllerId = 1, CurrentZone = Script.Enums.CardZone.Stack };
+                card.Setup(inst);
+                CardPreviewBus.Attach(_ => true, preview, 1);
+                var old = new object();
+                CardPreviewBus.RequestHover(old, data, new Rect2(100, 100, 140, 196), PreviewSide.Right);
+                preview.TrackAnchor(() => new Rect2(100, 100, 140, 196));
+                card.GlobalPosition = preview.GetFrameGlobalRect().GetCenter();
+                Assert.IsTrue(preview.TryHoldOnPointerExitAt(card.GlobalPosition, 1000));
+                CardPreviewBus.RefreshHoveredCard(preview, card);
+                CardPreviewBus.EndHover(old);
+                Assert.IsTrue(ReferenceEquals(preview.CurrentOwner, card) && preview.Current == inst);
+                Assert.IsFalse(preview.ClickPinned);
+                using var click = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true,
+                    GlobalPosition = card.GetVisualGlobalRect().GetCenter() };
+                preview.HandlePin(click);
+                click.Pressed = false;
+                preview.HandlePin(click);
+                Assert.IsTrue(preview.ClickPinned, "点击使用新卡锚点");
+            }
+            finally
+            {
+                CardPreviewBus.Detach(preview);
+                card.Free();
+                DetachForTest(host, preview);
+            }
+        }
+
         public void TestProjectedCardRebindUpdatesCostAndFaceTogether()
         {
             var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
@@ -86,6 +123,347 @@ namespace Script.Tests
                 Assert.AreEqual("3", plate.GetNode<Label>("TaskPlayCost").Text);
                 card.SetupProjected(inst, 2, false);
                 Assert.IsFalse(card.VisualFaceUp || plate.Visible);
+            }
+            finally { DetachForTest(host, card); }
+        }
+
+        public void TestCounter_按出现顺序排币并先滑行后入场()
+        {
+            var card = new Control();
+            var host = AttachForTest(card);
+            var rows = new BattleCounters { Name = "__CardCounters", Size = new Vector2(84,32) };
+            card.AddChild(rows);
+            var motion = new CounterMotion();
+            var values = new System.Collections.Generic.Dictionary<string,int>();
+            void Sync(int seat = 1)
+            {
+                rows.SetRows(values);
+                motion.Begin("test", seat);
+                motion.Card("role", card);
+                motion.End();
+            }
+            try
+            {
+                values["时间标志"] = 1;
+                Sync();
+                Assert.AreEqual(0, motion.ActiveCount, "首帧不播");
+                var time = rows.GetChild<CounterGlyph>(0);
+                Assert.AreEqual(32f, time.Diameter);
+                values["护盾标志"] = 1;
+                Sync();
+                Assert.AreEqual(1, motion.ActiveCount);
+                var shield = rows.GetChild<CounterGlyph>(1);
+                var pos = shield.Position;
+                Assert.IsTrue(pos.X > time.Position.X);
+                motion.Advance(.43f);
+                Assert.AreEqual(Colors.White, shield.Modulate);
+                values.Clear();
+                values["护盾标志"] = 1;
+                values["时间标志"] = 3;
+                Sync();
+                Assert.AreEqual(pos, shield.Position, "改变数量和字典枚举顺序不移动右边的币");
+                Assert.AreEqual("时间标志", rows.GetChild<CounterGlyph>(0).Key);
+                Assert.AreEqual(1, motion.ActiveCount);
+                motion.Advance(.19f);
+                Assert.AreEqual(0, motion.ActiveCount, "数量变化只短跳");
+                values["锁定标志"] = 1;
+                Sync();
+                Assert.AreEqual(1, motion.RevealCount);
+                Assert.AreEqual(0, motion.ActiveCount);
+                motion.Advance(.12f);
+                Assert.IsTrue(rows.Scroll > 0 && rows.Scroll < 32);
+                Sync();
+                motion.Advance(.13f);
+                Assert.AreEqual(32f, rows.Scroll);
+                Assert.AreEqual(1, motion.ActiveCount, "平滑滚入后才弹币");
+                motion.Advance(.5f);
+                Sync();
+                Assert.AreEqual(0, motion.ActiveCount, "同一快照不重复弹币");
+                values.Remove("锁定标志");
+                Sync();
+                Assert.AreEqual(1, motion.ActiveCount, "最后一枚移除播放离场");
+                motion.Advance(.31f);
+                Assert.AreEqual(0, motion.ActiveCount);
+                values["创伤标志"] = 2;
+                Sync();
+                rows.ScrollWheel(MouseButton.WheelUp, rows.GetRect().GetCenter());
+                motion.Advance(.1f);
+                Assert.AreEqual(0, motion.RevealCount, "手动翻页接管");
+                values.Remove("创伤标志");
+                Sync();
+                motion.Advance(.4f);
+                values["锁定标志"] = 1;
+                values["推进标志"] = 1;
+                values["休整标志"] = 1;
+                Sync();
+                Assert.AreEqual(3, motion.RevealCount);
+                motion.Advance(.25f);
+                Assert.AreEqual(32f, rows.Scroll);
+                Assert.AreEqual(2, motion.ActiveCount);
+                Assert.AreEqual(1, motion.RevealCount);
+                motion.Advance(.22f);
+                Assert.AreEqual(32f, rows.Scroll, "第二行入场完成前不继续翻页");
+                motion.Advance(.21f);
+                motion.Advance(.1f);
+                Assert.AreEqual(64f, rows.Scroll);
+                Assert.AreEqual(1, motion.ActiveCount);
+                values.Clear();
+                Sync(2);
+                Assert.AreEqual(0, motion.ActiveCount);
+                Assert.AreEqual(0, motion.RevealCount);
+                Assert.IsFalse(CounterMotion.OnField(Script.Enums.CardZone.AssetZone, false));
+                Assert.IsFalse(CounterMotion.OnField(Script.Enums.CardZone.AreaZone, true));
+                Assert.IsFalse(CounterMotion.OnField(Script.Enums.CardZone.AttachedZone, false));
+                Assert.IsTrue(CounterMotion.OnField(Script.Enums.CardZone.AreaZone, false));
+            }
+            finally { motion.Reset(); DetachForTest(host, card); }
+        }
+
+        public void TestCounter_地区与核心区重建不重复入场()
+        {
+            var area = GD.Load<PackedScene>("res://Scenes/UI/AreaCardUI.tscn").Instantiate<AreaCardUI>();
+            var host = AttachForTest(area);
+            var motion = new CounterMotion();
+            var core = new Control();
+            area.AddChild(core);
+            void Sync()
+            {
+                motion.Begin("test", 1);
+                motion.Area("land", area);
+                motion.Core("core:1", core);
+                motion.End();
+            }
+            try
+            {
+                area.SetFace(true);
+                Sync();
+                area.UpdateTimeMark(2);
+                area.UpdateInfluence(1, 0);
+                var rest = new CounterGlyph { Name = "CoreRest", Size = new Vector2(92,32) };
+                core.AddChild(rest);
+                rest.Bind("休整标志", 1, 32, 92);
+                Sync();
+                Assert.AreEqual(3, motion.ActiveCount);
+                var power = area.GetNode<CounterGlyph>("__InfluenceBadge");
+                Assert.IsTrue(power.Position.X > area.GetNode<CounterGlyph>("__TimeMarkBadge").Position.X);
+                Assert.AreEqual(32f, power.Diameter);
+                Assert.IsTrue(power.GetNode<TextureRect>("Coin").Material == rest.GetNode<TextureRect>("Coin").Material);
+                motion.Advance(.5f);
+                core.Free();
+                core = new Control();
+                area.AddChild(core);
+                rest = new CounterGlyph { Name = "CoreRest", Size = new Vector2(92,32) };
+                core.AddChild(rest);
+                rest.Bind("休整标志", 1, 32, 92);
+                Sync();
+                Assert.AreEqual(0, motion.ActiveCount);
+                rest.Free();
+                area.UpdateInfluence(0, 0);
+                Sync();
+                Assert.AreEqual(2, motion.ActiveCount);
+                motion.Advance(.31f);
+                Assert.AreEqual(0, motion.ActiveCount);
+            }
+            finally { motion.Reset(); DetachForTest(host, area); }
+        }
+
+        public void TestCounter_窄卡框双标并排和点按循环()
+        {
+            var rows = new BattleCounters { Size = new Vector2(68, 32) };
+            var card = new Control();
+            var host = AttachForTest(card);
+            card.AddChild(rows);
+            try
+            {
+                var counters = new System.Collections.Generic.Dictionary<string, int>
+                    { ["时间标志"] = 9, ["护盾标志"] = 8 };
+                rows.SetRows(counters);
+                var first = rows.GetChild<CounterGlyph>(0);
+                var second = rows.GetChild<CounterGlyph>(1);
+                Assert.IsFalse(rows.HasOverflow);
+                Assert.AreEqual(first.Position.Y, second.Position.Y);
+                Assert.IsTrue(first.GetRect().End.X <= second.Position.X && second.GetRect().End.X <= 68);
+                Assert.AreEqual("×9", first.Caption);
+                Assert.AreEqual("×8", second.Caption);
+                using var tap = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true,
+                    Position = rows.GetRect().GetCenter() };
+                Assert.IsFalse(rows.HandleInput(tap), "能全部显示时，点击留给卡面");
+                counters.Add("休整标志", 3);
+                rows.SetRows(counters);
+                Assert.IsTrue(rows.HasOverflow);
+                for (int i = 0; i < 2; i++)
+                {
+                    tap.Pressed = true;
+                    tap.DoubleClick = i == 1;
+                    Assert.IsTrue(rows.HandleInput(tap));
+                    tap.Pressed = false;
+                    Assert.IsTrue(rows.HandleInput(tap));
+                    Assert.AreEqual(i == 1, first.Visible);
+                    Assert.AreEqual(i == 0, rows.GetChild<CounterGlyph>(2).Visible);
+                }
+                counters.Remove("休整标志");
+                rows.Size = new Vector2(32, 112);
+                rows.SetRows(counters);
+                Assert.IsFalse(rows.HasOverflow);
+                Assert.IsTrue(first.GetRect().End.Y <= second.Position.Y, "任务牌窄栏上下排列");
+            }
+            finally { DetachForTest(host, card); }
+        }
+
+        public void TestCounter_分数区保留毁灭标志且叠放不遮挡()
+        {
+            var ui = GD.Load<PackedScene>("res://Scenes/UI/AreaCardUI.tscn").Instantiate<AreaCardUI>();
+            var host = AttachForTest(ui);
+            try
+            {
+                var area = new Script.Game.Entities.CardInstance(new AreaCardData { CardName = "废墟" }, "scored")
+                    { CurrentZone = Script.Enums.CardZone.ScoreZone };
+                ui.SetFace(true);
+                ui.UpdateScoredArea(area);
+                Assert.IsFalse(ui.DestroyBadgeVisible);
+                area.AddCounter(Script.Game.Entities.CardInstance.AreaDestroyStateCounter, 1);
+                ui.UpdateScoredArea(area);
+                Assert.IsTrue(ui.DestroyBadgeVisible);
+                var badge = ui.GetNode<CounterGlyph>("__DestroyBadge");
+                Assert.IsTrue(badge.Icon.ResourcePath.EndsWith("/destroy.webp", System.StringComparison.Ordinal));
+                Assert.IsTrue(badge.Position.X >= 0 && badge.GetRect().End.X <= 36);
+                ui.SetFace(false);
+                Assert.IsFalse(ui.DestroyBadgeVisible);
+                ui.SetFace(true);
+                Assert.IsTrue(ui.DestroyBadgeVisible);
+                area.RemoveCounter(Script.Game.Entities.CardInstance.AreaDestroyStateCounter, 1);
+                ui.UpdateScoredArea(area);
+                Assert.IsFalse(ui.DestroyBadgeVisible);
+            }
+            finally { DetachForTest(host, ui); }
+        }
+
+        public void TestCounter_修格斯核心区休整圆标()
+        {
+            var arena = new ArenaOl();
+            var council = new Control();
+            var host = AttachForTest(council);
+            try
+            {
+                var rebuild = typeof(ArenaOl).GetMethod("RebuildCoreArea",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                foreach (int count in new[] { 1, 3, 0 })
+                {
+                    rebuild.Invoke(arena, new object[] { council, null, true,
+                        new System.Collections.Generic.List<Script.Game.Entities.CardInstance>(), count });
+                    var glyph = council.GetNodeOrNull<CounterGlyph>("CoreArea/CoreAreaCard/CoreRest");
+                    if (count == 0) { Assert.IsNull(glyph); continue; }
+                    Assert.IsNotNull(glyph);
+                    Assert.IsTrue(glyph.Icon.ResourcePath.EndsWith("/rest.webp", System.StringComparison.Ordinal));
+                    Assert.AreEqual(count == 1 ? "" : "×3", glyph.Caption);
+                }
+            }
+            finally
+            {
+                arena.Free();
+                DetachForTest(host, council);
+            }
+        }
+
+        public void TestCounter_圆标覆盖与附属区显示()
+        {
+            var peek = new CardBadgePeek();
+            var host = AttachForTest(peek);
+            var anchor = new Control { Size = new Vector2(140, 196) };
+            host.AddChild(anchor);
+            try
+            {
+                var glyph = new CounterGlyph();
+                anchor.AddChild(glyph);
+                var files = new System.Collections.Generic.HashSet<string>();
+                foreach (var key in Script.Data.Effects.GameMarkers.All)
+                {
+                    glyph.Bind(key, 2, 24, 90);
+                    Assert.IsNotNull(glyph.Icon, key);
+                    Assert.AreEqual(glyph.Icon.GetWidth(), glyph.Icon.GetHeight());
+                    files.Add(glyph.Icon.ResourcePath);
+                }
+                foreach (var key in new[] { "名誉点", "复苏标志" })
+                {
+                    glyph.Bind(key, 1, 24, 90);
+                    files.Add(glyph.Icon.ResourcePath);
+                }
+                foreach (int side in new[] { 1, 2 })
+                {
+                    glyph.Bind(Script.Data.Effects.GameMarkers.AreaPower, 2, 22, 136, side);
+                    files.Add(glyph.Icon.ResourcePath);
+                }
+                Assert.AreEqual(23, files.Count, "所有圆形资源均有映射");
+                glyph.Bind("充能标志", 3, 24, 90);
+                Assert.AreEqual("×3", glyph.Caption);
+                glyph.Bind("冥想标志", 1, 24, 90);
+                Assert.AreEqual("", glyph.Caption);
+                var inst = new Script.Game.Entities.CardInstance(GD.Load<PlayerCardData>(PlayerCardTres), "attached")
+                    { CurrentZone = Script.Enums.CardZone.AttachedZone };
+                inst.AddCounter("时间标志", 12);
+                peek.ShowNear(anchor, "附属卡", new[] { inst }, null, null);
+                var rows = (BattleCounters)peek.FindChild("__CardCounters", true, false);
+                Assert.IsNotNull(rows);
+                var token = rows.GetChild<CounterGlyph>(0);
+                Assert.AreEqual("×12", token.Caption);
+                Assert.IsTrue(token.Visible && rows.Visible);
+                Assert.IsTrue(token.Size.X <= rows.Size.X);
+                var mirror = rows.GetParent<CardUI>();
+                Assert.IsTrue(mirror.Scale.X >= .75f);
+                inst.AddCounter("锁定标志", 4);
+                inst.AddCounter("护盾标志", 5);
+                CardBadges.ApplyFor(mirror, inst, registerHover: false);
+                var slot = mirror.GetParent<Control>();
+                using var tap = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true,
+                    Position = mirror.GetTransform() * rows.GetRect().GetCenter() };
+                slot.EmitSignal(Control.SignalName.GuiInput, tap);
+                tap.Pressed = false;
+                slot.EmitSignal(Control.SignalName.GuiInput, tap);
+                Assert.IsTrue(token.Position.Y < 0, "附属区点按可翻页");
+                Assert.IsTrue(rows.ScrollWheel(MouseButton.WheelDown, rows.GetRect().GetCenter()));
+                Assert.IsTrue(token.Position.Y < 0);
+                mirror.SetFace(false);
+                Assert.IsFalse(rows.Visible);
+                CardBadges.Clear(mirror);
+                Assert.IsNull(mirror.GetNodeOrNull<BattleCounters>("__CardCounters"));
+            }
+            finally
+            {
+                peek.HideNow();
+                anchor.Free();
+                DetachForTest(host, peek);
+            }
+        }
+
+        public void TestTimeAllocationPinsAndRestoresCounterRows()
+        {
+            var card = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn").Instantiate<CardUI>();
+            var host = AttachForTest(card);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var inst = new Script.Game.Entities.CardInstance(data, "counter_alloc") { ControllerId = 1 };
+                inst.AddCounter("锁定标志", 1);
+                inst.AddCounter("休整标志", 2);
+                inst.AddCounter("时间标志", 4);
+                card.Setup(inst);
+                var rows = card.GetNode<BattleCounters>("__CardCounters");
+                var time = rows.GetChild<CounterGlyph>(2);
+                Assert.IsFalse(time.Visible, "初始时第三枚指示物在下一页");
+                foreach (bool grid in new[] { false, true })
+                {
+                    CardBadges.ShowTimeAllocation(card, 0, 4, grid);
+                    Assert.IsTrue(time.Visible && rows.Scroll > 0);
+                    Assert.IsFalse(rows.ScrollWheel(MouseButton.WheelUp, rows.Position + Vector2.One));
+                    rows.SetRows(inst.Counters);
+                    CardBadges.ShowTimeAllocation(card, 2, 4, grid);
+                    Assert.IsTrue(time.Visible);
+                    Assert.AreEqual("已选 2/4", card.GetNode<Label>("__TimeAllocation").Text);
+                    Assert.AreEqual(4, inst.Counters["时间标志"]);
+                    CardBadges.ClearTimeAllocation(card);
+                    Assert.IsFalse(card.HasNode("__TimeAllocation"));
+                    Assert.IsTrue(rows.HasOverflow && !time.Visible && rows.Scroll == 0);
+                }
             }
             finally { DetachForTest(host, card); }
         }
@@ -112,17 +490,24 @@ namespace Script.Tests
                 var rows = card.GetNode<BattleCounters>("__CardCounters");
                 Assert.IsTrue(rows.ClipContents, "标志应裁剪在卡框内");
                 Assert.AreEqual(3, rows.GetChildCount(), "保留全部标志");
+                Assert.AreEqual("×3", rows.GetChild<CounterGlyph>(0).Caption);
+                Assert.AreEqual("", rows.GetChild<CounterGlyph>(1).Caption);
+                Assert.IsTrue(rows.GetChild<CounterGlyph>(0).Icon.ResourcePath.EndsWith("/time.webp", System.StringComparison.Ordinal));
+                Assert.IsTrue(rows.GetChild<CounterGlyph>(1).Icon.ResourcePath.EndsWith("/lock.webp", System.StringComparison.Ordinal));
+                Assert.IsFalse(rows.GetChild<CounterGlyph>(2).Visible, "视窗外标志不参与绘制");
                 using var wheel = new InputEventMouseButton
                 {
                     ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = rows.GetRect().GetCenter()
                 };
                 Assert.IsTrue(rows.HandleInput(wheel), "溢出时接收滚轮");
-                Assert.IsTrue(rows.GetChild<Label>(0).Position.Y < 0, "滚动只移动标志");
+                Assert.IsTrue(rows.GetChild<CounterGlyph>(0).Position.Y < 0, "滚动只移动标志");
+                if (!rows.GetChild<CounterGlyph>(2).Visible) rows.HandleInput(wheel);
+                Assert.IsTrue(rows.GetChild<CounterGlyph>(2).Visible, "滚入视窗时恢复绘制");
                 wheel.ButtonIndex = MouseButton.Left;
                 Assert.IsTrue(rows.HandleInput(wheel), "标志列表接管拖动");
-                using var motion = new InputEventMouseMotion { Relative = new Vector2(0, 18) };
+                using var motion = new InputEventMouseMotion { Relative = new Vector2(0, 64) };
                 Assert.IsTrue(rows.HandleInput(motion), "可向下拉回列表顶部");
-                Assert.AreEqual(0f, rows.GetChild<Label>(0).Position.Y);
+                Assert.AreEqual(0f, rows.GetChild<CounterGlyph>(0).Position.Y);
                 wheel.Pressed = false;
                 Assert.IsTrue(rows.HandleInput(wheel), "拖动结束不触发出牌");
                 card.SetFace(false);
@@ -245,6 +630,35 @@ namespace Script.Tests
         // ============================================================
         // 需求 1：争夺区合计条落在地区卡内部（本方下沿 / 对手上沿）
         // ============================================================
+        public void TestStats_地区指示物位于描述框上沿且避开属性条()
+        {
+            var slot = GD.Load<PackedScene>(AreaSlotScene).Instantiate<AreaSlot>();
+            var host = AttachForTest(slot);
+            try
+            {
+                LayoutLikeProduction(slot);
+                var ui = GD.Load<PackedScene>("res://Scenes/UI/AreaCardUI.tscn").Instantiate<AreaCardUI>();
+                slot.SetAreaCardUI(ui);
+                var stats = slot.GetNode<Label>("Player1Area/StatsLabel");
+                CallApplyStats(stats, (4, 3, 2), 1);
+                slot.UpdateMarks(12, 0);
+                slot.UpdateDestroyMark(true);
+                slot.UpdateTimeMark(10);
+                float left = ui.GlobalPosition.X + 11;
+                foreach (string name in new[] { "__InfluenceBadge", "__DestroyBadge", "__TimeMarkBadge" })
+                {
+                    var glyph = ui.GetNode<CounterGlyph>(name);
+                    var rect = glyph.GetGlobalRect();
+                    Assert.IsTrue(glyph.Visible && rect.Position.X >= left && rect.End.X <= ui.GlobalPosition.X + 145);
+                    Assert.IsTrue(Mathf.Abs(rect.GetCenter().Y - ui.GlobalPosition.Y - 94) < .1f &&
+                                  rect.End.Y + 4 < stats.GlobalPosition.Y,
+                        $"描述框应容纳 {name}，标志 {rect}，属性条 {stats.GetGlobalRect()}");
+                    left = rect.End.X;
+                }
+            }
+            finally { DetachForTest(host, slot); }
+        }
+
         public void TestStats_对手属性条落在地区卡内部顶沿()
         {
             var packed = ResourceLoader.Load<PackedScene>(AreaSlotScene);
@@ -415,7 +829,26 @@ namespace Script.Tests
                 using var click = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
                     GlobalPosition = new Vector2(150,160) };
                 preview.HandlePin(click);
+                Assert.IsFalse(preview.ClickPinned, "只按下未松开不能固定");
+                click.Pressed = false;
+                preview.HandlePin(click);
                 Assert.IsTrue(preview.ClickPinned && preview.TryHoldOnPointerExit(), "移开保留单卡预览");
+                var other = new object();
+                preview.ShowFor(data, new Rect2(320,100,140,196), other, PreviewSide.Right);
+                Assert.IsNull(preview.CurrentOwner, "固定后模板预览也不能抢占");
+                click.Pressed = true;
+                preview.HandlePin(click);
+                click.Pressed = false;
+                preview.HandlePin(click);
+                Assert.IsFalse(preview.ClickPinned, "再次单击解除固定");
+                preview.ShowFor(data, new Rect2(320,100,140,196), other, PreviewSide.Right);
+                Assert.IsTrue(ReferenceEquals(other, preview.CurrentOwner), "解锁后移动立即换牌");
+                click.GlobalPosition = new Vector2(350,160);
+                click.Pressed = true;
+                preview.HandlePin(click);
+                click.Pressed = false;
+                preview.HandlePin(click);
+                click.Pressed = true;
                 click.GlobalPosition = new Vector2(1,1);
                 preview.HandlePin(click);
                 Assert.IsFalse(preview.IsShowing, "点击外部关闭");
@@ -425,6 +858,8 @@ namespace Script.Tests
                 using var drag = new InputEventMouseMotion { GlobalPosition = new Vector2(175,160),
                     ButtonMask = MouseButtonMask.Left };
                 preview.HandlePin(drag);
+                click.Pressed = false;
+                preview.HandlePin(click);
                 Assert.IsFalse(preview.ClickPinned, "拖动不固定");
             }
             finally

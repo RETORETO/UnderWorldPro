@@ -28,6 +28,7 @@ namespace Script.IO
             new("yellow-purple-baku", "黄紫貘组 BOT"),
             new("grey-white-exposure", "灰白暴露 BOT"),
             new("rumor-radio", "黑黄紫电台 BOT"),
+            new("red-black-bell", "红黑鸣钟教派（早期）"),
         });
 
         public static string ProfileIdOf(string deckPath)

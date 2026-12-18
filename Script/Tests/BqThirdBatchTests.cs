@@ -717,6 +717,29 @@ namespace Script.Tests
             Assert.AreEqual(0, GetCounter(p1Council, "失控标志"), "0 个失控标志时离场移除应保持为 0");
         }
 
+        public void TestBQ053_潜伏只收一次自身离场_现身不是再次离场()
+        {
+            var g = NewGame();
+            TestGateway.Install(g, new AutoAnswerGateway());
+            var council = CouncilMarks.GetCouncil(g.ZoneManager, 1);
+            var guard = JzWmFixture.Field(g, LoadBq("BQ053_laokanshou"), 1, 0);
+            JzWmFixture.Settle(g);
+            g.CardManager.AddCounter(council, "失控标志", 3);
+
+            guard.SetCovert(true);
+            Assert.IsTrue(guard.IsCovert);
+            Assert.AreEqual(1, g.StackManager.Entries.Count(e => e.SourceCardUid == guard.UID
+                && e.EffectDataEffect?.EffectId == "BQ053_4_LeaveRemoveOutOfControl"));
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(2, GetCounter(council, "失控标志"), "潜伏的离场本身必须结算");
+
+            g.CardManager.RevealCard(guard);
+            Assert.IsFalse(g.StackManager.Entries.Any(e => e.SourceCardUid == guard.UID
+                && e.EffectDataEffect?.EffectId == "BQ053_4_LeaveRemoveOutOfControl"));
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(1, GetCounter(council, "失控标志"), "翻正只有进场触发再移一枚");
+        }
+
         // ==================== 7. BQ064 提取样本 ====================
 
         [Scenario("SCN-BQ064-REMOVE-ACTUAL-RUNAWAY-THEN-DRAW")]

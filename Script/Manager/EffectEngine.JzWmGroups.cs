@@ -338,20 +338,23 @@ namespace Script.Manager
             public int TargetResetSerial;
             public string SubCategory;
             public bool EndOnTargetFlip;
+            public bool IsContinuous;
             public int? ExpireTurn;
         }
 
         private readonly List<ControlEffect> _controlEffects = new();
 
         private void ApplyControlEffect(CardInstance target, int controller, CardInstance source = null,
-            string subCategory = "", bool endOnTargetFlip = false, int? expireTurn = null)
+            string subCategory = "", bool endOnTargetFlip = false, int? expireTurn = null, bool isContinuous = false)
         {
             if (source != null && (!IsOnField(source) || !IsOnField(target))) return;
             _controlEffects.Add(new ControlEffect
             {
-                Source = source, Target = target, PreviousController = target.ControllerId, Controller = controller,
+                Source = source, Target = target, Controller = controller,
+                PreviousController = isContinuous && !_controlEffects.Any(item => item.Target == target)
+                    ? target.OwnerId : target.ControllerId,
                 TargetResetSerial = target.StateResetSerial, SubCategory = subCategory,
-                EndOnTargetFlip = endOnTargetFlip, ExpireTurn = expireTurn,
+                EndOnTargetFlip = endOnTargetFlip, ExpireTurn = expireTurn, IsContinuous = isContinuous,
             });
             if (!string.IsNullOrEmpty(subCategory)) target.Grant("SubCategory", subCategory, 1);
             ZoneManagerRef?.ChangeController(target, controller);
@@ -371,10 +374,10 @@ namespace Script.Manager
         {
             if (flipped == null) return;
             // A13：来源翻背视作离场。JZ027 也在目标翻背时结束。
-            ExpireControlEffects(effect => effect.Source == flipped || (effect.EndOnTargetFlip && effect.Target == flipped), flipped);
+            ExpireControlEffects(effect => effect.Source == flipped || (effect.EndOnTargetFlip && effect.Target == flipped));
         }
 
-        private void ExpireControlEffects(Func<ControlEffect, bool> expires, CardInstance flipped = null)
+        private void ExpireControlEffects(Func<ControlEffect, bool> expires)
         {
             foreach (var effect in _controlEffects.Where(expires).ToArray())
             {
@@ -396,8 +399,20 @@ namespace Script.Manager
                     if (successor.PreviousController == effect.Controller)
                         successor.PreviousController = effect.PreviousController;
                 }
-                else if (target.ControllerId == effect.Controller)
-                    ZoneManagerRef?.ChangeController(target, effect.PreviousController, bumpVersion: target != flipped);
+                else if (target.ControllerId == effect.Controller && ZoneManagerRef?.IsInCommittedFieldBucket(target) == true)
+                {
+                    // 已被摘出旧区的宿主会随实际换区一次设定操控者，不在半途中广播原地换边。
+                    // 按层撤销：仍在期限内的临时／来源型夺控不能被初拥提前撤销。
+                    // 只有多张初拥而没有其它夺控时，保留已有 FAQ 的归还拥有者口径。
+                    int fallback = effect.PreviousController;
+                    if (effect.IsContinuous)
+                    {
+                        bool hasOtherControl = _controlEffects.Any(item => item.Target == target && !item.IsContinuous);
+                        fallback = hasOtherControl
+                            ? _controlEffects.Last(item => item.Target == target).Controller : target.OwnerId;
+                    }
+                    ZoneManagerRef?.ChangeController(target, fallback);
+                }
 
                 ReevaluateAuras(target.ControllerId);
                 UiNotificationBus.Instance?.NotifyVisualDirty();

@@ -536,17 +536,14 @@ namespace Script.Tests
                 ui.UpdateTimeMark(3);
                 Assert.IsTrue(ui.TimeMarkBadgeVisible, "★有时间标志的地区必须显示角标");
                 Assert.AreEqual("时间标志：3", ui.TimeMarkBadgeText, "文案带数量");
-                float topNoOthers = ui.TimeMarkBadgeOffsetTop.X;
-
+                var time = ui.GetNode<Control>("__TimeMarkBadge");
                 ui.UpdateDestroyed(true);
+                var destroy = ui.GetNode<Control>("__DestroyBadge");
                 Assert.IsTrue(ui.TimeMarkBadgeVisible && ui.DestroyBadgeVisible, "两种角标可同时显示");
-                Assert.IsTrue(ui.TimeMarkBadgeOffsetTop.X >= ui.DestroyBadgeOffsetTop.Y + 22f,
-                    "★时间标志排在毁灭文字下方，两者不重叠");
-
+                Assert.IsTrue(time.GetRect().End.X < destroy.Position.X);
                 ui.UpdateInfluence(2, 0);
-                Assert.IsTrue(ui.TimeMarkBadgeOffsetTop.X >= ui.DestroyBadgeOffsetTop.Y + 22f,
-                    "有势力标记时同样不重叠（势力在正中）");
-                Assert.IsTrue(topNoOthers < ui.TimeMarkBadgeOffsetTop.X, "让位后整体下移");
+                Assert.IsTrue(time.GetRect().End.X < destroy.Position.X && time.GetRect().End.X <= 145);
+                Assert.AreEqual(destroy.Position.Y, time.Position.Y);
 
                 ui.UpdateTimeMark(0);
                 Assert.IsFalse(ui.TimeMarkBadgeVisible, "★标志归零 ⇒ 角标立刻消失（不留『时间标志：0』）");

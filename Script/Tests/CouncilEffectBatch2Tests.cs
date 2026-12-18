@@ -559,6 +559,13 @@ namespace Script.Tests
             var sealedChar = game.CardManager.CreateCardInstance(Probe("TS_ua_char", cost: 2), 2);
             Assert.IsTrue(game.TurnManager.SealCard(sealedChar, council), "封印成功");
             Assert.AreEqual(CardZone.SealedZone, sealedChar.CurrentZone, "前置：在封印区");
+            Assert.AreEqual(2, sealedChar.ControllerId, "前置：封印未转移操控权");
+            int before = sealedChar.VersionId;
+            var entryControllers = new List<int>();
+            game.ZoneManager.OnCardMoved += (card, zone, seat, _) =>
+            {
+                if (card == sealedChar && zone == CardZone.AreaZone) entryControllers.Add(seat);
+            };
 
             var e4 = Opt(Load("MSJC010_mozu"), 2);
             game.EffectEngine.ResolveEffect(e4, council, null, area);
@@ -567,6 +574,10 @@ namespace Script.Tests
             Assert.AreEqual(area, sealedChar.ZoneDetailId, "落在目标地区");
             Assert.IsFalse(sealedChar.IsCovert, "正面（不是暗藏）");
             Assert.AreEqual(1, sealedChar.ControllerId, "**由我操控**（控制者改为秘社控制者）");
+            Assert.AreEqual(2, sealedChar.OwnerId);
+            Assert.AreEqual(before + 1, sealedChar.VersionId, "只有封印区到争夺区这次换区变版");
+            Assert.AreEqual(1, entryControllers.Count, "只有一次进场通知，无后续夺控移动");
+            Assert.AreEqual(1, entryControllers[0], "进场时已归发动者操控");
             Assert.IsNull(sealedChar.SealedBy, "封印关系已解除");
             Assert.AreEqual(0, council.SealedCards.Count, "秘社封印列表已清空（不留双重归属）");
         }

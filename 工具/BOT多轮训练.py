@@ -135,7 +135,10 @@ def proposal(plan, parent, number):
         weights = {k: max(-limits[k], min(limits[k], parent["Parameters"][k] + rng.randint(-step[k], step[k])))
                    for k in DEFAULT_WEIGHTS}
         if weights not in (parent["Parameters"], shared, versions(plan)["Parameters"]):
-            return dict(ParameterVersion=f"round-{number}-" + sha(encode(weights))[:10], Parameters=weights)
+            variant = dict(ParameterVersion=f"round-{number}-" + sha(encode(weights))[:10], Parameters=weights)
+            if parent.get("StrategyVersion", "baseline") != "baseline":
+                variant["StrategyVersion"] = parent["StrategyVersion"]
+            return variant
     raise ValueError("未产生有效扰动")
 
 
@@ -157,7 +160,7 @@ def versions(plan):
     profile = plan["Subject"]
     offsets = plan["DeckOffsets"].get(profile["Id"], {})
     require(set(offsets) <= set(DEFAULT_WEIGHTS), "未知卡组专属权重")
-    base = dict(StrategyVersion="baseline", ParameterVersion="live",
+    base = dict(StrategyVersion=profile.get("StrategyVersion", "baseline"), ParameterVersion="live",
                 Parameters={k: v + offsets.get(k, 0) for k, v in plan["SharedWeights"].items()})
     return base
 
@@ -192,8 +195,18 @@ def pick_trial(current, parent, viable):
     trained = parent != current
     selected = parent if trained else max(viable, key=lambda r: r["Metrics"]["Gain"])["Candidate"]
     trial = {k: selected[k] for k in ("ParameterVersion", "Parameters")}
+    if current.get("StrategyVersion", "baseline") != "baseline":
+        require(selected.get("StrategyVersion") == current["StrategyVersion"], "训练过程切换了策略版本")
+        trial["StrategyVersion"] = current["StrategyVersion"]
     require(trial["Parameters"] != current["Parameters"], "受测版本必须具有实际参数变化")
     return trained, trial
+
+
+def trial_for_level(base, trial):
+    # 跨档仅移植六项权重，保持受测档自己已发布的决策范围。
+    if "StrategyVersion" in trial or base.get("StrategyVersion", "baseline") != "baseline":
+        return {**trial, "StrategyVersion": base.get("StrategyVersion", "baseline")}
+    return trial
 
 
 def immutable(path, data):
@@ -272,20 +285,35 @@ def publish(out, report):
     return report
 
 
+def level_bases(plan, unlisted, path=None):
+    if unlisted:
+        return {level: versions(plan) for level in LEVELS}
+    from BOT冻结版本 import catalog, previous_profiles
+    from bot_batch import ROOT
+    profiles = previous_profiles(path or ROOT / "Cards/bot_release.json", catalog())
+    key = plan["Subject"]["Id"]
+    return {level: dict(StrategyVersion=row.get("StrategyVersion","baseline"), ParameterVersion=row["ParameterVersion"],
+                        Parameters=row["Parameters"])
+            for level in LEVELS for row in [profiles[key, level]]}
+
+
 def run(args, source):
+    from bot_batch import ROOT
     out = args.out.resolve()
-    ledger = args.ledger.resolve() if args.ledger else out.parent / "bot-history.json"
+    ledger = args.ledger.resolve() if args.ledger else ROOT / "logs/player-training/bot-history.json"
     plan = study_plan(source, args.unlisted)
-    current = versions(plan)
+    level_train = getattr(args, "level", "Normal")
+    bases = level_bases(plan, args.unlisted, getattr(args, "base", None))
+    current = bases[level_train]
     root = out / "study.json"
     require(root.exists() == args.resume, "已存在时使用 --resume，首次运行请用新目录")
     check = pairing(plan, current, proposal(plan, current, 1), current, None, "Normal")
     eval_games = len(schedule(check)) * len(LEVELS)
-    train_games = sum(len(schedule(pairing(plan, current, proposal(plan, current, n), current, n, "Normal")))
+    train_games = sum(len(schedule(pairing(plan, current, proposal(plan, current, n), current, n, level_train)))
                       for n in range(1, len(plan["Seeds"]) + 1))
     engine = prepare(args)
     runtime = fingerprint(schedule(check), check)
-    study = dict(Version=1, Plan=plan, Current=current, Runtime=runtime, Ledger=str(ledger))
+    study = dict(Version=2, Plan=plan, Current=current, TrainingLevel=level_train, Bases=bases, Runtime=runtime, Ledger=str(ledger))
     immutable(root, study)
     owner = sha(encode([str(out), study]))
     report = dict(Subject=plan["Subject"]["Id"], Stages=[], Status="paused", Games=0,
@@ -334,7 +362,7 @@ def run(args, source):
         viable = []
         for i in range(1, len(plan["Seeds"]) + 1):
             trial = proposal(plan, parent, i)
-            outcome = stage(f"round-{i:02d}", parent, trial, history, i, "Normal")
+            outcome = stage(f"round-{i:02d}", parent, trial, history, i, level_train)
             if not outcome:
                 return publish(out, report)
             row, match = outcome
@@ -342,7 +370,7 @@ def run(args, source):
             parent, history, row["Reason"] = advance(current, parent, history, row, viable)
             publish(out, report)
         trained, trial = pick_trial(current, parent, viable)
-        lock = dict(Owner=owner, Trial=trial, Trained=trained, Rollback=current,
+        lock = dict(Owner=owner, Trial=trial, Trained=trained, Rollback=current, Bases=bases,
                     DeckSha256=match["DeckSha256"][0], Archetype=match["Experiment"]["Seats"][0]["Archetype"])
         immutable(out / "lock.json", lock)
         report["Lock"] = lock
@@ -351,7 +379,9 @@ def run(args, source):
             return publish(out, report)
         register(ledger, owner, plan, match, runtime, sha(encode(lock)))
         for level in LEVELS:
-            outcome = stage(f"evaluation-{level}", current, trial, current, None, level)
+            base = bases[level]
+            level_trial = trial_for_level(base, trial)
+            outcome = stage(f"evaluation-{level}", base, level_trial, base, None, level)
             if not outcome:
                 return publish(out, report)
             row, evidence = outcome
@@ -359,7 +389,7 @@ def run(args, source):
             promote, reason = selection(row["Metrics"], trained)
             row["Reason"] = ("选择候选" if promote else "沿用现行版本") + "。" + reason
             choices.append(dict(Id=report["Subject"], Difficulty=level, Archetype=lock["Archetype"],
-                                DeckSha256=lock["DeckSha256"], Reason=reason, **{**current, **(trial if promote else {})}))
+                                DeckSha256=lock["DeckSha256"], Reason=reason, **{**base, **(level_trial if promote else {})}))
             publish(out, report)
         save(out / "choices.json", choices)
         report.update(Status="completed", Choices=choices)
@@ -373,7 +403,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("plan", type=Path)
     parser.add_argument("-o", "--out", required=True, type=Path)
-    parser.add_argument("--ledger", type=Path, help="跨批次共享的账本，默认位于各实验目录的父目录")
+    parser.add_argument("--base", type=Path, help="内置卡组默认读取 Cards/bot_release.json")
+    parser.add_argument("--level", choices=LEVELS, default="Normal", help="搜索档位，锁定后仍逐档验证")
+    parser.add_argument("--ledger", type=Path, help="跨批次共享的账本，默认 logs/player-training/bot-history.json")
     parser.add_argument("--unlisted", action="store_true", help="选择计划中名单外卡组及独立种子")
     parser.add_argument("--train-only", action="store_true", help="锁定后暂停，移除此开关并 --resume 开始独立评测")
     add_options(parser)

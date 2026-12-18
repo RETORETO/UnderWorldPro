@@ -235,6 +235,26 @@ namespace Script.UI
         // 内核
         // ============================================================
 
+        internal static void RefreshHoveredCard(CardHoverPreview overlay, Control hovered)
+        {
+            if (overlay.ClickPinned || _exclusiveTag != null) return;
+            for (Node node = hovered; node is Control; node = node.GetParent())
+            {
+                if (ReferenceEquals(node, overlay.CurrentOwner)) return;
+                if (node is not (CardUI or AreaCardUI or CouncilCardUI)) continue;
+                if (ResolveOverlay(node) != overlay) return;
+                // 重新走卡片原有的翻面、区域策略和可见性检查。
+                overlay.HidePreview();
+                switch (node)
+                {
+                    case CardUI card: card.OnMouseEnteredPreview(); break;
+                    case AreaCardUI area: area.OnMouseEnteredPreview(); break;
+                    case CouncilCardUI council: council.OnMouseEnteredPreview(); break;
+                }
+                return;
+            }
+        }
+
         private static void RequestHoverCore(object owner, Node sourceNode, CardInstance card, Rect2 anchorRect,
             PreviewSide side, bool checkVisibility)
         {
@@ -274,6 +294,7 @@ namespace Script.UI
             var overlay = ResolveOverlay(sourceNode);
             if (overlay == null) return;                            // 未接管：不弹（无副作用）
             if (_exclusiveTag != null) return;                      // 面板独占期间让位
+            if (overlay.ClickPinned) return;
             if (template == null) { overlay.HidePreview(); return; }
 
             // 同 `RequestHoverCore`：模板路径（地区卡 / 牌库顶）也是单卡悬浮窗，同样允许指针保持

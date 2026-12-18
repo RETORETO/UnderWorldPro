@@ -28,7 +28,7 @@ class BadgeExport extends EditorExportPlugin:
 			return
 		var destination := _web_path.get_base_dir()
 		# 必须先于引擎启动。独立查看页不加载 WASM，即使游戏启动即崩也能取证。
-		for file in ["web-diagnostics.js", "diagnostics.html"]:
+		for file in ["web-diagnostics.js", "arena-opening.js", "diagnostics.html"]:
 			var source := FileAccess.get_file_as_string("res://addons/loading_badges/" + file)
 			var output := FileAccess.open(destination.path_join(file), FileAccess.WRITE)
 			if output == null or source.is_empty():

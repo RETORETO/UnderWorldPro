@@ -134,6 +134,10 @@ namespace Script.Net.Godot
         private ZoneCardRef Area(string uid) => _snapshot?.AreaCards?.FirstOrDefault(c => c.Uid == uid);
         private bool IsTask(string area) => Template(Area(area))?.IsTaskArea == true;
         private static bool SpellFuel(ZoneCardRef card) => Id(card) is "BQ010" or "WM090" or "BQ009" or "JC005";
+        internal bool WouldRevealSilverNow(int afterDeploy, int revealCost) =>
+            _archetype == Spells && !Contest && !End && DeckCount > 1 && revealCost >= 0 &&
+            afterDeploy > revealCost && Hand.Any(SpellFuel);
+
         private static bool BlueEngine(string id) => id is "BQ030" or "BQ036" or "BQ034" or "BQ031" or "BQ035" or "CQ007" or "BH016";
         private static bool PurpleEngine(string id) => id is "JZ062" or "JZ064" or "WM066" or "WM071" or "CQ033";
         private static bool CriminalPayload(string id) => id is "WM060" or "BQ086" or "BQ087";
@@ -164,6 +168,46 @@ namespace Script.Net.Godot
             return delta != 0 && Math.Abs(delta * wait + ourMarks - theirMarks) >= threshold ? 32 : 0;
         }
 
+        private int StoredSpells(ZoneCardRef storage) => storage == null ? 0 :
+            _cards.Count(c => c.Zone == CardZone.SealedZone && c.SealedByUid == storage.Uid && c.OwnerId == _seat);
+
+        internal bool RecoverStorage(string uid)
+        {
+            if (_archetype != Spells || Find(uid) is not { } target || target.ControllerId != _seat ||
+                Id(target) != "WM055" || Held("WM055")) return false;
+            int stored = StoredSpells(target);
+            return stored >= 2 && Hand.Count() <= 5 || stored == 1 && Hand.Count() <= 2;
+        }
+
+        private int SpellPlay(ZoneCardRef card, ZoneCardRef target)
+        {
+            bool silver = Live("XG001");
+            switch (Id(card))
+            {
+                case "XG001":
+                    // BotBrain checks immediately playable fuel and library safety separately.
+                    return !silver ? 45 : DeckCount > 6 && Hand.Any(SpellFuel) ? 24 : 0;
+                case "XG022": return Turn == 1 && !Live("XG022") ? 36 : 0;
+                case "XQ028": return Turn == 2 ? 42 : 0;
+                case "LC011": return silver || Held("XG001") || Turn <= 3 ? -75 : -12;
+                case "XG006":
+                    int ready = FaceUp.Count(c => Id(c) == "XG006" && !c.IsTapped);
+                    if (ready == 0) return silver ? 85 : Staged("XG001") || Held("BQ010") ? 43 : 16;
+                    return ready == 1 ? silver ? 55 : 5 : silver && Held("XG003") && ready == 2 ? 30 : -42;
+                case "WM055":
+                    var old = FaceUp.FirstOrDefault(c => Id(c) == "WM055");
+                    if (old == null) return silver ? 68 : Turn == 1 && Held("XG022") ? 4 : 30;
+                    int stored = StoredSpells(old);
+                    return stored >= 2 || stored == 1 && Hand.Count() <= 3 ? 55 : -78;
+                case "BQ009": case "WM090": return silver ? 30 : -65;
+                case "BQ010": return silver ? 40 : Held("XG006") && !Live("XG006") ? -20 : 5;
+                case "XG003" when target != null && target.ControllerId != _seat:
+                    // Compare investigation and funding with the actual target in BotTactics.
+                    return 0;
+                default: return silver && SpellFuel(card) ? 20 : 0;
+            }
+        }
+
         private int ScorePlay(string archetype, ZoneCardRef card, string area, string targetUid)
         {
             string id = Id(card);
@@ -189,13 +233,7 @@ namespace Script.Net.Godot
                         _ => 0,
                     };
                 case Spells:
-                    return id switch
-                    {
-                        "XG001" => Live(id) ? -12 : Hand.Any(c => c.Uid != card.Uid && SpellFuel(c)) ? 60 : 10,
-                        "XG006" => Live("XG001") && FaceUp.Count(c => Id(c) == id && !c.IsTapped) < 2 ? 78 : 10,
-                        "WM055" => Live("XG001") && !Live(id) ? 85 : 0,
-                        _ => Live("XG001") && SpellFuel(card) ? 20 : 0,
-                    };
+                    return SpellPlay(card, target);
                 case Blue:
                     return ScoreBluePlay(card, area, target);
                 case Locking:
@@ -369,8 +407,18 @@ namespace Script.Net.Godot
                         - (first ? id switch { "BH007" when Turn == 1 => 180, "JC014" when Turn <= 3 => 100,
                             "BH011" when Turn <= 4 => 120, _ => reserve } : reserve);
                 case Spells:
-                    int spellLoyalty = LoyaltyBonus(card, CardColor.Yellow, 2, 35) + LoyaltyBonus(card, CardColor.White, 1, 22);
-                    return spellLoyalty - (first && id is "XG001" or "XG006" or "WM055" ? 82 : reserve);
+                    int white = Loyalty(CardColor.White);
+                    int yellow = Loyalty(CardColor.Yellow);
+                    bool whiteStart = white == 0 && (Turn == 1 || yellow > 0) &&
+                        (Held("XG022") || Held("XQ028") || Held("WM055") || !Held("XG001"));
+                    int spellColor = HasColor(card, CardColor.White) ? whiteStart ? 105 : yellow >= 2 ? 42 : 0
+                        : HasColor(card, CardColor.Yellow) && yellow < 2 ? 80 : 0;
+                    int protect = first ? id switch
+                    {
+                        "XG001" => 150, "XQ002" => 90, "WM055" => 65,
+                        "XG022" or "XQ028" when Turn <= 2 => 52, _ => reserve
+                    } : 0;
+                    return spellColor + (id == "LC011" ? 55 : 0) - protect;
                 case Blue:
                     return (HasDomain(card, MagicDomain.Blood) && Assets.Count(c => HasDomain(c, MagicDomain.Blood)) < 2 ? 45 : 0)
                         - (first && id is "BQ030" or "JC034" ? 75 : reserve);
@@ -431,7 +479,11 @@ namespace Script.Net.Godot
                 case Green:
                     return id == "LC002" ? 20 : 0;
                 case Spells:
-                    return id == "XG001" ? Staged(id) ? Hold : 40 - EarlyClaimRisk(area, card) : 0;
+                    if (id == "LC011") return -38;
+                    if (id != "XG001") return 0;
+                    if (Staged(id)) return Hold;
+                    int limit = (CardTemplateLookup.ResolveByUid(Area(area)?.TemplateUid ?? "") as AreaCardData)?.RequiredPower ?? 0;
+                    return (Turn <= 2 ? 44 : -12) + (limit >= 4 ? 18 : 0) - EarlyClaimRisk(area, card);
                 case Blue:
                     if (id is "BQ030" or "BQ036" or "BQ035")
                     {
@@ -478,7 +530,12 @@ namespace Script.Net.Godot
                 case Green:
                     return 0;
                 case Spells when id == "XG001":
-                    return Hand.Any(SpellFuel) && DeckCount > 1 ? 62 : Hold;
+                    if (PendingEnemyTarget(card.Uid)) return 70;
+                    if (DeckCount <= 1) return Hold;
+                    if (End) return 80;
+                    return WouldRevealSilverNow(Mana, Cost(card)) ? 62 : Hold;
+                case Spells when id == "XG022" && Turn <= 2:
+                    return End || PendingEnemyTarget(card.Uid) ? 60 : Hold;
                 case Blue:
                     return id switch
                     {
@@ -625,28 +682,12 @@ namespace Script.Net.Godot
                     KeepAssets(CardColor.Black);
                     break;
                 case Spells:
-                    bool silver = Contains("XG001");
-                    KeepCode("XG001");
-                    KeepAssets(CardColor.Yellow, silver ? 2 : 1);
-                    KeepCode("XG006");
-                    if (silver || Contains("XG022"))
-                    {
-                        KeepAssets(CardColor.White);
-                        if (silver)
-                        {
-                            var fuel = candidates.Where(SpellFuel).Where(c => Id(c) != "XG001").OrderByDescending(c => Id(c) switch
-                            {
-                                "BQ010" => 3, "WM090" => 2, "BQ009" => 1, _ => 0,
-                            }).FirstOrDefault();
-                            if (fuel != null)
-                            {
-                                keep.Add(fuel.Uid);
-                                if (Contains("XG006")) KeepCode("WM055");
-                            }
-                            if (!Contains("XG006")) KeepCode("XQ028");
-                        }
-                        KeepCode("XG022");
-                    }
+                    // Mulligan for the engine. Do not lock generic assets before finding it.
+                    foreach (var code in new[] { "XG001", "XG006", "XG022", "XQ028", "WM055" })
+                        KeepCode(code);
+                    if (Contains("XG001") && Contains("XG006") && keep.Count < 5)
+                        Keep(candidates.Where(c => Id(c) is "BQ010" or "BQ009" or "WM090")
+                            .OrderByDescending(c => Id(c) == "BQ010").Take(1));
                     break;
                 case Blue:
                     KeepCode("BQ030");

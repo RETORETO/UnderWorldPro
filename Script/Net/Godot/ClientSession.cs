@@ -102,6 +102,7 @@ namespace Script.Net.Godot
 
         /// <summary>服务端分配的会话 id（Hello 应答回填；未登录前为空）。</summary>
         public string MySessionId { get; private set; }
+        internal string ChallengeOwner { get; private set; }
 
         /// <summary>
         /// 大厅登录（Hello）是否已成功应答。
@@ -451,6 +452,11 @@ namespace Script.Net.Godot
                                 res.AuthToken,
                                 res.Account != null && res.Account.HasPassword,
                                 res.Account?.LoginName);
+                            if (res.Ok && res.Account != null)
+                            {
+                                ChallengeOwner = res.Account.AccountId;
+                                Script.IO.SoloChallenge.Receive(this, res.Account);
+                            }
                         }
                         // 【掉线重连 · 2026-11-05】应答里带房间状态时**立刻同步座位**：
                         // 服务端在重连时的发送顺序是 `lobby_res(RoomState)` → `SNAP:` → `room_state`，

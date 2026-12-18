@@ -1,0 +1,35 @@
+{
+  "Purpose": "regression",
+  "Full": true,
+  "Subject": {
+    "Id": "green-black-renown",
+    "DeckPath": "res://工具/bot-renown-elite.json",
+    "Difficulty": "Medium",
+    "StrategyVersion": "renown-elite"
+  },
+  "Opponents": [
+    {
+      "Id": "white-anglican",
+      "DeckPath": "res://工具/bot-anglican-child.json",
+      "Difficulty": "Hard",
+      "StrategyVersion": "angel-tenure"
+    },
+    {
+      "Id": "red-black-bell",
+      "Difficulty": "Medium",
+      "StrategyVersion": "curve-patient-eye"
+    }
+  ],
+  "Seeds": [
+    36118,
+    36119
+  ],
+  "SubjectSeats": [
+    1,
+    2
+  ],
+  "FirstPlayers": [
+    1,
+    2
+  ]
+}

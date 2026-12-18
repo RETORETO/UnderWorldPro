@@ -54,6 +54,7 @@ namespace Script.Tests
             public ObjectState[] Targets { get; set; }
             public Dictionary<string, int> BeforeAction { get; set; }
             public Dictionary<string, int> AfterAction { get; set; }
+            public Dictionary<string, int> Undispatched { get; set; }
             public bool AreaWinResolved { get; set; }
         }
 
@@ -117,6 +118,7 @@ namespace Script.Tests
         {
             var trace = _r.Resolution;
             ObserveChanges();
+            if (trace.Steps.Count == 0) trace.Undispatched = MeasureUndispatched(entry, trace);
             if (trace.BeforeAction != null) trace.AfterAction = Measure(entry, trace);
             trace.Resolved = State(trace.Source);
             trace.Targets = _r.TargetsAfter;

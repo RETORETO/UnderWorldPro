@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 using Script.Data.Cards;
 using Script.Enums;
@@ -151,6 +152,11 @@ namespace Script.Net.Godot
         internal AreaCount[] AreaSnapshot()
         {
             CaptureAreas();
+            return SortedAreas();
+        }
+
+        private AreaCount[] SortedAreas()
+        {
             return _areas.OrderBy(pair => pair.Key.Position).ThenBy(pair => pair.Key.TemplateUid, StringComparer.Ordinal)
                 .Select(pair => new AreaCount(pair.Key.Position, pair.Key.TemplateUid.Split('_')[0],
                     pair.Key.TemplateUid, pair.Value.Name, pair.Value.Characters.Values
@@ -162,32 +168,65 @@ namespace Script.Net.Godot
 
         internal int TotalForSeat(int seat) => seat is 1 or 2 ? _seatTotals[seat - 1] : 0;
 
-        internal string Save(int? winnerSeat)
+        internal sealed record MatchReport(string Status, int? WinnerSeat, string Seat1Deck, string Seat2Deck,
+            int Seat1Total, int Seat2Total, CardCount[] Cards, CoverageReport Coverage,
+            AreaCount[] CharacterPlaysByArea, PositionCount[] CharacterPlaysByPosition);
+
+        // Keep the generated serializer on its fast path. Configure escaping on the writer
+        // so the local report remains readable and no UTF-16 copy is needed.
+        internal static byte[] EncodeReport(MatchReport report)
         {
+            using var buffer = new System.IO.MemoryStream();
+            using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
+            {
+                Indented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }))
+                JsonSerializer.Serialize(writer, report, BotPlayJsonContext.Default.MatchReport);
+            return buffer.ToArray();
+        }
+
+        internal string Save(int? winnerSeat) => SaveStages(winnerSeat).Last();
+
+        internal IEnumerable<string> SaveStages(int? winnerSeat)
+        {
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("stats.begin");
+            CaptureAreas();
+            return WriteStages(winnerSeat);
+        }
+
+        // No live match reads after capture. Each yield precedes a separate unit of work.
+        private IEnumerable<string> WriteStages(int? winnerSeat)
+        {
+            var cards = Snapshot();
+            var areas = SortedAreas();
+            yield return null;
+            var usage = Decisions.Cards();
+            var actions = Decisions.Actions();
+            yield return null;
+            var choices = Decisions.Choices();
+            yield return null;
+            var coverage = new CoverageReport(1, usage, actions, choices, _effects.Snapshot());
+            yield return null;
+            var report = new MatchReport(winnerSeat.HasValue ? "finished" : "interrupted", winnerSeat,
+                _deckNames[0], _deckNames[1], TotalForSeat(1), TotalForSeat(2), cards, coverage, areas,
+                areas.GroupBy(area => area.Position)
+                    .Select(group => new PositionCount(group.Key, group.Sum(area => area.Seat1), group.Sum(area => area.Seat2)))
+                    .ToArray());
+            yield return null;
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("stats.serialize");
+            var json = EncodeReport(report);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("stats.write");
+            yield return null;
             var dirError = DirAccess.MakeDirRecursiveAbsolute(ReportDirectory);
             if (dirError != Error.Ok && dirError != Error.AlreadyExists)
                 throw new System.IO.IOException($"无法创建 BOT 统计目录（{dirError}）");
             using var file = FileAccess.Open(_reportPath, FileAccess.ModeFlags.Write);
             if (file == null) throw new System.IO.IOException($"无法写入 BOT 统计（{FileAccess.GetOpenError()}）");
-            var cards = Snapshot();
-            var areas = AreaSnapshot();
-            file.StoreString(JsonSerializer.Serialize(new
-            {
-                Status = winnerSeat.HasValue ? "finished" : "interrupted",
-                WinnerSeat = winnerSeat,
-                Seat1Deck = _deckNames[0],
-                Seat2Deck = _deckNames[1],
-                Seat1Total = TotalForSeat(1),
-                Seat2Total = TotalForSeat(2),
-                Cards = cards,
-                Coverage = Coverage(),
-                CharacterPlaysByArea = areas,
-                CharacterPlaysByPosition = areas.GroupBy(area => area.Position)
-                    .Select(group => new PositionCount(group.Key, group.Sum(area => area.Seat1), group.Sum(area => area.Seat2)))
-                    .ToArray(),
-            }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            file.StoreBuffer(json);
             file.Flush();
-            return ProjectSettings.GlobalizePath(_reportPath);
+            if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("stats.saved");
+            yield return ProjectSettings.GlobalizePath(_reportPath);
         }
 
         public void Dispose()
@@ -198,4 +237,8 @@ namespace Script.Net.Godot
             _match.Game.AreaManager.OnAreaReplaced -= OnAreaReplaced;
         }
     }
+
+    [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Serialization)]
+    [JsonSerializable(typeof(BotMatchPlayStatistics.MatchReport))]
+    internal partial class BotPlayJsonContext : JsonSerializerContext { }
 }

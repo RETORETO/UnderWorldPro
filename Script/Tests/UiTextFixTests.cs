@@ -342,13 +342,19 @@ namespace Script.Tests
             try
             {
                 ui.UpdateInfluence(3, 0);
-                var lb = ui.GetNodeOrNull<Label>("__InfluenceBadge");
+                var lb = ui.GetNodeOrNull<CounterGlyph>("__InfluenceBadge");
                 Assert.IsNotNull(lb, "应创建势力点角标");
-                Assert.AreEqual("红方势力：3", lb.Text, "座位 1 的势力显示为「红方势力：X」");
+                Assert.AreEqual("×3", lb.Caption);
+                Assert.AreEqual("res://Assets/Icons/Token/area_power_red.webp", lb.Icon.ResourcePath);
+                Assert.IsNotNull(lb.Icon);
                 Assert.IsTrue(lb.Visible, "有势力时应显示");
 
                 ui.UpdateInfluence(0, 5);
-                Assert.AreEqual("蓝方势力：5", lb.Text, "座位 2 的势力显示为「蓝方势力：X」");
+                Assert.AreEqual("×5", lb.Caption);
+                ui.UpdateInfluence(0, 1);
+                Assert.AreEqual("", lb.Caption);
+                Assert.IsTrue(lb.Visible);
+                Assert.AreEqual("res://Assets/Icons/Token/area_power_blue.webp", lb.Icon.ResourcePath);
 
                 ui.UpdateInfluence(0, 0);
                 Assert.IsFalse(lb.Visible, "双方都无势力时不显示");

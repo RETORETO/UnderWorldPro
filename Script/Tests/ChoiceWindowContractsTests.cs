@@ -1602,9 +1602,9 @@ namespace Script.Tests
                 Button confirm = null;
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
                 {
-                    confirm = Descendants<Button>(rig.Arena).FirstOrDefault(b => b.IsVisibleInTree()
-                        && b.Text == "确认（共移除 0 个标志）" && !b.Disabled);
-                    return confirm != null;
+                    confirm = FindWindow<TargetSelectionWindow>(rig.Arena)?.ConfirmButton;
+                    return confirm?.IsVisibleInTree() == true && !confirm.Disabled
+                        && rig.Arena.CardUIForTest(holder.UID)?.IsTargetHighlighted == true;
                 }, 5000), "实际窗口初始可确认零");
                 Assert.AreEqual(CardZone.Hand, spell.CurrentZone);
                 Assert.AreEqual(before, game.PlayerManager.GetAvailableMana(1));

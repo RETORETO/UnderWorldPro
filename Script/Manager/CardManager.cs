@@ -108,6 +108,7 @@ public partial class CardManager : Node
     public void Reset()
     {
         _allInstances.Clear();
+        _scanSnapshot = null;
         _pendingTraumaDeaths.Clear();
         _nextUID = 1;
         GD.Print("[CardManager] Reset: 卡实例注册表已清空, _nextUID=1");
@@ -134,13 +135,13 @@ public partial class CardManager : Node
         // 为什么挂在实例创建处而不是 `GameInitializer`：牌库里的实例在**开局前**就已全部建好，
         // 晚于此处的装配会让"牌库/手牌里的牌"读不到改写（正是本卡要覆盖的范围）。
         // 钩子对 `EE` 为空（纯单测/无引擎）返回 None ⇒ 行为与改造前逐字一致。
-        instance.ExternalSubCategoryOverride = (c, sub) =>
+        instance.ExternalSubCategoryOverride = _categoryOverrideHook ??= (c, sub) =>
             EE?.GetOwnedSubCategoryOverride(c, sub) ?? Script.Game.Entities.SubCategoryOverride.None;
-        instance.ExternalSubCategoryAdds = c => EE?.GetOwnedSubCategoryAdds(c);
-        instance.ExternalKeywordDenial = (c, kw) => EE?.IsKeywordDenied(c, kw) == true;
-        instance.ExternalInspectionViewer = c => EE?.InspectionViewerFor(c) ?? 0;
-        instance.ExternalConditionalPublic = HasConditionalPublic;
-        _allInstances[instance.UID] = instance;
+        instance.ExternalSubCategoryAdds = _categoryAddsHook ??= c => EE?.GetOwnedSubCategoryAdds(c);
+        instance.ExternalKeywordDenial = _keywordDenialHook ??= (c, kw) => EE?.IsKeywordDenied(c, kw) == true;
+        instance.ExternalInspectionViewer = _inspectionHook ??= c => EE?.InspectionViewerFor(c) ?? 0;
+        instance.ExternalConditionalPublic = _publicHook ??= HasConditionalPublic;
+        RegisterInstance(instance.UID, instance);
         _lastCreatedUid = instance.UID; // 记录最近新建 UID（供意图通道收集）
 
         // 【MVC 修复】订阅 Model 自身事件并转发到全局总线。
@@ -150,7 +151,7 @@ public partial class CardManager : Node
         // 注（2026-08-11）：原 OnSubCategoriesChanged / OnControllerChanged 两条"目标丢失"总线已删除——
         // 控制者/子类别变化判丢失改由 D16 版本号方案统一覆盖（BumpVersion + 结算比对 TargetVersionId），
         // 不再需要目标相关事件总线。OnStateChanged 仍用于通用状态变更（含 UI 刷新）。
-        instance.OnStateChanged += (c, k) => NotifyCardStateChanged(c, k);
+        instance.OnStateChanged += _stateChangedHook ??= NotifyCardStateChanged;
 
         // 【⑯·2026-11-11】换面中间钩子：属性重建完、`Transformed` 广播**之前**先把引擎侧三本账重注册。
         // 顺序理由见 `CardInstance.AfterTemplateSwap` 的注释（广播会引到死亡复查，新面规则没到位会被误杀）。
@@ -158,7 +159,9 @@ public partial class CardManager : Node
 
         // 【A13·2026-11-19 用户裁定】正面→背面同样算"离场"：
         // 卡在**场上**被翻成暗藏者时，广播 `OnCardLeft`（在手牌/牌库翻面不算）。
-        // ZoneManager 在同一批次收集潜伏、离场与附属死亡触发，并判定卡是否在场上。
+        // 变更前收集离场；同一批次继续收集潜伏和附属死亡。
+        instance.BeginFieldVersionDeparture = (c, destination, detach) =>
+            _zoneManager?.BeginFieldDeparture(c, destination, detach);
         instance.CovertToFaceDownHook = (c, before) => _zoneManager?.ResolveFaceDownFlip(c, before);
         instance.FaceUpFieldVersionAdvancedHook = (c, before) => _zoneManager?.OfferCoreReturnAfterVersionChange(c, before);
 
@@ -626,7 +629,7 @@ public partial class CardManager : Node
     /// 入栈期间 CurrentZone=Stack，结算时 MoveToArea 会因 fromZone!=AreaZone 自然触发 EnterTrigger。
     /// </summary>
     public void MoveCardToStack(CardInstance instance)
-        => _zoneManager?.MoveToStack(instance, instance.ControllerId);
+        => _zoneManager?.MoveToStack(instance, instance.ControllerId, duringReveal: true);
 
     /// <summary>
     /// 把卡本体移入堆叠区并清除离开原区时应重置的状态。
@@ -753,12 +756,36 @@ public partial class CardManager : Node
         => _zoneManager != null ? _zoneManager.GetZoneCards(CardZone.AreaZone, 0) : new List<CardInstance>();
     public List<CardInstance> GetGraveyardCards()
         => _zoneManager != null ? _zoneManager.GetGraveyardCards(0) : new List<CardInstance>();
+    // Snapshot membership and order only. Card state stays live. Nested scans keep
+    // their old membership even when a callback adds or removes an instance.
+    private IReadOnlyList<CardInstance> _scanSnapshot;
+
+    // These callbacks capture the manager, never an individual card. Resolve EE
+    // at invocation time so attaching or resetting the engine remains safe.
+    private Func<CardInstance, string, SubCategoryOverride> _categoryOverrideHook;
+    private Func<CardInstance, IList<string>> _categoryAddsHook;
+    private Func<CardInstance, string, bool> _keywordDenialHook;
+    private Func<CardInstance, int> _inspectionHook;
+    private Func<CardInstance, bool> _publicHook;
+    private Action<CardInstance, CardChangeKind> _stateChangedHook;
+    internal IReadOnlyList<CardInstance> ScanInstances()
+        => _scanSnapshot ??= GetAllInstances().AsReadOnly();
+
+    private void RegisterInstance(string uid, CardInstance card)
+    {
+        _allInstances[uid] = card;
+        _scanSnapshot = null;
+    }
+
     public CardInstance GetInstance(string uid) => _allInstances.GetValueOrDefault(uid);
 
     internal void ForgetExiledInstance(CardInstance instance)
     {
         if (instance?.CurrentZone == CardZone.Exiled && ReferenceEquals(GetInstance(instance.UID), instance))
+        {
             _allInstances.Remove(instance.UID);
+            _scanSnapshot = null;
+        }
     }
 
     /// <summary>只解析公开位置的秘密计划占位，不反查隐藏手牌/牌库。</summary>
@@ -808,7 +835,7 @@ public partial class CardManager : Node
                 hidden.IsPlanFaceDown = true; hidden.IsAttached = r.IsAttached;
                 hidden.SyncVersion(r.VersionId);
             }
-            if (existed == null) _allInstances[r.Uid] = hidden;
+            if (existed == null) RegisterInstance(r.Uid, hidden);
             return hidden;
         }
 
@@ -844,7 +871,7 @@ public partial class CardManager : Node
             }
         }
 
-        inst.ExternalConditionalPublic = HasConditionalPublic;
+        inst.ExternalConditionalPublic = _publicHook ??= HasConditionalPublic;
 
         // 【CQ005·2026-11-30】复制品同步：服务端说"它现在是某张卡的复制品"时，客户端按同一个来源模板
         // （＋保留的能力 ID）重建实例私有副本。**必须先于**下面的运行时字段覆盖：副本决定基础属性/子类别/领域，
@@ -971,7 +998,7 @@ public partial class CardManager : Node
         if (card == null)
         {
             card = new CardInstance(_publicCovertTemplate, r.Uid);
-            _allInstances[r.Uid] = card;
+            RegisterInstance(r.Uid, card);
         }
         else if (!ReferenceEquals(card.BaseTemplate, _publicCovertTemplate))
         {
@@ -1008,7 +1035,7 @@ public partial class CardManager : Node
             if (cand.CurrentZone == Script.Enums.CardZone.Deck && GetInstance(r.Uid) == null)
             {
                 cand.SetUid(r.Uid);
-                _allInstances[r.Uid] = cand; // 以权威 UID 重新登记（旧自增 UID 键可忽略，重连后整表将被 ApplySnapshot 重置）
+                RegisterInstance(r.Uid, cand); // 以权威 UID 重新登记（旧自增 UID 键可忽略，重连后整表将被 ApplySnapshot 重置）
                 GD.Print($"[CardManager] ResolveInstance: 自愈复用同模板空闲实例（模板 {r.TemplateUid} → 权威UID {r.Uid}）");
                 return cand;
             }
@@ -1028,7 +1055,7 @@ public partial class CardManager : Node
         if (!string.IsNullOrEmpty(uid))
         {
             inst.SetUid(uid);
-            _allInstances[uid] = inst;
+            RegisterInstance(uid, inst);
         }
     }
 

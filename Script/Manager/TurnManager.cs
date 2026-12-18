@@ -637,7 +637,7 @@ public partial class TurnManager : Node
         _triggerEmitPoints = emitPoints;
         _gameEventBus = bus;
 
-        registry.GetAllInstances = () => _cardManager?.GetAllInstances() ?? new System.Collections.Generic.List<CardInstance>();
+        registry.GetAllInstances = () => _cardManager?.ScanInstances() ?? System.Array.Empty<CardInstance>();
         // 联机（InputGateway 注入）走网络化异步流程；单机/测试仍走原同步流程，行为不变。
         registry.RunTriggerPhase = (triggers) => RunTriggerPhaseDispatch(triggers, onAllCompleted: () =>
         {
@@ -2521,6 +2521,7 @@ public partial class TurnManager : Node
                         : byChoice ? "选择要移除标志的卡（每张可多次点击累加，至少 1 个）" : "选择要移除标志的卡",
                     ForceChoice = true,
                     ActivationCost = Script.Net.ActivationCostSlot.Markers,
+                    IsTimeMarkerCost = ability.CounterCost.Markers.Contains(GameMarkers.Time),
                     Amount = exact > 0 ? exact : byChoice ? 1 : ability.CounterCost.Amount,
                     NumberMax = exact,
                 };
@@ -3447,6 +3448,9 @@ public partial class TurnManager : Node
                         OptionUids = remaining.ConvertAll(t => t.Source?.UID ?? t.DisplayName),
                         OptionForced = remaining.ConvertAll(t => t.EffectDataRef != null && t.EffectDataRef.Forced),
                         OptionEffectIds = remaining.ConvertAll(t => t.EffectDataRef?.EffectId),
+                        OptionDrawCounts = remaining.Exists(t => t.EffectDataRef?.EffectId == "JC080_1_PlaceMarksOnDraw")
+                            ? remaining.ConvertAll(t => t.EffectDataRef?.EffectId == "JC080_1_PlaceMarksOnDraw"
+                                ? Math.Max(0, t.EventAmount) : 0) : null,
                         OptionSealedHostControllers = remaining.ConvertAll(t =>
                             t.EffectDataRef?.EffectId == "WM069_2_BlankSealedHost" &&
                             t.SealedHostLock is { IsLocked: true } host
@@ -6493,6 +6497,7 @@ public partial class TurnManager : Node
                         ForceChoice = true,
                         Prompt = tmpl.ExtraCost.CounterCostIsPaymentOnly ? "额外费用：分配移除的时间标志"
                             : "额外费用：分配移除的时间标志（每个减少1费用）",
+                        IsTimeMarkerCost = spec.Markers.Contains(GameMarkers.Time),
                         NumberMin = optional ? 0 : 1,
                         NumberMax = EE.GetCounterCostAvailableTotal(instance, spec),
                     };
@@ -6949,9 +6954,15 @@ public partial class TurnManager : Node
         return true;
     }
 
-    private bool CheckBoundedModePicks(EffectData effect, CardInstance source, int playerId, IList<StackModePick> picks)
+    // 直接提交定额多选时可以只提供目标。选择窗已锁定的版本必须复检，不能用当前版本覆盖。
+    // 在支付前复制每一项，避免调用方复用列表改变已入栈的选择。
+    private bool TryLockModePicks(EffectData effect, CardInstance source, int playerId, IList<StackModePick> picks,
+        out List<StackModePick> locked)
     {
-        if (picks == null || picks.Count < effect.ModePickMinimum || picks.Count > effect.ModePickCount)
+        locked = new List<StackModePick>();
+        bool bounded = effect.ModePickMinimum > 0;
+        int minimum = bounded ? effect.ModePickMinimum : effect.ModePickCount;
+        if (picks == null || picks.Count < minimum || picks.Count > effect.ModePickCount)
             return false;
         var indices = new HashSet<int>();
         foreach (var pick in picks)
@@ -6959,19 +6970,28 @@ public partial class TurnManager : Node
             if (pick == null || (!effect.ModePickRepeatable && !indices.Add(pick.ModeIndex))) return false;
             var sub = effect.ModeAt(pick.ModeIndex)?.Effect;
             var choices = pick.Choices;
-            if (sub == null || choices == null || pick.SelectedCardVersions?.Count != choices.Count)
+            if (sub == null || choices == null || choices.Count != (sub.TargetSlots?.Count ?? 0)
+                || ((bounded || pick.SelectedCardVersions != null) && pick.SelectedCardVersions?.Count != choices.Count))
                 return false;
             if (MultiTargetSlots.Validate(sub, choices, playerId, _zoneManager, _cardManager, _playerManager, source, _areaManager) != null)
                 return false;
+            var versions = new List<int>(choices.Count);
             for (int i = 0; i < choices.Count; i++)
             {
                 var choice = choices[i];
-                if (!choice.IsEmpty && !choice.IsArea && !choice.IsPlayer
-                    && (_cardManager.GetInstance(choice.Uid) is not { } target
-                        || target.VersionId != pick.SelectedCardVersions[i]))
-                    return false;
+                int version = -1;
+                if (!choice.IsEmpty && !choice.IsArea && !choice.IsPlayer)
+                {
+                    if (_cardManager.GetInstance(choice.Uid) is not { } target) return false;
+                    version = target.VersionId;
+                    if (pick.SelectedCardVersions != null && pick.SelectedCardVersions[i] != version) return false;
+                }
+                versions.Add(version);
             }
+            locked.Add(new StackModePick { ModeIndex = pick.ModeIndex, Choices = new List<TargetChoice>(choices),
+                SelectedCardVersions = versions });
         }
+        if (bounded) locked.Sort((a, b) => a.ModeIndex.CompareTo(b.ModeIndex));
         return true;
     }
 
@@ -7684,7 +7704,7 @@ public partial class TurnManager : Node
                     if (picked == null)
                     { failReason = $"指定的弃牌候选 {extraRevealUids[0]} 不是手牌中的【{wantColor}】牌"; return false; }
                     extraRevealCards.Add(picked);
-                    GD.Print($"[TurnManager] 🗑 【K10 额外费用】{tmpl.CardName}：弃一张【{wantColor}】牌" +
+                    if (log) GD.Print($"[TurnManager] 🗑 【K10 额外费用】{tmpl.CardName}：弃一张【{wantColor}】牌" +
                              $"（{picked.PlayerTemplate?.CardName}，不展示）");
                     return true;
                 }
@@ -7756,7 +7776,7 @@ public partial class TurnManager : Node
                     extraRevealCards.Add(c);
                 }
                 extraDiscount = extraRevealCards.Count;   // 「每横置一个 … 减少 1」
-                GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：横置 {extraDiscount} 个" +
+                if (log) GD.Print($"[TurnManager] 【K10 额外费用】{tmpl.CardName}：横置 {extraDiscount} 个" +
                          $"『{extraSpec.TapSubCategory}』→ 减免 {extraDiscount}");
                 return true;
             }
@@ -8495,11 +8515,11 @@ public partial class TurnManager : Node
             bool hasModePicks = modePicks != null && modePicks.Count > 0;
             if (modeEffect?.ModePickSharedArea == true && !CheckSharedAreaModePicks(modeEffect, instance, playerId, modePicks))
                 return PlayDeny(PlayDenyStage.Target, $"「{tmpl.CardName}」的共用地区或模式目标无效");
-            if (modeEffect?.ModePickMinimum > 0)
+            if (modeEffect is { ModePickSharedArea: false, HasMultiModePick: true })
             {
-                if (!CheckBoundedModePicks(modeEffect, instance, playerId, modePicks))
+                if (!TryLockModePicks(modeEffect, instance, playerId, modePicks, out var lockedPicks))
                     return PlayDeny(PlayDenyStage.Target, $"「{tmpl.CardName}」所选模式或其目标已失效");
-                modePicks = modePicks.OrderBy(pick => pick.ModeIndex).ToList();
+                modePicks = lockedPicks;
             }
             if (modeEffect != null && !hasModePicks)
             {
@@ -9883,6 +9903,67 @@ public partial class TurnManager : Node
                 out _, out _, out int added, out int reduction, out _, log: false)) return null;
         bool free = Script.Manager.SorceryFreeCastRule.IsFreeCast(playerId, template, _cardManager);
         return free ? 0 : QuotePlayCost(playerId, card, target, false, reduction, out _) + added;
+    }
+
+    internal int? QuoteMinimumPlayMana(int playerId, CardInstance card, CardInstance target = null)
+    {
+        var template = card.PlayerTemplate;
+        var extra = template.ExtraCost;
+        List<string> choices = null;
+        if (ExtraCostAppliesNow(extra, card))
+        {
+            switch (extra.Kind)
+            {
+                case ExtraCostKind.RevealHandCards:
+                    var hand = GetExtraCostRevealCandidates(playerId, card)
+                        .Where(candidate => candidate.ControllerId == playerId).ToList();
+                    choices = hand.Where(candidate => IsQualifiedRevealCard(template, candidate))
+                        .Select(candidate => candidate.UID).ToList();
+                    if (extra.Mandatory && choices.Count == 0 && hand.Count > 0) choices.Add(hand[0].UID);
+                    break;
+                case ExtraCostKind.SacrificeMany:
+                    var victims = EE.GetSacrificeCandidates(card, extra.Sacrifice ?? new SacrificeCostSpec());
+                    choices = (extra.SacrificeCount > 0 ? victims.Take(extra.SacrificeCount) : victims)
+                        .Select(candidate => candidate.UID).ToList();
+                    break;
+                case ExtraCostKind.TapAnySubCategory:
+                    choices = GetExtraCostTapCandidates(playerId, extra.TapSubCategory, extra.TapIncludesAttachments)
+                        .Select(candidate => candidate.UID).ToList();
+                    break;
+                case ExtraCostKind.PayFixedMana when extra.Mandatory:
+                    choices = new List<string> { card.UID };
+                    break;
+                case ExtraCostKind.DiscardColored when extra.Mandatory:
+                    choices = GetExtraCostDiscardCandidates(playerId, card, extra.DiscardColor)
+                        .Take(1).Select(candidate => candidate.UID).ToList();
+                    break;
+            }
+        }
+        if (!TryResolveExtraCost(template, card, playerId, target?.UID, null, choices,
+                out _, out _, out int added, out int reduction, out _, log: false))
+            return null;
+        bool free = Script.Manager.SorceryFreeCastRule.IsFreeCast(playerId, template, _cardManager);
+        int cost = QuotePlayCost(playerId, card, target, free, reduction, out _);
+        if (extra?.CounterDiscount is { } counters)
+        {
+            int remaining = counters.SplitAmountAcrossCards ? counters.Amount : int.MaxValue;
+            var allocation = new Dictionary<string, int>();
+            foreach (var candidate in EE.GetCounterCostCandidates(card, counters))
+            {
+                int count = Math.Min(remaining, EE.GetMarkerCountOnCard(candidate, counters));
+                if (count <= 0) continue;
+                allocation[candidate.UID] = count;
+                remaining -= count;
+            }
+            if (allocation.Count == 0 && !extra.CounterDiscountOptional) return null;
+            if (allocation.Count > 0)
+            {
+                if (!EE.PayCounterCostAllocation(card, new EffectData { CounterCost = counters }, allocation,
+                    out int counterDiscount, commit: false)) return null;
+                if (!extra.CounterCostIsPaymentOnly) cost = Math.Max(0, cost - counterDiscount);
+            }
+        }
+        return free ? 0 : cost + added;
     }
 
     internal Script.Net.SacrificeDiscountSnap QuoteSacrificeDiscount(int playerId, CardInstance card)

@@ -148,55 +148,65 @@ namespace Script.Tests
         {
             var tm = new global::TurnManager();
             var sm = new StackManager();
-            sm.Clear();                       // 堆叠为空（行动类激活的前提）
-            tm.SetStackManager(sm);
             var pm = new PlayerManager();
-            tm.Initialize(null, pm, null);
-            tm.FirstPlayerId = 1;
-            tm.PriorityPlayerId = 1;
-            tm.CurrentPhase = global::TurnManager.TurnPhase.ActionFirst;
-
-            // 单选项探针秘社（0 费，隔离"每局上限"这一个自变量）
-            var tmpl = new CouncilCardData { CardName = "探针秘社", UID = "TS_c57_council" };
-            var opt = new CouncilActivationOption { OptionName = "0费·每局一次" };
-            opt.EffectDataList.Add(new EffectData
-            {
-                EffectId = "TS_c57_council_e",
-                Timing = EffectTiming.CouncilActivated,
-                ActivateWindow = "行动",
-                ActivateCondition = "横置本角色",
-                Cost = 0,
-                MaxUsesPerGame = 1,   // 【A57】每局游戏只能发动一次
-                // ⚠ 踩过的坑：`EffectData.Target` 默认是**非 null 的 TargetSpec**，若不清空为 null，
-                // `CanActivateCouncil` 会走"需要选目标"的门禁（HasLegalTarget 失败 ⇒ 永远不可激活）。
-                // 秘社的"无目标能力"必须显式 `Target = null`（MSJC001 两个选项都如此）。
-                Target = null,
-            });
-            tmpl.ActivationOptions.Add(opt);
-
-            var council = new CardInstance(tmpl, "TS_c57_council_inst") { OwnerId = 1, ControllerId = 1 };
-            // 【2026-11-01】必须真的"在秘社区"：`CanActivate` 现在与权威结算路径共用 `CanActivateEffect`，
-            // 其中含"效果生效区"门禁，秘社效果的默认生效区＝`ZoneScope.CouncilZone`。
-            // 旧夹具没设 `CurrentZone` ⇒ 卡不在秘社区，生效区判定必然不成立（夹具失真，不是规则变更）。
-            council.CurrentZone = CardZone.CouncilZone;
             var cm = new CardManager();
+            try
+            {
+                sm.Clear();                       // 堆叠为空（行动类激活的前提）
+                tm.SetStackManager(sm);
+                tm.Initialize(null, pm, null);
+                tm.FirstPlayerId = 1;
+                tm.PriorityPlayerId = 1;
+                tm.CurrentPhase = global::TurnManager.TurnPhase.ActionFirst;
 
-            // 诊断（同时锁定前置条件本身）：以下三条任一不成立都会让"可激活"为 false
-            Assert.IsFalse(tm.IsAtomicLocked, "前置：非原子段");
-            Assert.AreEqual(1, tm.PriorityPlayerId, "前置：优先权在控制者");
-            Assert.IsTrue(tm.CanEnterBasicActionMask(1), "前置：控制者处于自己的行动步骤");
-            Assert.IsNotNull(council.CouncilTemplate, "前置：识别为秘社卡");
-            Assert.IsFalse(council.IsCovert, "前置：正面朝上");
+                // 单选项探针秘社（0 费，隔离"每局上限"这一个自变量）
+                var tmpl = new CouncilCardData { CardName = "探针秘社", UID = "TS_c57_council" };
+                var opt = new CouncilActivationOption { OptionName = "0费·每局一次" };
+                opt.EffectDataList.Add(new EffectData
+                {
+                    EffectId = "TS_c57_council_e",
+                    Timing = EffectTiming.CouncilActivated,
+                    ActivateWindow = "行动",
+                    ActivateCondition = "横置本角色",
+                    Cost = 0,
+                    MaxUsesPerGame = 1,   // 【A57】每局游戏只能发动一次
+                    // ⚠ 踩过的坑：`EffectData.Target` 默认是**非 null 的 TargetSpec**，若不清空为 null，
+                    // `CanActivateCouncil` 会走"需要选目标"的门禁（HasLegalTarget 失败 ⇒ 永远不可激活）。
+                    // 秘社的"无目标能力"必须显式 `Target = null`（MSJC001 两个选项都如此）。
+                    Target = null,
+                });
+                tmpl.ActivationOptions.Add(opt);
 
-            Assert.IsTrue(ActivateEligibility.CanActivate(council, tm, pm, cm),
-                "前置：本局未发动过 ⇒ 可激活");
+                var council = new CardInstance(tmpl, "TS_c57_council_inst") { OwnerId = 1, ControllerId = 1 };
+                // 【2026-11-01】必须真的"在秘社区"：`CanActivate` 现在与权威结算路径共用 `CanActivateEffect`，
+                // 其中含"效果生效区"门禁，秘社效果的默认生效区＝`ZoneScope.CouncilZone`。
+                // 旧夹具没设 `CurrentZone` ⇒ 卡不在秘社区，生效区判定必然不成立（夹具失真，不是规则变更）。
+                council.CurrentZone = CardZone.CouncilZone;
 
-            council.MarkAbilityUsedThisGame("TS_c57_council_e");
+                // 诊断（同时锁定前置条件本身）：以下三条任一不成立都会让"可激活"为 false
+                Assert.IsFalse(tm.IsAtomicLocked, "前置：非原子段");
+                Assert.AreEqual(1, tm.PriorityPlayerId, "前置：优先权在控制者");
+                Assert.IsTrue(tm.CanEnterBasicActionMask(1), "前置：控制者处于自己的行动步骤");
+                Assert.IsNotNull(council.CouncilTemplate, "前置：识别为秘社卡");
+                Assert.IsFalse(council.IsCovert, "前置：正面朝上");
 
-            Assert.AreEqual(1, council.GetAbilityUsesThisGame("TS_c57_council_e"), "本局已用 1 次");
-            Assert.IsTrue(council.IsGameAbilityLimitReached("TS_c57_council_e", 1), "已达每局上限");
-            Assert.IsFalse(ActivateEligibility.CanActivate(council, tm, pm, cm),
-                "达到每局上限 ⇒ 不再可发动（客户端投影同解，见随快照投影用例）");
+                Assert.IsTrue(ActivateEligibility.CanActivate(council, tm, pm, cm),
+                    "前置：本局未发动过 ⇒ 可激活");
+
+                council.MarkAbilityUsedThisGame("TS_c57_council_e");
+
+                Assert.AreEqual(1, council.GetAbilityUsesThisGame("TS_c57_council_e"), "本局已用 1 次");
+                Assert.IsTrue(council.IsGameAbilityLimitReached("TS_c57_council_e", 1), "已达每局上限");
+                Assert.IsFalse(ActivateEligibility.CanActivate(council, tm, pm, cm),
+                    "达到每局上限 ⇒ 不再可发动（客户端投影同解，见随快照投影用例）");
+            }
+            finally
+            {
+                tm.Free();
+                sm.Free();
+                pm.Free();
+                cm.Free();
+            }
         }
 
         /// <summary>核心口径：**回合重置不清**、**离场/换区/版本号变动也不清**，只有重开一局才恢复。</summary>

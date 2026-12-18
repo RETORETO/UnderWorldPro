@@ -19,6 +19,7 @@ namespace Script.Net.Account
         public bool HasPassword;
         public int Wins;
         public int Losses;
+        public System.Collections.Generic.Dictionary<string, int> ChallengeWins;
 
         public static AccountView From(AccountRecord rec)
         {
@@ -32,6 +33,7 @@ namespace Script.Net.Account
                 HasPassword = rec.HasPassword,
                 Wins = rec.Wins,
                 Losses = rec.Losses,
+                ChallengeWins = rec.ChallengeWins,
             };
         }
     }

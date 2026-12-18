@@ -56,6 +56,66 @@ namespace Script.UI
         private static Vector2 CurvePoint(Vector2 from, Vector2 control, Vector2 to, float t) =>
             from.Lerp(control, t).Lerp(control.Lerp(to, t), t);
 
+        // CanvasItemAddTriangleArray copies the buffers on submission. Share scratch
+        // space across arrows on the render submission thread, bounded by dash count.
+        private const int MaxDashes = 120;
+        private static readonly Stroke[] Strokes = new Stroke[MaxDashes + 1];
+        private sealed class Stroke
+        {
+            internal readonly Vector2[] Points;
+            internal readonly Color[] Tints;
+            internal readonly int[] Indices;
+
+            internal Stroke(int count)
+            {
+                // Each dash has a shadow and a foreground, each with a transparent rim.
+                Points = new Vector2[count * 16];
+                Tints = new Color[Points.Length];
+                Indices = new int[count * 60];
+                int k = 0;
+                for (int p = 0; p < Points.Length; p += 8)
+                {
+                    void Triangle(int a, int b, int c)
+                    {
+                        Indices[k++] = p + a;
+                        Indices[k++] = p + b;
+                        Indices[k++] = p + c;
+                    }
+                    Triangle(0, 1, 2);
+                    Triangle(0, 2, 3);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int next = (i + 1) % 4;
+                        Triangle(i, i + 4, next + 4);
+                        Triangle(i, next + 4, next);
+                    }
+                }
+            }
+
+            internal void SetLine(int line, Vector2 a, Vector2 b, Vector2 direction, float width, Color color)
+            {
+                int p = line * 8;
+                var normal = new Vector2(-direction.Y, direction.X);
+                var inner = normal * (width * .5f - .5f);
+                var outer = inner + normal;
+                Points[p] = a - inner;
+                Points[p+1] = b - inner;
+                Points[p+2] = b + inner;
+                Points[p+3] = a + inner;
+                a -= direction * .5f;
+                b += direction * .5f;
+                Points[p+4] = a - outer;
+                Points[p+5] = b - outer;
+                Points[p+6] = b + outer;
+                Points[p+7] = a + outer;
+                for (int i = 0; i < 4; i++)
+                {
+                    Tints[p+i] = color;
+                    Tints[p+i+4] = new Color(color, 0);
+                }
+            }
+        }
+
         public override void _Draw()
         {
             var toLocal = GetGlobalTransform().AffineInverse();
@@ -67,7 +127,8 @@ namespace Script.UI
             var control = CurveControl(from, tip, _bendSeat);
             float headLength = Mathf.Clamp(distance * 0.23f, 5f, 18f);
             float strokeEnd = 1f - headLength / (2f * control.DistanceTo(tip));
-            int count = Mathf.Clamp(Mathf.RoundToInt((distance - headLength) / 18f), 1, 120);
+            int count = Mathf.Clamp(Mathf.RoundToInt((distance - headLength) / 18f), 1, MaxDashes);
+            var stroke = Strokes[count] ??= new Stroke(count);
             var shadow = new Color(0.05f, 0.07f, 0.10f, 0.72f);
             for (int i = 0; i < count; i++)
             {
@@ -78,9 +139,11 @@ namespace Script.UI
                 var dashEnd = CurvePoint(from, control, tip, end);
                 float width = Mathf.Lerp(2.5f, 5f, progress);
                 float opacity = Mathf.Lerp(0.34f, 1f, progress);
-                DrawLine(dashStart, dashEnd, new Color(shadow, shadow.A * opacity), width + 3f, true);
-                DrawLine(dashStart, dashEnd, new Color(_color, _color.A * opacity), width, true);
+                var direction = (dashEnd - dashStart).Normalized();
+                stroke.SetLine(i * 2, dashStart, dashEnd, direction, width + 3f, new Color(shadow, shadow.A * opacity));
+                stroke.SetLine(i * 2 + 1, dashStart, dashEnd, direction, width, new Color(_color, _color.A * opacity));
             }
+            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), stroke.Indices, stroke.Points, stroke.Tints);
 
             Vector2 forward = (tip - control).Normalized();
             Vector2 flank = new Vector2(-forward.Y, forward.X) * (headLength * 0.49f);

@@ -54,9 +54,9 @@ namespace Script.Net.Godot
                         _local.Seat1IsBot = _index != 0;
                         _local.Seat2IsBot = true;
                         _local.Seat1BotDifficulty = _index == 1 ? BotDifficulty.Medium : BotDifficulty.Normal;
-                        _local.Seat2BotDifficulty = _index == 1 ? BotDifficulty.Hard : BotDifficulty.Normal;
+                        _local.Seat2BotDifficulty = _index == 1 ? BotDifficulty.Hard : BotDifficulty.Medium;
                         Check(_local.SubmitDeckForSeat(1, BotDeckCatalog.Profiles[0].DeckPath, out var err), err);
-                        Check(_local.SubmitDeckForSeat(2, BotDeckCatalog.Profiles[1].DeckPath, out err), err);
+                        Check(_local.SubmitDeckForSeat(2, BotDeckCatalog.Profiles[^1].DeckPath, out err), err);
                         _submitted = true;
                     }
                     if (_submitted && !_started && _local.BothDecksReady)
@@ -75,6 +75,10 @@ namespace Script.Net.Godot
                     if (_match == null && room?.Match is MatchHost authority)
                     {
                         _match = authority;
+                        Check(_second.PlanCurve && _second.CurveGoals?.Length > 0 &&
+                            _second.Archetype == "red-black-bell", "bell planner");
+                        Check(!_match.Game.DeckManager.BotLibrary.CanReorder(1) &&
+                            _match.Game.DeckManager.BotLibrary.CanReorder(2) == (_index == 1), "library mode");
                         _match.OnIntentJudged += Intent;
                         _match.OnChoiceJudged += Ack;
                     }
@@ -140,7 +144,7 @@ namespace Script.Net.Godot
 
         private void Watch(SmartBotClient bot, int seat)
         {
-            Check(bot.Archetype == BotDeckCatalog.Profiles[seat-1].Id && bot.Release?.Fallback == null &&
+            Check(bot.Archetype == (seat == 1 ? "white-anglican" : "red-black-bell") && bot.Release?.Fallback == null &&
                   bot.Exploration == null && bot.ObserveScore == null, "seat binding");
             bot.Verbose = false;
             bot.ObserveDecisionMs = _times.Add;

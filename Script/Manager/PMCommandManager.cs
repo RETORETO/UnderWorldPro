@@ -1254,12 +1254,8 @@ public partial class PMCommandManager : Node
         bool wasFaceUp = !instance.IsCovert;
         if (_getFaceUp == null) wasFaceUp = instance.IsCovert ? false : !instance.IsCovert;
 
-        // ---- 翻面伴随清理：指示物 / 附属 / 封印 ----
-        ClearCounters(instance);          // 指示物直接移除
-        // 【需求2/3】附属 / 封印统一走 ZoneManager 的版本号连带规则（附属进各自拥有者墓地、封印卡回 OWNER 手牌），
-        // 与 CardManager.RevealCard 同口径（原 PM 私有 ClearAttachments/ClearSeals 已删除，避免两份实现漂移）。
-        _zoneManager?.DetachHostRelations(instance);
-
+        // 先让翻面入口读取旧身份，再处理连带清理，避免 PM 路径丢失标志/宿主事实。
+        using var flipBatch = _zoneManager?.DeferFieldTriggers();
         bool toFaceUp = !wasFaceUp;
         if (toFaceUp)
         {
@@ -1269,7 +1265,8 @@ public partial class PMCommandManager : Node
         else
         {
             // 翻到背面 = 进入潜伏：标记为暗藏者（之前若被揭示过则重新潜伏）
-            instance.SetCovert(true);   // 经状态中枢发 CovertChanged，供目标丢失总线捕获(规则③)
+            instance.SetCovert(true);
+            _zoneManager?.DetachHostRelations(instance);
         }
         // 同步 UI 朝向：`flip` 是"纯翻面"（不移动区域），不经过 SyncCardUIToZone，
         // 必须显式刷一次，否则卡面停在旧朝向（手牌分支进区时会无条件置正面，更易错位）。
@@ -1295,7 +1292,8 @@ public partial class PMCommandManager : Node
         if (instance == null) { GD.Print($"❌ 未找到卡牌: {parts[1]}"); return; }
         bool on = parts.Length < 3 || Script.IO.WebSafeText.ToLowerAscii(parts[2]) != "off";
         // 暗藏(潜伏) = 背面朝上；解除暗藏 = 正面朝上（并恢复基础属性）
-        instance.SetCovert(on);   // 走暗藏中枢（发 CovertChanged），供目标丢失版本号收口
+        using var flipBatch = _zoneManager?.DeferFieldTriggers();
+        instance.SetCovert(on);   // 暗藏中枢处理变版和旧身份离场
         // 【需求2/3】翻面 = 版本号变动 ⇒ 宿主关系脱离（附属进各自拥有者墓地、封印卡回 OWNER 手牌），
         // 正↔背两向统一，与 GM `flip` / CardManager.RevealCard 同口径。
         _zoneManager?.DetachHostRelations(instance);
@@ -1305,8 +1303,7 @@ public partial class PMCommandManager : Node
             ClearCounters(instance);
             instance.ResetToBaseState(preserveTapped: true);   // 【需求1①】翻面保留横置状态
         }
-        // 纯翻面（无区域移动）：显式触发 FireCovert 使目标版本号失效（D16 丢失目标新方案），
-        // 复用 FireMoved 统一刷新出口保持 UI 一致。
+        // 仅刷新表现，不在 SetCovert 之后重复推进版本。
         EE.ZoneManagerRef?.FireCovert(instance);
         // 同步 UI 表现：翻面 + 刷新数值，避免数据/UI 不一致
         _setFaceUp?.Invoke(instance.UID, toFaceUp);

@@ -984,6 +984,91 @@ namespace Script.Tests
             Assert.AreEqual("public", second.Targets[0].CardUid);
         }
 
+        public void TestDiffLeavesAbsentCollectionsDeferred()
+        {
+            var a = new ZoneCardRef { Uid = "unchanged", StableId = 7, Zone = CardZone.AreaZone };
+            var b = a.CopyForLocal();
+            var prev = new GameSnapshot { Zones = { a } };
+            var next = new GameSnapshot { Zones = { b } };
+            Assert.AreEqual(0, SnapshotDiff.Diff(prev, next).Count);
+            Assert.IsTrue(a._magicDomains.IsDeferred && b._magicDomains.IsDeferred &&
+                a._counters.IsDeferred && b._counters.IsDeferred);
+            b.Counters["shield"] = 1;
+            Assert.AreEqual(1, SnapshotDiff.Diff(prev, next).Count);
+            b.Counters.Clear();
+            Assert.AreEqual(0, SnapshotDiff.Diff(prev, next).Count);
+            b.MagicDomains.Add((MagicDomain)0);
+            Assert.AreEqual(1, SnapshotDiff.Diff(prev, next).Count);
+            Assert.IsTrue(a._magicDomains.IsDeferred && a._counters.IsDeferred);
+        }
+
+        public void TestOptionalSnapshotValuesRoundTripAndDetach()
+        {
+            var card = new ZoneCardRef
+            {
+                Uid = "rare", StableId = 7, Zone = CardZone.AreaZone,
+                RememberedPrintedCost = 0, RememberedMagicDomain = (MagicDomain)0,
+                InspectionViewerId = 2, ChosenSubCategory = "角色",
+                CurrentFirstStrikeInvestigation = 3, CurrentFirstStrikeStrength = 4,
+                CopySourceTemplateUid = "src", CopyRetainedEffectId = "effect",
+                IconLossAttrs = new() { "战斗" }, FinalIconCounts = new() { ["调查"] = 2 }
+            };
+            var copy = card.CopyForLocal();
+            copy.FinalIconCounts.Clear();
+            copy.IconLossAttrs.Clear();
+            copy.InspectionViewerId = 0;
+            copy.RememberedPrintedCost = null;
+            copy.CopySourceTemplateUid = null;
+            Assert.IsTrue(card.FinalIconCounts["调查"] == 2 && card.IconLossAttrs.Count == 1 &&
+                card.InspectionViewerId == 2 && card.RememberedPrintedCost == 0 && card.CopySourceTemplateUid == "src");
+            var full = new GameSnapshot { Zones = { card, copy } };
+            var back = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(full));
+            Assert.IsTrue(back.Zones[0].RememberedMagicDomain == (MagicDomain)0 &&
+                back.Zones[0].RememberedPrintedCost == 0 && back.Zones[1].RememberedPrintedCost == null);
+            Assert.AreEqual(ZoneCardHash.Of(card), ZoneCardHash.Of(back.Zones[0]));
+            Assert.AreEqual(ZoneCardHash.Of(copy), ZoneCardHash.Of(back.Zones[1]));
+        }
+
+        public void TestMixedHiddenIdentityRetainsBucketIndex()
+        {
+            var a = new ZoneCardRef { StableId = 42, Zone = CardZone.Deck, ZoneOwnerId = 1 };
+            var b = new ZoneCardRef { Zone = CardZone.Deck, ZoneOwnerId = 1 };
+            var other = new ZoneCardRef { StableId = 8, Zone = CardZone.Deck, ZoneOwnerId = 2 };
+            var projected = SnapshotFilter.FilterZonesForViewer(new() { a, other, b }, 2);
+            Assert.AreEqual(SnapshotFilter.MakeHiddenRef(b, 1).Uid, projected[2].Uid);
+            Assert.AreEqual(SnapshotFilter.MakeHiddenRef(a, 0).Uid, projected[0].Uid);
+        }
+
+        public void TestFreshPublicationTransfersOnlyIndependentRows()
+        {
+            var source = new GameSnapshot
+            {
+                Zones =
+                {
+                    new ZoneCardRef { Uid = "public", Zone = CardZone.AreaZone, Counters = { ["marker"] = 3 } },
+                    new ZoneCardRef { Uid = "hand", Zone = CardZone.Hand, ZoneOwnerId = 1, OwnerId = 1 },
+                    new ZoneCardRef { Uid = "deck", Zone = CardZone.Deck, ZoneOwnerId = 2, StableId = 42 }
+                },
+                Stack = { new StackEntrySnap { Targets = { new StackTargetSnap { CardUid = "public" } } } }
+            };
+            var view1 = new GameViewSnap { ViewerPlayerId = 1, QuickPlayUids = { "hand" } };
+            var view2 = new GameViewSnap { ViewerPlayerId = 2 };
+            var expected1 = Bundle(SnapshotFilter.ForLocalPlayer(source, 1, view1));
+            var expected2 = Bundle(SnapshotFilter.ForLocalPlayer(source, 2, view2));
+            var first = SnapshotFilter.ForFreshLocalSeat(source, 1, view1);
+            var last = SnapshotFilter.ForFreshLocalSeat(source, 2, view2);
+            Assert.AreEqual(expected1, Bundle(first));
+            Assert.AreEqual(expected2, Bundle(last));
+            Assert.IsTrue(last.Zones[1].IsHidden && last.Zones[2].IsHidden);
+            Assert.IsTrue(ReferenceEquals(source.Stack[0], last.Stack[0]));
+            last.Zones[0].Counters.Clear();
+            last.Zones[2].Uid = "changed";
+            last.Stack[0].Targets[0].CardUid = "changed";
+            last.View.QuickPlayUids.Add("other");
+            Assert.AreEqual("deck", source.Zones[2].Uid);
+            Assert.AreEqual(expected1, Bundle(first));
+        }
+
         public void TestLocalFilteredZonesIsolateVisibleHiddenAndCovertCards()
         {
             var server = new LocalMatchTransport();

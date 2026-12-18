@@ -278,7 +278,7 @@ namespace Script.Tests
             Assert.AreEqual(0, gateway.PendingCount);
         }
 
-        private static CardInstance BuildHeadquarters(GameInitializer game, int seat = 1)
+        internal static CardInstance BuildHeadquarters(GameInitializer game, int seat = 1)
         {
             ChooseActionSeat(game, seat);
             var headquarters = BtFixture.Hand(game, "BQ095_shengjiachongyaoyejituanzongbu", seat);

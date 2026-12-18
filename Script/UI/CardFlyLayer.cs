@@ -94,6 +94,24 @@ namespace Script.UI
         }
 
         private readonly List<Flight> _flights = new List<Flight>();
+#if GODOT_WEB
+        // 归底代理只引用出发时已显示的纹理，不注册异步卡图回调。
+        private readonly Stack<GhostCard> _returnPool = new();
+
+        internal GhostCard RentReturn(CardUI source, Texture2D art, string key)
+        {
+            if (!_returnPool.TryPop(out var ghost))
+            {
+                ghost = GhostCard.Create(null, false);
+                AddChild(ghost);
+            }
+            else MoveChild(ghost, -1);
+            ghost.BindReturn(art, key);
+            ghost.Scale = Vector2.One * source.RestVisualScale;
+            ghost.RotationDegrees = source.RotationDegrees;
+            return ghost;
+        }
+#endif
 
         /// <summary>正在飞的张数（诊断/测试用）。</summary>
         public int ActiveCount => _flights.Count;
@@ -312,7 +330,18 @@ namespace Script.UI
                 if (t >= 1f)
                 {
                     // 【P2a】预测卡落地后要留在落点等快照校正（`KeepOnLand`），离场卡照旧自毁。
-                    if (!f.KeepOnLand) f.Card.QueueFree();
+                    if (!f.KeepOnLand)
+                    {
+#if GODOT_WEB
+                        if (f.Card is GhostCard { ReturnOnly: true } proxy && _returnPool.Count < 12)
+                        {
+                            proxy.BindReturn(null, null);
+                            _returnPool.Push(proxy);
+                        }
+                        else
+#endif
+                            f.Card.QueueFree();
+                    }
                     WebDiagnostics.Mark("flight.land", $"remaining={_flights.Count - 1}");
                     _flights.RemoveAt(i);
                     f.OnLanded?.Invoke();

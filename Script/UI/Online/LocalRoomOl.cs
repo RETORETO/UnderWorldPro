@@ -109,8 +109,21 @@ namespace Script.UI.Online
             }
 
             ApplyTheme();
+            var rival = LocalMatchLauncher.Instance?.Challenge;
+            if (rival != null)
+            {
+                for (int i = 0; i < BotDeckCatalog.Profiles.Count; i++)
+                    if (BotDeckCatalog.Profiles[i].Id == rival.Id) _selectedBot[2] = i;
+            }
             BuildDeckDropdowns();
-            BuildBotToggle();
+            if (rival == null) BuildBotToggle();
+            else
+            {
+                GetNode<Label>("Panel/Seat1Panel/Seat1TitleLabel").Text = "我的卡组";
+                GetNode<Label>("Panel/Seat2Panel/Seat2TitleLabel").Text = rival.Name;
+                GetNode<Label>("Panel/HintLabel").Text = "选择自己的卡组，击败对手即可记录通关进度。";
+                _difficultyOptions[2].SetItemText(1, "普通");
+            }
 
             if (LocalMatchLauncher.Instance == null)
             {
@@ -214,7 +227,7 @@ namespace Script.UI.Online
             _difficultyOptions[seat] = difficulty;
 
             _deckFilters[seat] = new SavedDeckFilters(() => FillDropdown(seat, option));
-            _deckFilters[seat].AttachAbove(option);
+            _deckFilters[seat].AttachPicker(option);
             option.ItemSelected += index => OnSelectionChanged(seat, option.GetItemId((int)index));
             FillDropdown(seat, option);
         }
@@ -224,7 +237,8 @@ namespace Script.UI.Online
             if (option == null) return;
             bool isBot = IsBotSeat(seat);
             _suppressSignal = true;
-            _deckFilters[seat].Bar.Visible = !isBot;
+            option.Visible = isBot;
+            _deckFilters[seat].SetPickerVisible(!isBot);
             var difficulty = _difficultyOptions[seat];
             difficulty.Visible = isBot;
             option.OffsetLeft = isBot ? difficulty.OffsetRight + 10 : _pickerLeft[seat];
@@ -372,6 +386,7 @@ namespace Script.UI.Online
         {
             FillDropdown(seat, seat == 2 ? _seat2Option : _seat1Option);
             _pendingSubmit[seat] = true;
+            if (LocalMatchLauncher.Instance?.Challenge != null) OnlineClientContext.Session?.Poll();
             FlushPendingSubmits();
             RefreshState();
         }
@@ -495,6 +510,12 @@ namespace Script.UI.Online
             if (_seat2Option != null) _seat2Option.Disabled = _begun || !waiting;
             for (int seat = 1; seat <= 2; seat++)
                 if (_difficultyOptions[seat] != null) _difficultyOptions[seat].Disabled = _begun || !waiting;
+            if (launcher?.Challenge is { } rival)
+            {
+                _roomLabel.Text = $"单人挑战 · {rival.Name} · {SoloChallenge.Tiers[(int)launcher.Seat2BotDifficulty]}";
+                _seat2Option.Disabled = true;
+                _difficultyOptions[2].Disabled = true;
+            }
             if (_botCheck1 != null) _botCheck1.Disabled = _begun;
             if (_botCheck != null) _botCheck.Disabled = _begun;
             _deckFilters[1]?.SetLocked(_begun || !waiting);

@@ -779,6 +779,10 @@ namespace Script.Tests
         {
             var game = BtFixture.Game();
             var council = InstallSummerCouncil(game);
+            int version = council.VersionId;
+            game.CardManager.AddCounter(council, CouncilMarks.Exposed);
+            var fodder = game.CardManager.CreateCardInstance(JzWmFixture.Probe("season-council-seal"), 2);
+            Assert.IsTrue(game.TurnManager.SealCard(fodder, council));
             var fairy = JzWmFixture.Probe("season-fairy", "仙灵");
             for (int i = 0; i < 3; i++) JzWmFixture.Field(game, fairy);
             Assert.IsTrue(game.StackManager.IsEmpty);
@@ -788,6 +792,9 @@ namespace Script.Tests
             Top(game);
             Assert.AreEqual("凛冬王廷", council.CouncilTemplate.CardName);
             Assert.IsFalse(council.CouncilTemplate.CanBeInitialCouncil);
+            Assert.AreEqual(version, council.VersionId, "秘社转变不变版");
+            Assert.AreEqual(1, council.Counters[CouncilMarks.Exposed]);
+            Assert.AreEqual(council, fodder.SealedBy);
 
             foreach (var card in game.ZoneManager.GetZoneCards(CardZone.AreaZone, 1).Where(card => card != fourth).ToArray())
                 game.ZoneManager.MoveToHand(card, 1);
@@ -796,6 +803,9 @@ namespace Script.Tests
             Top(game);
             Assert.AreEqual(CardZone.Graveyard, fourth.CurrentZone);
             Assert.AreEqual("盛夏王廷", council.CouncilTemplate.CardName);
+            Assert.AreEqual(version, council.VersionId, "秘社转回也不变版");
+            Assert.AreEqual(1, council.Counters[CouncilMarks.Exposed]);
+            Assert.AreEqual(council, fodder.SealedBy);
         }
 
         [Scenario("SCN-ZHMSJZ02-ATTACHED-CHARACTER-PREVENTS-REVERT")]
@@ -1333,7 +1343,9 @@ namespace Script.Tests
             var night = game.CardManager.CreateCardInstance(Load("JZ056"), 1);
             game.ZoneManager.AttachAndRegister(night, CouncilMarks.GetCouncil(game.ZoneManager, 1));
             BtFixture.AssertStacked(game, night);
+            int before = night.VersionId;
             game.ZoneManager.ChangeController(night, 2);
+            Assert.AreEqual(before, night.VersionId);
             Top(game);
             var request = gateway.PendingRequestAt(0);
             Assert.AreEqual(ChoiceRequest.Kind.ForceChoice, request?.RequestKind);
@@ -1341,7 +1353,7 @@ namespace Script.Tests
             Assert.IsTrue(string.IsNullOrEmpty(night.ChosenSubCategory), "未确认时不写入");
             Assert.AreEqual(night.UID, game.StackManager.Resolving?.SourceCardUid);
             gateway.AnswerAt(0, "行尸");
-            Assert.IsTrue(string.IsNullOrEmpty(night.ChosenSubCategory), "旧触发不可改写夺控后的新身份");
+            Assert.AreEqual("行尸", night.ChosenSubCategory, "夺控未换身份，仍可写入原触发座位的选择");
             Assert.IsFalse(game.EffectEngine.HasPendingSettlement);
         }
 
@@ -1602,8 +1614,8 @@ namespace Script.Tests
             if (loseHost)
             {
                 int oldVersion = host.VersionId;
-                game.ZoneManager.ChangeController(host, 2);
-                Assert.IsTrue(host.VersionId != oldVersion);
+                host.BumpVersion();
+                Assert.IsTrue(host.VersionId != oldVersion, "预测期间发生真正换版，而非只改操控者");
             }
             gateway.AnswerManyAt(0, ownTop.Reverse().Select(c => c.UID).ToArray());
 

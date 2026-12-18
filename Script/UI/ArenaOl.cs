@@ -764,6 +764,10 @@ namespace Script.UI
                     .HasPoint(button.GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition);
         }
 
+#if GODOT_WEB
+        internal bool StageLocalOpening { get; set; }
+#endif
+
         public override void _Ready()
         {
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
@@ -837,6 +841,15 @@ namespace Script.UI
                 _arrowLayer.AddChild(_handTargetArrow);
             }
 
+#if GODOT_WEB
+            if (StageLocalOpening) return;
+#endif
+            BuildPresentationTools();
+            BuildArenaCommands();
+        }
+
+        internal void BuildPresentationTools()
+        {
             // 【鼠标悬浮预览】联机侧同样接管：查看者＝本机座位（`_viewSeat`）。
             // 判定＝同一份 `CovertInspectRule` 单一真相源：自己的卡（含暗藏者）与公开卡可弹；
             // **对手手牌**在联机投影里本就是隐藏占位（`IsHidden`，无模板）→ 判定直接为假；
@@ -882,6 +895,10 @@ namespace Script.UI
             using (new FrameAuditSpan("audit.backdrop"))
 #endif
                 ArenaBackdrop.Apply(this);
+        }
+
+        internal void BuildArenaCommands()
+        {
 
             // 【2026-11-04】让过按钮栏：把「让过」从窄面板(140px)搬到本方区底部，
             // 与「直到[阶段▾]让过」「智能让过」并排（见 `BuildPassActionBar`）。
@@ -1344,6 +1361,7 @@ namespace Script.UI
         public void DetachLauncher()
         {
             foreach (var pool in _handPools) pool.Clear();
+            foreach (var pool in _gravePools) pool.Clear();
             if (_matchClient != null) _matchClient.OnClientSnapshot -= OnSnapshotReceived;
             // 【行动权计时】会话是进程级长寿命对象：不退订会把时钟继续打在已释放的节点上
             if (_clockSession != null) _clockSession.OnActionClock -= OnActionClock;
@@ -1446,6 +1464,8 @@ namespace Script.UI
         /// </summary>
         private void ResetViewStateForSeatSwitch()
         {
+            ClearFieldTimeMarkers();
+            _counterMotion?.Reset();
             _activationSelectionBusy = false;
             _noticeWindowOpen = false;
             _handPickActive = false;
@@ -1529,6 +1549,7 @@ namespace Script.UI
         /// </summary>
         public override void _ExitTree()
         {
+            _counterMotion?.Reset();
             WebDiagnostics.Mark("arena.exit");
             ReleasePhaseInput();
             CardPreviewBus.Detach(_hoverPreview);   // 【鼠标悬浮预览】反注册（避免悬挂引用）
@@ -3751,6 +3772,7 @@ namespace Script.UI
 
         private bool OpenOnlineActivationCostWindow(Script.Net.ChoiceRequest req)
         {
+            if (req.IsTimeMarkerCost && OpenTimeMarkerCost(req)) return true;
             var uids = req.OptionUids ?? new List<string>();
             var labels = req.OptionLabels ?? new List<string>();
             var maxes = req.OptionMaxAmounts ?? new List<int>();
@@ -4927,6 +4949,7 @@ namespace Script.UI
                 CancelLabel = string.IsNullOrEmpty(call.CancelLabel) ? "取消" : call.CancelLabel,
                 PickCount = maxCards,
                 MinPick = minCards,
+                TimeMarkerLimits = call.TimeMarkerLimits,
                 OnPickedMany = picked =>
                 {
                     var uids = new List<string>();
@@ -6025,7 +6048,9 @@ namespace Script.UI
                         string name = child.Name.ToString();
                         // 同一排卡的第一个实例可能叫 CardUI，也可能因旧节点尚未释放而带 @。
                         // 按兄弟顺序比较所有卡，保留父路径、UID 和实际顺序。
-                        string seg = (child is CardUI || string.IsNullOrEmpty(name) || name.StartsWith("@", StringComparison.Ordinal))
+                        // 同名地区牌由 Godot 自动改名，分数区按实际排列和实例 UID 对比。
+                        bool scoredArea = child is AreaCardUI && (node == _scoreContainer1 || node == _scoreContainer2);
+                        string seg = (child is CardUI || scoredArea || string.IsNullOrEmpty(name) || name.StartsWith("@", StringComparison.Ordinal))
                             ? "#" + autoIdx++
                             : name;
                         string childPath = path + "/" + seg;
@@ -6034,6 +6059,7 @@ namespace Script.UI
                             var c = (Control)child;
                             var m = c.Modulate;
                             string uid = child is CardUI cu ? (cu.Instance?.UID ?? "-")
+                                       : scoredArea ? ((AreaCardUI)child).InstanceUid
                                        : child is CouncilCardUI cc ? (cc.Instance?.UID ?? "-")
                                        : "-";
                             lines.Add($"{childPath}|{uid}|{(c.Visible ? 1 : 0)}|{c.Rotation.ToString("F2")}"
@@ -6485,6 +6511,11 @@ namespace Script.UI
             ulong t0 = 0, tClear = 0, tArrange = 0, tLedger = 0;
             if (TimingLogEnabled) t0 = Time.GetTicksUsec();
             // 【R1b】子步骤打点：把"建节点 + 排版"那一段拆开（见 `TimingVerboseEnabled`）。
+#if GODOT_WEB
+            ulong peakStart = WebPerfParams.SnapshotPerf ? Time.GetTicksUsec() : 0;
+            ulong longest = 0;
+            int step = 0, slowStep = -1;
+#endif
             var vSteps = TimingVerboseEnabled ? new System.Text.StringBuilder() : null;
             ulong vLast = 0;
             if (TimingLogEnabled) vLast = Time.GetTicksUsec();
@@ -6497,6 +6528,16 @@ namespace Script.UI
 #endif
             void Mark(string name)
             {
+#if GODOT_WEB
+                if (peakStart != 0)
+                {
+                    ulong stamp = Time.GetTicksUsec();
+                    ulong duration = stamp - peakStart;
+                    if (duration > longest) { longest = duration; slowStep = step; }
+                    peakStart = stamp;
+                    step++;
+                }
+#endif
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
                 if (auditParts)
                 {
@@ -6539,13 +6580,39 @@ namespace Script.UI
             {
                 // 手牌/墓地/资产区：ZoneManager 投影区域桶（玩家卡，PlayerTemplate != null）
                 // 【P1】座位→容器走视角归一：本方恒在下方
+#if GODOT_WEB
+                ulong playerStart = peakStart;
+                void PlayerMark(int part)
+                {
+                    if (playerStart == 0) return;
+                    ulong now = Time.GetTicksUsec();
+                    ulong elapsed = now - playerStart;
+                    if (elapsed >= 4000) WebDiagnostics.Mark("ui.player", $"{part} {elapsed}");
+                    playerStart = now;
+                }
+#endif
                 RebuildHandPart(RebuildPart.Hand1, 1, zone.GetZoneCards(CardZone.Hand, 1), forceAll);
+#if GODOT_WEB
+                PlayerMark(0);
+#endif
                 RebuildHandPart(RebuildPart.Hand2, 2, zone.GetZoneCards(CardZone.Hand, 2), forceAll);
+#if GODOT_WEB
+                PlayerMark(1);
+#endif
                 GraveZoneOf(1)?.SetHeadquarters(zone.HasHeadquarters(1));
                 GraveZoneOf(2)?.SetHeadquarters(zone.HasHeadquarters(2));
                 RebuildGraveyardPart(zone.GetGraveyardCards(1), zone.GetGraveyardCards(2), forceAll);
+#if GODOT_WEB
+                PlayerMark(2);
+#endif
                 RebuildAssetPart(RebuildPart.Asset1, 1, zone.GetZoneCards(CardZone.AssetZone, 1), forceAll);
+#if GODOT_WEB
+                PlayerMark(3);
+#endif
                 RebuildAssetPart(RebuildPart.Asset2, 2, zone.GetZoneCards(CardZone.AssetZone, 2), forceAll);
+#if GODOT_WEB
+                PlayerMark(4);
+#endif
             }
             Mark("玩家区");
 
@@ -6586,7 +6653,8 @@ namespace Script.UI
             if (BeginPart(RebuildPart.Council, SigCouncil(snap), forceAll)) RebuildCouncils(snap);
             var attachments = SigAttachSeal();
             if (BeginPart(RebuildPart.AttachSeal, attachments, forceAll)) RebuildAttachmentsAndSeals(attachments);
-            if (BeginPart(RebuildPart.Score, SigScore(), forceAll)) RebuildScoreZone(snap);
+            var scoreSignature = SigScore();
+            if (BeginPart(RebuildPart.Score, scoreSignature, forceAll)) RebuildScoreZone(scoreSignature);
             // 堆叠 / 势力标记**不分区**：它们不是卡节点重建 —— 堆叠条目自带 S7 的差异淡入（自己就有"变没变"的判据，
             // 再套一层签名等于两套口径），势力标记是幂等的几行文字（5 个槽位，成本可忽略）。
             Mark("Attachments");
@@ -6618,6 +6686,7 @@ namespace Script.UI
             // 一旦 `ApplyAll` 回跳就不再是了）。下一份快照规划迁移时读的就是它 ——
             // 牌库/堆叠这种"没有卡节点"的桶也在这里拿到锚点姿态，于是"抽牌从牌堆起飞"不再需要猜。
             WriteLedger(snap);
+            _syncedOrigins.Clear();
             Mark("Ledger");
             if (TimingLogEnabled) tLedger = Time.GetTicksUsec();
 
@@ -6673,11 +6742,17 @@ namespace Script.UI
                          + $" 跳过={_partSkipped}");
             }
             Mark("Motion");
+#if GODOT_WEB
+            if (longest >= 4000) WebDiagnostics.Mark("ui.slowest", $"{slowStep} {longest}");
+#endif
             LastRebuiltPartsForTest = _partTrace.ToString();
             LastSkippedPartsForTest = _partSkipped;
             RebuildCountForTest++;
 
             // 诊断日志：战场重建完成（用于排查"进入对战后没有卡牌"这类问题——能从日志直接看到手牌/场上数量）
+#if GODOT_WEB
+            if (VerbosePresentation)
+#endif
             GD.Print($"[ArenaOl] 战场已按快照重建：手牌 {_p1Hand?.GetChildCount() ?? 0}/{_p2Hand?.GetChildCount() ?? 0}"
                 + $"，争夺区 {CountAllAreaCards()} 张，地区 {_areaSlots.Count} 个，堆叠 {_stackContainer?.GetChildCount() ?? 0}");
             LogTappedCardSample();
@@ -6694,6 +6769,7 @@ namespace Script.UI
         private void ApplySnapshotChrome(GameSnapshot snap)
         {
             if (snap == null) return;
+            SyncCounterMotion(snap);
 
             // 【FIX07·2026-11-14】牌库顶可检视授权（LC001）必须在**每一份被应用的快照**上刷新。
             // 原先只在 `ApplySnapshot`（重建路径）里调 ⇒ 零变化捷径（`cmds.Count == 0 && !animate`）
@@ -6829,6 +6905,11 @@ namespace Script.UI
             if (_handPickActive)
             {
                 RefreshHandPick();
+                return;
+            }
+            if (_fieldTimeMarkers != null)
+            {
+                RefreshFieldTimeMarkers();
                 return;
             }
             if (_onlineMultiPickActive)
@@ -7244,10 +7325,19 @@ namespace Script.UI
 
         // 每席独立，明牌只复用同 UID 的手牌，暗牌只复用无实例的卡背。
         private readonly HandPool[] _handPools = { new(), new() };
+        // 同一 UID 只在原区域、原座位复用，避免跨区继承事件和交互状态。
+        private readonly HandPool[] _gravePools = { new(4), new(4) };
+        private readonly List<CardUI> _graveOrder = new();
+        private readonly Dictionary<CardUI, string>[] _nextGraveStamps = { new(), new() };
         private sealed class HandPool
         {
-            private const int Limit = 12;
-            private readonly List<CardUI> _idle = new(Limit);
+            private readonly int _limit;
+            private readonly List<CardUI> _idle;
+            public HandPool(int limit = 12)
+            {
+                _limit = limit;
+                _idle = new(limit);
+            }
             public int Hits, Misses;
             public int Count => _idle.Count;
 
@@ -7270,7 +7360,7 @@ namespace Script.UI
             public void Return(CardUI ui)
             {
                 ui.ResetForHandPool();
-                if (_idle.Count == Limit)
+                if (_idle.Count == _limit)
                 {
                     var oldest = _idle[0];
                     _idle.RemoveAt(0);
@@ -7295,31 +7385,57 @@ namespace Script.UI
 #if GODOT_WEB
         private void PrepareSpareCard(ulong start)
         {
-            if (!_partHistoryReady || _cardUIScene == null || _snapshotQueue.HasPending ||
-                GameInitializer.ProjectedThisFrame || _matchResultShown ||
-                (_cardReserve != null && _cardReserve.GetChildCount() >= 3) ||
+            if (!_partHistoryReady || GameInitializer.ProjectedThisFrame || _matchResultShown ||
                 Time.GetTicksUsec() - start >= 2000) return;
-            ReserveCard();
+            if (_snapshotQueue.HasPending)
+            {
+                // A flight can hold the next UI update. Only prepare rows already
+                // required by the waiting stack, never speculate during a drain.
+                int growth = (_snapshotQueue.Latest?.Stack?.Count ?? 0) - _stackRows.Count;
+                if (growth > 0 && _stackEntryScene != null &&
+                    (_stackReserve?.GetChildCount() ?? 0) < Math.Min(3, growth))
+                {
+                    PrepareStackRow();
+                    return;
+                }
+                // 动画阻塞刷新期间按待应用快照补足墓地新增卡。每帧最多一个，不延迟投递。
+                int spare = _cardReserve?.GetChildCount() ?? 0;
+                if (_cardUIScene != null && spare < 8 && _snapshotQueue.Latest?.Zones is { } zones)
+                {
+                    int needed = 0;
+                    foreach (var row in zones)
+                    {
+                        if (row == null || !row.Zone.IsGraveyardLike() || string.IsNullOrEmpty(row.Uid) ||
+                            _graveyardCardUIMap.ContainsKey(row.Uid)) continue;
+                        if (++needed <= spare) continue;
+                        ReserveCard();
+                        break;
+                    }
+                }
+                return;
+            }
+            if (_cardUIScene != null && (_cardReserve?.GetChildCount() ?? 0) < 6) ReserveCard();
         }
 
-        private int _openingSlices;
-        private bool PrepareOpeningHand()
+        internal void AdoptOpeningCards(Control reserve)
         {
-            if (_openingSlices >= 2 || _partHistoryReady || _snapshotQueue.Applied != null ||
-                _cardUIScene == null || _choicesAwaitingPresentation.Count != 0 ||
-                !_snapshotQueue.HasPending || _snapshotQueue.IsDeferred || _matchResultShown ||
-                _snapshotQueue.Latest.PendingInput != null) return false;
-            var cards = _matchClient?.ClientZoneManager?.GetZoneCards(CardZone.Hand, _viewSeat);
-            int count = Math.Min(5, cards?.Count ?? 0);
-            if ((_cardReserve?.GetChildCount() ?? 0) >= count) return false;
+            if (reserve == null) return;
+            _cardReserve = reserve;
+            AddChild(reserve);
+        }
 
-            // Only prepare unbound nodes. Never dequeue a partial snapshot or
-            // interrupt a choice. The next pump uses the latest authoritative state.
-            _openingSlices++;
-            ulong start = Time.GetTicksUsec();
-            do { ReserveCard(); }
-            while (_cardReserve.GetChildCount() < count && Time.GetTicksUsec() - start < 5000);
-            return true;
+        // The reserve contains only unbound rows. Retired rows may still have
+        // animation callbacks or pending art, so they never enter this reserve.
+        private Control _stackReserve;
+        private void PrepareStackRow()
+        {
+            if (_stackReserve == null)
+            {
+                _stackReserve = new Control { Visible = false, ProcessMode = ProcessModeEnum.Disabled,
+                    MouseFilter = MouseFilterEnum.Ignore };
+                AddChild(_stackReserve);
+            }
+            _stackReserve.AddChild(_stackEntryScene.Instantiate<StackEntryUI>());
         }
 
         private void ReserveCard()
@@ -7330,7 +7446,9 @@ namespace Script.UI
                     MouseFilter = MouseFilterEnum.Ignore };
                 AddChild(_cardReserve);
             }
-            _cardReserve.AddChild(_cardUIScene.Instantiate<CardUI>());
+            var card = _cardUIScene.Instantiate<CardUI>();
+            _cardReserve.AddChild(card);
+            card.PrepareBattlePlate();
         }
 #endif
         private CardUI NewBattleCard()
@@ -7417,17 +7535,18 @@ namespace Script.UI
             }
         }
 
-        private readonly Dictionary<CardInstance, (int Start, int Length)> _pileRanges = new();
+        private readonly Dictionary<CardInstance, (int Start, int Length, int Cost)> _pileRanges = new();
         private readonly Dictionary<CardUI, string>[] _shownPiles = { new(), new(), new(), new() };
 
         private bool BindPileCard(CardUI ui, CardInstance inst, string signature,
             Dictionary<CardUI, string> previous, Dictionary<CardUI, string> updated, bool asset)
         {
-            var (start, length) = _pileRanges[inst];
+            var (start, length, cost) = _pileRanges[inst];
             bool reused = previous.TryGetValue(ui, out string stamp);
             if (!reused || !signature.AsSpan(start, length).SequenceEqual(stamp.AsSpan()))
             {
-                SetupCardUI(ui, inst, asset ? ComputeClientCostMod(inst) : null);
+                // 墓地同样使用本座位快照，不再经 CardUI 回查权威引擎的全场持续效果。
+                SetupCardUI(ui, inst, cost);
                 stamp = signature.Substring(start, length);
             }
             updated[ui] = stamp;
@@ -7438,9 +7557,11 @@ namespace Script.UI
 
         private void RebuildGraveyardInto(GraveyardZone graveZone, List<CardInstance> instances, int index, string signature)
         {
-            var pool = new PlayerCards(graveZone, _graveyardCardUIMap, this);
-            var updated = new Dictionary<CardUI, string>(instances?.Count ?? 0);
-            var ordered = new List<CardUI>(instances?.Count ?? 0);
+            var pool = new PlayerCards(graveZone, _graveyardCardUIMap, this, pool: _gravePools[index], fades: _uiFades);
+            var updated = _nextGraveStamps[index];
+            updated.Clear();
+            var ordered = _graveOrder;
+            ordered.Clear();
             foreach (var inst in instances ?? new List<CardInstance>())
             {
                 if (inst?.PlayerTemplate == null || inst.IsHidden) continue;
@@ -7450,9 +7571,12 @@ namespace Script.UI
                 else RegisterGraveyardCardUI(inst, ui);
                 ordered.Add(ui);
             }
+            _nextGraveStamps[index] = _shownPiles[index];
+            _nextGraveStamps[index].Clear();
             _shownPiles[index] = updated;
             pool.Finish();
             graveZone.SetOrderedCards(ordered);
+            ordered.Clear();
         }
 
         private void RebuildAssetsInto(Control container, System.Collections.Generic.List<CardInstance> instances, int index, string signature)
@@ -7563,48 +7687,34 @@ namespace Script.UI
             var zone = _matchClient?.ClientZoneManager;
             if (zone == null) return;
 
-            foreach (var ui in _councilCardUIMap.Values)
-                if (ui != null && GodotObject.IsInstanceValid(ui)) ui.QueueFree();
+            // 先移除旧映射，两边都处理完才释放未复用的节点，避免换位时误删新绑定。
+            var previous = new Dictionary<string, CouncilCardUI>(_councilCardUIMap);
             _councilCardUIMap.Clear();
-
             for (int p = 1; p <= 2; p++)
             {
-                var container = CouncilCtr(p);   // 【P1】视角归一
+                var container = CouncilCtr(p);
                 if (container == null) continue;
-                foreach (Node child in container.GetChildren())
-                    if (child is CouncilCardUI ccu)
-                    {
-                        container.RemoveChild(ccu);
-                        ccu.QueueFree();
-                    }
-
-                var cards = new System.Collections.Generic.List<Control>();
-                // 【2026-09】全量重建：先清空本玩家旧秘社 UI 的登记，避免"秘社重放/移除"后残留已释放节点的条目
-                // （选目标命中与高亮都按 UID 查本表，残留条目会指向已 QueueFree 的节点）。
-                {
-                    var stale = new System.Collections.Generic.List<string>();
-                    foreach (var kv in _councilCardUIMap)
-                        if (kv.Value == null || !GodotObject.IsInstanceValid(kv.Value) || kv.Value.Instance?.ControllerId == p)
-                            stale.Add(kv.Key);
-                    foreach (var uid in stale)
-                    {
-                        if (_councilCardUIMap.TryGetValue(uid, out var old) && old != null && GodotObject.IsInstanceValid(old))
-                            old.CouncilDoubleClicked -= OnCouncilDoubleClicked;
-                        _councilCardUIMap.Remove(uid);
-                    }
-                }
+                var cards = new List<Control>();
                 foreach (var inst in zone.GetZoneCards(CardZone.CouncilZone, p))
                 {
-                    if (inst == null || inst.CouncilTemplate == null) continue;
-                    var ui = _councilUIScene.Instantiate<CouncilCardUI>();
-                    container.AddChild(ui);
-                    ui.Setup(inst);   // 秘社 UI 是另一种类型（CouncilCardUI），不参与"卡面势力"注入
+                    if (inst?.CouncilTemplate == null) continue;
+                    if (previous.TryGetValue(inst.UID, out var ui) && IsInstanceValid(ui) &&
+                        !ui.IsQueuedForDeletion() && ui.GetParent() == container &&
+                        ReferenceEquals(ui.Instance, inst) && ui.BoundTemplateUid == inst.CouncilTemplate.UID)
+                    {
+                        previous.Remove(inst.UID);
+                        ui.SetInverted(inst.IsTransformed);
+                    }
+                    else
+                    {
+                        ui = _councilUIScene.Instantiate<CouncilCardUI>();
+                        container.AddChild(ui);
+                        ui.Setup(inst);
+                        ui.CouncilDoubleClicked += OnCouncilDoubleClicked;
+                    }
                     ui.SetTapped(inst.IsTapped);
-                    // 【2026-10-29 用户口径】秘社卡与角色卡同一套角标：中段「封印区×N / 附属区×N」+ 右下角指示物。
-                    // 秘社 UI 不走 SetupCardUI（那是 CardUI 专用），必须在这里显式补一次。
                     CardBadges.ApplyFor(ui, inst);
                     _councilCardUIMap[inst.UID] = ui;
-                    ui.CouncilDoubleClicked += OnCouncilDoubleClicked;
                     cards.Add(ui);
                 }
                 // 与单机 Arena 一致：经共享排版设置位置/尺寸/枢轴/TargetPosition（全局），
@@ -7613,6 +7723,13 @@ namespace Script.UI
                 int restMarks = snap.CoreRestMarks != null && snap.CoreRestMarks.TryGetValue(p, out var rest) ? rest : 0;
                 RebuildCoreArea(container, HandCtr(p), snap.CoreAreaPlayers?.Contains(p) == true,
                     zone.GetZoneCards(CardZone.CoreZone, p), restMarks);
+            }
+            foreach (var ui in previous.Values)
+            {
+                if (!IsInstanceValid(ui)) continue;
+                ui.CouncilDoubleClicked -= OnCouncilDoubleClicked;
+                ui.GetParent()?.RemoveChild(ui);
+                ui.QueueFree();
             }
         }
 
@@ -7647,16 +7764,13 @@ namespace Script.UI
             region.Size = cardSize;
             if (restMarks > 0)
             {
-                var indicator = new Label
+                var indicator = new CounterGlyph
                 {
-                    Text = $"休整 ×{restMarks}",
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    MouseFilter = MouseFilterEnum.Ignore,
+                    Name = "CoreRest", Position = new Vector2(4, cardSize.Y - 40),
+                    Size = new Vector2(cardSize.X - 8, 32)
                 };
                 region.AddChild(indicator);
-                indicator.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
-                indicator.AddThemeColorOverride("font_outline_color", Colors.Black);
-                indicator.AddThemeConstantOverride("outline_size", 4);
+                indicator.Bind(GameMarkers.Rest, restMarks, 32, indicator.Size.X);
             }
             float nextSlotX = cardSize.X + gap;
             foreach (var core in cards)
@@ -7922,7 +8036,7 @@ namespace Script.UI
                 RowLayoutsForTest++;
                 CardLayoutHelper.LayoutAreaRow(container, roles, attachSeals,
                     row => zone.ApplyCovertDisplayOrder(row, c => (c as CardUI)?.Instance));
-                ApplyOnlineRoleMarkers(roles);
+                // 普通角色的标记已由 SetupCardUI 清理。
                 ApplyOnlineRoleMarkers(attachSeals);
                 _rowSizes[container] = container.Size;
             }
@@ -8118,59 +8232,88 @@ namespace Script.UI
                 _areaCardUIMap.Remove(card.InstanceUid);
         }
 
-        /// <summary>重建分数区（ScoreZone）：渲染赢取地区/计分卡，并从快照刷新双方胜利分数。</summary>
-        private void RebuildScoreZone(GameSnapshot snap)
+        // 只在当前分数区签名内使用范围，避免每份快照为每张计分卡分配字符串。
+        private readonly Dictionary<CardInstance, (int Start, int Length)> _scoreKeys = new();
+        private readonly Dictionary<Control, string> _scoreFaces = new();
+
+        private void RebuildScoreZone(string signature)
         {
             var zone = _matchClient?.ClientZoneManager;
             if (zone == null) return;
-
+            var previous = new Dictionary<Control, string>(_scoreFaces);
+            _scoreFaces.Clear();
             for (int p = 1; p <= 2; p++)
             {
-                var container = ScoreCtr(p);   // 【P1】视角归一
+                var container = ScoreCtr(p);
                 if (container == null) continue;
-                // 【7-1】分数区也会放玩家卡（`CardUI`），清容器时同样要摘主表登记。
-                UnmapCardsIn(container);
-                foreach (Node child in container.GetChildren())
-                    if (child is CardUI || child is AreaCardUI)
-                    {
-                        if (child is AreaCardUI oldArea) UnmapAreaCard(oldArea);
-                        container.RemoveChild(child);
-                        child.QueueFree();
-                    }
-
+                var old = GatherCardUIs(container);
+                var ordered = new List<Control>(old.Count);
                 foreach (var inst in zone.GetZoneCards(CardZone.ScoreZone, p))
                 {
-                    if (inst == null) continue;
+                    if (inst == null || !_scoreKeys.TryGetValue(inst, out var range)) continue;
+                    var key = signature.AsSpan(range.Start, range.Length);
+                    Control node = null;
                     if (inst.AreaTemplate == null && inst.PlayerTemplate != null)
                     {
-                        var ui = _cardUIScene.Instantiate<CardUI>();
-                        container.AddChild(ui);
-                        SetupCardUI(ui, inst, ComputeClientCostMod(inst));
-                        ui.SetFace(true);
-                        ui.CanDrag = false;
-                        ui.SetRestVisualScale(CardZoneScaleAnim.AssetThumbScale);
-                        RegisterOnlineCardUI(inst, ui);
+                        if (!_cardUIMap.TryGetValue(inst.UID, out var ui) || !IsInstanceValid(ui) ||
+                            ui.IsQueuedForDeletion() || ui.GetParent() != container || !ReferenceEquals(ui.Instance, inst))
+                        {
+                            ui = NewBattleCard();
+                            container.AddChild(ui);
+#if GODOT_WEB
+                            ui.AllowMotionSleep = true;
+#endif
+                            RegisterOnlineCardUI(inst, ui);
+                        }
+                        if (!previous.TryGetValue(ui, out var shown) || !key.SequenceEqual(shown.AsSpan()))
+                        {
+                            SetupCardUI(ui, inst, ComputeClientCostMod(inst));
+                            ui.SetFace(true);
+                            ui.CanDrag = false;
+                            ui.SetRestVisualScale(CardZoneScaleAnim.AssetThumbScale);
+                        }
+                        node = ui;
                     }
                     else if (inst.AreaTemplate != null && _areaCardUIScene != null)
                     {
-                        var ui = _areaCardUIScene.Instantiate<AreaCardUI>();
-                        container.AddChild(ui);
-                        ui.Setup(inst.AreaTemplate, inst.UID);   // 传 UID：登记表与悬浮浮层的实例编号都要
-                        ui.SetFace(true);
-                        ui.SetRestVisualScale(CardZoneScaleAnim.AssetThumbScale);
-                        // 【2026-10-21】Pass ＝ 收 hover 但不吞事件（分数区赢取地区也要能悬浮看卡面）
-                        ui.MouseFilter = MouseFilterEnum.Pass;
-                        // 【2026-11-04·M4】登记分数区里的地区卡：与槽位里那张是**不同的节点**，
-                        // 只有两边都登记，"赢取 → 飞进分数区"才能拿到起点。
-                        if (!string.IsNullOrEmpty(inst.UID)) _areaCardUIMap[inst.UID] = ui;
+                        if (!_areaCardUIMap.TryGetValue(inst.UID, out var ui) || !IsInstanceValid(ui) ||
+                            ui.IsQueuedForDeletion() || ui.GetParent() != container ||
+                            !previous.TryGetValue(ui, out var shown) || !key.SequenceEqual(shown.AsSpan()))
+                        {
+                            ui = _areaCardUIScene.Instantiate<AreaCardUI>();
+                            container.AddChild(ui);
+                            ui.Setup(inst.AreaTemplate, inst.UID);
+                            ui.SetFace(true);
+                            ui.UpdateScoredArea(inst);
+                            ui.SetRestVisualScale(CardZoneScaleAnim.AssetThumbScale);
+                            ui.MouseFilter = MouseFilterEnum.Pass;
+                            _areaCardUIMap[inst.UID] = ui;
+                        }
+                        node = ui;
                     }
+                    if (node == null) continue;
+                    _scoreFaces[node] = previous.TryGetValue(node, out var prior) && key.SequenceEqual(prior.AsSpan())
+                        ? prior : key.ToString();
+                    ordered.Add(node);
                 }
-                CardLayoutHelper.LayoutStacked(container, GatherCardUIs(container));   // 【P4】资产/分数区改层叠
+                foreach (var node in old)
+                {
+                    if (_scoreFaces.ContainsKey(node)) continue;
+                    if (node is AreaCardUI area) UnmapAreaCard(area);
+                    if (node is CardUI card && card.Instance?.UID is string uid &&
+                        _cardUIMap.TryGetValue(uid, out var mapped) && mapped == card)
+                        _cardUIMap.Remove(uid);
+                    container.RemoveChild(node);
+                    node.QueueFree();
+                }
+                if (old.SequenceEqual(ordered)) continue;
+                int start = container.GetChildCount() - ordered.Count;
+                for (int i = 0; i < ordered.Count; i++)
+                    if (ordered[i].GetIndex() != start + i) container.MoveChild(ordered[i], start + i);
+                CardLayoutHelper.LayoutStacked(container, ordered);
             }
         }
 
-        /// <summary>收集容器内所有可排版的卡面（玩家卡 + 地区卡）。
-        /// 分数区会同时出现两者（赢得的地区卡按 `AreaCardUI` 渲染），漏掉地区卡会让它们停在 (0,0) 互相盖住。</summary>
         private System.Collections.Generic.List<Control> GatherCardUIs(Control container)
         {
             var list = new System.Collections.Generic.List<Control>();
@@ -8258,9 +8401,11 @@ namespace Script.UI
             _lastStackForScroll = snaps;
             if (_stackEntryScene == null) return;
             int prefix = MatchStackRows(entries, resolving);
+            bool hasTargets = false;
             for (int i = 0; i < _stackRows.Count; i++)
             {
                 var entry = i < entries.Count ? entries[i] : resolving;
+                hasTargets |= entry.Targets is { Count: > 0 };
                 var snap = (snaps != null && i < snaps.Count) ? snaps[i] : null;
                 var ui = _stackRows[i];
                 if (ui != null)
@@ -8272,7 +8417,15 @@ namespace Script.UI
                     continue;
                 }
 
-                ui = _stackEntryScene.Instantiate<StackEntryUI>();
+#if GODOT_WEB
+                if (_stackReserve?.GetChildCount() > 0)
+                {
+                    ui = _stackReserve.GetChild<StackEntryUI>(-1);
+                    _stackReserve.RemoveChild(ui);
+                }
+                else
+#endif
+                    ui = _stackEntryScene.Instantiate<StackEntryUI>();
                 _stackRows[i] = ui;
                 _stackContainer.AddChild(ui);
                 if (ui.GetIndex() != i) _stackContainer.MoveChild(ui, i);
@@ -8301,7 +8454,7 @@ namespace Script.UI
                 if (i == followIndex) FollowStackEntry(ui);
             }
 
-            RedrawStackArrows();
+            if (hasTargets || _stackArrows.Count != 0) RedrawStackArrows();
         }
 
         /// <summary>
@@ -8540,6 +8693,27 @@ namespace Script.UI
         internal bool TryGetAnyCardUiRectForTest(string uid, out Rect2 rect)
             => TryGetAnyCardUiRect(uid, out rect);
 
+        private readonly CounterMotion _counterMotion = DisplayServer.GetName() == "headless" ? null : new();
+
+        private void SyncCounterMotion(GameSnapshot snap)
+        {
+            if (_counterMotion == null) return;
+            _counterMotion.Begin(snap.PublicHistoryMatchId, _viewSeat);
+            foreach (var (uid, card) in _cardUIMap)
+                if (IsInstanceValid(card) && card.Instance is { } inst && card.IsFaceUp &&
+                    CounterMotion.OnField(inst.CurrentZone, card.StackedMode))
+                    _counterMotion.Card(uid, card);
+            foreach (var (uid, council) in _councilCardUIMap)
+                if (IsInstanceValid(council) && council.IsFaceUp) _counterMotion.Card(uid, council);
+            foreach (var slot in _areaSlots)
+                if (IsInstanceValid(slot) && slot.GetAreaCardUI() is { IsFaceUp: true } area)
+                    _counterMotion.Area(slot.AreaUID, area);
+            for (int seat = 1; seat <= 2; seat++)
+                if (CouncilCtr(seat)?.GetNodeOrNull<Control>("CoreArea/CoreAreaCard") is { } core)
+                    _counterMotion.Core(seat == 1 ? "core:1" : "core:2", core);
+            _counterMotion.End();
+        }
+
         /// <summary>刷新各地区势力标记（从客户端投影 AreaManager 读取）。</summary>
         private void RefreshAreaMarks()
         {
@@ -8610,9 +8784,64 @@ namespace Script.UI
             }
         }
 
+        // Web 触屏模拟的左键可能没有 DoubleClick。只补标原事件，让拖拽、地区和 GUI 共用一次判定。
+        internal sealed class TouchDoubleTap
+        {
+            private const ulong WindowMs = 420;
+            private const float Slop = 24; // 战场视口坐标
+            private string _target;
+            private Vector2 _start;
+            private ulong _time;
+            private bool _released;
+
+            internal void Update(InputEvent ev, ulong now, string target = null)
+            {
+                if (ev is InputEventMouseMotion motion)
+                {
+                    if (_target != null && !_released && motion.GlobalPosition.DistanceTo(_start) > Slop)
+                        _target = null;
+                    return;
+                }
+                if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
+                if (mb.Device != InputEvent.DeviceIdEmulation || mb.Canceled || mb.DoubleClick)
+                {
+                    _target = null;
+                    return;
+                }
+                if (!mb.Pressed)
+                {
+                    _released = mb.GlobalPosition.DistanceTo(_start) <= Slop;
+                    return;
+                }
+                if (_released && target != null && target == _target && now - _time <= WindowMs
+                    && mb.GlobalPosition.DistanceTo(_start) <= Slop)
+                {
+                    mb.DoubleClick = true;
+                    _target = null;
+                    return;
+                }
+                _target = target;
+                _start = mb.GlobalPosition;
+                _time = now;
+                _released = false;
+            }
+        }
+
+        private readonly TouchDoubleTap _touchDoubleTap = new();
+
         /// <summary>反引号 ` 切换 PM 命令输入框可见性（与单机 Arena 的按键一致，Key 96）。</summary>
         public override void _Input(InputEvent @event)
         {
+            if (@event is InputEventMouse)
+            {
+                string target = null;
+                if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } touch
+                    && touch.Device == InputEvent.DeviceIdEmulation && !PhaseInputLocked
+                    && !_activationTargetActive && !_activationSelectionBusy && !_noticeWindowOpen
+                    && _badgePeek?.ContainsGlobalPoint(touch.GlobalPosition) != true)
+                    target = PickPmDirectUidAt(touch.GlobalPosition) ?? PickPmAreaAt(touch.GlobalPosition)?.AreaUID;
+                _touchDoubleTap.Update(@event, Time.GetTicksMsec(), target);
+            }
             CancelStackFollowOnScrollInput(@event);
             if (PanAreas(@event)) { AcceptEvent(); return; }
             if (PhaseInputLocked)
@@ -8723,6 +8952,23 @@ namespace Script.UI
                 AcceptEvent();
                 return;
             }
+
+            if (_fieldTimeMarkers != null && @event is InputEventMouseButton { Pressed: true } markerClick
+                && markerClick.ButtonIndex is MouseButton.Left or MouseButton.Right)
+            {
+                string uid = PickLegalActivationTargetAt(markerClick.GlobalPosition);
+                if (uid != null)
+                {
+                    ChangeFieldTimeMarkers(uid, markerClick.ButtonIndex == MouseButton.Left ? 1 : -1);
+                    AcceptEvent();
+                }
+                return;
+            }
+
+            // 指示物翻页交给卡面 GUI，避免同时发动能力或起拖。
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } tap &&
+                _activateDragSource == null && BattleCounters.HitOverflow(GetViewport().GuiGetHoveredControl(), tap.GlobalPosition))
+                return;
 
             // 【2026-10-19 修复·JC020（与单机 Arena._Input 同款）】展开面板盖在场上卡之上，而本方法
             // 先于 Control `_GuiInput` 执行：落点命中"可发动卡/选目标区域"时会 `AcceptEvent()` 吞掉左键
@@ -10560,6 +10806,7 @@ namespace Script.UI
         /// </summary>
         private bool PresentFieldMultiConfirm(PickCall call)
         {
+            if (call.TimeMarkerLimits != null) return BeginFieldTimeMarkers(call);
             bool fromHand = call.Cards.Count > 0;
             foreach (var c in call.Cards)
                 if (c == null || c.CurrentZone != CardZone.Hand || c.OwnerId != call.ChooserId)
@@ -10715,6 +10962,7 @@ namespace Script.UI
         /// <summary>清理场上高亮、关闭提示窗、复位目标选择状态与本地模态锁。</summary>
         private void ClearActivationTargetSelection()
         {
+            ClearFieldTimeMarkers();
             foreach (var kv in _cardUIMap)
             {
                 var ui = kv.Value;
@@ -11136,13 +11384,17 @@ namespace Script.UI
             ulong frameStartUsec = Time.GetTicksUsec();
             try
             {
+                _counterMotion?.Advance((float)delta);
                 TickFrame(delta);
+                TickGuide(delta);
 #if GODOT_WEB
-                if (LocalMatchLauncher.Instance is { IsInMatchStage: true } local)
-                    local.SetPresentationBusy(_uiFades.Count != 0 ||
-                        (_flyLayer != null && GodotObject.IsInstanceValid(_flyLayer) && _flyLayer.ActiveCount > 0)
-                        || AnyCardFlying());
-                UpdateAreaCulling();
+                var local = LocalMatchLauncher.Instance;
+                bool inMatch = local?.IsInMatchStage == true;
+                bool busy = inMatch && (_uiFades.Count != 0 ||
+                    (_flyLayer != null && GodotObject.IsInstanceValid(_flyLayer) && _flyLayer.ActiveCount > 0));
+                bool flying = ((inMatch && !busy) || _areaScroll?.Visible == true) && AnyCardFlying();
+                if (inMatch) local.SetPresentationBusy(busy || flying);
+                UpdateAreaCulling(flying);
                 PrepareSpareCard(frameStartUsec);
 #endif
             }
@@ -11161,6 +11413,10 @@ namespace Script.UI
             finally
             {
                 WatchFrameCost(frameStartUsec);
+#if GODOT_WEB
+                if (WebPerfParams.SnapshotPerf && Time.GetTicksUsec() - frameStartUsec >= 4000)
+                    WebDiagnostics.Mark("ui.tick", $"{Time.GetTicksUsec() - frameStartUsec}");
+#endif
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
                 if (WebPerfParams.FrameAudit) TraceArenaCost(frameStartUsec);
 #endif
@@ -11363,7 +11619,8 @@ namespace Script.UI
 
         private Dictionary<string, CardPose> CaptureSnapshotPositions()
         {
-            var map = new Dictionary<string, CardPose>();
+            var map = new Dictionary<string, CardPose>(_cardUIMap.Count + _areaCardUIMap.Count +
+                _councilCardUIMap.Count + _graveyardCardUIMap.Count);
             foreach (var kv in _cardUIMap)
             {
                 var ui = kv.Value;
@@ -11475,8 +11732,15 @@ namespace Script.UI
                 float angle = float.IsNaN(card.RestRotationDeg) ? card.RotationDegrees : card.RestRotationDeg;
                 return CardLayoutHelper.RestGlobalOrigin(card, owner, center, angle);
             }
-            return node.GlobalPosition;
+            return node is CouncilCardUI council ? council.LayoutOrigin() : node.GlobalPosition;
         }
+
+        // WriteLedger immediately follows SyncSmoothTargets. Only reuse positions
+        // actually synchronized in this pass, including for cards hosting attachments.
+        private readonly Dictionary<CardUI, Vector2> _syncedOrigins = new();
+        private Vector2 LedgerOrigin(Control node) =>
+            node is CardUI card && _syncedOrigins.TryGetValue(card, out var position)
+                ? position : LayoutOrigin(node);
 
         private void WriteLedgerEntry(ZoneCardRef r, CardPool pool, HashSet<int> alive, ref LedgerAnchors anchors)
         {
@@ -11505,12 +11769,12 @@ namespace Script.UI
                 && FindUiByKey(host) is Control hostOfCard
                 && GodotObject.IsInstanceValid(hostOfCard) && hostOfCard.IsVisibleInTree())
             {
-                pose = new CardPose(LayoutOrigin(hostOfCard), false);
+                pose = new CardPose(LedgerOrigin(hostOfCard), false);
             }
             else if (FindUiByKey(r.Uid) is Control node && GodotObject.IsInstanceValid(node) && node.IsVisibleInTree())
             {
                 // 有可见节点：直接读排版后的静止位（`SyncSmoothTargets` 刚跑完，此处就是终点）
-                pose = new CardPose(LayoutOrigin(node), FaceUpOf(node), VisualScaleOf(node));
+                pose = new CardPose(LedgerOrigin(node), FaceUpOf(node), VisualScaleOf(node));
             }
             else if (zone == CardZone.Deck)
             {
@@ -11635,7 +11899,7 @@ namespace Script.UI
         ///  · `poses.ContainsKey(ToUid)` —— 真节点旧位比账本更精确（同区重排/飞行中途被新快照追上）；
         ///  · `!HasFromPose` —— 上一帧没有可信坐标（区域面板未摆好），宁可不播，也不要从 (0,0) 飞。
         /// </summary>
-        private void AddOriginPoses(Dictionary<string, CardPose> poses, GameSnapshot prev, GameSnapshot next)
+        private void AddOriginPoses(Dictionary<string, CardPose> poses, GameSnapshot prev, GameSnapshot next, List<CardTransition> plan)
         {
             _lastDrawOrigins = 0;
             _lastHostReveals = 0;
@@ -11654,7 +11918,7 @@ namespace Script.UI
                         + $"→{CountZoneOf(next?.Zones, CardZone.Hand, s)}");
             }
 
-            var plan = PlanTransitions(next);
+
             int hidesThisFrame = 0;
             foreach (var t in plan)
             {
@@ -11689,6 +11953,8 @@ namespace Script.UI
                     + $"账本 {_ledger.Count} 条、AttachHide {hidesThisFrame} 条");
         }
 
+        private readonly HashSet<int> _transitionIds = new();
+
         /// <summary>
         /// 【2026-11-06·A3】规划本份快照的全部迁移。
         ///
@@ -11698,18 +11964,18 @@ namespace Script.UI
         ///
         /// 账本为空（首帧 / 刚切视角）⇒ 直接返回空表：没有"上一帧"就没有迁移，全部瞬现。
         /// </summary>
+
         private List<CardTransition> PlanTransitions(GameSnapshot next)
         {
             var list = new List<CardTransition>();
             if (next == null) return list;
 
             // 账本为空（首帧 / 刚切视角 / 刚重连）⇒ 没有"上一帧"就没有迁移，全部瞬现。
-            var ledger = _ledger.Snapshot();
-            if (ledger.Count == 0) return list;
-
-            list.AddRange(CardTransitionPlanner.Plan(ledger, next.Zones, CardPool.Player));
-            list.AddRange(CardTransitionPlanner.Plan(ledger, next.AreaCards, CardPool.Area));
-            list.AddRange(CardTransitionPlanner.Plan(ledger, next.WorldDeckCards, CardPool.Area));
+            if (_ledger.Count == 0) return list;
+            // 在接管节点和更新账本之前，同步读完三个区域。
+            CardTransitionPlanner.Append(_ledger.Entries, next.Zones, CardPool.Player, list, _transitionIds);
+            CardTransitionPlanner.Append(_ledger.Entries, next.AreaCards, CardPool.Area, list, _transitionIds);
+            CardTransitionPlanner.Append(_ledger.Entries, next.WorldDeckCards, CardPool.Area, list, _transitionIds);
             return list;
         }
 
@@ -12051,7 +12317,7 @@ namespace Script.UI
             return null;
         }
 
-        private void AdoptFlyOutCards(GameSnapshot prev, GameSnapshot next, HashSet<string> explicitMoves)
+        private void AdoptFlyOutCards(GameSnapshot prev, GameSnapshot next, HashSet<string> explicitMoves, List<CardTransition> transitions)
         {
             _lastDeckReturns = 0;
             _lastStackIns = 0;
@@ -12062,7 +12328,13 @@ namespace Script.UI
             // 否则三张从同一像素起飞会完全重叠（肉眼读作"只飞了一张"）。
             var batchStarts = new List<Vector2>();
 
-            foreach (var t in PlanTransitions(next))
+
+#if GODOT_WEB
+            int returns = 0;
+            foreach (var move in transitions)
+                if (move.Kind == TransitionKind.DeckReturn && move.FromZone == CardZone.AreaZone) returns++;
+#endif
+            foreach (var t in transitions)
             {
                 if (!t.LeavesField || explicitMoves.Contains(t.FromNodeKey)) continue;
                 if (string.IsNullOrEmpty(t.FromNodeKey)) continue;
@@ -12133,6 +12405,18 @@ namespace Script.UI
                     entry.IsCard && entry.SourceUid == t.ToUid && entry.FaceDown) == true)) toFace = false;
 
                 bool stackIn = t.Kind == TransitionKind.StackIn;
+#if GODOT_WEB
+                // 批量归底不搬运整棵交互节点树。原节点仍由争夺区差量刷新回收。
+                if (returns >= 3 && t.Kind == TransitionKind.DeckReturn && t.FromZone == CardZone.AreaZone &&
+                    pending == null && fly is CardUI source && source.ReturnFlightTexture is Texture2D art &&
+                    CardFlyLayer.ShouldFly(from, to, true, toFace))
+                {
+                    fly = EnsureFlyLayer().RentReturn(source, art, Script.IO.WebSafeText.Int(t.StableId));
+                    source.Hide();
+                    anchorFlight = true;
+                }
+                else
+#endif
                 if (stackIn && ReferenceEquals(fly, ui) && ui != null)
                 {
                     // 跨区飞行使用独立卡图。手牌和堆叠控件由各自的区域管理。
@@ -12704,12 +12988,13 @@ namespace Script.UI
 #if GODOT_WEB
             // Yield at most once for a burst. If a newer snapshot replaces this one,
             // recompute on the next tick rather than repeatedly delaying the UI.
-            if (PrepareOpeningHand()) return;
             if (_preparedFrame.Commands == null && !_snapshotQueue.IsDeferred && _snapshotQueue.HasPending &&
                 _snapshotQueue.Applied != null && _choicesAwaitingPresentation.Count == 0 &&
-                _snapshotQueue.Latest.PendingInput == null && GameInitializer.ProjectedThisFrame &&
-                (_uiFades.Count > 0 || (_flyLayer != null && IsInstanceValid(_flyLayer) && _flyLayer.ActiveCount > 0)
-                    || AnyCardFlying()))
+                _snapshotQueue.Latest.PendingInput == null &&
+                (LocalMatchLauncher.Instance?.ReservePresentationFrame() == true ||
+                 (GameInitializer.ProjectedThisFrame &&
+                    (_uiFades.Count > 0 || (_flyLayer != null && IsInstanceValid(_flyLayer) && _flyLayer.ActiveCount > 0)
+                        || AnyCardFlying()))))
             {
                 _preparedFrame = PrepareFrame(_snapshotQueue.Applied, _snapshotQueue.Latest);
 #if !UWPRO_WEB_RELEASE
@@ -12830,10 +13115,12 @@ namespace Script.UI
                 return;
             }
 
-            if (animate) AdoptFlyOutCards(prev, next, movedUids);
+            // 飞出与入场共用接管节点之前的迁移结果。
+            var transitions = animate ? PlanTransitions(next) : null;
+            if (animate) AdoptFlyOutCards(prev, next, movedUids, transitions);
             if (animate) PlayRemovedCards(prev, next);
             var poses = animate ? CaptureSnapshotPositions() : null;
-            AddOriginPoses(poses, prev, next);
+            AddOriginPoses(poses, prev, next, transitions);
             if (poses != null)
             {
                 foreach (string uid in movedUids) poses.Remove(uid);
@@ -12873,6 +13160,7 @@ namespace Script.UI
             _snapshotQueue.MarkApplied(next);
             RecordCovertShuffleAppliedVisibility();
             WebDiagnostics.Mark("ui.applied", $"stackIn={_lastStackIns} stackOut={_lastStackOuts} flights={_flyLayer?.ActiveCount ?? 0}");
+            WebArenaOpening.OnFirstSnapshot();
 
             // 【2026-11-06·A7】本份把卡放进了飞行态 ⇒ 先让这一段动画渲染出来，
             // 再消化队列里的下一份（否则下一帧就会 `ClearAllUI` 把这些节点连同动画一起销毁）。
@@ -12886,11 +13174,11 @@ namespace Script.UI
 
         private Dictionary<string, (CardUI Node, CardUI.FlipPlayback Playback)> CaptureActiveFlips()
         {
-            var result = new Dictionary<string, (CardUI, CardUI.FlipPlayback)>();
+            Dictionary<string, (CardUI, CardUI.FlipPlayback)> result = null;
             foreach (var (uid, node) in _cardUIMap)
                 if (node is CardUI card && GodotObject.IsInstanceValid(card) && card.Instance?.IsHidden != true
                     && card.CaptureFlipPlayback() is { } playback)
-                    result.Add(uid, (card, playback));
+                    (result ??= new()).Add(uid, (card, playback));
             return result;
         }
 
@@ -12927,6 +13215,8 @@ namespace Script.UI
         private void PlayFlickerAnims(GameSnapshot prev, GameSnapshot next)
         {
             if (prev?.Zones == null || next?.Zones == null) return;
+            // 两次翻面才构成一次闪烁。普通快照无需为所有牌建立索引。
+            if (!next.Zones.Exists(static card => card is { IsHidden: false, FaceFlipCount: >= 2 })) return;
             var prevByUid = new Dictionary<string, Script.Net.ZoneCardRef>(prev.Zones.Count);
             foreach (var c in prev.Zones)
                 if (c != null && !string.IsNullOrEmpty(c.Uid)) prevByUid[c.Uid] = c;
@@ -12957,11 +13247,11 @@ namespace Script.UI
         private bool AnyCardFlying()
         {
             foreach (var kv in _cardUIMap)
-                if (kv.Value is CardUI c && GodotObject.IsInstanceValid(c) && c.MoveZApplied) return true;
+                if (kv.Value is CardUI c && c.MoveZApplied && GodotObject.IsInstanceValid(c)) return true;
             foreach (var kv in _councilCardUIMap)
-                if (kv.Value is CouncilCardUI c && GodotObject.IsInstanceValid(c) && c.MoveZApplied) return true;
+                if (kv.Value is CouncilCardUI c && c.MoveZApplied && GodotObject.IsInstanceValid(c)) return true;
             foreach (var kv in _graveyardCardUIMap)
-                if (kv.Value is CardUI c && GodotObject.IsInstanceValid(c) && c.MoveZApplied) return true;
+                if (kv.Value is CardUI c && c.MoveZApplied && GodotObject.IsInstanceValid(c)) return true;
             return false;
         }
 
@@ -13573,10 +13863,10 @@ namespace Script.UI
 
 #if GODOT_WEB
         private bool _areaCullDirty, _areaWasFlying;
-        private void UpdateAreaCulling()
+        private void UpdateAreaCulling(bool flying)
         {
             if (_areaScroll == null || (!_areaScroll.Visible && !_areaCullDirty)) return;
-            bool flying = _areaScroll.Visible && AnyCardFlying();
+            flying = flying && _areaScroll.Visible;
             if (!_areaCullDirty && flying == _areaWasFlying) return;
             _areaWasFlying = flying;
             _areaCullDirty = false;
@@ -13627,7 +13917,8 @@ namespace Script.UI
         {
             var pool = new PlayerCards(container, _cardUIMap, this, pool: _handPools[seat - 1], fades: _uiFades);
             var previous = _shownHands[seat - 1];
-            var updated = new Dictionary<CardUI, string>(previous.Count + 1);
+            var updated = _nextHandStamps[seat - 1];
+            updated.Clear();
             bool isLocalHand = container == HandCtr(_viewSeat);
             if (isLocalHand) { _localHand = container; _localHandOwner = _viewSeat; }
             foreach (var inst in instances ?? System.Array.Empty<CardInstance>())
@@ -13679,6 +13970,8 @@ namespace Script.UI
                 else RegisterOnlineCardUI(inst, ui);
             }
             _shownHands[seat - 1] = updated;
+            previous.Clear();
+            _nextHandStamps[seat - 1] = previous;
             _shownHandMasks[seat - 1] = _maskMode;
             pool.Finish();
         }
@@ -13814,28 +14107,38 @@ namespace Script.UI
 
         /// <summary>手牌分区签名：身份 / 朝向 / 隐藏占位 / 减费提示 / 可拖拽判定 / 蒙版视觉。</summary>
         // 分区签名判断是否重新排布，签名内的卡片段判断是否需要重绘牌面。
-        private readonly record struct FieldStamp(string Face, string Badges);
-        private readonly Dictionary<CardInstance, (int Start, int BadgeStart, int End)> _fieldRanges = new();
+        private readonly record struct FieldStamp(string Face, string Stats, string Badges);
+        private readonly Dictionary<CardInstance, (int Start, int StatsStart, int BadgeStart, int End)> _fieldRanges = new();
         private Dictionary<CardUI, FieldStamp> _shownField = new();
         private Dictionary<CardUI, FieldStamp> _shownAttachments = new();
 
         private bool BindFieldCard(CardUI ui, CardInstance inst, string signature,
             Dictionary<CardUI, FieldStamp> previous, Dictionary<CardUI, FieldStamp> updated)
         {
-            var (start, badgeStart, end) = _fieldRanges[inst];
+            var (start, statsStart, badgeStart, end) = _fieldRanges[inst];
             bool reused = previous.TryGetValue(ui, out var stamp);
-            var face = signature.AsSpan(start, badgeStart - start);
+            var face = signature.AsSpan(start, statsStart - start);
+            var stats = signature.AsSpan(statsStart, badgeStart - statsStart);
             var badges = signature.AsSpan(badgeStart, end - badgeStart);
             bool faceChanged = !reused || !face.SequenceEqual(stamp.Face.AsSpan());
             if (faceChanged)
             {
                 SetupCardUI(ui, inst, ComputeClientCostMod(inst));
-                stamp = new FieldStamp(face.ToString(), badges.ToString());
+                stamp = new FieldStamp(face.ToString(), stats.ToString(), badges.ToString());
             }
-            else if (!badges.SequenceEqual(stamp.Badges.AsSpan()))
+            else
             {
-                ApplyCardBadgesIfOnField(ui, inst);
-                stamp = new FieldStamp(stamp.Face, badges.ToString());
+                // 数值与魔法领域变化不影响卡图、尺寸及横置方向。
+                if (!stats.SequenceEqual(stamp.Stats.AsSpan()))
+                {
+                    ui.RefreshStats();
+                    stamp = stamp with { Stats = stats.ToString() };
+                }
+                if (!badges.SequenceEqual(stamp.Badges.AsSpan()))
+                {
+                    ApplyCardBadgesIfOnField(ui, inst);
+                    stamp = stamp with { Badges = badges.ToString() };
+                }
             }
             updated.Add(ui, stamp);
             ui.SetTapped(inst.IsTapped);
@@ -13849,6 +14152,7 @@ namespace Script.UI
         private readonly System.Text.StringBuilder _handSignature = new(512);
         private readonly List<string> _signatureCategories = new(8);
         private readonly MaskMode[] _shownHandMasks = new MaskMode[2];
+        private readonly Dictionary<CardUI, string>[] _nextHandStamps = { new(), new() };
         private readonly Dictionary<CardUI, string>[] _shownHands = { new(), new() };
 
         private string SigHand(int seat, System.Collections.Generic.List<CardInstance> list)
@@ -13879,7 +14183,12 @@ namespace Script.UI
             }
             // Avoid materializing another full hand string on a stack-only update.
             var part = seat == 1 ? RebuildPart.Hand1 : RebuildPart.Hand2;
-            if (_partSig.TryGetValue(part, out var previous) && previous.Length == sb.Length)
+            return FinishSignature(sb, _partSig.GetValueOrDefault(part));
+        }
+
+        private static string FinishSignature(System.Text.StringBuilder sb, string previous)
+        {
+            if (previous != null && previous.Length == sb.Length)
             {
                 int offset = 0;
                 foreach (var chunk in sb.GetChunks())
@@ -13894,12 +14203,13 @@ namespace Script.UI
 
         private readonly string[] _graveSignatures = new string[2];
 
-        private string SigGraveyard(List<CardInstance> list)
+        private readonly System.Text.StringBuilder _pileSignature = new(256);
+        private string SigGraveyard(List<CardInstance> list, string previous)
         {
-            var sb = new System.Text.StringBuilder(64);
+            var sb = _pileSignature.Clear();
             sb.Append('v').Append(_viewSeat).Append('|');
             AppendGraveSig(sb, list);
-            return sb.ToString();
+            return FinishSignature(sb, previous);
         }
 
         private void AppendGraveSig(System.Text.StringBuilder sb, System.Collections.Generic.List<CardInstance> list)
@@ -13909,40 +14219,43 @@ namespace Script.UI
             {
                 // 与 `RebuildGraveyardInto` 的过滤条件同源：只要玩家卡、不要占位。
                 if (inst == null || inst.PlayerTemplate == null || inst.IsHidden) continue;
+                int cost = ComputeClientCostMod(inst);
                 int start = sb.Length;
                 sb.Append(inst.StableId).Append(':').Append(inst.UID).Append(':')
                   .Append(inst.PlayerTemplate.UID).Append(':')
                   .Append(CardFaceRule.IsFaceUp(inst, _viewSeat) ? '1' : '0').Append(':');
+                sb.Append(Script.IO.WebSafeText.Int(cost)).Append(':');
                 AppendPlateSig(sb, inst);
                 AppendSubCategorySig(sb, inst);   // 【批5 第 2 条】墓地卡面同样显示子类型
                 sb.Append(';');
-                _pileRanges[inst] = (start, sb.Length - start);
+                _pileRanges[inst] = (start, sb.Length - start, cost);
             }
         }
 
         /// <summary>资产分区签名：身份 / 朝向 / 减费提示 / 横置（`RebuildAssetsInto` 全部会设）。</summary>
         private string SigAsset(int seat, System.Collections.Generic.List<CardInstance> list)
         {
-            var sb = new System.Text.StringBuilder(64);
+            var sb = _pileSignature.Clear();
             sb.Append('v').Append(_viewSeat).Append('|');
             if (list != null)
             {
                 foreach (var inst in list)
                 {
                     if (inst?.PlayerTemplate == null) continue;
+                    int cost = ComputeClientCostMod(inst);
                     int start = sb.Length;
                     sb.Append(inst.StableId).Append(':').Append(inst.UID).Append(':')
                       .Append(inst.PlayerTemplate.UID).Append(':')
                       .Append(CardFaceRule.IsFaceUp(inst, _viewSeat) ? '1' : '0').Append(':')
-                      .Append(Script.IO.WebSafeText.Int(ComputeClientCostMod(inst))).Append(':')   // 费用修正可为负
+                      .Append(Script.IO.WebSafeText.Int(cost)).Append(':')   // 费用修正可为负
                       .Append(inst.IsTapped ? '1' : '0').Append(':');
                     AppendPlateSig(sb, inst);
                     AppendSubCategorySig(sb, inst);   // 【批5 第 2 条】资产区角色/附属卡面也显示子类型
                     sb.Append(';');
-                    _pileRanges[inst] = (start, sb.Length - start);
+                    _pileRanges[inst] = (start, sb.Length - start, cost);
                 }
             }
-            return sb.ToString();
+            return FinishSignature(sb, _partSig.GetValueOrDefault(seat == 1 ? RebuildPart.Asset1 : RebuildPart.Asset2));
         }
 
         // ---------- 第二批分区签名（地区 / 争夺区 / 秘社 / 附属封印 / 分数区 / 世界牌堆） ----------
@@ -13973,10 +14286,11 @@ namespace Script.UI
               .Append(inst.IsHidden ? 'H' : (CardFaceRule.IsFaceUp(inst, _viewSeat) ? '1' : '0')).Append(':')
               .Append(Script.IO.WebSafeText.Int(ComputeClientCostMod(inst))).Append(':');   // 费用修正可为负
             AppendSubCategorySig(sb, inst);   // 【批5 第 2 条】子类别改写（XQ015）必须能触发重建
+            int statsStart = sb.Length;
             AppendPlateSig(sb, inst, includeCounters: false);
             int badgeStart = sb.Length;
             AppendBadgeSig(sb, inst);
-            if (field) _fieldRanges[inst] = (start, badgeStart, sb.Length);
+            if (field) _fieldRanges[inst] = (start, statsStart, badgeStart, sb.Length);
             sb.Append(';');
         }
 
@@ -14080,6 +14394,8 @@ namespace Script.UI
             return sb.ToString();
         }
 
+        private readonly System.Text.StringBuilder _areaSignature = new(512);
+
         /// <summary>
         /// 争夺区签名：上游地区代数 / 视角 / (所在地区, 归属半边) / 卡指纹。
         ///
@@ -14089,7 +14405,7 @@ namespace Script.UI
         private string SigAreaZone(System.Collections.Generic.List<CardInstance> areaZoneCards)
         {
             _fieldRanges.Clear();
-            var sb = new System.Text.StringBuilder(160);
+            var sb = _areaSignature.Clear();
             sb.Append('a').Append(Gen(RebuildPart.Areas)).Append('/').Append(_viewSeat).Append('|');
             if (areaZoneCards != null)
             {
@@ -14102,7 +14418,7 @@ namespace Script.UI
                     AppendCardSig(sb, inst, field: true);
                 }
             }
-            return sb.ToString();
+            return FinishSignature(sb, _partSig.GetValueOrDefault(RebuildPart.AreaZone));
         }
 
         /// <summary>
@@ -14127,7 +14443,7 @@ namespace Script.UI
                     {
                         if (inst == null || inst.CouncilTemplate == null) continue;
                         sb.Append(inst.StableId).Append(':').Append(inst.UID).Append(':')
-                          .Append(inst.CouncilTemplate.UID).Append(':')
+                          .Append(inst.CouncilTemplate.UID).Append(':').Append(inst.IsTransformed ? '1' : '0')
                           .Append(inst.IsTapped ? '1' : '0').Append(':');
                         AppendBadgeSig(sb, inst);
                         sb.Append(';');
@@ -14190,6 +14506,7 @@ namespace Script.UI
         /// </summary>
         private string SigScore()
         {
+            _scoreKeys.Clear();
             var sb = new System.Text.StringBuilder(128);
             sb.Append(_viewSeat).Append('|');
             var zone = _matchClient?.ClientZoneManager;
@@ -14203,10 +14520,14 @@ namespace Script.UI
                     foreach (var inst in list)
                     {
                         if (inst == null) continue;
-                        if (inst.PlayerTemplate != null) AppendCardSig(sb, inst);
-                        else if (inst.AreaTemplate != null)
+                        int start = sb.Length;
+                        if (inst.AreaTemplate != null)
                             sb.Append('R').Append(':').Append(inst.UID).Append(':')
-                              .Append(inst.AreaTemplate.UID).Append(';');
+                              .Append(inst.AreaTemplate.UID).Append(':')
+                              .Append(AreaCardUI.ScoreDestroyed(inst) ? '1' : '0').Append(';');
+                        else if (inst.PlayerTemplate != null) AppendCardSig(sb, inst);
+                        else continue;
+                        _scoreKeys[inst] = (start, sb.Length - start);
                     }
                 }
                 sb.Append('}');
@@ -14319,8 +14640,8 @@ namespace Script.UI
                 return;
             }
             _pileRanges.Clear();
-            var first = SigGraveyard(g1);
-            var second = SigGraveyard(g2);
+            var first = SigGraveyard(g1, _graveSignatures[0]);
+            var second = SigGraveyard(g2, _graveSignatures[1]);
             bool updateFirst = forceAll || first != _graveSignatures[0];
             bool updateSecond = forceAll || second != _graveSignatures[1];
             if (!updateFirst && !updateSecond) { _partSkipped++; return; }
@@ -14334,11 +14655,15 @@ namespace Script.UI
         private void ClearAllUI()
         {
             foreach (var pool in _handPools) pool.Clear();
+            foreach (var pool in _gravePools) pool.Clear();
             System.Array.Clear(_handLayout);
             _areaLayout = default;
             _fieldRanges.Clear();
             _shownField.Clear();
+            _scoreFaces.Clear();
+            _scoreKeys.Clear();
             foreach (var hand in _shownHands) hand.Clear();
+            foreach (var hand in _nextHandStamps) hand.Clear();
             _handRanges.Clear();
             _areaRoleGroups.Clear();
             _rowSizes.Clear();
@@ -14351,8 +14676,13 @@ namespace Script.UI
             foreach (var kv in _cardUIMap)
                 if (kv.Value != null && GodotObject.IsInstanceValid(kv.Value)) kv.Value.QueueFree();
             _cardUIMap.Clear();
-            foreach (var kv in _councilCardUIMap)
-                if (kv.Value != null && GodotObject.IsInstanceValid(kv.Value)) kv.Value.QueueFree();
+            foreach (var ui in _councilCardUIMap.Values)
+            {
+                if (!IsInstanceValid(ui)) continue;
+                ui.CouncilDoubleClicked -= OnCouncilDoubleClicked;
+                ui.GetParent()?.RemoveChild(ui);
+                ui.QueueFree();
+            }
             _councilCardUIMap.Clear();
             // 【2026-11-04·M1】墓地卡的节点由 `GraveyardZone.Clear()` 负责释放（它自己持有 `_graveyardCards`），
             // 这里只清映射 —— 同一次重建里两条路径各 QueueFree 一遍没有意义。
@@ -14428,6 +14758,7 @@ namespace Script.UI
 
         private void SyncSmoothTargets()
         {
+            _syncedOrigins.Clear();
             foreach (var kv in _cardUIMap)
             {
                 var ui = kv.Value;
@@ -14453,6 +14784,7 @@ namespace Script.UI
                 {
                     float deg = float.IsNaN(ui.RestRotationDeg) ? ui.RotationDegrees : ui.RestRotationDeg;
                     ui.TargetPosition = CardLayoutHelper.RestGlobalOrigin(ui, ui.RestOwner, restCenter, deg);
+                    _syncedOrigins[ui] = ui.TargetPosition;
                 }
                 else if (ui.RestCenterLocal == null)
                 {
@@ -14465,7 +14797,7 @@ namespace Script.UI
             {
                 var ui = kv.Value;
                 if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
-                ui.TargetPosition = ui.GlobalPosition;
+                ui.TargetPosition = ui.LayoutOrigin();
             }
         }
 
@@ -15123,7 +15455,8 @@ namespace Script.UI
                     .Concat(view.SealedPlayUids ?? Enumerable.Empty<string>())
                     .Select(uid => client.ClientCardManager?.GetInstance(uid)).ToArray();
                 if (AutoPassRule.HandHasPlayableCandidate(otherPlaySources, seat, client.ClientTurnManager,
-                    client.ClientPlayerManager, card => ComputeClientCostMod(client, card)))
+                    client.ClientPlayerManager, card => ComputeClientCostMod(client, card),
+                    card => view.PlayTargets?.FirstOrDefault(play => play.SourceUid == card.UID)?.MinimumPlayMana))
                     return true;
             }
 
@@ -15133,9 +15466,6 @@ namespace Script.UI
                 && view.BasicPaidRevealQuotes?.Values.Any(cost => cost >= 0 && cost <= players.GetAvailableMana(seat)) == true)
                 return true;
             if (zones == null) return false;
-            if (zones.GetZoneCards(CardZone.AssetZone, seat).Any(card => card.ControllerId == seat && !card.IsTapped))
-                return true;
-
             return zones.GetZoneCards(CardZone.AreaZone, seat).Concat(zones.GetZoneCards(CardZone.AttachedZone, seat))
                 .Any(card => card.ControllerId == seat && !card.IsTapped
                     && ActivateEligibility.GetTapTemporaryManaAmount(card) > 0);
@@ -15243,7 +15573,8 @@ namespace Script.UI
                 var cpm = client.ClientPlayerManager;
                 var hand = client.ClientZoneManager?.GetZoneCards(CardZone.Hand, seat);
                 bool hasPlayable = view?.PlayLockedByStack != true && AutoPassRule.HandHasPlayableCandidate(
-                    hand, seat, tm, cpm, inst => ComputeClientCostMod(client, inst));
+                    hand, seat, tm, cpm, inst => ComputeClientCostMod(client, inst),
+                    inst => view?.PlayTargets?.FirstOrDefault(play => play.SourceUid == inst.UID)?.MinimumPlayMana);
                 // 【2026-11-05】基础行动也算可操作内容：次数走**快照投影**（服务端权威计数，
                 // 客户端复现不出来）；未收到投影时查询侧按"还有次数"处理（保守，不替玩家跳过）。
                 bool hasBasicAction = AutoPassRule.HasBasicActionContent(

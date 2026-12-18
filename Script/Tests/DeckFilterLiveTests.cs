@@ -2,6 +2,11 @@
 using Godot;
 using Script.Data.Cards;
 using Script.Enums;
+using Script.IO;
+using Script.Net;
+using Script.Net.Godot;
+using Script.Net.Lobby;
+using Script.UI.Online;
 using Script.UI;
 
 namespace Script.Tests
@@ -395,8 +400,10 @@ namespace Script.Tests
                 var localOption = local.GetNode<OptionButton>("Panel/Seat1Panel/Seat1Option");
                 var filters = ((SavedDeckFilters[])Fld(local, "_deckFilters"))[1];
                 Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "单机房间应打开上次选择的卡组");
-                filters.Source.Select(2);
-                filters.Source.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                filters.Sources[Script.IO.DeckCatalog.DeckSource.Cloud].ButtonPressed = false;
+                TypeInto(filters.Search, "找不到的卡组名");
+                Assert.AreEqual(1, localOption.ItemCount, "搜索无结果时只保留原选中项的内部映射");
+                TypeInto(filters.Search, "");
                 filters.Color.Select(2);  // 黄，探针卡组仅有紫色卡
                 filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
                 Assert.AreEqual(first, localPaths[localOption.GetSelectedId()], "当前卡组被筛掉时仍保持选择");
@@ -408,8 +415,17 @@ namespace Script.Tests
                 filters.Color.EmitSignal(OptionButton.SignalName.ItemSelected, 6L);
                 int secondItem = localOption.GetItemIndex(localPaths.IndexOf(second));
                 Assert.IsTrue(secondItem >= 0, "本地且含紫色的卡组应出现在房间下拉");
-                localOption.Select(secondItem);
-                localOption.EmitSignal(OptionButton.SignalName.ItemSelected, (long)secondItem);
+                var trigger = local.GetNode<Button>("Panel/Seat1Panel/DeckPicker");
+                var popup = trigger.GetNode<PopupPanel>("DeckPickerPopup");
+                Assert.IsTrue(popup.IsAncestorOf(filters.Bar), "筛选条只在选组弹窗内显示");
+                trigger.EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(popup.Visible);
+                TypeInto(filters.Search, probe + "_2");
+                var rows = (VBoxContainer)popup.FindChild("DeckRows", true, false);
+                Assert.AreEqual(1, rows.GetChildCount());
+                rows.GetChild<Button>(0).EmitSignal(Button.SignalName.Pressed);
+                Assert.IsTrue(trigger.Text.Contains(probe + "_2"), "选组后应更新入口名称");
+                Assert.IsFalse(popup.Visible);
                 Assert.AreEqual(second, Script.IO.OnlineClientPrefs.LastDeckPath, "实际换牌才更新所有入口的默认卡组");
 
                 online = GD.Load<PackedScene>("res://Scenes/Net/RoomOl.tscn").Instantiate();
@@ -423,6 +439,13 @@ namespace Script.Tests
 
                 editor = Make(out _);
                 Assert.AreEqual(second, (string)Fld(editor, "_loadedDeckPath"), "组牌页应载入房间刚选的卡组");
+                var editorFilters = (SavedDeckFilters)Fld(editor, "_deckLoadFilters");
+                var nameEdit = (LineEdit)Fld(editor, "_nameEdit");
+                nameEdit.Text = "未保存的名称";
+                TypeInto(editorFilters.Search, probe.ToUpperInvariant() + "_1");
+                Assert.AreEqual("未保存的名称", nameEdit.Text, "搜索不能改写编辑中的名称");
+                FindButton((Node)Fld(editor, "_deckLoadList"), probe + "_1").EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(probe, nameEdit.Text, "点选后应回填卡组名");
             }
             finally
             {
@@ -861,12 +884,15 @@ namespace Script.Tests
                 Assert.AreEqual(save.GetIndex() - 1, del.GetIndex(), "「删除」必须紧贴「保存」左侧");
                 Assert.IsTrue(del.GetParent() is HBoxContainer, "删除按钮应与保存按钮同在卡组条上");
 
-                // ② 两个筛选下拉
                 var filters = (SavedDeckFilters)Fld(b, "_deckLoadFilters");
-                var src = filters.Source;
-                Assert.IsNotNull(src, "应有「来源」筛选下拉");
-                Assert.AreEqual(4, src.ItemCount, "来源＝不限/云端/本地/内置");
-                Assert.AreEqual("不限", src.GetItemText(0), "来源默认「不限」");
+                var src = filters.Sources;
+                Assert.AreEqual(3, src.Count);
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Cloud));
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Local));
+                Assert.IsFalse(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Builtin));
+                src[Script.IO.DeckCatalog.DeckSource.Builtin].ButtonPressed = true;
+                Assert.IsTrue(filters.MatchesSource(Script.IO.DeckCatalog.DeckSource.Builtin));
+                src[Script.IO.DeckCatalog.DeckSource.Builtin].ButtonPressed = false;
                 var color = filters.Color;
                 Assert.IsNotNull(color, "应有「颜色」筛选下拉");
                 Assert.AreEqual(10, color.ItemCount, "颜色＝不限 + 9 色");
@@ -878,7 +904,7 @@ namespace Script.Tests
                 var scroll = (ScrollContainer)b.GetNode("DeckPanel/DeckLoadPanel/DeckLoadCol/DeckLoadScroll");
                 Assert.IsTrue((scroll.SizeFlagsVertical & Control.SizeFlags.Expand) != 0,
                     "卡组清单滚动区必须 ExpandFill（VBox 里否则会被压扁）");
-                Assert.IsTrue(color.GetParent() == src.GetParent(), "两个筛选下拉必须同处一行");
+                Assert.IsTrue(color.GetParent() == src[Script.IO.DeckCatalog.DeckSource.Local].GetParent());
 
                 // ③ 颜色口径
                 int mask = Script.IO.DeckCatalog.ColorMaskOf(path);
@@ -886,8 +912,12 @@ namespace Script.Tests
 
                 // ④ 来源=本地 + 颜色=紫 ⇒ 能看到探针；颜色=黄 ⇒ 看不到
                 Call(b, "RefreshDeckLoadList");
-                src.Select(2);
-                src.EmitSignal(OptionButton.SignalName.ItemSelected, 2L);
+                src[Script.IO.DeckCatalog.DeckSource.Cloud].ButtonPressed = false;
+                TypeInto(filters.Search, "匹配不到的名字");
+                Assert.IsFalse(HasDeckRow(b, probe));
+                TypeInto(filters.Search, probe);
+                Assert.IsTrue(HasDeckRow(b, probe));
+                TypeInto(filters.Search, "");
                 color.Select(6);   // 不限/棕/黄/白/绿/灰/**紫**
                 color.EmitSignal(OptionButton.SignalName.ItemSelected, 6L);
                 Assert.IsTrue(HasDeckRow(b, probe), "来源本地 + 颜色紫，应列出探针卡组");
@@ -899,8 +929,26 @@ namespace Script.Tests
                 color.Select(0);
                 color.EmitSignal(OptionButton.SignalName.ItemSelected, 0L);
 
-                // ⑤ 删除：先弹确认；点弹窗外面＝取消
+                // 清空只影响编辑副本，保留尚未保存的名称和文件关联。
                 Call(b, "LoadDeckFromFile", path);
+                Call(b, "SetCouncil", "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres");
+                var clear = b.GetNode<Button>("DeckPanel/DeckBar/ClearButton");
+                var name = (LineEdit)Fld(b, "_nameEdit");
+                name.Text = "尚未保存的卡组名";
+                var saved = Godot.FileAccess.GetFileAsString(path);
+                Assert.IsFalse(clear.Disabled);
+                clear.EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual("0 张", ((Label)Fld(b, "_countLabel")).Text);
+                Assert.AreEqual("", (string)Fld(b, "_workingCouncil"));
+                Assert.AreEqual("尚未保存的卡组名", name.Text);
+                Assert.AreEqual(path, (string)Fld(b, "_loadedDeckPath"));
+                Assert.AreEqual(saved, Godot.FileAccess.GetFileAsString(path));
+                Assert.IsTrue(clear.Disabled);
+                Call(b, "LoadDeckFromFile", path);
+                Assert.AreEqual("1 张", ((Label)Fld(b, "_countLabel")).Text);
+                Assert.IsFalse(clear.Disabled);
+
+                // ⑤ 删除：先弹确认；点弹窗外面＝取消
                 Assert.AreEqual(path, (string)Fld(b, "_loadedDeckPath"), "载入后应记住当前卡组路径");
                 Call(b, "OnDeleteDeck");
                 var modal = (Control)Fld(b, "_deckModal");
@@ -933,6 +981,79 @@ namespace Script.Tests
             {
                 if (Godot.FileAccess.FileExists(path)) DirAccess.RemoveAbsolute(path);
                 Script.IO.DeckCatalog.InvalidateFacets();
+                if (host != null && GodotObject.IsInstanceValid(host) && b.GetParent() == host) host.RemoveChild(b);
+                b.QueueFree();
+            }
+        }
+
+        public void Test云端删除等服务端确认且不碰本地同名卡组()
+        {
+            const string name = "__test_cloud_delete__";
+            string cloud = DeckCatalog.CloudPath(name);
+            string local = DeckCatalog.SavePath(name);
+            var deck = new DeckList { DeckName = name };
+            string json = DeckListLoader.ToJsonText(deck);
+            var previousSession = OnlineClientContext.Session;
+            string previousToken = OnlineClientPrefs.AuthToken;
+            string previousName = OnlineClientPrefs.LoginName;
+            bool previousBound = OnlineClientPrefs.AccountBound;
+            var transport = new LoopbackTransport();
+            using var session = new ClientSession(transport, "测试删除");
+            LobbyRequest sent = null;
+            transport.RegisterSession("fixture", _ => { });
+            transport.OnSessionMessage((_, message) =>
+            {
+                if (NetEnvelope.TryUnwrap(message, out var type, out var payload)
+                    && type == NetEnvelope.Types.LobbyRequest)
+                    sent = LobbySerializer.DeserializeRequest(payload);
+            });
+            transport.Start();
+            void Reply(LobbyResponse response) => Call(session, "OnMessage", "fixture",
+                NetEnvelope.Wrap(NetEnvelope.Types.LobbyResponse, LobbySerializer.Serialize(response)));
+
+            var b = Make(out var host);
+            try
+            {
+                Assert.IsTrue(CloudDeckCache.WriteRaw(name, json));
+                Assert.IsTrue(DeckListLoader.Save(deck, local));
+                OnlineClientPrefs.SaveAccount("fixture-token", true, "fixture");
+                OnlineClientContext.SetSession(session);
+                Reply(new LobbyResponse { Ok = true, RequestId = "fixture-hello", SessionId = "fixture" });
+
+                Call(b, "LoadDeckFromFile", cloud);
+                Assert.AreEqual(cloud, (string)Fld(b, "_loadedDeckPath"));
+                Call(b, "OnDeleteDeck");
+                var modal = (Control)Fld(b, "_deckModal");
+                Assert.IsNull(sent, "没确认前不能发送云端删除");
+                Assert.IsNotNull(FindButton(modal, "取消"));
+                FindButton(modal, "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsNotNull(sent);
+                Assert.AreEqual(LobbyRequestKind.DeleteDeck, sent.Kind);
+                Assert.AreEqual(name, sent.DeckName);
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "等到服务器确认才改镜像");
+
+                Reply(new LobbyResponse { Ok = true, RequestId = "other-request" });
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "不能把其他请求的成功当成删除成功");
+                Reply(new LobbyResponse { RequestId = sent.RequestId, ErrorCode = LobbyErrorCode.StorageUnavailable });
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "服务端拒绝时必须保留镜像");
+                Assert.IsTrue(Godot.FileAccess.FileExists(local));
+
+                Call(b, "OnDeleteDeck");
+                FindButton((Control)Fld(b, "_deckModal"), "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Reply(new LobbyResponse { Ok = true, RequestId = sent.RequestId });
+                Assert.IsFalse(Godot.FileAccess.FileExists(cloud), "服务器确认后移除云端镜像");
+                Assert.IsTrue(Godot.FileAccess.FileExists(local), "同名本地文件不应删除");
+                Assert.IsNull(Fld(b, "_loadedDeckPath"));
+            }
+            finally
+            {
+                OnlineClientContext.SetSession(previousSession);
+                OnlineClientPrefs.ClearAuthToken();
+                if (!string.IsNullOrEmpty(previousToken))
+                    OnlineClientPrefs.SaveAccount(previousToken, previousBound, previousName);
+                if (Godot.FileAccess.FileExists(cloud)) DirAccess.RemoveAbsolute(cloud);
+                if (Godot.FileAccess.FileExists(local)) DirAccess.RemoveAbsolute(local);
+                DeckCatalog.InvalidateFacets();
                 if (host != null && GodotObject.IsInstanceValid(host) && b.GetParent() == host) host.RemoveChild(b);
                 b.QueueFree();
             }
