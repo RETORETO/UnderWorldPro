@@ -1,0 +1,1554 @@
+{
+  "started": 1797595449385,
+  "build": "2026-12-18T09:32:08Z",
+  "agent": [
+    "Chrome/159",
+    "Edg/159"
+  ],
+  "mobile": false,
+  "isolated": true,
+  "pulse": {
+    "browser": 1797597855385,
+    "hidden": false,
+    "game": 1797597805010,
+    "state": "seat=1 turn=9 phase=3 priority=1 stack=0 rxAgeMs=811 pending=False deferred=False merged=93 flights=0 predictions=0 phaseLock=False queued=0 unanswered=0 busy=False notice=False target=False"
+  },
+  "events": [
+    {
+      "seq": 23099,
+      "at": 1797597571623,
+      "event": "choice.present",
+      "detail": "id=req_52 kind=SelectTriggerOrder"
+    },
+    {
+      "seq": 23100,
+      "at": 1797597571632,
+      "event": "trigger.open",
+      "detail": "req_52"
+    },
+    {
+      "seq": 23101,
+      "at": 1797597571636,
+      "event": "trigger.ready",
+      "detail": "req_52"
+    },
+    {
+      "seq": 23102,
+      "at": 1797597573281,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_52 cancel=False"
+    },
+    {
+      "seq": 23104,
+      "at": 1797597573303,
+      "event": "choice.ack",
+      "detail": "id=req_52 ok=True reason=accepted"
+    },
+    {
+      "seq": 23107,
+      "at": 1797597573307,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_53 kind=SelectZoneCard"
+    },
+    {
+      "seq": 23108,
+      "at": 1797597573307,
+      "event": "choice.queue",
+      "detail": "id=req_53 count=1"
+    },
+    {
+      "seq": 23113,
+      "at": 1797597573323,
+      "event": "choice.present",
+      "detail": "id=req_53 kind=SelectZoneCard"
+    },
+    {
+      "seq": 23121,
+      "at": 1797597575490,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_53 cancel=False"
+    },
+    {
+      "seq": 23122,
+      "at": 1797597575495,
+      "event": "trigger.push",
+      "detail": "source=inst_91 target=inst_59 version=1"
+    },
+    {
+      "seq": 23123,
+      "at": 1797597575496,
+      "event": "trigger.pushed",
+      "detail": "source=inst_91 version=1"
+    },
+    {
+      "seq": 23124,
+      "at": 1797597575496,
+      "event": "trigger.push",
+      "detail": "source=inst_77 target= version=-1"
+    },
+    {
+      "seq": 23125,
+      "at": 1797597575496,
+      "event": "trigger.pushed",
+      "detail": "source=inst_77 version=-1"
+    },
+    {
+      "seq": 23127,
+      "at": 1797597575517,
+      "event": "choice.ack",
+      "detail": "id=req_53 ok=True reason=accepted"
+    },
+    {
+      "seq": 23146,
+      "at": 1797597575613,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_54 kind=SelectTriggerOrder"
+    },
+    {
+      "seq": 23147,
+      "at": 1797597575613,
+      "event": "choice.queue",
+      "detail": "id=req_54 count=1"
+    },
+    {
+      "seq": 23159,
+      "at": 1797597576684,
+      "event": "choice.present",
+      "detail": "id=req_54 kind=SelectTriggerOrder"
+    },
+    {
+      "seq": 23160,
+      "at": 1797597576693,
+      "event": "trigger.open",
+      "detail": "req_54"
+    },
+    {
+      "seq": 23161,
+      "at": 1797597576697,
+      "event": "trigger.ready",
+      "detail": "req_54"
+    },
+    {
+      "seq": 23162,
+      "at": 1797597577995,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_54 cancel=False"
+    },
+    {
+      "seq": 23163,
+      "at": 1797597578001,
+      "event": "trigger.push",
+      "detail": "source=inst_66 target=inst_56 version=-1"
+    },
+    {
+      "seq": 23164,
+      "at": 1797597578001,
+      "event": "trigger.pushed",
+      "detail": "source=inst_66 version=7"
+    },
+    {
+      "seq": 23165,
+      "at": 1797597578001,
+      "event": "trigger.push",
+      "detail": "source=inst_66 target=inst_12 version=-1"
+    },
+    {
+      "seq": 23166,
+      "at": 1797597578001,
+      "event": "trigger.pushed",
+      "detail": "source=inst_66 version=4"
+    },
+    {
+      "seq": 23167,
+      "at": 1797597578002,
+      "event": "trigger.push",
+      "detail": "source=inst_66 target=inst_92 version=-1"
+    },
+    {
+      "seq": 23168,
+      "at": 1797597578002,
+      "event": "trigger.pushed",
+      "detail": "source=inst_66 version=4"
+    },
+    {
+      "seq": 23170,
+      "at": 1797597578014,
+      "event": "choice.ack",
+      "detail": "id=req_54 ok=True reason=accepted"
+    },
+    {
+      "seq": 23289,
+      "at": 1797597590829,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_55 kind=CombatInvestigation"
+    },
+    {
+      "seq": 23290,
+      "at": 1797597590829,
+      "event": "choice.queue",
+      "detail": "id=req_55 count=1"
+    },
+    {
+      "seq": 23302,
+      "at": 1797597591415,
+      "event": "choice.present",
+      "detail": "id=req_55 kind=CombatInvestigation"
+    },
+    {
+      "seq": 23303,
+      "at": 1797597592757,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_55 cancel=False"
+    },
+    {
+      "seq": 23305,
+      "at": 1797597592811,
+      "event": "choice.ack",
+      "detail": "id=req_55 ok=True reason=accepted"
+    },
+    {
+      "seq": 23372,
+      "at": 1797597595285,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_56 kind=CombatInvestigation"
+    },
+    {
+      "seq": 23373,
+      "at": 1797597595285,
+      "event": "choice.queue",
+      "detail": "id=req_56 count=1"
+    },
+    {
+      "seq": 23385,
+      "at": 1797597595875,
+      "event": "choice.present",
+      "detail": "id=req_56 kind=CombatInvestigation"
+    },
+    {
+      "seq": 23386,
+      "at": 1797597597842,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_56 cancel=False"
+    },
+    {
+      "seq": 23388,
+      "at": 1797597597897,
+      "event": "choice.ack",
+      "detail": "id=req_56 ok=True reason=accepted"
+    },
+    {
+      "seq": 23455,
+      "at": 1797597600411,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_57 kind=DeckBottomOrder"
+    },
+    {
+      "seq": 23456,
+      "at": 1797597600411,
+      "event": "choice.queue",
+      "detail": "id=req_57 count=1"
+    },
+    {
+      "seq": 23468,
+      "at": 1797597600430,
+      "event": "choice.present",
+      "detail": "id=req_57 kind=DeckBottomOrder"
+    },
+    {
+      "seq": 23469,
+      "at": 1797597602037,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_57 cancel=False"
+    },
+    {
+      "seq": 23470,
+      "at": 1797597602072,
+      "event": "choice.ack",
+      "detail": "id=req_57 ok=True reason=accepted"
+    },
+    {
+      "seq": 23473,
+      "at": 1797597602075,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_58 kind=SelectTriggerOrder"
+    },
+    {
+      "seq": 23474,
+      "at": 1797597602075,
+      "event": "choice.queue",
+      "detail": "id=req_58 count=1"
+    },
+    {
+      "seq": 23485,
+      "at": 1797597602664,
+      "event": "choice.present",
+      "detail": "id=req_58 kind=SelectTriggerOrder"
+    },
+    {
+      "seq": 23486,
+      "at": 1797597602675,
+      "event": "trigger.open",
+      "detail": "req_58"
+    },
+    {
+      "seq": 23487,
+      "at": 1797597602677,
+      "event": "trigger.ready",
+      "detail": "req_58"
+    },
+    {
+      "seq": 23488,
+      "at": 1797597603682,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_58 cancel=False"
+    },
+    {
+      "seq": 23489,
+      "at": 1797597603688,
+      "event": "trigger.push",
+      "detail": "source=inst_103 target= version=-1"
+    },
+    {
+      "seq": 23490,
+      "at": 1797597603688,
+      "event": "trigger.pushed",
+      "detail": "source=inst_103 version=-1"
+    },
+    {
+      "seq": 23491,
+      "at": 1797597603702,
+      "event": "choice.ack",
+      "detail": "id=req_58 ok=True reason=accepted"
+    },
+    {
+      "seq": 23492,
+      "at": 1797597603702,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23493,
+      "at": 1797597603702,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23494,
+      "at": 1797597603704,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23495,
+      "at": 1797597603704,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23496,
+      "at": 1797597603707,
+      "event": "ui.dequeue",
+      "detail": "stack=1"
+    },
+    {
+      "seq": 23497,
+      "at": 1797597603714,
+      "event": "ui.unchanged",
+      "detail": ""
+    },
+    {
+      "seq": 23498,
+      "at": 1797597603723,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902787"
+    },
+    {
+      "seq": 23499,
+      "at": 1797597603745,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23500,
+      "at": 1797597603745,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=1 stack=1"
+    },
+    {
+      "seq": 23501,
+      "at": 1797597603748,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902787 ok=True"
+    },
+    {
+      "seq": 23502,
+      "at": 1797597603748,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23503,
+      "at": 1797597603748,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=1 stack=1"
+    },
+    {
+      "seq": 23504,
+      "at": 1797597603750,
+      "event": "ui.dequeue",
+      "detail": "stack=1"
+    },
+    {
+      "seq": 23505,
+      "at": 1797597603751,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23506,
+      "at": 1797597603755,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23507,
+      "at": 1797597603755,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23508,
+      "at": 1797597603755,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902788"
+    },
+    {
+      "seq": 23509,
+      "at": 1797597603800,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23510,
+      "at": 1797597603800,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=1 stack=1"
+    },
+    {
+      "seq": 23511,
+      "at": 1797597603822,
+      "event": "choice.receive",
+      "detail": "seat=1 id=req_59 kind=SelectDeckCard"
+    },
+    {
+      "seq": 23512,
+      "at": 1797597603822,
+      "event": "choice.queue",
+      "detail": "id=req_59 count=1"
+    },
+    {
+      "seq": 23513,
+      "at": 1797597603822,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902788 ok=True"
+    },
+    {
+      "seq": 23514,
+      "at": 1797597603822,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23515,
+      "at": 1797597603822,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23516,
+      "at": 1797597603824,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23517,
+      "at": 1797597603824,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=1 stack=1"
+    },
+    {
+      "seq": 23518,
+      "at": 1797597603826,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23519,
+      "at": 1797597603826,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23520,
+      "at": 1797597603841,
+      "event": "ui.dequeue",
+      "detail": "stack=1"
+    },
+    {
+      "seq": 23521,
+      "at": 1797597603842,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23522,
+      "at": 1797597603846,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23523,
+      "at": 1797597603846,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23524,
+      "at": 1797597603853,
+      "event": "choice.present",
+      "detail": "id=req_59 kind=SelectDeckCard"
+    },
+    {
+      "seq": 23525,
+      "at": 1797597612721,
+      "event": "choice.reply",
+      "detail": "seat=1 id=req_59 cancel=False"
+    },
+    {
+      "seq": 23526,
+      "at": 1797597612785,
+      "event": "choice.ack",
+      "detail": "id=req_59 ok=True reason=accepted"
+    },
+    {
+      "seq": 23527,
+      "at": 1797597612785,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23528,
+      "at": 1797597612785,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23529,
+      "at": 1797597612788,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23530,
+      "at": 1797597612788,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=2 stack=1"
+    },
+    {
+      "seq": 23531,
+      "at": 1797597612811,
+      "event": "choice.receive",
+      "detail": "seat=2 id=req_60 kind=SelectDeckCard"
+    },
+    {
+      "seq": 23532,
+      "at": 1797597612815,
+      "event": "choice.reply",
+      "detail": "seat=2 id=req_60 cancel=False"
+    },
+    {
+      "seq": 23533,
+      "at": 1797597612823,
+      "event": "ui.dequeue",
+      "detail": "stack=1"
+    },
+    {
+      "seq": 23534,
+      "at": 1797597612824,
+      "event": "ui.unchanged",
+      "detail": ""
+    },
+    {
+      "seq": 23535,
+      "at": 1797597612873,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23536,
+      "at": 1797597612873,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=2 stack=0"
+    },
+    {
+      "seq": 23537,
+      "at": 1797597612876,
+      "event": "choice.ack",
+      "detail": "id=req_60 ok=True reason=accepted"
+    },
+    {
+      "seq": 23538,
+      "at": 1797597612876,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23539,
+      "at": 1797597612876,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=2 stack=0"
+    },
+    {
+      "seq": 23540,
+      "at": 1797597612879,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23541,
+      "at": 1797597612880,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23542,
+      "at": 1797597612886,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23543,
+      "at": 1797597612887,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23544,
+      "at": 1797597612902,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902794"
+    },
+    {
+      "seq": 23545,
+      "at": 1797597612937,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23546,
+      "at": 1797597612937,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=1 stack=0"
+    },
+    {
+      "seq": 23547,
+      "at": 1797597612940,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902794 ok=True"
+    },
+    {
+      "seq": 23548,
+      "at": 1797597612940,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23549,
+      "at": 1797597612940,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=1 stack=0"
+    },
+    {
+      "seq": 23550,
+      "at": 1797597612942,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23551,
+      "at": 1797597612943,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23552,
+      "at": 1797597612948,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23553,
+      "at": 1797597612948,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23554,
+      "at": 1797597612948,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902795"
+    },
+    {
+      "seq": 23555,
+      "at": 1797597612986,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902795 ok=True"
+    },
+    {
+      "seq": 23556,
+      "at": 1797597612986,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23557,
+      "at": 1797597612986,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=6 priority=2 stack=0"
+    },
+    {
+      "seq": 23558,
+      "at": 1797597612993,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23559,
+      "at": 1797597612993,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=6 priority=2 stack=0"
+    },
+    {
+      "seq": 23560,
+      "at": 1797597613013,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23561,
+      "at": 1797597613013,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23562,
+      "at": 1797597613018,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23563,
+      "at": 1797597613018,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23564,
+      "at": 1797597613034,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902796"
+    },
+    {
+      "seq": 23565,
+      "at": 1797597613067,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23566,
+      "at": 1797597613067,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=6 priority=1 stack=0"
+    },
+    {
+      "seq": 23567,
+      "at": 1797597613070,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902796 ok=True"
+    },
+    {
+      "seq": 23568,
+      "at": 1797597613070,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23569,
+      "at": 1797597613070,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=6 priority=1 stack=0"
+    },
+    {
+      "seq": 23570,
+      "at": 1797597613073,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23571,
+      "at": 1797597613074,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23572,
+      "at": 1797597613078,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23573,
+      "at": 1797597613078,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23574,
+      "at": 1797597613565,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902797"
+    },
+    {
+      "seq": 23575,
+      "at": 1797597613592,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902797 ok=True"
+    },
+    {
+      "seq": 23576,
+      "at": 1797597613592,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23577,
+      "at": 1797597613592,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=7 priority=2 stack=0"
+    },
+    {
+      "seq": 23578,
+      "at": 1797597613598,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23579,
+      "at": 1797597613598,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=7 priority=2 stack=0"
+    },
+    {
+      "seq": 23580,
+      "at": 1797597613611,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23581,
+      "at": 1797597613611,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23582,
+      "at": 1797597613615,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23583,
+      "at": 1797597613616,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23584,
+      "at": 1797597613624,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902798"
+    },
+    {
+      "seq": 23585,
+      "at": 1797597613652,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23586,
+      "at": 1797597613653,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=7 priority=1 stack=0"
+    },
+    {
+      "seq": 23587,
+      "at": 1797597613655,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902798 ok=True"
+    },
+    {
+      "seq": 23588,
+      "at": 1797597613655,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23589,
+      "at": 1797597613655,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=7 priority=1 stack=0"
+    },
+    {
+      "seq": 23590,
+      "at": 1797597613658,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23591,
+      "at": 1797597613659,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23592,
+      "at": 1797597613663,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23593,
+      "at": 1797597613663,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23594,
+      "at": 1797597614184,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902799"
+    },
+    {
+      "seq": 23595,
+      "at": 1797597614221,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902799 ok=True"
+    },
+    {
+      "seq": 23596,
+      "at": 1797597614221,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23597,
+      "at": 1797597614221,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=2 stack=0"
+    },
+    {
+      "seq": 23598,
+      "at": 1797597614227,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23599,
+      "at": 1797597614227,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=2 stack=0"
+    },
+    {
+      "seq": 23600,
+      "at": 1797597614240,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23601,
+      "at": 1797597614241,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23602,
+      "at": 1797597614245,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23603,
+      "at": 1797597614245,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23604,
+      "at": 1797597614254,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902800"
+    },
+    {
+      "seq": 23605,
+      "at": 1797597614275,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23606,
+      "at": 1797597614276,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=8 priority=1 stack=0"
+    },
+    {
+      "seq": 23607,
+      "at": 1797597614278,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902800 ok=True"
+    },
+    {
+      "seq": 23608,
+      "at": 1797597614278,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23609,
+      "at": 1797597614278,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=8 priority=1 stack=0"
+    },
+    {
+      "seq": 23610,
+      "at": 1797597614281,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23611,
+      "at": 1797597614281,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23612,
+      "at": 1797597614286,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23613,
+      "at": 1797597614286,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23614,
+      "at": 1797597614806,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902801"
+    },
+    {
+      "seq": 23615,
+      "at": 1797597614832,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902801 ok=True"
+    },
+    {
+      "seq": 23616,
+      "at": 1797597614832,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23617,
+      "at": 1797597614832,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=9 priority=2 stack=0"
+    },
+    {
+      "seq": 23618,
+      "at": 1797597614838,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23619,
+      "at": 1797597614838,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=9 priority=2 stack=0"
+    },
+    {
+      "seq": 23620,
+      "at": 1797597614850,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23621,
+      "at": 1797597614851,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23622,
+      "at": 1797597614855,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23623,
+      "at": 1797597614855,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23624,
+      "at": 1797597614863,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902803"
+    },
+    {
+      "seq": 23625,
+      "at": 1797597614884,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23626,
+      "at": 1797597614884,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=8 phase=9 priority=1 stack=0"
+    },
+    {
+      "seq": 23627,
+      "at": 1797597614887,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902803 ok=True"
+    },
+    {
+      "seq": 23628,
+      "at": 1797597614887,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23629,
+      "at": 1797597614887,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=8 phase=9 priority=1 stack=0"
+    },
+    {
+      "seq": 23630,
+      "at": 1797597614889,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23631,
+      "at": 1797597614890,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23632,
+      "at": 1797597614894,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23633,
+      "at": 1797597614895,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23634,
+      "at": 1797597615425,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902804"
+    },
+    {
+      "seq": 23635,
+      "at": 1797597615465,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902804 ok=True"
+    },
+    {
+      "seq": 23636,
+      "at": 1797597615465,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23637,
+      "at": 1797597615465,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=1 priority=1 stack=0"
+    },
+    {
+      "seq": 23638,
+      "at": 1797597615470,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23639,
+      "at": 1797597615470,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=1 priority=1 stack=0"
+    },
+    {
+      "seq": 23640,
+      "at": 1797597615473,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23641,
+      "at": 1797597615474,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23642,
+      "at": 1797597615485,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23643,
+      "at": 1797597615486,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23644,
+      "at": 1797597620048,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902807"
+    },
+    {
+      "seq": 23645,
+      "at": 1797597620070,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902807 ok=True"
+    },
+    {
+      "seq": 23646,
+      "at": 1797597620070,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23647,
+      "at": 1797597620070,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=1 priority=2 stack=0"
+    },
+    {
+      "seq": 23648,
+      "at": 1797597620072,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23649,
+      "at": 1797597620072,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=1 priority=2 stack=0"
+    },
+    {
+      "seq": 23650,
+      "at": 1797597620075,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23651,
+      "at": 1797597620076,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23652,
+      "at": 1797597620080,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23653,
+      "at": 1797597620081,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23654,
+      "at": 1797597620089,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902808"
+    },
+    {
+      "seq": 23655,
+      "at": 1797597620124,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23656,
+      "at": 1797597620125,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=2 priority=1 stack=0"
+    },
+    {
+      "seq": 23657,
+      "at": 1797597620132,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902808 ok=True"
+    },
+    {
+      "seq": 23658,
+      "at": 1797597620132,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23659,
+      "at": 1797597620132,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=2 priority=1 stack=0"
+    },
+    {
+      "seq": 23660,
+      "at": 1797597620145,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23661,
+      "at": 1797597620146,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23662,
+      "at": 1797597620158,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23663,
+      "at": 1797597620158,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23664,
+      "at": 1797597620728,
+      "event": "intent.send",
+      "detail": "seat=1 kind=Pass id=int_web_639331922656902809"
+    },
+    {
+      "seq": 23665,
+      "at": 1797597620754,
+      "event": "intent.result",
+      "detail": "seat=1 id=int_web_639331922656902809 ok=True"
+    },
+    {
+      "seq": 23666,
+      "at": 1797597620754,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23667,
+      "at": 1797597620754,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=2 priority=2 stack=0"
+    },
+    {
+      "seq": 23668,
+      "at": 1797597620757,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23669,
+      "at": 1797597620757,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=2 priority=2 stack=0"
+    },
+    {
+      "seq": 23670,
+      "at": 1797597620760,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23671,
+      "at": 1797597620761,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23672,
+      "at": 1797597620766,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23673,
+      "at": 1797597620766,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23674,
+      "at": 1797597620776,
+      "event": "intent.send",
+      "detail": "seat=2 kind=Pass id=int_web_639331922656902810"
+    },
+    {
+      "seq": 23675,
+      "at": 1797597620800,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23676,
+      "at": 1797597620800,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=3 priority=1 stack=0"
+    },
+    {
+      "seq": 23677,
+      "at": 1797597620806,
+      "event": "intent.result",
+      "detail": "seat=2 id=int_web_639331922656902810 ok=True"
+    },
+    {
+      "seq": 23678,
+      "at": 1797597620806,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23679,
+      "at": 1797597620807,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=3 priority=1 stack=0"
+    },
+    {
+      "seq": 23680,
+      "at": 1797597620875,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23681,
+      "at": 1797597620876,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23682,
+      "at": 1797597620881,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23683,
+      "at": 1797597620881,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23684,
+      "at": 1797597801052,
+      "event": "snapshot.receive",
+      "detail": "seat=1 local"
+    },
+    {
+      "seq": 23685,
+      "at": 1797597801052,
+      "event": "snapshot.project",
+      "detail": "seat=1 turn=9 phase=3 priority=1 stack=0"
+    },
+    {
+      "seq": 23686,
+      "at": 1797597801056,
+      "event": "snapshot.receive",
+      "detail": "seat=2 local"
+    },
+    {
+      "seq": 23687,
+      "at": 1797597801056,
+      "event": "snapshot.project",
+      "detail": "seat=2 turn=9 phase=3 priority=1 stack=0"
+    },
+    {
+      "seq": 23688,
+      "at": 1797597801058,
+      "event": "ui.dequeue",
+      "detail": "stack=0"
+    },
+    {
+      "seq": 23689,
+      "at": 1797597801059,
+      "event": "ui.rebuild",
+      "detail": ""
+    },
+    {
+      "seq": 23690,
+      "at": 1797597801063,
+      "event": "ui.rebuilt",
+      "detail": ""
+    },
+    {
+      "seq": 23691,
+      "at": 1797597801063,
+      "event": "ui.applied",
+      "detail": "stackIn=0 stackOut=0 flights=0"
+    },
+    {
+      "seq": 23692,
+      "at": 1797597806099,
+      "event": "arena.exit",
+      "detail": ""
+    },
+    {
+      "seq": 23693,
+      "at": 1797597806100,
+      "event": "net.disconnected",
+      "detail": ""
+    },
+    {
+      "seq": 23694,
+      "at": 1797597806100,
+      "event": "net.disconnected",
+      "detail": ""
+    },
+    {
+      "seq": 23695,
+      "at": 1797597817077,
+      "event": "page.hidden",
+      "detail": ""
+    },
+    {
+      "seq": 23696,
+      "at": 1797597833953,
+      "event": "page.visible",
+      "detail": ""
+    }
+  ]
+}
