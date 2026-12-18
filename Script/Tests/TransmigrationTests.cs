@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot.Collections;
 using Script.Data.Cards;
 using Script.Data.Effects;
@@ -80,6 +81,112 @@ namespace Script.Tests
                 int p = game.TurnManager.PriorityPlayerId;
                 game.TurnManager.Pass(p);
             }
+        }
+
+        private const string BelladonnaGrave = "WM071_3_RebirthFromGraveyard";
+        private const string BelladonnaSeal = "WM071_3b_RebirthFromSealed";
+
+        private static CardInstance BelladonnaInHand(GameInitializer game)
+        {
+            var card = game.CardManager.CreateCardInstance(JzWmFixture.Load("WM", "WM071_beilandanna"), 1);
+            game.ZoneManager.MoveToHand(card, 1);
+            return card;
+        }
+
+        private static int RebirthCount(GameInitializer game, CardInstance card, string id = BelladonnaGrave)
+            => game.StackManager.Entries.Count(e => e.SourceCardUid == card.UID && e.EffectDataEffect?.EffectId == id);
+
+        public void TestWM071_清理员实际磨八张但只收一次转生()
+        {
+            var game = NewGame();
+            var card = BelladonnaInHand(game);
+            game.ZoneManager.MoveToDeckTop(card, 1);
+            var cleaner = JzWmFixture.Field(game, JzWmFixture.Load("XQ", "XQ036_shengjiachongdeqingliyuan"));
+            Assert.AreEqual(cleaner.UID, game.StackManager.Top?.SourceCardUid);
+            Assert.AreEqual("XQ036_1_MillFourEachOnEnter", game.StackManager.Top?.EffectDataEffect?.EffectId);
+            JzWmFixture.Invoke(game, "ResolveStackTop");
+            Assert.AreEqual(CardZone.Graveyard, card.CurrentZone);
+            Assert.AreEqual(4, game.ZoneManager.GetGraveyardCards(1).Count, "本方四张");
+            Assert.AreEqual(4, game.ZoneManager.GetGraveyardCards(2).Count, "敌方四张");
+            Assert.AreEqual(1, RebirthCount(game, card), "八笔事件只认自身那一笔");
+            int before = card.VersionId;
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Deck, card.CurrentZone);
+            Assert.AreEqual(before + 1, card.VersionId, "不能把同一实例洗入两次");
+        }
+
+        public void TestWM071_同批两个实例各只响应自己进墓()
+        {
+            var game = NewGame();
+            var a = BelladonnaInHand(game);
+            var b = BelladonnaInHand(game);
+            game.TurnManager.BeginTriggerBatch();
+            try
+            {
+                game.ZoneManager.MoveToGraveyard(a, 1);
+                game.ZoneManager.MoveToGraveyard(b, 1);
+            }
+            finally { game.TurnManager.EndTriggerBatch(); }
+            Assert.AreEqual(1, RebirthCount(game, a), "先入墓的不能监听后入墓者");
+            Assert.AreEqual(1, RebirthCount(game, b));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Deck, a.CurrentZone);
+            Assert.AreEqual(CardZone.Deck, b.CurrentZone);
+        }
+
+        public void Test入同一墓地重复调用无事件无变版_总部同理()
+        {
+            foreach (bool headquarters in new[] { false, true })
+            {
+                var game = NewGame();
+                if (headquarters) Assert.IsTrue(game.ZoneManager.OpenHeadquarters(1));
+                var card = BelladonnaInHand(game);
+                game.ZoneManager.MoveToGraveyard(card, 1);
+                var destination = headquarters ? CardZone.HeadquartersZone : CardZone.Graveyard;
+                Assert.AreEqual(destination, card.CurrentZone);
+                int version = card.VersionId;
+                game.ZoneManager.MoveToGraveyard(card, 1);
+                Assert.AreEqual(version, card.VersionId, "墓地不挪动，不得推进版本");
+                Assert.AreEqual(1, RebirthCount(game, card));
+                Assert.AreEqual(1, game.ZoneManager.GetGraveyardCards(1).Count);
+                JzWmFixture.Settle(game);
+                Assert.AreEqual(CardZone.Deck, card.CurrentZone);
+            }
+        }
+
+        public void TestWM071_重新入墓是新触发_旧条目不能再洗()
+        {
+            var game = NewGame();
+            var card = BelladonnaInHand(game);
+            game.ZoneManager.MoveToGraveyard(card, 1);
+            Assert.AreEqual(1, RebirthCount(game, card));
+
+            game.ZoneManager.MoveToHand(card, 1);
+            game.ZoneManager.MoveToGraveyard(card, 1);
+            Assert.AreEqual(2, RebirthCount(game, card), "真实离墓再入墓应产生独立触发");
+            int renewed = card.VersionId;
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Deck, card.CurrentZone);
+            Assert.AreEqual(renewed + 1, card.VersionId, "旧条目不能再洗已经换版的来源");
+        }
+
+        public void TestWM071_被封印仍各自触发_改版后不从手牌洗回()
+        {
+            var game = NewGame();
+            var card = BelladonnaInHand(game);
+            var host = JzWmFixture.Field(game, JzWmFixture.Probe("transmigration-seal-host"));
+            Assert.IsTrue(game.TurnManager.SealCard(card, host));
+            Assert.AreEqual(1, RebirthCount(game, card, BelladonnaSeal));
+            Assert.AreEqual(0, RebirthCount(game, card));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Deck, card.CurrentZone);
+
+            card = BelladonnaInHand(game);
+            Assert.IsTrue(game.TurnManager.SealCard(card, host));
+            Assert.AreEqual(1, RebirthCount(game, card, BelladonnaSeal));
+            game.ZoneManager.MoveToHand(card, 1);
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone, "旧封印触发不应操作已改版的牌");
         }
 
         // ==================== ① 从场上进墓地 ====================

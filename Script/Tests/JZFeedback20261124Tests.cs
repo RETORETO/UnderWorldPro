@@ -340,7 +340,7 @@ namespace Script.Tests
         /// 【JZ065·2026-11-26 用户口径】"转变卡版本号变动需要**变回原来的卡**，包括翻面、离开地区等
         /// 所有会导致版本号变动的效果。"
         ///
-        /// 判据挂在 `CardInstance.AdvanceVersion`（版本号自增**唯一出口**）⇒ 迁区/翻面/夺控/封印全覆盖。
+        /// 判据挂在 `CardInstance.AdvanceVersion`（版本号自增**唯一出口**）⇒ 迁区/翻面/封印全覆盖；单纯夺控不变版。
         /// 反向验证：删掉 `AdvanceVersion` 开头那段回退 ⇒ 本用例在"翻面后仍 IsTransformed"处红。
         /// 另一向：`ApplyTransform` 自己那一次 bump 不得把刚换上的面弹回去（由 `_applyingTransform` 闸住）
         /// —— 由本用例第 ② 步（再转变一次后仍停在替代形态）守住。
@@ -355,6 +355,13 @@ namespace Script.Tests
             JzWmFixture.Settle(g);
             Assert.IsTrue(priest.IsTransformed, "前置：三张封印后已转变");
             int v0 = priest.VersionId;
+            g.ZoneManager.ChangeController(priest, 2);
+            Assert.AreEqual(2, priest.ControllerId);
+            Assert.AreEqual(v0, priest.VersionId, "原地夺控不变版");
+            Assert.IsTrue(priest.IsTransformed, "原地夺控不令其变回印刷面");
+            Assert.AreEqual(3, priest.SealedCards.Count, "原地夺控不解除封印");
+            g.ZoneManager.ChangeController(priest, 1);
+            Assert.AreEqual(v0, priest.VersionId, "归还也不变版");
 
             // ① 翻面：只刷版本号、**不换区** —— 最容易漏的一条路径（只补 MoveTo* 就会漏它）
             priest.SetCovert(true);

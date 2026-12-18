@@ -1479,30 +1479,54 @@ namespace Script.Tests
         {
             foreach (string changed in new[] { "", "来源", "封印牌", "新宿主" })
             {
-                var game = BtFixture.Game();
-                var source = JzWmFixture.Field(game, JzWmFixture.Load("XG", "XG029_xiriyinying"));
-                var target = JzWmFixture.Field(game, JzWmFixture.Probe("xg029_version_host"), 2);
-                var template = changed == "" ? JzWmFixture.Probe("xg029_plain")
-                    : JzWmFixture.Probe("xg029_stale_nightmare", "梦魇");
-                var card = game.CardManager.CreateCardInstance(template, 1);
-                Assert.IsTrue(game.TurnManager.SealCard(card, source));
-                var gateway = TestGateway.Install(game, new AutoAnswerGateway { PreferUid = target.UID });
-                BtFixture.Action(game);
-                game.PlayerManager.GrantTemporaryMana(1, 5);
-                Assert.IsTrue(game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
-                    "XG029_2_TransferSealedCard", null, -1).GetAwaiter().GetResult());
-                Assert.IsTrue(gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectZoneCard).OptionUids.Contains(card.UID));
-                var hostChoice = gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectTarget);
-                Assert.IsTrue(hostChoice.OptionUids.Contains(target.UID));
-                Assert.IsFalse(hostChoice.OptionUids.Contains(source.UID));
-                // 保留原封印关系，确保测试独立检验版本，而非测对象已被移走。
-                if (changed == "来源") source.BumpVersion();
-                if (changed == "封印牌") card.BumpVersion();
-                if (changed == "新宿主") target.BumpVersion();
+                var (game, source, target, card) = StackXg029Transfer(nightmare: changed != "");
+                // 只推进版本账本，隔离版本锁，不触发宿主离场解封。
+                if (changed == "来源") source.BumpVersionForTransition();
+                if (changed == "封印牌") card.BumpVersionForTransition();
+                if (changed == "新宿主") target.BumpVersionForTransition();
+                Assert.AreEqual(source, card.SealedBy, "结算前应仍保持封印关系：" + changed);
+                Assert.AreEqual(CardZone.SealedZone, card.CurrentZone, changed);
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(changed == "" ? target : source, card.SealedBy, changed);
                 Assert.AreEqual(0, target.Trauma, changed);
             }
+        }
+
+        public void TestXG029_来源真实离场时封印回手且旧能力不转移()
+        {
+            var (game, source, target, card) = StackXg029Transfer(nightmare: true);
+            game.ZoneManager.MoveToGraveyard(source, source.OwnerId);
+            Assert.AreEqual(CardZone.Graveyard, source.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone, "宿主离场，封印牌应先回拥有者手牌");
+            Assert.IsTrue(game.TurnManager.GetHandOf(card.OwnerId).Contains(card));
+            Assert.IsNull(card.SealedBy);
+            Assert.IsFalse(source.SealedCards.Contains(card));
+            JzWmFixture.Settle(game);
+            Assert.AreEqual(CardZone.Hand, card.CurrentZone, "旧能力不能从手牌再转移这张牌");
+            Assert.IsFalse(target.SealedCards.Contains(card));
+            Assert.AreEqual(0, target.Trauma);
+        }
+
+        private static (GameInitializer Game, CardInstance Source, CardInstance Target, CardInstance Card)
+            StackXg029Transfer(bool nightmare)
+        {
+            var game = BtFixture.Game();
+            var source = JzWmFixture.Field(game, JzWmFixture.Load("XG", "XG029_xiriyinying"));
+            var target = JzWmFixture.Field(game, JzWmFixture.Probe("xg029_version_host"), 2);
+            var template = nightmare ? JzWmFixture.Probe("xg029_stale_nightmare", "梦魇")
+                : JzWmFixture.Probe("xg029_plain");
+            var card = game.CardManager.CreateCardInstance(template, 1);
+            Assert.IsTrue(game.TurnManager.SealCard(card, source));
+            var gateway = TestGateway.Install(game, new AutoAnswerGateway { PreferUid = target.UID });
+            BtFixture.Action(game);
+            game.PlayerManager.GrantTemporaryMana(1, 5);
+            Assert.IsTrue(game.TurnManager.ActivateAbilityWithChoicesAsync(1, source.UID,
+                "XG029_2_TransferSealedCard", null, -1).GetAwaiter().GetResult());
+            Assert.IsTrue(gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectZoneCard).OptionUids.Contains(card.UID));
+            var hostChoice = gateway.LastOf(Script.Net.ChoiceRequest.Kind.SelectTarget);
+            Assert.IsTrue(hostChoice.OptionUids.Contains(target.UID));
+            Assert.IsFalse(hostChoice.OptionUids.Contains(source.UID));
+            return (game, source, target, card);
         }
 
         [Scenario("SCN-XG032-TAP-RESULT-OPTIONAL-RECOVERY")]

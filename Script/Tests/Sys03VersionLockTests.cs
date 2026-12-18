@@ -289,6 +289,7 @@ namespace Script.Tests
                 JzWmFixture.Settle(game);
                 Assert.AreEqual(respond ? CardZone.Graveyard : CardZone.AreaZone, source.CurrentZone);
                 Assert.AreEqual(respond ? 1 : 2, source.ControllerId, "只能移交进场时的场上原版本");
+                if (!respond) Assert.AreEqual(version, source.VersionId, "卧底原地换操控者不变版");
                 Assert.IsFalse(game.TurnManager.IsAtomicLocked);
             }
         }
@@ -395,7 +396,7 @@ namespace Script.Tests
         }
 
         [Scenario("SCN-WM080-PREP-TRAUMA-LOCKS-RECIPIENT")]
-        public void TestWM080_准备步骤的旧创伤不写入仍有封印的改控新版本()
+        public void TestWM080_准备步骤的旧创伤不写入仍有封印的新版本()
         {
             var game = BtFixture.Game();
             var source = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM080_miyagelei"));
@@ -405,11 +406,11 @@ namespace Script.Tests
             game.TurnManager.EmitPoints.OnTurnStarted();
             Assert.AreEqual("WM080_3_PrepareTraumaIfSealed", game.StackManager.Top?.EffectDataEffect?.EffectId);
             int version = source.VersionId;
-            game.ZoneManager.ChangeController(source, 2);
-            Assert.AreEqual(2, source.ControllerId);
+            // 人工制造身份失效但保留封印，以单独覆盖版本闸门；实际夺控不变版。
+            source.BumpVersionForTransition();
             Assert.AreNotEqual(version, source.VersionId);
             Assert.AreEqual(CardZone.SealedZone, originalSeal.CurrentZone);
-            Assert.AreEqual(source, originalSeal.SealedBy, "改控后结算条件仍满足，只隔离来源版本变化");
+            Assert.AreEqual(source, originalSeal.SealedBy, "结算条件仍满足，只隔离来源版本变化");
             JzWmFixture.Settle(game);
             Assert.AreEqual(0, source.Trauma, "身份变动后的同 UID 卡不能受到旧准备触发的创伤");
         }
@@ -426,7 +427,7 @@ namespace Script.Tests
             game.TurnManager.EmitPoints.OnTurnStarted();
             Assert.AreEqual("WM034_3_SacrificeWithoutTimeMarkers", game.StackManager.Top?.EffectDataEffect?.EffectId);
             int original = source.VersionId;
-            game.ZoneManager.ChangeController(source, 2);
+            source.BumpVersion();
             Assert.AreNotEqual(original, source.VersionId);
             Assert.IsFalse(source.Counters.ContainsKey("时间标志"), "换版后仍无时间标志，只隔离来源版本变化");
             JzWmFixture.Settle(game);
@@ -447,7 +448,8 @@ namespace Script.Tests
             Assert.IsTrue(game.PlayerActionService.ActivateAbility(source, effect, null));
             Assert.IsTrue(source.IsTapped);
             int original = source.VersionId;
-            game.ZoneManager.ChangeController(source, 2);
+            // 单独模拟身份失效，不改附属关系；实际夺控不变版。
+            source.BumpVersionForTransition();
             Assert.AreNotEqual(original, source.VersionId);
             Assert.AreEqual(council, source.AttachedTo);
             JzWmFixture.Settle(game);
@@ -472,7 +474,7 @@ namespace Script.Tests
             Assert.IsTrue(game.PlayerActionService.ActivateAbility(source, effect, target));
             Assert.IsTrue(source.IsTapped);
             int original = source.VersionId;
-            game.ZoneManager.ChangeController(source, 2);
+            source.BumpVersionForTransition();
             Assert.AreNotEqual(original, source.VersionId);
             Assert.IsFalse(source.Counters.ContainsKey("时间标志"));
             game.CardManager.AddCounter(source, "时间标志", 2);
@@ -504,6 +506,14 @@ namespace Script.Tests
             g.PlayerManager.GrantTemporaryMana(1, 5);
             Priority(g, 1);
             var gw = TestGateway.InstallAny(g, new PendingGateway());
+            var attachmentData = JzWmFixture.Probe("wm048_transform_attachment");
+            attachmentData.CategoryFlag = CardCategory.Attachment;
+            var attachment = g.CardManager.CreateCardInstance(attachmentData, 1);
+            g.ZoneManager.AttachAndRegister(attachment, card);
+            var seal = g.CardManager.CreateCardInstance(JzWmFixture.Probe("wm048_transform_seal"), 2);
+            Assert.IsTrue(g.TurnManager.SealCard(seal, card));
+            g.CardManager.AddCounter(card, "时间标志");
+            int before = card.VersionId;
             int mana = g.PlayerManager.GetAvailableMana(1);
 
             var task = g.TurnManager.ActivateAbilityWithChoicesAsync(1, card.UID, "WM048_2_QuickTransform", null, -1);
@@ -515,6 +525,22 @@ namespace Script.Tests
             Assert.IsFalse(card.IsTapped, "卡文没有「横置」⇒ 发动后仍是重置状态");
             Assert.AreEqual(mana - 1, g.PlayerManager.GetAvailableMana(1), "费用 1 必须真的付掉");
             Assert.IsTrue(g.StackManager.IsEmpty, "瞬时效果结算完堆叠应清空");
+            Assert.AreEqual(before + 1, card.VersionId);
+            Assert.AreEqual(1, card.Counters["时间标志"]);
+            Assert.AreEqual(card, attachment.AttachedTo);
+            Assert.AreEqual(card, seal.SealedBy);
+
+            Priority(g, 1);
+            var revert = g.TurnManager.ActivateAbilityWithChoicesAsync(1, card.UID, "ZHWM048_2_QuickTransform", null, -1);
+            Assert.IsTrue(revert.Wait(5000) && revert.Result, "背面的快速转变也必须实付后正常发动");
+            JzWmFixture.Settle(g);
+            Assert.IsFalse(card.IsTransformed);
+            Assert.AreEqual("WM048_lindongzhifengyingdila", card.Template.UID);
+            Assert.AreEqual(before + 2, card.VersionId, "转回同样只变一次");
+            Assert.AreEqual(mana - 2, g.PlayerManager.GetAvailableMana(1));
+            Assert.AreEqual(1, card.Counters["时间标志"]);
+            Assert.AreEqual(card, attachment.AttachedTo);
+            Assert.AreEqual(card, seal.SealedBy);
 
             // ---- 乙：费用不足 ⇒ 整次被拒且不换面 ----
             var g2 = JzWmFixture.Game();

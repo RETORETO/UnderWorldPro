@@ -161,7 +161,7 @@ namespace Script.Tests
 
         /// <summary>D16 统一收口（2026-08-11）：经 StackManager.Push 入栈时，无论走触发/出牌/激活哪条路径，
         /// 只要填了 TargetCardUid 且 StackManager 已注入 CardManager，就自动登记目标版本号到 TargetVersionId，
-        /// 供结算时 D16 比对（目标翻面/移动/夺控 → 版本号不一致即判丢失）。此前激活能力入栈漏记本字段。</summary>
+        /// 供结算时 D16 比对（版本号不一致即判丢失；夺控不属于变版）。此前激活能力入栈漏记本字段。</summary>
         public void TestPushAutoRecordsTargetVersionId()
         {
             var cm = new CardManager();

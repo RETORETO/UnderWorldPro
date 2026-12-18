@@ -68,6 +68,17 @@ namespace Script.IO
             return written;
         }
 
+        /// <summary>删除已由服务端确认移除的一份镜像。不触碰本地卡组。</summary>
+        public static bool Remove(string path)
+        {
+            if (!DeckCatalog.IsCloudDeck(path)) return false;
+            var err = DirAccess.RemoveAbsolute(path);
+            if (err != Error.Ok && err != Error.FileNotFound) return false;
+            DeckCatalog.InvalidateFacets();
+            DeckListLoader.FlushWebUserFs();
+            return true;
+        }
+
         /// <summary>清空镜像（退出登录 / 切换账号时调用）。</summary>
         public static int Clear()
         {

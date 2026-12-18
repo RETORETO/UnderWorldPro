@@ -532,9 +532,11 @@ namespace Script.Net.Lobby
                 {
                     var cur = LoadAccount(session);
                     if (cur == null) { RespondFail(session, req, LobbyErrorCode.NotLoggedIn); return; }
-                    if (!_accounts.DeleteDeck(cur, req.DeckName, NowUnix()))
+                    if (!_accounts.DeleteDeck(cur, req.DeckName, NowUnix(), out var code))
                     {
-                        RespondFail(session, req, LobbyErrorCode.DeckNotFound);
+                        RespondFail(session, req, code, code == LobbyErrorCode.StorageUnavailable
+                            ? "服务端存储暂时不可用，请稍后再试。"
+                            : null);
                         return;
                     }
                     var res = LobbyResponse.Success(req.RequestId);

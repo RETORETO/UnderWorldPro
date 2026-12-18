@@ -159,7 +159,9 @@ public partial class CardManager : Node
 
         // 【A13·2026-11-19 用户裁定】正面→背面同样算"离场"：
         // 卡在**场上**被翻成暗藏者时，广播 `OnCardLeft`（在手牌/牌库翻面不算）。
-        // ZoneManager 在同一批次收集潜伏、离场与附属死亡触发，并判定卡是否在场上。
+        // 变更前收集离场；同一批次继续收集潜伏和附属死亡。
+        instance.BeginFieldVersionDeparture = (c, destination, detach) =>
+            _zoneManager?.BeginFieldDeparture(c, destination, detach);
         instance.CovertToFaceDownHook = (c, before) => _zoneManager?.ResolveFaceDownFlip(c, before);
         instance.FaceUpFieldVersionAdvancedHook = (c, before) => _zoneManager?.OfferCoreReturnAfterVersionChange(c, before);
 
@@ -627,7 +629,7 @@ public partial class CardManager : Node
     /// 入栈期间 CurrentZone=Stack，结算时 MoveToArea 会因 fromZone!=AreaZone 自然触发 EnterTrigger。
     /// </summary>
     public void MoveCardToStack(CardInstance instance)
-        => _zoneManager?.MoveToStack(instance, instance.ControllerId);
+        => _zoneManager?.MoveToStack(instance, instance.ControllerId, duringReveal: true);
 
     /// <summary>
     /// 把卡本体移入堆叠区并清除离开原区时应重置的状态。

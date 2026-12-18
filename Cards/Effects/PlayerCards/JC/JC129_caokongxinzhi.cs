@@ -13,7 +13,7 @@ namespace Cards.Effects.PlayerCards.JC
     ///  · 目标 ＝ `Character` + `Enemy`（目标**敌方**角色）；
     ///  · 动作 ＝ 新动词 `GainControl{自身/目标, 直到回合结束}`：
     ///    只改**控制者**（`ControllerId`，`OwnerId` 不变，与引擎内"夺控"口径一致），
-    ///    经 `ZoneManager.ChangeController` 统一出口（版本号 / 光环重算 / 前提取舍 / UI 刷新一并发生）；
+    ///    经 `ZoneManager.ChangeController` 统一出口（不变版，仍重算光环和前提并刷新界面）；
     ///  · **直到回合结束** ＝ 登记时效项（`TimedMod{Kind="Control", PlayerId=原控制者}`），
     ///    回合结束由 `ExpireTurnEndEffects` **归还**给原控制者（卡已离场则安全跳过）。
     /// </summary>
@@ -41,11 +41,9 @@ namespace Cards.Effects.PlayerCards.JC
                     new EffectAction { Verb = ActionVerb.GainControl, Args = new Array<string> { "目标", "直到回合结束" } },
                 },
                 Duration = "直到回合结束",
-                FaqNote = "获得目标敌方角色的控制权，直到回合结束（回合结束时归还给原控制者）。"
-                        + "\n【⑥-2 清单①：锁了谁】这是**移动类**效果（争夺区 → 争夺区，但换控制者）："
-                        + "锁定**目标角色**的版本号（`StackEntry.TargetVersionId`）；入栈后它翻面/换类别/再被夺控"
-                        + "（版本号变动）⇒ 本次不结算。注：『争夺区 → 争夺区』本身不刷版本号（判据⑥-2 的唯一例外），"
-                        + "真正会刷的是翻面/换控制者/类别变更。"
+                FaqNote = "获得目标敌方角色的控制权，直到回合结束。已有其它夺控仍生效时，回合结束只撤本效果。"
+                        + "\n【⑥-2 清单①：锁了谁】锁定目标角色的版本号；翻面等真正变版才失去旧目标。"
+                        + "单纯夺控不变版，仍按下方敌我限制复检。"
                         + "\n【⑥-2 清单②：合法性中途变了怎么办】结算前复检『仍是敌方角色』（`TargetValidity`：敌我）；"
                         + "不满足 ⇒ `Illegal` 不结算。**获得屏障不刷版本号**，故屏障本身不作废本次夺控"
                         + "（屏障只影响『能不能被敌方卡牌指定为目标』的候选侧）。",

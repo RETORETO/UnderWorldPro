@@ -161,11 +161,16 @@ namespace Script.Tests
 
             var e = BtFixture.Effect(had, "JZ027_1_ControlHumanUntilLeave");
             Assert.IsNotNull(e, "JZ027① 必须已落地");
+            int version = victim.VersionId;
+            int sourceVersion = had.VersionId;
             game.EffectEngine.ResolveEffect(e, had, victim, had.ZoneDetailId);
             Assert.AreEqual(1, victim.ControllerId, "前置：控制权已被夺走");
             Assert.IsTrue(victim.HasSubCategory("奴仆"), "前置：已额外获得奴仆类别");
+            Assert.AreEqual(version, victim.VersionId, "JZ027 夺控不变版");
 
             had.SetCovert(true);
+            Assert.AreEqual(sourceVersion + 1, had.VersionId, "真正翻背仍变版");
+            Assert.AreEqual(version, victim.VersionId, "归还不连带更新受控角色版本");
             Assert.AreEqual(2, victim.ControllerId,
                 "★来源翻面＝离场（A13）⇒ 控制权立刻归还原控制者");
             Assert.IsFalse(victim.HasSubCategory("奴仆"),

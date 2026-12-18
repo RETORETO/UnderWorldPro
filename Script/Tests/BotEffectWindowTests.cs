@@ -192,11 +192,17 @@ namespace Script.Tests
             var enemy = Field(g, Probe("enemy"), 2);
             var nightmare = BtFixture.Grave(g, Probe("nightmare", "梦魇"));
             Aim(g, nightmare.UID);
+            int before = enemy.VersionId;
             g.TurnManager.EmitPoints.SecretDuelWon(1);
             Settle(g);
             Assert.AreEqual(CardZone.SealedZone, nightmare.CurrentZone);
             Assert.AreEqual(enemy.UID, nightmare.SealedBy.UID);
             Assert.AreEqual(1, enemy.ControllerId);
+            Assert.AreEqual(before, enemy.VersionId, "格莱托的夺控不变版，前段刚附着的封印也不会回手");
+            g.EffectEngine.ExpireTurnEndEffects(g.TurnManager.TurnCount);
+            Assert.AreEqual(2, enemy.ControllerId);
+            Assert.AreEqual(before, enemy.VersionId);
+            Assert.AreEqual(enemy, nightmare.SealedBy, "归还也不解除封印");
         }
 
         public void TestCQ006_FriendlySpellCreatesOneToken()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Godot.Collections;
 using Script.Data.Cards;
@@ -319,6 +320,9 @@ namespace Script.Tests
                 var area = Areas(game)[0];
                 var template = LoadCq("CQ013_mingdingdeweierdandi");
                 var source = OnField(game, template, 1, area);
+                var ally = OnField(game, Probe("cq013-flicker-ally"), 1, area);
+                var enemy = OnField(game, Probe("cq013-flicker-enemy"), 2, area);
+                var outside = OnField(game, Probe("cq013-flicker-outside"), 2, Areas(game)[1]);
                 var leftTemplate = Probe("cq013-left");
                 var rightTemplate = Probe("cq013-right");
                 leftTemplate.SecretValue = expectedWinner == 2 ? 1 : 9;
@@ -336,6 +340,52 @@ namespace Script.Tests
                 Assert.AreEqual(expectedWinner == 1, source.VersionId > version, $"获胜者 {expectedWinner}");
                 Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
                 Assert.AreEqual(area, source.ZoneDetailId);
+                Assert.IsFalse(source.IsCovert, "对抗结束后来源应正面留在原地区");
+                int leftCount = game.StackManager.Entries.Count(e => e.SourceCardUid == source.UID
+                    && e.EffectDataEffect?.EffectId == "CQ013_3_DestroyOtherCharactersLocal");
+                Assert.AreEqual(expectedWinner == 1 ? 1 : 0, leftCount, "闪烁须在整段结束后恰有一次离场强制触发");
+                Assert.AreEqual(CardZone.AreaZone, ally.CurrentZone, "入栈不等于结算");
+                SettleAll(game);
+                Assert.AreEqual(expectedWinner == 1 ? CardZone.Graveyard : CardZone.AreaZone, ally.CurrentZone);
+                Assert.AreEqual(expectedWinner == 1 ? CardZone.Graveyard : CardZone.AreaZone, enemy.CurrentZone);
+                Assert.AreEqual(CardZone.AreaZone, outside.CurrentZone, "不消灭其他地区的角色");
+                Assert.AreEqual(CardZone.AreaZone, source.CurrentZone, "闪烁后仍排除来源自己");
+            }
+        }
+
+        public void TestCQ013_真实变版离场收一次_区间移动不触发()
+        {
+            foreach (var mode in new[] { "移出游戏", "进堆叠", "附属迁区", "入墓", "回手", "换面", "原地变版", "地区间移动", "不变版夺控" })
+            {
+                var game = NewGame();
+                var areas = Areas(game);
+                var source = OnField(game, LoadCq("CQ013_mingdingdeweierdandi"), 1, areas[0]);
+                var other = OnField(game, Probe("cq013-version-other"), 2, areas[0]);
+                var outside = OnField(game, Probe("cq013-version-outside"), 2, areas[1]);
+                int before = source.VersionId;
+                switch (mode)
+                {
+                    case "移出游戏": game.ZoneManager.MoveToExiled(source); break;
+                    case "进堆叠": game.ZoneManager.MoveToStack(source, 1); break;
+                    case "附属迁区": game.ZoneManager.MoveToAttachedZone(source, areas[1], 1); break;
+                    case "入墓": game.CardManager.DestroyInstance(source); break;
+                    case "回手": game.ZoneManager.MoveToHand(source, 1); break;
+                    case "换面": source.ApplyTransform(Probe("cq013-version-form")); break;
+                    case "原地变版": source.BumpVersion(); break;
+                    case "地区间移动": game.ZoneManager.MoveToArea(source, areas[1], 1); break;
+                    case "不变版夺控": game.ZoneManager.ChangeController(source, 2); break;
+                }
+                if (mode == "不变版夺控") Assert.AreEqual(2, source.ControllerId);
+                bool left = mode is not ("地区间移动" or "不变版夺控");
+                Assert.AreEqual(left, source.VersionId != before, mode);
+                var entries = game.StackManager.Entries.Where(e => e.SourceCardUid == source.UID
+                    && e.EffectDataEffect?.EffectId == "CQ013_3_DestroyOtherCharactersLocal").ToList();
+                Assert.AreEqual(left ? 1 : 0, entries.Count, mode);
+                if (left) Assert.AreEqual(1, entries[0].ControllerId, "离场按旧版本的控制者收集：" + mode);
+                SettleAll(game);
+                Assert.AreEqual(left ? CardZone.Graveyard : CardZone.AreaZone, other.CurrentZone, mode);
+                Assert.AreEqual(CardZone.AreaZone, outside.CurrentZone, mode);
+                Assert.AreEqual(mode == "入墓", source.CurrentZone == CardZone.Graveyard, mode);
             }
         }
 
@@ -458,9 +508,12 @@ namespace Script.Tests
             var e = Find(tmpl, "CQ024_4_GainAttachmentControl");
             Assert.AreEqual("常驻", e.Actions[0].Args[1], "★永久获得，不是直到回合结束");
 
+            int before = att.VersionId;
             game.EffectEngine.ResolveEffect(e, src, att, areas[0], -1, -1, -1, null, -1);
 
             Assert.AreEqual(1, att.ControllerId, "★操控权由玩家 2 转给玩家 1");
+            Assert.AreEqual(before, att.VersionId, "不重选宿主时，附属只换操控者、不变版");
+            Assert.AreEqual(host, att.AttachedTo, "夺控本身不解除结附");
         }
 
         /// <summary>

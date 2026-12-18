@@ -595,6 +595,64 @@ namespace Script.Tests
             finally { Cleanup(dir); }
         }
 
+        public void Test云端删除后重连不会重新上传本地副本()
+        {
+            var (svc, _, _, dir) = NewServer();
+            try
+            {
+                var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+                Assert.IsTrue(svc.UpsertDeck(rec, "删掉", "{\"removed\":true}", Now(), out _, out _));
+                Assert.IsTrue(svc.UpsertDeck(rec, "保留", "{\"keep\":true}", Now(), out _, out _));
+                Assert.IsTrue(svc.DeleteDeck(rec, "删掉", Now(), out var code));
+                Assert.AreEqual(LobbyErrorCode.None, code);
+                var (fresh, store, _, _) = NewServer(dir);
+                rec = store.Load(rec.AccountId);
+                Assert.IsTrue(fresh.SyncDecks(rec, new List<StoredDeck>
+                {
+                    new StoredDeck { Name = "删掉", Json = "{\"removed\":true}" }
+                }, Now(), out var decks, out int added, out _, out _, out _));
+                Assert.AreEqual(0, added);
+                Assert.AreEqual(1, decks.Count);
+                Assert.AreEqual("保留", decks[0].Name);
+                Assert.IsTrue(fresh.UpsertDeck(rec, "删掉", "{\"explicit\":true}", Now(), out _, out _));
+                Assert.IsNotNull(fresh.GetDeck(rec, "删掉"), "手动保存仍可恢复同名云端卡组");
+            }
+            finally { Cleanup(dir); }
+        }
+
+        public void Test删除改名的云端卡组不会换后缀复活()
+        {
+            var (svc, _, _, dir) = NewServer();
+            try
+            {
+                var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+                Assert.IsTrue(svc.UpsertDeck(rec, "卡组", "{\"first\":true}", Now(), out _, out _));
+                var copy = new List<StoredDeck> { new StoredDeck { Name = "卡组", Json = "{\"second\":true}" } };
+                Assert.IsTrue(svc.SyncDecks(rec, copy, Now(), out _, out int added, out _, out _, out _));
+                Assert.AreEqual(1, added);
+                Assert.IsTrue(svc.DeleteDeck(rec, "卡组 (2)", Now()));
+                Assert.IsTrue(svc.SyncDecks(rec, copy, Now(), out var decks, out added, out _, out _, out _));
+                Assert.AreEqual(0, added);
+                Assert.AreEqual(1, decks.Count);
+                Assert.AreEqual("卡组", decks[0].Name);
+            }
+            finally { Cleanup(dir); }
+        }
+
+        public void Test云端卡组删除写盘失败保留原卡组()
+        {
+            var mem = new InMemoryAccountStore();
+            var svc = new AccountService(mem, new AuthTokenService(new byte[32]));
+            var rec = svc.ResolveOnHello(null, GuestA, "A", Now(), out _, out _);
+            Assert.IsTrue(svc.UpsertDeck(rec, "保留", "{}", Now(), out _, out _));
+
+            mem.FailNextSave = true;
+            Assert.IsFalse(svc.DeleteDeck(rec, "保留", Now(), out var code));
+            Assert.AreEqual(LobbyErrorCode.StorageUnavailable, code);
+            Assert.IsNotNull(svc.GetDeck(rec, "保留"));
+            Assert.IsFalse(rec.DeletedDecks.ContainsKey("保留"));
+        }
+
         // ==================== 4. 重启不丢（这才是部署时的真问题）====================
 
         public void Test重启后账号索引与卡组都还在()

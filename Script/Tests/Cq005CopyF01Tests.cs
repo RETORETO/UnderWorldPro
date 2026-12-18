@@ -211,6 +211,8 @@ namespace Script.Tests
             g.CardManager.AddCounter(src, "锁定标志", 1);
             target.Damage = 1;
             Assert.AreEqual(2, CounterOf(target, "锁定标志"), "前置：目标身上 2 个锁定标志");
+            var sealedCard = g.CardManager.CreateCardInstance(TargetTemplate(), 2);
+            Assert.IsTrue(g.TurnManager.SealCard(sealedCard, src));
 
             var e = Find(cqForm, EffectId);
             Assert.IsTrue(g.EffectEngine.ActivateAbility(src, e, target));
@@ -225,6 +227,8 @@ namespace Script.Tests
             Assert.AreEqual(1, target.Damage, "★目标身上的伤害不受影响");
             Assert.AreEqual(CardZone.AreaZone, target.CurrentZone, "目标仍在场上");
             Assert.IsFalse(src.IsCovert, "复制不改变朝向");
+            Assert.AreEqual(CardZone.SealedZone, sealedCard.CurrentZone, "原地复制不解除原有封印");
+            Assert.AreEqual(src, sealedCard.SealedBy);
         }
 
         // ==================== ⑦ 仍具有此能力 ＋ 可再发动 ====================

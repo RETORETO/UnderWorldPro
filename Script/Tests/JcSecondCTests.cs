@@ -164,7 +164,7 @@ namespace Script.Tests
             var keeper = Field(g, Keeper);
             var foreign = Seal(g, keeper, Traveler, 1);
             var other = Seal(g, keeper, Traveler, 2);
-            g.ZoneManager.ChangeController(keeper, 2, bumpVersion: false);
+            g.ZoneManager.ChangeController(keeper, 2);
             var gw = ResolveDeath(g, keeper, foreign);
             var req = gw.LastOf(ChoiceRequest.Kind.SelectHandCard);
             Assert.AreEqual(2, req.PlayerId, "由死亡时控制者选择");

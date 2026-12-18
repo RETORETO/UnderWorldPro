@@ -606,9 +606,8 @@ namespace Script.Manager
         }
 
         /// <summary>
-        /// 离场触发（OnCardLeft）：卡**非死亡**地离开场上（回手/回牌库底/进计分区等）后广播。
-        /// ExtraString = 离开时所去的区域名（如 "Hand"/"Deck"/"ScoreZone"）。
-        /// 【触发语义】发点在区域字段被改写**之前**：来源此刻仍在场上，"本地区"= 离开前所在地区。
+        /// 离场触发（含死亡、迁区和原地结束旧身份）。ExtraString 记录离开前的区名。
+        /// 在旧状态被改写前广播；来源仍按旧身份收集，"本地区"取离场前地区。
         /// </summary>
         public void OnCardLeft(CardInstance card, int controllerId, string fromZoneName, string toZoneName,
             bool hasLeaveSnapshot = false, bool leftWasCharacter = false, bool leftWasCovert = false,

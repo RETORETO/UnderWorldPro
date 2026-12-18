@@ -249,7 +249,7 @@ private System.Action<int> _turnStartAuraHandler;
                 // 【P3·F】翻面也会改变"你操控的暗藏者数量"（JC037 每操控一个暗藏者 → 一个黑眼）→ 双方都重判
                 effectEngine.ReevaluatePrereqs(card.ControllerId);
                 effectEngine.ReevaluatePrereqs(card.ControllerId == 1 ? 2 : 1);
-                // 正→背由 ZoneManager.ResolveFaceDownFlip 统一收集潜伏、离场和附属死亡触发。
+                // 正→背由 ZoneManager 先收集离场，再在同一批收集潜伏和附属死亡触发。
                 // 【BH 批4·BH012（BH-R02 裁定）】反向翻面（暗藏者翻面现身 / `SetCovert(false)` 版本号更新）时，
                 // 若宿主上仍有结附附属（如结附于暗藏者的 `BH012 夜班员工`），立即脱落送入拥有者墓地并终止影响
                 // （与 `CardManager.RevealCard` → `DetachHostRelations` 规范同源；已脱离时为空操作）。
@@ -335,9 +335,8 @@ private System.Action<int> _turnStartAuraHandler;
             Script.Manager.PathRule.EnforceOnEntry(movedCard, CardManager, effectEngine);
             // 直接夺控（`ZoneManager.ChangeController`）不经过角色进场钩子 —— 角色留在场上、只是换了控制者，
             // 新控制者可能凭空多占一个名额。**领袖也要重查**（用户实测缺口：只有独有被查过）。
-            // 移动换边（`MoveToArea` 内部 `TransferOwnership`）此刻处于 `RemoveFromAllZones` 之后的中间态
-            // （卡已不在地区桶里 ⇒ `Contains` 为假），必须等 `MoveToArea` 落点后由原进场钩子收敛 ⇒
-            // 这个 `Contains` 判据同时保证"换边只查一次"。
+            // 真正的地区移动只在新落点广播，不使用「夺控」标记；由 MoveToArea 的进场规则钩子收敛。
+            // 原地夺控才在这里重查，且牌必须仍在对应地区桶。
             bool controlChangedOnField = zone == CardZone.AreaZone && detailId == "夺控"
                 && ZoneManager.GetAreaCardsBySlot(movedCard.ZoneDetailId).Contains(movedCard);
             // 走到这里时，附属区移动一定不是 `MoveToAttachedZone` 的落点（上面已提前返回）⇒ 照旧判独有。

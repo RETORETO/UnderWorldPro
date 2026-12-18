@@ -391,11 +391,14 @@ namespace Script.Net.Account
 
                     string name = NormalizeDeckName(item.Name);
                     if (!ValidateDeckName(name, out _)) { skippedInvalid++; continue; }
+                    // 本地副本仍可使用，只有玩家显式保存才恢复已删除的同名云端卡组。
+                    if (rec.DeletedDecks?.ContainsKey(name) == true) { skipped++; continue; }
 
                     string json = item.Json;
                     if (string.IsNullOrEmpty(json)) { skippedInvalid++; continue; }
                     int size = Encoding.UTF8.GetByteCount(json);
                     if (size > MaxDeckBytes) { skippedInvalid++; continue; }
+                    if (WasDeletedUnderSuffix(rec, name, json)) { skipped++; continue; }
 
                     var existing = rec.FindDeck(name);
                     if (existing != null)
@@ -463,6 +466,7 @@ namespace Script.Net.Account
             {
                 string candidate = baseName + " (" + Script.IO.WebSafeText.Int(i) + ")";
                 if (!ValidateDeckName(candidate, out _)) continue;
+                if (rec.DeletedDecks?.ContainsKey(candidate) == true) continue;
 
                 var other = rec.FindDeck(candidate);
                 if (other == null) return candidate;
@@ -498,7 +502,8 @@ namespace Script.Net.Account
 
             rec.Decks ??= new List<StoredDeck>();
             var existing = rec.FindDeck(deckName);
-            if (existing == null)
+            bool isNew = existing == null;
+            if (isNew)
             {
                 if (rec.Decks.Count >= MaxDecks)
                 {
@@ -510,6 +515,11 @@ namespace Script.Net.Account
                 rec.Decks.Add(existing);
             }
 
+            var previous = (existing.Json, existing.SizeBytes, existing.UpdatedAtUnix, AccountUpdatedAt: rec.UpdatedAtUnix);
+            string deletedHash = null;
+            bool wasDeleted = rec.DeletedDecks?.TryGetValue(deckName, out deletedHash) == true;
+            if (wasDeleted) rec.DeletedDecks.Remove(deckName);
+
             existing.Json = json;
             existing.SizeBytes = size;
             existing.UpdatedAtUnix = nowUnix;
@@ -517,6 +527,11 @@ namespace Script.Net.Account
 
             if (!_store.Save(rec))
             {
+                if (isNew) rec.Decks.Remove(existing);
+                else (existing.Json, existing.SizeBytes, existing.UpdatedAtUnix) =
+                    (previous.Json, previous.SizeBytes, previous.UpdatedAtUnix);
+                rec.UpdatedAtUnix = previous.AccountUpdatedAt;
+                if (wasDeleted) rec.DeletedDecks[deckName] = deletedHash;
                 code = LobbyErrorCode.StorageUnavailable;
                 text = "保存失败：服务端存储暂时不可用，请稍后再试。";
                 return false;
@@ -524,18 +539,55 @@ namespace Script.Net.Account
             return true;
         }
 
-        /// <summary>删除一份卡组。返回是否真的删掉了（不存在时 false）。</summary>
         public bool DeleteDeck(AccountRecord rec, string name, long nowUnix)
+            => DeleteDeck(rec, name, nowUnix, out _);
+
+        /// <summary>删除和自动同步屏蔽记录一起落盘；写入失败时保持原卡组。</summary>
+        public bool DeleteDeck(AccountRecord rec, string name, long nowUnix, out LobbyErrorCode code)
         {
-            if (rec?.Decks == null) return false;
+            if (rec == null) { code = LobbyErrorCode.NotLoggedIn; return false; }
             string deckName = NormalizeDeckName(name);
             var existing = rec.FindDeck(deckName);
-            if (existing == null) return false;
+            if (existing == null) { code = LobbyErrorCode.DeckNotFound; return false; }
 
-            rec.Decks.Remove(existing);
+            int index = rec.Decks.IndexOf(existing);
+            long previousUpdatedAt = rec.UpdatedAtUnix;
+            rec.DeletedDecks ??= new Dictionary<string, string>(StringComparer.Ordinal);
+            bool wasDeleted = rec.DeletedDecks.TryGetValue(deckName, out var previousHash);
+            rec.DeletedDecks[deckName] = DeckFingerprint(existing.Json);
+            rec.Decks.RemoveAt(index);
             rec.UpdatedAtUnix = nowUnix;
-            return _store.Save(rec);
+            if (_store.Save(rec)) { code = LobbyErrorCode.None; return true; }
+
+            rec.Decks.Insert(index, existing);
+            rec.UpdatedAtUnix = previousUpdatedAt;
+            if (wasDeleted) rec.DeletedDecks[deckName] = previousHash;
+            else rec.DeletedDecks.Remove(deckName);
+            code = LobbyErrorCode.StorageUnavailable;
+            return false;
         }
+
+        private static bool WasDeletedUnderSuffix(AccountRecord rec, string name, string json)
+        {
+            if (rec.DeletedDecks == null || rec.DeletedDecks.Count == 0) return false;
+            string prefix = name + " (";
+            string hash = null;
+            foreach (var entry in rec.DeletedDecks)
+            {
+                string key = entry.Key;
+                if (!key.StartsWith(prefix, StringComparison.Ordinal) || !key.EndsWith(")", StringComparison.Ordinal)
+                    || key.Length <= prefix.Length + 1) continue;
+                bool numeric = true;
+                for (int i = prefix.Length; i < key.Length - 1; i++)
+                    if (key[i] < '0' || key[i] > '9') { numeric = false; break; }
+                if (numeric && string.Equals(entry.Value, hash ??= DeckFingerprint(json), StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
+        }
+
+        private static string DeckFingerprint(string json)
+            => ToHexLower(SHA256.HashData(Encoding.UTF8.GetBytes(json ?? "")));
 
         /// <summary>取单份卡组（对局中用：客户端只按名字要内容，不必每次拉全量）。</summary>
         public StoredDeck GetDeck(AccountRecord rec, string name)

@@ -2,6 +2,11 @@
 using Godot;
 using Script.Data.Cards;
 using Script.Enums;
+using Script.IO;
+using Script.Net;
+using Script.Net.Godot;
+using Script.Net.Lobby;
+using Script.UI.Online;
 using Script.UI;
 
 namespace Script.Tests
@@ -976,6 +981,79 @@ namespace Script.Tests
             {
                 if (Godot.FileAccess.FileExists(path)) DirAccess.RemoveAbsolute(path);
                 Script.IO.DeckCatalog.InvalidateFacets();
+                if (host != null && GodotObject.IsInstanceValid(host) && b.GetParent() == host) host.RemoveChild(b);
+                b.QueueFree();
+            }
+        }
+
+        public void Test云端删除等服务端确认且不碰本地同名卡组()
+        {
+            const string name = "__test_cloud_delete__";
+            string cloud = DeckCatalog.CloudPath(name);
+            string local = DeckCatalog.SavePath(name);
+            var deck = new DeckList { DeckName = name };
+            string json = DeckListLoader.ToJsonText(deck);
+            var previousSession = OnlineClientContext.Session;
+            string previousToken = OnlineClientPrefs.AuthToken;
+            string previousName = OnlineClientPrefs.LoginName;
+            bool previousBound = OnlineClientPrefs.AccountBound;
+            var transport = new LoopbackTransport();
+            using var session = new ClientSession(transport, "测试删除");
+            LobbyRequest sent = null;
+            transport.RegisterSession("fixture", _ => { });
+            transport.OnSessionMessage((_, message) =>
+            {
+                if (NetEnvelope.TryUnwrap(message, out var type, out var payload)
+                    && type == NetEnvelope.Types.LobbyRequest)
+                    sent = LobbySerializer.DeserializeRequest(payload);
+            });
+            transport.Start();
+            void Reply(LobbyResponse response) => Call(session, "OnMessage", "fixture",
+                NetEnvelope.Wrap(NetEnvelope.Types.LobbyResponse, LobbySerializer.Serialize(response)));
+
+            var b = Make(out var host);
+            try
+            {
+                Assert.IsTrue(CloudDeckCache.WriteRaw(name, json));
+                Assert.IsTrue(DeckListLoader.Save(deck, local));
+                OnlineClientPrefs.SaveAccount("fixture-token", true, "fixture");
+                OnlineClientContext.SetSession(session);
+                Reply(new LobbyResponse { Ok = true, RequestId = "fixture-hello", SessionId = "fixture" });
+
+                Call(b, "LoadDeckFromFile", cloud);
+                Assert.AreEqual(cloud, (string)Fld(b, "_loadedDeckPath"));
+                Call(b, "OnDeleteDeck");
+                var modal = (Control)Fld(b, "_deckModal");
+                Assert.IsNull(sent, "没确认前不能发送云端删除");
+                Assert.IsNotNull(FindButton(modal, "取消"));
+                FindButton(modal, "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsNotNull(sent);
+                Assert.AreEqual(LobbyRequestKind.DeleteDeck, sent.Kind);
+                Assert.AreEqual(name, sent.DeckName);
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "等到服务器确认才改镜像");
+
+                Reply(new LobbyResponse { Ok = true, RequestId = "other-request" });
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "不能把其他请求的成功当成删除成功");
+                Reply(new LobbyResponse { RequestId = sent.RequestId, ErrorCode = LobbyErrorCode.StorageUnavailable });
+                Assert.IsTrue(Godot.FileAccess.FileExists(cloud), "服务端拒绝时必须保留镜像");
+                Assert.IsTrue(Godot.FileAccess.FileExists(local));
+
+                Call(b, "OnDeleteDeck");
+                FindButton((Control)Fld(b, "_deckModal"), "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Reply(new LobbyResponse { Ok = true, RequestId = sent.RequestId });
+                Assert.IsFalse(Godot.FileAccess.FileExists(cloud), "服务器确认后移除云端镜像");
+                Assert.IsTrue(Godot.FileAccess.FileExists(local), "同名本地文件不应删除");
+                Assert.IsNull(Fld(b, "_loadedDeckPath"));
+            }
+            finally
+            {
+                OnlineClientContext.SetSession(previousSession);
+                OnlineClientPrefs.ClearAuthToken();
+                if (!string.IsNullOrEmpty(previousToken))
+                    OnlineClientPrefs.SaveAccount(previousToken, previousBound, previousName);
+                if (Godot.FileAccess.FileExists(cloud)) DirAccess.RemoveAbsolute(cloud);
+                if (Godot.FileAccess.FileExists(local)) DirAccess.RemoveAbsolute(local);
+                DeckCatalog.InvalidateFacets();
                 if (host != null && GodotObject.IsInstanceValid(host) && b.GetParent() == host) host.RemoveChild(b);
                 b.QueueFree();
             }

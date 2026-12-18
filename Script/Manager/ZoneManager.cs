@@ -286,7 +286,9 @@ public partial class ZoneManager : Node
             string name = card.PlayerTemplate?.CardName ?? card.UID;
             GD.Print($"[ZoneManager] 🫥 指示物离场即消失：{name}(UID={card.UID}) {reason} "
                    + $"⇒ 移出游戏（不进入目的区）");
-            EmitCardLeftIfLeavingField(card, fromZone ?? card.CurrentZone, CardZone.Exiled);
+            // 仅在这次变版尚未收过旧身份离场时，发指示物消失的离场事件。
+            using var departure = BeginFieldDeparture(card, CardZone.Exiled.ToString(),
+                fromZone: fromZone);
             MoveToExiled(card);
         }
         finally
@@ -298,7 +300,7 @@ public partial class ZoneManager : Node
     /// <summary>【指示物·2026-11-25】版本号自增钩子的 Controller 侧执行体（判据在 `TokenLifecycleRule`）。</summary>
     public void VanishTokenOnVersionChange(CardInstance card)
     {
-        if (!TokenLifecycleRule.ShouldVanishOnVersionChange(card)) return;
+        if (card?.CurrentZone == CardZone.Exiled || !TokenLifecycleRule.ShouldVanishOnVersionChange(card)) return;
         VanishToken(card, $"版本号变为 v{card.VersionId}", card.ZoneBeforeVersionChange);
     }
 
@@ -522,40 +524,21 @@ public partial class ZoneManager : Node
     }
 
     /// <summary>
-    /// 【P3】效果驱动的**控制权变更**（JC129 操控心智"你获得目标敌方角色的控制权直到回合结束"）：
-    /// 只改 `ControllerId`（`OwnerId` 不变，与内部夺控语义一致），并走同一条 `TransferOwnership` 出口
-    /// （版本号 / 光环重算 / 前提取舍 / UI 刷新都随之发生）。
+    /// 原地夺控或归还：只改操控者，不改拥有者、版本号或区位，不收离场。
+    /// 仍刷新光环、前提和界面；敌我限制由结算按实时操控关系复检。
     /// </summary>
-    public void ChangeController(CardInstance card, int newControllerId, bool bumpVersion = true)
+    public void ChangeController(CardInstance card, int newControllerId)
     {
-        if (card == null || newControllerId <= 0) return;
-        int? faceUpFieldVersion = card.CaptureFaceUpFieldVersion();
-        TransferOwnership(card, newControllerId, bumpVersion);
-        OfferCoreReturnAfterVersionChange(card, faceUpFieldVersion);
-    }
-
-    /// <summary>将卡牌控制权转移到目标玩家（自由移动阶段只改 ControllerId，OwnerId 不变）。
-    /// bumpVersion=false 时不刷新目标版本号（争夺区→争夺区移动的夺控换边场景，见 FireMoved 说明）。</summary>
-    private void TransferOwnership(CardInstance card, int playerId, bool bumpVersion = true)
-    {
-        if (card.ControllerId == playerId) return;
+        if (card == null || newControllerId <= 0 || card.ControllerId == newControllerId) return;
         int oldController = card.ControllerId;
-        int verBefore = card.VersionId;
-        card.ControllerId = playerId;
-        // 注（2026-08-11）：原 NotifyControllerChanged 目标总线调用已删除——控制者变化判丢失改由 D16 版本号方案覆盖，
-        // 下方 FireMoved(card) 已触发 BumpVersion，结算时比对 TargetVersionId 不一致即判丢失，无需再发目标相关总线事件。
-        // 注（2026-08-11·二次收口）：争夺区内的夺控换边【不刷版本号】——控制者变化对绝大多数卡的目标合法性无影响；
-        // 要求"本方/敌方角色"的效果改由结算时 TargetValidity.CheckRestrictions 以入栈来源控制者快照复检（与"本地区"同构）。
-        if (VerboseMoves) GD.Print($"[夺控LOG] TransferOwnership: {card.PlayerTemplate?.CardName}(UID={card.UID}) {oldController}→{playerId} 旧区={card.CurrentZone}，版本号 {verBefore}→{card.VersionId}(FireMoved后, bump={bumpVersion})");
+        card.ControllerId = newControllerId;
+        if (VerboseMoves) GD.Print($"[夺控LOG] {card.PlayerTemplate?.CardName}(UID={card.UID}) {oldController}→{newControllerId} 区域={card.CurrentZone}，版本号保持 {card.VersionId}");
         // 夺控影响持续光环（D19-③）：控制权变更后必须重算光环集合，否则
         // 旧控制者一侧的"对他者授予"不会被撤销，反复夺控会叠加攻击力。
         // 复用 FireMoved 统一出口：先 ReevaluatePrereqs（改写数据），再 OnPostMove→ReevaluateAuras(old)+ReevaluateAuras(new)，
-        // 同时驱动 UI 刷新（含 MagicDomainsLabel / 战斗标签）。同区移动幂等，安全。
-        CardZone zone = card.CurrentZone;
-        FireMoved(card, zone, playerId, "夺控", bumpVersion);
-        // 旧控制者侧也需重算，撤销其曾授予他者的光环效果
-        if (oldController != playerId)
-            EE?.ReevaluateAuras(oldController);
+        // 真正换区由各自的移动入口提交区位和操控者，只发最终的 FireMoved。
+        FireMoved(card, card.CurrentZone, newControllerId, "夺控", bumpVersion: false);
+        EE?.ReevaluateAuras(oldController);
     }
 
     /// <summary>【判据单一来源】该次区域移动是否刷新版本号：仅"争夺区→争夺区"不刷新
@@ -608,15 +591,12 @@ public partial class ZoneManager : Node
     }
 
     /// <summary>
-    /// 纯翻面出口（D16 丢失目标新方案）：翻面不改变区域，但会使目标状态版本失效。
-    /// 正式玩法中翻面均伴随移动（现身→堆叠 / 派遣→争夺区 / 离场→手牌等）已自然经 FireMoved 收口；
-    /// 本方法仅供"无区域移动的纯翻面"（如 GM 命令 covert）使用，复用 FireMoved 统一刷新出口，
-    /// 由内部 BumpVersion 使版本号失效。zone/detailId 取卡当前值，确保 UI 派生刷新一致。
+    /// 调试翻面后刷新区位表现。SetCovert 已推进版本号，不在这里重复变版。
     /// </summary>
     public void FireCovert(CardInstance card)
     {
         if (card == null) return;
-        FireMoved(card, card.CurrentZone, card.ControllerId, card.ZoneDetailId);
+        FireMoved(card, card.CurrentZone, card.ControllerId, card.ZoneDetailId, bumpVersion: false);
     }
 
     // ============================================================
@@ -656,23 +636,18 @@ public partial class ZoneManager : Node
     /// 离开争夺区按连带模式处置附属/封印（与 Normal 离场一致，满足需求③/④）。
     /// 此移动使 CurrentZone 变为 Stack，结算时 MoveToArea 的 fromZone != AreaZone
     /// 自然触发 EnterTrigger（“回地区触发进场触发是正常情况”）。</summary>
-    public void MoveToStack(CardInstance card, int playerId, bool resetToBaseState = false)
+    public void MoveToStack(CardInstance card, int playerId, bool resetToBaseState = false, bool duringReveal = false)
     {
         if (card == null) return;
+        using var departure = !duringReveal ? BeginFieldDeparture(card, CardZone.Stack.ToString()) : null;
         // 付费现身可能已翻正；随即入栈仍是同一次从暗藏开始的现身，不登记返核。
         RemoveFromAllZones(card, CardZone.Stack);
-        // 顺序与 MoveToGraveyard（见下）逐句对齐：TransferOwnership → ResetToBaseState → 赋 CurrentZone
         if (resetToBaseState)
         {
-            // 【2026-10 根因收口】必须先落区域、再变更归属：
-            // `TransferOwnership` 内部会 `FireMoved(card, card.CurrentZone, ...)` 广播一次"移动"事件，
-            // 若此时 CurrentZone 仍是旧区（从手牌打出＝Hand），监听方会把它当成"移动到旧区"处理——
-            // `Arena.SyncCardUIToZone` 于是走手牌分支把刚挂进 StackEntryUI 的卡重新挂回手牌容器，
-            // 堆叠区只剩空白槽（此前只在 UI 层加"抢挂自愈"补偿，根因就在这一行的先后顺序）。
-            // `ResetToBaseState` 不读 CurrentZone（其注释明确"区域由调用者设置"），故提前赋值安全。
+            // 打出者是堆叠上的操控者。先落区并设置操控者，不给旧区域发一次虚假的移动。
             card.CurrentZone = CardZone.Stack;
             card.ZoneDetailId = null;
-            TransferOwnership(card, playerId);
+            card.ControllerId = playerId;
             card.ResetToBaseState();
         }
         card.CurrentZone = CardZone.Stack;
@@ -682,51 +657,78 @@ public partial class ZoneManager : Node
         FireMoved(card, CardZone.Stack, playerId, null);
     }
 
+    // 一次旧身份离场只收集一次；版本钩子内的指示物消失不能再发同一个事件。
+    private readonly HashSet<CardInstance> _collectingFieldDepartures = new();
+
+    internal System.IDisposable DeferFieldTriggers()
+    {
+        var turn = TurnManagerRef;
+        if (turn == null) return null;
+        turn.BeginTriggerBatch();
+        return new FieldTriggerScope(turn.EndTriggerBatch);
+    }
+
+    private sealed class FieldTriggerScope : System.IDisposable
+    {
+        private System.Action _end;
+        internal FieldTriggerScope(System.Action end) => _end = end;
+        public void Dispose()
+        {
+            var end = _end;
+            _end = null;
+            end?.Invoke();
+        }
+    }
+
+    internal System.IDisposable BeginFieldDeparture(CardInstance card, string destination,
+        bool detach = false, CardZone? fromZone = null)
+    {
+        var from = fromZone ?? card.CurrentZone;
+        if (!TokenLifecycleRule.IsOnField(from) || !_collectingFieldDepartures.Add(card)) return null;
+        var batch = DeferFieldTriggers();
+        var scope = new FieldTriggerScope(() =>
+        {
+            _collectingFieldDepartures.Remove(card);
+            batch?.Dispose();
+        });
+        try
+        {
+            EmitCardLeftIfLeavingField(card, from, destination);
+            if (detach) DetachHostRelations(card);
+            return scope;
+        }
+        catch
+        {
+            scope.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>【P1·触发接线】离场触发（OnCardLeft）：仅当卡"原本在场上"时广播。
     /// 必须在区域字段被改写**之前**调用（OnCardLeft 的 TargetAreaId 取离开时的 ZoneDetailId）。
     /// 【A13·2026-11-19 用户裁定】「离场」＝**任意形式**从争夺区前往非争夺区（**含死亡**，`MoveToGraveyard`
     /// 也走这里）＋ 场上正面翻面为背面（见 `ResolveFaceDownFlip`）。⇒ `OnCardLeft` 与 `OnCardDied`
     /// **不再互补**：同一张卡只能留一条 `OnCardLeft`，否则一次死亡双触发。</summary>
-    private void EmitCardLeftIfLeavingField(CardInstance card, CardZone fromZone, CardZone toZone)
-        => EmitCardLeftIfLeavingField(card, fromZone, toZone.ToString());
-
     private void EmitCardLeftIfLeavingField(CardInstance card, CardZone fromZone, string toZoneName)
     {
         bool wasOnField = fromZone == CardZone.AreaZone || fromZone == CardZone.AttachedZone
                           || fromZone == CardZone.SealedZone;
         if (!wasOnField) return;
-        // 【CQ-F10】离场前快照：若为翻面触发（`SetCovert` 已在变版清标志前抓好快照），优先使用该快照；
-        // 其余离场发点位于 `RemoveFromAllZones`/`ResetToBaseState` 之前，当场捕获角色资格/暗藏/控制者/标志。
-        bool wasChar;
-        bool wasCovert;
-        int leftController;
-        System.Collections.Generic.Dictionary<string, int> leftCounters;
-        if (card.PendingFlipLeaveSnapshot is CardInstance.FlipLeaveSnapshot flipSnap)
+        // 先收集旧身份，不能在翻背、变版清标志或修改控制者后再读来源资格。
+        bool wasCovert = fromZone == CardZone.AreaZone && card.IsCovert;
+        bool wasChar = fromZone == CardZone.AreaZone && !card.IsCovert
+            && (card.EffectiveCategoryFlag & CardCategory.Character) != 0;
+        int leftController = card.EffectiveControllerId;
+        var leftCounters = new Dictionary<string, int>(System.StringComparer.Ordinal);
+        if (card.Counters != null)
+            foreach (var kv in card.Counters)
+                if (kv.Value > 0) leftCounters[kv.Key] = kv.Value;
+        if (card.IsDying)
         {
-            card.PendingFlipLeaveSnapshot = null;
-            wasChar = flipSnap.WasCharacter;
-            wasCovert = flipSnap.WasCovert;
-            leftController = flipSnap.ControllerId;
-            leftCounters = flipSnap.Counters;
-        }
-        else
-        {
-            wasCovert = fromZone == CardZone.AreaZone && card.IsCovert;
-            wasChar = fromZone == CardZone.AreaZone && !card.IsCovert
-                && (card.EffectiveCategoryFlag & CardCategory.Character) != 0;
-            leftController = card.ControllerId;
-            leftCounters = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
-            if (card.Counters != null)
-                foreach (var kv in card.Counters)
-                    if (kv.Value > 0) leftCounters[kv.Key] = kv.Value;
-            if (card.IsDying)
-            {
-                // 若死亡流程已写死亡快照且卡上标志已变动，以死亡快照兜底补齐
-                if (card.HadCounterAtDeath("锁定标志") && !leftCounters.ContainsKey("锁定标志"))
-                    leftCounters["锁定标志"] = 1;
-                if (card.HadCounterAtDeath("锁定标记") && !leftCounters.ContainsKey("锁定标记"))
-                    leftCounters["锁定标记"] = 1;
-            }
+            if (card.HadCounterAtDeath("锁定标志") && !leftCounters.ContainsKey("锁定标志"))
+                leftCounters["锁定标志"] = 1;
+            if (card.HadCounterAtDeath("锁定标记") && !leftCounters.ContainsKey("锁定标记"))
+                leftCounters["锁定标记"] = 1;
         }
         // 【MSBQ01·MS-R01 裁定 B】角色离场前捕获其上结附的名为「鲜血」的附属实例列表；
         // 紧接着拆附属进墓地并完成版本号递增后，由 `MoveToGraveyard` 回填其入墓后精确版本号。
@@ -754,8 +756,7 @@ public partial class ZoneManager : Node
     }
 
     /// <summary>
-    /// 正面翻背完成状态刷新后，按同一批次收集潜伏、离场与附属死亡触发。
-    /// A13 将场上翻背视为离场，事件去向用 "Covert" 表示没有实际换区。
+    /// 正面翻背后收集潜伏与附属死亡，和变更前的离场事件合在同一批次。
     /// </summary>
     internal void ResolveFaceDownFlip(CardInstance card, int? faceUpFieldVersion)
     {
@@ -767,8 +768,7 @@ public partial class ZoneManager : Node
             _triggerEmitPoints?.OnLatent(card, card.ControllerId, card.ZoneDetailId ?? "");
             if (card.CurrentZone is not (CardZone.AreaZone or CardZone.AttachedZone or CardZone.SealedZone)) return;
 
-            // 回收的生效区和宿主门禁都在离场事件收集时检查。先收集，再依规则消灭附属。
-            EmitCardLeftIfLeavingField(card, card.CurrentZone, "Covert");
+            // 离场已在正面时收集，附属此时才离场。
             AttachmentRule.EnforceOnCovertChange(card, _cardManager);
             EffectEngineRef?.ClearControlEffectsAfterFlip(card);
             OfferCoreReturnAfterVersionChange(card, faceUpFieldVersion);
@@ -785,9 +785,9 @@ public partial class ZoneManager : Node
         if (card == null) return;
         var historyFrom = card.CurrentZone;
         if (VanishTokenIfLeavingPlay(card, CardZone.Hand)) return;   // 【Token 生命周期】离场即消失
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.Hand);   // 【P1】回手类离场触发
+        using var departure = BeginFieldDeparture(card, CardZone.Hand.ToString());
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.Hand);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.ResetToBaseState();
         card.CurrentZone = CardZone.Hand;
         card.ZoneDetailId = null;
@@ -857,6 +857,11 @@ public partial class ZoneManager : Node
     {
         if (card == null) return;
         var destination = HasHeadquarters(playerId) ? CardZone.HeadquartersZone : CardZone.Graveyard;
+        // 同一个实例已在同一席同一墓地：没有发生入墓，不重置、不变版，也不广播。
+        // 仍允许牌从其他区域进入，以及需要改变所属墓地桶的真实迁移。
+        if (card.CurrentZone == destination && _graveyard.TryGetValue(playerId, out var currentPile)
+            && currentPile.Contains(card)) return;
+
         // 【S04·2026-12-03】**入墓致因是二维事实**：`cause` 说明"走的哪条路"（弃牌/磨牌/搬运），
         // `byEffect` 说明"是不是效果造成的"。两者正交：效果弃牌＝(Discard, true)，手牌上限＝(Discard, false)，
         // 支付弃牌代价＝(DiscardCost, false)，效果直接送墓＝(Effect, true)，PM 搬运＝(Move, false)。
@@ -891,15 +896,13 @@ public partial class ZoneManager : Node
         // 于是"离场触发"在卡被打死时永远不响（CQ038 的逻辑武器随宿主死亡不回手、CQ013 死亡不清场）。
         // 必须在 `RemoveFromAllZones`/`ResetToBaseState` **之前**：消费方要读"离开前所在地区"与
         // 卡上的标志（`ResetToBaseState` 会清空 `Counters`）。
-        EmitCardLeftIfLeavingField(card, fromZone, destination);
+        using var departure = BeginFieldDeparture(card, destination.ToString());
 
-        int? faceUpFieldVersion = RemoveFromAllZones(card, destination);
-        // 【XQ010·2026-11-12】进墓地会把控制者重置为拥有者（下一行），而"死亡触发"在本行之后才结算。
-        // 先抓一份"死前控制者"，供 `EffectEngine.AttributionController` 归因"是谁的能力造成的"——
-        // 否则"我方夺控的敌方卡"死亡触发会被算回敌方（用户实测：XQ012 的死亡触发误触发 XQ010）。
+        // 【XQ010】解除结附（例如初拥）也可能改变操控者，必须在摘牌之前保存真正的旧操控者。
         if (fromZone == CardZone.AreaZone || fromZone == CardZone.AttachedZone || fromZone == CardZone.SealedZone)
             card.LastControllerBeforeDeath = card.ControllerId;
-        TransferOwnership(card, playerId);
+        int? faceUpFieldVersion = RemoveFromAllZones(card, destination);
+        card.ControllerId = playerId;
         card.ResetToBaseState();
         card.CurrentZone = destination;
         card.ZoneDetailId = null;
@@ -984,9 +987,9 @@ public partial class ZoneManager : Node
         if (card == null) return;
         if (VanishTokenIfLeavingPlay(card, CardZone.AssetZone)) return;   // 【Token 生命周期】离场即消失
         // 【CQ-F10·A13】从场上（争夺区/附属区/封印区）进入资产区也属于离开场上 ⇒ 变更前广播 OnCardLeft。
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.AssetZone);
+        using var departure = BeginFieldDeparture(card, CardZone.AssetZone.ToString());
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.AssetZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         // 资产区保留状态，不调用 ResetToBaseState
         card.CurrentZone = CardZone.AssetZone;
         card.ZoneDetailId = null;
@@ -1006,7 +1009,7 @@ public partial class ZoneManager : Node
             return false;
 
         RemoveFromAllZones(card, CardZone.AreaZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.CurrentZone = CardZone.AreaZone;
         card.ZoneDetailId = card.UID;
         areas.AppendTaskArea(card);
@@ -1020,6 +1023,11 @@ public partial class ZoneManager : Node
     public void MoveToArea(CardInstance card, string areaDetailId, int playerId, bool chooseByConfusion = false,
         bool enterTapped = false)
         => MoveToAreaCore(card, areaDetailId, playerId, chooseByConfusion, enterTapped, transformedEntry: false);
+
+    // 摘牌后到落点提交前，CurrentZone 仍是旧区；此时不得把结附清理产生的还控当成原地换边。
+    internal bool IsInCommittedFieldBucket(CardInstance card)
+        => card != null && (card.CurrentZone == CardZone.AreaZone && _area.Contains(card)
+                            || card.CurrentZone == CardZone.AttachedZone && _attached.Contains(card));
 
     internal void MoveTransformedAttachmentToArea(CardInstance card, string areaDetailId)
     {
@@ -1045,13 +1053,13 @@ public partial class ZoneManager : Node
             GD.Print($"[ZoneManager] ⛔ 墓地被封锁（WM018-3）：{card.PlayerTemplate?.CardName} 不能从墓地进场");
             return;
         }
-        // 控制者变化判定依据：`TransferOwnership` 会把控制者改成 playerId（相同则早退）。
+        // 此次移动以 playerId 作落点操控者，需要保留原操控者供规则裁决。
         // 争夺区→争夺区的移动虽不算"进场"，但**夺控换边会让新控制者凭空多一个名额占用**
         // （领袖/道途/独有都是"按控制者计"），故这条差异必须记录下来供下方补偿检查用。
         int fromController = card.ControllerId;
         // 目标版本号策略（2026-08-11）：争夺区→争夺区的移动【不刷新版本号】，
         // 含跨地区机动与夺控换边；以其为目标的效果不因此丢失（"本地区"限制另由结算快照复检）。
-        // 注意必须同时透传给 TransferOwnership，否则其内部 FireMoved 会抢先 Bump 一次。
+        // 入场操控者随这次迁移一起确定，只在最终 FireMoved 变版，不在旧区域再发一次。
         bool bumpVersion = WillBumpVersionOnMove(fromZone, CardZone.AreaZone);
 
         // 【LC 批B4·混乱】**进场落点重定向**：放在这里（MoveToArea 唯一出口）⇒ 覆盖全部**改区式**进场
@@ -1076,19 +1084,23 @@ public partial class ZoneManager : Node
                 GD.Print($"[ZoneManager] 🌀 混乱：{card.PlayerTemplate?.CardName} 原定进入 {confusionIntendedArea} → 随机改为 {areaDetailId}");
         }
 
+        // 转变附属入区已经在换面前收过旧身份，不把后续入场再算一次。
+        using var departure = bumpVersion && !transformedEntry
+            ? BeginFieldDeparture(card, CardZone.AreaZone.ToString()) : null;
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.AreaZone);
-        TransferOwnership(card, playerId, bumpVersion);
+        card.ControllerId = playerId;
         card.CurrentZone = CardZone.AreaZone;
         card.ZoneDetailId = areaDetailId;
         // BUG3 修复：角色移动时同步其结附的附属（AttachedCards）的 ZoneDetailId（仅改地区，不改 control）。
         // 附属在 AttachedZone，ZoneDetailId 记宿主地区；宿主移动后若不跟随，附属"本地区(IsLocalZone)"基准
-        // 与 UI 位置会停留在旧地区。夺控（TransferOwnership）只改控制者，不改附庸 control，故此处只同步地区。
+        // 与 UI 位置会停留在旧地区。这里只同步地区，附属的操控者不随宿主一起变。
         SyncAttachedArea(card, areaDetailId);
         _area.Add(card);
         TurnManagerRef?.RecordHistoryAreaMovement(card, fromZone, fromAreaDetail, areaDetailId);
         if (enterTapped && fromZone != CardZone.AreaZone) card.SetTapped(true);
         if (VerboseMoves) GD.Print($"[ZoneManager] {card.PlayerTemplate?.CardName}(UID={card.UID}) 进入地区 {areaDetailId} (玩家{playerId})，当前版本号={card.VersionId}");
         FireMoved(card, CardZone.AreaZone, playerId, areaDetailId, bumpVersion, transformedEntry);
+        if (fromController != playerId) EE?.ReevaluateAuras(fromController);
         // 【批4·2026-11-12 用户实测】"两个领袖同时在场的开窗要优先于触发弹出：先选完牺牲的领袖，
         // 才能弹触发排序窗"。本段里的**规则性钩子**（`OnCardEnteredArea` → 领袖/独有唯一性）可能向玩家提问，
         // 而进场/移动触发（`EnterTrigger` / `OnMove`）也在这里收集 —— 两者都会经网关下发窗口，
@@ -1131,7 +1143,7 @@ public partial class ZoneManager : Node
             //
             // 原实现在这里什么也不做，依据是"该卡在场期间未新增领袖"——这句话只在**控制者不变**时成立。
             // "命令"类效果把对手的领袖放进本方地区时走的是 `MoveToArea(card, 地区, 本方id)`，
-            // 其中 `TransferOwnership` 会把**控制者改成本方** ⇒ 本方场上凭空多出第二个领袖，
+            // 此次落点**控制者改为本方** ⇒ 本方场上凭空多出第二个领袖，
             // 而进场钩子被 `fromZone != AreaZone` 整段跳过 ⇒ 唯一性裁决从不触发，
             // 玩家手上两个领袖却没有任何牺牲窗口（用户报障："玩家1不能选择B牺牲"）。
             //
@@ -1163,7 +1175,7 @@ public partial class ZoneManager : Node
     ///  · 回合结束形态撤销 ⇒ **迁回附属区**（`AttachedTo == null`＝结附于地区的附属，身份不变）。
     ///
     /// 与 `MoveToArea` / `MoveToAttachedZone` 的区别（**务必不要用那两个替代本方法**）：
-    ///  · 卡**没有进出场**——它一直在场上，只是形态变了 ⇒ **不发** `EnterTrigger` / `OnMove`，
+    ///  · 卡仍在同一地区，只结束旧身份 ⇒ 收集离场，**不发** `EnterTrigger` / `OnMove`，
     ///    避免"当一个角色进入本地区时"类效果被形态转换误触发（也不触发领袖进场检查）；
     ///  · 仍然**刷新版本号**（用户 2026-09 口径）并广播 `Moved` ⇒ 以它为目标的效果按 D16 重新校验；
     ///  · 形态改变了**有效类别** ⇒ 迁移后按常规重新注册持续/静止效果（`RegisterPersistent` 内部去重）。
@@ -1174,12 +1186,13 @@ public partial class ZoneManager : Node
         if (target != CardZone.AreaZone && target != CardZone.AttachedZone) return;
         if (card.CurrentZone == target) return;
 
+        using var departure = BeginFieldDeparture(card, target.ToString());
         int player = playerId > 0 ? playerId : card.ControllerId;
         string area = card.ZoneDetailId ?? "";      // 所属地区不变（结附地区 / 角色所在地区同一处）
         // 说明：`RemoveFromAllZones` 会按目标区处理"离开争夺区/离开附属区"的连带逻辑——
         // 本卡没有自己的附属（形态角色是附属本身），故这些分支对它都是空操作。
         int? faceUpFieldVersion = RemoveFromAllZones(card, target);
-        TransferOwnership(card, player, bumpVersion: true);
+        card.ControllerId = player;
         card.CurrentZone = target;
         card.ZoneDetailId = area;
         // 迁入争夺区的"形态角色"**保持附属身份**（卡文『它仍然是附属』）：结附区/结附关系字段不动，
@@ -1320,8 +1333,9 @@ public partial class ZoneManager : Node
             GD.Print($"[ZoneManager] ⛔ 墓地被封锁（WM018-3）：{card.PlayerTemplate?.CardName} 不能从墓地结附进场");
             return;
         }
+        using var departure = !revealing ? BeginFieldDeparture(card, CardZone.AttachedZone.ToString()) : null;
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.AttachedZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.CurrentZone = CardZone.AttachedZone;
         card.ZoneDetailId = areaDetailId;       // 记录所属地区（用于 UI 挂地区容器/统计）
         _attached.Add(card);
@@ -1453,10 +1467,10 @@ public partial class ZoneManager : Node
         if (card == null) return null;
         var historyFrom = card.CurrentZone;
         // 【CQ-F10·A13】从争夺区或附属区被封印进封印区属于离场（封印区改封新宿主不重复触发离场）。
-        if (card.CurrentZone == CardZone.AreaZone || card.CurrentZone == CardZone.AttachedZone)
-            EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.SealedZone);
+        using var departure = card.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone
+            ? BeginFieldDeparture(card, CardZone.SealedZone.ToString()) : null;
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.SealedZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         // 【WM066·2026-12-08 用户裁定】"版本号更新时应清除横置、临时状态和指示物"。
         // 封印＝离场进封印区（`WillBumpVersionOnMove` 必为 true），但本入口**漏了**其它入区路径
         // （`MoveToScore` / `MoveToCouncil` / `MoveToDeck` / `MoveToGraveyard` …）都有的那一次
@@ -1483,9 +1497,9 @@ public partial class ZoneManager : Node
     {
         if (card == null) return;
         if (VanishTokenIfLeavingPlay(card, CardZone.ScoreZone)) return;   // 【Token 生命周期】离场即消失
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.ScoreZone);   // 【P1】进计分区类离场触发
+        using var departure = BeginFieldDeparture(card, CardZone.ScoreZone.ToString());
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.ScoreZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.ResetToBaseState();
         card.CurrentZone = CardZone.ScoreZone;
         card.ZoneDetailId = null;
@@ -1504,8 +1518,9 @@ public partial class ZoneManager : Node
     {
         if (card == null) return;
         if (VanishTokenIfLeavingPlay(card, CardZone.CouncilZone)) return;   // 【Token 生命周期】离场即消失
+        using var departure = BeginFieldDeparture(card, CardZone.CouncilZone.ToString());
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.CouncilZone);
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.ResetToBaseState();
         card.CurrentZone = CardZone.CouncilZone;
         card.ZoneDetailId = null;
@@ -1644,10 +1659,10 @@ public partial class ZoneManager : Node
 
     private void MoveCoreToItsArea(CardInstance card, int playerId)
     {
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.CoreZone);
+        using var departure = BeginFieldDeparture(card, CardZone.CoreZone.ToString());
         RemoveFromAllZones(card, CardZone.CoreZone);
         card.OwnerId = playerId;
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         card.ResetToBaseState();
         card.CurrentZone = CardZone.CoreZone;
         card.ZoneDetailId = null;
@@ -1659,6 +1674,7 @@ public partial class ZoneManager : Node
     public void MoveToExiled(CardInstance card)
     {
         if (card == null) return;
+        using var departure = BeginFieldDeparture(card, CardZone.Exiled.ToString());
         int owner = card.OwnerId;
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.Exiled);
         EE?.UnregisterPersistent(card);
@@ -1683,12 +1699,11 @@ public partial class ZoneManager : Node
             : null;
         bool switchesEnds = deck?.Count > 1 && ReferenceEquals(card, toTop ? deck[^1] : deck[0]);
         if (VanishTokenIfLeavingPlay(card, CardZone.Deck)) return;   // 【Token 生命周期】离场即消失
-        EmitCardLeftIfLeavingField(card, card.CurrentZone, CardZone.Deck);   // 【P1】回牌库类离场触发（含地区赢取送库底）
+        using var departure = BeginFieldDeparture(card, CardZone.Deck.ToString());
         int? faceUpFieldVersion = RemoveFromAllZones(card, CardZone.Deck);   // 若来自牌库，同步从数据层牌库移除
-        TransferOwnership(card, playerId);
+        card.ControllerId = playerId;
         // 【秘社批次】牌库是**唯一必须让 OwnerId 与所在地一致**的区域（`DeckManager.RemoveFromDeck` 按 OwnerId
-        // 定位牌库、抓牌/判负也按玩家自己的牌库算）。原实现只改 ControllerId（`TransferOwnership` 的语义是
-        // "只改控制者、拥有者不变"），于是"把**对手拥有**的封印牌置于你的牌库底"会变成
+        // 定位牌库、抓牌/判负也按玩家自己的牌库算）。若只改 ControllerId，"把**对手拥有**的封印牌置于你的牌库底"会变成
         // "牌进玩家1 的牌库、但 OwnerId 仍是玩家2"——玩家2 少一张库、玩家1 多一张，且此后按 OwnerId 的
         // 任何操作都会错位。故此处显式把拥有者一并对齐到目标牌库的玩家。
         card.OwnerId = playerId;

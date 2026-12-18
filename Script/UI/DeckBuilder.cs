@@ -4,6 +4,9 @@ using System.Linq;
 using Script.Data.Cards;
 using Script.Enums;
 using Script.IO;
+using Script.Net.Godot;
+using Script.Net.Lobby;
+using Script.UI.Online;
 using Script.UI;
 
 public partial class DeckBuilder : Control
@@ -35,6 +38,7 @@ public partial class DeckBuilder : Control
     private Button _deckClearButton;
     /// <summary>当前载入/保存的卡组文件路径（删除按钮的默认目标；没载入任何卡组时为 null）。</summary>
     private string _loadedDeckPath;
+    private bool _cloudDeckDeletePending;
     /// <summary>卡组提示/确认弹窗（自绘，支持"点弹窗外关闭"）。</summary>
     private Control _deckModal;
     private LineEdit _searchBox;
@@ -1272,7 +1276,7 @@ public partial class DeckBuilder : Control
             PopupTransition.Close(_deckLoadFilters.Color.GetPopup());
     }
 
-    /// <summary>删除按钮：目标是**当前载入的卡组**；内置/云端卡组给明确说明而不是静默失败。</summary>
+    /// <summary>删除当前载入的卡组；云端与本地分别确认，内置卡组只读。</summary>
     private void OnDeleteDeck()
     {
         string path = ResolveDeckPathForDelete();
@@ -1285,8 +1289,12 @@ public partial class DeckBuilder : Control
         string name = DeckCatalog.DisplayName(path);
         if (DeckCatalog.IsCloudDeck(path))
         {
-            ShowMessage("「" + name + "」是云端卡组。\n\n云端那份属于账号数据，当前版本不在这里删除"
-                + "（本地缓存会在下次同步时被云端覆盖，删了也会回来）。");
+            ShowDeckConfirm("删除云端卡组",
+                "确定从账号删除云端卡组「" + name + "」吗？\n\n"
+                + "· 云端那份将从所有设备的云端清单移除\n"
+                + "· 不会删除本地卡组\n"
+                + "· 点击弹窗外面 = 取消",
+                "确认", () => DeleteCloudDeck(path));
             return;
         }
         if (!DeckCatalog.IsUserDeck(path))
@@ -1315,6 +1323,92 @@ public partial class DeckBuilder : Control
             if (string.Equals(DeckCatalog.DisplayName(p), name, System.StringComparison.Ordinal))
                 return p;
         return null;
+    }
+
+    private void DeleteCloudDeck(string path)
+    {
+        if (_cloudDeckDeletePending)
+        {
+            ShowMessage("正在等待云端删除结果，请稍候。");
+            return;
+        }
+
+        var session = OnlineClientContext.Session;
+        var token = OnlineClientPrefs.AuthToken;
+        if (!OnlineClientPrefs.AccountBound || string.IsNullOrEmpty(token)
+            || session == null || !session.IsConnected || !session.IsHelloAcked)
+        {
+            ShowMessage("请登录并连接联机服务器，再删除云端卡组。");
+            return;
+        }
+        if (CloudDeckSync.Active)
+        {
+            ShowMessage("正在同步卡组，请等同步完成后再删除。");
+            return;
+        }
+
+        string name = DeckCatalog.DisplayName(path);
+        var request = new LobbyRequest
+        {
+            RequestId = "delete-deck-" + System.Guid.NewGuid().ToString("N"),
+            Kind = LobbyRequestKind.DeleteDeck,
+            DeckName = name,
+        };
+        var timeout = GetTree().CreateTimer(12);
+        bool finished = false;
+        _cloudDeckDeletePending = true;
+
+        bool SameAccount() => ReferenceEquals(session, OnlineClientContext.Session)
+            && OnlineClientPrefs.AccountBound
+            && string.Equals(token, OnlineClientPrefs.AuthToken, System.StringComparison.Ordinal);
+        bool CanUpdateView() => GodotObject.IsInstanceValid(this) && IsInsideTree();
+
+        void Finish()
+        {
+            finished = true;
+            session.OnLobbyResponse -= OnResponse;
+            session.OnDisconnected -= OnUnconfirmed;
+            timeout.Timeout -= OnUnconfirmed;
+            _cloudDeckDeletePending = false;
+        }
+
+        void OnUnconfirmed()
+        {
+            if (finished) return;
+            Finish();
+            if (CanUpdateView())
+                ShowMessage("没能确认云端删除结果。请重新连接并同步卡组后查看。");
+        }
+
+        void OnResponse(LobbyResponse response)
+        {
+            if (finished || response?.RequestId != request.RequestId) return;
+            Finish();
+            if (!SameAccount()) return;
+            if (!response.Ok)
+            {
+                if (CanUpdateView())
+                    ShowMessage(response.ErrorCode == LobbyErrorCode.DeckNotFound
+                        ? "云端未找到这份卡组。请重新连接并同步，刷新云端清单。"
+                        : "云端删除失败：" + (response.ErrorText ?? "服务器未确认删除。"));
+                return;
+            }
+
+            // 服务端确认之后只移除这一份镜像；删除应答里的清单不带卡组内容。
+            bool removed = CloudDeckCache.Remove(path);
+            if (!CanUpdateView()) return;
+            if (removed && string.Equals(_loadedDeckPath, path, System.StringComparison.Ordinal))
+                _loadedDeckPath = null;
+            RefreshDeckLoadList();
+            ShowMessage(removed
+                ? "云端卡组「" + name + "」已删除。本地卡组未改动。"
+                : "云端卡组「" + name + "」已删除，但此设备的云端清单未能更新。请重新同步。");
+        }
+
+        session.OnLobbyResponse += OnResponse;
+        session.OnDisconnected += OnUnconfirmed;
+        timeout.Timeout += OnUnconfirmed;
+        if (string.IsNullOrEmpty(session.Send(request))) OnUnconfirmed();
     }
 
     private void DeleteDeckFile(string path)

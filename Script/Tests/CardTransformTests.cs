@@ -367,8 +367,8 @@ namespace Script.Tests
 
         /// <summary>卡库里实际存在的转变对（正面 UID、背面 UID、背面应有的子类别）。
         /// **卡库 `Card.xml` 一共 5 组**：BH05↔ZHBH05、JZ65↔ZHJZ65、MSJZ02↔ZHMSJZ02、
-        /// WM026↔ZHWM026、WM048↔ZHWM048。其中 MSJZ02 那张秘社卡本身还没入库，
-        /// 所以这里只守已落地的 4 组；补 MSJZ02 时必须同步加进来。</summary>
+        /// WM026↔ZHWM026、WM048↔ZHWM048。本矩阵检查四组玩家牌的双向资源声明；
+        /// 秘社以真实实例往返，印刷面的引用由实例保留（见 JzRemainderCardTests 的盛夏／凛冬回归）。</summary>
         private static readonly (string Front, string Back, string BackSub)[] RealPairs =
         {
             ("WM026_guniweier",                 "ZHWM026_guniweier",                 "雾"),

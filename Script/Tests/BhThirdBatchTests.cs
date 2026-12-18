@@ -1060,6 +1060,9 @@ namespace Script.Tests
             Assert.AreEqual(0, gateway.PendingCount);
             var own = g.CardManager.CreateCardInstance(corpseTemplate, 1);
             g.ZoneManager.MoveToGraveyard(own, 1);
+            int enteredVersion = own.VersionId;
+            g.ZoneManager.MoveToGraveyard(own, 1);
+            Assert.AreEqual(enteredVersion, own.VersionId, "同一墓地重送不能制造第二次旁观触发");
             var order = gateway.PendingRequestAt(0);
             Assert.AreEqual(ChoiceRequest.Kind.SelectTriggerOrder, order?.RequestKind);
             Assert.AreEqual(ghoul.UID, order.OptionUids[0]);
@@ -1076,6 +1079,17 @@ namespace Script.Tests
             g.CardManager.RemoveCounter(ghoul, GameMarkers.Defense, 1);
             Assert.AreEqual(ghoul.PlayerTemplate.Defense, ghoul.CurrentDefense);
             Assert.AreEqual(0, gateway.PendingCount);
+
+            // 此前的防御标志先移除：这里验新的入墓有结算，不额外假定同类标志可叠加。
+            g.CardManager.RemoveCounter(ghoul, GameMarkers.Defense, 1);
+            var next = g.CardManager.CreateCardInstance(corpseTemplate, 1);
+            g.ZoneManager.MoveToGraveyard(next, 1);
+            Assert.AreEqual(1, gateway.PendingCount, "新的合格入墓仍应触发旁观者");
+            Assert.AreEqual(ghoul.UID, gateway.PendingRequestAt(0).OptionUids[0]);
+            gateway.AnswerOrderAt(0, 0);
+            JzWmFixture.Settle(g);
+            Assert.AreEqual(1, ghoul.Counters[GameMarkers.IconBlade]);
+            Assert.AreEqual(1, ghoul.Counters[GameMarkers.Defense]);
         }
 
         [Scenario("SCN-BH054-ENEMY-STACK-TARGET-FLICKERS-LOCKED-HOST")]
@@ -1891,20 +1905,48 @@ namespace Script.Tests
                 gateway.AnswerAt(0, area);
                 Assert.IsFalse(plan.IsPlanFaceDown);
                 Assert.AreEqual(CardZone.AttachedZone, plan.CurrentZone);
+                int beforeMove = plan.VersionId;
 
                 bool entered = false;
+                int? versionAtEntry = null;
                 game.ZoneManager.OnCardEnteredArea += card =>
                 {
                     if (!ReferenceEquals(card, plan)) return;
                     entered = true;
+                    versionAtEntry = card.VersionId;
                     Assert.AreEqual("ZHBH005_jihuaxunidaoshi", card.PlayerTemplate.UID);
                     Assert.AreEqual(CardCategory.Character, card.EffectiveCategoryFlag);
                     Assert.AreEqual(0, card.Counters.Count);
                     Assert.AreEqual(CardZone.Deck, draw.CurrentZone);
                 };
                 if (targetLost) game.AreaManager.UnregisterArea(area);
-                JzWmFixture.Settle(game);
+                var bus = (GameEventBus)typeof(TurnManager).GetField("_gameEventBus",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(game.TurnManager);
+                var dispatch = (System.Action<GameEvent, TriggerContext>)typeof(GameEventBus).GetField("_dispatch",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(bus);
+                var departures = new List<(TriggerContext Context, bool WasAttached)>();
+                bus.SetDispatch((evt, ctx) =>
+                {
+                    if (evt == GameEvent.OnCardLeft && ReferenceEquals(ctx.ContextCard, plan))
+                        departures.Add((ctx, plan.IsAttached));
+                    dispatch(evt, ctx);
+                });
+                try { JzWmFixture.Settle(game); }
+                finally { bus.SetDispatch(dispatch); }
+                Assert.AreEqual(targetLost ? 0 : 1, departures.Count, "真实迁区只收一次旧身份；无合法落点时不收");
+                if (!targetLost)
+                {
+                    Assert.IsTrue(departures[0].WasAttached, "先收旧身份，不能先清除旧结附状态");
+                    Assert.AreEqual(CardZone.AttachedZone, departures[0].Context.SourceZoneAtTrigger);
+                    Assert.AreEqual(2, departures[0].Context.LeftCounters.GetValueOrDefault(GameMarkers.Advance),
+                        "离场快照仍看得到原来两枚推进标志");
+                    Assert.AreEqual(1, departures[0].Context.LeftCounters.GetValueOrDefault(GameMarkers.Time));
+                }
                 Assert.AreEqual(!targetLost, entered);
+                Assert.AreEqual(targetLost ? (int?)null : beforeMove + 1, versionAtEntry,
+                    "进场时已按实际换区变版，准备角色面不另加一次");
+                Assert.AreEqual(beforeMove + (targetLost ? 0 : 1), plan.VersionId,
+                    "没有合法落点不变版；成功只为实际换区变版一次");
                 Assert.AreEqual(targetLost ? CardZone.Deck : CardZone.Hand, draw.CurrentZone);
                 if (targetLost)
                 {
@@ -3050,6 +3092,7 @@ namespace Script.Tests
 
             // ③ 模式 1（宿主已有锁定标志）：夺控直至思维同步仪离场，夺控后宿主变本方角色但附属不脱落
             g.CardManager.AddCounter(enemy2, "锁定标志", 1);
+            int hostVersion = enemy2.VersionId;
             var sync3 = g.CardManager.CreateCardInstance(tmpl, 1);
             g.ZoneManager.MoveToHand(sync3, 1);
             g.TurnManager.PriorityPlayerId = 1;
@@ -3061,10 +3104,12 @@ namespace Script.Tests
             Assert.AreEqual(1, enemy2.ControllerId, "宿主带锁定标志时，模式 1 应获得其操控权");
             Assert.AreEqual(CardZone.AttachedZone, sync3.CurrentZone, "夺控后宿主变为本方角色，思维同步仪不得脱落（C-BH034）");
             Assert.IsTrue(object.ReferenceEquals(enemy2, sync3.AttachedTo), "思维同步仪应保持结附于宿主");
+            Assert.AreEqual(hostVersion, enemy2.VersionId, "附属原地夺控其宿主不结束宿主身份");
 
             // 思维同步仪离场 → 操控权归还原操控者 P2
             g.CardManager.DestroyInstance(sync3, 2);
             Assert.AreEqual(2, enemy2.ControllerId, "思维同步仪离场后宿主操控权必须归还原操控者 P2");
+            Assert.AreEqual(hostVersion, enemy2.VersionId, "原地归还操控权也不结束宿主身份");
         }
 
         // ==================== 8. BH037 赛伊拉的运势风暴 ====================

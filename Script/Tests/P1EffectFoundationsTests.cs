@@ -274,6 +274,37 @@ namespace Script.Tests
             Assert.AreEqual(1, bus.Count(GameEvent.OnCardLeft), "手牌→手牌不算离场，不应重复广播");
         }
 
+        public void TestP1_OnCardLeft_指示物翻背消失不重复_付费现身过渡不离场()
+        {
+            var bus = new RecordingBus();
+            var emit = new TriggerEmitPoints(bus.Bus);
+            var cm = new CardManager(); cm._Ready();
+            var zm = new ZoneManager(); zm._Ready();
+            zm.Initialize(cm, null);
+            cm.SetZoneManager(zm);
+            zm.SetTriggerEmitPoints(emit);
+            cm.SetTriggerEmitPoints(emit);
+
+            const string area = "AreaSlot_1";
+            var token = cm.CreateCardInstance(JzFix20261124.Load("TK", "TK001_xingshi"), 1);
+            zm.MoveToArea(token, area, 1);
+            token.SetCovert(true);
+            Assert.AreEqual(CardZone.Exiled, token.CurrentZone);
+            Assert.AreEqual(1, bus.Count(GameEvent.OnCardLeft), "翻背变版与指示物消失是同一次旧身份离场");
+            Assert.IsTrue(bus.Last(GameEvent.OnCardLeft).LeftWasCharacter, "收集时仍是正面角色");
+            Assert.AreEqual(area, bus.Last(GameEvent.OnCardLeft).SourceAreaAtTrigger);
+            zm.MoveToExiled(token);
+            Assert.AreEqual(1, bus.Count(GameEvent.OnCardLeft), "已移出游戏的牌不再次离场");
+
+            var covert = cm.CreateCardInstance(ProbeTemplate("probe_reveal_no_leave", null), 1);
+            covert.SetCovert(true);
+            zm.MoveToArea(covert, area, 1);
+            covert.SetCovert(false);
+            cm.MoveCardToStack(covert);
+            Assert.AreEqual(CardZone.Stack, covert.CurrentZone);
+            Assert.AreEqual(1, bus.Count(GameEvent.OnCardLeft), "付费现身入栈只是新身份进场的过渡");
+        }
+
         /// <summary>标志放置触发：OnMarkerPlaced 携带类型/数量/放置者/地区。</summary>
         public void TestP1_OnMarkerPlaced_势力标志与卡上计数器()
         {

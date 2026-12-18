@@ -387,7 +387,7 @@ namespace Script.Tests
             var victim = OnField(game, game.CardManager.CreateCardInstance(Probe("TS_ps_victim6"), 1), 1, areas[0]);
             victim.AddCounter("哲人石标志", 1);
             // 模拟"被夺控"（如 JC036 初拥）：拥有者＝玩家1，控制者＝玩家2
-            game.ZoneManager.ChangeController(victim, 2, bumpVersion: false);
+            game.ZoneManager.ChangeController(victim, 2);
             Assert.AreEqual(2, victim.ControllerId, "前置：控制者已变为玩家2");
             Assert.AreEqual(1, victim.OwnerId, "前置：拥有者仍是玩家1");
 

@@ -4677,16 +4677,29 @@ namespace Script.Tests
 
                 var payCost = game.TurnManager.ActivateAbilityWithChoicesAsync(
                     1, source.UID, "WM033_3_RemoveTimeToRecoverSpell", spell.UID, 1);
+                Button cancelCost = null;
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                    FindWindow<OnlineActivationChoiceWindow>(rig.Arena)?.Visible == true, 15000),
-                    "目标已选定后，可在真实时间标志代价窗取消发动");
-                var costWindow = FindWindow<OnlineActivationChoiceWindow>(rig.Arena);
-                ButtonsOf(costWindow).Single(button => button.Text == "取消（不发动）")
-                    .EmitSignal(BaseButton.SignalName.Pressed);
+                {
+                    var request = rig.Host.Gateway.PeekPendingRequest(1);
+                    var window = FindWindow<TargetSelectionWindow>(rig.Arena);
+                    if (request?.RequestKind != ChoiceRequest.Kind.SelectActivationCost || !request.IsTimeMarkerCost
+                        || window is not { Visible: true, Title: "移除时间标志" }) return false;
+                    cancelCost = ButtonsOf(window).SingleOrDefault(b => b.IsVisibleInTree() && !b.Disabled && b.Text == "取消");
+                    return cancelCost != null;
+                }, 15000), "目标已选定后，应能在场上的「移除时间标志」窗口取消发动");
+                var costSnapshot1 = seat1.LastSnapshot;
+                var costSnapshot2 = seat2.LastSnapshot;
+                cancelCost.EmitSignal(BaseButton.SignalName.Pressed);
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => payCost.IsCompleted && !game.TurnManager.IsAtomicLocked
-                    && seat1.LastSnapshot?.View?.ActivatableUids.Contains(source.UID) == true, 15000));
+                    && !ReferenceEquals(costSnapshot1, seat1.LastSnapshot)
+                    && !ReferenceEquals(costSnapshot2, seat2.LastSnapshot)
+                    && seat1.LastSnapshot.PendingInput == null && seat2.LastSnapshot.PendingInput == null
+                    && seat1.LastSnapshot.View?.ActivatableUids.Contains(source.UID) == true, 15000),
+                    "取消时间标志代价后应恢复两席快照及本席行动");
                 Assert.IsFalse(payCost.Result);
+                Assert.AreEqual(0, rig.Host.Gateway.PendingCount(1));
                 Assert.AreEqual(markers, source.Counters["时间标志"]);
+                Assert.AreEqual(Script.Enums.CardZone.Graveyard, spell.CurrentZone);
                 Assert.IsTrue(game.TurnManager.EstablishAsset(1, asset.UID), "取消后可继续合法行动");
             }
 

@@ -21,7 +21,7 @@ public partial class StackManager : Node
     // ─────────────────────────────────────────────────────────────
     // 【D16 统一收口】目标版本号登记
     // 目的：任何取目标效果经 Push 入栈时，自动把目标卡当前 VersionId 记入 entry.TargetVersionId，
-    // 供结算时 D16 版本号比对（目标翻面/移动/夺控/子类别变更均 BumpVersion → 版本号不一致即判丢失）。
+    // 供结算时 D16 版本号比对（实际变版即判丢失；原地夺控不变版，只复检敌我关系）。
     // 此前只有 TurnManager.CaptureTargetSnapshot（触发/出牌入栈）会登记，激活能力入栈
     // （EffectEngine.Instance.PushActivationToStack）绕过它导致漏记；统一收口到 Push 后所有入栈路径都不可能漏。
     // 依赖：CardManager 引用（运行时由 GameInitializer 注入；无注入的单测跳过登记，不影响行为）。
