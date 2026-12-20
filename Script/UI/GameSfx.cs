@@ -11,9 +11,15 @@ namespace Script.UI
         private readonly Dictionary<string, ulong> _last = new();
         private readonly List<AudioStreamPlayer> _voices = new();
         internal const string Click = "mouse_click";
+        internal const string Draw = "card_draw";
         internal const string Move = "card_play";
         internal const string Shuffle = "card_shuffle";
         internal const string Phase = "phase_advance";
+        internal const string StackAdd = "stack_add";
+        internal const string StackResolve = "stack_resolve";
+        // 非重复微调音高循环：避免连续抽牌/落牌/点击完全同音发僵；阶段横幅保持 1.0 对齐时长。
+        private static readonly float[] PitchCycle = { 0.97f, 1.03f, 0.99f, 1.04f, 0.96f, 1.01f };
+        private int _pitchStep;
         private bool _quitting;
         private const string BusName = "GameSFX";
         private const string SettingsPath = "user://audio.cfg";
@@ -153,9 +159,20 @@ namespace Script.UI
             {
                 Click => Recent(Click, 45),
                 Shuffle => Recent(Shuffle, 700),
-                Move => Recent(Move, 245) || Recent(Shuffle, 550) || Recent(Phase, 250),
+                StackAdd => Recent(StackAdd, 160),
+                StackResolve => Recent(StackResolve, 160),
+                Draw => Recent(Draw, 200) || Recent(Move, 120) || Recent(Shuffle, 550),
+                Move => Recent(Move, 200) || Recent(Shuffle, 550),
                 _ => true
             });
+        }
+
+        private float NextPitch(string id)
+        {
+            if (id == Phase) return 1f;
+            int step = _pitchStep++;
+            if (id == Shuffle) return 0.98f + (step % 3) * 0.02f;
+            return PitchCycle[step % PitchCycle.Length];
         }
 
         private void EmitClip(string id)
@@ -191,6 +208,7 @@ namespace Script.UI
                 _voices.Add(voice);
             }
             voice.Stream = clip;
+            voice.PitchScale = NextPitch(id);
             _last[id] = now;
             voice.Play();
         }

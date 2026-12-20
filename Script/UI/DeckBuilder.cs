@@ -2458,7 +2458,7 @@ public partial class DeckBuilder : Control
     private void RemoveCard(string path)
     {
         if (!_workingCards.ContainsKey(path)) return;
-        GameSfx.Play(GameSfx.Move);
+        GameSfx.Play(GameSfx.Draw);
         _workingCards[path]--;
         if (_workingCards[path] <= 0) _workingCards.Remove(path);
         RefreshDeckView();

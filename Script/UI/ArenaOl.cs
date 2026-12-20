@@ -13015,8 +13015,7 @@ namespace Script.UI
                 GD.Print($"[动画][出队] 入队累计={_snapshotQueue.EnqueueCount} 合并丢弃={_snapshotQueue.CoalescedCount}"
                     + $" 基准={(prev == null ? "空(首帧)" : "有")}");
 
-            if (!_matchResultShown && _matchSounds.Choose(prev, next) is string cue
-                && (cue != GameSfx.Phase || !EnablePhaseBanner))
+            if (!_matchResultShown && _matchSounds.Choose(prev, next, includePhase: !EnablePhaseBanner) is string cue)
                 GameSfx.Play(cue);
 
             // 【2026-10-21】先算差异：只有**结构变化**（增/删/换区）才播位移动画。
