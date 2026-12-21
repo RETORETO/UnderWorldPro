@@ -73,6 +73,8 @@ namespace Script.Net.Godot
                 if (deck < SilverDraws) return (0, 0);
                 if (deck <= SilverDraws + 2 || SilverDraws > 0 && grave > 0 && LibraryBudget() <= SilverDraws * 2 + 1)
                     return (_seat, 310);
+                int cycle = CycleWheelPriority();
+                if (cycle > 0) return (_seat, cycle);
             }
             bool afterDisruption = WheelAlreadyTargeted(enemy);
             bool needsRefill = grave >= (afterDisruption || deck <= 2 ? 1 : 3) && (afterDisruption || deck <= 10);
@@ -95,22 +97,136 @@ namespace Script.Net.Godot
             return (0, 0);
         }
 
-        internal string RelicDomain() => _archetype == "yellow-white-spells" && Silver &&
-            MindRelics >= 2 && StarRelics == 0 && GraveyardThreat(3 - _seat) >= 16
-                ? nameof(MagicDomain.Star) : nameof(MagicDomain.Mind);
+        private bool HasCurseTarget() => _cards.Any(c => c.ControllerId == 3 - _seat && !c.IsHidden &&
+                !c.IsCovert && c.Zone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.AssetZone &&
+                Template(c)?.MagicDomains.Any(domain => (int)domain >= 0) == true);
 
-        internal double StorageRecovery(string source, bool ownWindow)
+        private int YellowAssets() => _cards.Count(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == _seat &&
+            Template(c)?.Colors.Contains(CardColor.Yellow) == true);
+
+        private bool SpareYellow(ZoneCardRef card)
         {
-            if (!ownWindow || _archetype != "yellow-white-spells") return 0;
-            var cards = _cards.Where(c => c.Zone == CardZone.SealedZone && c.OwnerId == _seat && c.SealedByUid == source).ToArray();
-            if (cards.Length == 0) return 0;
-            int hand = _cards.Count(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat);
-            bool hasWheel = _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && IsCard(c, "XQ002"));
-            if (!hasWheel && cards.Any(c => IsCard(c, "XQ002")) && DeckSize(_seat) <= 10) return 85;
-            int playable = cards.Where(c => Template(c) is { } template && template.Cost >= 0 &&
-                template.Cost <= (_player?.AvailableMana ?? 0) && MeetsLoyalty(template)).Count();
-            return hand <= (_player?.HandLimit ?? 7) - 2 && cards.Length >= 2 && playable > 0
-                ? 35 + Math.Min(22, playable * 5) : 0;
+            if (card == null || card.Zone != CardZone.Hand || card.ZoneOwnerId != _seat ||
+                Template(card)?.Colors.Contains(CardColor.Yellow) != true ||
+                IsCard(card, "XG003") || IsCard(card, "XG006") || LastDispel(card)) return false;
+            if (IsCard(card, "XQ002") || IsCard(card, "XG001") && !Silver)
+                return _cards.Any(c => c.Uid != card.Uid && c.Zone == CardZone.Hand &&
+                    c.ZoneOwnerId == _seat && c.TemplateUid == card.TemplateUid);
+            return true;
+        }
+
+        // Only reward the asset that unlocks the three-yellow requirement. Actual
+        // establishment and subsequent casts still come from the legal projection.
+        internal int ThirdYellowBonus(ZoneCardRef card, int mana, int reserve)
+        {
+            if (_archetype != "yellow-white-spells" || !SpareYellow(card) || YellowAssets() != 2 ||
+                !HasCurseTarget()) return 0;
+            bool held = _cards.Any(c => OwnHandCard(c, "XG003"));
+            if (!held && !(CurrentStorage is { } old && Stored(old.Uid).Any(c => IsCard(c, "XG003")))) return 0;
+            int cost = Math.Max(0, 3 - MindRelics);
+            bool ready = held && !SorceryLocked && mana + 1 >= cost + reserve && LibraryBudget() >= 2 * SilverDraws;
+            return ready ? 78 : 46;
+        }
+
+        // During cleanup the next turn's legal asset list isn't available yet.
+        // Check the printed and visible non-asset restrictions before saving a source.
+        private bool SpareYellowNextTurn(ZoneCardRef card)
+        {
+            if (!SpareYellow(card) || card.GrantedKeywords?.Contains("非资产") == true ||
+                Template(card)?.HasUnconditionalInherentKeyword("非资产") == true) return false;
+            return !IsCard(card, "BQ010") || !_cards.Any(c => c.Zone == CardZone.CouncilZone &&
+                c.ZoneOwnerId == _seat && c.Counters?.GetValueOrDefault(Script.Manager.CouncilMarks.Exposed) > 0);
+        }
+
+        // End cleanup only. Keep up to two casts for the next action window.
+        // A single remaining yellow source is useful only if we retain it too.
+        internal IEnumerable<string> KeepPlayableCurses(IEnumerable<string> order, int discard)
+        {
+            var ids = order.ToList();
+            var curses = ids.Where(uid => IsCard(Find(uid), "XG003")).ToList();
+            if (curses.Count == 0 || _archetype != "yellow-white-spells" || !HasCurseTarget()) return ids;
+            int yellow = YellowAssets();
+            if (yellow < 2) return ids;
+            string source = yellow == 2 ? ids.LastOrDefault(uid => SpareYellowNextTurn(Find(uid))) : null;
+            if (yellow == 2 && source == null) return ids;
+            int mana = _cards.Count(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == _seat) + (yellow == 2 ? 1 : 0);
+            int cost = Math.Max(0, 3 - MindRelics);
+            int casts = Math.Min(2, curses.Count);
+            if (cost > 0) casts = Math.Min(casts, mana / cost);
+            if (SilverDraws > 0) casts = Math.Min(casts, Math.Max(0, LibraryBudget() / SilverDraws - 1));
+            var keep = new HashSet<string>();
+            foreach (var code in new[] { "XQ002", "XG001", "XG006", "JC005" })
+            {
+                if (code == "XG001" && Silver || code == "XG006" && MindRelics >= 3) continue;
+                var uid = ids.LastOrDefault(id => OwnHandCard(Find(id), code));
+                if (uid != null && (code != "JC005" || LastDispel(Find(uid)))) keep.Add(uid);
+            }
+            if (source != null) keep.Add(source);
+            casts = Math.Min(casts, ids.Count - discard - keep.Count);
+            if (casts <= 0 || !ids.Take(discard).Any(curses.Contains)) return ids;
+            foreach (var uid in curses.TakeLast(casts)) keep.Add(uid);
+            return ids.OrderBy(keep.Contains);
+        }
+
+        internal enum StorageRoute { Replace, Activate, Dispel }
+
+        private bool OwnStorage(ZoneCardRef c) => c != null && c.Zone == CardZone.AttachedZone &&
+            c.ControllerId == _seat && !c.IsHidden && IsCard(c, "WM055");
+
+        private IEnumerable<ZoneCardRef> Stored(string uid) => _cards.Where(c => c.Zone == CardZone.SealedZone &&
+            c.OwnerId == _seat && !c.IsHidden && c.SealedByUid == uid);
+
+        internal ZoneCardRef CurrentStorage => _archetype == "yellow-white-spells" ? _cards.FirstOrDefault(OwnStorage) : null;
+
+        // The unique-rule prompt offers simultaneous copies. Never rely on UI order.
+        internal string StorageVictim(string newest, IEnumerable<string> options)
+        {
+            if (_archetype != "yellow-white-spells" || newest == null || options == null) return null;
+            var offered = options.Distinct().ToArray();
+            if (offered.Length < 2 || !offered.Contains(newest) || !offered.All(uid => OwnStorage(Find(uid)))) return null;
+            return offered.OrderByDescending(uid => Stored(uid).Count()).ThenBy(uid => uid == newest).First();
+        }
+
+        // Estimate follow-ups only. Actual targets, loyalty and costs are checked again after recovery.
+        internal int StorageScore(string uid, StorageRoute route, int remaining, int reserve = 0)
+        {
+            if (_archetype != "yellow-white-spells" || remaining < 0 || !OwnStorage(Find(uid))) return 0;
+            var payload = Stored(uid).ToArray();
+            if (payload.Length == 0) return 0;
+            bool dispel = route == StorageRoute.Dispel;
+            int draws = SilverDraws;
+            int spentDraws = dispel ? draws : 0;
+            if (dispel && (SorceryLocked || LibraryBudget() < 2 * draws)) return 0;
+            int deck = DeckSize(_seat);
+            int mind = MindRelics, star = StarRelics;
+            bool Held(string id) => _cards.Any(c => OwnHandCard(c, id));
+            bool wheel = !Held("XQ002") && deck <= 10 && payload.Any(c => IsCard(c, "XQ002"));
+            int budget = remaining - reserve;
+            if (budget < 0) return 0;
+            bool Affordable(ZoneCardRef c) => Template(c) is { } data && data.Cost >= 0 &&
+                data.Cost <= budget + (data.MagicDomains.Contains(MagicDomain.Mind) ? mind :
+                    data.MagicDomains.Contains(MagicDomain.Star) ? star : 0) && MeetsLoyalty(data);
+            bool Ready(string id) => !SorceryLocked && (!Held(id) || id != "XQ002" && SpellCycle() != null) &&
+                payload.Any(c => IsCard(c, id) && Affordable(c));
+            // BQ073's Exposed condition modifies NonAsset only, never its cast.
+            bool peace = Ready("BQ073") && _cards.Any(c => c.ControllerId == 3 - _seat && Character(c) &&
+                    (c.CurrentStrength > 0 || c.CurrentFirstStrikeStrength > 0));
+            bool curse = Ready("XG003") && HasCurseTarget();
+            bool refill = SpellHandSize <= (payload.Length >= 2 ? 5 : 2);
+            int cycle = CycleRecovery(curse, peace, budget);
+            bool chain = LibraryBudget() - spentDraws >= 2 * draws &&
+                (peace && !Held("BQ073") || curse && !Held("XG003") || cycle > 0);
+            if (!wheel && !chain && !refill) return 0;
+
+            // Prefer renewing the host if it leaves the follow-up affordable. A spare
+            // dispel can cycle via Silver even when the hand is otherwise full.
+            bool wheelNow = wheel && Ready("XQ002") && deck >= spentDraws + draws;
+            int value = wheelNow ? 146 : wheel ? 110 : chain ? 98 : 72;
+            value += Math.Min(12, payload.Length * 3);
+            if (chain) value += cycle;
+            if (route == StorageRoute.Replace) value += 15;
+            if (dispel) value += draws > 0 && LibraryBudget() > 3 * draws + 2 ? 7 : -12;
+            return value;
         }
 
         internal double Funeral(string uid, int cost, bool ownWindow)
@@ -150,20 +266,6 @@ namespace Script.Net.Godot
             if (!own && EnemyGraveRecovery(target) is { Confidence: >= 0.3 } recovery)
                 return 38 + Math.Min(25, recovery.Confidence * (10 + Math.Max(0, recovery.Card.Cost) * 3)) - cost * 3;
             return !own && recoverable ? 48 - cost * 3 : own && deck <= 5 ? 30 - cost * 3 : 0;
-        }
-
-        internal double RotateRelic(string targetUid, int cost, int spendable, Func<string, int?> playCost = null)
-        {
-            if (_archetype != "yellow-white-spells" || RelicDomain() != nameof(MagicDomain.Star) ||
-                MindRelics < 3 || WheelAlreadyTargeted(_seat) || DeckSize(_seat) > 10 || Grave(_seat).Length < 2 ||
-                Find(targetUid) is not { IsTapped: false, RememberedMagicDomain: MagicDomain.Mind } target ||
-                target.ControllerId != _seat || !IsCard(target, "XG006")) return 0;
-            var hand = _cards.Where(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat).ToArray();
-            int replacement = hand.Where(c => IsCard(c, "XG006") && Template(c) is { Cost: >= 0 } card && MeetsLoyalty(card))
-                .Select(c => Math.Max(0, playCost?.Invoke(c.Uid) ?? Template(c).Cost)).DefaultIfEmpty(int.MaxValue).Min();
-            if (replacement == int.MaxValue || !hand.Any(c => IsCard(c, "XQ002") && MeetsLoyalty(Template(c)))) return 0;
-            int wheelAfterRotation = Math.Max(0, 3 - (StarRelics + 1));
-            return spendable - cost >= replacement + wheelAfterRotation ? 116 : 0;
         }
 
         internal double GateMode(int mode, IReadOnlyCollection<int> priorModes = null, IReadOnlyCollection<string> priorTargets = null)

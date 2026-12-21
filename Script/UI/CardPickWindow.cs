@@ -238,6 +238,7 @@ namespace Script.UI
                     ui.Setup(inst);               // 再 Setup（否则 _Ready 的 SetFace(false) 盖成卡背）
                     // 隐藏占位（对手手牌/牌库）只画卡背；其余一律显示真卡面（单机热座无信息隔离问题）
                     ui.SetFace(!inst.IsHidden && !inst.IsPlanFaceDown);
+                    if (ui.VisualFaceUp) CardBadges.ApplyFor(ui, inst, registerHover: false);
                     if (TimeAllocation && _req.TimeMarkerLimits.TryGetValue(inst.UID, out int available))
                         CardBadges.ShowTimeAllocation(ui, 0, available, grid: true);
                     ui.GuiInput += ev => OnCardGuiInput(ev, ui);
@@ -341,8 +342,9 @@ namespace Script.UI
                 Name = CardPreviewBus.WindowOverlayName,
                 PreviewScale = System.Math.Max(0.86f, cardScale + 0.1f),
             };
-            hover.CanPreviewOverride = c => c != null && _cards.Contains(c);
+            hover.CanPreviewOverride = c => c != null && !c.IsHidden && !c.IsPlanFaceDown && _cards.Contains(c);
             AddChild(hover);
+            AddChild(new PickBadgePeek { IsNested = true, BrowseOnly = true, Preview = hover });
 
             // ---- 显式窗口尺寸（Window 默认 100×100，PopupCentered 只按当前 Size）----
             // 宽高都按"内容 + 留白"算，并钳制在屏幕内（见上方 maxWinW/maxWinH）。
@@ -625,6 +627,66 @@ namespace Script.UI
             if (_done) return;
             _done = true;
             PopupTransition.Close(this, free: true, animate: _req?.PrivateChoice != true);
+        }
+    }
+
+    // 子窗口独立命中，避免把候选角标注册到战场坐标系或触发场上选卡/发动。
+    internal partial class PickBadgePeek : CardBadgePeek
+    {
+        internal CardHoverPreview Preview;
+        private ulong _closeAt;
+
+        public override void _Ready()
+        {
+            base._Ready();
+            ZIndex = Layers.CardHoverPreview;
+        }
+
+        public override void _Process(double delta)
+        {
+            var view = GetViewport();
+            var mouse = view.GetMousePosition();
+            if (Visible && (HoldOpen || ContainsGlobalPoint(mouse)))
+            {
+                _closeAt = Time.GetTicksMsec() + 160;
+                TickMemberHover(mouse);
+                return;
+            }
+
+            // 只检查滚动裁剪后鼠标实际命中的卡。
+            Control hit = view.GuiGetHoveredControl();
+            while (hit != null && hit is not CardUI) hit = hit.GetParent() as Control;
+            if (hit is CardUI { VisualFaceUp: true } ui && !Preview.ClickPinned &&
+                (TryOpen(ui, CardBadgeKind.Seal, mouse) || TryOpen(ui, CardBadgeKind.Attach, mouse)))
+            {
+                _closeAt = Time.GetTicksMsec() + 160;
+                return;
+            }
+            if (!Visible || Time.GetTicksMsec() < _closeAt) return;
+            HideNow();
+            if (hit is CardUI { VisualFaceUp: true } card) card.OnMouseEnteredPreview();
+        }
+
+        internal bool TryOpen(CardUI ui, CardBadgeKind kind, Vector2 mouse)
+        {
+            var pill = CardBadges.GetRelationPill(ui, kind);
+            if (pill == null || !pill.IsVisibleInTree() ||
+                !CardLayoutHelper.VisualGlobalRect(pill).HasPoint(mouse)) return false;
+            Preview.HidePreview();
+            if (Visible && Host == pill) return true;
+            var cards = MembersOf(ui.Instance, kind);
+            if (cards.Count == 0) return false;
+            HideNow();
+            ShowNear(pill, kind == CardBadgeKind.Seal ? "封印卡" : "附属卡", cards, null, null);
+            // 选卡窗通常只有一张卡高。侧面放得下时让出两颗角标，便于来回切换。
+            Rect2 anchor = CardLayoutHelper.VisualGlobalRect(pill);
+            float right = anchor.End.X + 6f;
+            float left = anchor.Position.X - Size.X - 6f;
+            Vector2 bounds = GetViewportRect().Size;
+            if (right + Size.X <= bounds.X - 4f || left >= 4f)
+                GlobalPosition = new Vector2(right + Size.X <= bounds.X - 4f ? right : left,
+                    Mathf.Clamp(anchor.GetCenter().Y - Size.Y / 2f, 4f, Mathf.Max(4f, bounds.Y - Size.Y - 4f)));
+            return true;
         }
     }
 }

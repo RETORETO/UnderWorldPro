@@ -68,6 +68,7 @@ namespace Script.Net.Godot
                 var strategy = row.TryGetProperty("StrategyVersion", out var field) ? field.GetString() : "baseline";
                 if (strategy != "baseline" &&
                     !(id == "white-anglican" && strategy is "angel-tenure" or "angel-pivot") &&
+                    !(id == "yellow-white-spells" && strategy == "spell-force-window") &&
                     !(id == "green-black-renown" && strategy == "renown-victory") &&
                     (id != "red-black-bell" ||
                     (difficulty == BotDifficulty.Normal ? strategy is not ("curve-basic" or "curve-basic-patient") :

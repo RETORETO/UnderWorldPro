@@ -4,6 +4,7 @@ using System.Linq;
 using Script.Data.Cards;
 using Script.Data.Effects;
 using Script.Enums;
+using Script.IO;
 using static CombatManager;
 using static TurnManager.TurnPhase;
 
@@ -13,6 +14,24 @@ namespace Script.Net.Godot
     internal sealed class BotHandInspection
     {
         private HashSet<string> _codes;
+        private HashSet<string> _recent;
+
+        // Positive evidence only. Never infer current absence, identity of a hidden
+        // card or a legal target from an old inspection.
+        internal IReadOnlySet<string> Recent(GameSnapshot view, int seat)
+        {
+            if (_recent == null) return null;
+            if (seat != _seat || view?.View?.ViewerPlayerId != seat || view.PublicHistoryMatchId != _match ||
+                view.TurnCount < _turn || view.TurnCount > _turn + 2 ||
+                view.PublicHistory?.FirstOrDefault()?.Seq > _seq + 1)
+                return _recent = null;
+            foreach (var e in view.PublicHistory ?? new())
+                if (e.Seq > _seq && e.Seat == 3 - seat &&
+                    e.Kind is PublicHistoryKind.Play or PublicHistoryKind.EstablishAsset or PublicHistoryKind.RevealCovert &&
+                    !string.IsNullOrEmpty(e.PublicTemplateUid))
+                    _recent.Remove(e.PublicTemplateUid.Split('_')[0]);
+            return _recent.Count > 0 ? new HashSet<string>(_recent) : null;
+        }
         private string _match;
         private int _turn, _count, _shuffle, _seat;
         private long _seq;
@@ -25,6 +44,7 @@ namespace Script.Net.Godot
                     string.IsNullOrEmpty(c.TemplateUid)) || cards.Count != view.Zones.Count(c =>
                     c.ZoneOwnerId == 3 - seat && c.Zone == CardZone.Hand)) return;
             _codes = cards.Select(c => c.TemplateUid.Split('_')[0]).ToHashSet(StringComparer.Ordinal);
+            _recent = _codes.Where(c => c is "JC080" or "XQ031" or "JC052" or "JC094").ToHashSet();
             _match = view.PublicHistoryMatchId;
             _seat = seat;
             _turn = view.TurnCount;
@@ -92,7 +112,10 @@ namespace Script.Net.Godot
             return ProtectLead && (SpellHandSize >= 4 || deck <= 2 * SilverDraws + 6);
         }
 
-        internal bool MajorThreatWindow()
+        internal bool MajorThreatWindow() => MajorThreatWindow(false);
+
+        // Priors still require public mana, loyalty and an available play/reveal window.
+        internal bool MajorThreatWindow(bool seenOnly, ZoneCardRef removed = null, bool forecast = false)
         {
             if (_archetype != "yellow-white-spells" || SorceryLocked) return false;
             bool white = IsCard(RivalCouncil, "MSLC04");
@@ -107,17 +130,32 @@ namespace Script.Net.Godot
             int build = (later || acting) && rival.EstablishAssetCount > 0 &&
                 EnemyHand >= (hidden ? 1 : 2) ? 1 : 0;
             int mana = rival.AvailableMana + build;
+            // AvailableMana already includes floating mana. It expires on step change.
+            if (forecast && later && !hidden) mana -= rival.TemporaryMana;
+            if (removed != null && !removed.IsTapped) mana--;
             bool Can(CardColor color, int loyalty, int price) => mana >= price &&
-                _cards.Count(c => c.ZoneOwnerId == enemy && c.Zone == CardZone.AssetZone &&
+                _cards.Count(c => (removed == null || c.Uid != removed.Uid) &&
+                    c.ZoneOwnerId == enemy && c.Zone == CardZone.AssetZone &&
                     !c.IsHidden && Template(c)?.Colors.Contains(color) == true) + build >= loyalty;
-            bool Possible(string code) => hidden || _opponent?.InspectedHand == null ||
-                _opponent.InspectedHand.Contains(code);
+            bool Possible(string code) => seenOnly
+                ? _opponent?.RecentThreats?.Contains(code) == true
+                : hidden || _opponent?.InspectedHand == null || _opponent.InspectedHand.Contains(code);
             if (white)
                 return Possible("JC080") && Can(CardColor.White, 3, 6) ||
                     Possible("XQ031") && Can(CardColor.White, 3, 5) &&
                     !_cards.Any(c => c.ControllerId == enemy && ActiveFieldCard(c) && IsCard(c, "XQ031"));
             return Possible("JC094") && Can(CardColor.Black, 3, 6) ||
                 Possible("JC052") && Can(CardColor.Red, 4, 7);
+        }
+
+        internal bool CurseClosesMajorWindow(ZoneCardRef target)
+        {
+            if (target == null || target.Zone != CardZone.AssetZone || target.IsHidden || target.IsCovert ||
+                target.ZoneOwnerId != 3 - _seat || target.ControllerId != 3 - _seat ||
+                _stack.Length != 0 || MustRace()) return false;
+            // A legal curse offer can replace the reserve only if every plausible
+            // threat is below cost or loyalty after the opponent's remaining build.
+            return MajorThreatWindow(false, forecast: true) && !MajorThreatWindow(false, target, forecast: true);
         }
 
         internal (int Cost, string Uid) MajorReserve(Func<string, int?> quote)
@@ -128,6 +166,37 @@ namespace Script.Net.Godot
             if (answer == null) return default;
             int cost = quote?.Invoke(answer.Uid) ?? Math.Max(0, 4 - StarRelics);
             return (cost >= 0 && cost <= _player.AvailableMana ? cost : 0, answer.Uid);
+        }
+
+        internal bool KeepEraseAsset(ZoneCardRef card, Func<string, bool> canBuild)
+        {
+            if (_archetype != "yellow-white-spells" || !OwnHandCard(card, "XQ004") ||
+                !(IsCard(RivalCouncil, "MSLC04") || IsCard(RivalCouncil, "MSJC004")) ||
+                _cards.Count(c => OwnHandCard(c, "XQ004")) != 1) return false;
+            // The replacement must still advance yellow loyalty if it is short.
+            bool needYellow = _cards.Count(c => c.ZoneOwnerId == _seat && c.Zone == CardZone.AssetZone &&
+                Template(c)?.Colors.Contains(CardColor.Yellow) == true) < 3;
+            return _cards.Any(c => c.Zone == CardZone.Hand && c.ZoneOwnerId == _seat && c.Uid != card.Uid &&
+                !IsCard(c, "XG006") && !IsCard(c, "XG001") && !IsCard(c, "XQ002") &&
+                (!needYellow || Template(c)?.Colors.Contains(CardColor.Yellow) == true) &&
+                canBuild?.Invoke(c.Uid) == true);
+        }
+
+        internal bool SaveLastErase(string target, string source, bool useAlternative, Func<string, int?> quote)
+        {
+            if (_archetype != "yellow-white-spells" || Find(source) is not { } erase || !IsCard(erase, "XQ004") ||
+                _opponent?.RecentThreats is not { Count: > 0 } ||
+                _cards.Count(c => OwnHandCard(c, "XQ004")) != 1 || MustRace()) return false;
+            var entry = _stack.FirstOrDefault(e => e.SourceUid == target && IsEnemy(e));
+            if (entry is not { IsCard: true, FaceDown: false }) return false;
+            if (useAlternative && CanSaveErase(Template(Find(target)) ??
+                CardTemplateLookup.ResolveByUid(entry.SourceTemplateUid) as PlayerCardData, quote)) return true;
+            // Do not sacrifice the draw engine or an active character to save a counter.
+            return (entry.Impact.HasFlag(StackImpact.Removal) || entry.BoardChange?.Verb == ActionVerb.Destroy) &&
+                entry.Targets?.Count == 1 && Find(entry.Targets[0].CardUid) is { } victim &&
+                victim.ControllerId == _seat && victim.IsTapped && Character(victim) && ActiveFieldCard(victim) &&
+                !IsCard(victim, "XG001") && Stat(victim, CombatType.Investigation) <= 0 &&
+                Stat(victim, CombatType.Strength) <= 0 && SilverPower(victim) <= 0;
         }
 
         internal int PeaceProtection(string uid)

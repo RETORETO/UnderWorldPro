@@ -35,6 +35,8 @@ namespace Script.Net.Godot
         private readonly ZoneCardRef[] _foes;
         private readonly ILookup<CardZone, ZoneCardRef> _own;
 
+        internal BotPlanOptions RelicTrials { get; init; }
+
         internal BotArchetypePolicy(GameSnapshot snapshot, int seat, string archetype)
         {
             _snapshot = snapshot;
@@ -171,14 +173,6 @@ namespace Script.Net.Godot
         private int StoredSpells(ZoneCardRef storage) => storage == null ? 0 :
             _cards.Count(c => c.Zone == CardZone.SealedZone && c.SealedByUid == storage.Uid && c.OwnerId == _seat);
 
-        internal bool RecoverStorage(string uid)
-        {
-            if (_archetype != Spells || Find(uid) is not { } target || target.ControllerId != _seat ||
-                Id(target) != "WM055" || Held("WM055")) return false;
-            int stored = StoredSpells(target);
-            return stored >= 2 && Hand.Count() <= 5 || stored == 1 && Hand.Count() <= 2;
-        }
-
         private int SpellPlay(ZoneCardRef card, ZoneCardRef target)
         {
             bool silver = Live("XG001");
@@ -193,6 +187,12 @@ namespace Script.Net.Godot
                 case "XG006":
                     int ready = FaceUp.Count(c => Id(c) == "XG006" && !c.IsTapped);
                     if (ready == 0) return silver ? 85 : Staged("XG001") || Held("BQ010") ? 43 : 16;
+                    if (ready == 2 && (RelicTrials & BotPlanOptions.RelicPlay) != 0)
+                    {
+                        if (silver && Held("XG003")) return 45;
+                        if (silver) return 24;
+                        if (Held("XG001") || Staged("XG001") || Held("XG003")) return 8;
+                    }
                     return ready == 1 ? silver ? 55 : 5 : silver && Held("XG003") && ready == 2 ? 30 : -42;
                 case "WM055":
                     var old = FaceUp.FirstOrDefault(c => Id(c) == "WM055");
@@ -685,6 +685,7 @@ namespace Script.Net.Godot
                     // Mulligan for the engine. Do not lock generic assets before finding it.
                     foreach (var code in new[] { "XG001", "XG006", "XG022", "XQ028", "WM055" })
                         KeepCode(code);
+                    if ((RelicTrials & BotPlanOptions.RelicOpening) != 0) KeepCode("XG006", 2);
                     if (Contains("XG001") && Contains("XG006") && keep.Count < 5)
                         Keep(candidates.Where(c => Id(c) is "BQ010" or "BQ009" or "WM090")
                             .OrderByDescending(c => Id(c) == "BQ010").Take(1));

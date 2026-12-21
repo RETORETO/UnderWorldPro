@@ -1,0 +1,42 @@
+﻿种子,对手,对照,试验,原比分,新比分,胜差,回合,步骤,阶段,原操作,新操作
+98034000,green-black-renown,窗口基线,机动,0-10,0-8,0,5,222,3,"ActivateAbility MSJC001,MSJC001_1_DrawIfFirstPlayer","ActivateAreaAbility DQ019,DQ019_B_AreaActionSecretDuel"
+98034000,green-black-renown,窗口基线,机动与盾,0-10,0-8,0,5,222,3,"ActivateAbility MSJC001,MSJC001_1_DrawIfFirstPlayer","ActivateAreaAbility DQ019,DQ019_B_AreaActionSecretDuel"
+98034000,green-black-renown,窗口基线,三项组合,0-10,0-8,0,5,222,3,"ActivateAbility MSJC001,MSJC001_1_DrawIfFirstPlayer","ActivateAreaAbility DQ019,DQ019_B_AreaActionSecretDuel"
+98034003,green-black-renown,窗口基线,盾启动,2-10,0-10,0,4,142,4,"PlayCard XG006,?,MSJC001",RevealCovert XG001
+98034003,green-black-renown,窗口基线,机动与盾,2-10,0-10,0,4,142,4,"PlayCard XG006,?,MSJC001",RevealCovert XG001
+98034003,green-black-renown,窗口基线,三项组合,2-10,0-10,0,4,142,4,"PlayCard XG006,?,MSJC001",RevealCovert XG001
+98034005,green-black-renown,窗口基线,机动,3-11,0-8,0,6,251,3,"PlayCard XG001,DQ017","PlayCard XG001,DQ006"
+98034005,green-black-renown,窗口基线,机动与盾,3-11,0-8,0,6,251,3,"PlayCard XG001,DQ017","PlayCard XG001,DQ006"
+98034005,green-black-renown,窗口基线,三项组合,3-11,0-8,0,6,251,3,"PlayCard XG001,DQ017","PlayCard XG001,DQ006"
+98034006,green-black-renown,窗口基线,盾启动,0-9,8-6,1,8,391,3,"PlayCard XG001,DQ016","PlayCard XG001,DQ010"
+98034006,green-black-renown,窗口基线,机动与盾,0-9,8-6,1,8,391,3,"PlayCard XG001,DQ016","PlayCard XG001,DQ010"
+98034006,green-black-renown,窗口基线,三项组合,0-9,8-6,1,8,391,3,"PlayCard XG001,DQ016","PlayCard XG001,DQ010"
+98034008,green-black-renown,窗口基线,盾启动,0-9,0-9,0,5,182,1,Pass ,RevealCovert XG001
+98034008,green-black-renown,窗口基线,机动与盾,0-9,0-9,0,5,182,1,Pass ,RevealCovert XG001
+98034008,green-black-renown,窗口基线,三项组合,0-9,0-9,0,5,182,1,Pass ,RevealCovert XG001
+98034015,green-black-renown,窗口基线,机动,0-8,0-8,0,4,144,4,"PlayCard XG001,DQ007",EstablishAsset BQ010
+98034015,green-black-renown,窗口基线,机动与盾,0-8,0-8,0,4,144,4,"PlayCard XG001,DQ007",EstablishAsset BQ010
+98034015,green-black-renown,窗口基线,三项组合,0-8,0-8,0,4,144,4,"PlayCard XG001,DQ007",EstablishAsset BQ010
+98034020,green-black-renown,窗口基线,机动,9-5,11-5,0,14,915,4,"PlayCard XG001,DQ014",PlayCard WM090
+98034020,green-black-renown,窗口基线,机动与盾,9-5,11-5,0,14,915,4,"PlayCard XG001,DQ014",PlayCard WM090
+98034020,green-black-renown,窗口基线,三项组合,9-5,11-5,0,14,915,4,"PlayCard XG001,DQ014",PlayCard WM090
+98034025,green-black-renown,窗口基线,机动,6-9,9-5,1,7,368,4,EstablishAsset JC078,EstablishAsset XQ004
+98034025,green-black-renown,窗口基线,机动与盾,6-9,9-5,1,7,368,4,EstablishAsset JC078,EstablishAsset XQ004
+98034025,green-black-renown,窗口基线,三项组合,6-9,9-5,1,7,368,4,EstablishAsset JC078,EstablishAsset XQ004
+98034027,green-black-renown,窗口基线,机动,0-8,0-8,0,6,299,4,EstablishAsset JC078,Pass 
+98034027,green-black-renown,窗口基线,机动与盾,0-8,0-8,0,6,299,4,EstablishAsset JC078,Pass 
+98034027,green-black-renown,窗口基线,三项组合,0-8,0-8,0,6,299,4,EstablishAsset JC078,Pass 
+98034030,green-black-renown,窗口基线,机动与盾,0-10,8-6,1,4,140,3,EstablishAsset JC078,"PlayCard XG006,?,MSJC001"
+98034030,green-black-renown,窗口基线,三项组合,0-10,8-6,1,4,140,3,EstablishAsset JC078,"PlayCard XG006,?,MSJC001"
+98034036,green-black-renown,窗口基线,机动,8-6,3-9,-1,8,345,4,"PlayCard XG001,DQ023","ActivateAbility WM055,WM055_3_SacrificeIfSecret"
+98034036,green-black-renown,窗口基线,机动与盾,8-6,3-9,-1,8,345,4,"PlayCard XG001,DQ023","ActivateAbility WM055,WM055_3_SacrificeIfSecret"
+98034036,green-black-renown,窗口基线,三项组合,8-6,3-9,-1,8,345,4,"PlayCard XG001,DQ023","ActivateAbility WM055,WM055_3_SacrificeIfSecret"
+98034038,green-black-renown,窗口基线,机动,4-9,4-9,0,5,225,4,EstablishAsset JC078,EstablishAsset XQ003
+98034038,green-black-renown,窗口基线,盾启动,4-9,0-9,0,4,154,3,Pass ,RevealCovert XG001
+98034038,green-black-renown,窗口基线,机动与盾,4-9,0-9,0,4,154,3,Pass ,RevealCovert XG001
+98034038,green-black-renown,窗口基线,三项组合,4-9,0-9,0,4,154,3,Pass ,RevealCovert XG001
+98034044,green-black-renown,窗口基线,机动与盾,3-11,5-11,0,4,142,4,"PlayCard XG006,?,MSJC001",RevealCovert XG001
+98034044,green-black-renown,窗口基线,三项组合,3-11,5-11,0,4,142,4,"PlayCard XG006,?,MSJC001",RevealCovert XG001
+98034059,white-anglican,窗口基线,机动,8-6,2-8,-1,8,445,4,"PlayCard XG001,DQ009","PlayCard XG001,DQ001"
+98034059,white-anglican,窗口基线,机动与盾,8-6,2-8,-1,8,445,4,"PlayCard XG001,DQ009","PlayCard XG001,DQ001"
+98034059,white-anglican,窗口基线,三项组合,8-6,2-8,-1,8,445,4,"PlayCard XG001,DQ009","PlayCard XG001,DQ001"

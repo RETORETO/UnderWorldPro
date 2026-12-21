@@ -257,6 +257,8 @@ namespace Script.Net.Godot
         // ==================== 单机房间页接口（给 `LocalRoomOl` 用） ====================
         private string _seat1DeckPath, _seat2DeckPath;
         private BotMatchPlayStatistics _playStatistics;
+        private HumanDemonstration _demo;
+        internal string DemoTestFolder { get; set; }
         public string BotPlayReportPath { get; private set; }
         internal int ConfirmedBotPlays(int seat) => _playStatistics?.TotalForSeat(seat) ?? 0;
         internal int ConfirmedBotCharacterPlays => _playStatistics?.CharacterPlayTotal ?? 0;
@@ -847,6 +849,8 @@ namespace Script.Net.Godot
         /// <summary>反订阅（幂等）。`ClientSession` 的 `Dispose` 会清空自己的事件表，但显式反订阅可避免"释放前一刻"的重入。</summary>
         private void DetachSeatEvents()
         {
+            _demo?.Finish(_room1?.MatchSummary?.WinnerSeat);
+            _demo = null;
             if (_seat1 != null)
             {
                 try
@@ -888,12 +892,22 @@ namespace Script.Net.Godot
                         HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
                     if (BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
                         _playStatistics = new BotMatchPlayStatistics(match, room);
+#if !GODOT_WEB
+                    if (Seat1IsBot != Seat2IsBot && _demo == null && (AutoEnterArena || DemoTestFolder != null))
+                    {
+                        int human = Seat1IsBot ? 2 : 1;
+                        _demo = HumanDemonstration.Open(human == 1 ? _seat1 : _seat2, match, human,
+                            room.Seat(human)?.Deck, (Seat1Bot ?? Bot)?.Archetype,
+                            Seat1IsBot ? Seat1BotDifficulty : Seat2BotDifficulty, DemoTestFolder);
+                    }
+#endif
                 }
             }
             if (state?.Phase == RoomPhase.Finished)
             {
                 if (Challenge != null && state.MatchSummary != null)
                     SoloChallenge.Finish(Challenge, Seat2BotDifficulty, state.MatchSummary.WinnerSeat);
+                if (!Seat1IsBot) FinishDemo(state);
                 FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat, staged: true);
             }
         }
@@ -953,7 +967,17 @@ namespace Script.Net.Godot
                 _playStatistics = null;
             }
         }
-        private void OnSeat2RoomState(RoomState state) { _room2 = state; }
+        private void FinishDemo(RoomState state)
+        {
+            _demo?.Finish(state.MatchSummary?.WinnerSeat, state.MatchSummary?.Reason);
+            _demo = null;
+        }
+
+        private void OnSeat2RoomState(RoomState state)
+        {
+            _room2 = state;
+            if (!Seat2IsBot && state?.Phase == RoomPhase.Finished) FinishDemo(state);
+        }
 
         private void OnSeat1LobbyResponse(LobbyResponse res) => LogResponse(1, res);
         private void OnSeat2LobbyResponse(LobbyResponse res) => LogResponse(2, res);

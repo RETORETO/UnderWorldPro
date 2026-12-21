@@ -17,6 +17,21 @@ namespace Script.Tests
              "Seats":[{"Id":"white-anglican"},{"Id":"green-black-renown"}]}
             """;
 
+        public void TestSimulationWorkerOnlyAcceptsCompetitiveTraining()
+        {
+            string medium = Baseline.Replace("{\"Id\"", "{\"Difficulty\":\"Medium\",\"Id\"");
+            BotSimulationWorker.RequireTraining(BotExperiment.Parse(medium));
+            foreach (var invalid in new[] { Baseline, medium.Replace("training", "evaluation"),
+                         medium.Replace("training", "regression"), medium.Replace("Medium", "Hard") })
+            {
+                var job = BotExperiment.Parse(invalid);
+                bool rejected = false;
+                try { BotSimulationWorker.RequireTraining(job); }
+                catch (InvalidDataException) { rejected = true; }
+                Assert.IsTrue(rejected);
+            }
+        }
+
         public void TestLibraryChallengeRequiresHardSeatAndFullMatch()
         {
             var normal = Baseline.Replace("training", "challenge");

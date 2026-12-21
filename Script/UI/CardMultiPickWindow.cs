@@ -167,7 +167,8 @@ namespace Script.UI
                     ui.Scale = new Vector2(cardScale, cardScale);
                     ui.Position = Vector2.Zero;
                     ui.Setup(inst);               // 再 Setup（否则 _Ready 的 SetFace(false) 盖成卡背）
-                    ui.SetFace(!inst.IsHidden);   // 隐藏占位只画卡背
+                    ui.SetFace(!inst.IsHidden && !inst.IsPlanFaceDown);
+                    if (ui.VisualFaceUp) CardBadges.ApplyFor(ui, inst, registerHover: false);
                     var captured = ui;
                     ui.GuiInput += ev => OnCardGuiInput(ev, captured);
                     if (!string.IsNullOrEmpty(inst.UID)) _cardUis[inst.UID] = ui;
@@ -236,8 +237,9 @@ namespace Script.UI
                 Name = CardPreviewBus.WindowOverlayName,
                 PreviewScale = System.Math.Max(0.86f, cardScale + 0.1f),
             };
-            hover.CanPreviewOverride = c => c != null && _cards.Contains(c);
+            hover.CanPreviewOverride = c => c != null && !c.IsHidden && !c.IsPlanFaceDown && _cards.Contains(c);
             AddChild(hover);
+            AddChild(new PickBadgePeek { IsNested = true, BrowseOnly = true, Preview = hover });
 
             float winH = 36f + 26f + 10f + scrollH + 10f + 44f + UITheme.DialogPadding * 2f;
             Size = new Vector2I(

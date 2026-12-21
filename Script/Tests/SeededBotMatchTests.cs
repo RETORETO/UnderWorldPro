@@ -89,7 +89,9 @@ namespace Script.Tests
             private readonly LoopbackTransport _bus;
             private readonly string _id;
             private readonly Action<string> _submit;
-            private readonly Queue<string> _inbox = new();
+            private readonly Queue<(string Message, GameSnapshot View)> _inbox = new();
+            internal ClientSession Client;
+            internal void EnqueueView(GameSnapshot view) => _inbox.Enqueue((null, view));
             private Action<string, string> _receive;
 
             public Endpoint(LoopbackTransport bus, string id, Action<string> submit, Action<string> observe)
@@ -97,10 +99,23 @@ namespace Script.Tests
                 _bus = bus;
                 _id = id;
                 _submit = submit;
-                bus.RegisterSession(id, msg => { observe(msg); _inbox.Enqueue(msg); });
+                bus.RegisterSession(id, msg => { observe(msg); _inbox.Enqueue((msg, null)); });
             }
 
-            public void Poll() { while (_inbox.TryDequeue(out var msg)) _receive(_id, msg); }
+            public void Poll()
+            {
+                while (_inbox.TryDequeue(out var item))
+                {
+                    if (item.View == null) _receive(_id, item.Message);
+                    else
+                    {
+                        if (item.View.View?.ViewerPlayerId != Client.MySeat)
+                            throw new InvalidDataException("Unfiltered or wrong-seat simulation view");
+                        Client.MatchView.SetLocalSeat(Client.MySeat);
+                        Client.MatchView.ApplySnapshot(item.View);
+                    }
+                }
+            }
             public void SendToServer(string message) => _submit(message);
             public void OnSessionMessage(Action<string, string> handler) => _receive = handler;
             public bool IsSessionConnected(string id) => _bus.IsSessionConnected(_id);
@@ -122,7 +137,7 @@ namespace Script.Tests
         {
             public string Suite { get; init; }
             public string Case { get; init; }
-            public string Transport => "LoopbackTransport / ClientSession / SmartBotClient";
+            public string Transport { get; init; } = "LoopbackTransport / ClientSession / SmartBotClient";
             public string Assembly => typeof(SeededBotMatchTests).Assembly.ManifestModule.ModuleVersionId.ToString();
             public string AssemblySha256 => BinaryHash.Value;
             public BotExperiment Experiment { get; init; }
@@ -395,7 +410,7 @@ namespace Script.Tests
             return null;
         }
 
-        internal static string RunExperiment(BotExperiment experiment)
+        internal static string RunExperiment(BotExperiment experiment, BotSimulationWorker worker = null)
         {
             var a = experiment.Seats[0];
             var b = experiment.Seats[1];
@@ -413,7 +428,18 @@ namespace Script.Tests
             var run = Play(name, a.DeckPath ?? a.Id, b.DeckPath ?? b.Id, limit,
                 screenPair: $"{a.Id},{b.Id}", screenToEnd: experiment.Full,
                 difficulties: new[] { a.Difficulty, b.Difficulty }, openingFirstPlayer: experiment.FirstPlayer,
-                exploreCode: code, exploreSeat: experiment.ExploreSeat, experiment: experiment);
+                exploreCode: code, exploreSeat: experiment.ExploreSeat, experiment: experiment, worker: worker);
+            if (worker != null)
+            {
+                if (!run.FairPlay || run.HardDeckReorders?.Any(n => n != 0) == true || run.Result?.Winner is not (1 or 2))
+                    return "Invalid competitive outcome";
+                worker.Summary = new { run.AssemblySha256, run.DeckSha256, run.ActionsSha256, run.DecisionsSha256,
+                    run.Outcome, run.Result, run.FirstPlayer, run.ElapsedMs, run.FairPlay, run.Rejections,
+                    run.AcknowledgedNoOps, run.HardDeckReorders, actions = run.Actions.Count,
+                    decisions = run.ActionDecisions.Count, choices = run.ChoiceDecisions.Count,
+                    candidates = run.ActionDecisions.Count(d => d.Candidates?.Length > 1),
+                    thinkMs = run.DecisionTiming.Sum(t => t.TotalMs) };
+            }
             if (run.Outcome == "terminal" && CoverageMismatch(run) is string mismatch)
                 return $"{mismatch} {run.ReportPath}";
             if ((run.Outcome != "terminal" && (experiment.Full || run.Outcome != "checkpoint")) ||
@@ -426,7 +452,7 @@ namespace Script.Tests
         private static Run Play(string name, string deck1, string deck2, int limit, bool areaWinCheckpoint = false,
             bool verifyShoggoth = false, bool rosterCheckpoint = false, string screenPair = null, bool screenToEnd = false,
             BotDifficulty[] difficulties = null, bool calibration = false, int? openingFirstPlayer = null,
-            string exploreCode = null, int exploreSeat = 1, BotExperiment experiment = null)
+            string exploreCode = null, int exploreSeat = 1, BotExperiment experiment = null, BotSimulationWorker worker = null)
         {
             int seed = experiment?.Seed ?? SeededRandomSource.SeedOverride ?? DefaultSeed;
             bool parityFixture = name == "hard-vs-medium";
@@ -455,6 +481,8 @@ namespace Script.Tests
                     : areaWinCheckpoint ? nameof(SeededBotAreaWinRegressionTests) : nameof(SeededBotMatchTests),
                 Case = name, Decks = new[] { deck1, deck2 }, Seed = seed, Limit = limit,
                 Experiment = experiment,
+                Transport = worker?.Direct == true ? "Filtered local loopback / ClientSession / SmartBotClient"
+                    : "LoopbackTransport / ClientSession / SmartBotClient",
                 ScoreTraces = experiment?.Purpose is "training" or "evaluation" or "regression" ? new() : null,
                 Opportunities = experiment != null || exploring ? new() : null,
                 Difficulties = exploring ? new[] { "Normal", "Normal" } : difficulties?.Select(difficulty => difficulty.ToString()).ToArray(),
@@ -462,9 +490,9 @@ namespace Script.Tests
                 RequestedFirstPlayer = openingFirstPlayer,
                 ReproduceArgs = parityFixture ? $"--only=HardBotParityMatchTests --seed={seed}" : screenPair == null ? null :
                     $"--only=BotBugScreenTests --seed={seed} --bot-pair={screenPair}{(screenToEnd ? " --bot-full" : "")}{(calibration ? " --bot-calibration" : "")}{botArgs}",
-                ReportPath = Path.Combine(reportDirectory, $"{name}-{seed}-{Guid.NewGuid():N}.json"),
+                ReportPath = worker?.Report ?? Path.Combine(reportDirectory, $"{name}-{seed}-{Guid.NewGuid():N}.json"),
             };
-            var winBranch = BotWinBranchPolicy.Open(experiment, () => run.ActionDecisions.Count);
+            var winBranch = BotWinBranchPolicy.Open(experiment, () => run.ActionDecisions.Count, worker?.Control);
             using var neural = BotNeuralTrace.Open(experiment, calibration);
             var bus = new LoopbackTransport();
             var cfg = new ServerConfig();
@@ -478,9 +506,12 @@ namespace Script.Tests
             var taskDeclarations = new HashSet<string>();
             var resolvedCorePlays = new HashSet<string>();
             var resolvedTaskPlays = new HashSet<string>();
+            var endpoints = worker?.Direct == true ? new Dictionary<string, Endpoint>() : null;
             var lobby = new LobbyServer(cfg, new GameDeckValidator(), room =>
             {
                 match = (MatchHost)factory.Create(room);
+                if (endpoints != null)
+                    match.LocalSeatSink = (id, view) => endpoints[id].EnqueueView(view);
                 match.Game.TurnManager.OpeningFirstPlayerOverride = openingFirstPlayer;
                 engineAudit = new BotEngineAudit(match.Game);
                 run.FairPlay = !exploring && !calibration && experiment?.Purpose != "challenge";
@@ -550,6 +581,11 @@ namespace Script.Tests
                         }
                     });
                     sessions[i] = new ClientSession(endpoint, $"SeedBot{seat}");
+                    if (endpoints != null)
+                    {
+                        endpoint.Client = sessions[i];
+                        endpoints.Add($"p{seat}", endpoint);
+                    }
                     var difficulty = difficulties?[i] ?? BotDifficulty.Normal;
                     bots[i] = new SmartBotClient(sessions[i], isHost: seat == 1, deckPath: run.Decks[i])
                     {
@@ -558,6 +594,7 @@ namespace Script.Tests
                         Archetype = profile?.Archetype ?? BotDeckCatalog.ProfileIdOf(run.Decks[i]),
                         PlanCurve = BotCurvePlanner.IsCurve(profile?.StrategyVersion),
                         PlanOptions = BotCurvePlanner.Options(profile?.StrategyVersion),
+                        Survival = BotCurvePlanner.SurvivalOptions(profile?.StrategyVersion),
                         CurveGoals = BotCurvePlanner.IsCurve(profile?.StrategyVersion)
                             ? BotCurvePlanner.PrintedGoals(profile.DeckJson) : null,
                         Parameters = profile?.Parameters,
@@ -612,6 +649,7 @@ namespace Script.Tests
 
                 while (run.Outcome == null)
                 {
+                    if (worker != null && match != null) worker.Capture(match.Game, run.Actions.Count);
                     if (run.FairPlay && match != null && (match.Game.DeckManager.BotLibrary.CanReorder(1)
                         || match.Game.DeckManager.BotLibrary.CanReorder(2)))
                     {
@@ -849,7 +887,12 @@ namespace Script.Tests
                     if (s != null)
                         run.LastSeatStates[i] = $"turn={s.TurnCount},phase={s.CurrentPhase},priority={s.PriorityPlayerId},stack={s.Stack?.Count},pending={s.PendingInput?.RequestKind},scores={string.Join(",", s.Players.Select(p => p.ScoreTotal))},zones={s.Zones?.Count},winner={sessions[i].CurrentRoom?.MatchSummary?.WinnerSeat},message={sessions[i].CurrentRoom?.MatchSummary?.Reason}";
                 }
-                try { winBranch?.Save(); run.Save(); }
+                try
+                {
+                    winBranch?.Save();
+                    if (worker?.Compact != true || run.Outcome != "terminal") run.Save();
+                    if (match != null && run.Outcome == "terminal") worker?.ProbeAfterGame(match.Game);
+                }
                 finally
                 {
                     var room = match == null ? null : lobby.GetRoom(match.MatchId);
@@ -1035,6 +1078,11 @@ namespace Script.Tests
         {
             if (_experimentPath != null)
             {
+                if (_experimentPath.EndsWith(".sim.json", StringComparison.Ordinal))
+                {
+                    BotSimulationWorker.Run(_experimentPath);
+                    return;
+                }
                 bool grouped = _experimentPath.EndsWith(".batch.json", StringComparison.Ordinal);
                 var paths = grouped
                     ? JsonSerializer.Deserialize<string[]>(File.ReadAllText(BotExperiment.AbsolutePath(_experimentPath)))

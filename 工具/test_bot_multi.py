@@ -38,6 +38,7 @@ class MultiTests(BatchFixture):
         rows = release.previous_profiles(second, release.catalog())
         for level in ("Normal", "Medium", "Hard"):
             self.assertEqual(rows["white-anglican", level]["StrategyVersion"], "angel-pivot" if level == "Medium" else "angel-tenure")
+            self.assertEqual(rows["yellow-white-spells", level]["StrategyVersion"], "spell-force-window")
             self.assertEqual(rows["green-black-renown", level]["StrategyVersion"], "renown-victory")
         self.assertEqual(rows["red-black-bell", "Normal"]["StrategyVersion"], "curve-basic-patient")
         for level in ("Medium", "Hard"):

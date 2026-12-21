@@ -70,7 +70,11 @@ namespace Script.Net.Godot
 
         private int NextActionPower(ZoneCardRef card)
         {
-            if (!ReadyNextAction(card)) return 0;
+            return ReadyNextAction(card) ? PowerWithInitiative(card, NextFirstSeat) : 0;
+        }
+
+        private int PowerWithInitiative(ZoneCardRef card, int firstSeat)
+        {
             // 换先手不等于现身。背面沿用规则势力，不读取印刷或授予的白星。
             if (card.IsCovert) return Stat(card, CombatType.Power);
             var template = Template(card);
@@ -78,7 +82,7 @@ namespace Script.Net.Godot
                 ?? (card.IconLossAttrs?.Contains("先手势力") == true ? 0 :
                     (card.PrintedEffectsSuppressed ? 0 : template?.FirstStrikePower ?? 0) +
                     (card.GrantedAttributes?.GetValueOrDefault("先手势力") ?? 0));
-            return card.CurrentPower + (card.ControllerId == NextFirstSeat ? first : 0);
+            return card.CurrentPower + (card.ControllerId == firstSeat ? first : 0);
         }
 
         private double RawNextWindowReactionValue(ZoneCardRef card, PlayerCardData template = null)

@@ -116,6 +116,7 @@ namespace Script.Net.Godot
         private ChoiceRequest _heldChoice;
 
         public event Action<GameSnapshot> OnClientSnapshot;
+        internal HumanDemonstration Demonstration;
         public event Action<ChoiceRequest> OnClientChoiceRequest;
         public event Action<ChoiceAck> OnClientChoiceAck;
         public event Action<IntentResult> OnClientIntentRejected;
@@ -345,6 +346,7 @@ namespace Script.Net.Godot
                     GD.Print($"[ClientMatchView] 忽略发给座位{req.PlayerId}的决策请求（本地座位 {LocalSeat}）");
                     return;
                 }
+                Demonstration?.Request(req);
                 if (OnClientChoiceRequest != null) { OnClientChoiceRequest.Invoke(req); return; }
                 if (HoldChoiceWithoutListener || req.BeforeOpeningHand)
                 {
@@ -365,6 +367,7 @@ namespace Script.Net.Godot
 
             // 意图回执：失败时通知 UI（避免"点了没反应"）
             var intentResult = IntentClient.ParseResult(payload);
+            Demonstration?.Delivered(intentResult);
             WebDiagnostics.Mark("intent.result", $"seat={LocalSeat} id={intentResult?.IntentId} ok={intentResult?.Success}");
             if (intentResult != null && !intentResult.Success)
             {

@@ -82,6 +82,9 @@ namespace Script.UI
                 };
                 host.AddChild(label);
                 label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+                // 网格中的附属/封印角标占据卡面中心，分配进度置于其上方。
+                if (grid && host.HasNode(RelationRootName))
+                    label.AnchorTop = label.AnchorBottom = .28f;
                 label.GrowHorizontal = Control.GrowDirection.Both;
                 label.GrowVertical = Control.GrowDirection.Both;
                 CardBadgeStyle.Apply(label, 15, CardBadgeStyle.ValueOutline);

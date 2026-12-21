@@ -15,7 +15,6 @@ namespace Script.UI
         private Window _window;
         private Tween _opening;
         private TextureRect _outgoing;
-        private bool _explicitClose;
         private ulong _openedFrame;
 
         internal static void Track(Window window, bool animateInHeadlessTest = false)
@@ -32,11 +31,8 @@ namespace Script.UI
         {
             if (!GodotObject.IsInstanceValid(window) || window.IsQueuedForDeletion()) return;
             var transition = Find(window);
-            if (transition != null && window.Visible)
-            {
-                transition._explicitClose = true;
-                if (animate) transition.CreateOutgoing();
-            }
+            // 隐藏后视口纹理可能已释放，只能在 Hide 前截取退场画面。
+            if (animate && window.Visible) transition?.CreateOutgoing();
             window.Hide();
             if (free) window.QueueFree();
         }
@@ -97,8 +93,6 @@ namespace Script.UI
         {
             if (!_window.Visible)
             {
-                if (!_explicitClose) CreateOutgoing();
-                _explicitClose = false;
                 FinishOpening();
                 return;
             }
@@ -144,8 +138,6 @@ namespace Script.UI
 
         private void CreateOutgoing()
         {
-            // Web 下拉菜单自行关闭后，视口纹理已失效。显式 Close 仍在 Hide 前取图。
-            if (OS.HasFeature("web") && IsInstanceValid(_window) && !_window.Visible) return;
             if (DisplayServer.GetName() == "headless" || Engine.GetProcessFrames() <= _openedFrame ||
                 !IsInsideTree() || !IsInstanceValid(_window)) return;
             if (_window.ForceNative || _window.GetParent()?.GetViewport() is not Viewport embedder ||
@@ -153,7 +145,6 @@ namespace Script.UI
             var host = GetTree().CurrentScene;
             if (host == null || !host.IsInsideTree() || host.IsQueuedForDeletion()) return;
 
-            // Read once, before hiding when possible. The texture must survive closing or reopening the source window.
             using var image = _window.GetTexture()?.GetImage();
             if (image == null || image.IsEmpty()) return;
             if (IsInstanceValid(_outgoing)) _outgoing.QueueFree();

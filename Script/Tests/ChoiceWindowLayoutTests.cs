@@ -383,6 +383,60 @@ namespace Script.Tests
             }
         }
 
+        public void Test选卡窗_候选角标与只读展开()
+        {
+            foreach (int mode in new[] { 0, 1, 2, 3 })
+            {
+                CardInstance Make(string id) => new CardInstance(XqLcFixRig.Probe(id), id) { ControllerId = 1 };
+                var a = Make("pickHost");
+                var gear = Make("gear");
+                gear.AttachedTo = a;
+                a.AttachedCards.Add(gear);
+                a.AttachedCards.Add(Make("stale"));
+                var seal = Make("seal");
+                seal.SealedBy = a;
+                seal.IsPlanFaceDown = true;
+                a.SealedCards.Add(seal);
+                a.AddCounter("时间标志", 3);
+                var hidden = Make("hidden");
+                hidden.IsHidden = true;
+                hidden.AddCounter("时间标志", 5);
+                var cards = new List<CardInstance> { a, hidden };
+                Window win = mode == 0 ? new CardMultiPickWindow() : new CardPickWindow();
+                Node root = Attach(win);
+                try
+                {
+                    if (win is CardMultiPickWindow multi)
+                        multi.Init(new CardMultiPickRequest { Cards = cards, ChooserId = 1, MaxCount = 2 });
+                    else
+                        ((CardPickWindow)win).Init(new CardPickRequest
+                        {
+                            Cards = cards, ChooserId = 1, PickCount = mode == 1 ? 1 : 2,
+                            Areas = mode == 1 ? new() { ("area", "地区") } : new(),
+                            TimeMarkerLimits = mode == 3 ? new() { [a.UID] = 3 } : null
+                        });
+                    var views = Descendants<CardUI>(win, "Control");
+                    var ui = views.Find(c => c.Instance == a);
+                    Assert.IsTrue(Descendants<Label>(ui, "Label").Exists(l => l.Text == "附属区×1"));
+                    Assert.IsTrue(Descendants<Label>(ui, "Label").Exists(l => l.Text == "封印区×1"));
+                    Assert.IsTrue(Descendants<CounterGlyph>(ui, "Control").Exists(g => g.Caption == "×3"));
+                    Assert.IsFalse(Descendants<CounterGlyph>(views.Find(c => c.Instance == hidden), "Control").Exists(g => g.IsVisibleInTree()));
+                    var peek = Descendants<PickBadgePeek>(win, "Control")[0];
+                    foreach (var kind in new[] { CardBadgeKind.Attach, CardBadgeKind.Seal })
+                    {
+                        var pill = CardBadges.GetRelationPill(ui, kind);
+                        Assert.IsTrue(peek.TryOpen(ui, kind, CardLayoutHelper.VisualGlobalRect(pill).GetCenter()));
+                        var members = Descendants<CardUI>(peek, "Control").FindAll(c => c.Instance != null);
+                        Assert.AreEqual(1, members.Count);
+                        Assert.IsTrue(members[0].Instance == (kind == CardBadgeKind.Attach ? gear : seal));
+                        Assert.AreEqual(kind == CardBadgeKind.Attach, members[0].VisualFaceUp);
+                    }
+                    Assert.IsFalse(win is CardPickWindow pick ? pick.HasSelection : ((CardMultiPickWindow)win).PickedCount > 0);
+                }
+                finally { Detach(root, win); }
+            }
+        }
+
         public void Test时间标志网格_同卡可重复分配并按下限确认()
         {
             foreach (int min in new[] { 0, 1, 4 })

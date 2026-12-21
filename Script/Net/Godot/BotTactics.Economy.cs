@@ -199,7 +199,7 @@ namespace Script.Net.Godot
         {
             string area = body.ZoneDetailId;
             if (!Pending(area, CombatType.Strength) || PreventsDamage(body) || HasBattleImmunity(body)) return false;
-            int risk = BattleRisk(area);
+            int risk = SeekerRisk(area);
             if (risk >= RemainingDefense(body)) return true;
             // Leave room for one more blade only when the opponent can still develop.
             int enemy = 3 - _seat;
@@ -216,7 +216,8 @@ namespace Script.Net.Godot
                 !(IsCard(card, "JC078") || IsCard(card, "JC006") || IsCard(card, "JZ005")) ||
                 hand.Any(c => c.Uid != card.Uid && c.TemplateUid == card.TemplateUid) ||
                 !MeetsLoyalty(Template(card))) return 0;
-            bool alternative = hand.Any(c => c.Uid != card.Uid && canBuild?.Invoke(c.Uid) == true);
+            bool alternative = hand.Any(c => c.Uid != card.Uid && !IsCard(c, "XG006") &&
+                canBuild?.Invoke(c.Uid) == true);
             if (!alternative && assets < 5) return 0;
             foreach (var body in _cards.Where(c => c.ControllerId == _seat && ActiveFieldCard(c) && IsCard(c, "XG001")))
             {
@@ -231,6 +232,74 @@ namespace Script.Net.Godot
                 if (body.OwnerId == _seat && !hand.Any(c => IsCard(c, "JC078") && MeetsLoyalty(Template(c)))) return 85;
             }
             return 0;
+        }
+
+        private bool ClosingSilverArea(ZoneCardRef silver)
+        {
+            string area = silver.ZoneDetailId;
+            if (string.IsNullOrEmpty(area) || !Pending(area, CombatType.Power)) return false;
+            var (mine, theirs) = ClaimMarks(area);
+            int lead = SilverPower(area, _seat) - SilverPower(area, 3 - _seat);
+            return lead > 0 && Claimable(area, mine + lead, theirs) && !IsWinningClaim(area, _seat);
+        }
+
+        internal int SilverSetupAsset(ZoneCardRef card, IReadOnlyList<ZoneCardRef> hand,
+            Func<string, bool> canBuild, BotPlanOptions options)
+        {
+            bool peace = (options & BotPlanOptions.PeaceAsset) != 0 && IsCard(card, "BQ073");
+            bool shield = (options & BotPlanOptions.SilverBudget) != 0 && IsCard(card, "JC078");
+            bool backup = (options & BotPlanOptions.SilverBackup) != 0 && IsCard(card, "XG001");
+            if ((!peace && !shield && !backup) || hand.Any(c => c.Uid != card.Uid &&
+                c.TemplateUid == card.TemplateUid)) return 0;
+            bool White(ZoneCardRef c) => Template(c)?.Colors.Contains(CardColor.White) == true;
+            bool needWhite = (peace || shield) && !_cards.Any(c => c.Zone == CardZone.AssetZone &&
+                c.ZoneOwnerId == _seat && White(c));
+            if (shield && Trial(SurvivalTrial.Shield) && !needWhite && !SorceryLocked &&
+                _cards.Any(c => c.ControllerId == _seat && c.IsCovert && IsCard(c, "XG001") && SeekerRisk(c.ZoneDetailId) >= 2) &&
+                hand.Any(c => c.Uid != card.Uid && !IsCard(c, "XG001") && !IsCard(c, "XG006") && canBuild?.Invoke(c.Uid) == true))
+                return 100;
+            if (!hand.Any(c => c.Uid != card.Uid && !IsCard(c, "XG006") && !IsCard(c, "XG001") &&
+                !IsCard(c, "XQ002") && (!needWhite || White(c)) && canBuild?.Invoke(c.Uid) == true)) return 0;
+            if (peace)
+                return !SorceryLocked && _cards.Any(c => c.ControllerId == 3 - _seat &&
+                    c.Zone == CardZone.AreaZone && ActiveFieldCard(c) && !c.IsTapped &&
+                    Stat(c, CombatType.Strength) > 0) ? 78 : 0;
+            var keys = _cards.Where(c => c.Zone == CardZone.AreaZone && c.ControllerId == _seat &&
+                IsCard(c, "XG001")).ToArray();
+            if (backup) return keys.Length == 1 && ClosingSilverArea(keys[0]) ? 110 : 0;
+            return !SorceryLocked && _snapshot.TurnCount >= 3 && keys.Any(c => c.IsCovert &&
+                BattleRisk(c.ZoneDetailId) >= 2) ? 100 : 0;
+        }
+
+        internal int SeekerShieldCost(string uid, int remaining, Func<string, int?> quote)
+        {
+            var key = Find(uid);
+            if (key == null || SorceryLocked || SeekerRisk(key.ZoneDetailId) < 2) return 0;
+            foreach (var c in _cards.Where(c => OwnHandCard(c, "JC078")))
+            {
+                if (Template(c) is not { } data || !MeetsLoyalty(data)) continue;
+                int price = quote?.Invoke(c.Uid) ?? data.Cost;
+                if (price >= 0 && price <= remaining) return price;
+            }
+            return 0;
+        }
+
+        internal bool WaitForSilverCover(ZoneCardRef card, int remaining, Func<string, int?> quote)
+        {
+            if (!IsCard(card, "XG001") || !card.IsCovert || Silver || MustRace()) return false;
+            string area = card.ZoneDetailId;
+            bool end = _phase is TurnManager.TurnPhase.EndCleanup or TurnManager.TurnPhase.EndRecover
+                or TurnManager.TurnPhase.EndPassTurn;
+            if (end)
+            {
+                // Mana refreshes next turn. Avoid exposing the engine for no draw in a lethal lane.
+                return Total(area, 3 - _seat, CombatType.Strength) - Total(area, _seat, CombatType.Strength) >= 2 &&
+                    !_cards.Any(c => OwnHandCard(c, "JC078") && MeetsLoyalty(Template(c)));
+            }
+            if (SeekerRisk(area) < 2 || SeekerShieldCost(card.Uid, remaining, quote) > 0 ||
+                SilverCover(area, remaining, quote)) return false;
+            // The covert body already contributes power. Keep a last chance to draw in a closing area.
+            return ProjectedClaimant(area) == 0;
         }
 
         // Isolated offline trials. Adapt to visible blades, never an opponent deck identifier.
@@ -433,7 +502,7 @@ namespace Script.Net.Godot
             if (lead > 0 && Claimed(1) && IsWinningClaim(area, _seat) ||
                 ProjectedClaimant(area) == enemy && IsWinningClaim(area, enemy)) return 0;
             if (!seeker) return lead > 0 && lead > gap && Claimed(2) ? -46 : 0;
-            int risk = BattleRisk(area);
+            int risk = covert ? BattleRisk(area) : SeekerRisk(area);
             if (risk >= 2 && (covert || !SilverCover(area, remaining, quote))) return -64;
             int setup = covert ? Math.Max(1, 4 - _snapshot.TurnCount) : 1;
             if (Claimed(setup)) return -68;

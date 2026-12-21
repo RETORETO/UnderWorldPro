@@ -81,6 +81,9 @@ public partial class CombatManager : Node
     /// 参数：(type, winnerPlayer, diff, areaNo(1-based), onResolved)。由 Arena 订阅并实例化对应窗口。</summary>
     public event Action<CombatType, int, int, int, System.Action> OnCombatWindowRequired;
 
+    // Result only. No card references or pre-resolution choices are exposed.
+    internal event Action<CombatType, string, int, int, int> ContestObserved;
+
     /// <summary>需要弹出"先手破平确认窗口"时外抛（纯数据，不依赖 UI）。
     /// 参数：(type, areaNo(1-based), areaUid, onResolved)。由 Arena 订阅并实例化破平窗口；
     /// 玩家点击后回调 onResolved(true)=确认破平 / onResolved(false)=取消（平局无效果）。
@@ -208,6 +211,7 @@ public partial class CombatManager : Node
             int firstValue = SumPlayerValue(areaUid, firstPlayer, type, useStrength);
             if (firstValue == 0)
             {
+                ContestObserved?.Invoke(type, areaUid, areaNo, 0, 0);
                 return;   // 0:0 不可破平
             }
 
@@ -234,11 +238,13 @@ public partial class CombatManager : Node
                 }
                 else
                 {
+                    ContestObserved?.Invoke(type, areaUid, areaNo, 0, 0);
                     TurnManagerRef?.RecordHistoryCombat(areaUid, TypeName(type), "维持平局");
                 }
             }
             else
             {
+                ContestObserved?.Invoke(type, areaUid, areaNo, 0, 0);
             }
             return;
         }
@@ -295,6 +301,7 @@ public partial class CombatManager : Node
         // 【P3·杀伤N】与单机路径同源：战斗对抗可分配伤害 = 获胜点数 + 获胜方参与战斗的杀伤值之和
         if (type == CombatType.Strength) diff += KillBonus(areaUid, winner);
 
+        ContestObserved?.Invoke(type, areaUid, areaNo, winner, diff);
         GD.Print($"  🏆 地区{areaNo}({areaUid}) {TypeName(type)} 结算结果（网络化）— 获胜方: 玩家{winner}，获胜点数: {diff}");
 
         if (type == CombatType.Power)

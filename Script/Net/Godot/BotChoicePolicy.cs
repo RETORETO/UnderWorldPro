@@ -163,10 +163,15 @@ namespace Script.Net.Godot
             result.Confirmed = true;
         }
 
-        internal string SecretDuelCard(bool duelBudget = false, bool duelStakes = false)
+        internal string SecretDuelCard(bool duelBudget = false, bool duelStakes = false, bool keepWheel = false)
         {
             if (_request.OptionUids == null) return null;
             var options = _request.OptionUids.Zip(_request.SecretDuelScores, (uid, score) => (uid, score)).ToArray();
+            if (keepWheel && options.Length > 1 && _tactics.KeepWheelInHand())
+            {
+                var alternatives = options.Where(c => !BotTactics.IsCard(Card(c.uid), "XQ002")).ToArray();
+                if (alternatives.Length > 0) options = alternatives;
+            }
             int best = options.Select(c => c.score).DefaultIfEmpty(0).Max();
             bool timeFlow = _request.SourceEffectId == "BH024_2_DuelTimeMarkersAndDestroyArea";
             bool Reserve(string uid, int score) => timeFlow && _tactics.PreserveDoomDuelBid(uid, score, best);

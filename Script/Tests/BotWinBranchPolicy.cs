@@ -29,9 +29,9 @@ namespace Script.Tests
         public bool PreserveBaseline => true;
         internal bool TimingTrial => _input.Mode.StartsWith("timing-", StringComparison.Ordinal);
 
-        internal static BotWinBranchPolicy Open(BotExperiment experiment, Func<int> index)
+        internal static BotWinBranchPolicy Open(BotExperiment experiment, Func<int> index, string control = null)
         {
-            var file = Environment.GetEnvironmentVariable("UW_WIN_BRANCH");
+            var file = control ?? Environment.GetEnvironmentVariable("UW_WIN_BRANCH");
             if (file == null) return null;
             if (experiment == null || !experiment.Full || experiment.Purpose is not ("training" or "evaluation"))
                 throw new InvalidDataException("Win branch requires a frozen full offline experiment");

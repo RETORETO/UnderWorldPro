@@ -23,6 +23,7 @@ namespace Script.Tests
                             row.Strategy);
                     else if (deck.Id == "white-anglican") Assert.AreEqual(
                         level == BotDifficulty.Medium ? "angel-pivot" : "angel-tenure", row.Strategy);
+                    else if (deck.Id == "yellow-white-spells") Assert.AreEqual("spell-force-window", row.Strategy);
                     else if (deck.Id == "green-black-renown") Assert.AreEqual("renown-victory", row.Strategy);
                     else Assert.AreEqual("baseline", row.Strategy);
                     if (row.Strategy != "baseline") Assert.IsTrue(BotCurvePlanner.IsCurve(row.Strategy));

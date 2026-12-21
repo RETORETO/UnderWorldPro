@@ -24,6 +24,22 @@ namespace Script.Net.Godot
         Funding = 1L << 31,
         PreserveAnswers = 1L << 32, DistrictRace = 1L << 33, AnswerTiming = 1L << 34,
         SpellElder = 1L << 35, SpellPeace = 1L << 36, AnglicanPivot = 1L << 37,
+        SpellYellow = 1L << 38, SpellKeepCurse = 1L << 39,
+        SpellReserve = 1L << 40, SpellDivine = 1L << 41, SpellStar = 1L << 42, SpellWheel = 1L << 43,
+        RelicOpening = 1L << 44, RelicSearch = 1L << 45, RelicPlay = 1L << 46, RelicDiscard = 1L << 47,
+        PeaceAsset = 1L << 49, SilverBudget = 1L << 50, SilverBackup = 1L << 51,
+        SilverRedirect = 1L << 54,
+        DefendPower = 1L << 55, DefendAnswer = 1L << 56, DefendCover = 1L << 57,
+        MajorBudget = 1L << 58, MajorMemory = 1L << 59, MajorAlternative = 1L << 60, MajorAsset = 1L << 61, MajorDenial = 1L << 62,
+        ForceWindow = 1L << 63,
+        SilverLane = 1L << 52, SilverEntry = 1L << 53,
+        SilverBase = RelicPair | SilverBudget | SilverBackup,
+        SilverDevelopment = SilverLane | SilverEntry,
+        SilverTrials = PeaceAsset | SilverBudget | SilverBackup,
+        RelicNeedsCurse = 1L << 48,
+        RelicPair = SpellPair | SpellReserve | RelicOpening | RelicDiscard,
+        RelicCombined = RelicOpening | RelicSearch | RelicPlay | RelicDiscard,
+        SpellPair = SpellYellow | SpellKeepCurse,
         RenownResource = Renown | HostSafety | Funding,
         PatientEyes = HostSafety | Recycle | Patient | ProtectInvestigator,
         Access = Redraw | Keep | ProtectAsset | ProtectStar
@@ -34,8 +50,57 @@ namespace Script.Net.Godot
     internal sealed partial class BotCurvePlanner
     {
         internal const string Version = "curve-v1";
+        internal static SurvivalTrial SurvivalOptions(string strategy) => strategy switch
+        {
+            "spell-mobile" => SurvivalTrial.Maneuver,
+            "spell-shield-start" => SurvivalTrial.Shield,
+            "spell-mobile-shield" => SurvivalTrial.Maneuver | SurvivalTrial.Shield,
+            "spell-peace-end" => SurvivalTrial.Peace,
+            "spell-survival" => SurvivalTrial.Maneuver | SurvivalTrial.Shield | SurvivalTrial.Peace,
+            _ => SurvivalTrial.None
+        };
+
         internal static BotPlanOptions Options(string version) => version switch
         {
+            "spell-yellow" => BotPlanOptions.SpellYellow,
+            "spell-keep-curse" => BotPlanOptions.SpellKeepCurse,
+            "spell-curse-pair" => BotPlanOptions.SpellPair,
+            "spell-reserve" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve,
+            "spell-opening" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.RelicOpening,
+            "spell-search" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.RelicSearch,
+            "spell-third" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.RelicPlay,
+            "spell-discard" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.RelicDiscard,
+            "spell-silver-redirect" => BotPlanOptions.SilverBase | BotPlanOptions.SilverRedirect,
+            "spell-defend-hold" => BotPlanOptions.SilverBase | BotPlanOptions.DefendPower | BotPlanOptions.DefendCover,
+            "spell-defend-power" => BotPlanOptions.SilverBase | BotPlanOptions.DefendPower,
+            "spell-defend-answer" => BotPlanOptions.SilverBase | BotPlanOptions.DefendAnswer,
+            "spell-defend-both" => BotPlanOptions.SilverBase | BotPlanOptions.DefendPower | BotPlanOptions.DefendAnswer,
+            var trial when SurvivalOptions(trial) != SurvivalTrial.None => BotPlanOptions.SilverBase | BotPlanOptions.ForceWindow,
+            "spell-force-window" => BotPlanOptions.SilverBase | BotPlanOptions.ForceWindow,
+            "spell-force-route" => BotPlanOptions.SilverBase | BotPlanOptions.ForceWindow |
+                BotPlanOptions.MajorBudget | BotPlanOptions.MajorMemory | BotPlanOptions.MajorAlternative | BotPlanOptions.MajorDenial,
+            "spell-major-denial" => BotPlanOptions.SilverBase | BotPlanOptions.MajorBudget |
+                BotPlanOptions.MajorMemory | BotPlanOptions.MajorDenial,
+            "spell-major-asset" => BotPlanOptions.SilverBase | BotPlanOptions.MajorBudget |
+                BotPlanOptions.MajorMemory | BotPlanOptions.MajorAsset,
+            "spell-major-alternative" => BotPlanOptions.SilverBase | BotPlanOptions.MajorBudget |
+                BotPlanOptions.MajorMemory | BotPlanOptions.MajorAlternative,
+            "spell-major-budget" => BotPlanOptions.SilverBase | BotPlanOptions.MajorBudget,
+            "spell-major-memory" => BotPlanOptions.SilverBase | BotPlanOptions.MajorBudget | BotPlanOptions.MajorMemory,
+            "spell-silver-base" => BotPlanOptions.SilverBase,
+            "spell-silver-lane" => BotPlanOptions.SilverBase | BotPlanOptions.SilverLane,
+            "spell-silver-entry" => BotPlanOptions.SilverBase | BotPlanOptions.SilverEntry,
+            "spell-silver-space" => BotPlanOptions.SilverBase | BotPlanOptions.SilverDevelopment,
+            "spell-asset-peace" => BotPlanOptions.RelicPair | BotPlanOptions.PeaceAsset,
+            "spell-silver-budget" => BotPlanOptions.RelicPair | BotPlanOptions.SilverBudget,
+            "spell-silver-backup" => BotPlanOptions.RelicPair | BotPlanOptions.SilverBackup,
+            "spell-silver-all" => BotPlanOptions.RelicPair | BotPlanOptions.SilverTrials,
+            "spell-relic-pair" => BotPlanOptions.RelicPair,
+            "spell-relic-curse" => BotPlanOptions.RelicPair | BotPlanOptions.RelicNeedsCurse,
+            "spell-combined" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.RelicCombined,
+            "spell-wheel" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.SpellWheel,
+            "spell-reserve-star" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.SpellStar,
+            "spell-reserve-divine" => BotPlanOptions.SpellPair | BotPlanOptions.SpellReserve | BotPlanOptions.SpellDivine,
             "spell-elder" => BotPlanOptions.SpellElder,
             "spell-peace" => BotPlanOptions.SpellPeace,
             "answer-timing-v1" => BotPlanOptions.AnswerTiming,

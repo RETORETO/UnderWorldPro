@@ -122,6 +122,9 @@ namespace Script.UI
         ///    子窗收起时若释放，父窗还开着却已经失去独占，战场整卡浮层会直接盖到父窗上。
         /// </summary>
         public bool IsNested { get; set; }
+        internal bool BrowseOnly { get; set; }
+        private bool CanShowFace(CardInstance card)
+            => !card.IsHidden && !(BrowseOnly && card.IsPlanFaceDown);
 
         /// <summary>
         /// 【2026-10-19 用户口径】"效果可激活时高亮要正常显示"——**探针由视图注入**，面板只负责画。
@@ -401,12 +404,8 @@ namespace Script.UI
             return false;
         }
 
-        /// <summary>在 `hostUi` 的上方开一层子窗，列它自己的封印/附属（父窗保持打开）。</summary>
-        private void OpenNested(CardUI hostUi, CardBadgeKind kind)
+        internal static List<CardInstance> MembersOf(CardInstance inst, CardBadgeKind kind)
         {
-            var inst = hostUi?.Instance;
-            if (inst == null) return;
-
             var members = new List<CardInstance>();
             if (kind == CardBadgeKind.Seal)
             {
@@ -420,6 +419,16 @@ namespace Script.UI
                     foreach (var m in inst.AttachedCards)
                         if (m != null && ReferenceEquals(m.AttachedTo, inst)) members.Add(m);
             }
+            return members;
+        }
+
+        /// <summary>在 `hostUi` 的上方开一层子窗，列它自己的封印/附属（父窗保持打开）。</summary>
+        private void OpenNested(CardUI hostUi, CardBadgeKind kind)
+        {
+            var inst = hostUi?.Instance;
+            if (inst == null) return;
+
+            var members = MembersOf(inst, kind);
             if (members.Count == 0) { _nested?.HideNow(); return; }
 
             // 同一张卡、同一类已经开着 ⇒ 保持（每帧重建既会闪，也会把子窗里的成员浮层打断）
@@ -442,6 +451,7 @@ namespace Script.UI
             {
                 Name = "NestedBadgePeek",
                 IsNested = true,
+                BrowseOnly = BrowseOnly,
                 PrepareCard = PrepareCard,
                 ActivatableProbe = ActivatableProbe,   // 子窗里的卡同样要能看出"可发动"
             };
@@ -456,7 +466,7 @@ namespace Script.UI
             {
                 if (!ReferenceEquals(_slots[i].Slot, slot)) continue;
                 var inst = _slots[i].Ui?.Instance ?? _slots[i].Area;
-                if (inst == null || inst.IsHidden) { _memberPreview.HidePreview(); return; }
+                if (inst == null || !CanShowFace(inst)) { _memberPreview.HidePreview(); return; }
                 _memberPreview.ShowFor(inst, slot.GetGlobalRect(), this, PreviewSide.Right);
                 return;
             }
@@ -507,7 +517,7 @@ namespace Script.UI
             PackedScene areaScene = null;
             float scale = CardScale;
             foreach (var member in members)
-                if (member != null && !member.IsHidden && member.Counters?.Count > 0)
+                if (member != null && CanShowFace(member) && member.Counters?.Count > 0)
                 {
                     scale = .75f;
                     break;
@@ -525,7 +535,7 @@ namespace Script.UI
                 // 【2026-10-19】横置卡必须照实画成横的：旋转 90° 后视觉框换成 (卡高, 卡宽)。
                 // 玩家正是靠"这张是横着的"判断本回合还能不能横置自己（JC020 引匕的代价就是横置自身），
                 // 一律画成正立会直接把判断带偏。
-                bool area = inst.AreaTemplate != null && !inst.IsHidden;
+                bool area = inst.AreaTemplate != null && CanShowFace(inst);
                 bool tapped = inst.IsTapped;
                 float slotW = tapped ? cardH : cardW;
                 float slotH = tapped ? cardW : cardH;
@@ -575,12 +585,12 @@ namespace Script.UI
                 ui.Scale = new Vector2(scale, scale);
                 if (PrepareCard != null) PrepareCard(ui, inst);
                 else ui.Setup(inst);
-                ui.SetFace(!inst.IsHidden);
+                ui.SetFace(CanShowFace(inst));
                 // 【2026-11-01 用户口径】面板里的卡必须与玩家地区内的卡**显示一致**：
                 // 指示物（`时间标志×1`）与「封印区×N / 附属区×N」角标都要画出来。
                 // 这些镜像卡只作展示 ⇒ `registerHover: false`：不在面板内部再登记一层角标悬停
                 // （否则鼠标扫过面板里的胶囊会又开一个面板，把当前面板顶掉）。
-                CardBadges.ApplyFor(ui, inst, registerHover: false);
+                if (CanShowFace(inst)) CardBadges.ApplyFor(ui, inst, registerHover: false);
                 // 【2026-10-19】可发动绿框：折叠成角标后，这是玩家唯一能看出"这张现在能发动"的地方
                 ui.SetActivatableHighlight(ActivatableProbe?.Invoke(inst) == true);
                 if (tapped)
@@ -690,6 +700,7 @@ namespace Script.UI
                 if (!clicked) return;
             }
 
+            if (BrowseOnly) return;
             ulong now = Time.GetTicksMsec();
             bool sameCard = _lastClickUid == uid && now - _lastClickMs <= DoubleClickMs;
             bool isDoubleClick = mb.DoubleClick || sameCard;

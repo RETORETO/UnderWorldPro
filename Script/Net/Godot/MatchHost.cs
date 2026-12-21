@@ -36,6 +36,8 @@ namespace Script.Net.Godot
 
         /// <summary>服务端自省/测试：每次下发后给出完整快照（未过滤）。</summary>
         public Action<GameSnapshot> OnServerSnapshot;
+        // Offline loopback can queue an owned, seat-filtered view in wire order.
+        internal Action<string, GameSnapshot> LocalSeatSink { get; set; }
         internal event Action<int, PlayerIntent, bool> OnIntentJudged;
         internal event Action<int, ChoiceAck> OnChoiceJudged;
         internal Predicate<int> IncludeQuickResponseForecast { get; set; }
@@ -633,6 +635,11 @@ namespace Script.Net.Godot
         /// </summary>
         private void SendSnapshotToSeat(int seat, string sid, GameSnapshot snap, GameViewSnap legality, bool fresh = false)
         {
+            if (_transport is LoopbackTransport && LocalSeatSink != null)
+            {
+                LocalSeatSink(sid, SnapshotFilter.ForLocalPlayer(snap, seat, legality));
+                return;
+            }
             if (_transport is LocalMatchTransport local && local.TrySendPlayerSnapshot(sid, snap, seat, legality, fresh))
             {
                 if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.dispatch");

@@ -102,6 +102,124 @@ namespace Script.Tests
 
         // ==================== 用例 2：人机（座位2 = Bot，走真实启动器路径）====================
 
+        public void TestLocalHumanDemoRecordsOnlyPlayerView() => RunDemo(1);
+        public void TestLocalHumanDemoSecondSeat() => RunDemo(2);
+
+        private void RunDemo(int seat)
+        {
+            bool old = LocalMatchLauncher.AutoEnterArena;
+            LocalMatchLauncher.AutoEnterArena = false;
+            LocalMatchLauncher.StopIfRunning();
+            try
+            {
+                var launcher = StartLauncher();
+                var human = BotDeckCatalog.Profiles[2];
+                string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "UWPro-demo-tests", Guid.NewGuid().ToString("N"));
+                launcher.DemoTestFolder = folder;
+                string first = seat == 1 ? human.DeckPath : BotDeckPath;
+                string second = seat == 2 ? human.DeckPath : BotDeckPath;
+                SubmitDecks(launcher, first, second);
+                launcher.Seat1IsBot = seat == 2;
+                launcher.Seat2IsBot = seat == 1;
+                launcher.Seat1BotDifficulty = launcher.Seat2BotDifficulty = BotDifficulty.Medium;
+                var client = seat == 1 ? launcher.Seat1 : launcher.Seat2;
+                var driver = new SmartBotClient(client, seat == 1, autoLobby: false, autoPoll: false)
+                    { Archetype = human.Id, Difficulty = BotDifficulty.Medium };
+                Assert.IsTrue(launcher.BeginMatch(first, second, out var error), error);
+                Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000));
+                if (seat == 2)
+                {
+                    Assert.IsTrue(PumpUntil(() => client.MatchView.LastSnapshot != null, 10000));
+                    string uid = client.MatchView.LastSnapshot.Zones.Find(c => c.Zone == Script.Enums.CardZone.Hand &&
+                        c.ZoneOwnerId == seat).Uid;
+                    client.SendMatchIntent(PlayerIntent.Kind.DebugCommand, "snapmark");
+                    client.SendMatchIntent(PlayerIntent.Kind.DebugCommand, $"move {seat} {uid} grave");
+                    Assert.IsTrue(PumpUntil(() => client.MatchView.LastSnapshot.Zones.Exists(c =>
+                        c.Uid == uid && c.Zone == Script.Enums.CardZone.Graveyard), 10000));
+                    client.SendMatchIntent(PlayerIntent.Kind.DebugCommand, "snaprestore");
+                    Assert.IsTrue(PumpUntil(() => client.MatchView.LastSnapshot.Zones.Exists(c =>
+                        c.Uid == uid && c.Zone == Script.Enums.CardZone.Hand), 10000));
+                }
+                var timer = Stopwatch.StartNew();
+                while ((driver.LastSnapshot?.TurnCount ?? 0) < 5 && timer.ElapsedMilliseconds < 30000)
+                {
+                    driver.Poll(0.05);
+                    launcher.PumpOnce(0.05);
+                    Thread.Sleep(1);
+                }
+                Assert.IsTrue(driver.ActionsSent > 0);
+                client.SendMatchIntent(PlayerIntent.Kind.Concede);
+                Assert.IsTrue(PumpUntil(() => client.MatchView.Demonstration == null, 10000));
+                var files = System.IO.Directory.GetFiles(folder, "*.jsonl");
+                Assert.AreEqual(1, files.Length);
+                int initialHand = -1;
+                int attempts = 0, accepted = 0, frames = 0, plans = 0, combats = 0, pm = 0, projections = 0;
+                bool ended = false, opening = false, pass = false;
+                foreach (string line in System.IO.File.ReadLines(files[0]))
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(line);
+                    var r = doc.RootElement;
+                    switch (r.GetProperty("type").GetString())
+                    {
+                        case "header":
+                            Assert.AreEqual(seat, r.GetProperty("seat").GetInt32());
+                            Assert.AreEqual("integration-test", r.GetProperty("purpose").GetString());
+                            Assert.AreEqual("yellow-white-spells", r.GetProperty("profile").GetString());
+                            break;
+                        case "frame":
+                            frames++;
+                            if (r.GetProperty("followsPm").ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                foreach (var pending in r.GetProperty("followsPm").EnumerateArray())
+                                {
+                                    projections++;
+                                    int hand = r.GetProperty("state").GetProperty("seats")[seat - 1].GetProperty("hand").GetInt32();
+                                    if (projections == 1) initialHand = hand;
+                                    Assert.AreEqual(initialHand - (projections == 2 ? 1 : 0), hand);
+                                }
+                            }
+                            foreach (var c in r.GetProperty("state").GetProperty("cards").EnumerateArray())
+                            {
+                                string zone = c.GetProperty("zone").GetString();
+                                Assert.IsFalse(zone == "Deck" || zone == "Hand" && c.GetProperty("owner").GetInt32() != seat);
+                                if (c.GetProperty("IsCovert").GetBoolean() && c.GetProperty("player").GetInt32() != seat)
+                                    Assert.IsTrue(c.GetProperty("card").ValueKind == System.Text.Json.JsonValueKind.Null);
+                            }
+                            break;
+                        case "intent":
+                            attempts++;
+                            if (r.GetProperty("suggestion").ValueKind == System.Text.Json.JsonValueKind.Object) plans++;
+                            opening |= r.GetProperty("kind").GetString() == "MulliganReport";
+                            pass |= r.GetProperty("kind").GetString() == "Pass";
+                            break;
+                        case "pm":
+                            pm++;
+                            Assert.IsFalse(r.TryGetProperty("suggestion", out _));
+                            break;
+                        case "combat":
+                            combats++;
+                            break;
+                        case "ack":
+                            if (r.GetProperty("ok").GetBoolean()) accepted++;
+                            break;
+                        case "end":
+                            ended = r.GetProperty("completed").GetBoolean();
+                            Assert.AreEqual(0, r.GetProperty("reviewErrors").GetInt32());
+                            break;
+                    }
+                }
+                Assert.AreEqual(seat == 2 ? 3 : 0, pm);
+                Assert.AreEqual(pm, projections);
+                Assert.IsTrue(ended && combats > 0 && opening && pass && frames > 1 && attempts > 1 && accepted > 1 && plans > 1);
+                GD.Print("[HumanDemoTest] " + files[0]);
+            }
+            finally
+            {
+                LocalMatchLauncher.StopIfRunning();
+                LocalMatchLauncher.AutoEnterArena = old;
+            }
+        }
+
         /// <summary>
         /// 【人机对战】**走玩家真正会走的那条路**：`LocalMatchLauncher` 代跑大厅 → 座位2 挂 Bot → 座位1 交给"玩家"。
         ///

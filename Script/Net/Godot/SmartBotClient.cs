@@ -80,6 +80,7 @@ namespace Script.Net.Godot
         internal string Archetype { get; set; }
         internal bool PlanCurve { get; set; }
         internal BotPlanOptions PlanOptions { get; init; }
+        internal SurvivalTrial Survival { get; init; }
         internal Script.Data.Cards.PlayerCardData[] CurveGoals { get; init; }
         public BotDifficulty Difficulty { get; init; }
         internal Action<GameSnapshot> ObservePlanningView { get; init; }
@@ -93,7 +94,9 @@ namespace Script.Net.Godot
         {
             ObservePlanningView?.Invoke(snap);
             return BotOpponentInfo.Visible(snap, MySeat, Difficulty,
-                Archetype == "yellow-white-spells" ? _inspection.Current(snap, MySeat) : null);
+                Archetype == "yellow-white-spells" ? _inspection.Current(snap, MySeat) : null,
+                Archetype == "yellow-white-spells" && (PlanOptions & BotPlanOptions.MajorMemory) != 0
+                    ? _inspection.Recent(snap, MySeat) : null);
         }
         internal BotBrain.OfflineRank RankOffline { get; init; }
         internal Action<GameSnapshot, BotBrain.PlannedAction, BotBrain.CandidateTrace[]> ObserveDecision { get; init; }
@@ -102,6 +105,7 @@ namespace Script.Net.Godot
         internal BotBrain.IExploration Exploration { get; init; }
         internal string DeckJson { get; init; }
         private int? _submittedShields;
+        private IReadOnlyDictionary<string, int> _submittedSpells;
         internal Func<GameSnapshot, int?> ReadRemainingShields { get; init; }
         internal double AssetBias { get; init; }
         internal BotParameters Parameters { get; init; }
@@ -153,7 +157,7 @@ namespace Script.Net.Godot
         private void LogErr(string msg) => GD.PrintErr($"[{TagPrefix} +{System.Environment.TickCount64 - ClockOrigin}ms] {msg}");
 
         public SmartBotClient(ClientSession session, bool isHost, string deckPath = null,
-            bool autoLobby = true, bool autoPoll = true)
+            bool autoLobby = true, bool autoPoll = true, bool reviewOnly = false)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _isHost = isHost;
@@ -162,6 +166,7 @@ namespace Script.Net.Godot
             _autoLobby = autoLobby;
             _autoPoll = autoPoll;
 
+            if (reviewOnly) return; // No event subscriptions or network responses for local demonstrations.
             _session.OnLobbyResponse += OnResponse;
             _session.OnRoomState += OnRoomState;
             _session.OnRoomList += OnRoomList;
@@ -290,6 +295,29 @@ namespace Script.Net.Godot
             long auditBytes = audit ? GC.GetAllocatedBytesForCurrentThread() : 0;
 #endif
 
+            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            var stats = ReadStatistics?.Invoke();
+            stats?.BeginDecision(snap, MySeat);
+            if (Release != null && ReferenceEquals(Release.Parameters, Parameters)) FrozenDecisions++;
+            var action = PlanAction(snap, stats);
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            if (audit)
+            {
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - auditBytes;
+                ulong micros = Time.GetTicksUsec() - auditStart;
+                WebDiagnostics.Mark("audit.action", $"{bytes} {micros} {(action.HasValue ? (int)action.Value.Kind : -1)} {(int)Difficulty}");
+            }
+#endif
+            if (action == null) return;
+            ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            stats?.Selected(action.Value);
+            ObserveSubmission?.Invoke(snap, action.Value.Kind);
+            if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
+            SendAction(action.Value);
+        }
+
+        internal BotBrain.PlannedAction? PlanAction(GameSnapshot snap, BotDecisionStatistics stats = null)
+        {
             if (snap.TurnCount != _activationTurn) { _activationTurn = snap.TurnCount; _activationsThisTurn = 0; }
             // 能力盲发有次数闸门：本回合已发够就一律不发（防"零费无限发动"型能力把一回合烧穿）。
             // 只在本次同步决策内共用；下一份快照可能改变费用、可见性和模板。
@@ -315,16 +343,13 @@ namespace Script.Net.Godot
                 ? (u, e) => false
                 : (u, e) => Ability(u, e) is { } data && HasNoCardCost(data);
 
-            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-            var stats = ReadStatistics?.Invoke();
-            stats?.BeginDecision(snap, MySeat);
-            if (Release != null && ReferenceEquals(Release.Parameters, Parameters)) FrozenDecisions++;
-            var action = BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
+            return BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
                     PlanCurve = PlanCurve,
                     PlanOptions = PlanOptions,
+                    Survival = Survival,
                     DelayedPlay = _delayedPlay,
                     SubmittedDeck = DeckJson,
                     SubmittedShields = _submittedShields,
@@ -343,6 +368,7 @@ namespace Script.Net.Godot
                     Trace = ObserveDecision == null ? null : (decision, candidates) => ObserveDecision(snap, decision, candidates),
                     Opponent = PlanningView(snap),
                     OwnLibrary = Inventory(snap),
+                    SubmittedSpells = _submittedSpells,
                     TemplateOf = PlayerTemplateOf,
                     CanDeploy = uid => DeployCovertEligibility.IsEligible(InstanceOf(uid)),
                     IsRevealSource = uid => CardManager.IsCovertOnFieldForPaidReveal(InstanceOf(uid)),
@@ -357,20 +383,6 @@ namespace Script.Net.Godot
                         CostModFilter.Matches(filter, instance, card.CardName, card.Organization),
                     RevealCost = uid => snap.View?.BasicPaidRevealQuotes?.TryGetValue(uid, out int quote) == true ? quote : null,
                 });
-#if GODOT_WEB && !UWPRO_WEB_RELEASE
-            if (audit)
-            {
-                long bytes = GC.GetAllocatedBytesForCurrentThread() - auditBytes;
-                ulong micros = Time.GetTicksUsec() - auditStart;
-                WebDiagnostics.Mark("audit.action", $"{bytes} {micros} {(action.HasValue ? (int)action.Value.Kind : -1)} {(int)Difficulty}");
-            }
-#endif
-            if (action == null) return;
-            ObserveDecisionMs?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-            stats?.Selected(action.Value);
-            ObserveSubmission?.Invoke(snap, action.Value.Kind);
-            if (Verbose && action.Value.Kind != PlayerIntent.Kind.Pass) Log(Diagnose(snap));
-            SendAction(action.Value);
         }
 
         private void OnSnapshot(GameSnapshot snap)
@@ -403,18 +415,10 @@ namespace Script.Net.Godot
             seat is 1 or 2 && req?.PlayerId == seat && !string.IsNullOrEmpty(req.RequestId) && answered.Add(req.RequestId);
 
         /// <summary>回一个决策（统一入口：事件驱动与快照补答都走这里，避免同一请求答两次）。</summary>
-        private void Answer(ChoiceRequest req, GameSnapshot snap)
+        internal ChoiceResult PlanChoice(ChoiceRequest req, GameSnapshot snap)
         {
-            if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
-                !ClaimChoice(req, MySeat, _answeredRequests)) return;
             if (Archetype == "yellow-white-spells" && req.RequestKind == ChoiceRequest.Kind.InspectCards)
                 _inspection.Observe(snap, MySeat, req);
-#if GODOT_WEB && !UWPRO_WEB_RELEASE
-            bool audit = WebPerfParams.FrameAudit;
-            ulong auditStart = audit ? Time.GetTicksUsec() : 0;
-            long auditBytes = audit ? GC.GetAllocatedBytesForCurrentThread() : 0;
-#endif
-            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             if (_lastPlaySource != null && req.SourceUid == _lastPlaySource && snap != null)
                 _playChoiceSnapshot = snap;
             PlayerCardData ChoiceTemplate(string uid)
@@ -439,7 +443,7 @@ namespace Script.Net.Godot
                 BotBrain.DecideChoice(req, snap, MySeat, ChoiceCost, ChoiceTemplate, FindAbility,
                     archetype.AcquisitionBonus, Difficulty, Archetype, opponent, Inventory(snap),
                     (PlanOptions & BotPlanOptions.DuelBudget) != 0, (PlanOptions & BotPlanOptions.DuelStakes) != 0,
-                    PlanOptions);
+                    PlanOptions, _submittedSpells);
             if (Exploration != null) result = Exploration.SelectChoice(snap, MySeat, req, result);
             if (req.RequestKind == ChoiceRequest.Kind.SelectTriggerOrder)
             {
@@ -455,6 +459,20 @@ namespace Script.Net.Godot
                         ? req.OrderContextId : null;
                 }
             }
+            return result;
+        }
+
+        private void Answer(ChoiceRequest req, GameSnapshot snap)
+        {
+            if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
+                !ClaimChoice(req, MySeat, _answeredRequests)) return;
+#if GODOT_WEB && !UWPRO_WEB_RELEASE
+            bool audit = WebPerfParams.FrameAudit;
+            ulong auditStart = audit ? Time.GetTicksUsec() : 0;
+            long auditBytes = audit ? GC.GetAllocatedBytesForCurrentThread() : 0;
+#endif
+            long start = ObserveDecisionMs == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            var result = PlanChoice(req, snap);
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
             if (audit)
             {
@@ -914,6 +932,11 @@ namespace Script.Net.Godot
                 _session.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = "{}" });
                 return;
             }
+            // Count the submitted list only. Never ask the match host for the remaining deck.
+            if (Archetype == "yellow-white-spells" && Exploration == null &&
+                (PlanOptions & BotPlanOptions.SpellReserve) != 0)
+                _submittedSpells = deck.Cards.GroupBy(c => System.IO.Path.GetFileNameWithoutExtension(c.TemplatePath).Split('_')[0])
+                    .ToDictionary(group => group.Key, group => group.Sum(c => c.Copies));
             if ((PlanOptions & BotPlanOptions.Angel) != 0)
                 _submittedShields = deck.Cards.Where(c => System.IO.Path.GetFileNameWithoutExtension(c.TemplatePath)
                     .StartsWith("JC078_", StringComparison.Ordinal)).Sum(c => c.Copies);

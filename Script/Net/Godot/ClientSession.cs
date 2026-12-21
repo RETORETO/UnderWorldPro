@@ -314,6 +314,7 @@ namespace Script.Net.Godot
             if (kind != PlayerIntent.Kind.ClockSync)
                 WebDiagnostics.Mark("intent.send", $"seat={MySeat} kind={kind} id={intent.IntentId}");
 #endif
+            _match?.Demonstration?.Intent(intent);
             _transport.SendToServer(NetEnvelope.Wrap(NetEnvelope.Types.Intent, IntentSerializer.SerializeIntent(intent)));
             return intent.IntentId;
         }
@@ -324,6 +325,7 @@ namespace Script.Net.Godot
             if (_disposed) return;
             if (result == null) return;
             WebDiagnostics.Mark("choice.reply", $"seat={MySeat} id={result.RequestId} cancel={result.Cancelled}");
+            _match?.Demonstration?.Reply(result);
             _transport.SendToServer(NetEnvelope.Wrap(NetEnvelope.Types.ChoiceResult, ChoiceSerializer.SerializeResult(result)));
         }
 

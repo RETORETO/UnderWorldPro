@@ -19,7 +19,7 @@
     {"templatePath": "res://Cards/Data/PlayerCards/WM/WM055_walundingdechucunka.tres", "copies": 3},
     {"templatePath": "res://Cards/Data/PlayerCards/XG/XG006_cioushicanpianyiwu.tres", "copies": 3},
     {"templatePath": "res://Cards/Data/PlayerCards/LC/LC011_huangyezhanglao.tres", "copies": 2},
-    {"templatePath": "res://Cards/Data/PlayerCards/BQ/BQ005_duozhongmengjingmigong.tres", "copies": 1}
+    {"templatePath": "res://Cards/Data/PlayerCards/XQ/XQ003_lichangshufu.tres", "copies": 1}
   ],
   "councils": [
     {"templatePath": "res://Cards/Data/CouncilCards/JC/MSJC001_weimushouwang.tres", "copies": 1}
