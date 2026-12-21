@@ -440,6 +440,11 @@ namespace Script.Tests
                 experiment?.ExploreZone, experiment?.ExploreBranch, experiment?.ExploreSetup) : null;
             BotExplorationAudit audit = null;
             string reportFolder = experiment?.Purpose == "challenge" ? "bot-challenges" : exploring ? "bot-exploration" : experiment != null ? "bot-experiments" : "bot-matches";
+            var reportDirectory = ProjectSettings.GlobalizePath($"res://logs/{reportFolder}");
+            if ((experiment?.Purpose is "training" or "evaluation") && !exploring &&
+                System.Environment.GetEnvironmentVariable("UW_TIMING_REPORT_DIR") is { Length: > 0 } staging &&
+                Path.IsPathFullyQualified(staging))
+                reportDirectory = staging;
             var timings = new[] { new List<double>(), new List<double>() };
             var run = new Run
             {
@@ -457,8 +462,9 @@ namespace Script.Tests
                 RequestedFirstPlayer = openingFirstPlayer,
                 ReproduceArgs = parityFixture ? $"--only=HardBotParityMatchTests --seed={seed}" : screenPair == null ? null :
                     $"--only=BotBugScreenTests --seed={seed} --bot-pair={screenPair}{(screenToEnd ? " --bot-full" : "")}{(calibration ? " --bot-calibration" : "")}{botArgs}",
-                ReportPath = ProjectSettings.GlobalizePath($"res://logs/{reportFolder}/{name}-{seed}-{Guid.NewGuid():N}.json"),
+                ReportPath = Path.Combine(reportDirectory, $"{name}-{seed}-{Guid.NewGuid():N}.json"),
             };
+            var winBranch = BotWinBranchPolicy.Open(experiment, () => run.ActionDecisions.Count);
             using var neural = BotNeuralTrace.Open(experiment, calibration);
             var bus = new LoopbackTransport();
             var cfg = new ServerConfig();
@@ -557,7 +563,14 @@ namespace Script.Tests
                         Parameters = profile?.Parameters,
                         ObserveScore = run.ScoreTraces == null ? null :
                             trace => run.ScoreTraces.Add(trace with { DecisionIndex = run.ActionDecisions.Count }),
-                        RankOffline = BotOfflineRanker.Create(experiment, calibration, seat),
+                        RankOffline = winBranch == null ? BotOfflineRanker.Create(experiment, calibration, seat) : null,
+                        ReadRemainingShields = winBranch is { TimingTrial: false } && profile?.Archetype == "white-anglican" ? snap =>
+                            snap.View?.ViewerPlayerId == seat && match?.Game?.TurnManager is { } turn &&
+                            snap.TurnCount == turn.TurnCount && snap.CurrentPhase == (int)turn.CurrentPhase &&
+                            snap.PriorityPlayerId == turn.PriorityPlayerId
+                                ? match.Game.ZoneManager.GetZoneCards(CardZone.Deck, seat)
+                                    .Count(card => card.PlayerTemplate?.UID == "JC078_guangnengdun")
+                                : null : null,
                         ObserveDecisionMs = timings[i].Add,
                         ObserveOpportunity = run.Opportunities == null ? null : action =>
                             run.Opportunities.Add(new Opportunity(run.ActionDecisions.Count, seat,
@@ -566,7 +579,7 @@ namespace Script.Tests
                                 action.ActivationPayload)),
                         CalibrationRules = calibration,
                         ReadStatistics = () => playStatistics?.Decisions,
-                        Exploration = seat == exploreSeat ? subject : support,
+                        Exploration = winBranch?.Seat == seat ? winBranch : seat == exploreSeat ? subject : support,
                         ExplorationInventory = exploring ? snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat) : null,
                         ObserveDecision = (snap, decision, candidates) =>
                         {
@@ -836,7 +849,7 @@ namespace Script.Tests
                     if (s != null)
                         run.LastSeatStates[i] = $"turn={s.TurnCount},phase={s.CurrentPhase},priority={s.PriorityPlayerId},stack={s.Stack?.Count},pending={s.PendingInput?.RequestKind},scores={string.Join(",", s.Players.Select(p => p.ScoreTotal))},zones={s.Zones?.Count},winner={sessions[i].CurrentRoom?.MatchSummary?.WinnerSeat},message={sessions[i].CurrentRoom?.MatchSummary?.Reason}";
                 }
-                try { run.Save(); }
+                try { winBranch?.Save(); run.Save(); }
                 finally
                 {
                     var room = match == null ? null : lobby.GetRoom(match.MatchId);

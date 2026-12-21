@@ -15582,7 +15582,8 @@ namespace Script.UI
                     hasCovertCharge: cpm == null || cpm.HasDeployCovertChargeProjected(seat),
                     deployCovertBlocked: cpm != null && cpm.IsDeployCovertBlockedProjected(seat));
                 should = AutoPassRule.ShouldSmartPass(hasPriority, blocked, false, view != null,
-                    hasOtherAction, hasPlayable, hasBasicAction, tm.CurrentPhase, ownStackTop, advancesToEmptyContest);
+                    hasOtherAction, hasPlayable, hasBasicAction, tm.CurrentPhase, ownStackTop, advancesToEmptyContest,
+                    view?.PassBeforeNextContest);
             }
             if (!should) return;
 

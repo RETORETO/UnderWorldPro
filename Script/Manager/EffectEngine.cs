@@ -22813,6 +22813,52 @@ namespace Script.Manager
         /// 幂等：重复调用不会重复授予，也不会把"已授予但被清空"的目标漏掉
         /// （清空来源：`CardInstance.ResetToBaseState()`＝换区/现身复位会清掉运行期授予）。
         /// </summary>
+        /// <summary>在独立实例上预判现身后的对抗数值，不翻动真实卡或登记持续效果。</summary>
+        internal int PreviewRevealedContestValue(CardInstance card, CombatManager.CombatType type)
+        {
+            if (card?.PlayerTemplate == null || card.IsTapped || IsHostLocked(card)) return 0;
+            var preview = new CardInstance(card.Template, card.UID)
+            {
+                OwnerId = card.OwnerId, ControllerId = card.ControllerId,
+                CurrentZone = card.CurrentZone, ZoneDetailId = card.ZoneDetailId, AttachedTo = card.AttachedTo,
+            };
+            foreach (var attribute in card.GrantedAttributes)
+                preview.Grant("Attribute", attribute.Key, attribute.Value);
+            foreach (var counter in card.Counters) preview.AddCounter(counter.Key, counter.Value);
+            // 暗藏期间已得到的持续授予先撤去，再按正面身份重新求值。
+            foreach (var record in _continuousRegistry.Values.Where(record => record.TargetUid == card.UID))
+                foreach (var grant in record.Grants.Where(grant => grant.Kind == "Attribute"))
+                    preview.Revoke(grant.Kind, grant.Value, grant.Amount);
+            foreach (var targets in _auraGrants.Values)
+                if (targets.TryGetValue(card.UID, out var grants))
+                    foreach (var grant in grants.Where(grant => grant.Kind == "Attribute"))
+                        preview.Revoke(grant.Kind, grant.Value, grant.Amount);
+
+            if (!IsTextBlank(preview))
+                foreach (var effect in preview.EffectiveEffects)
+                {
+                    if (effect.Timing != EffectTiming.Continuous || effect.GrantToHost
+                        || effect.IsAura && !effect.AuraIncludesSelf
+                        || !IsEffectActiveInZone(effect, preview) || !EvaluatePrereq(preview, effect)) continue;
+                    System.Collections.Generic.IEnumerable<EffectGrant> grants = effect.PrereqSpec?.MirrorSealedIcons == true
+                        ? BuildMirroredIconGrants(card) : effect.ContinuousGrants;
+                    if (grants == null) continue;
+                    int scale = GetPrereqScale(preview, effect.PrereqSpec);
+                    foreach (var grant in FoldIconAttributePairs(grants))
+                        preview.Grant(grant.Kind, grant.Value, grant.Amount * scale);
+                }
+            foreach (var (source, effect) in ActiveDeclarations())
+            {
+                if (!effect.IsAura || source.UID == card.UID || !IsAuraTargetEligible(effect, source, preview)) continue;
+                int scale = string.IsNullOrWhiteSpace(effect.AuraTargetScaleExpr)
+                    ? 1 : ResolveAuraTargetScale(effect.AuraTargetScaleExpr, preview);
+                foreach (var grant in BuildScaledAuraGrants(effect, scale))
+                    preview.Grant(grant.Kind, grant.Value, grant.Amount);
+            }
+            preview.RebuildAttributeFields();
+            return AreaStatsCalculator.ValueOf(preview, type, TurnManagerRef?.PlayerManagerRef);
+        }
+
         private void ApplyAuraGrantsTo(CardInstance source, EffectData auraEffect, CardInstance t,
             System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<EffectGrant>> grantedTo)
         {

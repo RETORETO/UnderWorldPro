@@ -553,6 +553,14 @@ public partial class TurnManager : Node
         return true;
     }
 
+    // 重置或恢复时，规则牺牲可能异步挂起步骤，却没有堆叠条目来触发结算收尾。
+    // 先派发牺牲产生的触发，再沿用原有门控处理手牌上限和阶段推进。
+    internal void ResumeAfterRuleSacrifice()
+    {
+        if (_triggerBatchDepth == 0 && !_publicHistoryInline && ResumeAutomaticStepAfterStack())
+            NotifyResolutionSettled();
+    }
+
     /// <summary>对抗阶段的地区游标：本回合参与对抗的地区列表快照（按编号从小到大）。
     /// 进入 ActionSecond → CombatInvestigation 时建立，避免结算过程中地区增删导致索引错乱。</summary>
     private System.Collections.Generic.List<string> _combatAreaUids = new System.Collections.Generic.List<string>();
@@ -10805,6 +10813,24 @@ public partial class TurnManager : Node
         var type = CombatStepAt(next.StepIndex).Type;
         return AreaStatsCalculator.SumPlayerValue(_zoneManager, PlayerManagerRef, areaUid, 1, type) == 0
             && AreaStatsCalculator.SumPlayerValue(_zoneManager, PlayerManagerRef, areaUid, 2, type) == 0;
+    }
+
+    /// <summary>当前座位是否可让过下一场对抗，包含己方可付费现身后的潜在贡献。</summary>
+    internal bool? ShouldPassBeforeNextContest(int seat)
+    {
+        if (_stackManager?.IsEmpty == false || _zoneManager == null
+            || (CurrentPhase != TurnPhase.PreCombat && !IsCombatPhase(CurrentPhase))) return null;
+        var next = FindNextContest();
+        if (next.StepIndex < 0) return null;
+        string areaUid = _combatAreaUids[next.AreaIndex];
+        var type = CombatStepAt(next.StepIndex).Type;
+        if (AreaStatsCalculator.SumPlayerValue(_zoneManager, PlayerManagerRef, areaUid, seat, type) > 0)
+            return false;
+        foreach (var card in _zoneManager.GetAllCardsInAreaIncludingAttached(areaUid))
+            if (card.ControllerId == seat && CanAffordPaidReveal(seat, card)
+                && EE?.PreviewRevealedContestValue(card, type) > 0)
+                return false;
+        return true;
     }
 
     /// <summary>

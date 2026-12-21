@@ -199,6 +199,13 @@ namespace Script.Tests
                     for (int i = 0; i < (req.OptionUids?.Count ?? 0); i++) r.SelectedIndices.Add(i);
                     return Task.FromResult(r);
                 }
+                if (req.RequestKind == ChoiceRequest.Kind.SelectHandCards &&
+                    req.HandCardsPurpose == ChoiceRequest.HandCardsPurposes.HandLimitDiscard)
+                {
+                    var discard = new TaskCompletionSource<ChoiceResult>();
+                    _pending.Add(new Pending { Req = req, Tcs = discard });
+                    return discard.Task;
+                }
                 if (req.RequestKind == ChoiceRequest.Kind.SelectTarget)
                 {
                     SnapshotsAtLastTarget = SnapshotCount?.Invoke() ?? -1;
@@ -229,6 +236,13 @@ namespace Script.Tests
                 var p = _pending[0];
                 _pending.RemoveAt(0);
                 p.Tcs.TrySetResult(new ChoiceResult { RequestId = p.Req.RequestId, SelectedUid = uid });
+            }
+
+            public void AnswerDiscard(string uid)
+            {
+                var p = _pending[0];
+                _pending.RemoveAt(0);
+                p.Tcs.SetResult(new ChoiceResult { RequestId = p.Req.RequestId, SelectedUids = new List<string> { uid } });
             }
 
             public void AnswerCancel()
@@ -557,6 +571,46 @@ namespace Script.Tests
                 OnField(g, Probe("T_rs_u_c", unique: "T_RS_UA"), 2);
                 Assert.AreEqual(0, gw.CountOf(ChoiceRequest.Kind.SelectTarget),
                     "不同独有身份、以及分属不同控制者 ⇒ 不构成冲突（不询问）");
+            }
+        }
+
+        // 8912015：回合临时夺控到期，第二张亚洛尔仍在原控制者场上。
+        public void TestEndRecover_归还独有牺牲后自动检查手牌并推进()
+        {
+            foreach (bool over in new[] { false, true })
+            {
+                var g = NewGame();
+                var tm = g.TurnManager;
+                var angel = LoadAt(JcDir, "JC081_yaluoer");
+                var borrowed = OnField(g, angel, 2);
+                var spell = LoadAt(JcDir, "JC129_caokongxinzhi");
+                g.EffectEngine.ResolveEffect(spell.EffectDataList.First(e => e.EffectId == "JC129_1_GainControlUntilEndOfTurn"),
+                    g.CardManager.CreateCardInstance(spell, 1), borrowed);
+                Assert.AreEqual(1, borrowed.ControllerId);
+                var other = OnField(g, angel, 2);
+                CardInstance discard = null;
+                if (over)
+                    for (int i = tm.GetHandOf(2).Count; i <= tm.GetHandLimit(2); i++)
+                        discard = PlayableInHand(g, 2, $"recover_{i}");
+                var gw = new SacGateway();
+                g.SetInputGateway(gw);
+                int turn = tm.TurnCount;
+                Assert.IsTrue(tm.JumpToPhase(TurnManager.TurnPhase.EndRecover, 0, out var error), error);
+                Assert.AreEqual(ChoiceRequest.Kind.SelectTarget, gw.PendingRequest?.RequestKind);
+                Assert.IsTrue(tm.IsAtomicLocked);
+                gw.AnswerUid(other.UID);
+                Assert.AreEqual(CardZone.Graveyard, other.CurrentZone);
+                Assert.AreEqual(2, borrowed.ControllerId);
+                if (over)
+                {
+                    Assert.AreEqual(TurnManager.TurnPhase.EndRecover, tm.CurrentPhase);
+                    Assert.AreEqual(ChoiceRequest.HandCardsPurposes.HandLimitDiscard, gw.PendingRequest?.HandCardsPurpose);
+                    Assert.AreEqual(1, gw.PendingRequest.NumberMin);
+                    gw.AnswerDiscard(discard.UID);
+                    Assert.AreEqual(CardZone.Graveyard, discard.CurrentZone);
+                }
+                Assert.AreEqual(turn + 1, tm.TurnCount, "空栈恢复步骤无需双方再让过");
+                Assert.AreEqual(0, gw.PendingCount);
             }
         }
 

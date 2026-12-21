@@ -102,6 +102,7 @@ namespace Script.Net.Godot
         internal BotBrain.IExploration Exploration { get; init; }
         internal string DeckJson { get; init; }
         private int? _submittedShields;
+        internal Func<GameSnapshot, int?> ReadRemainingShields { get; init; }
         internal double AssetBias { get; init; }
         internal BotParameters Parameters { get; init; }
         internal BotRelease.Selection Release { get; init; }
@@ -327,6 +328,7 @@ namespace Script.Net.Godot
                     DelayedPlay = _delayedPlay,
                     SubmittedDeck = DeckJson,
                     SubmittedShields = _submittedShields,
+                    RemainingShields = ReadRemainingShields?.Invoke(snap),
                     CurveGoals = CurveGoals,
                     AssetBias = AssetBias,
                     Parameters = Parameters,

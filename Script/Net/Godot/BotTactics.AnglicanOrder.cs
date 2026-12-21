@@ -87,6 +87,68 @@ namespace Script.Net.Godot
             return (after is 0 or 1 ? 23 : 12) + (eyes > 0 ? 8 : eyes == 0 ? 2 : -9);
         }
 
+        internal bool IsOwnMatuta(string uid) => Find(uid) is { } card && ScoringBody(card, "XG022");
+
+        internal bool HasShieldInLibrary(int? submitted, int? remaining = null)
+        {
+            // Visible() supplies no library inventory. Its default empty list is not a count of zero.
+            if (remaining.HasValue) return remaining.Value > 0;
+            if (_ownLibrary != null || _opponent?.OwnDeck.Count > 0)
+                return OwnLibraryCount("JC078") > 0;
+            if (_snapshot.View?.ViewerPlayerId == _seat && !_cards.Any(c => c.Zone == CardZone.Deck && c.ZoneOwnerId == _seat))
+                return false;
+            // A client without a scoped library count only knows the submitted list and visible copies.
+            return submitted is not int copies || copies > _cards.Count(c => c.Zone != CardZone.Deck &&
+                c.OwnerId == _seat && !c.IsHidden && IsCard(c, "JC078"));
+        }
+
+        internal bool ShieldSavesMatuta(string uid)
+        {
+            var matuta = Find(uid);
+            if (matuta == null || !ScoringBody(matuta, "XG022") || matuta.CurrentDefense <= 0 ||
+                PreventsDamage(matuta) || HasBattleImmunity(matuta)) return false;
+
+            if (_stack.Length > 0 && ProjectedStack.Cards.TryGetValue(uid, out var after))
+            {
+                var protectedBoard = ProjectStack(shieldTarget: uid);
+                var protectedMatuta = protectedBoard.Cards[uid];
+                if (protectedMatuta.Departure != null) return false;
+                if (after.Departure != null) return true;
+                if (_phase < TurnManager.TurnPhase.PreCombat || ProjectedDamageProtection(after, ProjectedStack)) return false;
+                return ProjectedBattleLoss(matuta, ProjectedStack) >= ProjectedHealth(after, ProjectedStack) &&
+                    EnemyTrauma(matuta.ZoneDetailId) < ProjectedHealth(protectedMatuta, protectedBoard);
+            }
+
+            int health = RemainingDefense(matuta);
+            return _phase >= TurnManager.TurnPhase.PreCombat && BattleLoss(matuta) >= health &&
+                EnemyTrauma(matuta.ZoneDetailId) < health;
+        }
+
+        internal bool ShieldWouldBlockAngel(ZoneCardRef shield, int shieldCost, IReadOnlyList<ZoneCardRef> hand,
+            BotBrain.ActionContext context, int mana)
+        {
+            var actionPhase = _snapshot.FirstPlayerId == _seat
+                ? TurnManager.TurnPhase.ActionFirst : TurnManager.TurnPhase.ActionSecond;
+            if (_phase > actionPhase || AngelInPlay()) return false;
+
+            bool affordableNow = false;
+            var afterShield = hand.Where(c => c.Uid != shield.Uid).ToArray();
+            foreach (var angel in afterShield.Where(c => OwnHandCard(c, "JC081")))
+            {
+                var template = context.TemplateOf?.Invoke(angel.Uid) ?? Template(angel);
+                if (template == null || template.CannotBePlayedNormally) continue;
+                var row = _snapshot.View?.PlayTargets?.Find(play => play.SourceUid == angel.Uid);
+                if (row?.LegalAreaUids is { Count: 0 }) continue;
+                int price = context.PlayCost?.Invoke(angel.Uid) ?? template.Cost;
+                int? now = AngelPrice(angel, template, price, hand, context.QualifiesForReveal);
+                if (now is not int before || before > mana) continue;
+                affordableNow = true;
+                int? later = AngelPrice(angel, template, price, afterShield, context.QualifiesForReveal);
+                if (later is int after && after <= mana - shieldCost) return false;
+            }
+            return affordableNow;
+        }
+
         internal bool RenewableShield(string target, int? submitted, IReadOnlyList<ZoneCardRef> hand, int cost)
         {
             var matuta = Find(target);

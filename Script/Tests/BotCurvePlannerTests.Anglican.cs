@@ -99,6 +99,8 @@ namespace Script.Tests
             var tactics = new BotTactics(p.Snap, 1, "white-anglican", BotOpponentInfo.Visible(p.Snap, 1, BotDifficulty.Hard));
             Assert.IsTrue(tactics.SearchShield("matuta", true, 3) > 0);
             Assert.AreEqual(0d, tactics.SearchShield("matuta", true, 1));
+            Assert.AreEqual(0d, tactics.SearchShield("matuta", true, 3, remaining: 0));
+            Assert.IsTrue(tactics.SearchShield("matuta", true, 1, remaining: 1) > 0);
         }
     }
 }

@@ -47,6 +47,7 @@ namespace Script.Net.Godot
         // Only the opt-in seeded test harness supplies this. No authority state or other seat is exposed.
         internal interface IExploration
         {
+            bool PreserveBaseline => false;
             string[] Mulligan(IReadOnlyList<ZoneCardRef> hand, string[] normal);
             ChoiceResult SelectChoice(GameSnapshot snapshot, int seat, ChoiceRequest request, ChoiceResult normal);
             PlannedAction Select(GameSnapshot snapshot, int seat, PlannedAction normal,
@@ -135,6 +136,7 @@ namespace Script.Net.Godot
             internal SpareDeployment DelayedPlay { get; init; }
             internal string SubmittedDeck { get; init; }
             internal int? SubmittedShields { get; init; }
+            internal int? RemainingShields { get; init; }
             internal PlayerCardData[] CurveGoals { get; init; }
             public BotDifficulty Difficulty { get; init; }
             internal bool CalibrationRules { get; init; }
@@ -173,10 +175,12 @@ namespace Script.Net.Godot
 
             var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
             var hand = HandCards(snap, seat);
-            bool curveEnabled = context is { PlanCurve: true, Exploration: null, CalibrationRules: false, TemplateOf: not null }
+            // Offline counterfactuals must start from the ordinary competitive decision.
+            bool exploring = context?.Exploration is { PreserveBaseline: false };
+            bool curveEnabled = !exploring && context is { PlanCurve: true, CalibrationRules: false, TemplateOf: not null }
                 && snap.View?.ViewerPlayerId == seat;
             // These deck experiments do not inherit Bell curve scoring.
-            bool competitive = context?.Exploration == null && context?.CalibrationRules != true;
+            bool competitive = !exploring && context?.CalibrationRules != true;
             bool spellControl = competitive && context?.Archetype == "yellow-white-spells";
             bool elderTrial = curveEnabled && context.PlanOptions == BotPlanOptions.SpellElder;
             bool peaceTrial = curveEnabled && context.PlanOptions == BotPlanOptions.SpellPeace;
@@ -356,7 +360,11 @@ namespace Script.Net.Godot
             ZoneCardRef Visible(string uid) => uid == null ? null : cards.GetValueOrDefault(uid);
             PlannedAction? best = null;
             double bestScore = double.NegativeInfinity;
-            var tracedOffers = context?.Trace != null || context?.Exploration != null || planAngel && angelCover
+            bool pivot = angelTenure && context.PlanOptions.HasFlag(BotPlanOptions.AnglicanPivot) &&
+                stackEmpty && snap.CurrentPhase is >= 5 and <= 8 && mana >= 1 &&
+                cards.Values.Any(c => c.ControllerId == seat &&
+                    (BotTactics.IsCard(c, "XQ029") || BotTactics.IsCard(c, "JC078")));
+            var tracedOffers = pivot || context?.Trace != null || context?.Exploration != null || planAngel && angelCover
                 ? new List<(PlannedAction Action, double Score)>() : null;
             bool hasPaidAction = false;
             var monkActions = new List<(string Source, string Effect, double Score)>();
@@ -366,7 +374,7 @@ namespace Script.Net.Godot
             BotCurvePlanner Curve() => !curveEnabled || turnPlanner == null || stackLocked ? null
                 : curve ??= new BotCurvePlanner(snap, seat, hand, context, mana);
             bool Excluded(string key) => excluded?.Contains(key) == true;
-            var opportunities = (context?.ObserveOpportunity != null || context?.Exploration != null) &&
+            var opportunities = (pivot || context?.ObserveOpportunity != null || context?.Exploration != null) &&
                 view?.ViewerPlayerId == seat ? new OpportunitySet(snap, context, mana, areas, excluded, tactics) : null;
             var parameters = context?.Parameters ?? (context?.AssetBias is double bias && bias != 0
                 ? new BotParameters(AssetBias: bias) : BotParameters.Default);
@@ -877,7 +885,13 @@ namespace Script.Net.Godot
                     if (playTargets.TryGetValue(uid, out var responses))
                         foreach (string target in responses)
                         {
-                            bool saveMatuta = shield && angelShield &&
+                            bool matuta = shield && angel && tactics.IsOwnMatuta(target);
+                            int shieldCost = targetPrices?.TryGetValue(target, out int exactShieldCost) == true
+                                ? exactShieldCost : printedCost;
+                            if (matuta && (!tactics.HasShieldInLibrary(context.SubmittedShields, context.RemainingShields) ||
+                                tactics.ShieldWouldBlockAngel(card, shieldCost, hand, context, mana))) continue;
+                            bool lethalMatuta = matuta && tactics.ShieldSavesMatuta(target);
+                            bool saveMatuta = lethalMatuta || shield && angelShield &&
                                 tactics.RenewableShield(target, context.SubmittedShields, hand, printedCost);
                             if (preparingAngel && shield && !saveMatuta && !tactics.ProtectBeforeAngel(target, hand.Count)) continue;
                             double utility = shield ? tactics.Shield(target)
@@ -886,7 +900,8 @@ namespace Script.Net.Godot
                             // delay a response already needed on the stack or an action-only card.
                             if (shield && actionStep && stackEmpty && !actionOnly && utility > 0 &&
                                 !saveMatuta && !tactics.ImminentHandLoss(uid)) continue;
-                            if (saveMatuta && utility > 0) utility += 34;
+                            if (lethalMatuta) utility = Math.Max(utility, 240);
+                            else if (saveMatuta && utility > 0) utility += 34;
                             if (shield && context?.Archetype != "yellow-white-spells" && ownStep && stackEmpty && !tactics.ProtectLead && !tactics.FullSpellHand)
                                 utility = Math.Max(utility, tactics.PaidProtectionCycle(template, uid, target,
                                     printedCost, Spendable(), context?.PlayCost ?? costOf));
@@ -1167,7 +1182,10 @@ namespace Script.Net.Godot
                     }
                     if (ab.EffectId == "XG022_5_TapFindShield")
                     {
-                        bonus = tactics.SearchShield(ab.Uid, preparingAngel || seekShield, angel ? context.SubmittedShields : null);
+                        bool emergency = angel && tactics.ShieldSavesMatuta(ab.Uid);
+                        if (emergency && hand.Any(card => BotTactics.IsCard(card, "JC078"))) continue;
+                        bonus = tactics.SearchShield(ab.Uid, preparingAngel || seekShield,
+                            angel ? context.SubmittedShields : null, emergency, angel ? context.RemainingShields : null);
                         if (bonus <= 0) continue;
                         if (seekShield) bonus += 210;
                     }
@@ -1452,7 +1470,19 @@ namespace Script.Net.Godot
                 if (plans != null) plans[first.Key] = new PlanTrace(plans.GetValueOrDefault(first.Key)?.PlanScore,
                     null, first.Kind == PlayerIntent.Kind.ActivateAbility ? "angel-search" : "angel-cover");
             }
-            if (opportunities != null && context.Exploration != null && selected is { } normal)
+            if (pivot && opportunities != null && selected is { Kind: PlayerIntent.Kind.Pass } pass &&
+                opportunities.Includes(pass))
+            {
+                var replacement = tactics.Pivot(pass, opportunities.Rank(tracedOffers));
+                if (replacement.Key != pass.Key && opportunities.Includes(replacement))
+                {
+                    selected = replacement;
+                    if (!tracedOffers.Any(o => o.Action.Key == replacement.Key))
+                        context.ObserveCandidate?.Invoke(replacement);
+                }
+            }
+            if (opportunities != null && context.Exploration != null && selected is { } normal &&
+                (!context.Exploration.PreserveBaseline || opportunities.Includes(normal)))
             {
                 var options = opportunities.Rank(tracedOffers);
                 if (!opportunities.Includes(normal))

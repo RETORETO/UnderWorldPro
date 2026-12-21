@@ -375,6 +375,7 @@ namespace Script.Net.Godot
             var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
             var path = seat == 1 ? _seat1DeckPath : _seat2DeckPath;
             var release = BotRelease.Resolve(path, difficulty);
+            string archetype = BotDeckCatalog.ProfileIdOf(path);
             bool plan = BotCurvePlanner.IsCurve(release.Strategy);
             string deckJson = plan ? FileAccess.GetFileAsString(path).TrimStart('\uFEFF') : null;
 
@@ -383,7 +384,8 @@ namespace Script.Net.Godot
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
                 ReadStatistics = () => _playStatistics?.Decisions,
-                Archetype = BotDeckCatalog.ProfileIdOf(path),
+                ReadRemainingShields = archetype == "white-anglican" ? view => ReadLocalShieldCount(view, seat) : null,
+                Archetype = archetype,
                 Parameters = release.Parameters,
                 DeckJson = deckJson,
                 PlanCurve = plan,
@@ -397,6 +399,19 @@ namespace Script.Net.Godot
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
             GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");
+        }
+
+        private int? ReadLocalShieldCount(GameSnapshot view, int seat)
+        {
+            if (view?.View?.ViewerPlayerId != seat || _room1?.Phase != RoomPhase.InMatch ||
+                _host?.Lobby?.GetRoom(_room1.RoomId)?.Match is not MatchHost match ||
+                match.Game?.TurnManager is not { } turn || view.TurnCount != turn.TurnCount ||
+                view.CurrentPhase != (int)turn.CurrentPhase || view.PriorityPlayerId != turn.PriorityPlayerId) return null;
+            // Only the Bot's own count, never deck order or the human seat's hidden cards.
+            int remaining = 0;
+            foreach (var card in match.Game.ZoneManager.GetZoneCards(Script.Enums.CardZone.Deck, seat))
+                if (card.PlayerTemplate?.UID == "JC078_guangnengdun") remaining++;
+            return remaining;
         }
 
         /// <summary>确保某座位有卡组：显式路径 → 总是重提（玩家可能刚改过）；空路径 → 已通过校验则不重提。</summary>

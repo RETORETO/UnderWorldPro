@@ -185,6 +185,7 @@ namespace Script.Manager
                     // 即使没有任何触发需要排序，这一份快照也是"恢复正常输入"的唯一出口。
                     tm.NotifyResolutionSettled();
                     tm.ReleaseAtomicAndFlushTriggers();
+                    if (abortReason == null) tm.ResumeAfterRuleSacrifice();
                     GD.Print($"[规则牺牲] ◀ 会话#{session} 结束（原子段深度={tm.AtomicSectionDepth}，锁={tm.IsAtomicLocked}）");
                 }
                 else

@@ -238,6 +238,15 @@ namespace Script.Tests
                 phase: TurnManager.TurnPhase.CombatStrength, advancesToEmptyContest: true), "下一场对抗双方均为零应让过");
             Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, true, false, true, true, true, true,
                 phase: TurnManager.TurnPhase.StartDraw, ownStackTop: true), "等待选择时仍应暂停");
+            Assert.IsTrue(AutoPassRule.ShouldSmartPass(true, false, false, true, false, false, false,
+                phase: TurnManager.TurnPhase.PreCombat, passBeforeNextContest: false),
+                "下一场对抗已有贡献，但完全没有可操作内容时应让过");
+            Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, false, false, true, true, false, false,
+                phase: TurnManager.TurnPhase.PreCombat, passBeforeNextContest: false),
+                "下一场对抗有贡献且仍有可操作内容时保留机会");
+            Assert.IsFalse(AutoPassRule.ShouldSmartPass(true, true, false, true, false, false, false,
+                phase: TurnManager.TurnPhase.PreCombat, passBeforeNextContest: false),
+                "等待选择时不能按无可操作内容自动让过");
 
             foreach (var phase in new[]
             {
@@ -840,6 +849,86 @@ namespace Script.Tests
 
         // ==================== UI 层 · 按座位隔离（单人热座 F1/F2） ====================
 
+        public void TestUi_智能让过_对抗属性与实际可操作内容综合判定()
+        {
+            var cases = new[]
+            {
+                (Card: "JC001_tonglingmaotouying", Condition: true, First: 1, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: false),
+                (Card: "JC001_tonglingmaotouying", Condition: true, First: 2, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: true),
+                (Card: "JC001_tonglingmaotouying", Condition: false, First: 1, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: true),
+                (Card: "JC030_juxingbianfu", Condition: true, First: 1, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: false),
+                (Card: "JC030_juxingbianfu", Condition: true, First: 2, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: false),
+                (Card: "JC030_juxingbianfu", Condition: false, First: 1, FaceUp: false, Tapped: false, Mana: true, Skip: false, Pass: true),
+                (Card: "JC030_juxingbianfu", Condition: true, First: 1, FaceUp: false, Tapped: true, Mana: true, Skip: false, Pass: true),
+                (Card: "JC030_juxingbianfu", Condition: true, First: 1, FaceUp: false, Tapped: false, Mana: false, Skip: false, Pass: true),
+                (Card: "JC030_juxingbianfu", Condition: true, First: 1, FaceUp: true, Tapped: false, Mana: false, Skip: false, Pass: false),
+                (Card: "JC030_juxingbianfu", Condition: false, First: 1, FaceUp: false, Tapped: false, Mana: true, Skip: true, Pass: false),
+            };
+            foreach (var scenario in cases)
+            {
+                using var game = new GameInitializer { DebugSeed = 131 };
+                game.InitializeAll();
+                game.PlayerActionService.SetupInitialAreas(1);
+                var tm = game.TurnManager;
+                tm.FirstPlayerId = scenario.First;
+                game.PlayerManager.SetFirstPlayer(scenario.First);
+                string area = game.AreaManager.GetOrderedAreaUids()[0];
+                var assetTemplate = new PlayerCardData
+                {
+                    UID = "TS_contest_preview_asset", CardName = "资产探针", Cost = 0,
+                    CategoryFlag = CardCategory.Sorcery, _effectsInjected = true,
+                    Colors = new() { CardColor.Yellow, CardColor.Blue },
+                    MagicDomains = new() { scenario.Condition ? MagicDomain.Mind : MagicDomain.Star },
+                };
+                if (scenario.Condition) assetTemplate.MagicDomains.Add(MagicDomain.Blood);
+                Script.IO.CardTemplateLookup.RegisterTemplates(new[] { assetTemplate });
+                for (int i = 0; i < 3; i++)
+                {
+                    var asset = game.CardManager.CreateCardInstance(assetTemplate, 1);
+                    game.ZoneManager.MoveToAsset(asset, 1);
+                    asset.IsTapped = !scenario.Mana;
+                }
+                var template = ResourceLoader.Load<PlayerCardData>($"res://Cards/Data/PlayerCards/JC/{scenario.Card}.tres");
+                CardEffectFactory.EnsureEffects(template);
+                var role = game.CardManager.CreateCardInstance(template, 1);
+                game.ZoneManager.MoveToArea(role, area, 1);
+                role.SetCovert(!scenario.FaceUp);
+                role.IsTapped = scenario.Tapped;
+                if (scenario.Skip)
+                    game.EffectEngine.RegisterAreaCombatSkipThisTurn(area, new List<string> { "调查" });
+                tm.EnterPhase(TurnManager.TurnPhase.ActionSecond);
+                tm.Pass(tm.PriorityPlayerId);
+                tm.Pass(tm.PriorityPlayerId);
+                if (tm.PriorityPlayerId != 1) tm.Pass(tm.PriorityPlayerId);
+                string label = $"{scenario}";
+                int version = role.VersionId;
+                var snapshot = game.BuildSnapshotFor(1);
+                Assert.AreEqual(scenario.Pass, snapshot.View.PassBeforeNextContest.Value, label);
+                Assert.AreEqual(!scenario.FaceUp, role.IsCovert, "预判不会翻面");
+                Assert.AreEqual(version, role.VersionId, "预判不改变真实卡身份");
+                Assert.IsTrue(game.StackManager.IsEmpty, "预判不入栈");
+                var arena = MakeArena(out var host);
+                using var client = new ClientMatchView(new NetClientCardManager(), 1);
+                try
+                {
+                    int passes = 0;
+                    client.BindSender((kind, args) => { if (kind == PlayerIntent.Kind.Pass) passes++; return "test"; }, null);
+                    client.ApplySnapshot(SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(snapshot)));
+                    arena.AttachLocalSeats(client, null, 1);
+                    var bar = arena.GetNodeOrNull<HBoxContainer>("Player1Area/PassActionBar");
+                    FindByName<Button>(bar, "SmartPassButton").EmitSignal(Button.SignalName.Pressed);
+                    arena.TickAutoPassForTest();
+                    bool shouldPass = scenario.Pass || scenario.FaceUp;
+                    Assert.AreEqual(shouldPass ? 1 : 0, passes,
+                        $"{label}，正面角色无其他操作时应让过，可现身并提供属性时应保留机会");
+                }
+                finally
+                {
+                    FreeArena(host, arena);
+                }
+            }
+        }
+
         public void TestUi_智能让过_动态减费到零时保留打出机会()
         {
             using var game = new GameInitializer { DebugSeed = 131 };
@@ -873,6 +962,7 @@ namespace Script.Tests
             var card = game.CardManager.CreateCardInstance(template, seat);
             game.ZoneManager.MoveToHand(card, seat);
             var snapshot = game.BuildSnapshotFor(seat);
+            snapshot.View.PassBeforeNextContest = null; // 本用例单独验证费用判定。
             snapshot.NextContestHasNoAttributes = false;
             Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "零可用费用");
             Assert.AreEqual(0, snapshot.CostMods.Count, "动态减费未包含在普通减费条目中");
@@ -893,6 +983,7 @@ namespace Script.Tests
 
                 template.EffectDataList.RemoveAt(0);
                 snapshot = game.BuildSnapshotFor(seat);
+                snapshot.View.PassBeforeNextContest = null;
                 snapshot.NextContestHasNoAttributes = false;
                 Assert.AreEqual(1, snapshot.View.PlayTargets.Find(play => play.SourceUid == card.UID).MinimumPlayMana.Value,
                     "减费失效后恢复一费");
@@ -966,6 +1057,7 @@ namespace Script.Tests
                 {
                     template.ExtraCost = spec;
                     var snapshot = game.BuildSnapshotFor(seat);
+                    snapshot.View.PassBeforeNextContest = null; // 本用例单独验证费用选择。
                     Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "没有可用费用");
                     Assert.IsFalse(snapshot.NextContestHasNoAttributes, "下一场对抗有调查属性");
                     Assert.AreEqual(0, snapshot.View.PlayTargets.Find(play => play.SourceUid == card.UID).MinimumPlayMana.Value,
@@ -987,7 +1079,9 @@ namespace Script.Tests
                 }
 
                 template.ExtraCost = new ExtraCostSpec { Kind = ExtraCostKind.RevealHandCards, RevealFilter = "组织:不存在" };
-                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                var noDiscount = game.BuildSnapshotFor(seat);
+                noDiscount.View.PassBeforeNextContest = null;
+                client.ApplySnapshot(noDiscount);
                 arena.TickAutoPassForTest();
                 Assert.AreEqual(1, passes, "缺少合格减费素材且无其他操作时让过");
             }
@@ -1038,6 +1132,7 @@ namespace Script.Tests
             var payable = Deploy("res://Cards/Data/PlayerCards/JZ/JZ058_emengcanxiang.tres");
             var unaffordable = Deploy("res://Cards/Data/PlayerCards/JC/JC081_yaluoer.tres");
             var snapshot = game.BuildSnapshotFor(seat);
+            snapshot.View.PassBeforeNextContest = null; // 本用例单独验证付费现身资格。
             Assert.IsFalse(snapshot.NextContestHasNoAttributes, "1 地区有调查属性");
             Assert.AreEqual(0, game.PlayerManager.GetAvailableMana(seat), "只有横置资产，可用费用为零");
             Assert.AreEqual(0, game.ZoneManager.GetZoneCards(CardZone.Hand, seat).Count, "空手牌无法展示减费");
@@ -1062,14 +1157,18 @@ namespace Script.Tests
                 Assert.AreEqual(0, passes, "真的能零费现身时保留操作机会");
 
                 game.ZoneManager.MoveToGraveyard(payable, seat);
-                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                var withoutPayable = game.BuildSnapshotFor(seat);
+                withoutPayable.View.PassBeforeNextContest = null;
+                client.ApplySnapshot(withoutPayable);
                 arena.TickAutoPassForTest();
                 Assert.AreEqual(1, passes, "只剩付不起额外费用流程的暗藏者时自动让过");
 
                 foreach (var asset in game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat))
                     asset.IsTapped = false;
                 Assert.AreEqual(3, game.PlayerManager.GetAvailableMana(seat), "未横置资产仍提供可用费用");
-                client.ApplySnapshot(game.BuildSnapshotFor(seat));
+                var withAssets = game.BuildSnapshotFor(seat);
+                withAssets.View.PassBeforeNextContest = null;
+                client.ApplySnapshot(withAssets);
                 var smart = FindByName<Button>(bar, "SmartPassButton");
                 smart.EmitSignal(Button.SignalName.Pressed);
                 smart.EmitSignal(Button.SignalName.Pressed);

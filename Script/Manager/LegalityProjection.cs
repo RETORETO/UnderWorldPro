@@ -38,6 +38,7 @@ namespace Script.Manager
             {
                 ViewerPlayerId = viewerPlayerId,
                 PayableRevealUids = new List<string>(),
+                PassBeforeNextContest = tm.ShouldPassBeforeNextContest(viewerPlayerId),
                 PlayLockedByStack = tm.IsStackLockedByNonResponsivePlay(),
             };
             if (tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked && tm.StackManagerRef?.IsEmpty == false)

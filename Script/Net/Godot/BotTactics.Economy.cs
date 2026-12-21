@@ -477,18 +477,13 @@ namespace Script.Net.Godot
             return copies == 0 ? available ? 90 : 15 : available ? 30 : -12;
         }
 
-        internal double SearchShield(string uid, bool preparingAngel = false, int? submitted = null)
+        internal double SearchShield(string uid, bool preparingAngel = false, int? submitted = null,
+            bool emergency = false, int? remaining = null)
         {
             var source = Find(uid);
-            if (source == null || source.IsTapped || LibraryBudget() == 0) return 0;
-            // A filtered snapshot does not enumerate the library. Bound possible hits by
-            // the submitted list minus visible copies outside it, without consulting deck order.
-            if (submitted is int copies)
-            {
-                if (copies <= _cards.Count(c => c.Zone != CardZone.Deck && c.OwnerId == _seat &&
-                    !c.IsHidden && IsCard(c, "JC078"))) return 0;
-            }
-            else if (OwnLibraryCount("JC078") == 0) return 0;
+            if (source == null || source.IsTapped || !HasShieldInLibrary(submitted, remaining)) return 0;
+            if (emergency) return 215;
+            if (LibraryBudget() == 0) return 0;
             if (preparingAngel)
             {
                 // Keep Matuta untapped for renown when safe. On turn three replenish before playing.

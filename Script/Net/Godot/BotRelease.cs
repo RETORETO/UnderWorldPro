@@ -67,7 +67,7 @@ namespace Script.Net.Godot
                     version == "baseline" && selected != BotParameters.Default) return Fallback("parameters");
                 var strategy = row.TryGetProperty("StrategyVersion", out var field) ? field.GetString() : "baseline";
                 if (strategy != "baseline" &&
-                    !(id == "white-anglican" && strategy == "angel-tenure") &&
+                    !(id == "white-anglican" && strategy is "angel-tenure" or "angel-pivot") &&
                     !(id == "green-black-renown" && strategy == "renown-victory") &&
                     (id != "red-black-bell" ||
                     (difficulty == BotDifficulty.Normal ? strategy is not ("curve-basic" or "curve-basic-patient") :

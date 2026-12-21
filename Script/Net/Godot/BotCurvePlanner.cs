@@ -23,7 +23,7 @@ namespace Script.Net.Godot
         ProtectInvestigator = 1 << 30,
         Funding = 1L << 31,
         PreserveAnswers = 1L << 32, DistrictRace = 1L << 33, AnswerTiming = 1L << 34,
-        SpellElder = 1L << 35, SpellPeace = 1L << 36,
+        SpellElder = 1L << 35, SpellPeace = 1L << 36, AnglicanPivot = 1L << 37,
         RenownResource = Renown | HostSafety | Funding,
         PatientEyes = HostSafety | Recycle | Patient | ProtectInvestigator,
         Access = Redraw | Keep | ProtectAsset | ProtectStar
@@ -42,6 +42,7 @@ namespace Script.Net.Godot
             "angel-v1" => BotPlanOptions.Angel,
             "angel-score" => BotPlanOptions.Angel | BotPlanOptions.AnglicanScore,
             "angel-order" => BotPlanOptions.Angel | BotPlanOptions.AnglicanScore | BotPlanOptions.AnglicanOrder,
+            "angel-pivot" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelTenure | BotPlanOptions.AnglicanPivot,
             "angel-tenure" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelTenure,
             "angel-shield" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelShield,
             "angel-cover" => BotPlanOptions.AnglicanBase | BotPlanOptions.AngelCover,

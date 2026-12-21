@@ -2083,6 +2083,170 @@ namespace Script.Tests
                 "没有检视情报时，中等档保持相同落点");
         }
 
+
+        private sealed class MatutaProtectionGateway : IInputGateway
+        {
+            internal readonly AutoAnswerGateway Base = new() { DeclineTriggerOrder = true };
+            public System.Threading.Tasks.Task<ChoiceResult> RequestChoice(int playerId, ChoiceRequest req)
+            {
+                if (req.RequestKind != ChoiceRequest.Kind.CombatStrength) return Base.RequestChoice(playerId, req);
+                var result = new ChoiceResult { RequestId = req.RequestId, Confirmed = true };
+                result.SelectedUids.Add(req.OptionUids.Single());
+                result.SelectedAmounts.Add(req.Amount);
+                return System.Threading.Tasks.Task.FromResult(result);
+            }
+        }
+        public void TestAnglicanMatutaSearchesAndPlaysBeforeLethalDamage()
+        {
+            const string fx = "XG022_5_TapFindShield";
+            const string path = "res://Decks/圣公会 BOT.json";
+            foreach (bool battle in new[] { false, true })
+            foreach (int copies in new[] { 0, 1, 2 })
+            {
+                var game = BtFixture.Game();
+                var gateway = TestGateway.InstallAny(game, new MatutaProtectionGateway());
+                game.CombatManager.InputGateway = gateway;
+                var tm = game.TurnManager;
+                tm.TurnCount = 2;
+                for (int seat = 1; seat <= 2; seat++)
+                    foreach (var asset in game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat).Skip(2))
+                        asset.SetTapped(true);
+                var matuta = JzWmFixture.Field(game, JzWmFixture.Load("XG", "XG022_matutapadukeni"), 2);
+                matuta.SetTapped(false);
+                var shields = Enumerable.Range(0, copies).Select(_ => game.CardManager.CreateCardInstance(
+                    JzWmFixture.Load("JC", "JC078_guangnengdun"), 2)).ToArray();
+                foreach (var shield in shields) game.ZoneManager.MoveToDeckTop(shield, 2);
+
+                if (battle)
+                {
+                    JzWmFixture.Field(game, JzWmFixture.Load("JC", "JC038_lieenaifuluode"));
+                    tm.CurrentPhase = TurnManager.TurnPhase.ActionSecond;
+                    Pass();
+                    Pass();
+                    Assert.AreEqual(TurnManager.TurnPhase.PreCombat, tm.CurrentPhase);
+                }
+                else
+                {
+                    var fire = BtFixture.Hand(game, "JC102_yaohuo");
+                    Assert.IsTrue(game.PlayerActionService.PlayCard(1, fire.UID, null, matuta.UID));
+                    BtFixture.AssertStacked(game, fire);
+                }
+
+                void Pass()
+                {
+                    Assert.IsFalse(tm.IsAtomicLocked);
+                    Assert.IsTrue(tm.PriorityPlayerId is 1 or 2);
+                    tm.Pass(tm.PriorityPlayerId);
+                }
+
+                PlayerCardData Card(string uid) => game.CardManager.GetInstance(uid)?.PlayerTemplate;
+                EffectData Ability(string uid, string id) => Card(uid)?.EffectDataList.FirstOrDefault(e => e.EffectId == id);
+                var release = BotRelease.Resolve(path, BotDifficulty.Normal);
+                BotBrain.PlannedAction Decide()
+                {
+                    Assert.AreEqual(2, tm.PriorityPlayerId);
+                    var snap = game.BuildSnapshotFor(2);
+                    return BotBrain.DecideAction(snap, 2, costOf: uid => Card(uid)?.Cost,
+                        categoryOf: uid => (int)(Card(uid)?.CategoryFlag ?? 0),
+                        playTargetOf: uid => Card(uid) is { } template ? BotPlayProfile.Describe(template) : null,
+                        context: new BotBrain.ActionContext
+                        {
+                            Archetype = "white-anglican", Difficulty = BotDifficulty.Normal,
+                            PlanCurve = BotCurvePlanner.IsCurve(release.Strategy),
+                            PlanOptions = BotCurvePlanner.Options(release.Strategy), Parameters = release.Parameters,
+                            SubmittedShields = 3, RemainingShields = shields.Count(c => c.CurrentZone == CardZone.Deck),
+                            TemplateOf = Card, PlayCost = uid => Card(uid)?.Cost,
+                            AbilityOf = Ability, AbilityCost = (uid, id) => Ability(uid, id)?.Cost,
+                        }).Value;
+                }
+
+                if (tm.PriorityPlayerId != 2) Pass();
+                Assert.IsTrue(game.BuildSnapshotFor(2).View.ActivationAbilities.Any(a =>
+                    a.SourceUid == matuta.UID && a.EffectId == fx));
+                var decision = Decide();
+                if (copies == 0) Assert.AreEqual(PlayerIntent.Kind.Pass, decision.Kind);
+                else
+                {
+                    Assert.AreEqual(PlayerIntent.Kind.ActivateAbility, decision.Kind);
+                    Assert.AreEqual(fx, decision.Args[1]);
+                    Assert.IsNotNull(tm.ActivateAbilityWithChoicesAsync(2, decision.Args[0], decision.Args[1], null, -1));
+                    for (int i = 0; i < 6 && !shields.Any(c => c.CurrentZone == CardZone.Hand); i++) Pass();
+                    var retrieved = shields.Single(c => c.CurrentZone == CardZone.Hand);
+                    Assert.IsTrue(matuta.IsTapped);
+                    Assert.AreEqual(CardZone.AreaZone, matuta.CurrentZone);
+                    if (tm.PriorityPlayerId != 2) Pass();
+                    decision = Decide();
+                    if (copies == 1) Assert.AreEqual(PlayerIntent.Kind.Pass, decision.Kind, "保留手上最后一张盾");
+                    else
+                    {
+                        Assert.AreEqual(PlayerIntent.Kind.PlayCard, decision.Kind);
+                        Assert.AreEqual(retrieved.UID, decision.Args[0]);
+                        Assert.AreEqual(matuta.UID, decision.Args[2]);
+                        Assert.IsTrue(game.PlayerActionService.PlayCard(2, decision.Args[0], null, decision.Args[2]));
+                    }
+                }
+
+                for (int i = 0; i < 12 && matuta.CurrentZone == CardZone.AreaZone; i++)
+                {
+                    if (battle ? tm.CurrentPhase == TurnManager.TurnPhase.CombatStrength : game.StackManager.IsEmpty) break;
+                    Pass();
+                }
+                Assert.AreEqual(copies >= 2 ? CardZone.AreaZone : CardZone.Graveyard, matuta.CurrentZone);
+                if (copies >= 2)
+                {
+                    Assert.AreEqual(0, matuta.Damage);
+                    Assert.IsTrue(game.EffectEngine.IsDamagePrevented(matuta));
+                }
+            }
+        }
+
+        public void TestAnglicanMatutaShieldKeepsAnAffordableAngelThisTurn()
+        {
+            foreach (var (mana, trauma, afterAction, cast) in new[] {
+                (3, false, false, false), (4, false, false, true),
+                (3, false, true, true), (4, true, false, false) })
+            {
+                var snap = Snap(phase: afterAction ? TurnManager.TurnPhase.PreCombat :
+                    TurnManager.TurnPhase.ActionFirst, seat: 2, priority: 2);
+                snap.View.ViewerPlayerId = 2;
+                snap.TurnCount = 3;
+                snap.Players[1].AvailableMana = mana;
+                snap.Players[1].EstablishAssetCount = 0;
+                FieldCardOf(snap, "matuta", 2, defense: 1);
+                var matuta = JzWmFixture.Load("XG", "XG022_matutapadukeni");
+                var shield = JzWmFixture.Load("JC", "JC078_guangnengdun");
+                var angel = JzWmFixture.Load("JC", "JC081_yaluoer");
+                snap.Zones.Last().TemplateUid = matuta.UID;
+                HandCard(snap, "shield", 2).TemplateUid = shield.UID;
+                HandCard(snap, "angel", 2).TemplateUid = angel.UID;
+                for (int i = 0; i < 4; i++) HandCard(snap, "reveal" + i, 2);
+                for (int i = 0; i < 10; i++) snap.Zones.Add(new ZoneCardRef {
+                    Uid = "deck" + i, Zone = CardZone.Deck, ZoneOwnerId = 2, IsHidden = true });
+                foreach (var color in angel.ColorLoyaltyRequirements)
+                    for (int i = 0; i < color.Amount; i++)
+                        snap.Zones.Add(new ZoneCardRef { Uid = "asset" + i, Zone = CardZone.AssetZone,
+                            ZoneOwnerId = 2, ControllerId = 2, TemplateUid = shield.UID });
+                snap.View.PlayTargets.Add(new PlayTargetSnap { SourceUid = "shield", TargetUids = { "matuta" } });
+                snap.Stack.Add(new StackEntrySnap { ControllerId = 1, Impact = StackImpact.Damage,
+                    FixedTargetDamage = trauma ? 0 : 1, FixedTargetTrauma = trauma ? 1 : 0,
+                    Targets = { new StackTargetSnap { CardUid = "matuta" } } });
+                PlayerCardData Card(string uid) => uid == "shield" ? shield : uid == "angel" ? angel :
+                    uid == "matuta" ? matuta : null;
+                var decision = BotBrain.DecideAction(snap, 2, costOf: uid => Card(uid)?.Cost,
+                    context: new BotBrain.ActionContext
+                    {
+                        Archetype = "white-anglican", PlanCurve = true,
+                        PlanOptions = BotCurvePlanner.Options("angel-tenure"),
+                        SubmittedShields = 3, RemainingShields = 1,
+                        TemplateOf = Card, PlayCost = uid => Card(uid)?.Cost,
+                        QualifiesForReveal = (uid, _) => uid == "shield" || uid.StartsWith("reveal", System.StringComparison.Ordinal),
+                    }).Value;
+                Assert.AreEqual(cast ? PlayerIntent.Kind.PlayCard : PlayerIntent.Kind.Pass, decision.Kind,
+                    $"费用={mana} 创伤={trauma} 已过行动阶段={afterAction}；打盾后亚洛尔需要 3 费");
+                if (cast) Assert.AreEqual("shield", decision.Args[0]);
+            }
+        }
+
         public void TestBotSavesShieldForActualDamage()
         {
             var snapshot = Snap();

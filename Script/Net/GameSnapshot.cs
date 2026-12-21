@@ -379,6 +379,8 @@ namespace Script.Net
         public Dictionary<string, int> BasicPaidRevealQuotes = new Dictionary<string, int>();
         /// <summary>本座位此刻可付费现身的暗藏者，含有合法且付得起的额外费用选择。</summary>
         public List<string> PayableRevealUids;
+        /// <summary>下一场对抗的己方当前或可现身贡献判定，null 表示当前不在该窗口。</summary>
+        public bool? PassBeforeNextContest;
         /// <summary>仅下发与基础费用 1 不同的秘密派遣落点（含减至 0）。</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, int> DeployCosts;

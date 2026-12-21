@@ -132,11 +132,15 @@ namespace Script.UI
         public static bool ShouldSmartPass(bool hasPriority, bool blocked, bool gameOver,
             bool projectionAvailable, bool hasActivatableAbility, bool hasPlayableHandCard,
             bool hasBasicAction, TurnManager.TurnPhase phase = TurnManager.TurnPhase.ActionFirst,
-            bool ownStackTop = false, bool advancesToEmptyContest = false)
+            bool ownStackTop = false, bool advancesToEmptyContest = false, bool? passBeforeNextContest = null)
         {
             if (blocked || gameOver || !hasPriority) return false;
-            if (ShouldPassByWindow(phase, ownStackTop, advancesToEmptyContest)) return true;
-            return projectionAvailable && !hasActivatableAbility && !hasPlayableHandCard && !hasBasicAction;
+            if (ShouldPassByWindow(phase, ownStackTop, false)) return true;
+            if (projectionAvailable && !hasActivatableAbility && !hasPlayableHandCard && !hasBasicAction)
+                return true;
+            if (passBeforeNextContest.HasValue) return passBeforeNextContest.Value;
+            if (advancesToEmptyContest) return true;
+            return false;
         }
 
         private static bool ShouldPassByWindow(TurnManager.TurnPhase phase, bool ownStackTop,
