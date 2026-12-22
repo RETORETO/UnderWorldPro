@@ -1,0 +1,87 @@
+{
+  "deckName": "蓝黑王座会",
+  "cards": [
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC028_xianxuenupu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC034_xinshouzhidao.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC084_jietouhunhun.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC029_xinshengxuezu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ029_ruichijinghuan.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ022_anyeyoulvezhe.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC115_beiyongzijin.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC031_huanlingshi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC030_juxingbianfu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ054_atamasifengxianyishi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC086_qieshiren.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC091_mousha.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC089_duxuezuzhou.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ024_kadinazhuijiren.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC032_xuezuzhanglao.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC036_chuyong.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ027_hadashaaifuluode.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ081_diaolingshifuguai.tres",
+      "copies": 2
+    }
+  ],
+  "councils": [
+    {
+      "templatePath": "res://Cards/Data/CouncilCards/JC/MSJC003_wangzuohui.tres",
+      "copies": 1
+    }
+  ]
+}

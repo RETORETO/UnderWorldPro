@@ -12,7 +12,7 @@ namespace Script.Tests
     // All files stay beside the manifest, separate from evaluation and exploration logs.
     internal sealed class BotSimulationWorker
     {
-        private sealed record Settings(int Count, bool Compact, bool Probe, int IdleMs, bool Direct = false);
+        private sealed record Settings(int Count, bool Compact, bool Probe, int IdleMs, bool Direct = false, bool Evaluation = false);
         private readonly string _folder;
         private readonly Settings _settings;
         internal bool Direct => _settings.Direct;
@@ -69,11 +69,11 @@ namespace Script.Tests
                 bytes = System.Text.Encoding.UTF8.GetByteCount(json), diff, rngRepeat = a == b };
         }
 
-        internal static void RequireTraining(BotExperiment job)
+        internal static void RequireTraining(BotExperiment job, bool evaluation = false)
         {
-            if (job.Purpose != "training" || !job.Full || job.ExploreCard != null ||
+            if (job.Purpose != (evaluation ? "evaluation" : "training") || !job.Full || job.ExploreCard != null ||
                 job.Seats.Any(s => s.Difficulty != Script.Net.Godot.BotDifficulty.Medium))
-                throw new InvalidDataException("Only full medium training games are supported");
+                throw new InvalidDataException("Expected full medium games for the selected partition");
         }
 
         internal static void Run(string manifest)
@@ -98,7 +98,13 @@ namespace Script.Tests
                     var result = Path.Combine(folder, "receipt.json");
                     if (File.Exists(result)) throw new InvalidDataException("Worker requires fresh job folders");
                     var job = BotExperiment.Load(input);
-                    RequireTraining(job);
+                    RequireTraining(job, settings.Evaluation);
+                    if (settings.Evaluation && File.Exists(Path.Combine(folder, "branch.json")))
+                    {
+                        using var control = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "branch.json")));
+                        if (control.RootElement.GetProperty("Mode").GetString() != "policy")
+                            throw new InvalidDataException("Evaluation only accepts frozen policies");
+                    }
                     SeededRandomSource.SeedOverride = job.Seed;
                     var worker = new BotSimulationWorker(folder, settings);
                     timer.Restart();

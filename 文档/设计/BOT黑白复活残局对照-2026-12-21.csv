@@ -1,0 +1,33 @@
+﻿种子,构筑,策略,复活席位,先手席位,对手,复活胜,结束回合,己方分,敌方分,抓空终局,伊尔级零费横置回合,朱苏德拉进场回合及实抽,食腐怪打出次数,终局证据,批次,程序集SHA256
+98225000,慈悲,revival-v1,1,1,white-anglican,0,12,7,3,1,[],"[(5, 1), (9, 1), (11, 5)]",0,"Terminal draw batch failed for P1=True, P2=False; expected winner=2",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225003,慈悲,revival-v1,1,2,yellow-white-spells,0,26,6,7,1,[],"[(23, 3)]",0,"Terminal draw batch failed for P1=True, P2=True; expected winner=2",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225006,慈悲,revival-v1,2,1,red-black-bell,0,11,6,3,1,[],"[(6, 1), (9, 7)]",0,"Terminal draw batch failed for P1=False, P2=True; expected winner=1",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225007,慈悲,revival-v1,2,2,yellow-white-spells,0,15,6,4,1,"[9, 10, 11]","[(12, 1)]",0,"Terminal draw batch failed for P1=False, P2=True; expected winner=1",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225000,慈悲,revival-v2,1,1,white-anglican,1,9,10,3,0,[],"[(5, 1), (9, 1)]",0,"Score threshold P1=8, P2=6; final scores 10/3",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225003,慈悲,revival-v2,1,2,yellow-white-spells,0,23,0,10,0,[],[],0,"Score threshold P1=8, P2=8; final scores 0/10",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225006,慈悲,revival-v2,2,1,red-black-bell,1,9,9,6,0,[],"[(6, 1), (8, 1)]",0,"Score threshold P1=8, P2=8; final scores 6/9",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225007,慈悲,revival-v2,2,2,yellow-white-spells,0,15,6,4,1,"[9, 10, 11]","[(12, 1)]",0,"Terminal draw batch failed for P1=False, P2=True; expected winner=1",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225000,凋零食腐怪,revival-v1,1,1,white-anglican,1,10,10,2,0,[],"[(10, 1)]",1,"Score threshold P1=8, P2=6; final scores 10/2",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225003,凋零食腐怪,revival-v1,1,2,yellow-white-spells,0,18,4,10,0,[11],[],4,"Score threshold P1=8, P2=8; final scores 4/10",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225006,凋零食腐怪,revival-v1,2,1,red-black-bell,0,14,6,3,1,[],"[(10, 1)]",2,"Terminal draw batch failed for P1=False, P2=True; expected winner=1",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225007,凋零食腐怪,revival-v1,2,2,yellow-white-spells,1,14,9,4,0,"[9, 10, 11]","[(12, 1)]",3,"Score threshold P1=8, P2=8; final scores 4/9",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225000,凋零食腐怪,revival-v2,1,1,white-anglican,1,10,10,2,0,[],"[(10, 1)]",1,"Score threshold P1=8, P2=6; final scores 10/2",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225003,凋零食腐怪,revival-v2,1,2,yellow-white-spells,0,18,4,10,0,[11],[],4,"Score threshold P1=8, P2=8; final scores 4/10",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225006,凋零食腐怪,revival-v2,2,1,red-black-bell,1,12,9,3,0,[],[],1,"Score threshold P1=8, P2=8; final scores 3/9",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225007,凋零食腐怪,revival-v2,2,2,yellow-white-spells,1,14,10,4,0,"[9, 10, 11]","[(12, 1)]",3,"Score threshold P1=8, P2=8; final scores 4/10",close,6E7D559A507CBA674477F3E922D2BF8C88E4B50F2D0024DA1F1F2915FE1E3590
+98225007,慈悲,revival-v1,2,2,yellow-white-spells,0,15,6,4,1,"[9, 10, 11]","[(12, 1)]",0,"Terminal draw batch failed for P1=False, P2=True; expected winner=1",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225100,凋零食腐怪,revival-v1,1,1,white-anglican,0,8,0,9,0,[],"[(7, 1)]",0,"Score threshold P1=8, P2=8; final scores 0/9",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225102,凋零食腐怪,revival-v1,2,1,red-black-bell,1,8,8,5,0,[],"[(2, 1), (8, 1)]",0,"Score threshold P1=8, P2=8; final scores 5/8",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225007,慈悲,revival-v1-no-tap,2,2,yellow-white-spells,1,11,8,4,0,[],"[(10, 1)]",0,"Score threshold P1=8, P2=8; final scores 4/8",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225100,凋零食腐怪,revival-v2,1,1,white-anglican,0,8,0,9,0,[],"[(7, 1)]",0,"Score threshold P1=8, P2=8; final scores 0/9",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225102,凋零食腐怪,revival-v2,2,1,red-black-bell,1,8,8,5,0,[],"[(2, 1), (8, 1)]",0,"Score threshold P1=8, P2=8; final scores 5/8",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225007,凋零食腐怪,revival-v1,2,2,yellow-white-spells,1,14,9,4,0,"[9, 10, 11]","[(12, 1)]",3,"Score threshold P1=8, P2=8; final scores 4/9",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225101,凋零食腐怪,revival-v1,1,2,green-black-renown,0,8,0,10,0,[],[],1,"Score threshold P1=8, P2=8; final scores 0/10",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225103,凋零食腐怪,revival-v1,2,2,yellow-white-spells,1,12,9,3,0,"[8, 9]","[(6, 1), (11, 1)]",1,"Score threshold P1=8, P2=6; final scores 3/9",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225007,凋零食腐怪,revival-v1-no-tap,2,2,yellow-white-spells,1,11,8,4,0,[],[],1,"Score threshold P1=8, P2=8; final scores 4/8",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225101,凋零食腐怪,revival-v2,1,2,green-black-renown,0,8,0,10,0,[],[],1,"Score threshold P1=8, P2=8; final scores 0/10",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225103,凋零食腐怪,revival-v2,2,2,yellow-white-spells,1,12,9,3,0,"[8, 9]","[(6, 1)]",1,"Score threshold P1=8, P2=6; final scores 3/9",verify-close,76C602CDDC7DB0BD4B505E0888EC1368585CFCE1DFB6B0100DF293C53EE57358
+98225007,慈悲,revival-v2,2,2,yellow-white-spells,1,12,8,4,0,[],"[(10, 1)]",0,"Score threshold P1=8, P2=8; final scores 4/8",close-final,6EB6C5ED33E5018F18EACCFE89C7802ACB30BC427AB718AAAE6EE5450729C64D
+98225007,凋零食腐怪,revival-v2,2,2,yellow-white-spells,1,11,8,4,0,[],"[(10, 1)]",1,"Score threshold P1=8, P2=8; final scores 4/8",close-final,6EB6C5ED33E5018F18EACCFE89C7802ACB30BC427AB718AAAE6EE5450729C64D
+98225103,凋零食腐怪,revival-v2,2,2,yellow-white-spells,1,11,6,3,0,[],"[(6, 1), (9, 1)]",2,"Score threshold P1=8, P2=6; final scores 3/6",close-final,6EB6C5ED33E5018F18EACCFE89C7802ACB30BC427AB718AAAE6EE5450729C64D
+98225003,凋零食腐怪,revival-v2,1,2,yellow-white-spells,0,18,4,10,0,[11],[],4,"Score threshold P1=8, P2=8; final scores 4/10",close-final,6EB6C5ED33E5018F18EACCFE89C7802ACB30BC427AB718AAAE6EE5450729C64D

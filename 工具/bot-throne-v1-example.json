@@ -1,0 +1,19 @@
+{
+  "FirstPlayer": 1,
+  "Full": true,
+  "Purpose": "training",
+  "Seats": [
+    {
+      "Difficulty": "Medium",
+      "Id": "white-anglican",
+      "StrategyVersion": "angel-pivot"
+    },
+    {
+      "DeckPath": "res://Decks/纯蓝王座会.json",
+      "Difficulty": "Medium",
+      "Id": "blue-throne",
+      "StrategyVersion": "throne-v1"
+    }
+  ],
+  "Seed": 98213004
+}

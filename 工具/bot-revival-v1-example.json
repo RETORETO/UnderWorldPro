@@ -1,0 +1,19 @@
+{
+  "Purpose": "training",
+  "Full": true,
+  "Seed": 98225002,
+  "FirstPlayer": 1,
+  "Seats": [
+    {
+      "Id": "revival",
+      "DeckPath": "res://工具/bot-revival-cibei-control.json",
+      "Difficulty": "Medium",
+      "StrategyVersion": "revival-v1"
+    },
+    {
+      "Id": "red-black-bell",
+      "Difficulty": "Medium",
+      "StrategyVersion": "curve-patient-eye"
+    }
+  ]
+}

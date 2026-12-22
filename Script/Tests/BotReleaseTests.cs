@@ -25,8 +25,9 @@ namespace Script.Tests
                         level == BotDifficulty.Medium ? "angel-pivot" : "angel-tenure", row.Strategy);
                     else if (deck.Id == "yellow-white-spells") Assert.AreEqual("spell-force-window", row.Strategy);
                     else if (deck.Id == "green-black-renown") Assert.AreEqual("renown-victory", row.Strategy);
-                    else Assert.AreEqual("baseline", row.Strategy);
-                    if (row.Strategy != "baseline") Assert.IsTrue(BotCurvePlanner.IsCurve(row.Strategy));
+                    else Assert.AreEqual(BotRelease.ChallengeStrategy(deck.Id) ?? "baseline", row.Strategy);
+                    if (row.Strategy != "baseline" && BotRelease.ChallengeStrategy(deck.Id) == null)
+                        Assert.IsTrue(BotCurvePlanner.IsCurve(row.Strategy));
                     expected++;
                 }
             using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(BotRelease.FileName));

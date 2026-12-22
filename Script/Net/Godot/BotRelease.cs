@@ -27,6 +27,16 @@ namespace Script.Net.Godot
             return Convert.ToHexString(hash.Finish());
         }
 
+        internal static string ChallengeStrategy(string id) => id switch
+        {
+            "red-black-modern" => BotTactics.ModernBell,
+            "blue-black-throne" => BotTactics.StreetLane,
+            "bell-mages" => BotTactics.SilencerVersion,
+            "radio-luoteren" => BotTactics.NightmareVersion,
+            "revival" => BotTactics.RevivalEndVersion,
+            _ => null
+        };
+
         internal static Selection Resolve(string path, BotDifficulty difficulty)
         {
             string id = BotDeckCatalog.ProfileIdOf(path);
@@ -66,7 +76,7 @@ namespace Script.Net.Godot
                     row.GetProperty("Rollback").GetString() != "baseline" ||
                     version == "baseline" && selected != BotParameters.Default) return Fallback("parameters");
                 var strategy = row.TryGetProperty("StrategyVersion", out var field) ? field.GetString() : "baseline";
-                if (strategy != "baseline" &&
+                if (strategy != "baseline" && strategy != ChallengeStrategy(id) &&
                     !(id == "white-anglican" && strategy is "angel-tenure" or "angel-pivot") &&
                     !(id == "yellow-white-spells" && strategy == "spell-force-window") &&
                     !(id == "green-black-renown" && strategy == "renown-victory") &&

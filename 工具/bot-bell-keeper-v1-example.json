@@ -1,0 +1,21 @@
+{
+  "FirstPlayer": 1,
+  "Full": true,
+  "Purpose": "training",
+  "Seats": [
+    {
+      "DeckPath": "res://Decks/红黄鸣钟横置.json",
+      "Difficulty": "Medium",
+      "Id": "bell-mages",
+      "StrategyVersion": "bell-mages-v2"
+    },
+    {
+      "Archetype": "red-black-bell",
+      "DeckPath": "res://Decks/红黑鸣钟教派（现代）.json",
+      "Difficulty": "Medium",
+      "Id": "red-black-modern",
+      "StrategyVersion": "bell-keeper-v1"
+    }
+  ],
+  "Seed": 99511005
+}

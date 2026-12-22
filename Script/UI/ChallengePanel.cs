@@ -44,7 +44,7 @@ namespace Script.UI
             for (int i = 0; i < count; i++)
             {
                 var rival = SoloChallenge.Rivals[first + i];
-                int x = left + i % 4 * (width + gap);
+                int x = left + (4 - Math.Min(4, count - i / 4 * 4)) * (width + gap) / 2 + i % 4 * (width + gap);
                 int y = top + i / 4 * (height + gap);
                 var frame = new Panel { Position = new(x, y), Size = new(width, height) };
                 UITheme.ApplyPanel(frame, 0.94f);
@@ -91,7 +91,9 @@ namespace Script.UI
                     "XQ/XQ031_molandazhujiao" => (new Rect2(66, 95, 308, 231), 454f),
                     "XG/XG001_yinyaotanqiuzhe" => (new Rect2(56, 72, 272, 204), 400f),
                     "BH/BH007_quanjishou" => (new Rect2(82, 72, 288, 216), 454f),
-                    _ => (new Rect2(60, 96, 280, 210), 400f)
+                    "XQ/XQ005_tianhuodejieliewa" => (new Rect2(65, 92, 308, 231), 449f),
+                    "WM/WM095_wuyediantai" => (new Rect2(70, 92, 308, 231), 458f),
+                    _ => (new Rect2(60, 76, 272, 204), 400f)
                 };
                 float scale = texture.GetWidth() / sourceWidth;
                 cover.Texture = new AtlasTexture

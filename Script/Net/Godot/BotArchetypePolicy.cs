@@ -41,7 +41,9 @@ namespace Script.Net.Godot
         {
             _snapshot = snapshot;
             _seat = seat;
-            _archetype = HasPolicy(archetype) ? archetype : null;
+            archetype = BotTactics.BasePoolStyle(archetype);
+            _archetype = BotTactics.IsRevival(archetype) ? BotTactics.RevivalStyle :
+                HasPolicy(archetype) ? archetype : null;
             _cards = _archetype == null ? Array.Empty<ZoneCardRef>()
                 : snapshot?.Zones?.Where(c => c != null).ToArray() ?? Array.Empty<ZoneCardRef>();
             _own = _cards.Where(c => c.ZoneOwnerId == seat || c.ZoneOwnerId <= 0 && c.ControllerId == seat)
@@ -79,7 +81,7 @@ namespace Script.Net.Godot
         }
 
         private static bool HasPolicy(string archetype) => archetype is Anglican or Green or Spells or Blue
-            or Locking or Monastery or Matriarch or Criminal or Baku or Exposure or Radio;
+            or Locking or Monastery or Matriarch or Criminal or Baku or Exposure or Radio or BotTactics.RadioStyle or BotTactics.RevivalStyle;
 
         private static bool Known(ZoneCardRef card) =>
             card != null && !card.IsHidden && !string.IsNullOrEmpty(card.TemplateUid);
@@ -759,6 +761,28 @@ namespace Script.Net.Godot
                     if (keep.Count < 2) KeepCode("XQ023");
                     KeepAssets(CardColor.White);
                     KeepAssets(CardColor.Gray);
+                    break;
+                case BotTactics.RevivalStyle:
+                    KeepCode("XQ028");
+                    KeepCode("BQ082");
+                    if (!Contains("BQ082")) KeepCode("JC133");
+                    if (Contains("JC130")) KeepCode("JC130");
+                    else if (Contains("BQ074")) KeepCode("BQ074");
+                    else if (!Contains("BQ082") && !Contains("JC133")) KeepCode("BH037");
+                    Keep(candidates.Where(BotTactics.LargeRevival)
+                        .OrderByDescending(c => Id(c) is "BQ059" or "CQ010")
+                        .Take(Contains("BQ082") && (Contains("JC130") || Contains("BQ074")) ? 2 : 1));
+                    break;
+                case BotTactics.RadioStyle:
+                    KeepCode("WM095");
+                    KeepCode("WM063");
+                    KeepCode("WM004");
+                    KeepCode("JZ062");
+                    if (Contains("WM095") && (Contains("WM063") || Contains("WM004")))
+                    {
+                        KeepCode("XQ041");
+                        KeepCode("JC100");
+                    }
                     break;
                 case Radio:
                     KeepCode("WM004");

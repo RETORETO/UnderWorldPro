@@ -1,0 +1,19 @@
+{
+  "FirstPlayer": 2,
+  "Full": true,
+  "Purpose": "training",
+  "Seats": [
+    {
+      "Difficulty": "Medium",
+      "Id": "green-black-renown",
+      "StrategyVersion": "renown-victory"
+    },
+    {
+      "DeckPath": "res://Decks/红黄鸣钟横置.json",
+      "Difficulty": "Medium",
+      "Id": "bell-mages",
+      "StrategyVersion": "bell-mages-v2"
+    }
+  ],
+  "Seed": 98223105
+}

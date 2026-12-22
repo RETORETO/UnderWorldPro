@@ -15,10 +15,15 @@ namespace Script.IO
 
         internal static readonly Rival[] Rivals =
         {
-            new("red-black-bell", "钟鸣 BOT", "JC/JC045_zhongbaijisi"),
+            new("red-black-modern", "现代红黑鸣钟 BOT", "JC/JC119_shoumiren"),
             new("white-anglican", "圣公会 BOT", "XQ/XQ031_molandazhujiao"),
             new("yellow-white-spells", "黄白法术 BOT", "XG/XG001_yinyaotanqiuzhe"),
-            new("green-black-renown", "黑绿威名 BOT", "BH/BH007_quanjishou"),
+            new("green-black-renown", "绿黑速攻 BOT", "BH/BH007_quanjishou"),
+            new("blue-black-throne", "蓝黑王座会 BOT", "JC/JC030_juxingbianfu"),
+            new("bell-mages", "红黄鸣钟 BOT", "XQ/XQ005_tianhuodejieliewa"),
+            new("radio-luoteren", "午夜电台 BOT", "WM/WM095_wuyediantai"),
+            new("revival", "黑白复活 BOT", "BQ/BQ059_yierjizhandoujiqun"),
+            new("red-black-bell", "早期红黑鸣钟 BOT", "JC/JC045_zhongbaijisi"),
         };
 
         // 每套卡组独立记录已通过的最高难度，0 未通关，1 简单，2 普通，3 困难。

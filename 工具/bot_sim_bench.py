@@ -68,7 +68,9 @@ def play(folder, games, mode, assembly):
         b.save(entry,games[0])
     else:
         entry = folder/'bench.sim.json'
-        b.save(entry,dict(Count=len(games),Compact=mode!='full',Probe=mode=='probe',IdleMs=1000,Direct=mode=='direct'))
+        evaluation = games[0]['Purpose']=='evaluation'
+        b.require(all(g['Purpose']==games[0]['Purpose'] for g in games),'mixed simulator partitions')
+        b.save(entry,dict(Count=len(games),Compact=mode!='full',Probe=mode=='probe',IdleMs=1000,Direct=mode=='direct',Evaluation=evaluation))
         for j,game in enumerate(games):
             b.save(folder/f'{j:03}'/'input.json',game)
     p=launch(folder,entry)
@@ -174,18 +176,30 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('-o',type=Path,required=True)
     parser.add_argument('--count',type=int,default=12)
-    parser.add_argument('--seed',type=int,default=98101000)
+    parser.add_argument('--seed',type=int)
     parser.add_argument('--branches',type=int,default=0,help='number of same/alternate branch triplets')
     parser.add_argument('--runs',default='cold:1,full:1,compact:1,direct:1,direct:4,direct:8,probe:1')
     parser.add_argument('--soak-workers',type=int,default=0,
                         help='each extra worker repeats the whole seed set in rotated order')
+    parser.add_argument('--pool',choices=('legacy','players','evaluation'),default='legacy')
+    parser.add_argument('--offset',type=int,default=0,help='global offset in the player schedule')
     args=parser.parse_args()
+    if args.seed is None:
+        args.seed={'legacy':98101000,'players':98300000,'evaluation':98500000}[args.pool]
+    b.require(args.offset>=0 and (not args.offset or args.pool!='legacy'), 'invalid offset')
+    b.require(args.pool!='evaluation' or not args.branches, 'no training branches during evaluation')
     b.require(args.count>0 and 0<=args.soak_workers<=32 and
               (not args.soak_workers or args.count<=128), 'invalid soak or game count')
     root=args.o.resolve()
     root.mkdir(parents=True,exist_ok=False)
     assembly=b.sha(b.DLL.read_bytes())
-    games=[job(i,args.seed) for i in range(args.count)]
+    if args.pool == 'legacy':
+        games=[job(i,args.seed) for i in range(args.count)]
+        seats=[1+i%2 for i in range(args.count)]
+    else:
+        import bot_player_pool
+        seats,games=zip(*bot_player_pool.schedule(args.count,args.seed,evaluation=args.pool=='evaluation',start=args.offset))
+        b.save(root/'schedule.json',dict(pool=args.pool,assembly=assembly,subjectSeats=seats,games=games))
     baseline=None
     for run in filter(None,args.runs.split(',')):
         mode,w=run.split(':')
@@ -206,7 +220,7 @@ def main():
                       f'worker state leaked or replay diverged at seed {key}')
     b.require(0<=args.branches<=len(games),'invalid branch count')
     for i in range(args.branches):
-        branch_test(root/f'branch-{i}',games[i],1+i%2,assembly)
+        branch_test(root/f'branch-{i}',games[i],seats[i],assembly)
     b.require(assembly==b.sha(b.DLL.read_bytes()),'assembly changed')
     print('Simulation checks complete.',flush=True)
 

@@ -38,7 +38,9 @@ namespace Script.Net.Godot
 
         internal double RadioTokenLanding(string area, int tokenPower)
         {
-            if (_archetype != "rumor-radio" || _snapshot.FirstPlayerId != _seat || _phase < CombatInvestigation || _phase > CombatPower)
+            if (_poolVersion == NightmareVersion && _snapshot.FirstPlayerId == _seat && IsWinningClaim(area, _seat) &&
+                NeededPower(area) == 1 && _stack.Any(e => !IsEnemy(e) && e.EffectId == RadioReturn)) return 180;
+            if (_archetype is not ("rumor-radio" or RadioStyle) || _snapshot.FirstPlayerId != _seat || _phase < CombatInvestigation || _phase > CombatPower)
                 return 0;
             int remaining = RadioRemainingPower(area, tokenPower);
             if (remaining <= 0 || remaining > tokenPower) return 0;

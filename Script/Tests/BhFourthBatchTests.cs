@@ -210,6 +210,7 @@ namespace Script.Tests
             var bh010Tmpl = LoadCard("BH", "BH010_moqidadang");
             var seer = JzWmFixture.Field(g, bh011Tmpl, 1, 0);
             JzWmFixture.Field(g, bh010Tmpl, 1, 0);
+            Assert.AreEqual(2, seer.CurrentDefense, "BH011 卡图左下角印刷防御为 2，进场时应为 2");
             Assert.IsTrue(seer.HasCurrentKeyword("威名"), "BH011 应具有固有威名关键词");
 
             ClearHand(g, 1);

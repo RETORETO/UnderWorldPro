@@ -1,0 +1,83 @@
+{
+  "deckName": "黑白复活",
+  "cards": [
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC130_shenruyanjiu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC133_caokongsishi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ059_yierjizhandoujiqun.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/LC/LC013_yuanguxianzudehuiying.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ034_linggan.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BH/BH037_saiyiladeyunshifengbao.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ073_anning.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ028_mingxiangzhe.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ074_binglitanjiu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ081_diaolingshifuguai.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/LC/LC014_midalun.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC052_zhongyandeshikoudi.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/CQ/CQ010_zhusudelanapishentimu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ054_atamasifengxianyishi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC091_mousha.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ082_duyaozhuanjiasaibasidian.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ087_hequesehuangjinzhishe.tres",
+      "copies": 3
+    }
+  ],
+  "councils": [
+    {
+      "templatePath": "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres",
+      "copies": 1
+    }
+  ]
+}

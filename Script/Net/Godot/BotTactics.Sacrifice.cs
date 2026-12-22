@@ -37,11 +37,17 @@ namespace Script.Net.Godot
                 {
                     // The cluster's existing card-selection strategy also determines the useful X.
                     if (effectId != "BQ059_4_RecruitByPrintedCost") yield break;
-                    variable = ClusterRecruit(source, option.Amount, 0).Cost;
+                    variable = IsRevival(_archetype) && TapToKeepDistrict(source)
+                        ? 0 : ClusterRecruit(source, option.Amount, 0).Cost;
                     continue;
                 }
+                double PaymentLoss(ActivationPaymentSnap payment) =>
+                    _archetype == RadioStyle && option.Slot == ActivationCostSlot.Cards &&
+                    effectId is RadioCurb or RadioReturn && Find(payment.Uid) is { } handCard
+                        ? -RadioMaterial(handCard, effectId, _player?.AvailableMana ?? 0)
+                        : MaterialLoss(payment);
                 var candidates = option.Candidates.Where(card => !option.ExcludesTarget || card.Uid != target)
-                    .OrderBy(MaterialLoss).ToArray();
+                    .OrderBy(PaymentLoss).ToArray();
                 var next = new List<(Dictionary<ActivationCostSlot, ActivationPaymentSnap[]> Materials, double Loss)>();
                 foreach (var plan in plans)
                 {
@@ -66,7 +72,7 @@ namespace Script.Net.Godot
                     if (baseline == null) continue;
                     var alternatives = baseline.Select(card => Pick(card.Uid)).Where(cards => cards != null);
                     foreach (var pick in alternatives.Prepend(baseline))
-                        next.Add((new(plan.Materials) { [option.Slot] = pick }, plan.Loss + pick.Sum(MaterialLoss)));
+                        next.Add((new(plan.Materials) { [option.Slot] = pick }, plan.Loss + pick.Sum(PaymentLoss)));
                 }
                 plans = next.OrderBy(plan => plan.Loss).Take(5).ToList();
             }

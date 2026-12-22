@@ -199,6 +199,27 @@ namespace Script.Net.Godot
                 Stat(victim, CombatType.Strength) <= 0 && SilverPower(victim) <= 0;
         }
 
+        internal bool WaitForPeace(string source, string target)
+        {
+            if (_phase is not (ActionFirst or ActionSecond) || Find(target) is not { } blade ||
+                blade.ControllerId != 3 - _seat || !Character(blade) ||
+                ImminentHandLoss(source) || HasPendingEnemyTarget(source)) return false;
+
+            // A pass on a nonempty stack only resolves the top entry. Re-evaluate
+            // the legal targets after resolution, including the newly arrived body.
+            if (_stack.Length != 0) return true;
+            bool ourStep = _phase == (_snapshot.FirstPlayerId == _seat ? ActionFirst : ActionSecond);
+            if (!ourStep && !OpponentPassed) return true;
+            // On our own second step passing first can close the last action-only window.
+            if (_phase == ActionFirst && ourStep && _player?.TemporaryMana == 0) return true;
+
+            var area = blade.ZoneDetailId;
+            if (area == null || PeaceInvestigation(target) > 0) return false;
+            var allies = _cards.Where(c => c.ControllerId == _seat && c.ZoneDetailId == area);
+            return allies.Any(SnapshotFilter.IsAreaCovert) && !allies.Any(Character) &&
+                !(ProjectedClaimant(area) == 3 - _seat && IsWinningClaim(area, 3 - _seat));
+        }
+
         internal int PeaceProtection(string uid)
         {
             var blade = Find(uid);

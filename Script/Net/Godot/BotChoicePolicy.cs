@@ -37,7 +37,7 @@ namespace Script.Net.Godot
             _difficulty = difficulty;
             _tactics = tactics;
             _opponent = opponent;
-            _archetype = archetype;
+            _archetype = BotTactics.IsRevival(archetype) ? BotTactics.RevivalStyle : BotTactics.BasePoolStyle(archetype);
         }
 
         private EffectData FindEffect(string uid, string id)
@@ -146,7 +146,10 @@ namespace Script.Net.Godot
         internal IEnumerable<string> OrderForBottom(IEnumerable<string> cards) => cards.OrderBy(BoardValue);
 
         internal IEnumerable<string> OrderHand(IEnumerable<string> cards, bool discard)
-            => _request.CardLoss != ChoiceLossKind.None ? OrderTargets(cards)
+            => _archetype == BotTactics.RevivalStyle && (discard || _request.CardLoss == ChoiceLossKind.Discard ||
+                _request.SourceEffectId is "JC130_1_DrawTwoDiscardOne" or "BQ074_2_Draw3ThenDiscard1")
+                ? cards.OrderByDescending(uid => _tactics.RevivalDiscard(Card(uid)))
+                : _request.CardLoss != ChoiceLossKind.None ? OrderTargets(cards)
                 : discard ? cards.OrderBy(HandValue) : cards.OrderByDescending(HandValue);
 
         internal void RedrawRegionHand(ChoiceResult result)
@@ -167,6 +170,9 @@ namespace Script.Net.Godot
         {
             if (_request.OptionUids == null) return null;
             var options = _request.OptionUids.Zip(_request.SecretDuelScores, (uid, score) => (uid, score)).ToArray();
+            if (_archetype == BotTactics.RevivalStyle && options.Length > 1)
+                return options.OrderByDescending(c => c.score).ThenByDescending(c => BotTactics.LargeRevival(Card(c.uid)))
+                    .ThenBy(c => HandValue(c.uid)).First().uid;
             if (keepWheel && options.Length > 1 && _tactics.KeepWheelInHand())
             {
                 var alternatives = options.Where(c => !BotTactics.IsCard(Card(c.uid), "XQ002")).ToArray();
@@ -235,6 +241,8 @@ namespace Script.Net.Godot
             int Marks(int seat, string name) => _snapshot?.Zones?.FirstOrDefault(c => c?.ControllerId == seat
                 && c.Zone == CardZone.CouncilZone)?.Counters?.TryGetValue(name, out int marks) == true ? marks : 0;
             int secret = Marks(_seat, Script.Manager.CouncilMarks.Secret);
+            if (BotTactics.IsRevival(archetype) && (secret < 2 || _tactics.RevivalReady))
+                return Script.Manager.SecretDuelRule.OwnSecretOption;
             var forecast = _tactics.EndHandForecast(_seat);
             var foe = _tactics.EndHandForecast(3 - _seat);
             double hidden = 0.6 + 6 * Math.Clamp(forecast.Projected - forecast.Limit, 0, 3);
@@ -349,6 +357,25 @@ namespace Script.Net.Godot
         {
             var actions = Effect?.Actions;
             var card = Card(uid);
+            if (_archetype == BotTactics.RevivalStyle)
+            {
+                if (_tactics.RevivalEndgame && _request.SourceEffectId == "CQ010_3_PrepareStepTokenIfMostCardsInHand")
+                    return _tactics.RevivalMark(uid);
+                if (_tactics.RevivalEndgame && _request.SourceEffectId == BotTactics.Scavenger)
+                {
+                    if (card?.Zone == CardZone.Graveyard) return -_tactics.RevivalValue(card, null, BotTactics.Corpse);
+                    if (card?.Zone == CardZone.AttachedZone) return card.ControllerId == _seat ? -200 : 40 + BoardValue(uid);
+                }
+                if (card?.Zone == CardZone.Graveyard && _request.SourceEffectId is BotTactics.Corpse or BotTactics.Expert or BotTactics.Serpent)
+                    return _tactics.RevivalValue(card, Card(_request.SourceUid)?.ZoneDetailId, _request.SourceEffectId);
+                if (card?.Zone == CardZone.Hand && card.ZoneOwnerId == _seat &&
+                    (_request.CardLoss == ChoiceLossKind.Discard || _request.SourceEffectId is
+                        "JC130_1_DrawTwoDiscardOne" or "BQ074_2_Draw3ThenDiscard1"))
+                    return _tactics.RevivalDiscard(card);
+            }
+            if (_archetype == BotTactics.MageStyle && _request.RequestKind == ChoiceRequest.Kind.SelectTarget &&
+                _request.SourceEffectId is BotTactics.MageTap or BotTactics.MageBounce)
+                return _tactics.MageTarget(card, _request.SourceEffectId == BotTactics.MageBounce);
             if (_request.SourceEffectId == "TK008_1_SacrificeThreeDestroyArea")
                 return _request.RequestKind == ChoiceRequest.Kind.SelectActivationCost
                     ? -_tactics.CultistSacrificeLoss(card) : _tactics.RuinPlacement(uid);
@@ -422,6 +449,13 @@ namespace Script.Net.Godot
                 return _tactics.SealingRemoval(_request.SourceUid, card);
             if (_request.SourceEffectId is "WM066_3a_NightmareWhenOtherSealed" or "WM066_3b_NightmareWhenSelfSealed" or
                 "JZ060_1_DeathSpawnNightmare") return _tactics.NightmareLanding(uid);
+            if (_archetype == BotTactics.RadioStyle)
+            {
+                if (_request.SourceEffectId is BotTactics.RadioCurb or BotTactics.RadioReturn && card?.Zone == CardZone.Hand)
+                    return _tactics.RadioMaterial(card, _request.SourceEffectId, Player?.AvailableMana ?? 0);
+                if (_request.SourceEffectId is "Keyword_传闻" or "JC100_2_SealSelfOnCharacter")
+                    return _tactics.RadioCarrier(uid, Card(_request.SourceUid));
+            }
             if (_request.SourceEffectId == "Keyword_传闻" && (_archetype is "rumor-radio" or "purple-matriarch" or "black-purple-criminals"))
                 return _tactics.RumorHost(uid, Card(_request.SourceUid));
             if (_request.SourceEffectId == "BQ049_1_CoreCommandModes" &&
@@ -526,7 +560,7 @@ namespace Script.Net.Godot
         internal bool SkipIndependentSlot(string uid) => _request.SlotOptional &&
             Effect is { ContinueWithoutLostTarget: true, MinChosenSlots: <= 0 } && SequentialTargetScore(Card(uid)) is < 0;
 
-        private bool IsCocoonSearch => _archetype == "rumor-radio" &&
+        private bool IsCocoonSearch => _archetype is "rumor-radio" or BotTactics.RadioStyle &&
             _request.RequestKind == ChoiceRequest.Kind.SelectDeckCard &&
             _request.SourceEffectId == "JZ062_2_EnterSearchPurpleNonHumanSealSelf";
 
@@ -821,6 +855,8 @@ namespace Script.Net.Godot
 
         internal bool WantsOptionalPayment()
         {
+            if (_archetype == BotTactics.RadioStyle && _request.SourceEffectId == "JC100_3_PayToWeakenSealingHost")
+                return _tactics.RadioFangPay(Card(_request.SourceUid));
             var effect = Effect;
             if (effect == null) return true;
             if (effect.Timing == EffectTiming.AreaWinTrigger)
@@ -856,10 +892,13 @@ namespace Script.Net.Godot
             {
                 string id = _request.OptionEffectIds?.ElementAtOrDefault(index);
                 var effect = FindEffect(_request.OptionUids[index], id);
-                bool decline = (_archetype is "rumor-radio" or "purple-matriarch" or "black-purple-criminals") &&
+                bool decline = (_archetype is BotTactics.RadioStyle or "rumor-radio" or "purple-matriarch" or "black-purple-criminals") &&
                     id == "WM069_2_BlankSealedHost" &&
                     (_request.OptionSealedHostControllers?.ElementAtOrDefault(index) == _seat ||
                      Card(Card(_request.OptionUids[index])?.SealedByUid)?.ControllerId == _seat);
+                if (_tactics.RevivalEndgame) decline |= _tactics.SkipRevivalTrigger(id);
+                if (_archetype == BotTactics.MageStyle)
+                    decline |= _tactics.DeclineMageTrigger(id, _request.OptionUids[index]);
                 if ((_tactics.PlanOptions & BotPlanOptions.AnglicanScore) != 0)
                     decline |= _tactics.DelayProfessorClaim(_request.OptionUids[index], id,
                         _request.OptionDrawCounts?.ElementAtOrDefault(index) ?? 0);

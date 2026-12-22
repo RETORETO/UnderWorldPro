@@ -515,7 +515,7 @@
       "FirstStrikeInvestigation": 0,
       "FirstStrikeStrength": 0,
       "FirstStrikePower": 0,
-      "Defense": 1,
+      "Defense": 2,
       "ExtraCostDescription": null,
       "IsExtraCostMandatory": false,
       "Effects": [

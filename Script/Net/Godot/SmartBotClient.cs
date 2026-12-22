@@ -78,6 +78,7 @@ namespace Script.Net.Godot
         /// <summary>日志前缀。</summary>
         public string Tag { get; set; }
         internal string Archetype { get; set; }
+        internal bool Throne { get; init; }
         internal bool PlanCurve { get; set; }
         internal BotPlanOptions PlanOptions { get; init; }
         internal SurvivalTrial Survival { get; init; }
@@ -347,6 +348,7 @@ namespace Script.Net.Godot
                 PlayTargetOf, new BotBrain.ActionContext
                 {
                     Archetype = Archetype,
+                    Throne = Throne,
                     PlanCurve = PlanCurve,
                     PlanOptions = PlanOptions,
                     Survival = Survival,
@@ -376,6 +378,7 @@ namespace Script.Net.Godot
                     AbilitySide = (uid, effect) => BotPlayProfile.TargetSideForActions(Ability(uid, effect)?.Actions),
                     AbilityCost = (uid, effect) => Ability(uid, effect)?.Cost,
                     AbilityOf = Ability,
+                    ActivationSlots = MaxActivationsPerTurn - _activationsThisTurn,
                     CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
                         Ability(uid, effect) != null,
                     PlayCost = PlayCost,

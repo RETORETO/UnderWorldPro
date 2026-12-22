@@ -1,0 +1,19 @@
+{
+  "FirstPlayer": 1,
+  "Full": true,
+  "Purpose": "training",
+  "Seats": [
+    {
+      "DeckPath": "res://Decks/蓝黑王座会.json",
+      "Difficulty": "Medium",
+      "Id": "blue-black-throne",
+      "StrategyVersion": "blue-black-throne-timing-lane"
+    },
+    {
+      "Difficulty": "Medium",
+      "Id": "red-black-bell",
+      "StrategyVersion": "curve-patient-eye"
+    }
+  ],
+  "Seed": 99525000
+}

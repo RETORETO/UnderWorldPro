@@ -192,6 +192,26 @@ namespace Script.Net.Godot
             return values[budget, woundBudget];
         }
 
+        // Score a legal transfer of combat icons only after the source's battle
+        // and before the recipient's. Callers supply card-specific costs/benefits.
+        internal int LaterBattleTransfer(string sourceUid, string targetUid, int blades)
+        {
+            var from = Find(sourceUid);
+            var to = Find(targetUid);
+            if (from == null || to == null || from.ControllerId != _seat || to.ControllerId != _seat ||
+                !Character(from) || !Character(to) || to.IsTapped || blades <= 0 || _stack.Length != 0 ||
+                _phase is < TurnManager.TurnPhase.CombatInvestigation or > TurnManager.TurnPhase.CombatPower)
+                return 0;
+            int a = AreaSlot(from.ZoneDetailId), b = AreaSlot(to.ZoneDetailId);
+            if (a <= 0 || b <= a || _snapshot.CombatAreaNo < a || _snapshot.CombatAreaNo > b ||
+                _snapshot.CombatAreaNo == a && _phase < TurnManager.TurnPhase.CombatStrength ||
+                !Pending(to.ZoneDetailId, CombatType.Strength) ||
+                (Pending(from.ZoneDetailId, CombatType.Power) && !from.IsTapped && Stat(from, CombatType.Power) > 0)) return 0;
+            int lead = Total(to.ZoneDetailId, _seat, CombatType.Strength) -
+                Total(to.ZoneDetailId, 3 - _seat, CombatType.Strength);
+            return lead <= 0 && lead + blades > 0 ? 97 : lead < 0 && lead + blades == 0 ? 52 : 0;
+        }
+
         internal bool ImminentHandLoss(string uid)
         {
             if (_player?.EnemyEffectDiscardBlocked == true ||

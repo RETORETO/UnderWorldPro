@@ -14,8 +14,9 @@ namespace Script.Net.Godot
         {
             if (id == null || batch.Count < 2) return 0;
             bool Includes(string key) => batch.Contains(key);
+            if (_archetype == MageStyle && id == MageTap && Includes(MageBounce)) return 3;
             bool Action(ActionVerb verb) => effect?.Actions?.Any(a => a?.Verb == verb) == true;
-            if (_archetype is "black-purple-criminals" or "rumor-radio")
+            if (_archetype is "black-purple-criminals" or "rumor-radio" or RadioStyle)
             {
                 const string murder = "CQ031_2_DestroyLowestCost";
                 const string revive = "CQ031_3_PutIntoPlayFromGraveOnDuelWon";
@@ -31,7 +32,7 @@ namespace Script.Net.Godot
                     if (Action(ActionVerb.Discard) || id == "CQ026_3_DiscardThenDrawOnDeckCharToGrave") return 2;
                 }
                 if (Includes(cache) && id == revive) return 1;
-                if (_archetype == "rumor-radio" && id is "WM066_3a_NightmareWhenOtherSealed" or "WM066_3b_NightmareWhenSelfSealed")
+                if (_archetype is "rumor-radio" or RadioStyle && id is "WM066_3a_NightmareWhenOtherSealed" or "WM066_3b_NightmareWhenSelfSealed")
                     return 2;
             }
 

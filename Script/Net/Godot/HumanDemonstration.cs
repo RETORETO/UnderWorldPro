@@ -70,7 +70,10 @@ namespace Script.Net.Godot
             bool curve = BotCurvePlanner.IsCurve(release.Strategy);
             _review = new SmartBotClient(session, false, autoLobby: false, autoPoll: false, reviewOnly: true)
             {
-                Archetype = BotDeckCatalog.ProfileIdOf(profile), Difficulty = BotDifficulty.Medium,
+                Archetype = BotTactics.DecisionStyle(release.Strategy, BotDeckCatalog.BaseStyle(BotDeckCatalog.ProfileIdOf(profile))),
+                Throne = BotTactics.UsesThrone(release.Strategy),
+                Survival = BotCurvePlanner.SurvivalOptions(release.Strategy),
+                Difficulty = BotDifficulty.Medium,
                 Parameters = release.Parameters, Release = release, DeckJson = curve ? json : null,
                 PlanCurve = curve, PlanOptions = BotCurvePlanner.Options(release.Strategy),
                 CurveGoals = curve ? BotCurvePlanner.PrintedGoals(json) : null,

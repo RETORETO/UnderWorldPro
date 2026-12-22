@@ -132,6 +132,7 @@ namespace Script.Net.Godot
         {
             public string Archetype { get; init; }
             internal bool PlanCurve { get; init; }
+            internal bool Throne { get; init; }
             internal BotPlanOptions PlanOptions { get; init; }
             internal SurvivalTrial Survival { get; init; }
             internal SpareDeployment DelayedPlay { get; init; }
@@ -160,6 +161,7 @@ namespace Script.Net.Godot
             public Func<string, string, TargetSide> AbilitySide { get; init; }
             public Func<string, string, int?> AbilityCost { get; init; }
             public Func<string, string, EffectData> AbilityOf { get; init; }
+            internal int ActivationSlots { get; init; } = int.MaxValue;
             public Func<string, string, bool> CanPayScoredAbilityCost { get; init; }
             public Func<string, int?> PlayCost { get; init; }
             internal Func<string, string, bool> QualifiesForReveal { get; init; }
@@ -183,8 +185,14 @@ namespace Script.Net.Godot
                 && snap.View?.ViewerPlayerId == seat;
             // These deck experiments do not inherit Bell curve scoring.
             bool competitive = !exploring && context?.CalibrationRules != true;
+            bool throne = competitive && context?.Throne == true;
+            bool mixedThrone = throne && BotTactics.IsMixedThrone(context.Archetype);
+            bool modern = competitive && context?.Archetype==BotTactics.ModernBell;
             bool spellControl = competitive && context?.Archetype == "yellow-white-spells";
-            bool forceWindow = spellControl && (context.PlanOptions == BotPlanOptions.None ||
+            bool revival = competitive && BotTactics.IsRevival(context?.Archetype);
+            bool radioLoop = competitive && BotTactics.BasePoolStyle(context?.Archetype) == BotTactics.RadioStyle;
+            bool mages = competitive && BotTactics.BasePoolStyle(context?.Archetype) == BotTactics.MageStyle;
+            bool forceWindow = mages || spellControl && (context.PlanOptions == BotPlanOptions.None ||
                 (context.PlanOptions & BotPlanOptions.ForceWindow) != 0);
             bool majorBudget = spellControl && curveEnabled && (context.PlanOptions & BotPlanOptions.MajorBudget) != 0;
             bool majorMemory = majorBudget && (context.PlanOptions & BotPlanOptions.MajorMemory) != 0;
@@ -233,6 +241,8 @@ namespace Script.Net.Godot
                 {
                     Kind = PlayerIntent.Kind.MulliganReport,
                     Args = (excluded?.Contains("mulligan") == true ? null
+                        : mixedThrone ? BotTactics.MixedOpening(hand)
+                        : throne ? BotTactics.ThroneMulligan(hand)
                         : angel ? BotTactics.AngelMulligan(hand)
                         : resource ? new BotTactics(snap, seat).ResourceMulligan(hand)
                         : policy.Mulligan(hand, costOf, categoryOf) ??
@@ -338,6 +348,11 @@ namespace Script.Net.Godot
             BotTactics forecast = null;
             BotTactics DelayView() => (tactics.PlanOptions & BotPlanOptions.StagedReveal) == 0 ? tactics
                 : forecast ??= BotTactics.ForContestForecast(snap, seat, context);
+            int reviveReserve = revival ? tactics.RevivalReserve(mana) : 0;
+            int throneReserve = throne ? tactics.ThroneReserve() : 0;
+            int keeperReserve = modern ? tactics.KeeperReserve() : 0;
+            int elderReserve = throne && ownStep && stackEmpty ? tactics.BlueElderReserve(hand) : 0;
+            bool reserveGuard = mages && tactics.ReserveGuard();
             int DelayedReserve() => delayedReserve ??= delayed == null ? 0 : DelayView().DelayedReserve(delayed);
             int Reserve() => reservedMana ??= Math.Max(BotTactics.PlanWindowBudget(Responses(), untappedAssets,
                 renown: tactics.RenownBudget).Cost, Math.Max(RitualReserve(), Math.Max(RadioReserve(), DelayedReserve())));
@@ -350,6 +365,17 @@ namespace Script.Net.Godot
                 double loss = tactics.ResponseLoss(futureWindows, move, untappedAssets, nextMana, privilege,
                     tactics.RenownBudget, quote, consumesSource);
                 return Math.Min(72, loss * 2) +
+                    (reserveGuard && cost > temporary && nextMana < 2 &&
+                        !BotTactics.IsCard(Visible(move.Args[0]), "XQ005") &&
+                        !BotTactics.IsCard(Visible(move.Args[0]), "JC004") ? 119 : 0) +
+                    (reviveReserve > nextMana && cost > temporary && move.Kind != PlayerIntent.Kind.RevealCovert &&
+                        !BotTactics.IsCard(Visible(move.Args[0]), "BQ082") &&
+                        !BotTactics.IsCard(Visible(move.Args[0]), "JC133") ? 185 : 0) +
+                    (keeperReserve > nextMana && cost>temporary && move.Kind!=PlayerIntent.Kind.RevealCovert &&
+                        move.Args.Length<3 && !BotTactics.IsCard(Visible(move.Args[0]),"JZ054") ? 130 : 0) +
+                    (elderReserve>nextMana && cost>temporary && move.Kind!=PlayerIntent.Kind.RevealCovert &&
+                        !BotTactics.IsCard(Visible(move.Args[0]),"JC032") ? 140 : 0) +
+                    (throneReserve > nextMana && cost > temporary && move.Kind != PlayerIntent.Kind.RevealCovert ? 155 : 0) +
                     (major.Cost > 0 && nextMana < major.Cost && cost > temporary &&
                         move.Args[0] != major.Uid && move.Args[0] != cover.Shield &&
                         move.Args[0] != cover.Blink && move.Args[0] != seeker ? majorPenalty : 0) +
@@ -407,7 +433,11 @@ namespace Script.Net.Godot
                     (BotTactics.IsCard(c, "XQ029") || BotTactics.IsCard(c, "JC078")));
             bool redirectSilver = spellControl && curseTrial != BotPlanOptions.None &&
                 (context.PlanOptions & BotPlanOptions.SilverRedirect) != 0 && ownStep && stackEmpty;
-            var tracedOffers = redirectSilver || pivot || context?.Trace != null || context?.Exploration != null || planAngel && angelCover
+            bool orderReveals = tactics.ThronePlanning && stackEmpty && phase is >= TurnManager.TurnPhase.PreCombat and <= TurnManager.TurnPhase.CombatPower &&
+                view?.PayableRevealUids?.Count > 1;
+            bool streetPlacement = tactics.StreetTrial && ownStep && stackEmpty && snap.TurnCount > 2 &&
+                hand.Any(c => BotTactics.IsCard(c, "JC084"));
+            var tracedOffers = streetPlacement || tactics.SeparateLane && ownStep && stackEmpty || orderReveals || redirectSilver || pivot || context?.Trace != null || context?.Exploration != null || planAngel && angelCover
                 ? new List<(PlannedAction Action, double Score)>() : null;
             bool hasPaidAction = false;
             var monkActions = new List<(string Source, string Effect, double Score)>();
@@ -572,6 +602,8 @@ namespace Script.Net.Godot
                 string uid = card.Uid;
                 string key = "play:" + uid;
                 if (Excluded(key) || blockedPlays?.Contains(uid) == true) return;
+                if (modern && (BotTactics.IsCard(card,"JC119") ||
+                    BotTactics.IsCard(card,"JZ037") && !tactics.HardCastEnd())) return;
                 if (resource && BotTactics.IsCard(card, "WM011") && tactics.SaveManager(hand.Count)) return;
                 var template = context?.TemplateOf?.Invoke(uid);
                 var replacement = BotTactics.IsCard(card, "WM055") && card.Zone == CardZone.Hand &&
@@ -668,6 +700,7 @@ namespace Script.Net.Godot
                         (BotTactics.IsCard(card, "XG006") || BotTactics.IsCard(card, "WM055"))) return;
                     // XG003 moves its target to the bottom. MoveToZone in general is neutral.
                     if (spellControl && BotTactics.IsCard(card, "XG003") && Control(target) != 3 - seat) return;
+                    if (forceWindow && BotTactics.IsCard(card, "BQ073") && tactics.WaitForPeace(uid, target)) return;
                     if (competitive && target != null && tactics.DelayGate(card, target)) return;
                     if (competitive && !stackEmpty && effects is [ { } removal ] &&
                         tactics.RedundantRemoval(target, removal)) return;
@@ -679,6 +712,16 @@ namespace Script.Net.Godot
                         adjustment = tap - score;
                     }
                     double bonus = policy.PlayBonus(card, area, target);
+                    if (revival && card.Zone == CardZone.Hand) bonus += tactics.RevivalPlay(card, area);
+                    if (radioLoop && card.Zone == CardZone.Hand) bonus += tactics.RadioPlay(card);
+                    if (throne) bonus += tactics.ThronePlay(card, area) + tactics.BlueTempo(card,area);
+                    if (mixedThrone)
+                    {
+                        int plan = tactics.MixedPlay(card, area, hand);
+                        if (plan <= BotArchetypePolicy.Hold) return;
+                        bonus += plan;
+                    }
+                    if (mages && card.Zone == CardZone.Hand) bonus += tactics.MagePlay(card, area);
                     if (replacement != null)
                     {
                         int renewal = tactics.StorageScore(replacement.Uid, BotTactics.StorageRoute.Replace,
@@ -852,6 +895,25 @@ namespace Script.Net.Godot
                         OfferTargeted(PlayerIntent.Kind.PlayCard, variantKey, value, target, cast, targetPrice, args, reserved);
                 }
 
+                if (mixedThrone && BotTactics.IsCard(card, "JZ054"))
+                {
+                    int answer = tactics.MixedRitual();
+                    if (answer > 0) Candidate(answer, null);
+                    return;
+                }
+                if (modern && BotTactics.IsCard(card,"JZ054"))
+                {
+                    int answer=tactics.RitualValue();
+                    if (tactics.SelfRitual()) Candidate(175,null);
+                    else if (answer>0) Candidate(55+answer,null);
+                    return;
+                }
+                if (modern && BotTactics.IsCard(card,"JC049") && tactics.LibraryBudget()>=2 &&
+                    tactics.KeeperVictim()!=null)
+                {
+                    Candidate(185,null);
+                    return;
+                }
                 if ((renown & BotPlanOptions.Answer) != 0 && BotTactics.IsCard(card, "JZ054"))
                 {
                     int answer = tactics.RitualValue();
@@ -879,8 +941,9 @@ namespace Script.Net.Godot
                         foreach (string target in blinkTargets)
                         {
                             if (competitive && tactics.PendingFriendlyGate(target)) continue;
-                            double flicker = tactics.Flicker(target, printedCost, ownStep);
-                            if (ownStep && stackEmpty && !tactics.ProtectLead && !tactics.FullSpellHand)
+                            double flicker = mages ? tactics.MageFlicker(target, printedCost, context.PlayCost ?? costOf)
+                                : tactics.Flicker(target, printedCost, ownStep);
+                            if (!mages && ownStep && stackEmpty && !tactics.ProtectLead && !tactics.FullSpellHand)
                                 flicker = Math.Max(flicker, tactics.PaidProtectionCycle(template, uid, target,
                                     printedCost, Spendable(), context?.PlayCost ?? costOf, flicker: true));
                             if (flicker > 0) Candidate(flicker - score, null, target);
@@ -1014,6 +1077,11 @@ namespace Script.Net.Godot
                             int price = targetPrices?.TryGetValue(target, out int quoted) == true ? quoted : printedCost;
                             int recovery = tactics.StorageScore(target, BotTactics.StorageRoute.Dispel, mana - price, shieldFloor);
                             if (recovery > 0) Candidate(recovery - score, null, target);
+                            continue;
+                        }
+                        if (mixedThrone && tactics.MixedRemoval(card, Visible(target), printedCost) is int valueForTarget)
+                        {
+                            if (valueForTarget > 0) Candidate(valueForTarget, null, target);
                             continue;
                         }
                         if ((renown & BotPlanOptions.Answer) != 0 && (context.PlanOptions & BotPlanOptions.HostSafety) != 0
@@ -1173,7 +1241,28 @@ namespace Script.Net.Godot
                     }
                     if ((renown & BotPlanOptions.Boxer) != 0 && ab.EffectId == "BH007_3_QuickGainBlackBlade" &&
                         !tactics.BoxerPayment(ab.Uid)) continue;
+                    if (revival && (ab.EffectId == "MSJC009_1_DrawIfFirstPlayer" && tactics.StopOptionalDraw ||
+                        BotTactics.IsCard(Visible(ab.Uid), "BQ074") && tactics.LibraryBudget() <= 4)) continue;
                     double bonus = policy.AbilityBonus(ab.Uid, ab.EffectId, ab.Target);
+                    if (mages && ab.EffectId == BotTactics.GuardTap)
+                    {
+                        int tap = tactics.GuardValue(ab.Uid, ab.Target);
+                        if (tap <= 0) continue;
+                        bonus = tap;
+                    }
+                    if (throne && ab.EffectId is BotTactics.Funds or BotTactics.Crest)
+                    {
+                        if (tactics.FundThroneReveal(ab.EffectId)) bonus = 145;
+                        else if (tactics.FundThronePlay(ab.EffectId, hand, context.PlayCost ?? costOf)) bonus = 50;
+                        else continue;
+                    }
+                    if (throne && ab.EffectId == "JC039_2_LatentAlly" && !Threatened(ab.Target)) continue;
+                    if (throne && ab.EffectId == "JC028_A_ReturnAsBloodAttachment")
+                    {
+                        bonus = tactics.LaterBattleTransfer(ab.Uid, ab.Target, 1);
+                        if (bonus <= 0) bonus = tactics.BloodServantReturn(ab.Uid, ab.Target, false);
+                        if (bonus <= 0) continue;
+                    }
                     if (resource && ab.EffectId == BotTactics.ManagerMana)
                     {
                         if (!canFund || fundedScore < 35) continue;
@@ -1235,7 +1324,7 @@ namespace Script.Net.Godot
                         bonus = tactics.BlueConcealResponse(ab.Uid);
                         if (bonus <= 0) continue;
                     }
-                    if (context?.Archetype == "blue-dragon-feast" &&
+                    if ((throne || context?.Archetype == "blue-dragon-feast") &&
                         ab.EffectId is "XG010_1_SearchBlood" or "BQ027_3_QuickSacrificeDrinkBlood")
                     {
                         var blood = tactics.BloodAbility(ab.Uid, ab.Target, ab.EffectId == "XG010_1_SearchBlood");
@@ -1320,6 +1409,16 @@ namespace Script.Net.Godot
                         if (exposure is <= 0) continue;
                         bonus = exposure ?? bonus;
                     }
+                    if (revival && ab.EffectId == BotTactics.Fleet)
+                    {
+                        if (!tactics.TapToKeepDistrict(ab.Uid)) continue;
+                        bonus = 175;
+                    }
+                    if (radioLoop && tactics.RadioActivation(ab.Uid, ab.EffectId, mana, ownStep, context.ActivationSlots) is double radioBonus)
+                    {
+                        if (radioBonus <= 0) continue;
+                        bonus = radioBonus;
+                    }
                     if (context?.Archetype == "rumor-radio" && ab.EffectId is "WM004_2_QuickFlickerSelf" or "WM004_3_QuickDiscardReturnSelf")
                     {
                         bonus = tactics.RadioAnchorAbility(ab.Uid, ab.EffectId, mana);
@@ -1333,6 +1432,8 @@ namespace Script.Net.Godot
                         else if (tactics.PaidActionBonus(ab.Uid, ab.EffectId, ab.Target, mana) is double paid)
                             bonus = paid;
                     }
+                    if (modern && !stackLocked && ab.EffectId=="JC042_1_CostReduce2" &&
+                        tactics.RitualDiscount(hand,context.PlayCost ?? costOf)) bonus=185;
                     if (preserve > 0) bonus = preserve;
                     if (bonus <= BotArchetypePolicy.Hold) continue;
                     if (abilityIsSafe?.Invoke(ab.Uid, ab.EffectId) == false &&
@@ -1406,6 +1507,27 @@ namespace Script.Net.Godot
                     stackEmpty && !Threatened(card.Uid) &&
                     tactics.WaitForSilverCover(card, mana - cost, context.PlayCost ?? costOf)) continue;
                 double bonus = policy.RevealBonus(card, card.ZoneDetailId);
+                if (modern && BotTactics.IsCard(card,"JC119"))
+                {
+                    if (!tactics.KeeperReady(card)) continue;
+                    bonus=235;
+                }
+                if (revival && BotTactics.IsCard(card, "BQ082"))
+                {
+                    if (tactics.DelayUntilCombat(Threatened(card.Uid), tactics.RevivalReady)) continue;
+                    bonus = 180;
+                }
+                if (mages && tactics.SilencerReveal(card, Threatened(card.Uid)) is int silence)
+                {
+                    if (silence <= 0) continue;
+                    bonus = silence;
+                }
+                else if (mages && tactics.MageWait(card)) continue;
+                if (throne && BotTactics.Ambusher(card))
+                {
+                    if (view?.PayableRevealUids?.Contains(card.Uid) != true || !tactics.ThroneOpen(card)) continue;
+                    bonus = 155;
+                }
                 if (shieldStart || peaceEnd) bonus = Math.Max(bonus, 95);
                 if ((silverDevelopment & BotPlanOptions.SilverEntry) != 0 && ownStep && stackEmpty &&
                     !Threatened(card.Uid) && BotTactics.IsCard(card, "XG001"))
@@ -1454,6 +1576,8 @@ namespace Script.Net.Godot
                     timing += stackEmpty ? tactics.DefenseSwing(card.ZoneDetailId, now, next)
                         : tactics.DefenseReveal(card.ZoneDetailId, now, next);
                 }
+                if (tactics.ThronePlanning && !Threatened(card.Uid))
+                    timing += tactics.RevealOutlook(card) - tactics.CovertPointCost(card) + tactics.RevealWindowValue(card, cost);
                 double revealReserve = Threatened(card.Uid) ? 0 : ReservePenalty(cost, card.Uid, PlayerIntent.Kind.RevealCovert);
                 OfferReserved(PlayerIntent.Kind.RevealCovert, "reveal:" + card.Uid, timing + bonus - cost
                     + (advanced?.CharacterPlay(template, card.ZoneDetailId, cost, revealingUid: card.Uid) ?? 0)
@@ -1493,7 +1617,22 @@ namespace Script.Net.Godot
                                 policy.WouldRevealSilverNow(mana - price, context.TemplateOf?.Invoke(uid)?.Cost ?? -1))
                                 continue;
                             double bonus = policy.ConcealBonus(card, area);
+                            if (mages) bonus += tactics.SilencerDeployment(card, area, mana - price);
+                            if (revival) bonus += tactics.ExpertConceal(card, area, mana - price);
+                            if (radioLoop && tactics.RadioKeep(card) > 0) bonus -= 90;
                             if (bonus <= BotArchetypePolicy.Hold || Excluded("deploy:" + uid + "@" + area)) continue;
+                            if (throne) bonus += tactics.ThroneDeploy(card, area, mana - Math.Max(price, temporary));
+                            if (tactics.ThronePlanning)
+                            {
+                                int lane = tactics.CovertLane(card, area);
+                                if (tactics.StreetTrial && BotTactics.IsCard(card, "JC084") && lane <= BotArchetypePolicy.Hold) continue;
+                                bonus += lane;
+                            }
+                            if (modern && BotTactics.IsCard(card,"JC119"))
+                            {
+                                bonus=tactics.KeeperDeployment(area,mana-Math.Max(price,temporary));
+                                if (bonus<=BotArchetypePolicy.Hold) continue;
+                            }
                             bonus += tactics.GreenEmployeeSetup(card, area, Spendable(), context?.PlayCost ?? costOf);
                             if (resource && BotTactics.IsCard(card, "WM011"))
                                 bonus += tactics.ManagerCovert(area, Spendable() - price, context.PlayCost ?? costOf);
@@ -1528,6 +1667,11 @@ namespace Script.Net.Godot
                     // Keep the legal opportunity for diagnostics, but never offer a relic as a spell deck asset.
                     if (spellControl && BotTactics.IsCard(card, "XG006")) continue;
                     double assetBonus = policy.AssetBonus(card);
+                    if (throne) assetBonus += mixedThrone ? tactics.MixedAsset(card, hand) : tactics.ThroneAsset(card, hand);
+                    if (modern) assetBonus += tactics.ModernAsset(card,hand);
+                    if (revival) assetBonus += tactics.RevivalAsset(card);
+                    if (radioLoop) assetBonus += tactics.RadioAsset(card);
+                    if (mages) assetBonus += tactics.MageAsset(card, hand);
                     if (spellControl)
                     {
                         if ((curseTrial & BotPlanOptions.SpellYellow) != 0)
@@ -1556,6 +1700,7 @@ namespace Script.Net.Godot
                         && hand.Count(c => BotTactics.IsCard(c, "XQ002")) == 1 && tactics.LibraryBudget() < 10)
                         assetBonus -= 140;
                     if (assetBonus <= BotArchetypePolicy.Hold) continue;
+                    if (revival && assets < 5) assetBonus += reviveReserve > 0 ? 180 : 47;
                     if (resource) assetBonus += tactics.ResourceAsset(card, hand);
                     if (saveAnswers) assetBonus -= tactics.AnswerCommitment(card, hand);
                     if (readyRoles?.Contains(uid) == true && assets >= 4) assetBonus -= 78;
@@ -1593,6 +1738,50 @@ namespace Script.Net.Godot
             Offer(PlayerIntent.Kind.Pass, "pass", 0);
             var plans = tracedOffers == null ? null : new Dictionary<string, PlanTrace>();
             var selected = turnPlanner?.Select(best, bestScore, plans) ?? best;
+            if (orderReveals && selected is { Kind: PlayerIntent.Kind.RevealCovert } flip)
+            {
+                int rank = tactics.RevealOrder(Visible(flip.Args[0]));
+                foreach (var offer in tracedOffers.Where(o => o.Action.Kind == PlayerIntent.Kind.RevealCovert &&
+                    o.Score > 0 && view.PayableRevealUids.Contains(o.Action.Args[0])).OrderByDescending(o => o.Score))
+                {
+                    int next = tactics.RevealOrder(Visible(offer.Action.Args[0]));
+                    if (next <= rank) continue;
+                    rank = next;
+                    selected = offer.Action;
+                    plans[offer.Action.Key] = new PlanTrace(null, null, "reveal-order");
+                }
+            }
+            if (tracedOffers != null && selected is { Args: { Length: 2 } } staged &&
+                (tactics.SeparateLane && staged.Kind == PlayerIntent.Kind.DeployCovert ||
+                 streetPlacement && staged.Kind == PlayerIntent.Kind.PlayCard && BotTactics.IsCard(Visible(staged.Args[0]), "JC084")) &&
+                plans.GetValueOrDefault(staged.Key)?.Decision == null)
+            {
+                // Only rerank legal, equally priced destinations of the selected card.
+                string uid = staged.Args[0];
+                bool hidden = staged.Kind == PlayerIntent.Kind.DeployCovert;
+                var costs = hidden ? null : view?.PlayTargets?.Find(row => row.SourceUid == uid)?.TargetCosts;
+                int LanePrice(string region) => hidden ? DeployCost(region) : costs?.GetValueOrDefault(region, 1) ?? 1;
+                int price = LanePrice(staged.Args[1]);
+                // Deploying first still leaves the asset action if another card is available.
+                int laneBudget = mana - Math.Max(price, temporary);
+                if (hidden && tactics.ProjectLane && tracedOffers.Any(o => o.Action.Kind == PlayerIntent.Kind.EstablishAsset &&
+                    o.Action.Args is { Length: 1 } && o.Action.Args[0] != uid && o.Score > 0)) laneBudget++;
+                var ranked = tracedOffers.Where(o => o.Action.Kind == staged.Kind && o.Action.Args.Length == 2 &&
+                    o.Action.Args[0] == uid && LanePrice(o.Action.Args[1]) == price &&
+                    plans.GetValueOrDefault(o.Action.Key)?.Decision == null)
+                    .OrderByDescending(o => hidden && tactics.ProjectLane
+                        ? tactics.RevealLaneRank(Visible(uid), o.Action.Args[1], laneBudget) : default)
+                    .ThenByDescending(o => (plans.GetValueOrDefault(o.Action.Key)?.PlanScore ?? o.Score) +
+                        (hidden ? tactics.InvestigationLane(Visible(uid), o.Action.Args[1], mana - Math.Max(price, temporary))
+                                : tactics.StreetLanding(o.Action.Args[1])))
+                    .ThenByDescending(o => o.Action.Key == staged.Key).FirstOrDefault();
+                if (ranked.Action.Key != null && ranked.Action.Key != staged.Key)
+                {
+                    selected = ranked.Action;
+                    plans[ranked.Action.Key] = new PlanTrace(plans.GetValueOrDefault(ranked.Action.Key)?.PlanScore,
+                        null, hidden ? "investigation-lane" : "street-landing");
+                }
+            }
             // Isolate placement from timing. Keep the chosen card, action, price and any explicit sequence.
             if (redirectSilver && selected is { } keyPlay && keyPlay.Args is { Length: 2 } &&
                 keyPlay.Kind is PlayerIntent.Kind.PlayCard or PlayerIntent.Kind.DeployCovert &&
@@ -1724,6 +1913,8 @@ namespace Script.Net.Godot
                 PlanOptions = archetype == "white-anglican"
                     ? paymentOptions & (BotPlanOptions.Angel | BotPlanOptions.AnglicanScore) : BotPlanOptions.None
             };
+            if (BotTactics.IsMixedThrone(archetype) && tactics.MixedChoice(req, r)) return r;
+            if (tactics.KeeperChoice(req,r,templateOf)) return r;
             if (req.RequestKind == ChoiceRequest.Kind.SelectTarget && req.ForceChoice &&
                 string.IsNullOrEmpty(req.SourceEffectId) && tactics.StorageVictim(req.SourceUid, req.OptionUids) is string stored)
             {
@@ -1832,7 +2023,10 @@ namespace Script.Net.Godot
                     if (req.OptionUids?.Count > 0)
                     {
                         var areas = new HashSet<string>(AreaUids(snap));
-                        r.SelectedUid = req.OptionUids.All(areas.Contains) && req.SourceEffectId is not
+                        r.SelectedUid = BotTactics.IsRevival(archetype) && req.SourceEffectId == BotTactics.Corpse &&
+                            req.OptionUids.All(areas.Contains)
+                            ? req.OptionUids.OrderByDescending(a => tactics.RevivalLanding(a, BotTactics.Corpse)).First()
+                            : req.OptionUids.All(areas.Contains) && req.SourceEffectId is not
                                 ("BQ049_1_CoreCommandModes" or "BQ109_1_CoreCommandModes")
                             ? OrderAreasForLanding(snap, seat, req.SourceUid, req.OptionUids, null)
                                 .OrderByDescending(area => tactics.Landing(area, templateOf?.Invoke(req.SourceUid))).First()

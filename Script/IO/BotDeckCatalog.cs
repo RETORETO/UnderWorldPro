@@ -29,7 +29,21 @@ namespace Script.IO
             new("grey-white-exposure", "灰白暴露 BOT"),
             new("rumor-radio", "黑黄紫电台 BOT"),
             new("red-black-bell", "红黑鸣钟教派（早期）"),
+            new("red-black-modern", "红黑鸣钟教派（现代）"),
+            new("blue-black-throne", "蓝黑王座会"),
+            new("bell-mages", "红黄鸣钟横置"),
+            new("radio-luoteren", "黑黄紫电台（二版）"),
+            new("revival", "黑白复活"),
         });
+
+        // The challenge ID is also the progress key. Several decks share a base play style.
+        public static string BaseStyle(string id) => id switch
+        {
+            "red-black-modern" => "red-black-bell",
+            "radio-luoteren" => "rumor-radio",
+            "blue-black-throne" or "bell-mages" or "revival" => "generic",
+            _ => id
+        };
 
         public static string ProfileIdOf(string deckPath)
         {

@@ -103,7 +103,9 @@ def previous_profiles(path, decks, additions=()):
                   or entry["Parameters"] == b.DEFAULT_WEIGHTS), "现行参数表的卡组、档位或回退版本不符")
         strategy = entry.get("StrategyVersion", "baseline")
         b.require(strategy == "baseline" or
-                  (key[0], strategy) == ("yellow-white-spells", "spell-force-window") or
+                  (key[0], strategy) in {("yellow-white-spells", "spell-force-window"),
+                      ("blue-black-throne", "blue-black-throne-street-lane"), ("red-black-modern", "bell-keeper-v1"),
+                      ("bell-mages", "bell-mages-v2"), ("radio-luoteren", "radio-v2"), ("revival", "revival-v2")} or
                   (key[0], strategy) in {("white-anglican", "angel-tenure"), ("white-anglican", "angel-pivot"), ("green-black-renown", "renown-victory")} or
                   key[0] == "red-black-bell" and
                   (strategy in ("curve-basic", "curve-basic-patient") if key[1] == "Normal"

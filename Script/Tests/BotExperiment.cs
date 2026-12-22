@@ -31,10 +31,20 @@ namespace Script.Tests
             if (string.IsNullOrWhiteSpace(Id) || !Regex.IsMatch(Id, @"\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z"))
                 throw new InvalidDataException("需要稳定的 BOT 标识，限英文字母、数字、下划线和连字符");
             var builtin = BotDeckCatalog.Profiles.SingleOrDefault(p => p.Id == Id);
-            var style = Archetype ?? builtin?.Id ?? "generic";
+            var style = Archetype ?? BotDeckCatalog.BaseStyle(builtin?.Id) ?? "generic";
+            if (StrategyVersion is BotTactics.MageVersion or BotTactics.SilencerVersion && (Id != BotTactics.MageStyle || style != "generic"))
+                throw new InvalidDataException("Mage strategy requires the bell-mages experiment seat");
             if (style != "generic" && !BotDeckCatalog.Profiles.Any(p => p.Id == style))
                 throw new InvalidDataException($"未知打法 {style}");
-            if (StrategyVersion != "baseline" && !BotCurvePlanner.IsCurve(StrategyVersion) || string.IsNullOrWhiteSpace(ParameterVersion) ||
+            if (StrategyVersion == BotTactics.ModernBell && (Id != "red-black-modern" || style != "red-black-bell"))
+                throw new InvalidDataException("Modern Bell requires a dedicated red-black-modern experiment seat");
+            bool throne = style == "generic" && (BotTactics.IsMixedThrone(StrategyVersion)
+                ? Id == "blue-black-throne"
+                : StrategyVersion is BotTactics.ThroneVersion or BotTactics.ThroneResponse && Id == "blue-throne");
+            bool radio = StrategyVersion is BotTactics.RadioVersion or BotTactics.NightmareVersion && Id == "radio-luoteren" && style == "rumor-radio";
+            bool revival = StrategyVersion is BotTactics.RevivalVersion or BotTactics.RevivalEndVersion or BotTactics.FleetControl
+                && Id == BotTactics.RevivalStyle && style == "generic";
+            if (!throne && !radio && !revival && StrategyVersion != "baseline" && !BotCurvePlanner.IsCurve(StrategyVersion) || string.IsNullOrWhiteSpace(ParameterVersion) ||
                 !Enum.IsDefined(Difficulty) || Parameters == null ||
                 !new[] { Parameters.AssetBias, Parameters.DrawBias, Parameters.InvestigationBias,
                          Parameters.StrengthBias, Parameters.PowerBias, Parameters.ResponseBias }.All(double.IsFinite))
@@ -95,7 +105,8 @@ namespace Script.Tests
                 throw new InvalidDataException("牌库控制对照需要完整对局及困难席");
             if (!input.Full && input.Purpose is "training" or "evaluation")
                 throw new InvalidDataException("训练和独立评测只允许完整对战");
-            if (input.Seats.Any(s => BotCurvePlanner.IsCurve(s.StrategyVersion)) &&
+            if (input.Seats.Any(s => BotCurvePlanner.IsCurve(s.StrategyVersion) || s.StrategyVersion is BotTactics.ThroneVersion or BotTactics.ThroneResponse ||
+                BotTactics.IsMixedThrone(s.StrategyVersion)) &&
                 (!input.Full || input.Purpose == "exploration"))
                 throw new InvalidDataException("出牌规划只用于完整的玩家对战实验");
             bool targeted = input.ExploreEffect != null || input.ExploreZone != null || input.ExploreBranch != null;

@@ -436,6 +436,7 @@ namespace Script.Tests
                 worker.Summary = new { run.AssemblySha256, run.DeckSha256, run.ActionsSha256, run.DecisionsSha256,
                     run.Outcome, run.Result, run.FirstPlayer, run.ElapsedMs, run.FairPlay, run.Rejections,
                     run.AcknowledgedNoOps, run.HardDeckReorders, actions = run.Actions.Count,
+                    branchActions = worker.Compact && worker.Control != null ? run.Actions : null,
                     decisions = run.ActionDecisions.Count, choices = run.ChoiceDecisions.Count,
                     candidates = run.ActionDecisions.Count(d => d.Candidates?.Length > 1),
                     thinkMs = run.DecisionTiming.Sum(t => t.TotalMs) };
@@ -591,7 +592,9 @@ namespace Script.Tests
                     {
                         Difficulty = difficulty,
                         DeckJson = profile?.DeckJson,
-                        Archetype = profile?.Archetype ?? BotDeckCatalog.ProfileIdOf(run.Decks[i]),
+                        Archetype = BotTactics.DecisionStyle(profile?.StrategyVersion,
+                            profile?.Archetype ?? BotDeckCatalog.ProfileIdOf(run.Decks[i])),
+                        Throne = BotTactics.UsesThrone(profile?.StrategyVersion),
                         PlanCurve = BotCurvePlanner.IsCurve(profile?.StrategyVersion),
                         PlanOptions = BotCurvePlanner.Options(profile?.StrategyVersion),
                         Survival = BotCurvePlanner.SurvivalOptions(profile?.StrategyVersion),
@@ -616,7 +619,7 @@ namespace Script.Tests
                                 action.ActivationPayload)),
                         CalibrationRules = calibration,
                         ReadStatistics = () => playStatistics?.Decisions,
-                        Exploration = winBranch?.Seat == seat ? winBranch : seat == exploreSeat ? subject : support,
+                        Exploration = winBranch?.ForSeat(seat) ?? (seat == exploreSeat ? subject : support),
                         ExplorationInventory = exploring ? snap => BotTactics.ReadOwnLibrary(match?.Game, snap, seat) : null,
                         ObserveDecision = (snap, decision, candidates) =>
                         {

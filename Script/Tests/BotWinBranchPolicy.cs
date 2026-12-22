@@ -17,7 +17,13 @@ namespace Script.Tests
         public sealed record Packet(int Index, int Turn, int Phase, int Area, string State, string CandidateSet,
             string Original, string BaseKind, string[] BaseArgs, string Pick, string AltKind, string[] AltArgs,
             string Family, string Context, bool Selected);
-        public sealed record Input(string Mode, int Seat, Packet Target, Dictionary<string, double> Weights);
+        public sealed record Input(string Mode, int Seat, Packet Target, Dictionary<string, double> Weights,
+            int StartTurn = 0, bool ContestOnly = false, int Rotation = 0, string Trial = null);
+        // Frozen layers are offline policies only. They cannot inject a target or a replay action.
+        private sealed record Layer(int Seat, int StartTurn, int Rotation, string Trial, Dictionary<string,double> Weights);
+        private readonly List<BotWinBranchPolicy> _parents = new();
+        private BotWinBranchPolicy _opponent;
+        internal IExploration ForSeat(int seat) => seat == Seat ? this : _opponent;
         private readonly Input _input;
         private readonly Func<int> _index;
         private readonly string _file;
@@ -40,10 +46,33 @@ namespace Script.Tests
                 (input.Mode is "timing-route-replay" or "timing-flip-only" or "timing-last-card" or "timing-reserve" or "timing-same" or "timing-alternate" or "alternate" or "same" or "mark-early" or "mark-late" or "mark-same") != (input.Target != null) ||
                 (input.Mode is "policy" or "mark-policy") != (input.Weights != null))
                 throw new InvalidDataException("Invalid win branch config");
-            return new(input, index, file);
+            var branch = new BotWinBranchPolicy(input, index, file);
+            using var document = JsonDocument.Parse(File.ReadAllText(file));
+            if (document.RootElement.TryGetProperty("Frozen", out var frozen))
+            {
+                foreach (var layer in frozen.Deserialize<Layer[]>())
+                {
+                    if (layer.Seat is not (1 or 2) || layer.StartTurn < 1 || layer.Rotation < 0 ||
+                        layer.Trial is not ("instant" or "eye" or "battle" or "adapt" or "hold" or "quick" or "greenArea") ||
+                        layer.Weights == null) throw new InvalidDataException("Invalid frozen layer");
+                    var owner = layer.Seat == input.Seat ? branch : branch._opponent ??=
+                        new BotWinBranchPolicy(new Input("policy", layer.Seat, null, new(), int.MaxValue), index, file);
+                    owner._parents.Add(new BotWinBranchPolicy(new Input("policy", layer.Seat, null,
+                        layer.Weights, layer.StartTurn, Rotation: layer.Rotation, Trial: layer.Trial), index, file));
+                }
+            }
+            return branch;
         }
 
-        internal void Save() => File.WriteAllText(_file + ".result", JsonSerializer.Serialize(_rows));
+        internal void Save()
+        {
+            if (_parents.Count > 0 || _opponent != null)
+                File.WriteAllText(_file + ".frozen", JsonSerializer.Serialize(
+                    _parents.Concat(_opponent?._parents ?? new()).Select(p =>
+                        new { p.Seat, Fired = p._rows.Any(x => x.Selected) })));
+            if (_input.Trial!=null) File.WriteAllText(_file+".steps",JsonSerializer.Serialize(_steps));
+            File.WriteAllText(_file + ".result", JsonSerializer.Serialize(_rows));
+        }
         public string[] Mulligan(IReadOnlyList<ZoneCardRef> hand, string[] normal) => normal;
         public ChoiceResult SelectChoice(GameSnapshot snapshot, int seat, ChoiceRequest request, ChoiceResult normal) => normal;
 
@@ -75,6 +104,16 @@ namespace Script.Tests
         public PlannedAction Select(GameSnapshot s, int seat, PlannedAction normal,
             IReadOnlyList<(PlannedAction Action, double Score)> offers)
         {
+            // Resolve a running continuation first. Earlier accepted decisions have priority.
+            foreach (var parent in _parents)
+                if (parent._sequenceUid != null) return parent.Select(s, seat, normal, offers);
+            if (_sequenceUid == null)
+                foreach (var parent in _parents)
+                {
+                    var prior = parent.Select(s, seat, normal, offers);
+                    if (prior.Key != normal.Key) return prior;
+                }
+            if (seat==Seat && _sequenceUid!=null) return ContinueSequence(s,seat,normal,offers);
             if (seat != Seat || _used || (!_input.Mode.StartsWith("mark-", StringComparison.Ordinal) && (!Simple(normal) || offers.Count < 2)) ||
                 (_input.Target != null && _reserved == null && _deferredIndex == null && _index() != _input.Target.Index)) return normal;
             var cards = s.Zones.Concat(s.AreaCards).Where(x => x.Uid != null && !x.IsHidden)
@@ -86,9 +125,9 @@ namespace Script.Tests
                 .GroupBy(x => Key(x.Action)).Select(x => x.First())
                 .Where(x => double.IsFinite(x.Score) || x.Action.Kind != normal.Kind)
                 .OrderByDescending(x => x.Score).ThenBy(x => Key(x.Action), StringComparer.Ordinal)
-                .Take(TimingTrial ? int.MaxValue : 24).ToArray();
+                .Take(TimingTrial || _input.StartTurn>0 ? int.MaxValue : 24).ToArray();
             if (alternatives.Length == 0 && !_input.Mode.StartsWith("mark-", StringComparison.Ordinal)) return normal;
-            string state = null, candidateSet = null;
+            string state = null, candidateSet = null, isolatedKey = null, isolatedAxis = null;
             Packet Describe(PlannedAction a, bool selected)
             {
                 if (state == null)
@@ -99,7 +138,7 @@ namespace Script.Tests
                     candidateSet = Hash(JsonSerializer.Serialize(offers.Select(x => Key(x.Action))
                         .OrderBy(x => x, StringComparer.Ordinal)));
                 }
-                var group = Family(normal, a);
+                var group = isolatedAxis ?? Family(normal, a);
                 return new(_index(), s.TurnCount, s.CurrentPhase, s.CombatAreaNo, state, candidateSet,
                     baseline, normal.Kind.ToString(), normal.Args ?? Array.Empty<string>(), Key(a), a.Kind.ToString(),
                     a.Args ?? Array.Empty<string>(), group, Feature(a), selected);
@@ -107,6 +146,7 @@ namespace Script.Tests
             var timing = TimingTrial ? new BotTactics(s, seat) : null;
             string Feature(PlannedAction a)
             {
+                if (isolatedKey != null) return isolatedKey;
                 if (TimingTrial) return TimingInfo(s, cards, timing, normal, a);
                 var phase = s.Stack.Count > 0 ? "stack" : s.CombatAreaNo > 0 ? "combat" : "open";
                 var mana = own.AvailableMana < 2 ? "low" : own.AvailableMana < 4 ? "mid" : "high";
@@ -115,6 +155,8 @@ namespace Script.Tests
                 var delta = Math.Sign(Cost(a, cards) - Cost(normal, cards));
                 return $"{normal.Kind}>{a.Kind}|{phase}|{mana}|{tempo}|{score}|{delta}";
             }
+            if (_input.StartTurn>0)
+                return Isolated(s,seat,normal,alternatives,cards,Describe,out isolatedKey,out isolatedAxis);
             if (_input.Mode=="timing-route-replay" && _reserved!=null && s.TurnCount!=_routeTurn) return normal;
             if (_input.Mode is "timing-route" or "timing-chain" || _input.Mode=="timing-route-replay" && _reserved!=null)
                 return BellRoute(s,seat,normal,offers,cards,timing,Describe);

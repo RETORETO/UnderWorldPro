@@ -21,6 +21,7 @@ namespace Script.Tests
         {
             string medium = Baseline.Replace("{\"Id\"", "{\"Difficulty\":\"Medium\",\"Id\"");
             BotSimulationWorker.RequireTraining(BotExperiment.Parse(medium));
+            BotSimulationWorker.RequireTraining(BotExperiment.Parse(medium.Replace("training", "evaluation")), evaluation: true);
             foreach (var invalid in new[] { Baseline, medium.Replace("training", "evaluation"),
                          medium.Replace("training", "regression"), medium.Replace("Medium", "Hard") })
             {
@@ -68,7 +69,7 @@ namespace Script.Tests
             Assert.AreEqual("generic", seat.Archetype);
             Assert.AreEqual("名单外", seat.Name);
             Assert.IsFalse(BotDeckCatalog.Profiles.Any(p => p.Id == seat.Id));
-            Assert.AreEqual(12, BotDeckCatalog.Profiles.Count);
+            Assert.AreEqual(17, BotDeckCatalog.Profiles.Count);
         }
 
         public void TestAssetBiasChangesOnlyTheDecisionAtAnAuthorizedWindow()

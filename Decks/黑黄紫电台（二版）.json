@@ -1,0 +1,87 @@
+{
+  "deckName": "黑黄紫电台（二版）",
+  "cards": [
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC100_jianyahuanxiang.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC110_xianrendelvdi.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ062_huanjingzhijian.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ063_shixiangshou.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ041_qidizhimeng.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM069_rudongdezaihuo.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM071_beilandanna.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM001_cuxinxuesheng.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM003_qianjimiaoli.tres",
+      "copies": 1
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/BQ/BQ010_duxinshu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC005_liejieshu.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM004_xiangweizhuanhuashi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/XQ/XQ036_shengjiachongdeqingliyuan.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ054_atamasifengxianyishi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JZ/JZ055_chuanqiluomu.tres",
+      "copies": 2
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM063_heishi.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/JC/JC086_qieshiren.tres",
+      "copies": 3
+    },
+    {
+      "templatePath": "res://Cards/Data/PlayerCards/WM/WM095_wuyediantai.tres",
+      "copies": 3
+    }
+  ],
+  "councils": [
+    {
+      "templatePath": "res://Cards/Data/CouncilCards/JC/MSJC009_mishe.tres",
+      "copies": 1
+    }
+  ]
+}

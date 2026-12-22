@@ -245,6 +245,53 @@ namespace Script.Tests
             }
         }
 
+        public void TestChallengeRosterLoadsAllThreeLevels()
+        {
+            var expected = new Dictionary<string, string>
+            {
+                ["red-black-modern"] = BotTactics.ModernBell, ["white-anglican"] = "white-anglican",
+                ["yellow-white-spells"] = "yellow-white-spells", ["green-black-renown"] = "green-black-renown",
+                ["blue-black-throne"] = BotTactics.StreetLane, ["bell-mages"] = BotTactics.SilencerVersion,
+                ["radio-luoteren"] = BotTactics.NightmareVersion, ["revival"] = BotTactics.RevivalEndStyle
+            };
+            bool previous = LocalMatchLauncher.AutoEnterArena;
+            LocalMatchLauncher.AutoEnterArena = false;
+            LocalMatchLauncher.StopIfRunning();
+            try
+            {
+                for (int index = 0; index < 8; index++)
+                {
+                    var rival = SoloChallenge.Rivals[index];
+                    var path = rival.Deck.DeckPath;
+                    Assert.IsTrue(expected.Remove(rival.Id, out string style), rival.Id);
+                    foreach (var difficulty in Enum.GetValues<BotDifficulty>())
+                    {
+                        var launcher = StartLauncher();
+                        // Exercise locked tiers through the same local launcher without writing player progress.
+                        if (difficulty == BotDifficulty.Normal) launcher.Challenge = rival;
+                        SubmitDecks(launcher, path, path);
+                        launcher.Seat2IsBot = true;
+                        launcher.Seat2BotDifficulty = difficulty;
+                        Assert.IsTrue(launcher.BeginMatch(path, path, out var error), error);
+                        Assert.IsTrue(PumpUntil(() => LocalMatchLauncher.IsInLocalMatch, 30000), rival.Id);
+                        Assert.AreEqual(difficulty, launcher.Bot.Difficulty);
+                        Assert.IsNull(launcher.Bot.Release.Fallback, rival.Id);
+                        Assert.AreEqual(style, launcher.Bot.Archetype, rival.Id);
+                        Assert.AreEqual(rival.Id == "blue-black-throne", launcher.Bot.Throne);
+                        AssertLibraryMode((MatchHost)launcher.Host.Lobby.GetRoom(launcher.RoomId).Match,
+                            difficulty == BotDifficulty.Hard);
+                        LocalMatchLauncher.StopIfRunning();
+                    }
+                }
+                Assert.AreEqual(0, expected.Count);
+            }
+            finally
+            {
+                LocalMatchLauncher.StopIfRunning();
+                LocalMatchLauncher.AutoEnterArena = previous;
+            }
+        }
+
         private void RunHumanVsBot(BotDifficulty difficulty)
         {
             bool prevAutoArena = LocalMatchLauncher.AutoEnterArena;

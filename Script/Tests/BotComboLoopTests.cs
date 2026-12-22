@@ -97,6 +97,83 @@ namespace Script.Tests
             return c;
         }
 
+        public void TestRadioFangReturnsRumorsOnNightmareWithoutFlicker()
+        {
+            var g = Table();
+            var tm = g.TurnManager;
+            var host = Field(g, ChoiceSpecTextSource.LoadByCardId("WM004"));
+            Field(g, ChoiceSpecTextSource.LoadByCardId("WM066"));
+            Asset(g, 1, CardColor.Purple);
+            var radio = BtFixture.Hand(g, "WM095_wuyediantai");
+            g.ZoneManager.MoveToAttachedZone(radio, CouncilMarks.GetCouncil(g.ZoneManager, 1).UID, 1);
+            g.PlayerManager.GrantTemporaryMana(1, 1);
+            var driver = TestGateway.InstallAny(g, new Driver());
+            for (int n = 0; n < 5; n++) Deck(g, "JC125");
+            var dreams = Enumerable.Range(0, 3).Select(_ => BtFixture.Hand(g, "XQ041_qidizhimeng")).ToArray();
+            var fang = BtFixture.Hand(g, "JC100_jianyahuanxiang");
+            int mana = g.PlayerManager.GetAvailableMana(1);
+            var tokens = () => g.ZoneManager.GetZoneCards(CardZone.AreaZone, 1)
+                .Where(c => c.PlayerTemplate?.UID == "TK005_mengyan").ToArray();
+            void Seal(CardInstance payload, CardInstance target, int pending)
+            {
+                driver.Priority = new() { payload.UID, target.UID };
+                if (tm.PriorityPlayerId == 2) tm.Pass(2);
+                Assert.IsTrue(tm.ActivateAbilityWithChoicesAsync(1, host.UID, "WM004_3_QuickDiscardReturnSelf", null, -1)
+                    .GetAwaiter().GetResult(), driver.Trace);
+                for (int n = 0; n < 40 && g.StackManager.Entries.Count() > pending; n++) tm.Pass(tm.PriorityPlayerId);
+                Assert.AreEqual(pending, g.StackManager.Entries.Count(), driver.Trace);
+            }
+            Seal(dreams[0], host, 1);
+            Assert.AreEqual(1, tokens().Length, driver.Trace);
+            var token = tokens().Single();
+            Seal(dreams[1], token, 2);
+            Seal(dreams[2], token, 3);
+            Assert.AreEqual(3, tokens().Length, driver.Trace);
+            Assert.IsTrue(dreams.Skip(1).All(c => c.SealedBy == token));
+            Seal(fang, token, 4);
+            Assert.IsFalse(tokens().Contains(token), driver.Trace);
+            Assert.IsTrue(dreams.Skip(1).Append(fang).All(c => c.CurrentZone == CardZone.Hand), driver.Trace);
+            Assert.AreEqual(1, mana - g.PlayerManager.GetAvailableMana(1));
+            for (int n = 0; n < 24 && !g.StackManager.IsEmpty; n++) tm.Pass(tm.PriorityPlayerId);
+            Assert.IsTrue(g.StackManager.IsEmpty);
+            Assert.AreEqual(CardZone.Hand, host.CurrentZone);
+            Assert.AreEqual(CardZone.Hand, dreams[0].CurrentZone);
+        }
+
+        public void TestRadioTwoDiscardsOneFlicker()
+        {
+            var g = Table();
+            var tm = g.TurnManager;
+            var host = Field(g, ChoiceSpecTextSource.LoadByCardId("WM004"));
+            var radio = BtFixture.Hand(g, "WM095_wuyediantai");
+            g.ZoneManager.MoveToAttachedZone(radio, CouncilMarks.GetCouncil(g.ZoneManager, 1).UID, 1);
+            g.PlayerManager.GrantTemporaryMana(1, 2);
+            var driver = TestGateway.InstallAny(g, new Driver());
+            var draws = Enumerable.Range(0, 3).Select(_ => Deck(g, "JC125")).ToArray();
+            var dreams = Enumerable.Range(0, 2).Select(_ => BtFixture.Hand(g, "XQ041_qidizhimeng")).ToArray();
+            void Activate(string effect)
+            {
+                if (tm.PriorityPlayerId == 2) tm.Pass(2);
+                Assert.IsTrue(tm.ActivateAbilityWithChoicesAsync(1, host.UID, effect, null, -1)
+                    .GetAwaiter().GetResult(), effect + driver.Trace);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                driver.Priority = new() { dreams[i].UID, host.UID };
+                Activate("WM004_3_QuickDiscardReturnSelf");
+                for (int n = 0; n < 20 && g.StackManager.Entries.Count() > i + 1; n++)
+                    tm.Pass(tm.PriorityPlayerId);
+                Assert.AreEqual(i + 1, dreams.Count(c => c.SealedBy == host), driver.Trace);
+                Assert.AreEqual(i + 1, draws.Count(c => c.CurrentZone == CardZone.Hand), driver.Trace);
+                Assert.AreEqual(i + 1, g.StackManager.Entries.Count());
+            }
+            Activate("WM004_2_QuickFlickerSelf");
+            for (int n = 0; n < 20 && !g.StackManager.IsEmpty; n++) tm.Pass(tm.PriorityPlayerId);
+            Assert.IsTrue(g.StackManager.IsEmpty);
+            Assert.IsTrue(dreams.All(c => c.CurrentZone == CardZone.Hand && c.SealedBy == null));
+            Assert.AreEqual(CardZone.AreaZone, host.CurrentZone);
+        }
+
         [Scenario("SCN-BOT-VISION-BQ015-MSJC010-WM004-WM002")]
         public void TestVision_BQ015_MSJC010_WM004_WM002()
         {

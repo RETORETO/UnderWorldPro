@@ -35,7 +35,8 @@ namespace Script.Net.Godot
         {
             _snapshot = snapshot;
             _seat = seat;
-            _archetype = archetype;
+            _poolVersion = archetype;
+            _archetype = BasePoolStyle(archetype);
             _opponent = opponent;
             _ownLibrary = ownLibrary;
             _player = snapshot?.Players?.Find(p => p?.PlayerId == seat);

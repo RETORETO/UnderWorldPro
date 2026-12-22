@@ -1,0 +1,20 @@
+{
+  "Purpose": "training",
+  "Full": true,
+  "Seed": 98224000,
+  "FirstPlayer": 1,
+  "Seats": [
+    {
+      "Id": "radio-luoteren",
+      "Archetype": "rumor-radio",
+      "DeckPath": "res://Decks/黑黄紫电台（二版）.json",
+      "Difficulty": "Medium",
+      "StrategyVersion": "radio-v2"
+    },
+    {
+      "Id": "white-anglican",
+      "Difficulty": "Medium",
+      "StrategyVersion": "angel-pivot"
+    }
+  ]
+}

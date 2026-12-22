@@ -91,6 +91,8 @@ namespace Script.Net.Godot
 
         private double AllyPrice(ZoneCardRef card)
         {
+            if (KeeperCash(card)) return -65;
+            if (Modern && IsCard(card,"JC119") && NaturalDeath(card)) return 100;
             if ((PlanOptions & BotPlanOptions.Recycle) != 0 && LastUse(card)) return 0;
             if ((PlanOptions & BotPlanOptions.Recycle) == 0 && _stack.Any(entry => IsEnemy(entry) && AimsAt(entry, card.Uid) &&
                 (entry.Impact.HasFlag(StackImpact.Removal) || entry.FixedTargetDamage is int damage &&
@@ -161,7 +163,7 @@ namespace Script.Net.Godot
             {
                 if (mana < 1 || DrawBlocked(_seat) || LibraryBudget() <= 0) return DeclinePaidAction;
                 bool last = (PlanOptions & BotPlanOptions.Recycle) != 0 && LastUse(material);
-                if (_phase == TurnManager.TurnPhase.CombatInvestigation && _stack.Length == 0 && !last)
+                if (_phase == TurnManager.TurnPhase.CombatInvestigation && _stack.Length == 0 && !last && !KeeperCash(material))
                     return DeclinePaidAction;
                 double draw = last && source == material ? 9 :
                     9 - price - ProgressTapLoss(uid) + Math.Min(0, LostClaim(source));

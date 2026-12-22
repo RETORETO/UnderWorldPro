@@ -12,7 +12,7 @@ namespace Script.Tests
         private static readonly HashSet<string> Tracked = new(StringComparer.Ordinal)
         {
             "BQ030", "JC034", "BQ039", "BQ031", "BQ036", "WM066", "JZ064", "JZ066",
-            "BQ005", "BQ034", "BQ059", "WM004", "WM058", "BH003", "BH009", "TK008", "XG001", "BH024",
+            "BQ005", "BQ034", "BQ059", "BQ081", "BQ082", "BQ087", "CQ010", "JC133", "JC130", "BQ074", "WM004", "WM095", "WM063", "JC100", "XQ041", "WM058", "BH003", "BH009", "TK008", "XG001", "BH024",
         };
 
         internal sealed record Event(int Turn, string Phase, int Slot, string Kind, string SourceCode, string SourceUid,
@@ -20,7 +20,7 @@ namespace Script.Tests
             int[] DrawnToHand = null, int[] LeftHand = null, int Nightmares = 0,
             string[] TargetUids = null, int? PaidMana = null);
         internal sealed record InPlay(string Uid, string Code, string Area, bool Hidden, bool Tapped, string AttachedTo);
-        internal sealed record Seat(int Player, int Deck, int Mana, int Assets, string[] Hand, InPlay[] Field);
+        internal sealed record Seat(int Player, int Deck, int Mana, int Assets, string[] Hand, InPlay[] Field, int BloodAssets, int RedAssets, int YellowAssets);
         internal sealed record Sample(int Turn, string Phase, int Slot, int Priority, Seat[] Players, string ObservedAt);
         internal sealed class SeatMetrics
         {
@@ -159,7 +159,9 @@ namespace Script.Tests
                 .Select(c => new InPlay(c.UID, Code(c), c.ZoneDetailId, c.IsCovert, c.IsTapped, c.AttachedTo?.UID)).ToArray();
             return new Seat(seat, _game.ZoneManager.GetZoneCards(CardZone.Deck, seat).Count,
                 _game.PlayerManager.GetAvailableMana(seat), _game.ZoneManager.GetZoneCards(CardZone.AssetZone, seat).Count,
-                Hand(seat).Select(Code).ToArray(), field);
+                Hand(seat).Select(Code).ToArray(), field, _game.PlayerManager.GetDomainLoyalty(seat).GetValueOrDefault(MagicDomain.Blood),
+                _game.PlayerManager.GetColorLoyalty(seat).GetValueOrDefault(CardColor.Red),
+                _game.PlayerManager.GetColorLoyalty(seat).GetValueOrDefault(CardColor.Yellow));
         }
 
         public void Dispose()

@@ -377,7 +377,8 @@ namespace Script.Net.Godot
             var difficulty = seat == 1 ? Seat1BotDifficulty : Seat2BotDifficulty;
             var path = seat == 1 ? _seat1DeckPath : _seat2DeckPath;
             var release = BotRelease.Resolve(path, difficulty);
-            string archetype = BotDeckCatalog.ProfileIdOf(path);
+            string archetype = BotTactics.DecisionStyle(release.Strategy,
+                BotDeckCatalog.BaseStyle(BotDeckCatalog.ProfileIdOf(path)));
             bool plan = BotCurvePlanner.IsCurve(release.Strategy);
             string deckJson = plan ? FileAccess.GetFileAsString(path).TrimStart('\uFEFF') : null;
 
@@ -388,6 +389,8 @@ namespace Script.Net.Godot
                 ReadStatistics = () => _playStatistics?.Decisions,
                 ReadRemainingShields = archetype == "white-anglican" ? view => ReadLocalShieldCount(view, seat) : null,
                 Archetype = archetype,
+                Throne = BotTactics.UsesThrone(release.Strategy),
+                Survival = BotCurvePlanner.SurvivalOptions(release.Strategy),
                 Parameters = release.Parameters,
                 DeckJson = deckJson,
                 PlanCurve = plan,
@@ -397,7 +400,7 @@ namespace Script.Net.Godot
                 Difficulty = difficulty,
             };
             if (seat == 1) Seat1Bot = bot; else Bot = bot;
-            GD.Print($"[BotRelease] seat={seat} id={bot.Archetype} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"} strategy={release.Strategy}");
+            GD.Print($"[BotRelease] seat={seat} id={BotDeckCatalog.ProfileIdOf(path)} level={difficulty} version={release.Version} fallback={release.Fallback ?? "none"} strategy={release.Strategy}");
 
             string mode = BothSeatsAreBots ? "双 Bot 对战" : "人机对战";
             GD.Print($"[LocalMatchLauncher] 座位{seat} 已交给 Bot（{bot.Difficulty}，会话座位 {bot.MySeat}），{mode}就绪");

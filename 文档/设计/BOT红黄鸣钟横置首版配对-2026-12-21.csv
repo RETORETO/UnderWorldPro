@@ -1,0 +1,17 @@
+﻿种子,策略,对手,红黄席位,先手,前五回合对抗前红/黄,胜,T5两红三黄,严格按红红黄黄黄,捷列娃出牌,捷列娃选目标,护卫发动,护卫对抗前窗口之前发动,闪烁打出,江莲打出,费南迪尔打出
+98223100,bell-mages-v1,white-anglican,1,1,1/0 2/0 2/1 2/2 2/3,1,1,1,2,3,0,0,0,0,0
+98223100,curve-patient-eye,white-anglican,1,1,1/0 2/0 2/1 3/1 3/2,0,0,0,0,0,4,4,0,0,1
+98223101,bell-mages-v1,green-black-renown,1,2,1/0 1/1 2/1 2/2 2/3,1,1,0,1,1,0,0,0,1,0
+98223101,curve-patient-eye,green-black-renown,1,2,1/0 1/1 1/2 2/2 3/2,0,0,0,0,0,0,0,0,1,0
+98223102,bell-mages-v1,red-black-bell,1,1,1/0 2/0 2/1 2/2 2/3,1,1,1,0,0,0,0,0,1,0
+98223102,curve-patient-eye,red-black-bell,1,1,1/0 2/0 2/1 2/2 2/3,1,1,1,0,0,2,2,0,2,1
+98223103,bell-mages-v1,yellow-white-spells,1,2,1/0 2/0 2/1 2/2 2/2,1,0,0,2,2,0,0,1,1,0
+98223103,curve-patient-eye,yellow-white-spells,1,2,1/0 2/0 2/1 2/2 2/2,1,0,0,0,0,0,0,0,1,0
+98223104,bell-mages-v1,white-anglican,2,1,1/0 2/0 2/1 3/1 3/2,1,0,0,0,0,0,0,0,3,0
+98223104,curve-patient-eye,white-anglican,2,1,1/0 2/0 3/0 3/1 4/1,1,0,0,0,0,1,1,0,0,0
+98223105,bell-mages-v1,green-black-renown,2,2,1/0 2/0 2/1 2/2 2/3,0,1,1,2,2,0,0,1,1,0
+98223105,curve-patient-eye,green-black-renown,2,2,1/0 1/1 2/1 2/2 2/3,0,1,0,1,1,1,1,1,1,1
+98223106,bell-mages-v1,red-black-bell,2,1,1/0 2/0 2/1 2/2 2/3,0,1,1,2,3,0,0,0,2,0
+98223106,curve-patient-eye,red-black-bell,2,1,1/0 1/1 2/1 2/2 3/2,1,0,0,0,0,0,0,0,1,0
+98223107,bell-mages-v1,yellow-white-spells,2,2,1/0 2/0 2/1 2/2 2/3,1,1,1,0,0,0,0,0,0,0
+98223107,curve-patient-eye,yellow-white-spells,2,2,1/0 1/1 1/2 2/2 2/3,1,1,0,0,0,3,3,0,1,0

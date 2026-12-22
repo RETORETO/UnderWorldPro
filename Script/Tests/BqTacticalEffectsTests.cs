@@ -789,6 +789,25 @@ namespace Script.Tests
             Assert.IsTrue(remote.HasKeyword("撤回"), "新地区友军立刻获得撤回");
         }
 
+        public void TestFleetZeroCostTapWithoutRecruit()
+        {
+            var g = BtFixture.Game();
+            var fleet = Field(g, "BQ", "BQ059_yierjizhandoujiqun", 1);
+            JzWmFixture.Settle(g);
+            BtFixture.Action(g);
+            g.TurnManager.CurrentPhase = TurnManager.TurnPhase.CombatStrength;
+            var gateway = TestGateway.InstallAny(g, new PendingGateway { SuspendNumberInput = true });
+            int mana = g.PlayerManager.GetAvailableMana(1);
+            var task = g.TurnManager.ActivateAbilityWithChoicesAsync(1, fleet.UID,
+                "BQ059_4_RecruitByPrintedCost", null, -1);
+            Assert.AreEqual(ChoiceRequest.Kind.NumberInput, gateway.PendingRequestAt(0)?.RequestKind);
+            gateway.AnswerAmountAt(0, 0);
+            Assert.IsTrue(task.GetAwaiter().GetResult());
+            JzWmFixture.Settle(g);
+            Assert.IsTrue(fleet.IsTapped);
+            Assert.AreEqual(mana, g.PlayerManager.GetAvailableMana(1));
+        }
+
         [Scenario("SCN-BQ059-PAID-X-PRINTED-COST-AND-LOCAL-ENTRY")]
         public void TestBQ059_取消不横置_按实际支付X只找印刷费用相同角色进入本地区()
         {
