@@ -41,9 +41,10 @@ namespace Script.Tests
         private const string ShoggothDeck = "res://Script/Tests/Fixtures/seeded-bot-shoggoth.json";
         private const string GasStationUid = "BH058_huangjiaojiayouzhan";
         private const int DefaultSeed = 71;
-        private const int ActionLimit = 2000;
+        // 完整竞技训练、评测和普通回归共用双方有效操作预算，含选择与让过。
+        private const int ActionLimit = 4000;
         // 完整探索局会主动等待配合条件，选择回包及双方让过也各占一步。
-        // 保留停滞、硬超时和所有正式对战的原预算。到达上限仍判失败。
+        // 探索预算独立，停滞及硬超时保护不变。
         private const int FullExplorationActionLimit = 4000;
         private const int ScreeningActionLimit = 70;
         private const int StallMs = 5000;
@@ -239,6 +240,7 @@ namespace Script.Tests
             RequireTerminal(repeat);
             foreach (var run in new[] { first, repeat })
             {
+                Assert.AreEqual(4000, run.Limit, "完整对局应使用统一的有效操作预算");
                 Assert.IsTrue(run.Coverage.Effects.Length > 0);
                 Assert.AreEqual(null, CoverageMismatch(run));
             }

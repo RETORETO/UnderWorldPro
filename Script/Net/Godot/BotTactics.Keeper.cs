@@ -30,9 +30,25 @@ namespace Script.Net.Godot
         }
 
         internal bool HardCastEnd() => LosingBoard && _player.AvailableMana>=9;
+        private bool CargoTrial => _trialVersion is KeeperEyes or KeeperTrial or KeeperSetupTrial;
+        private bool LoadingKeeper => _trialVersion == KeeperSetupTrial &&
+            (StagedKeeper || KeeperHand.Any(x => IsCard(x,"JC119")));
+        internal bool HoldKeeperCargo(ZoneCardRef card) => IsCard(card,"JC052") && LoadingKeeper &&
+            KeeperHand.Count(x => IsCard(x,"JC052")) == 1 && _player.AvailableMana < 7 && !LosingBoard;
+
         internal int ModernAsset(ZoneCardRef c,IReadOnlyList<ZoneCardRef> hand)
         {
+            if (_trialVersion == KeeperEyes && IsCard(c,"JZ040") && hand.Count(x=>IsCard(x,"JZ040"))==1 &&
+                _snapshot.AreaCards.Any(a=>a?.Uid!=null && DirectSkull(c,a.Uid)>0)) return -180;
+            if (_trialVersion == KeeperEyes && IsCard(c,"JC119") && !UsefulCargo) return 15;
             if (IsCard(c,"JC119")) return _snapshot.TurnCount<=7 ? -105 : -22;
+            if (LoadingKeeper && hand.Any(x => IsCard(x,"JC052")))
+            {
+                if (IsCard(c,"JC052") && hand.Count(x => IsCard(x,"JC052")) == 1) return -175;
+                bool red(ZoneCardRef x) => Template(x)?.Colors.Contains(CardColor.Red) == true;
+                if (red(c) && ColorAssets(red)<4 && (ColorAssets(BlackCard)>0 || ColorAssets(red)<2))
+                    return 92;
+            }
             if (StagedKeeper && Template(c)?.Cost>=4 && !KeeperHand.Any(x=>x!=c && !IsCard(x,"JC119"))) return -135;
             if (IsCard(c,"JZ037") && (LosingBoard || hand.Any(x=>IsCard(x,"JC119")))) return -120;
             if (IsCard(c,"JZ054") && hand.Count(x=>IsCard(x,"JZ054"))==1 && RitualValue()>0) return -80;
@@ -44,9 +60,50 @@ namespace Script.Net.Godot
         private bool StagedKeeper => _cards.Any(c=>c.Zone==CardZone.AreaZone && c.ControllerId==_seat &&
             c.IsCovert && IsCard(c,"JC119"));
         private bool SweepReady => _snapshot.AreaCards.Any(a=>a?.Uid!=null && HostileBodies(a.Uid)>=2);
+        // Evaluate the destination again when the keeper dies. A later district may still fight.
+        internal int KeeperLanding(string area, PlayerCardData body)
+        {
+            if (!CargoTrial || area == null || body == null) return 0;
+            if (body.UID.StartsWith("JC094_", StringComparison.Ordinal))
+            {
+                int blades = PrintedStat(body, CombatType.Strength, _snapshot.FirstPlayerId == _seat);
+                if (Pending(area, CombatType.Strength) && FoeBlades(area) - blades >= body.Defense) return -180;
+                return _field[area].Any(c => c.ControllerId == _seat && Character(c) && !IsCard(c,"JC119")) ? 24 : 0;
+            }
+            if (!body.UID.StartsWith("JC052_", StringComparison.Ordinal)) return 0;
+            int value = 0;
+            foreach (var c in _field[area].Where(x => Character(x) || x.IsCovert))
+            {
+                if (c.ControllerId == _seat && IsCard(c,"JC119")) continue;
+                int eye = !c.IsCovert && !c.IsTapped && Pending(area, CombatType.Investigation)
+                    ? Stat(c, CombatType.Investigation) : 0;
+                value += (c.ControllerId == _seat ? -1 : 1) * (30 + 18 * eye);
+            }
+            return value;
+        }
+
+        private bool UsefulCargo => KeeperHand.Any(c => CargoValue(Template(c)) > 0);
+        internal int DirectSkull(ZoneCardRef card, string area)
+        {
+            if (_trialVersion != KeeperEyes || !IsCard(card,"JZ040") || area == null ||
+                !Pending(area, CombatType.Investigation)) return 0;
+            int gap = Total(area,3-_seat,CombatType.Investigation)-Total(area,_seat,CombatType.Investigation);
+            return gap >= 0 && gap < PrintedStat(Template(card),CombatType.Investigation,_snapshot.FirstPlayerId==_seat)
+                ? 145 : 0;
+        }
+
         private int CargoValue(PlayerCardData t)
         {
             if (t==null || t.Cost<4 || !MeetsLoyalty(t)) return 0;
+            if (_trialVersion == KeeperEyes && t.Cost == 4) return 0;
+            if (CargoTrial && t.UID?.Split('_')[0] is "JC052" or "JC094")
+            {
+                int best = _snapshot.AreaCards.Where(a => a?.Uid != null && !_stack.Any(e => e.WonAreaUid == a.Uid))
+                    .Select(a => KeeperLanding(a.Uid, t)).DefaultIfEmpty(0).Max();
+                if (t.UID.StartsWith("JC052_", StringComparison.Ordinal))
+                    return Math.Clamp(150 + best, 60, 220);
+                return best < 0 ? 40 : 135 + best;
+            }
             return t.UID?.Split('_')[0] switch
             {
                 "JZ037" => LosingBoard ? 230 : 0,
@@ -78,6 +135,7 @@ namespace Script.Net.Godot
         }
         internal int KeeperDeployment(string area,int remaining)
         {
+            if (_trialVersion == KeeperEyes && !UsefulCargo) return BotArchetypePolicy.Hold;
             if (StagedKeeper || !KeeperHand.Any(c=>!IsCard(c,"JC119"))) return BotArchetypePolicy.Hold;
             int blades=FoeBlades(area);
             bool alone=!_field[area].Any(x=>x.ControllerId==_seat && Character(x));
@@ -87,6 +145,11 @@ namespace Script.Net.Godot
         internal bool KeeperReady(ZoneCardRef c)
         {
             if (!ContestWindow || _stack.Length!=0 || !KeeperHand.Any(x=>CargoValue(Template(x))>0)) return false;
+            // If a red asset unlocks the sweep next turn, avoid cashing in for filler now.
+            if (_trialVersion == KeeperSetupTrial && !LosingBoard && !HasPendingEnemyTarget(c.Uid) &&
+                KeeperHand.Any(x => IsCard(x,"JC052") && !MeetsLoyalty(Template(x))) &&
+                !KeeperHand.Any(x => CargoValue(Template(x)) >= 130) &&
+                ColorAssets(x => Template(x)?.Colors.Contains(CardColor.Red) == true) >= 2) return false;
             return BeforeLocalContest(c.ZoneDetailId,CombatType.Strength) || NaturalDeath(c) ||
                 KeeperHand.Any(x=>CargoValue(Template(x))>=140) ||
                 _cards.Any(x=>x.ZoneOwnerId==_seat && x.Zone==CardZone.Hand && IsCard(x,"JC049"));

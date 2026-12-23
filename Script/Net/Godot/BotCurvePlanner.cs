@@ -126,7 +126,7 @@ namespace Script.Net.Godot
             "curve-open-eye" => BotPlanOptions.HostSafety | BotPlanOptions.OpeningOnly | BotPlanOptions.OpeningReveal,
             "curve-basic" => BotPlanOptions.HostSafety | BotPlanOptions.OpeningOnly,
             "curve-basic-patient" => BotPlanOptions.PatientEyes | BotPlanOptions.OpeningOnly,
-            "curve-patient-eye" or BotTactics.ModernBell or BotTactics.MageVersion or BotTactics.SilencerVersion => BotPlanOptions.PatientEyes,
+            "curve-patient-eye" or BotTactics.KeeperEyes or BotTactics.KeeperTrial or BotTactics.KeeperSetupTrial or BotTactics.MageTrial or BotTactics.ModernBell or BotTactics.MageVersion or BotTactics.SilencerVersion => BotPlanOptions.PatientEyes,
             "curve-stakes" => BotPlanOptions.HostSafety | BotPlanOptions.DuelStakes,
             "curve-host-duel" => BotPlanOptions.HostSafety | BotPlanOptions.DuelBudget,
             "curve-patient" => BotPlanOptions.HostSafety | BotPlanOptions.Recycle | BotPlanOptions.Patient,

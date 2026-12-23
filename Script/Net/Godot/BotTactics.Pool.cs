@@ -11,6 +11,41 @@ namespace Script.Net.Godot
 {
     internal sealed partial class BotTactics
     {
+        internal const string KeeperTrial = "bell-keeper-cargo";
+        internal const string RadioTrial = "radio-safe";
+        internal const string KeeperSetupTrial = "bell-keeper-setup";
+        internal const string RadioSetupTrial = "radio-setup";
+        internal const string RadioBalance = "radio-balance";
+        internal const string RadioReserve = "radio-reserve";
+        private readonly bool _balanceRadio, _reserveRadio;
+        internal const string RadioPurple = "radio-purple";
+        private readonly bool _purplePlan;
+        internal const string RadioHandSafe = "radio-hand";
+        private readonly bool _radioHandSafe;
+        internal const string Radio128 = "radio-128";
+        internal const string RadioHatch = "radio-hatch";
+        internal const string RadioGuard = "radio-guard";
+        internal const string RadioNest = "radio-nest";
+        internal static bool ExtendedRadio(string id) => id is RadioReserve or RadioBalance or RadioPurple or RadioHandSafe or Radio128 or RadioHatch or RadioGuard or RadioNest;
+        private readonly bool _hatch, _guardRadio;
+        internal const string RadioCocoon = "radio-cocoon";
+        private readonly bool _radioCocoon;
+        internal const string RadioLong = "radio-long";
+        internal const string RadioRush = "radio-rush";
+        internal const string RadioEarly = "radio-early";
+        internal const string RadioBoth = "radio-both";
+        private readonly bool _rush, _earlyRadio;
+        internal const string RadioSync = "radio-sync";
+        internal const string RadioChain = "radio-chain";
+        internal const string KeeperEyes = "bell-keeper-eyes";
+        internal const string MageTrial = "bell-mages-covert";
+        private readonly string _trialVersion;
+        internal static string ParentStyle(string version) => version switch
+        {
+            _ when ExtendedRadio(version) => NightmareVersion,
+            KeeperTrial or KeeperSetupTrial or KeeperEyes => ModernBell, RadioTrial or RadioSetupTrial or RadioChain or RadioSync or RadioCocoon or RadioLong or RadioEarly or RadioRush or RadioBoth => NightmareVersion, MageTrial => SilencerVersion, _ => version
+        };
+
         internal const string SilencerVersion = "bell-mages-v2";
         internal const string NightmareVersion = "radio-v2";
         internal static bool UsesThrone(string version) =>
@@ -18,7 +53,8 @@ namespace Script.Net.Godot
 
         internal static string DecisionStyle(string version, string fallback) => version switch
         {
-            ModernBell or ThroneResponse or FleetControl or SilencerVersion or NightmareVersion => version,
+            _ when ExtendedRadio(version) => version,
+            RadioCocoon or RadioLong or RadioEarly or RadioRush or RadioBoth or KeeperEyes or RadioSync or RadioChain or KeeperTrial or KeeperSetupTrial or RadioTrial or RadioSetupTrial or MageTrial or ModernBell or ThroneResponse or FleetControl or SilencerVersion or NightmareVersion => version,
             _ when IsMixedThrone(version) => version,
             RevivalEndVersion => RevivalEndStyle,
             RevivalVersion => RevivalStyle,
@@ -28,7 +64,7 @@ namespace Script.Net.Godot
         };
 
         private readonly string _poolVersion;
-        internal static string BasePoolStyle(string id) => id switch
+        internal static string BasePoolStyle(string id) => ParentStyle(id) switch
         {
             ModernBell => "red-black-bell",
             ThroneResponse => "generic",
@@ -78,7 +114,7 @@ namespace Script.Net.Godot
 
         private bool CanUseToken(int mana)
         {
-            if (mana < 1 || !_cards.Any(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == _seat &&
+            if (mana < 1 || _trialVersion == RadioSync && mana == 2 || !_cards.Any(c => c.Zone == CardZone.AssetZone && c.ZoneOwnerId == _seat &&
                 Template(c)?.Colors.Contains(CardColor.Purple) == true) || !RadioLive("WM066") || !RadioLive("WM095") ||
                 !_cards.Any(c => RadioHand(c) && IsCard(c, "JC100"))) return false;
             if (mana >= 3) return _stack.Any(e => e.EffectId == RadioReturn && !IsEnemy(e) &&

@@ -32,16 +32,16 @@ namespace Script.Tests
                 throw new InvalidDataException("需要稳定的 BOT 标识，限英文字母、数字、下划线和连字符");
             var builtin = BotDeckCatalog.Profiles.SingleOrDefault(p => p.Id == Id);
             var style = Archetype ?? BotDeckCatalog.BaseStyle(builtin?.Id) ?? "generic";
-            if (StrategyVersion is BotTactics.MageVersion or BotTactics.SilencerVersion && (Id != BotTactics.MageStyle || style != "generic"))
+            if (StrategyVersion is BotTactics.MageVersion or BotTactics.SilencerVersion or BotTactics.MageTrial && (Id != BotTactics.MageStyle || style != "generic"))
                 throw new InvalidDataException("Mage strategy requires the bell-mages experiment seat");
             if (style != "generic" && !BotDeckCatalog.Profiles.Any(p => p.Id == style))
                 throw new InvalidDataException($"未知打法 {style}");
-            if (StrategyVersion == BotTactics.ModernBell && (Id != "red-black-modern" || style != "red-black-bell"))
+            if (StrategyVersion is BotTactics.ModernBell or BotTactics.KeeperEyes or BotTactics.KeeperTrial or BotTactics.KeeperSetupTrial && (Id != "red-black-modern" || style != "red-black-bell"))
                 throw new InvalidDataException("Modern Bell requires a dedicated red-black-modern experiment seat");
             bool throne = style == "generic" && (BotTactics.IsMixedThrone(StrategyVersion)
                 ? Id == "blue-black-throne"
                 : StrategyVersion is BotTactics.ThroneVersion or BotTactics.ThroneResponse && Id == "blue-throne");
-            bool radio = StrategyVersion is BotTactics.RadioVersion or BotTactics.NightmareVersion && Id == "radio-luoteren" && style == "rumor-radio";
+            bool radio = (BotTactics.ExtendedRadio(StrategyVersion) || StrategyVersion is BotTactics.RadioVersion or BotTactics.NightmareVersion or BotTactics.RadioCocoon or BotTactics.RadioLong or BotTactics.RadioRush or BotTactics.RadioEarly or BotTactics.RadioBoth or BotTactics.RadioSync or BotTactics.RadioChain or BotTactics.RadioTrial or BotTactics.RadioSetupTrial) && Id == "radio-luoteren" && style == "rumor-radio";
             bool revival = StrategyVersion is BotTactics.RevivalVersion or BotTactics.RevivalEndVersion or BotTactics.FleetControl
                 && Id == BotTactics.RevivalStyle && style == "generic";
             if (!throne && !radio && !revival && StrategyVersion != "baseline" && !BotCurvePlanner.IsCurve(StrategyVersion) || string.IsNullOrWhiteSpace(ParameterVersion) ||

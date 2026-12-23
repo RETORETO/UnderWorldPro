@@ -31,13 +31,34 @@ namespace Script.Net.Godot
             int threshold = Prize(area).Threshold;
             if (threshold <= 0 || !Pending(area, CombatType.Power)) return 0;
             var (ours, theirs) = ClaimMarks(area);
-            int diff = Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
-            if (Claimable(area, theirs + Math.Max(0, -diff), ours) && diff < -2) return 0;
+            // CurrentPower omits white stars. Count visible first-player icons exactly once.
+            int diff = _trialVersion == RadioSync ? SilverPower(area,_seat) - SilverPower(area,3-_seat)
+                : Total(area, _seat, CombatType.Power) - Total(area, 3 - _seat, CombatType.Power);
+            if (_trialVersion != RadioSync && Claimable(area, theirs + Math.Max(0, -diff), ours) && diff < -2) return 0;
             return Math.Max(0, Math.Max(threshold, theirs + 1) - ours - diff);
         }
 
         internal double RadioTokenLanding(string area, int tokenPower)
         {
+            if (ChainPlan && RadioLive("WM066"))
+            {
+                if (_stack.Any(e => e.WonAreaUid == area)) return -400;
+                bool first = _snapshot.FirstPlayerId == _seat;
+                int hidden = _field[area].Count(c => c.ControllerId != _seat && c.IsCovert);
+                int need = RadioRemainingPower(area,tokenPower);
+                int surplus = _field[area].Count(c => c.ControllerId == _seat && IsCard(c,"TK005"));
+                if (_rush && Pending(area,CombatType.Strength) && DomainBalance(area,_seat) <= 0 &&
+                    _field[area].Any(c => c.ControllerId == _seat && IsCard(c,"WM066") && IsSpirit(c) &&
+                        FoeBlades(area) >= Math.Max(1,RemainingDefense(c))) && (!first || !IsWinningClaim(area,_seat)))
+                    return 260;
+                if (!first || need <= 0)
+                    return 28 * hidden - 20 * surplus - (_trialVersion == RadioSync && first && need == 0 ? 160 : 0);
+                int seals = 1 + (RadioLive("WM004") && RadioLive("WM095") ? NightmareBudget(8) : 0);
+                bool reachable = need <= seals * tokenPower;
+                int close = need <= tokenPower ? 85 : 0;
+                return (reachable ? 175 : 65) + (reachable && IsWinningClaim(area,_seat) ? 220 : 0)
+                    + close + 15 * Prize(area).Score - 9 * need;
+            }
             if (_poolVersion == NightmareVersion && _snapshot.FirstPlayerId == _seat && IsWinningClaim(area, _seat) &&
                 NeededPower(area) == 1 && _stack.Any(e => !IsEnemy(e) && e.EffectId == RadioReturn)) return 180;
             if (_archetype is not ("rumor-radio" or RadioStyle) || _snapshot.FirstPlayerId != _seat || _phase < CombatInvestigation || _phase > CombatPower)
@@ -68,6 +89,26 @@ namespace Script.Net.Godot
 
         internal int RadioRevealReserve(Func<string, int?> quote)
         {
+            if (ChainPlan && _phase <= ActionSecond && CanCycle)
+            {
+                int funds = _player.AvailableMana;
+                int Setup(string id)
+                {
+                    int staged = RadioPrice(id,quote);
+                    if (staged >= 0) return staged;
+                    var hand = _cards.FirstOrDefault(c => RadioHand(c) && IsCard(c,id));
+                    return hand != null && Template(hand) is { } role && MeetsLoyalty(role) ? role.Cost : -1;
+                }
+                int a = Setup("WM004"), b = Setup("WM066");
+                if (a >= 0 && b >= 0 && a + b + 2 <= funds) return a + b + 2;
+                if (!RadioLive("WM066") && Staged("WM066") && HasMarketSeal && RadioPrice("WM066",quote) is int alone &&
+                    alone >= 0 && alone + 1 <= funds) return alone + 1;
+                if (Staged("WM004") && RadioPrice("WM004",quote) is int eye && eye >= 0 && eye <= funds) return eye;
+                return 0;
+            }
+            if (SafeRadio && _phase <= ActionSecond && RadioLive("WM095") && HasCycleCard &&
+                RadioPairPrice(quote) is int cost && cost > 0 && cost + 2 <= _player.AvailableMana)
+                return cost + 2;
             if (_archetype != "rumor-radio" || _snapshot.TurnCount < 3 || _phase > ActionSecond || !RadioLive("WM095")) return 0;
             int? pair = RadioPairPrice(quote);
             if (pair is not > 0) return 0;
@@ -79,6 +120,43 @@ namespace Script.Net.Godot
 
         internal bool RadioCanStart(ZoneCardRef card, int mana, Func<string, int?> quote)
         {
+            if (ChainPlan && RadioPiece(card))
+            {
+                if (RadioDanger || _snapshot.AreaCards.Any(a=>a?.Uid!=null && FinishSwing(a.Uid,1)!=0)) return true;
+                if (MurderWindow) return false;
+                if (_guardRadio && !NeedCurbNow && !BothReady(mana) &&
+                    (RadioDangerLane(card.ZoneDetailId,card) ||
+                     IsCard(card,"WM066") && !HasMarketSeal && !RadioLive("WM004"))) return false;
+                if (_rush && CanCycle && RadioPairPrice(quote) is int amount && amount + 2 <= mana)
+                {
+                    // A rear-seat nightmare contributes no power this turn. Wait out combat if
+                    // revealing here would expose the shepherd to an otherwise avoidable death.
+                    if (IsCard(card,"WM066") && _snapshot.FirstPlayerId != _seat &&
+                        Pending(card.ZoneDetailId,CombatType.Strength) && FoeBlades(card.ZoneDetailId) >=
+                            Math.Max(1,Template(card)?.Defense ?? 1) && !NeedCurbNow) return false;
+                    if (ContestWindow || _snapshot.FirstPlayerId == _seat && _phase == ActionFirst) return true;
+                }
+                // Do not expose a lone 0-blade shifter into a fight while its partner is still hidden.
+                if (IsCard(card,"WM004") && Staged("WM066") && RadioLive("WM095") &&
+                    mana < (RadioPairPrice(quote) ?? 6) + 2 && !LosingBoard &&
+                    (FoeBlades(card.ZoneDetailId) > 0 || _snapshot.FirstPlayerId != _seat)) return false;
+                if (CanCycle && RadioPairPrice(quote) is int priceNow && priceNow + 2 <= mana)
+                    return ContestWindow || _phase <= ActionSecond && _snapshot.FirstPlayerId == _seat && EnemyHand == 0;
+                if (IsCard(card,"WM066"))
+                    return CanCycle && HasMarketSeal && _phase <= ActionSecond && mana >= 1 + (quote?.Invoke(card.Uid) ?? 2)
+                        || ContestWindow && RadioLive("WM004") && CanCycle && _snapshot.FirstPlayerId == _seat && LosingBoard;
+                return ContestWindow && BeforeLocalContest(card.ZoneDetailId,CombatType.Investigation);
+            }
+            if (IsCard(card,"WM066") && PrepareShepherd && !RadioDanger &&
+                !(_phase == PreCombat && RadioLive("WM095") && RadioPairPrice(quote) is int cost &&
+                  cost + 2 <= mana && HasCycleCard)) return false;
+            if (SafeRadio && RadioPiece(card) && RadioLive("WM095"))
+            {
+                if (RadioDanger || _snapshot.AreaCards.Any(a => a?.Uid != null && FinishSwing(a.Uid, 1) != 0)) return true;
+                if (MurderWindow) return false;
+                if (ContestWindow && RadioPairPrice(quote) is int total && HasCycleCard &&
+                    mana < total + 2 && !BeforeLocalContest(card.ZoneDetailId, CombatType.Investigation)) return false;
+            }
             if (_archetype != "rumor-radio" || _phase is not (CombatInvestigation or CombatStrength or CombatPower) ||
                 !IsCard(card, "WM004") && !IsCard(card, "WM066")) return true;
             int? price = RadioPairPrice(quote);
@@ -86,18 +164,19 @@ namespace Script.Net.Godot
                 RadioClaimPlan(1, afterReveal: true).Value > 0;
         }
 
-        private int? RadioPairPrice(Func<string, int?> quote)
+        private int RadioPrice(string id, Func<string, int?> quote)
         {
-            int Cost(string id)
-            {
                 if (RadioLive(id)) return 0;
-                return _cards.Where(card => card.ControllerId == _seat && card.IsCovert && !card.IsTapped &&
+            return _cards.Where(card => card.ControllerId == _seat && card.IsCovert && !card.IsTapped &&
                     card.Zone == CardZone.AreaZone && IsCard(card, id) && Template(card) is { } role &&
                     MeetsLoyalty(role) && _snapshot.View?.PaidRevealBlockedUids?.Contains(card.Uid) != true)
                     .Select(card => quote?.Invoke(card.Uid) ?? Template(card).Cost)
                     .Where(cost => cost >= 0).DefaultIfEmpty(-1).Min();
-            }
-            int anchor = Cost("WM004"), shepherd = Cost("WM066");
+        }
+
+        private int? RadioPairPrice(Func<string, int?> quote)
+        {
+            int anchor = RadioPrice("WM004",quote), shepherd = RadioPrice("WM066",quote);
             return anchor >= 0 && shepherd >= 0 ? anchor + shepherd : null;
         }
 

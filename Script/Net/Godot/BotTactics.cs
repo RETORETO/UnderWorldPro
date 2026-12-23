@@ -35,7 +35,17 @@ namespace Script.Net.Godot
         {
             _snapshot = snapshot;
             _seat = seat;
-            _poolVersion = archetype;
+            _purplePlan = archetype == RadioPurple;
+            _radioHandSafe = _purplePlan || archetype == RadioHandSafe;
+            _reserveRadio = archetype == RadioReserve;
+            _balanceRadio = _reserveRadio || archetype == RadioBalance;
+            _hatch = _balanceRadio || _radioHandSafe || archetype is RadioHatch or RadioNest;
+            _guardRadio = archetype is RadioGuard or RadioNest;
+            _radioCocoon = _hatch || archetype == RadioCocoon;
+            _rush = ExtendedRadio(archetype) || _radioCocoon || archetype is RadioRush or RadioBoth or RadioLong;
+            _earlyRadio = archetype is RadioEarly or RadioBoth;
+            _trialVersion = _rush || _earlyRadio ? RadioSync : archetype;
+            _poolVersion = ParentStyle(archetype);
             _archetype = BasePoolStyle(archetype);
             _opponent = opponent;
             _ownLibrary = ownLibrary;

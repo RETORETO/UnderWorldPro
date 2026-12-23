@@ -70,6 +70,8 @@ namespace Script.Net.Godot
         private int _activationTurn = int.MinValue;
         private int _activationsThisTurn;
         private const int MaxActivationsPerTurn = 8;
+        internal static int RadioLimit(string strategy) => BotTactics.ExtendedRadio(strategy) ? 128 :
+            strategy == BotTactics.RadioLong ? 2 * MaxActivationsPerTurn : MaxActivationsPerTurn;
 
         /// <summary>已放弃（连续失败过多）。</summary>
         public bool GaveUp { get; private set; }
@@ -340,9 +342,12 @@ namespace Script.Net.Godot
                 return value;
             }
 
-            Func<string, string, bool> safeFilter = _activationsThisTurn >= MaxActivationsPerTurn
-                ? (u, e) => false
-                : (u, e) => Ability(u, e) is { } data && HasNoCardCost(data);
+            // Only the shifter's discard and flash may consume the additional slots.
+            int limit = RadioLimit(Archetype);
+            bool WithinBudget(string effect) => _activationsThisTurn < MaxActivationsPerTurn ||
+                _activationsThisTurn < limit && effect is BotTactics.RadioReturn or "WM004_2_QuickFlickerSelf";
+            Func<string, string, bool> safeFilter = (u,e) => WithinBudget(e) &&
+                Ability(u, e) is { } data && HasNoCardCost(data);
 
             return BotBrain.DecideAction(snap, MySeat, CostOf, _blacklist, CategoryOf, safeFilter, PowerOf,
                 PlayTargetOf, new BotBrain.ActionContext
@@ -378,8 +383,8 @@ namespace Script.Net.Godot
                     AbilitySide = (uid, effect) => BotPlayProfile.TargetSideForActions(Ability(uid, effect)?.Actions),
                     AbilityCost = (uid, effect) => Ability(uid, effect)?.Cost,
                     AbilityOf = Ability,
-                    ActivationSlots = MaxActivationsPerTurn - _activationsThisTurn,
-                    CanPayScoredAbilityCost = (uid, effect) => _activationsThisTurn < MaxActivationsPerTurn &&
+                    ActivationSlots = limit - _activationsThisTurn,
+                    CanPayScoredAbilityCost = (uid, effect) => WithinBudget(effect) &&
                         Ability(uid, effect) != null,
                     PlayCost = PlayCost,
                     QualifiesForReveal = (uid, filter) => InstanceOf(uid) is { PlayerTemplate: { } card } instance &&

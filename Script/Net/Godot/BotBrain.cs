@@ -187,7 +187,7 @@ namespace Script.Net.Godot
             bool competitive = !exploring && context?.CalibrationRules != true;
             bool throne = competitive && context?.Throne == true;
             bool mixedThrone = throne && BotTactics.IsMixedThrone(context.Archetype);
-            bool modern = competitive && context?.Archetype==BotTactics.ModernBell;
+            bool modern = competitive && context?.Archetype is BotTactics.ModernBell or BotTactics.KeeperEyes or BotTactics.KeeperTrial or BotTactics.KeeperSetupTrial;
             bool spellControl = competitive && context?.Archetype == "yellow-white-spells";
             bool revival = competitive && BotTactics.IsRevival(context?.Archetype);
             bool radioLoop = competitive && BotTactics.BasePoolStyle(context?.Archetype) == BotTactics.RadioStyle;
@@ -352,6 +352,7 @@ namespace Script.Net.Godot
             int throneReserve = throne ? tactics.ThroneReserve() : 0;
             int keeperReserve = modern ? tactics.KeeperReserve() : 0;
             int elderReserve = throne && ownStep && stackEmpty ? tactics.BlueElderReserve(hand) : 0;
+            int mageReserve = mages ? tactics.MageReserve(mana - temporary) : 0;
             bool reserveGuard = mages && tactics.ReserveGuard();
             int DelayedReserve() => delayedReserve ??= delayed == null ? 0 : DelayView().DelayedReserve(delayed);
             int Reserve() => reservedMana ??= Math.Max(BotTactics.PlanWindowBudget(Responses(), untappedAssets,
@@ -371,6 +372,8 @@ namespace Script.Net.Godot
                     (reviveReserve > nextMana && cost > temporary && move.Kind != PlayerIntent.Kind.RevealCovert &&
                         !BotTactics.IsCard(Visible(move.Args[0]), "BQ082") &&
                         !BotTactics.IsCard(Visible(move.Args[0]), "JC133") ? 185 : 0) +
+                    (mageReserve > nextMana && cost > temporary && move.Kind != PlayerIntent.Kind.RevealCovert &&
+                        move.Args.Length < 3 ? 125 : 0) +
                     (keeperReserve > nextMana && cost>temporary && move.Kind!=PlayerIntent.Kind.RevealCovert &&
                         move.Args.Length<3 && !BotTactics.IsCard(Visible(move.Args[0]),"JZ054") ? 130 : 0) +
                     (elderReserve>nextMana && cost>temporary && move.Kind!=PlayerIntent.Kind.RevealCovert &&
@@ -389,7 +392,7 @@ namespace Script.Net.Godot
                         ? tactics.PlannedAmbush ? 104 : 64 : 0) +
                     (cost > temporary && nextMana < RitualReserve() &&
                         !BotTactics.IsCard(Visible(move.Args[0]), "JZ055") ? 88 : 0) +
-                    (cost > temporary && nextMana < RadioReserve() ? 56 : 0);
+                    (cost > temporary && nextMana < RadioReserve() ? tactics.RadioSpendPenalty(move.Args[0]) : 0);
             }
             double ReservePenalty(int cost, string source, PlayerIntent.Kind kind = PlayerIntent.Kind.PlayCard)
             {
@@ -713,7 +716,9 @@ namespace Script.Net.Godot
                     }
                     double bonus = policy.PlayBonus(card, area, target);
                     if (revival && card.Zone == CardZone.Hand) bonus += tactics.RevivalPlay(card, area);
+                    if (modern) bonus += tactics.DirectSkull(card, area);
                     if (radioLoop && card.Zone == CardZone.Hand) bonus += tactics.RadioPlay(card);
+                    if (radioLoop) bonus += tactics.RadioLane(card, area);
                     if (throne) bonus += tactics.ThronePlay(card, area) + tactics.BlueTempo(card,area);
                     if (mixedThrone)
                     {
@@ -1416,7 +1421,7 @@ namespace Script.Net.Godot
                     }
                     if (radioLoop && tactics.RadioActivation(ab.Uid, ab.EffectId, mana, ownStep, context.ActivationSlots) is double radioBonus)
                     {
-                        if (radioBonus <= 0) continue;
+                        if (radioBonus <= 0 || ab.EffectId == BotTactics.RadioCurb && tactics.SaveCycleMana(mana, RadioReserve())) continue;
                         bonus = radioBonus;
                     }
                     if (context?.Archetype == "rumor-radio" && ab.EffectId is "WM004_2_QuickFlickerSelf" or "WM004_3_QuickDiscardReturnSelf")
@@ -1507,6 +1512,7 @@ namespace Script.Net.Godot
                     stackEmpty && !Threatened(card.Uid) &&
                     tactics.WaitForSilverCover(card, mana - cost, context.PlayCost ?? costOf)) continue;
                 double bonus = policy.RevealBonus(card, card.ZoneDetailId);
+                if (radioLoop) bonus += tactics.RadioStartBonus(card, mana - cost);
                 if (modern && BotTactics.IsCard(card,"JC119"))
                 {
                     if (!tactics.KeeperReady(card)) continue;
@@ -1521,6 +1527,11 @@ namespace Script.Net.Godot
                 {
                     if (silence <= 0) continue;
                     bonus = silence;
+                }
+                else if (mages && tactics.MageWindow(card, Threatened(card.Uid)) is int window)
+                {
+                    if (window == 0) continue;
+                    bonus = window;
                 }
                 else if (mages && tactics.MageWait(card)) continue;
                 if (throne && BotTactics.Ambusher(card))
@@ -1617,9 +1628,13 @@ namespace Script.Net.Godot
                                 policy.WouldRevealSilverNow(mana - price, context.TemplateOf?.Invoke(uid)?.Cost ?? -1))
                                 continue;
                             double bonus = policy.ConcealBonus(card, area);
-                            if (mages) bonus += tactics.SilencerDeployment(card, area, mana - price);
+                            if (mages) bonus += tactics.SilencerDeployment(card, area, mana - price) +
+                                tactics.MageLane(card, area, mana - Math.Max(price,temporary));
                             if (revival) bonus += tactics.ExpertConceal(card, area, mana - price);
-                            if (radioLoop && tactics.RadioKeep(card) > 0) bonus -= 90;
+                            if (radioLoop && tactics.DuplicateStaging(card)) continue;
+                            if (radioLoop && tactics.HoldRadioEye(card)) continue;
+                            if (radioLoop && tactics.RadioKeep(card) > 0)
+                                bonus += tactics.RadioCover(card, mana - Math.Max(price, temporary), area) - 90;
                             if (bonus <= BotArchetypePolicy.Hold || Excluded("deploy:" + uid + "@" + area)) continue;
                             if (throne) bonus += tactics.ThroneDeploy(card, area, mana - Math.Max(price, temporary));
                             if (tactics.ThronePlanning)
@@ -1628,6 +1643,7 @@ namespace Script.Net.Godot
                                 if (tactics.StreetTrial && BotTactics.IsCard(card, "JC084") && lane <= BotArchetypePolicy.Hold) continue;
                                 bonus += lane;
                             }
+                            if (modern && tactics.HoldKeeperCargo(card)) continue;
                             if (modern && BotTactics.IsCard(card,"JC119"))
                             {
                                 bonus=tactics.KeeperDeployment(area,mana-Math.Max(price,temporary));

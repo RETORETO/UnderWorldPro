@@ -1,0 +1,65 @@
+﻿批次,卡组,种子,席位,先手席,对手,版本,比分,胜,回合,调查胜,调查负,牌库入手,守秘人封印,封诗寇蒂,封汀巴巴迪,双目标同手,相位弃牌,相位闪烁,黑市遏制,梦魇选区,法师选目标,指定角色暗藏,对抗现身,其他现身,关键事件
+主测,bell-mages,98865200,1,1,green-black-renown,bell-mages-v2,7-10,0,11,5,5,28,0,0,0,0,0,0,0,0,1,2,0,1,8hide帷幕护卫 9hide力场法师 10other帷幕护卫
+主测,bell-mages,98865200,1,1,green-black-renown,bell-mages-covert,7-10,0,11,5,5,28,0,0,0,0,0,0,0,0,1,2,1,0,8hide帷幕护卫 9hide力场法师 10flip帷幕护卫
+主测,bell-mages,98865201,2,1,green-black-renown,bell-mages-v2,8-3,1,6,8,0,17,0,0,0,0,0,0,0,0,0,1,0,0,3hide天火的捷列娃
+主测,bell-mages,98865201,2,1,green-black-renown,bell-mages-covert,8-3,1,6,8,0,17,0,0,0,0,0,0,0,0,0,1,0,0,3hide天火的捷列娃
+主测,bell-mages,98865202,2,2,white-anglican,bell-mages-v2,7-8,0,10,4,10,26,0,0,0,0,0,0,0,0,4,4,1,0,2hide力场法师 3hide力场法师 7hide力场法师 8flip力场法师 9hide天火的捷列娃
+主测,bell-mages,98865202,2,2,white-anglican,bell-mages-covert,9-7,1,12,11,13,32,0,0,0,0,0,0,0,0,6,5,3,0,2hide力场法师 3hide力场法师 4flip力场法师 5flip力场法师 7hide帷幕护卫 10hide天火的捷列娃 11hide力场法师 12flip力场法师
+主测,bell-mages,98865203,1,2,white-anglican,bell-mages-v2,6-0,1,8,9,2,24,0,0,0,0,0,0,0,0,4,1,0,0,1hide力场法师
+主测,bell-mages,98865203,1,2,white-anglican,bell-mages-covert,6-0,1,8,9,2,24,0,0,0,0,0,0,0,0,3,2,0,0,1hide力场法师 7hide力场法师
+主测,bell-mages,98865204,1,1,blue-black-throne,bell-mages-v2,5-11,0,13,13,6,38,0,0,0,0,0,0,0,0,3,2,0,0,3hide天火的捷列娃 8hide力场法师
+主测,bell-mages,98865204,1,1,blue-black-throne,bell-mages-covert,8-3,1,11,13,2,35,0,0,0,0,0,0,0,0,1,4,2,0,3hide天火的捷列娃 5flip天火的捷列娃 8hide力场法师 9hide帷幕护卫 9flip帷幕护卫 11hide帷幕护卫
+主测,bell-mages,98865205,2,1,blue-black-throne,bell-mages-v2,10-4,1,11,12,2,30,0,0,0,0,0,0,0,0,5,0,0,0,
+主测,bell-mages,98865205,2,1,blue-black-throne,bell-mages-covert,11-0,1,12,13,2,32,0,0,0,0,0,0,0,0,7,3,2,0,7hide力场法师 7flip力场法师 8hide帷幕护卫 10hide帷幕护卫 10flip帷幕护卫
+主测,bell-mages,98865206,2,2,revival,bell-mages-v2,10-0,1,8,10,2,23,0,0,0,0,0,0,0,0,1,2,0,0,2hide天火的捷列娃 8hide帷幕护卫
+主测,bell-mages,98865206,2,2,revival,bell-mages-covert,10-0,1,8,10,2,23,0,0,0,0,0,0,0,0,1,2,0,0,2hide天火的捷列娃 8hide帷幕护卫
+主测,bell-mages,98865207,1,2,revival,bell-mages-v2,7-4,1,10,10,3,28,0,0,0,0,0,0,0,0,1,2,0,1,7hide帷幕护卫 8other帷幕护卫 8hide力场法师
+主测,bell-mages,98865207,1,2,revival,bell-mages-covert,7-4,1,10,10,7,27,0,0,0,0,0,0,0,0,2,2,1,0,4hide帷幕护卫 4flip帷幕护卫 8hide力场法师
+主测,radio-luoteren,98865100,1,1,green-black-renown,radio-v2,6-9,0,8,2,2,20,0,0,0,0,0,0,1,0,0,0,0,0,
+主测,radio-luoteren,98865100,1,1,green-black-renown,radio-safe,6-9,0,8,2,2,20,0,0,0,0,0,0,1,0,0,0,0,0,
+主测,radio-luoteren,98865101,2,1,green-black-renown,radio-v2,6-10,0,9,6,2,33,0,0,0,0,5,2,1,5,0,0,0,0,
+主测,radio-luoteren,98865101,2,1,green-black-renown,radio-safe,6-10,0,9,6,2,33,0,0,0,0,5,2,1,5,0,0,0,0,
+主测,radio-luoteren,98865102,2,2,white-anglican,radio-v2,5-8,0,7,1,9,14,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865102,2,2,white-anglican,radio-safe,5-8,0,7,1,9,14,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865103,1,2,white-anglican,radio-v2,3-11,0,9,6,9,31,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865103,1,2,white-anglican,radio-safe,3-11,0,9,6,9,31,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865104,1,1,blue-black-throne,radio-v2,0-9,0,13,0,12,32,0,0,0,0,0,0,6,0,0,0,0,0,
+主测,radio-luoteren,98865104,1,1,blue-black-throne,radio-safe,0-9,0,13,0,12,32,0,0,0,0,0,0,6,0,0,0,0,0,
+主测,radio-luoteren,98865105,2,1,blue-black-throne,radio-v2,10-0,1,8,4,4,30,0,0,0,0,0,0,1,1,0,1,0,0,1hide相位转化师
+主测,radio-luoteren,98865105,2,1,blue-black-throne,radio-safe,10-0,1,8,4,4,30,0,0,0,0,0,0,1,1,0,1,0,0,1hide相位转化师
+主测,radio-luoteren,98865106,2,2,revival,radio-v2,3-10,0,9,2,6,24,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865106,2,2,revival,radio-safe,3-10,0,9,2,6,24,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,radio-luoteren,98865107,1,2,revival,radio-v2,9-0,1,10,7,5,25,0,0,0,0,0,0,5,3,0,0,0,0,
+主测,radio-luoteren,98865107,1,2,revival,radio-safe,9-0,1,10,7,5,25,0,0,0,0,0,0,5,3,0,0,0,0,
+主测,red-black-modern,98865000,1,1,green-black-renown,bell-keeper-v1,8-7,1,11,6,2,25,2,0,0,0,0,0,0,0,0,0,0,0,4蚀刻头骨 4蚀刻头骨 10蚀刻头骨 10蚀刻头骨
+主测,red-black-modern,98865000,1,1,green-black-renown,bell-keeper-cargo,8-7,1,11,6,2,25,2,0,0,0,0,0,0,0,0,0,0,0,4蚀刻头骨 4蚀刻头骨 10蚀刻头骨 10蚀刻头骨
+主测,red-black-modern,98865001,2,1,green-black-renown,bell-keeper-v1,10-3,1,9,9,0,24,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865001,2,1,green-black-renown,bell-keeper-cargo,10-3,1,9,9,0,24,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865002,2,2,white-anglican,bell-keeper-v1,6-8,0,7,3,4,17,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865002,2,2,white-anglican,bell-keeper-cargo,6-8,0,7,3,4,17,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865003,1,2,white-anglican,bell-keeper-v1,8-1,1,7,4,4,19,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865003,1,2,white-anglican,bell-keeper-cargo,8-1,1,7,4,4,19,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865004,1,1,blue-black-throne,bell-keeper-v1,10-3,1,10,0,5,16,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865004,1,1,blue-black-throne,bell-keeper-cargo,10-3,1,10,0,5,16,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865005,2,1,blue-black-throne,bell-keeper-v1,9-6,1,9,5,10,22,1,0,0,0,0,0,0,0,0,0,0,0,5蚀刻头骨 5蚀刻头骨
+主测,red-black-modern,98865005,2,1,blue-black-throne,bell-keeper-cargo,9-6,1,9,5,10,22,1,0,0,0,0,0,0,0,0,0,0,0,5蚀刻头骨 5蚀刻头骨
+主测,red-black-modern,98865006,2,2,revival,bell-keeper-v1,7-10,0,11,1,4,25,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865006,2,2,revival,bell-keeper-cargo,7-10,0,11,1,4,25,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865007,1,2,revival,bell-keeper-v1,7-8,0,12,10,7,30,0,0,0,0,0,0,0,0,0,0,0,0,
+主测,red-black-modern,98865007,1,2,revival,bell-keeper-cargo,7-8,0,12,10,7,30,0,0,0,0,0,0,0,0,0,0,0,0,
+定向,radio-luoteren,98865101,2,1,green-black-renown,radio-v2,6-10,0,9,6,2,33,0,0,0,0,5,2,1,5,0,0,0,0,
+定向,radio-luoteren,98865101,2,1,green-black-renown,radio-setup,2-2,1,11,1,7,23,0,0,0,0,0,0,14,0,0,1,0,0,1hide原初牧者贝拉斯克斯
+定向,radio-luoteren,98865102,2,2,white-anglican,radio-v2,5-8,0,7,1,9,14,0,0,0,0,0,0,0,0,0,0,0,0,
+定向,radio-luoteren,98865102,2,2,white-anglican,radio-setup,5-9,0,12,2,22,36,0,0,0,0,0,0,13,1,0,2,0,1,2hide原初牧者贝拉斯克斯 3other原初牧者贝拉斯克斯 7hide原初牧者贝拉斯克斯
+定向,radio-luoteren,98865104,1,1,blue-black-throne,radio-v2,0-9,0,13,0,12,32,0,0,0,0,0,0,6,0,0,0,0,0,
+定向,radio-luoteren,98865104,1,1,blue-black-throne,radio-setup,0-9,0,13,0,12,32,0,0,0,0,0,0,6,0,0,0,0,0,
+定向,radio-luoteren,98865107,1,2,revival,radio-v2,9-0,1,10,7,5,25,0,0,0,0,0,0,5,3,0,0,0,0,
+定向,radio-luoteren,98865107,1,2,revival,radio-setup,9-0,1,8,7,3,21,0,0,0,0,0,0,2,0,0,3,0,0,4hide原初牧者贝拉斯克斯 5hide原初牧者贝拉斯克斯 7hide相位转化师
+定向,red-black-modern,98865000,1,1,green-black-renown,bell-keeper-v1,8-7,1,11,6,2,25,2,0,0,0,0,0,0,0,0,0,0,0,4蚀刻头骨 4蚀刻头骨 10蚀刻头骨 10蚀刻头骨
+定向,red-black-modern,98865000,1,1,green-black-renown,bell-keeper-setup,5-10,0,11,5,5,24,2,0,1,0,0,0,0,0,0,0,0,0,9威达的汀巴巴迪 9威达的汀巴巴迪 10蚀刻头骨 10蚀刻头骨
+定向,red-black-modern,98865001,2,1,green-black-renown,bell-keeper-v1,10-3,1,9,9,0,24,0,0,0,0,0,0,0,0,0,0,0,0,
+定向,red-black-modern,98865001,2,1,green-black-renown,bell-keeper-setup,10-3,1,9,9,0,24,0,0,0,0,0,0,0,0,0,0,0,0,
+定向,red-black-modern,98865005,2,1,blue-black-throne,bell-keeper-v1,9-6,1,9,5,10,22,1,0,0,0,0,0,0,0,0,0,0,0,5蚀刻头骨 5蚀刻头骨
+定向,red-black-modern,98865005,2,1,blue-black-throne,bell-keeper-setup,9-6,1,9,5,10,22,1,0,0,0,0,0,0,0,0,0,0,0,5蚀刻头骨 5蚀刻头骨
+定向,red-black-modern,98865007,1,2,revival,bell-keeper-v1,7-8,0,12,10,7,30,0,0,0,0,0,0,0,0,0,0,0,0,
+定向,red-black-modern,98865007,1,2,revival,bell-keeper-setup,7-8,0,12,10,7,30,0,0,0,0,0,0,0,0,0,0,0,0,

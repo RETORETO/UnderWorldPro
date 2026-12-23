@@ -49,6 +49,52 @@ namespace Script.Net.Godot
         private bool LocalEnemy(string area, bool tapped = false) =>
             _field[area].Any(c => EnemyBody(c) && c.IsTapped == tapped);
 
+        private bool StageMage(ZoneCardRef c) => _trialVersion == MageTrial &&
+            (IsCard(c,"JC003") || IsCard(c,"JC004") || IsCard(c,"XQ005") && !HasFire);
+
+        // One entry tap at most. Do not count a second hit from the same once-per-turn trigger.
+        internal int MageLane(ZoneCardRef card, string area, int left)
+        {
+            if (!StageMage(card) || area == null || Template(card) is not { } body ||
+                !MeetsLoyalty(body) || left < body.Cost || !Pending(area,CombatType.Investigation)) return 0;
+            bool tap = IsCard(card,"JC004") || IsCard(card,"XQ005") || FireReady;
+            int eyes = PrintedStat(body,CombatType.Investigation,_snapshot.FirstPlayerId == _seat);
+            int blades = PrintedStat(body,CombatType.Strength,_snapshot.FirstPlayerId == _seat);
+            int score(ZoneCardRef target)
+            {
+                int gain = InvestigationGain(area,eyes + (target == null ? 0 : Stat(target,CombatType.Investigation)));
+                int gap = FoeBlades(area) - blades - (target == null ? 0 : Stat(target,CombatType.Strength));
+                return (gain >= 36 ? 120 : gain) + (target == null ? 0 : 24) -
+                    (Pending(area,CombatType.Strength) && gap >= body.Defense ? 65 : 0);
+            }
+            return tap ? _field[area].Where(c => EnemyBody(c) && !c.IsTapped)
+                .Select(score).DefaultIfEmpty(score(null)).Max() : score(null);
+        }
+
+        internal int MageReserve(int available)
+        {
+            if (_trialVersion != MageTrial || _phase > ActionSecond || _stack.Length != 0) return 0;
+            return _cards.Where(c => c.ControllerId == _seat && SnapshotFilter.IsAreaCovert(c) && !c.IsTapped &&
+                StageMage(c) && _snapshot.View?.PaidRevealBlockedUids?.Contains(c.Uid) != true &&
+                MageLane(c,c.ZoneDetailId,available) > 0).Select(RevealPrice).Where(p => p <= available)
+                .DefaultIfEmpty(0).Max();
+        }
+
+        internal int? MageWindow(ZoneCardRef card, bool threatened)
+        {
+            if (!StageMage(card) || threatened || card.IsTapped || HasPendingEnemyTarget(card.Uid)) return null;
+            string area = card.ZoneDetailId;
+            if (area == null || !Pending(area,CombatType.Investigation)) return null;
+            if (_stack.Length != 0 || _phase < PreCombat) return 0;
+            // An earlier district can need the global tap before our own investigation.
+            bool global = FireReady || IsCard(card,"XQ005");
+            if (NextAt(area) != CombatType.Investigation)
+                return global && _cards.Any(c => EnemyBody(c) && !c.IsTapped &&
+                    NextAt(c.ZoneDetailId) == CombatType.Investigation &&
+                    InvestigationGain(c.ZoneDetailId,Stat(c,CombatType.Investigation)) > 0) ? 145 : 0;
+            return MageLane(card,area,_player.AvailableMana) > 0 ? 180 : null;
+        }
+
         internal int MagePlay(ZoneCardRef card, string area)
         {
             if (_poolVersion == SilencerVersion && IsCard(card, "XQ001") && _snapshot.TurnCount >= 3) return -84;
@@ -136,6 +182,14 @@ namespace Script.Net.Godot
             var area = target.ZoneDetailId;
             if (target.IsTapped) return bounce ? 13 + 6 * Math.Max(0, Template(target)?.Cost ?? 0) : -150;
             int score = 10;
+            if (_trialVersion == MageTrial)
+            {
+                int gain = InvestigationGain(area,Stat(target,CombatType.Investigation));
+                score += gain >= 36 ? 145 : gain;
+                if (Pending(area,CombatType.Strength) && _field[area].Any(c => c.ControllerId == _seat &&
+                    Character(c) && Mage(c) && RemainingDefense(c) <= FoeBlades(area) &&
+                    RemainingDefense(c) > FoeBlades(area) - Stat(target,CombatType.Strength))) score += 85;
+            }
             if (Pending(area, CombatType.Investigation)) score += 46 * Stat(target, CombatType.Investigation);
             if (Pending(area, CombatType.Strength)) score += 19 * Stat(target, CombatType.Strength);
             if (Pending(area, CombatType.Power)) score += 12 * Stat(target, CombatType.Power);

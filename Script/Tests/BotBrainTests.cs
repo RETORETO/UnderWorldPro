@@ -4920,6 +4920,412 @@ namespace Script.Tests
             Assert.IsTrue(Plan().MixedPlay(path, null, hand) > 0);
         }
 
+        public void TestKeeperEyesSkipsEqualCostCargo()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            var skull = HandCard(s,"skull");
+            skull.TemplateUid = JzWmFixture.Load("JZ","JZ040_shiketougu").UID;
+            var plan = new BotTactics(s,1,BotTactics.KeeperEyes);
+            Assert.IsTrue(plan.KeeperDeployment("area1",4) <= BotArchetypePolicy.Hold);
+            Assert.IsTrue(plan.DirectSkull(skull,"area1") > 0);
+        }
+
+        public void TestRadioExtendedBudgetReservesSlot128ForFlash()
+        {
+            Assert.AreEqual(8,SmartBotClient.RadioLimit(BotTactics.RadioRush));
+            Assert.AreEqual(16,SmartBotClient.RadioLimit(BotTactics.RadioLong));
+            Assert.AreEqual(128,SmartBotClient.RadioLimit(BotTactics.RadioNest));
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            s.FirstPlayerId=1;
+            s.Players[0].AvailableMana=2;
+            foreach (var (id,code) in new[] {("anchor","WM004_xiangweizhuanhuashi"),
+                ("radio","WM095_wuyediantai"),("shepherd","WM066_yuanchumuzhebeilasikesi")})
+            {
+                FieldCardOf(s,id,1);
+                s.Zones.Last().TemplateUid=code;
+            }
+            s.Zones.Add(new ZoneCardRef { Uid="sealed",Zone=CardZone.SealedZone,OwnerId=1,SealedByUid="anchor" });
+            HandCard(s,"fuel").TemplateUid="WM095_wuyediantai";
+            for(int n=0;n<127;n++)
+            {
+                var t=new BotTactics(s,1,BotTactics.RadioNest);
+                Assert.IsTrue(t.RadioActivation("anchor",BotTactics.RadioReturn,2,true,128-n)>0);
+                s.Stack.Add(new StackEntrySnap {SourceUid="anchor",ControllerId=1,EffectId=BotTactics.RadioReturn});
+            }
+            var last=new BotTactics(s,1,BotTactics.RadioNest);
+            Assert.IsTrue(last.RadioActivation("anchor",BotTactics.RadioReturn,2,true,1)==0);
+            Assert.IsTrue(last.RadioActivation("anchor","WM004_2_QuickFlickerSelf",2,true,1)>0);
+        }
+
+        public void TestRadioHatchPrefersImmediateDrawOrPlayableTap()
+        {
+            var s=SilverWindow();
+            s.Zones.Last().CurrentInvestigation=1;
+            s.Zones.Last().TemplateUid="JC044_zainanshizhe";
+            var req=Req(ChoiceRequest.Kind.SelectDeckCard);
+            req.SourceEffectId="JZ062_2_EnterSearchPurpleNonHumanSealSelf";
+            req.ForceChoice=true;
+            req.OptionUids.AddRange(new[]{"beast","dream","shepherd"});
+            req.OptionCardRefs.Add(new ZoneCardRef {Uid="beast",TemplateUid="JZ063_shixiangshou"});
+            req.OptionCardRefs.Add(new ZoneCardRef {Uid="dream",TemplateUid="XQ041_qidizhimeng"});
+            req.OptionCardRefs.Add(new ZoneCardRef {Uid="shepherd",TemplateUid="WM066_yuanchumuzhebeilasikesi"});
+            string Pick()=>BotBrain.DecideChoice(req,s,1,null,null,null,null,BotDifficulty.Normal,BotTactics.RadioHatch,null).SelectedUid;
+            Assert.AreEqual("dream",Pick());
+            for(int i=0;i<4;i++) HandCard(s,"radio"+i).TemplateUid="WM095_wuyediantai";
+            Assert.AreEqual("beast",Pick());
+        }
+
+        public void TestRadioHandPreservesShifterOnCloseBid()
+        {
+            var s=SilverWindow();
+            HandCard(s,"anchor").TemplateUid="WM004_xiangweizhuanhuashi";
+            HandCard(s,"spare").TemplateUid="JZ062_huanjingzhijian";
+            var req=Req(ChoiceRequest.Kind.SelectHandCard);
+            req.OptionUids.AddRange(new[]{"anchor","spare"});
+            req.SecretDuelScores=new List<int>{4,3};
+            string Pick()=>BotBrain.DecideChoice(req,s,1,null,null,null,null,BotDifficulty.Normal,BotTactics.RadioHandSafe,null).SelectedUid;
+            Assert.AreEqual("spare",Pick());
+            req.SecretDuelScores=new List<int>{4,1};
+            Assert.AreEqual("anchor",Pick());
+            req.SecretDuelScores=null;
+            req.SourceEffectId="WM001_4_EnterDrawThenDiscard";
+            req.ForceChoice=true;
+            Assert.AreEqual("spare",Pick());
+        }
+
+        public void TestRadioFirstPurpleFunding()
+        {
+            var s=SilverWindow();
+            s.TurnCount=2;
+            var egg=HandCard(s,"egg");
+            egg.TemplateUid="JZ062_huanjingzhijian";
+            HandCard(s,"shepherd").TemplateUid="WM066_yuanchumuzhebeilasikesi";
+            HandCard(s,"radio").TemplateUid="WM095_wuyediantai";
+            var t=new BotTactics(s,1,BotTactics.RadioPurple);
+            Assert.IsTrue(t.RadioAsset(egg)>0);
+            s.Zones[0].TemplateUid=egg.TemplateUid;
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioPurple).RadioAsset(egg)<0);
+        }
+
+        public void TestRadioGuardAvoidsExposingLastShepherd()
+        {
+            var s=SilverWindow();
+            var c=HandCard(s,"shepherd");
+            c.TemplateUid="WM066_yuanchumuzhebeilasikesi";
+            var enemy=s.Zones.First(z=>z.Uid=="blade");
+            enemy.CurrentStrength=4;
+            enemy.MagicDomains.Add(MagicDomain.Mind);
+            var t=new BotTactics(s,1,BotTactics.RadioGuard);
+            Assert.IsTrue(t.RadioPlay(c)<0);
+            Assert.IsTrue(t.RadioLane(c,"area1")<0);
+        }
+
+        public void TestRadioReserveProtectsRemovalAndSearchesForFuel()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            var foe=s.Zones.Last();
+            foe.TemplateUid="JC044_zainanshizhe";
+            foe.CurrentInvestigation=1;
+            HandCard(s,"radio").TemplateUid="WM095_wuyediantai";
+            HandCard(s,"market").TemplateUid="WM063_heishi";
+            HandCard(s,"fang").TemplateUid="JC100_jianyahuanxiang";
+            var answer=HandCard(s,"answer");
+            answer.TemplateUid="JZ055_chuanqiluomu";
+            var cocoon=HandCard(s,"cocoon");
+            cocoon.TemplateUid="JZ062_huanjingzhijian";
+            var before=new BotTactics(s,1,BotTactics.RadioBalance);
+            var plan=new BotTactics(s,1,BotTactics.RadioReserve);
+            Assert.IsTrue(plan.RadioAsset(answer)<before.RadioAsset(answer));
+            Assert.IsTrue(plan.RadioAsset(cocoon)>before.RadioAsset(cocoon));
+            s.Zones.RemoveAll(c=>c.Uid=="market");
+            for(int i=0;i<5;i++) HandCard(s,"lib"+i).Zone=CardZone.Deck;
+            plan=new BotTactics(s,1,BotTactics.RadioReserve);
+            var dream=new ZoneCardRef {Uid="draw",TemplateUid="XQ041_qidizhimeng"};
+            var beast=new ZoneCardRef {Uid="tap",TemplateUid="JZ063_shixiangshou"};
+            Assert.IsTrue(plan.HatchSearch(dream,"cocoon")>plan.HatchSearch(beast,"cocoon"));
+        }
+
+        public void TestRadioReserveKeepsLastDiscardUntilCurbChangesClaim()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            s.Players[0].AvailableMana=2;
+            s.Zones.RemoveAll(c=>c.Uid=="silver");
+            s.Zones.Last().CurrentPower=1;
+            FieldCardOf(s,"market",1);
+            s.Zones.Last().TemplateUid="WM063_heishi";
+            HandCard(s,"fuel").TemplateUid="JZ063_shixiangshou";
+            // An almost empty opponent library is a separate reason to prolong the game.
+            for(int i=0;i<12;i++) HandCard(s,"foeDeck"+i,2).Zone=CardZone.Deck;
+            var marks=new AreaMarkSnap {AreaUid="area1",P2=2};
+            s.AreaMarks.Add(marks);
+            double? Curb()=>new BotTactics(s,1,BotTactics.RadioReserve)
+                .RadioActivation("market",BotTactics.RadioCurb,2,true,8);
+            Assert.IsTrue(Curb()==0,"Save the last character");
+            marks.P2=3;
+            Assert.IsTrue(Curb()>0,"Prevent the area claim");
+        }
+
+        public void TestRadioBalanceStopsLethalThenReturnsToNightmares()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            s.FirstPlayerId=1;
+            s.Players[0].AvailableMana=3;
+            s.Players[1].ScoreTotal=7;
+            s.Zones.RemoveAll(c=>c.Uid=="silver");
+            // Shifter and first-player shepherd total two power against three.
+            s.Zones.First(c=>c.Uid=="blade").CurrentPower=3;
+            var marks=new AreaMarkSnap {AreaUid="area1",P2=3};
+            s.AreaMarks.Add(marks);
+            foreach (var (uid,code) in new[] {("market","WM063_heishi"),("anchor","WM004_xiangweizhuanhuashi"),
+                ("radio","WM095_wuyediantai"),("shepherd","WM066_yuanchumuzhebeilasikesi")})
+            {
+                FieldCardOf(s,uid,1);
+                s.Zones.Last().TemplateUid=code;
+                if(uid=="anchor") s.Zones.Last().CurrentPower=1;
+            }
+            for(int i=0;i<2;i++) HandCard(s,"fuel"+i).TemplateUid="JC100_jianyahuanxiang";
+            BotTactics Plan()=>new BotTactics(s,1,BotTactics.RadioBalance);
+            Assert.IsTrue(Plan().RadioActivation("market",BotTactics.RadioCurb,3,true,8)>0, "Curb lethal");
+            Assert.IsTrue(Plan().RadioActivation("anchor",BotTactics.RadioReturn,3,true,8)==0, "Delay loop");
+            marks.P2=1;
+            s.Players[0].AvailableMana=2;
+            Assert.IsTrue(Plan().RadioActivation("market",BotTactics.RadioCurb,2,true,7)==0, "Stop curb");
+            Assert.IsTrue(Plan().RadioActivation("anchor",BotTactics.RadioReturn,2,true,7)>0, "Start loop");
+        }
+
+        public void TestRadioBalancePreservesFangAndUsesMarketBeforeCocoon()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            s.Players[0].AvailableMana=3;
+            s.AreaMarks.Add(new AreaMarkSnap {AreaUid="area1",P2=2});
+            FieldCardOf(s,"radio",1);
+            s.Zones.Last().TemplateUid="WM095_wuyediantai";
+            var market=HandCard(s,"market");
+            market.TemplateUid="WM063_heishi";
+            var fang=HandCard(s,"fang");
+            fang.TemplateUid="JC100_jianyahuanxiang";
+            var egg=HandCard(s,"egg");
+            egg.TemplateUid="JZ062_huanjingzhijian";
+            var t=new BotTactics(s,1,BotTactics.RadioBalance);
+            Assert.IsTrue(t.RadioPlay(market)>t.RadioPlay(egg));
+            Assert.IsTrue(t.RadioKeep(fang)>t.RadioKeep(egg));
+            s.Players[0].AvailableMana=2;
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioBalance).RadioPlay(market)<300);
+        }
+
+        public void TestRadioRushPrefersFundedLoopToStandaloneDrawAndMarket()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionFirst;
+            s.FirstPlayerId=1;
+            s.Players[0].AvailableMana=4;
+            var shepherd=s.Zones.First(c=>c.Uid=="silver");
+            shepherd.TemplateUid=s.Zones[0].TemplateUid=s.Zones[1].TemplateUid="WM066_yuanchumuzhebeilasikesi";
+            shepherd.IsCovert=true;
+            FieldCardOf(s,"anchor",1);
+            s.Zones.Last().TemplateUid="WM004_xiangweizhuanhuashi";
+            FieldCardOf(s,"radio",1);
+            s.Zones.Last().TemplateUid="WM095_wuyediantai";
+            s.Zones.Add(new ZoneCardRef { Uid="draw",Zone=CardZone.SealedZone,OwnerId=1,SealedByUid="anchor",
+                TemplateUid="XQ041_qidizhimeng" });
+            HandCard(s,"fuel").TemplateUid="WM095_wuyediantai";
+            var rush=new BotTactics(s,1,BotTactics.RadioRush);
+            Assert.IsTrue(rush.RadioCanStart(shepherd,4,null));
+            Assert.IsTrue(rush.RadioActivation("anchor","WM004_2_QuickFlickerSelf",4,true,6)==0);
+            Assert.IsTrue(rush.RadioActivation("market",BotTactics.RadioCurb,4,true,6)==0);
+            shepherd.IsCovert=false;
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioRush)
+                .RadioActivation("anchor",BotTactics.RadioReturn,2,true,6)>0);
+        }
+
+        public void TestRadioEarlyAvoidsStagingIsolatedShepherd()
+        {
+            var s=SilverWindow();
+            s.TurnCount=3;
+            var shepherd=HandCard(s,"shepherd");
+            shepherd.TemplateUid="WM066_yuanchumuzhebeilasikesi";
+            HandCard(s,"radio").TemplateUid="WM095_wuyediantai";
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioEarly).RadioCover(shepherd,2)<0);
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioSync).RadioCover(shepherd,2)>0);
+        }
+
+        public void TestRadioSyncSpendsLastSlotOnFlash()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.PreCombat;
+            s.FirstPlayerId=1;
+            s.Players[0].AvailableMana=2;
+            foreach (var (id,code) in new[] {("anchor","WM004_xiangweizhuanhuashi"),
+                ("radio","WM095_wuyediantai"),("shepherd","WM066_yuanchumuzhebeilasikesi")})
+            {
+                FieldCardOf(s,id,1);
+                s.Zones.Last().TemplateUid=code;
+            }
+            s.Zones.Add(new ZoneCardRef { Uid="sealed",Zone=CardZone.SealedZone,OwnerId=1,SealedByUid="anchor" });
+            s.Stack.Add(new StackEntrySnap { SourceUid="anchor",ControllerId=1,EffectId=BotTactics.RadioReturn });
+            HandCard(s,"fuel").TemplateUid="WM095_wuyediantai";
+            var t=new BotTactics(s,1,BotTactics.RadioSync);
+            Assert.IsTrue(t.RadioActivation("anchor",BotTactics.RadioReturn,2,false,1)==0);
+            Assert.IsTrue(t.RadioActivation("anchor","WM004_2_QuickFlickerSelf",2,false,1)>0);
+            Assert.IsTrue(t.RadioActivation("anchor","WM004_2_QuickFlickerSelf",1,false,1)==0);
+        }
+
+        public void TestRadioSyncCountsNightmaresOnFirstSeatOnly()
+        {
+            var s=SilverWindow();
+            s.CurrentPhase=(int)TurnManager.TurnPhase.PreCombat;
+            s.FirstPlayerId=1;
+            var core=s.Zones.First(c=>c.Uid=="silver");
+            core.TemplateUid="WM066_yuanchumuzhebeilasikesi";
+            core.CurrentPower=0;
+            double Score()=>new BotTactics(s,1,BotTactics.RadioSync).RadioTokenLanding("area1",1);
+            double before=Score();
+            for(int i=0;i<8;i++)
+            {
+                FieldCardOf(s,"token"+i,1);
+                s.Zones.Last().TemplateUid="TK005_mengyan";
+                s.Zones.Last().CurrentPower=0;
+            }
+            Assert.IsTrue(before>0 && Score()<0);
+            foreach(var c in s.Zones.Where(c=>c.TemplateUid=="TK005_mengyan")) c.IsTapped=true;
+            Assert.IsTrue(Score()==before);
+            s.FirstPlayerId=2;
+            Assert.IsTrue(Score()<=0);
+        }
+
+        public void TestRadioChainReservesFlashAndUsesPrintedLoyalty()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            s.Players[0].AvailableMana = 8;
+            s.FirstPlayerId = 1;
+            s.Zones.First(c=>c.Uid=="silver").TemplateUid = "WM095_wuyediantai";
+            var anchor = HandCard(s,"anchor");
+            anchor.TemplateUid = s.Zones[0].TemplateUid = "WM004_xiangweizhuanhuashi";
+            var shepherd = HandCard(s,"shepherd");
+            shepherd.TemplateUid = s.Zones[1].TemplateUid = s.Zones[2].TemplateUid = "WM066_yuanchumuzhebeilasikesi";
+            for(int i=0;i<3;i++) HandCard(s,"fuel"+i).TemplateUid = "WM095_wuyediantai";
+            var t = new BotTactics(s,1,BotTactics.RadioChain);
+            Assert.IsTrue(t.RadioAsset(anchor)<-150);
+            Assert.AreEqual(8,t.RadioRevealReserve(null));
+            Assert.AreEqual(2,t.NightmareBudget(3));
+            Assert.AreEqual(0,t.NightmareBudget(1));
+            shepherd.Zone=anchor.Zone=CardZone.AreaZone;
+            shepherd.ControllerId=anchor.ControllerId=1;
+            shepherd.ZoneDetailId=anchor.ZoneDetailId="area1";
+            shepherd.IsCovert=anchor.IsCovert=true;
+            s.CurrentPhase=(int)TurnManager.TurnPhase.PreCombat;
+            t=new BotTactics(s,1,BotTactics.RadioChain);
+            Assert.IsTrue(t.RadioCanStart(shepherd,8,null));
+            Assert.IsTrue(!t.RadioCanStart(shepherd,7,null));
+            var copy=HandCard(s,"copy");
+            copy.TemplateUid=shepherd.TemplateUid;
+            Assert.IsTrue(t.DuplicateStaging(copy));
+            anchor.IsCovert=false;
+            s.CurrentPhase=(int)TurnManager.TurnPhase.ActionSecond;
+            t=new BotTactics(s,1,BotTactics.RadioSync);
+            Assert.AreEqual(4,t.RadioRevealReserve(null));
+            Assert.IsTrue(t.RadioActivation("anchor",BotTactics.RadioReturn,5,true,5)==0);
+            s.CurrentPhase=(int)TurnManager.TurnPhase.PreCombat;
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioSync).RadioCanStart(shepherd,4,null));
+            shepherd.IsCovert=false;
+            t=new BotTactics(s,1,BotTactics.RadioSync);
+            Assert.IsTrue(t.RadioActivation("anchor",BotTactics.RadioReturn,2,false,5)>0);
+            var dream = HandCard(s,"lowDream");
+            dream.TemplateUid = "XQ041_qidizhimeng";
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.RadioSync).RadioMaterial(dream,BotTactics.RadioReturn,4)<0);
+        }
+
+        public void TestKeeperTrialPrefersSingleEyeAndAvoidsLethalLanding()
+        {
+            var s = SilverWindow();
+            var target = s.Zones.Last();
+            target.CurrentInvestigation = 1;
+            target.CurrentStrength = 3;
+            var sweep = HandCard(s,"sweep");
+            sweep.TemplateUid = JzWmFixture.Load("JC","JC052_zhongyandeshikoudi").UID;
+            var late = HandCard(s,"late");
+            late.TemplateUid = JzWmFixture.Load("JC","JC094_weidadetingbabadi").UID;
+            for (int i = 0; i < 7; i++) s.Zones[i].Zone = CardZone.AssetZone;
+            for (int i = 0; i < 7; i++) s.Zones[i].TemplateUid = i < 4 ? sweep.TemplateUid : late.TemplateUid;
+            s.Zones.First(x => x.Uid=="silver").TemplateUid = "JC119_shoumiren";
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            var picks = new[] {late.Uid,sweep.Uid};
+            var t = new BotTactics(s,1,BotTactics.KeeperTrial);
+            Assert.AreEqual(late.Uid,new BotTactics(s,1,BotTactics.ModernBell).KeeperPick(picks,null,false));
+            Assert.AreEqual(sweep.Uid,t.KeeperPick(picks,null,false));
+            var body = JzWmFixture.Load("JC","JC094_weidadetingbabadi");
+            Assert.IsTrue(t.KeeperLanding("area1",body)<0);
+            s.CurrentPhase = (int)TurnManager.TurnPhase.CombatStrength;
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.KeeperTrial).KeeperLanding("area1",body)>=0);
+        }
+
+        public void TestMageTrialPaysForInvestigationBeforeFlipping()
+        {
+            var s = SilverWindow();
+            var mage = s.Zones.First(c => c.Uid=="silver");
+            mage.TemplateUid = JzWmFixture.Load("JC","JC004_lichangfashi").UID;
+            mage.IsCovert = true;
+            s.Zones[0].TemplateUid = s.Zones[1].TemplateUid = mage.TemplateUid;
+            s.Zones.Last().CurrentInvestigation = 1;
+            BotTactics Plan() => new BotTactics(s,1,BotTactics.MageTrial);
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            Assert.AreEqual(0,Plan().MageLane(mage,"area1",3));
+            Assert.IsTrue(Plan().MageLane(mage,"area1",4)>=120);
+            Assert.IsTrue(Plan().MageWindow(mage,false)==0);
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            s.Players[0].AvailableMana = 4;
+            Assert.IsTrue(Plan().MageWindow(mage,false)>0);
+        }
+
+        public void TestRadioTrialCanChainInCombatAndSkipsEscapingHosts()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.PreCombat;
+            s.FirstPlayerId = 1;
+            var enemy = s.Zones.Last();
+            enemy.TemplateUid = "JC042_morixintu";
+            foreach (var id in new[] {"WM004_xiangweizhuanhuashi","WM095_wuyediantai","WM066_yuanchumuzhebeilasikesi"})
+            {
+                FieldCardOf(s,id,1);
+                s.Zones.Last().TemplateUid=id;
+            }
+            var dream = HandCard(s,"dream");
+            dream.TemplateUid="XQ041_qidizhimeng";
+            var plan = new BotTactics(s,1,BotTactics.RadioTrial);
+            Assert.IsTrue(plan.RadioCarrier(enemy.Uid,dream)<0);
+            Assert.IsTrue(plan.RadioActivation("WM004_xiangweizhuanhuashi",BotTactics.RadioReturn,2,false,2)>0);
+            Assert.IsTrue(plan.RadioActivation("WM004_xiangweizhuanhuashi",BotTactics.RadioReturn,2,false,1)==0);
+        }
+
+        public void TestKeeperSetupProtectsLastSweepAndRadioCanStageShepherd()
+        {
+            var s = SilverWindow();
+            s.CurrentPhase = (int)TurnManager.TurnPhase.ActionFirst;
+            var keeper = HandCard(s,"keeper");
+            keeper.TemplateUid = "JC119_shoumiren";
+            var sweep = HandCard(s,"sweep");
+            sweep.TemplateUid = "JC052_zhongyandeshikoudi";
+            var low = HandCard(s,"low");
+            low.TemplateUid = "JC042_morixintu";
+            var plan = new BotTactics(s,1,BotTactics.KeeperSetupTrial);
+            Assert.IsTrue(plan.HoldKeeperCargo(sweep));
+            Assert.IsTrue(plan.ModernAsset(sweep,new[] {keeper,sweep,low}) < plan.ModernAsset(low,new[] {keeper,sweep,low}));
+            HandCard(s,"radio").TemplateUid = "WM095_wuyediantai";
+            var shepherd = HandCard(s,"shepherd");
+            shepherd.TemplateUid = "WM066_yuanchumuzhebeilasikesi";
+            var t = new BotTactics(s,1,BotTactics.RadioSetupTrial);
+            Assert.IsTrue(t.RadioCover(shepherd,1)>0);
+            Assert.IsTrue(t.RadioPlay(shepherd)<0);
+            Assert.IsTrue(new BotTactics(s,1,BotTactics.NightmareVersion).RadioPlay(shepherd)>0);
+        }
+
         public void TestKeeperSealAndDeathRecheckLoyalty()
         {
             var s = SilverWindow();

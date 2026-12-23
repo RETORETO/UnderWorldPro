@@ -16,7 +16,7 @@ import bot_isolated_fit as fit
 IDS = pool.SUBJECTS
 NAMES = dict(zip(IDS, ("圣公会", "绿黑速攻", "黄白法术", "蓝黑王座会", "现代红黑",
                        "红黄鸣钟", "午夜电台", "黑白复活")))
-ROOT = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "UnderWorldPro/BotTraining/eight-sync"
+ROOT = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "UnderWorldPro/BotTraining/eight-sync-4000-r2"
 
 
 def digest(value):

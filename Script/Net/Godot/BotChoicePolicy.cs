@@ -179,6 +179,11 @@ namespace Script.Net.Godot
                 if (alternatives.Length > 0) options = alternatives;
             }
             int best = options.Select(c => c.score).DefaultIfEmpty(0).Max();
+            if (_archetype == BotTactics.RadioStyle && options.Length > 1)
+            {
+                var spare = options.Where(c => c.score >= best-1 && !_tactics.SaveRadioBid(Card(c.uid))).ToArray();
+                if (spare.Length > 0 && options.Any(c => _tactics.SaveRadioBid(Card(c.uid)))) options = spare;
+            }
             bool timeFlow = _request.SourceEffectId == "BH024_2_DuelTimeMarkersAndDestroyArea";
             bool Reserve(string uid, int score) => timeFlow && _tactics.PreserveDoomDuelBid(uid, score, best);
             if ((duelBudget || duelStakes) && options.Length > 1)
@@ -379,13 +384,18 @@ namespace Script.Net.Godot
             if (_request.SourceEffectId == "TK008_1_SacrificeThreeDestroyArea")
                 return _request.RequestKind == ChoiceRequest.Kind.SelectActivationCost
                     ? -_tactics.CultistSacrificeLoss(card) : _tactics.RuinPlacement(uid);
+            if (_request.SourceEffectId == "WM001_4_EnterDrawThenDiscard" &&
+                _tactics.StudentLoss(card) is int studentLoss) return -studentLoss - HandValue(uid);
             if (SequentialTargetScore(card) is double sequential) return sequential;
             if (_request.RequestKind == ChoiceRequest.Kind.SelectTarget && card?.Zone == CardZone.AssetZone &&
                 _templateOf?.Invoke(_request.SourceUid) is { } storm &&
                 storm.UID?.StartsWith("XQ050_", StringComparison.Ordinal) == true)
                 return _tactics.StormAssetValue(card, storm, Math.Max(0, _costOf?.Invoke(_request.SourceUid) ?? storm.Cost));
             if (_request.FreePlayTarget && _snapshot?.AreaCards?.Any(area => area?.Uid == uid) == true)
-                return _tactics.Landing(uid, _templateOf?.Invoke(_request.SourceUid));
+            {
+                var arriving = _templateOf?.Invoke(_request.SourceUid);
+                return _tactics.Landing(uid, arriving) + _tactics.KeeperLanding(uid, arriving);
+            }
             if (_request.SourceEffectId == "MSWM04_4_FreePlayOrUncover") return _tactics.MotherFreeValue(card);
             if (_request.SourceEffectId == "WM071_4_EndSearchDreamCharacter")
                 return _request.RequestKind == ChoiceRequest.Kind.SelectDeckCard
@@ -511,6 +521,7 @@ namespace Script.Net.Godot
                     return _tactics.TaskSearch(card);
                 if (IsCocoonSearch)
                 {
+                    if (_tactics.HatchSearch(card,_request.SourceUid) is int hatchValue) return hatchValue;
                     if (BotTactics.IsCard(card, "XQ041")) return 1000;
                     if (AvoidShepherd(uid)) return -1000;
                 }
@@ -565,6 +576,7 @@ namespace Script.Net.Godot
             _request.SourceEffectId == "JZ062_2_EnterSearchPurpleNonHumanSealSelf";
 
         private bool AvoidShepherd(string uid) => BotTactics.IsCard(Card(uid), "WM066") &&
+            !_tactics.HatchReturnsSoon(_request.SourceUid) &&
             _snapshot?.Zones?.Any(c => c?.ControllerId == _seat && c.Zone == CardZone.AreaZone && !c.IsCovert &&
                 BotTactics.IsCard(c, "WM066")) != true;
 
