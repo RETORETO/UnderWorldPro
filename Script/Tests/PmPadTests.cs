@@ -982,7 +982,7 @@ namespace Script.Tests
             public IReadOnlyList<Script.Net.StackEntrySnap> ClientStackSnapshot => Array.Empty<Script.Net.StackEntrySnap>();
             public IReadOnlyList<Script.Game.Entities.CardInstance> ClientInvestigationCards
                 => Array.Empty<Script.Game.Entities.CardInstance>();
-            public Script.Net.GameSnapshot LastSnapshot => null;
+            public Script.Net.GameSnapshot LastSnapshot { get; set; }
 
             public event Action<Script.Net.GameSnapshot> OnClientSnapshot { add { } remove { } }
             public event Action<Script.Net.ChoiceRequest> OnClientChoiceRequest { add { } remove { } }
@@ -1031,6 +1031,7 @@ namespace Script.Tests
             try
             {
                 arena.AttachMatchClient(stub, 1);
+                stub.LastSnapshot = new() { UndoEnabled = true };
                 var pad = arena.GetNodeOrNull<Script.UI.Pm.PmPad>("PmPad");
                 Assert.IsNotNull(pad, "战场应挂上 PmPad");
 
@@ -1054,6 +1055,7 @@ namespace Script.Tests
             try
             {
                 arena.AttachMatchClient(stub, 1);
+                stub.LastSnapshot = new() { UndoEnabled = true };
                 var pad = arena.GetNodeOrNull<Script.UI.Pm.PmPad>("PmPad");
                 Assert.IsNotNull(pad, "战场应挂上 PmPad");
 
@@ -1063,6 +1065,29 @@ namespace Script.Tests
 
                 Assert.AreEqual(1, stub.Sent.Count, "应上行恰好一条意图");
                 Assert.AreEqual("kill card inst_9", stub.Sent[0].args[0], "面板拼出的命令应原样上行");
+            }
+            finally { FreeArena(host, arena); }
+        }
+
+        public void TestIntent_PM需要双方同意且关闭即停()
+        {
+            var arena = MakeArena(out var host);
+            var stub = new RecordingClient();
+            try
+            {
+                arena.AttachMatchClient(stub, 1);
+                var pad = arena.GetNode<Script.UI.Pm.PmPad>("PmPad");
+                pad.LoadPreview("setassetfromdeck 1 1");
+                pad.ExecutePreview();
+                stub.LastSnapshot = new() { UndoRequestedBy = 2 };
+                pad.ExecutePreview();
+                Assert.AreEqual(0, stub.Sent.Count, "未收快照或等待授权时，禁止发送 PM 命令");
+                stub.LastSnapshot = new() { UndoEnabled = true };
+                pad.ExecutePreview();
+                Assert.AreEqual(1, stub.Sent.Count);
+                stub.LastSnapshot = new();
+                pad.ExecutePreview();
+                Assert.AreEqual(1, stub.Sent.Count, "关闭后再按执行也不能发送");
             }
             finally { FreeArena(host, arena); }
         }
@@ -1090,6 +1115,7 @@ namespace Script.Tests
             try
             {
                 arena.AttachMatchClient(stub, 2);
+                stub.LastSnapshot = new() { UndoEnabled = true };
                 var pad = arena.GetNodeOrNull<Script.UI.Pm.PmPad>("PmPad");
                 Assert.IsNotNull(pad, "战场应挂上 PmPad");
 

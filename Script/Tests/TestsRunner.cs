@@ -126,6 +126,8 @@ namespace Script.Tests
                 new WmResidualEvidenceTests(),         // WM 剩余 11 条：条件授予实时开关／结附目标的真实打出
                 new WmFeedbackD4Tests(),               // WM 对局反馈 S05：袭击 X 收集时锁定
                 new WmFeedbackD5Tests(),               // WM 对局反馈 S07：WM041 条件公开光环
+                new GuiInputSmokeTests.InputParityTests(),
+                new GuiInputSmokeTests.HandControlsGuiTests(),
                 new GuiInputSmokeTests.XgRoundTwoGuiTests(),
                 new GuiInputSmokeTests.XgRoundThreeGuiTests(),    // XG 第三轮 GUI：XG025 角标激活 / XG043 弃牌座位隐秘
                 new GuiInputSmokeTests.WmFeedbackFollowupGuiTests(),
@@ -469,12 +471,14 @@ namespace Script.Tests
                 new FontSubsetTests(),                 // 【A-3】字体子集化：工程每个用字都必须有字形（否则 Web 上方框）/ 字体不得回退成全量 / 常用字覆盖抽样
                 new P5VictoryAndUniqueTests(),         // 【2026-10-27 规则书批次】防御0进场即死 / 灵体与光能盾不防创伤 / 同分继续 / 抓牌失败判负与平局 / 独有身份复数裁决
                 new TraumaMarkerTests(),               // 【2026-11-16 创伤模型改造】创伤＝「创伤标志」（可复制/搬运）⇒ 上限 -1 / 判据不重复计创伤 / 无防御不受削减
+                new BattleTimelineTests(),
                 new LocalMatchFlowTests(),             // 【单机改造·批 2】本地对局启动器：内嵌服务端+双会话自动走完开局 / 两座位各收快照 / Stop 收干净 / 源码契约
                 new ArenaInputFocusTests(),            // 【2026-10-27 报障】PM 命令框抢焦点 ⇒ 空格/F1/F2 失效：点框外须摘焦点、点框内须保留、键盘守卫源码契约
                 new SnapshotRoundTripTests(),          // 【结算回滚·第1步】Build→RestoreFromSnapshot→Build 逐字段相等 / 移卡后真回退 / 幂等 / 两处已知缺口(G1临时费用 G2行动次数)
                 new ChoiceLifecycleTests(),            // 【决策窗生命周期·档A】前端纳入机器核查：弹窗只能由请求驱动/内容来自服务端/回包到达服务端/连续请求换新窗/关窗时机（已知缺陷）
                 new ChoiceSpecAuditTests(),            // 【A1/A2·决策窗期望值】每卡声明（时机/类型/存活期/关闭原因）+ 覆盖判据 + 时机与卡数据一致性
                 new JCRealCardChoiceTests(),           // 【A2 收尾·真实卡行为】真实模板+真实引擎+真实网关跑一张卡的决策窗，检验声明是不是事实
+                new ChoiceWindowContractsTests.CardGlowTests(),
                 new ChoiceWindowContractsTests(),      // 【A2 延伸·专用窗】6 种高频专用窗各自的 P1~P4′ 端到端契约（含"提交后不关窗"等差异化关闭语义）
                 new ChoicePickOrderAuditTests(),       // 【反下标错位】凡只用"默认首候选"的用例文件必须补显式候选证据 + 6 条契约不得退化/被删
                 new ChoiceSeatAuditTests(),            // 【决策窗推给谁】全卡扫描：选择者≠发动方的动作必须逐条登记理由，数据与登记双向对账

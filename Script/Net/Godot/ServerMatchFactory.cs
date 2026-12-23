@@ -20,7 +20,10 @@ namespace Script.Net.Godot
     {
         private readonly Node _owner;              // 服务端入口节点（对局节点的父；可为 null）
         private readonly INetTransport _transport;
-        private readonly Dictionary<string, GameInitializer> _games = new Dictionary<string, GameInitializer>();
+        private readonly Dictionary<string, MatchHost> _games = new();
+        internal BattleSave LocalResume { get; set; }
+        internal Action<GameInitializer> ConfigureLocalBots { get; set; }
+        internal Action<GameInitializer, ChoiceRequest> ReplayInspection { get; set; }
 
         /// <summary>
         /// 【行动权超时 · 2026-11-05】单场行动时限（毫秒；≤0 = 用 `ActionClock` 默认 3 分钟）。
@@ -46,7 +49,24 @@ namespace Script.Net.Godot
             // 直接覆盖会让上一局的整棵 Manager/卡实例永远挂在场景树下（服务端长跑内存线性增长）。
             Destroy(room);
 
-            var game = new GameInitializer { Name = $"Match_{room.RoomId}" };
+            var resume = _transport is LocalMatchTransport ? LocalResume : null;
+            var game = CreateGame(room, resume?.Seed);
+            var host = new MatchHost(room.RoomId, game, _transport)
+            {
+                RebuildGame = seed => CreateGame(room, seed),
+                ReplayInspection = _transport is LocalMatchTransport ? ReplayInspection : null,
+                ReleaseGame = old => FreeGameNode(room.RoomId, old),
+            };
+            if (ActionTimeoutMs > 0) host.ActionTimeoutMs = ActionTimeoutMs;
+            host.OnGameOver = winner => GD.Print($"[ServerMatchFactory] 房间 {room.RoomId} 对局结束，获胜座位 {winner}");
+            _games[room.RoomId] = host;
+            if (resume != null) host.LoadLocalSave(resume);
+            return host;
+        }
+
+        private GameInitializer CreateGame(RoomSession room, int? seed)
+        {
+            var game = new GameInitializer { Name = $"Match_{room.RoomId}", ReplaySeed = seed };
             if (MatchSeed.HasValue) game.DebugSeed = MatchSeed.Value;
             if (_owner != null && GodotObject.IsInstanceValid(_owner)) _owner.AddChild(game);
 
@@ -68,6 +88,7 @@ namespace Script.Net.Godot
                 int areaCount = room.Settings?.InitialAreaCount ?? 3;
                 if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("setup.areas");
                 var initial = game.PlayerActionService?.SetupInitialAreas(areaCount);
+                if (_transport is LocalMatchTransport) ConfigureLocalBots?.Invoke(game);
                 if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("setup.done");
                 GD.Print($"[ServerMatchFactory] 房间 {room.RoomId} 建局完成：初始地区 {initial?.Count ?? 0} 个"
                     + $"（卡组：座位1={game.P1DeckOverride?.DeckName ?? "（默认）"} / 座位2={game.P2DeckOverride?.DeckName ?? "（默认）"}）");
@@ -75,17 +96,11 @@ namespace Script.Net.Godot
             catch
             {
                 // 装配失败：先释放**已注册/已入树**的半成品节点，再把异常交给房间层做状态回退（H1）
-                _games.Remove(room.RoomId);
                 FreeGameNode(room.RoomId, game);
                 throw;
             }
 
-            _games[room.RoomId] = game;   // 成功后才登记（避免登记到半成品）
-
-            var host = new MatchHost(room.RoomId, game, _transport);
-            if (ActionTimeoutMs > 0) host.ActionTimeoutMs = ActionTimeoutMs;
-            host.OnGameOver = winner => GD.Print($"[ServerMatchFactory] 房间 {room.RoomId} 对局结束，获胜座位 {winner}");
-            return host;
+            return game;
         }
 
         /// <summary>释放某房间的对局节点（房间销毁/重开/建局失败回退时调用）。</summary>
@@ -94,7 +109,7 @@ namespace Script.Net.Godot
             if (room == null) return;
             if (!_games.TryGetValue(room.RoomId, out var node)) return;
             _games.Remove(room.RoomId);
-            FreeGameNode(room.RoomId, node);
+            FreeGameNode(room.RoomId, node.Game);
         }
 
         /// <summary>真正释放节点（入树则 RemoveChild+QueueFree，未入树则 Free）。</summary>

@@ -344,36 +344,27 @@ public partial class AreaSlot : Control
         Color selectableTint = _maskHighlight ? _maskTint : AreaCardUI.SelectableHighlightColor;
         _areaCardUI?.SetSelectableHighlight(selectable, selectableTint);
         _areaCardUI?.SetChosenHighlight(_chosenHighlight);
-        // 两侧玩家区底色：黄色/青色沿用原值；蒙版色往白里提一档（原色太深会把底图压成黑块）
-        Color sideTint = _maskHighlight
-            ? _maskTint.Lerp(Colors.White, 0.55f)
-            : AreaHighlightTint;
-        SetSideBackgroundTint(_chosenHighlight
-            ? AreaChosenTint
-            : (selectable ? sideTint : Colors.White));
+        Color tint = _chosenHighlight ? CardGlow.Cyan : _maskHighlight ? _maskTint : CardGlow.Gold;
+        SetEdge(_player1Area,ref _edge1,selectable || _chosenHighlight,tint);
+        SetEdge(_player2Area,ref _edge2,selectable || _chosenHighlight,tint);
     }
 
-    private CanvasItem _player1Bg;
-    private CanvasItem _player2Bg;
-    private bool _sideBackgroundResolved;
-    private static readonly Color AreaHighlightTint = new Color(1f, 0.95f, 0.6f);
-    private static readonly Color AreaChosenTint = new Color(0.75f, 0.95f, 1f);
-
-    private void SetSideBackgroundTint(Color c)
+    private Panel _edge1, _edge2;
+    private static void SetEdge(Control side,ref Panel edge,bool show,Color tint)
     {
-        ResolveSideBackgrounds();
-        if (_player1Bg != null && GodotObject.IsInstanceValid(_player1Bg)) _player1Bg.Modulate = c;
-        if (_player2Bg != null && GodotObject.IsInstanceValid(_player2Bg)) _player2Bg.Modulate = c;
-    }
-
-    private void ResolveSideBackgrounds()
-    {
-        if (_sideBackgroundResolved) return;
-        // `_Ready` 尚未执行时 `_player1Area/_player2Area` 仍为空 ⇒ 本次跳过，下次再解析。
-        if (_player1Area == null && _player2Area == null) return;
-        _sideBackgroundResolved = true;
-        _player1Bg = _player1Area?.GetNodeOrNull<CanvasItem>("Background");
-        _player2Bg = _player2Area?.GetNodeOrNull<CanvasItem>("Background");
+        if (!GodotObject.IsInstanceValid(edge))
+        {
+            if (!show || side?.GetNodeOrNull<Control>("Background") is not { } background) return;
+            edge = new Panel { MouseFilter = MouseFilterEnum.Ignore };
+            var style = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = Colors.White,
+                ShadowColor = new Color(1,1,1,.3f), ShadowSize = 4 };
+            style.SetBorderWidthAll(2);
+            edge.AddThemeStyleboxOverride("panel",style);
+            background.AddChild(edge);
+            edge.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        }
+        edge.Visible = show;
+        edge.SelfModulate = new Color(tint,.65f);
     }
 
     /// <summary>

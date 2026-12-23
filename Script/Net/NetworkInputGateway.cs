@@ -73,6 +73,10 @@ namespace Script.Net
         private readonly Dictionary<string, Pending> _pending =
             new Dictionary<string, Pending>();
         private readonly object _lock = new object();
+        // 重放时仍走同一套挂起、校验和异步续算，不向玩家发旧问题。
+        internal bool Replaying { get; set; }
+        internal int Timeline { get; set; }
+        internal int Sequence { get => _seq; set => _seq = value; }
         private int _seq;
 
         public NetworkInputGateway(INetTransport transport, Func<int, string> seatToSession = null,
@@ -165,7 +169,7 @@ namespace Script.Net
             LastAck = ack;
             AckCount++;
             AckIssued?.Invoke(seat, ack);
-            if (seat <= 0) return;
+            if (seat <= 0 || Replaying) return;
             string sessionId = _seatToSession(seat);
             if (string.IsNullOrEmpty(sessionId)) return;
             try
@@ -232,6 +236,7 @@ namespace Script.Net
             var tcs = new TaskCompletionSource<ChoiceResult>();
             if (_closed) return tcs.Task;
             var id = $"req_{System.Threading.Interlocked.Increment(ref _seq)}";
+            if (Timeline != 0) id = $"t{Timeline}_{id}";
             req.RequestId = id;
             req.PlayerId = playerId;
 
@@ -246,7 +251,7 @@ namespace Script.Net
             }
             // 先登记等待，再下发。回环对端可能同步作答。
             ChoiceOpened?.Invoke(playerId);
-            Deliver(pending);
+            if (!Replaying) Deliver(pending);
             return tcs.Task;
         }
 

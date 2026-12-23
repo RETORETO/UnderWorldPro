@@ -203,7 +203,7 @@ namespace Script.UI
         // ==================== 自动让过 / 智能让过（2026-11-04 用户需求） ====================
         // 位置：原「让过」在 ActionPanel（宽 140）里，塞不下"直到 [阶段▾] 让过"这种横排控件
         // ⇒ 按用户口径"空间不够就所有按钮一起移动到建立资产按钮附近"，运行时统一搬到
-        // `Player1Area/PassActionBar`（与本方「建立资产/派遣暗藏」同一行，y=245，正好在手牌卡下沿之下）。
+        // `Player1Area/PassActionBar`（与本方「建立资产/派遣暗藏」同一行，y=234，正好在手牌卡下沿之下）。
         // 判定一律走 `AutoPassRule`（纯函数，可 headless 单测）；本文件只负责状态机、节流与上行。
         // 口径要点：
         //  · 自动让过＝**有行动权就让过**（无条件，直到选中的阶段 / 游戏结束）；
@@ -265,6 +265,9 @@ namespace Script.UI
         // 面板唯一出口＝`OnPmExecute` → `SendPMBatch` → `DebugCommand` 意图 → 服务端
         // `PMCommandManager.TryExecuteCommand`（与 `~` 文本框完全同一条链路）。
         // 三层可见性：① 槽位描金（面板侧）② 顶部横幅（面板侧）③ 战场候选描金（本文件 `HighlightPmCandidates`）。
+        private Button _settingsButton;
+        private string _toolsMatchId;
+        private SettingsWindow _matchSettings;
         private Script.UI.Pm.PmPad _pmPad;
         /// <summary>正在等待拾取的槽位全名（`"<cmd>/<slot>"`）；null = 未武装。</summary>
         private string _pmArmedKey;
@@ -684,7 +687,7 @@ namespace Script.UI
         private PhaseBanner _phaseBanner;
         private readonly Dictionary<Window, bool> _phaseInputWindows = new();
         private bool _phaseInputRestricted;
-        private bool _phasePassButtonHasPointer;
+        private bool _phaseButtonHasPointer;
         internal bool EnablePhaseBanner { get; set; } = DisplayServer.GetName() != "headless";
         internal PhaseBanner ActivePhaseBanner => _phaseBanner;
         private bool PhaseInputLocked => _phaseBanner?.IsPlaying == true;
@@ -720,15 +723,17 @@ namespace Script.UI
 
         private void LockPhaseWindow(Node node)
         {
-            if (node is Window window && _phaseInputWindows.TryAdd(window, window.GuiDisableInput))
-                window.GuiDisableInput = true;
+            if (node is not Window window) return;
+            // 设置及其下拉菜单只修改客户端偏好，连续切阶段时也保留输入。
+            if (_matchSettings != null && (window == _matchSettings || _matchSettings.IsAncestorOf(window))) return;
+            if (_phaseInputWindows.TryAdd(window, window.GuiDisableInput)) window.GuiDisableInput = true;
         }
 
         private void ReleasePhaseInput()
         {
             if (!_phaseInputRestricted) return;
             _phaseInputRestricted = false;
-            _phasePassButtonHasPointer = false;
+            _phaseButtonHasPointer = false;
             GetTree().NodeAdded -= LockPhaseWindow;
             foreach (var (window, wasDisabled) in _phaseInputWindows)
                 if (GodotObject.IsInstanceValid(window))
@@ -742,22 +747,23 @@ namespace Script.UI
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
             {
                 if (click.Pressed)
-                    _phasePassButtonHasPointer = IsOverPhasePassButton(click.Position);
+                    _phaseButtonHasPointer = IsOverPhaseEnabledButton(click.Position);
                 else
                 {
-                    bool wasPressed = _phasePassButtonHasPointer;
-                    _phasePassButtonHasPointer = false;
-                    return wasPressed || IsOverPhasePassButton(click.Position);
+                    bool wasPressed = _phaseButtonHasPointer;
+                    _phaseButtonHasPointer = false;
+                    return wasPressed || IsOverPhaseEnabledButton(click.Position);
                 }
-                return _phasePassButtonHasPointer;
+                return _phaseButtonHasPointer;
             }
             return input is InputEventMouseMotion motion
-                && (_phasePassButtonHasPointer || IsOverPhasePassButton(motion.Position));
+                && (_phaseButtonHasPointer || IsOverPhaseEnabledButton(motion.Position));
         }
 
-        private bool IsOverPhasePassButton(Vector2 viewportPosition)
+        private bool IsOverPhaseEnabledButton(Vector2 viewportPosition)
         {
-            return Hits(_autoPassButton) || Hits(_smartPassButton);
+            return Hits(_autoPassButton) || Hits(_smartPassButton) || Hits(_pmPad?.EntryButton)
+                || Hits(_historyDrawer?.EntryButton) || Hits(_settingsButton);
 
             bool Hits(Button button) => GodotObject.IsInstanceValid(button) && button.IsVisibleInTree()
                 && !button.Disabled && new Rect2(Vector2.Zero, button.Size)
@@ -766,6 +772,82 @@ namespace Script.UI
 
 #if GODOT_WEB
         internal bool StageLocalOpening { get; set; }
+
+        // 本地开局期间启动器暂停投递，战场仍禁用。仅准备首快照的静态分区，
+        // 不出队、不提交动画账本，最后仍由正常快照流程统一排版和恢复交互。
+        private GameSnapshot _openingSnapshot;
+        private int _openingPart;
+
+        internal bool BeginOpeningLayer()
+        {
+            if (!StageLocalOpening || ForceFullRebuild || _partHistoryReady ||
+                _snapshotQueue.Applied != null || !_snapshotQueue.HasPending ||
+                _matchClient?.ClientZoneManager == null) return false;
+            _openingSnapshot = _snapshotQueue.Latest;
+            _openingPart = 0;
+            return _openingSnapshot != null;
+        }
+
+        internal bool PrepareOpeningLayer()
+        {
+            if (_openingSnapshot == null || !ReferenceEquals(_openingSnapshot, _snapshotQueue.Latest))
+            {
+                InvalidatePartHistory();
+                return false;
+            }
+            ulong start = Time.GetTicksUsec();
+            try
+            {
+                var zone = _matchClient.ClientZoneManager;
+                // 小分区共用一帧，重分区结束即让出。只为可见手牌补预热，不等网络卡图。
+                do
+                {
+                    switch (_openingPart++)
+                    {
+                        case 0:
+                            int wanted = 0;
+                            foreach (var instance in zone.GetZoneCards(CardZone.Hand, _viewSeat))
+                                if (instance != null && !instance.IsHidden && instance.PlayerTemplate != null)
+                                    wanted++;
+                            while ((_cardReserve?.GetChildCount() ?? 0) < Math.Min(7, wanted))
+                            {
+                                ReserveCard();
+                                if (Time.GetTicksUsec() - start >= 5000) break;
+                            }
+                            break;
+                        case 1:
+                            ClearAllUI();
+                            _partSig.Clear();
+                            _rebuiltUids.Clear();
+                            RebuildHandPart(RebuildPart.Hand1, 1, zone.GetZoneCards(CardZone.Hand, 1), true);
+                            break;
+                        case 2:
+                            RebuildHandPart(RebuildPart.Hand2, 2, zone.GetZoneCards(CardZone.Hand, 2), true);
+                            BeginPart(RebuildPart.Council, SigCouncil(_openingSnapshot), true);
+                            RebuildCouncils(_openingSnapshot);
+                            break;
+                        case 3:
+                            var areas = _matchClient.ClientAreaManager?.GetOrderedAreaInstances();
+                            BeginPart(RebuildPart.Areas, SigAreas(areas), true);
+                            RebuildAreas(areas);
+                            break;
+                        default:
+                            // 其余分区仍无签名，将在正常重建时补齐。
+                            _partHistoryReady = true;
+                            _openingSnapshot = null;
+                            return false;
+                    }
+                } while (Time.GetTicksUsec() - start < 5000);
+                return true;
+            }
+            catch (Exception e)
+            {
+                // 预建失败也要放行开局，下一帧走整桌重建。
+                InvalidatePartHistory();
+                GD.PushWarning($"[ArenaOl] 开局预建失败，回退完整重建：{e.Message}");
+                return false;
+            }
+        }
 #endif
 
         public override void _Ready()
@@ -777,6 +859,7 @@ namespace Script.UI
             _cardUIScene = ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
 
             _p1Hand = GetNodeOrNull<Control>("Player1Area/HandContainer");
+            if (_p1Hand != null) _p1Hand.OffsetBottom = 264; // 下沿 230，留出底部操作栏
             _p2Hand = GetNodeOrNull<Control>("Player2Area/HandContainer");
             _p1DefaultHandLeft = _p1Hand?.OffsetLeft ?? 0;
             _p2DefaultHandLeft = _p2Hand?.OffsetLeft ?? 0;
@@ -903,6 +986,7 @@ namespace Script.UI
             // 【2026-11-04】让过按钮栏：把「让过」从窄面板(140px)搬到本方区底部，
             // 与「直到[阶段▾]让过」「智能让过」并排（见 `BuildPassActionBar`）。
             BuildPassActionBar();
+            BuildTimelineControls();
             var endTurnBtn = GetNodeOrNull<Button>("ActionPanel/EndTurnButton");
             UITheme.ApplySecondaryButton(endTurnBtn, shellFeedback: true);
             if (endTurnBtn != null) endTurnBtn.Pressed += () => DoEndTurn(_viewSeat);
@@ -920,6 +1004,13 @@ namespace Script.UI
             MakeMouseOnly(_establishAssetBtn);
             if (_establishAssetBtn != null)
                 _establishAssetBtn.Pressed += () => { _establishAssetBtn.ReleaseFocus(); ToggleMask(MaskMode.EstablishAsset); };
+            foreach (var action in new[] { _deployCovertBtn, _establishAssetBtn })
+            {
+                if (action == null) continue;
+                action.CustomMinimumSize = new Vector2(90, ActionButtonHeight);
+                action.Size = action.CustomMinimumSize;
+                action.Position = new Vector2(action == _establishAssetBtn ? 240 : 338, 234 + (58 - ActionButtonHeight) / 2);
+            }
             MakeMouseOnly(endTurnBtn);
             MakeMouseOnly(_concedeButton);
             UITheme.ApplyDangerButton(_concedeButton, shellFeedback: true);
@@ -1113,9 +1204,16 @@ namespace Script.UI
         /// </summary>
         private void SwitchViewTo(IMatchClientView client, int seat)
         {
+            CancelPassPrompt();
             DetachSnapshotSubscription();
             _matchClient = client;
             _viewSeat = seat;
+            ResetProjection(seat);
+            SubscribeView(client, seat);
+        }
+
+        private void ResetProjection(int seat)
+        {
             _historyDrawer?.AwaitView();
             _revealToast?.Clear();
             _revealBaselineInitialized = false;
@@ -1142,20 +1240,18 @@ namespace Script.UI
             // 【7-1】视角一变，`HandCtr` / `AssetCtr` / `GraveZoneOf` 的映射整体换半边
             // ⇒ 按新视角的容器去清，旧视角容器里的节点会残留成"两张一样的卡"。下一次重建必须整桌清空。
             InvalidatePartHistory();
+        }
 
+        private void SubscribeView(IMatchClientView client, int seat)
+        {
             client.OnClientSnapshot += OnSnapshotReceived;
-
-            // 【关键】晚订阅者补帧：大厅流程中初始快照在"房间页"阶段就已到达（服务端建局即推送），
-            // 而本战场页是之后才挂载的——若只靠事件订阅会漏掉首帧，表现为"进入对战后一张卡都不显示"。
             if (client.LastSnapshot != null)
             {
                 GD.Print($"[ArenaOl] 补帧：使用最近一次快照重建战场（视角 P{seat}，晚挂载/切视角场景）");
                 OnSnapshotReceived(client.LastSnapshot);
             }
-
-            // 【掉线重连 · 2026-11-05】重连时服务端重发的决策请求，往往**早于**本页挂载就到达
-            // （被 `ClientMatchView` 扣留）。必须在首帧快照落地之后再抛：否则决策窗开在一片空战场上，
-            // 且 `PresentPick` 依赖的投影还没重建完。
+            else RefreshPassDestination(null);
+            // 先补帧再放行重连时扣留的选择。
             client.ReplayHeldChoiceRequest();
         }
 
@@ -1360,6 +1456,7 @@ namespace Script.UI
 
         public void DetachLauncher()
         {
+            CancelPassPrompt();
             foreach (var pool in _handPools) pool.Clear();
             foreach (var pool in _gravePools) pool.Clear();
             if (_matchClient != null) _matchClient.OnClientSnapshot -= OnSnapshotReceived;
@@ -1373,6 +1470,8 @@ namespace Script.UI
             // 否则进程级长寿命的 `ClientSession` 会把后续决策请求继续打向已释放的本节点。
             foreach (var c in _seatClients.Values) UnsubscribeSeatEvents(c);
             _matchClient = null;
+            _seenTimeline = null;
+            RefreshPassDestination(null);
             _seatClients.Clear();
             // 座位会话摘掉后，按座位的让过状态也就没有意义了（否则会贴到下一局/下一场）
             CancelAllAutoPass();
@@ -1893,6 +1992,7 @@ namespace Script.UI
                 _badgePeekMiss = 0.0;
                 return;
             }
+            _badgePeek.ReconcileAssetTaps();
             _badgePeek.TickMemberHover(mouse);
             bool inside = _badgePeek.HoldOpen || _badgePeek.ContainsGlobalPoint(mouse);
             if (!inside && _badgePeek.Host != null && GodotObject.IsInstanceValid(_badgePeek.Host))
@@ -1951,13 +2051,22 @@ namespace Script.UI
 
             if (host == null)
             {
-                _pilePeekInside = false;
-                _pilePeekHost = null;
-                _peekRebuild = null;
+                // 指针穿过面板和资产区之间的空隙时，保留快照刷新回调。
+                if (_badgePeek?.Visible != true)
+                {
+                    _pilePeekInside = false;
+                    _pilePeekHost = null;
+                    _peekRebuild = null;
+                }
                 return;
             }
 
-            if (_pilePeekInside && ReferenceEquals(host, _pilePeekHost)) return;
+            if (_pilePeekInside && ReferenceEquals(host, _pilePeekHost) && _badgePeek?.Visible == true) return;
+            OpenPilePeek(host, title, members);
+        }
+
+        private void OpenPilePeek(Control host, string title, List<CardInstance> members)
+        {
 
             _pilePeekInside = true;
             _pilePeekHost = host;
@@ -2238,6 +2347,7 @@ namespace Script.UI
             if (inst == null || inst.CurrentZone != CardZone.AssetZone) return;
 
             bool canPlay = CanPlayFromAssetNow(inst, out string playBlock);
+            if (_badgePeek?.AwaitingTap(inst.UID) == true) return;
             var tapState = GetTapForManaState(inst, out int tapGain, out string tapReason);
             bool canTap = tapState == TapForManaState.Ready;
 
@@ -2641,9 +2751,24 @@ namespace Script.UI
         private void OnSnapshotReceived(GameSnapshot snap)
         {
             if (snap == null) return;
+            // 按收到的对局标识复位，不等堆叠动画和快照播放队列排空，也不随切视角收起。
+            if (!string.IsNullOrEmpty(snap.PublicHistoryMatchId) && snap.PublicHistoryMatchId != _toolsMatchId)
+            {
+                _toolsMatchId = snap.PublicHistoryMatchId;
+                DisarmPmPick();
+                if (_pmPad?.IsOpen == true) _pmPad.SetCollapsed(true);
+                _historyDrawer?.Close();
+                _matchSettings?.YieldToMatch();
+            }
+            if (_passPrompt != null && !SamePassWindow(snap)) CancelPassPrompt();
+            ObserveTimeline(snap);
             if (snap.CurrentPhase == (int)TurnManager.TurnPhase.Mulligan || snap.TurnCount > 0)
                 ForgetOpeningPick();
             ObservePhase(snap);
+            RefreshPassDestination(snap);
+            if (_choosingHandArea != null && (snap.PriorityPlayerId != _actingSeat || snap.ActionWindowLocked
+                || !LocalHandCard(_choosingHandArea) || _choosingHandArea.Instance != _activationTargetSource))
+                ClearActivationTargetSelection();
             _historyDrawer?.ObserveBaseline(snap, _viewSeat);
             if (!_hasPublicToastBaseline)
             {
@@ -2911,7 +3036,7 @@ namespace Script.UI
                 if (ui == null || !GodotObject.IsInstanceValid(ui) || ui.Instance == null) continue;
                 if (ui.Instance.CurrentZone != CardZone.Hand || ui.Instance.OwnerId != _viewSeat) continue;
                 bool candidate = _activationLegalCardUids.Contains(ui.Instance.UID);
-                ui.SetTargetHighlight(candidate);
+                ui.SetTargetHighlight(candidate && (_handPickPicked.Count < _handPickMax || _handPickPicked.Contains(ui.Instance.UID)));
                 ui.SetPickedHighlight(candidate && _handPickPicked.Contains(ui.Instance.UID));
             }
 
@@ -3271,7 +3396,7 @@ namespace Script.UI
                 if (ui.Instance.OwnerId != _viewSeat) continue;
                 if (!ui.Visible) continue;
                 if (!ui.GetVisualGlobalRect().HasPoint(globalPos)) continue;
-                if (ui.ZIndex >= bestZ) { bestZ = ui.ZIndex; best = ui; }
+                if (ui.ZIndex > bestZ || (ui.ZIndex == bestZ && (best == null || ui.GetIndex() > best.GetIndex()))) { bestZ = ui.ZIndex; best = ui; }
             }
             return best;
         }
@@ -3351,6 +3476,8 @@ namespace Script.UI
         {
             if (!string.IsNullOrEmpty(request.RequestId) && _choicesAwaitingPresentation.Any(
                 queued => queued.PlayerId == request.PlayerId && queued.RequestId == request.RequestId)) return;
+            _matchSettings?.YieldToMatch();
+            CancelPassPrompt();
             _choicesAwaitingPresentation.Enqueue(request);
             WebDiagnostics.Mark("choice.queue", $"id={request.RequestId} count={_choicesAwaitingPresentation.Count}");
         }
@@ -5074,6 +5201,7 @@ namespace Script.UI
                 bool on = _onlineMultiPickCandCards.Contains(ui.Instance.UID)
                           || _onlineMultiPickCards.Contains(ui.Instance.UID);
                 ui.SetTargetHighlight(on);
+                ui.SetPickedHighlight(_onlineMultiPickCards.Contains(ui.Instance.UID));
             }
             HighlightOnlineCouncilTargets(false);   // 本形状的候选只有争夺区卡与地区（不涉及秘社）
             _activationLegalCardUids.Clear();
@@ -5179,7 +5307,11 @@ namespace Script.UI
         private void ClearOnlineMultiPick()
         {
             // 已选卡从“还能选择”的集合移出过，收尾仍须清掉它们的高亮。
-            foreach (var uid in _onlineMultiPickCardUids) _activationLegalCardUids.Add(uid);
+            foreach (var uid in _onlineMultiPickCardUids)
+            {
+                _activationLegalCardUids.Add(uid);
+                FindCardUiByUid(uid)?.SetPickedHighlight(false);
+            }
             _onlineMultiPickActive = false;
             _onlineMultiPickRequest = null;
             _onlineMultiPickCards.Clear();
@@ -5690,6 +5822,7 @@ namespace Script.UI
         /// </summary>
         private void OnAreaTargetPicked(string areaUid)
         {
+            if (_choosingHandArea != null) { FinishHandArea(areaUid); return; }
             // 服务端下发
             if (_pendingChoiceTargetRequest != null)
             {
@@ -5789,8 +5922,11 @@ namespace Script.UI
         {
             if (inst == null || ui == null) return;
             _cardUIMap[inst.UID] = ui;
+            ui.ChoiceChanged = PublishChoice;
             ui.AttachmentDoubleClicked -= OnAttachmentDoubleClicked;   // 幂等：防重复订阅
             ui.AttachmentDoubleClicked += OnAttachmentDoubleClicked;
+            ui.OpenCovertAction = TryOpenCovertAction;
+            ui.PaidRevealDenied = ShowPaidRevealDenied;
             ui.CovertRevealRequested -= OnCovertRevealRequested;
             ui.CovertRevealRequested += OnCovertRevealRequested;
             // 【2026-10·JC085】墓地行动双击订阅（同一收口点，幂等）。
@@ -6257,6 +6393,7 @@ namespace Script.UI
             // 上一帧刚失效（监控员被横置 / 移出地区 / 清空文本），属规则上正确的拒绝。
             // 用模态窗提示"操作被服务端拒绝"会打断对局，且玩家无从理解（他只是在看卡）。
             // 必须按 intentId 精确比对：别的意图被拒仍要弹窗。
+            if (GodotObject.IsInstanceValid(_badgePeek)) _badgePeek.ReconcileAssetTaps(result.IntentId);
             if (!string.IsNullOrEmpty(_inspectUplinkIntentId) && _inspectUplinkIntentId == result.IntentId)
             {
                 _inspectUplinkIntentId = null;
@@ -6289,6 +6426,8 @@ namespace Script.UI
         /// </summary>
         private void ShowNoticeWindow(string text)
         {
+            CancelPassPrompt();
+            _matchSettings?.YieldToMatch();
             if (string.IsNullOrEmpty(text)) text = "操作被拒绝。";
             if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow) && !_noticeWindow.IsQueuedForDeletion())
                 return;   // 同屏只保留一个提示（已关闭、等帧末回收的那一个不算）
@@ -7186,8 +7325,13 @@ namespace Script.UI
             var player = _matchClient?.ClientPlayerManager;
             if (zone == null || cardMgr == null || turn == null || player == null) return;
 
+            foreach (var view in _mirrorUids.Keys)
+                if (view is CardUI mirror && mirror.Instance is { IsHidden:false } instance &&
+                    _gridViews.GetValueOrDefault(instance.UID) != mirror)
+                    mirror.SetActivatableHighlight(IsCardActivatableForUi(instance));
             RefreshField(zone.GetZoneCards(CardZone.AreaZone, 0));
             RefreshField(zone.GetZoneCards(CardZone.AttachedZone, 0));
+            RefreshField(zone.GetZoneCards(CardZone.AssetZone, 0));
             void RefreshField(List<CardInstance> instances)
             {
                 foreach (var inst in instances)
@@ -7234,7 +7378,7 @@ namespace Script.UI
                 bool viewAuthorized = ClientLegalityView?.GraveyardPlayUids?.Contains(inst.UID) == true;
                 return projected && turn != null && turn.CanPlayFromGraveyardNow(inst, out _, viewAuthorized);
             }
-            if (inst.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.SealedZone)
+            if (inst.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.SealedZone or CardZone.AssetZone)
                 return IsActivatableForClient(inst);
             return false;
         }
@@ -7494,8 +7638,8 @@ namespace Script.UI
                 {
                     _unused.Remove(ui);
                     ui.Visible = true;
-                    // 目标高亮和翻面共用 Modulate，不能覆盖进行中的颜色。
-                    if (!ui.IsTargetHighlighted && !ui.IsFlipping) ui.Modulate = Colors.White;
+                    // 翻面期间保留动画亮度。
+                    if (!ui.IsFlipping) ui.Modulate = Colors.White;
                     if (ui.CollapseScale != 1f) ui.ResetCollapseScale();
                     if (ui.IsSelected) ui.SetSelected(false);
                     if (_pool == null) CardCountBadge.Clear(ui);
@@ -8339,6 +8483,7 @@ namespace Script.UI
 
         private void RemoveStackRow(StackEntryUI old)
         {
+            if (_focusRow == old) _focusRow = null;
             _stackEntryUIMap.Remove(old);
             if (_stackArrows.Remove(old, out var arrows))
                 foreach (var arrow in arrows) RetireStackArrow(arrow);
@@ -8427,6 +8572,7 @@ namespace Script.UI
 #endif
                     ui = _stackEntryScene.Instantiate<StackEntryUI>();
                 _stackRows[i] = ui;
+                ui.FocusSource = FocusSource;
                 _stackContainer.AddChild(ui);
                 if (ui.GetIndex() != i) _stackContainer.MoveChild(ui, i);
                 // Resolve once. A snapshot path takes precedence over local fallback
@@ -8454,6 +8600,7 @@ namespace Script.UI
                 if (i == followIndex) FollowStackEntry(ui);
             }
 
+            RefreshStackLights();
             if (hasTargets || _stackArrows.Count != 0) RedrawStackArrows();
         }
 
@@ -8766,15 +8913,15 @@ namespace Script.UI
             if (!key.ShiftPressed) return;   // 无 Shift 交给 TextEdit 换行
             if (_commandInput == null) return;
             string text = _commandInput.Text;
-            _commandInput.Text = "";
-            SendPMBatch(text);
+            if (SendPMBatch(text)) _commandInput.Text = "";
+            else if (PmAuthorizationMissing) ShowNoticeWindow(PmPermissionHint);
             _commandInput?.AcceptEvent();
         }
 
         /// <summary>把多行 PM 命令逐行作为 DebugCommand 意图上行（空行/# 注释跳过）。</summary>
-        private void SendPMBatch(string text)
+        private bool SendPMBatch(string text)
         {
-            if (string.IsNullOrWhiteSpace(text) || _matchClient == null) return;
+            if (string.IsNullOrWhiteSpace(text) || _matchClient == null || PmAuthorizationMissing) return false;
             foreach (var raw in text.Split(new[] { '\n', '\r' }, System.StringSplitOptions.RemoveEmptyEntries))
             {
                 var line = raw.Trim();
@@ -8782,7 +8929,11 @@ namespace Script.UI
                 _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.DebugCommand, line);
                 GD.Print($"[ArenaOl] 上行 DebugCommand: {line}");
             }
+            return true;
         }
+
+        private const string PmPermissionHint = "请先申请撤销，双方同意后才能使用 PM 命令。";
+        private bool PmAuthorizationMissing => _matchClient?.LastSnapshot?.UndoEnabled != true;
 
         // Web 触屏模拟的左键可能没有 DoubleClick。只补标原事件，让拖拽、地区和 GUI 共用一次判定。
         internal sealed class TouchDoubleTap
@@ -8832,6 +8983,9 @@ namespace Script.UI
         /// <summary>反引号 ` 切换 PM 命令输入框可见性（与单机 Arena 的按键一致，Key 96）。</summary>
         public override void _Input(InputEvent @event)
         {
+            if (_matchSettings?.Visible == true || _passPrompt != null) return;
+            if (!PhaseInputLocked && @event is InputEventMouseButton { Pressed: true } toolPress && _settingsButton is { Disabled: false }
+                && _settingsButton.GetGlobalRect().HasPoint(toolPress.GlobalPosition)) return;
             if (@event is InputEventMouse)
             {
                 string target = null;
@@ -8842,6 +8996,8 @@ namespace Script.UI
                     target = PickPmDirectUidAt(touch.GlobalPosition) ?? PickPmAreaAt(touch.GlobalPosition)?.AreaUID;
                 _touchDoubleTap.Update(@event, Time.GetTicksMsec(), target);
             }
+            if (ConsumeHandGesture(@event)) { GetViewport().SetInputAsHandled(); return; }
+            if (@event is InputEventMouse buttonEvent && PreviewActionHit(buttonEvent.GlobalPosition)) return;
             CancelStackFollowOnScrollInput(@event);
             if (PanAreas(@event)) { AcceptEvent(); return; }
             if (PhaseInputLocked)
@@ -9111,7 +9267,15 @@ namespace Script.UI
                 string hit = PickLegalActivationTargetAt(tsMb.GlobalPosition);
                 if (string.IsNullOrEmpty(hit)) hit = PickLegalActivationAreaAt(tsMb.GlobalPosition);
                 if (!string.IsNullOrEmpty(hit) && _onlineTargetWindow != null && GodotObject.IsInstanceValid(_onlineTargetWindow))
+                {
+                    if (CardGlow.Motion)
+                    {
+                        if (FindCardUiByUid(hit) is { } card) CardGlow.ConfirmFlash(card);
+                        else if (_councilCardUIMap.TryGetValue(hit,out var council)) CardGlow.ConfirmFlash(council);
+                        else if (_areaSlots?.Find(a => a.AreaUID == hit)?.GetAreaCardUI() is { } area) CardGlow.ConfirmFlash(area);
+                    }
                     _onlineTargetWindow.PickFromArena(hit);
+                }
                 AcceptEvent();
                 return;
             }
@@ -9121,6 +9285,16 @@ namespace Script.UI
             // 会把子节点（地区卡面/半区容器）的 `MouseFilter` 设成 `Stop`（见 `AreaSlot.SyncChildMouseFilters`），
             // 事件被卡面吞掉 ⇒ 根节点的 `_GuiInput` 收不到双击。`_Input` 先于任何 `Control._GuiInput` 执行，
             // 这里是唯一稳定可命中的位置（与上面"地区目标点击"同一理由）。
+            if (@event is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left } firstTap
+                && firstTap.Device == InputEvent.DeviceIdEmulation && HandInputFree && !_hoverPreview.ClickPinned)
+            {
+                var point = firstTap.GlobalPosition;
+                var hovered = GetViewport().GuiGetHoveredControl();
+                if (hovered == null)
+                    hovered = (Control)PickFieldCardAt(point) ?? PickPmAreaAt(point)?.GetAreaCardUI();
+                CardPreviewBus.RefreshHoveredCard(_hoverPreview, hovered);
+                _hoverPreview.HandlePin(firstTap);
+            }
             if (@event is InputEventMouseButton dblMb && dblMb.Pressed && dblMb.DoubleClick
                 && dblMb.ButtonIndex == MouseButton.Left
                 && ShouldDoubleClickTargetArea(dblMb.GlobalPosition, out var dblSlot))
@@ -9145,7 +9319,7 @@ namespace Script.UI
             // 双击有激活能力的争夺区角色毫无反应）。单击（`DoubleClick=false`）拖拽逻辑完全不变。
             if (@event is InputEventMouseButton activateDown && activateDown.Pressed && activateDown.ButtonIndex == MouseButton.Left
                 && !activateDown.DoubleClick
-                && TryBeginOnlineActivateDragAt(activateDown.GlobalPosition))
+                && HandControls.Drag && TryBeginOnlineActivateDragAt(activateDown.GlobalPosition))
             {
                 AcceptEvent();
                 return;
@@ -9234,6 +9408,21 @@ namespace Script.UI
 
         // ==================== PM 面板（P0/P1）：创建 / 拾取 / 执行 ====================
 
+        private void OpenMatchSettings()
+        {
+            if (HistoryMustYield() || _choicesAwaitingPresentation.Count > 0) return;
+            CancelHandPress();
+            _historyDrawer?.Close();
+            CollapseHoverPeeks();
+            _hoverPreview?.HidePreview();
+            if (_matchSettings == null)
+            {
+                _matchSettings = new SettingsWindow { Name = "SettingsWindow", Visible = false };
+                AddChild(_matchSettings);
+            }
+            if (!_matchSettings.Visible) WindowCenter.PopupCentered(_matchSettings);
+        }
+
         /// <summary>
         /// 创建 PM 面板并接上三个回调。**放在 `_Ready` 最后**：面板要读 `_areaSlots` 数量、
         /// 要挂到本节点下参与同一套层级（`Layers.PmPad`）。
@@ -9251,6 +9440,15 @@ namespace Script.UI
             _pmPad.SetAreaCount(_areaSlots.Count);
             _pmPad.SetDeckDefaultCode(ResolvePmDeckCodeDefault());
             _pmPad.RestoreLayout();
+
+            _settingsButton = new Button
+            {
+                Name = "SettingsButton", Text = "设置", FocusMode = FocusModeEnum.None,
+                MouseForcePassScrollEvents = false, ZIndex = Layers.PmPad, ZAsRelative = false
+            };
+            AddChild(_settingsButton);
+            MatchHistoryDrawer.PlaceEntry(_settingsButton, MatchHistoryDrawer.Tool.Settings);
+            _settingsButton.Pressed += OpenMatchSettings;
             GD.Print($"[PmPad] 面板已就绪（收起态；地区 {_areaSlots.Count} 个，执行身份 P{_actingSeat}）");
         }
 
@@ -9300,7 +9498,8 @@ namespace Script.UI
                 GD.Print("[PmPad] 忽略执行：无对局会话");
                 return;
             }
-            SendPMBatch(line);
+            bool sent = SendPMBatch(line);
+            if (!sent) { _pmPad?.ShowReceipt(false, PmPermissionHint); return; }
             _pmPad?.PushHistory(line);
             // 成功与否只能由服务端裁决：这里只回"已上行"，失败原因经 OnClientIntentRejected 回填
             _pmPad?.ShowReceipt(true, $"已上行：{line}（被拒绝时原因显示在这里）");
@@ -9747,6 +9946,53 @@ namespace Script.UI
             return null;
         }
 
+        private bool TryOpenCovertAction(CardUI ui)
+        {
+            var card = ui?.Instance;
+            if (card == null || !card.IsCovert || card.IsHidden || card.ControllerId != _viewSeat ||
+                _actingSeat != _viewSeat || !HandInputFree || _maskMode != MaskMode.None ||
+                _matchClient?.LastSnapshot is not { ActionWindowLocked: false } snap ||
+                snap.PriorityPlayerId != _viewSeat || snap.View?.ViewerPlayerId != _viewSeat ||
+                !IsActivatableForClient(card)) return false;
+            var effects = CollectOnlineActivateAbilities(card);
+            effects.RemoveAll(e => !e.RequireSourceCovert || IsActivationEffectDisabled(card, e));
+            if (effects.Count == 0) return false;
+            var uid = card.UID;
+            int seat = _viewSeat, version = card.VersionId;
+            bool StillCurrent()
+            {
+                _activationSelectionBusy = false;
+                return GodotObject.IsInstanceValid(ui) && ui.Instance == card && card.UID == uid &&
+                    _viewSeat == seat && _actingSeat == seat && card.VersionId == version &&
+                    card.IsCovert && !card.IsHidden && card.ControllerId == _viewSeat &&
+                    _matchClient?.LastSnapshot?.PriorityPlayerId == _viewSeat && !_matchClient.LastSnapshot.ActionWindowLocked;
+            }
+            var options = new List<ActivationChoiceItem>();
+            if (global::CardManager.IsCovertOnFieldForPaidReveal(card))
+                options.Add(new ActivationChoiceItem { Label = "正常付费现身",
+                    OnChosen = () => { if (StillCurrent()) OnCovertRevealRequested(ui); } });
+            foreach (var ability in effects)
+                options.Add(new ActivationChoiceItem {
+                    Label = "暗藏者行动 · " + GetActivationAbilityLabel(ability),
+                    OnChosen = () => {
+                        if (StillCurrent() && IsActivatableForClient(card) && !IsActivationEffectDisabled(card, ability))
+                            ChooseActivationAbility(card, ability);
+                    }
+                });
+            _hoverPreview?.HidePreview();
+            OpenOnlineChoiceWindow(options);
+            return true;
+        }
+
+        private void ShowPaidRevealDenied(CardUI ui)
+        {
+            if (ui?.Instance is not { } card || card.ControllerId != _viewSeat || _noticeWindowOpen) return;
+            string reason = ClientLegalityView?.PaidRevealBlockReasons?.GetValueOrDefault(card.UID)
+                ?? _matchClient?.ClientTurnManager?.PaidRevealBlockReason(card)
+                ?? "当前卡牌效果限制了付费现身";
+            ShowNoticeWindow("暗藏者无法现身：" + reason);
+        }
+
         /// <summary>暗藏者双击现身：上行 RevealCovert 意图，服务端权威裁决。</summary>
         private void OnCovertRevealRequested(CardUI cardUI)
         {
@@ -9754,7 +10000,12 @@ namespace Script.UI
             if (_activationSelectionBusy || _noticeWindowOpen) { GD.Print($"[ArenaOl] ⏸ 交互被本地模态吞掉（busy={_activationSelectionBusy} notice={_noticeWindowOpen}）→ 已提示并自愈检查"); return; }   // 本地模态：效果选择/选目标/提示窗期间禁止现身暗藏
             if (cardUI?.Instance == null || _matchClient == null) return;
             if (cardUI.Instance.ControllerId != _viewSeat) return;   // 输入隔离：只能现身自己的暗藏
-            if (IsPaidRevealBlockedForClient(cardUI.Instance)) return;
+            if (IsPaidRevealBlockedForClient(cardUI.Instance)) { ShowPaidRevealDenied(cardUI); return; }
+            if (_matchClient.LastSnapshot is { } snap && (snap.ActionWindowLocked || snap.PriorityPlayerId != _viewSeat))
+            {
+                ShowNoticeWindow(snap.ActionWindowLocked ? "暗藏者无法现身：请等待当前选择或结算完成" : "暗藏者无法现身：当前没有行动权");
+                return;
+            }
             _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.RevealCovert, cardUI.Instance.UID);
             GD.Print($"[ArenaOl] 上行 RevealCovert: {cardUI.Instance.PlayerTemplate?.CardName}");
         }
@@ -9896,6 +10147,12 @@ namespace Script.UI
         {
             _activationSelectionBusy = false;
             if (inst == null || ability == null || _matchClient == null) return;
+            // 手牌行动同拖放：由服务端按效果顺序下发目标/代价选择，避免本地先问一次。
+            if (inst.CurrentZone == CardZone.Hand && ability.Scope == ZoneScope.HandZone)
+            {
+                SendActivation(inst, ability);
+                return;
+            }
             var spec = ability.Target;
             if (spec?.Optional == true && TargetZonePool.IsZonePileSpec(spec))
             {
@@ -10348,12 +10605,12 @@ namespace Script.UI
         ///  ③ 与"选择类入参由服务端接管"的既有口径分叉，两套实现会各自漂移。
         /// 现在统一交服务端：`ActivateAbilityWithChoicesAsync` 按卡文顺序逐项下发 `ChoiceRequest`，
         /// 客户端一律按 `CardPickChannel.Decide` 分流（cat-1 ⇒ 场上高亮点选，cat-2 ⇒ 卡面选择窗）。</summary>
-        private void SendActivation(CardInstance inst, EffectData ability)
+        private void SendActivation(CardInstance inst, EffectData ability, string targetUid = "")
         {
             if (inst == null || ability == null || _matchClient == null) return;
             string name = inst.PlayerTemplate?.CardName ?? inst.CouncilTemplate?.CardName ?? "卡";
-            _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.ActivateAbility, inst.UID, ability.EffectId, "");
-            GD.Print($"[ArenaOl] 上行 ActivateAbility: {name} effect={ability.EffectId}（选择类入参由服务端接管）");
+            _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.ActivateAbility, inst.UID, ability.EffectId, targetUid ?? "");
+            GD.Print($"[ArenaOl] 上行 ActivateAbility: {name} effect={ability.EffectId} target={targetUid}");
         }
 
         // ==================== 出牌拖拽：合法目标高亮（对齐单机 UpdateDragTargetHighlights） ====================
@@ -10953,15 +11210,15 @@ namespace Script.UI
             }
 
             // 路径二：激活能力（原有）
-            if (src == null || ab == null) return;
-            string name = src.PlayerTemplate?.CardName ?? src.CouncilTemplate?.CardName ?? "卡";
-            _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.ActivateAbility, src.UID, ab.EffectId, targetUid);
-            GD.Print($"[ArenaOl] 上行 ActivateAbility(+目标): {name} effect={ab.EffectId} target={targetUid}");
+            SendActivation(src, ab, targetUid);
         }
 
         /// <summary>清理场上高亮、关闭提示窗、复位目标选择状态与本地模态锁。</summary>
         private void ClearActivationTargetSelection()
         {
+            if (_choosingHandArea != null && GodotObject.IsInstanceValid(_onlineTargetWindow))
+                _onlineTargetWindow.OnCancelled = null;
+            _choosingHandArea = null;
             ClearFieldTimeMarkers();
             foreach (var kv in _cardUIMap)
             {
@@ -11058,7 +11315,7 @@ namespace Script.UI
                     _choicePromptPanel = null;
                     _activationSelectionBusy = false;
                     if (_matchClient != match || card.VersionId != version || card.CurrentZone != CardZone.Hand) return;
-                    if (result == null || result.Cancelled) return;
+                    if (result == null || result.Cancelled) { ReturnToHandPreview(card); return; }
                     if (result.SelectedIndices.Count > 0 && result.SelectedIndices[0] == 0)
                         BeginOnlinePlayAreaSelection(card, true, cardTargetUid);
                     else match.SendIntentAs(seat, PlayerIntent.Kind.PlayCard, card.UID, "", cardTargetUid ?? "");
@@ -11085,6 +11342,7 @@ namespace Script.UI
                 {
                     _pendingLocalPlayAreaCardUid = null;
                     ClearActivationTargetSelection();
+                    ReturnToHandPreview(card);
                     GD.Print("[ArenaOl] 打出选地区：取消（不发意图，卡留在手牌）");
                 };
                 _onlineTargetWindow.OnExtra = optionalArea ? () =>
@@ -11235,6 +11493,7 @@ namespace Script.UI
                 {
                     GD.Print($"[ArenaOl] 事务卡取目标被取消（不上行 PlayCard）：{pickSource.PlayerTemplate?.CardName}");
                     ClearActivationTargetSelection();
+                    ReturnToHandPreview(pickSource);
                 },
             };
 
@@ -11257,7 +11516,11 @@ namespace Script.UI
                         pickSource.UID, "", uid ?? "");
                     GD.Print($"[ArenaOl] 事务卡选目标（选卡窗）：{pickSource.PlayerTemplate?.CardName} → {uid}");
                 };
-                call.OnCancelled = () => GD.Print($"[ArenaOl] 事务卡取目标被取消（选卡窗，不上行）：{pickSource.PlayerTemplate?.CardName}");
+                call.OnCancelled = () =>
+                {
+                    GD.Print($"[ArenaOl] 事务卡取目标被取消（选卡窗，不上行）：{pickSource.PlayerTemplate?.CardName}");
+                    ReturnToHandPreview(pickSource);
+                };
             }
 
             if (PresentPick(kind, call))
@@ -11364,10 +11627,11 @@ namespace Script.UI
                 call.PendingPlayCardUid = card.UID;
                 call.OnSinglePicked = OnActivationTargetPicked;
                 call.ExtraLabel = call.CancelLabel;
-                call.OnExtra = ClearActivationTargetSelection;
+                call.OnExtra = () => { ClearActivationTargetSelection(); ReturnToHandPreview(card); };
             }
             else
             {
+                call.OnCancelled = () => ReturnToHandPreview(card);
                 call.OnSinglePicked = uid => _matchClient?.SendIntentAs(_actingSeat,
                     PlayerIntent.Kind.PlayCard, card.UID, "", uid);
                 call.OnAreaPicked = uid => _matchClient?.SendIntentAs(_actingSeat,
@@ -11491,9 +11755,13 @@ namespace Script.UI
             if (probeTrace) Script.IO.WebTrace.Mark("T pilepeek");
             UpdateStackArrowEndpoints();   // 堆叠箭头每帧跟随（端点实时更新）
             if (probeTrace) Script.IO.WebTrace.Mark("T arrows");
+            RefreshHandAction();
             UpdateHandDragTargetHighlights();   // 拖拽手牌期间的合法目标高亮（对齐单机）
             UpdateHandTargetArrow();
-            _historyDrawer?.SetYielding(HistoryMustYield());
+            bool toolsBusy = HistoryMustYield();
+            _historyDrawer?.SetYielding(toolsBusy);
+            if (_settingsButton != null)
+                _settingsButton.Disabled = toolsBusy || _choicesAwaitingPresentation.Count > 0;
             _revealToast?.SetHistoryOpen(_historyDrawer?.IsOpen == true);
             if (probeTrace) Script.IO.WebTrace.Mark("T handhint");
 #if !GODOT_WEB
@@ -13403,9 +13671,7 @@ namespace Script.UI
             bool isSelf = src?.Instance != null && targetUid == src.Instance.UID;
             bool ok = src?.Instance != null && ab != null
                       && !string.IsNullOrEmpty(targetUid) && (targetUid != src.Instance.UID || (isSelf && dragged));
-            string srcUid = src?.Instance?.UID;
-            string srcName = src?.Instance?.PlayerTemplate?.CardName;
-            string effectId = ab?.EffectId;
+            var source = src?.Instance;
             CancelOnlineActivateDrag();
 
             if (!ok || _matchClient == null)
@@ -13413,8 +13679,7 @@ namespace Script.UI
                 GD.Print("[ArenaOl] 激活拖拽取消（落点非合法目标）");
                 return;
             }
-            _matchClient.SendIntentAs(_actingSeat, PlayerIntent.Kind.ActivateAbility, srcUid, effectId, targetUid);
-            GD.Print($"[ArenaOl] 上行 ActivateAbility(拖拽): {srcName} effect={effectId} target={targetUid}");
+            SendActivation(source, ab, targetUid);
         }
 
         /// <summary>清理激活拖拽：清高亮、释放箭头、复位状态与本地模态锁。</summary>
@@ -13490,7 +13755,7 @@ namespace Script.UI
             {
                 if (child is not CardUI ui || !GodotObject.IsInstanceValid(ui)) continue;
                 if (ui.Instance == null) { ui.CanDrag = false; ui.SetMask(null); continue; }
-                ui.CanDrag = !ui.Instance.IsHidden && IsDraggableUnderOnlineMask(ui.Instance);
+                ui.CanDrag = HandControls.Drag && !ui.Instance.IsHidden && IsDraggableUnderOnlineMask(ui.Instance);
                 ApplyOnlineMaskToOneCard(ui);
             }
         }
@@ -13952,7 +14217,8 @@ namespace Script.UI
                 // 输入隔离：仅本地玩家的手牌可拖拽出牌/派遣/资产；对手手牌只读展示
                 // 蒙版资格预检（对齐单机 CardDragController.IsDraggableUnderMask → TurnManager.CanDeployCovert）：
                 // 派遣暗藏蒙版下，不具备资格的卡（非角色卡 / 带【公开】）不允许被拖起。
-                ui.CanDrag = isLocalHand && range.Drag;
+                ui.HandPress = isLocalHand ? PressHand : null;
+                ui.CanDrag = isLocalHand && range.Drag && HandControls.Drag;
                 // 【2026-11-07·用户口径】蒙版视觉必须随重建一起补：切视角（F1/F2）后手牌容器整套重建，
                 // 而蒙版是按座位保留的（见 `_maskBySeat`）⇒ 切到"开着建立资产/秘密派遣"的座位时，
                 // 新造的手牌要立刻带上绿/紫蒙版，否则要等玩家再点一次按钮才出现。
@@ -14061,7 +14327,13 @@ namespace Script.UI
         public int RebuildCountForTest { get; private set; }
 
         /// <summary>切视角 / 换局后调用：下一次重建退回整桌清空（见 `_partHistoryReady` 的注释）。</summary>
-        private void InvalidatePartHistory() => _partHistoryReady = false;
+        private void InvalidatePartHistory()
+        {
+            _partHistoryReady = false;
+#if GODOT_WEB
+            _openingSnapshot = null;
+#endif
+        }
 
         /// <summary>把容器里**即将被销毁**的卡节点从各 UI 映射中摘掉。</summary>
         /// <remarks>
@@ -14882,7 +15154,12 @@ namespace Script.UI
                 _lastPlayCardUidForTest = args != null && args.Length > 0 ? args[0] : null;
                 _lastPlayCardAreaUidForTest = args != null && args.Length > 1 ? args[1] : null;
             }
-            try { client.SendIntentAs(seat, kind, args); }
+            try
+            {
+                var intent = client.SendIntentAs(seat, kind, args);
+                if (kind == PlayerIntent.Kind.TapForMana && args?.Length > 0 && GodotObject.IsInstanceValid(_badgePeek))
+                    _badgePeek.PreviewAssetTap(args[0], intent);
+            }
             finally { _actingSeat = prev; }   // 同步发送，try/finally 足够（此处无异步续体）
             return true;
         }
@@ -14898,11 +15175,7 @@ namespace Script.UI
             if (PassBlockedByLocalModal("空格让过")) return false;
             var tm = _matchClient.ClientTurnManager;
             int seat = tm != null && tm.PriorityPlayerId > 0 ? tm.PriorityPlayerId : _viewSeat;
-            bool ok = SendIntentWithSeat(seat, PlayerIntent.Kind.Pass);
-            // 【2026-11-07·用户口径】让过＝行动步骤结束，蒙版立刻退出（不等下一帧守卫）。
-            // 只退"被让过的那一位"——空格可能替**另一个座位**让过（行动权优先），那不该动当前视角的蒙版。
-            if (ok && seat == _viewSeat) ExitOnlineMask("让过");
-            return ok;
+            return RequestManualPass(seat);
         }
 
         /// <summary>
@@ -15067,7 +15340,9 @@ namespace Script.UI
         /// <summary>回包被拒的可见提示（与服务端拒绝意图共用同一个提示窗，同屏只留一个）。</summary>
         private void ShowChoiceRejectNotice(Script.Net.ChoiceAck ack)
         {
+            CancelPassPrompt();
             if (_noticeWindow != null && GodotObject.IsInstanceValid(_noticeWindow) && !_noticeWindow.IsQueuedForDeletion()) return;
+            _matchSettings?.YieldToMatch();
             _noticeWindowOpen = true;
             var ackNotice = new OnlineNoticeWindow();
             _noticeWindow = ackNotice;
@@ -15086,7 +15361,7 @@ namespace Script.UI
         /// <summary>本地模态（效果选择/选目标/提示窗）期间禁止上行让过——空格与按钮共用同一判定。</summary>
         private bool PassBlockedByLocalModal(string what)
         {
-            if (PhaseInputLocked) return true;
+            if (PhaseInputLocked || _passPrompt != null) return true;
             HealStaleLocalModalFlag();
             if (!_activationSelectionBusy && !_noticeWindowOpen && _choicesAwaitingPresentation.Count == 0) return false;
             GD.Print($"[ArenaOl] ⏸ {what}被本地模态吞掉（busy={_activationSelectionBusy} notice={_noticeWindowOpen}）→ 已提示并自愈检查");
@@ -15098,10 +15373,7 @@ namespace Script.UI
         {
             if (PassBlockedByLocalModal("让过")) return;
             if (_matchClient == null || !IsLocalPlayer(playerId)) return;   // 输入隔离：只操作本地玩家
-            SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass);
-            // 【2026-12-04·用户口径】让过＝行动步骤结束，蒙版立刻退出（与空格让过、结束回合同一口径）。
-            // 这里原来漏了这句：点「让过」按钮后蒙版只能等下一帧守卫收，若投影迟一拍就会残留高亮/提示窗。
-            if (playerId == _viewSeat) ExitOnlineMask("让过按钮");
+            RequestManualPass(playerId);
         }
 
         /// <summary>本地玩家结束回合/让过推进阶段。仅允许操作自己，越权忽略。</summary>
@@ -15109,9 +15381,7 @@ namespace Script.UI
         {
             if (PassBlockedByLocalModal("结束回合")) return;
             if (_matchClient == null || !IsLocalPlayer(playerId)) return;   // 输入隔离：只操作本地玩家
-            SendIntentWithSeat(playerId, PlayerIntent.Kind.Pass);
-            // 【2026-11-07·用户口径】结束回合＝行动步骤结束，蒙版立刻退出（与空格让过同一口径）
-            if (playerId == _viewSeat) ExitOnlineMask("结束回合");
+            RequestManualPass(playerId);
         }
 
         // ==================== 自动让过 / 智能让过（2026-11-04） ====================
@@ -15152,7 +15422,7 @@ namespace Script.UI
         ///
         /// 为什么搬家：原「让过」在 `ActionPanel`（宽 140px），而"直到 [阶段▾] 让过"横排最窄也要 ~250px，
         /// 塞不进去 ⇒ 按用户口径"空间不够就把所有按钮一起移到建立资产按钮附近"，
-        /// 放在 `Player1Area` 的 y=245（手牌卡下沿 243 之下、与「建立资产/派遣暗藏」同一行）。
+        /// 放在 `Player1Area` 的 y=234（手牌卡下沿 230 之下、与「建立资产/派遣暗藏」同一行）。
         ///
         /// 原 `ActionPanel/PassButton` **保留场景定义但隐藏**（不 reparent）：重挂节点在 `_Ready` 期
         /// 容易踩容器/生命周期问题，隐藏 + 新建一个等价按钮行为更确定，两者绑定同一个 `DoPass`。
@@ -15175,22 +15445,25 @@ namespace Script.UI
             // 高于卡牌本体(300~)与区域背景，低于拖拽层(400)，保证按钮永远点得到。
             bar.ZIndex = Script.UI.Layers.ZoneContainerPanel;
             bar.AddThemeConstantOverride("separation", 8);
-            bar.Position = new Vector2(440, 245);
-            bar.CustomMinimumSize = new Vector2(0, 33);
-            bar.Size = new Vector2(700, 33);
+            bar.Position = new Vector2(436, 234);
+            bar.CustomMinimumSize = new Vector2(0, 58);
+            bar.Size = new Vector2(792, 58);
             playerArea.AddChild(bar);
 
             // ① 无条件让过
             _passButton = new Button
             {
                 Name = "PassButton",
-                Text = "让过",
-                CustomMinimumSize = new Vector2(72, 31),
+                Text = "让过\n ",
+                CustomMinimumSize = new Vector2(200, 58),
+                ClipText = true,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 TooltipText = "让过（空格同效）",
             };
             _passButton.Pressed += () => DoPass(_viewSeat);
-            UITheme.ApplyPrimaryButton(_passButton, shellFeedback: true);
+            UITheme.ApplyPrimaryButton(_passButton);
+            _passButton.AddThemeFontSizeOverride("font_size", 21);
+            _passButton.MouseDefaultCursorShape = CursorShape.PointingHand;
             MakeMouseOnly(_passButton);   // 【2026-12-04】不抢键盘焦点（否则空格让过被按钮吞掉）
             bar.AddChild(_passButton);
 
@@ -15230,7 +15503,7 @@ namespace Script.UI
             _autoPassPhasePicker = new OptionButton
             {
                 Name = "AutoPassPhasePicker",
-                CustomMinimumSize = new Vector2(140, 31),
+                CustomMinimumSize = new Vector2(140, ActionButtonHeight),
             };
             foreach (var phase in AutoPassPhases)
                 _autoPassPhasePicker.AddItem(AutoPassTargetName((int)phase), (int)phase);
@@ -15248,7 +15521,7 @@ namespace Script.UI
                 Name = "AutoPassButton",
                 Text = "让过",
                 ToggleMode = true,
-                CustomMinimumSize = new Vector2(64, 31),
+                CustomMinimumSize = new Vector2(64, ActionButtonHeight),
                 TooltipText = "启用/取消自动让过（按左侧所选阶段为终点）",
             };
             _autoPassButton.Pressed += OnAutoPassButtonPressed;
@@ -15262,7 +15535,7 @@ namespace Script.UI
                 Name = "SmartPassButton",
                 Text = "智能让过",
                 ToggleMode = true,
-                CustomMinimumSize = new Vector2(96, 31),
+                CustomMinimumSize = new Vector2(96, ActionButtonHeight),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 TooltipText = "启用后：有行动权且**没有任何可操作内容**（可发动的效果/能打出的手牌）时才自动让过。\n"
                             + "有任何可做的事就原地不动；需要玩家做选择的窗口不会被跳过；再次点击取消。",
@@ -15391,12 +15664,101 @@ namespace Script.UI
         /// 按**当前视角座位**的两个开关刷新高亮、按钮态与下拉显示（唯一刷新点，别在别处各改一遍）。
         /// 切视角（F1/F2、决策窗自动切）也走这里 ⇒ 界面永远显示"当前看的这个人"的设置。
         /// </summary>
+        private const int ActionButtonHeight = 42;
+        private string _shownPassDestination;
+        private bool _passWasRed;
+        private bool _passNeedsReply;
+        // 兼容尚未下发 PassDestination 的联机房间。新服的精确预告（含追加对抗）优先。
+        internal static string PassLabelForSeat(GameSnapshot snap, int seat, List<string> skipped = null)
+        {
+            if (snap == null || seat is not (1 or 2) || snap.PriorityPlayerId != seat ||
+                snap.ActionWindowLocked || snap.Stack?.Count > 0 || (snap.PassedSeatsMask & (1 << (seat - 1))) != 0 ||
+                snap.Players?.Exists(p => p?.IsGameOver == true) == true) return null;
+            string authoritative = snap.View?.ViewerPlayerId == seat ? snap.View.PassDestination : null;
+            bool hasDestination = !string.IsNullOrEmpty(authoritative);
+            if (hasDestination && skipped == null) return authoritative;
+            var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
+            if (phase is TurnManager.TurnPhase.PreCombat or TurnManager.TurnPhase.CombatInvestigation
+                or TurnManager.TurnPhase.CombatStrength or TurnManager.TurnPhase.CombatPower)
+            {
+                string nextContest = PreviewContests(snap, phase, skipped);
+                // 追加势力对抗等情况以服务端为准，不能提前提示下一地区的跳过。
+                if (hasDestination && authoritative != nextContest) skipped?.Clear();
+                return hasDestination ? authoritative : nextContest;
+            }
+            if (hasDestination) return authoritative;
+            TurnManager.TurnPhase? next = phase switch
+            {
+                TurnManager.TurnPhase.StartReset => TurnManager.TurnPhase.StartPrepare,
+                TurnManager.TurnPhase.StartPrepare => TurnManager.TurnPhase.StartDraw,
+                TurnManager.TurnPhase.StartDraw => TurnManager.TurnPhase.ActionFirst,
+                TurnManager.TurnPhase.ActionFirst => TurnManager.TurnPhase.ActionSecond,
+                TurnManager.TurnPhase.ActionSecond => snap.AreaCards?.Count > 0
+                    ? TurnManager.TurnPhase.PreCombat : TurnManager.TurnPhase.EndCleanup,
+                TurnManager.TurnPhase.EndCleanup => TurnManager.TurnPhase.EndRecover,
+                _ => null
+            };
+            return next.HasValue ? TurnManager.GetPhaseDisplayName(next.Value) : null;
+        }
+
+        internal static bool PassShouldBeRed(GameSnapshot snap, int seat, string next)
+        {
+            if (string.IsNullOrEmpty(next) || snap == null) return false;
+            var phase = (TurnManager.TurnPhase)snap.CurrentPhase;
+            bool ownAction = snap.FirstPlayerId is 1 or 2 &&
+                (phase == TurnManager.TurnPhase.ActionFirst && seat == snap.FirstPlayerId ||
+                 phase == TurnManager.TurnPhase.ActionSecond && seat != snap.FirstPlayerId);
+            return ownAction || next == "机动轮" || next.Contains("地区") || next.Contains("对抗")
+                || next == "恢复步骤" || next == "移交先手" || next.Contains("下回合");
+        }
+
+        private void RefreshPassDestination(GameSnapshot snap)
+        {
+            if (!GodotObject.IsInstanceValid(_passButton)) return;
+            // 同阶段交接优先权时，双方的预告可能都为空，按钮状态仍须在文案缓存之前更新。
+            _passButton.Disabled = PhaseInputLocked || snap == null || snap.PriorityPlayerId != _viewSeat
+                || snap.ActionWindowLocked || snap.Players?.Exists(p => p?.IsGameOver == true) == true;
+            string next = PassLabelForSeat(snap, _viewSeat);
+            bool red = PassShouldBeRed(snap, _viewSeat, next);
+            bool needsReply = !string.IsNullOrEmpty(next) && snap.PassedSeatsMask == 0;
+            if (_shownPassDestination == next && _passNeedsReply == needsReply && _passWasRed == red) return;
+            _passWasRed = red;
+            _passNeedsReply = needsReply;
+            _shownPassDestination = next;
+            UITheme.ApplyPrimaryButton(_passButton);
+            _passButton.Text = "让过\n ";
+            _passButton.TooltipText = "让过（空格同效）";
+            _passButton.AddThemeFontSizeOverride("font_size", 16);
+            foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
+            {
+                if (_passButton.GetThemeStylebox(state) is not StyleBoxFlat original) continue;
+                var fixedPadding = (StyleBoxFlat)original.Duplicate();
+                fixedPadding.ContentMarginTop = fixedPadding.ContentMarginBottom = 2;
+                fixedPadding.ContentMarginLeft = fixedPadding.ContentMarginRight = 5;
+                _passButton.AddThemeStyleboxOverride(state, fixedPadding);
+            }
+            if (string.IsNullOrEmpty(next)) return;
+            _passButton.Text = (needsReply ? "让过（双方让过后）" : "让过") + "\n→ " + next;
+            _passButton.TooltipText = (needsReply ? "对方也让过后进入" : "让过后进入") + next + "（空格同效）";
+            _passButton.AddThemeFontSizeOverride("font_size", next.Length > 8 ? 13 : 16);
+            if (!red) return;
+            foreach (var state in new[] { "normal", "hover", "pressed" })
+            {
+                if (_passButton.GetThemeStylebox(state) is not StyleBoxFlat original) continue;
+                var style = (StyleBoxFlat)original.Duplicate();
+                style.BgColor = new Color(state == "hover" ? "aa3543" : state == "pressed" ? "6f1b26" : "8f2634");
+                style.BorderColor = UITheme.GoldBright;
+                style.ContentMarginTop = style.ContentMarginBottom = 2;
+                style.ContentMarginLeft = style.ContentMarginRight = 5;
+                _passButton.AddThemeStyleboxOverride(state, style);
+            }
+        }
+
         private void RefreshAutoPassButtons()
         {
             var st = ViewAutoPass;
             bool auto = st.Target >= 0;
-            if (GodotObject.IsInstanceValid(_passButton))
-                _passButton.Disabled = PhaseInputLocked;
+            RefreshPassDestination(_matchClient?.LastSnapshot);
             if (_autoPassGroup != null && GodotObject.IsInstanceValid(_autoPassGroup))
                 _autoPassGroup.Modulate = auto ? AutoPassActiveColor : Colors.White;
             if (_autoPassButton != null && GodotObject.IsInstanceValid(_autoPassButton))
@@ -15489,7 +15851,7 @@ namespace Script.UI
         private void TickAutoPass()
         {
             if (_matchClient == null) { CancelAllAutoPass(); return; }
-            if (PhaseInputLocked) return;
+            if (PhaseInputLocked || _passPrompt != null) return;
 
             // 本机没有任何座位开着 ⇒ 直接返回（绝大多数帧走这里，零开销）
             bool any = false;
@@ -15501,8 +15863,7 @@ namespace Script.UI
             // 而本方法每帧运行 ⇒ 模态持续几秒就是几百条刷屏。判据直接读同一批标志，语义等价；
             // 自愈仍走 `HealStaleLocalModalFlag`（只在真的残留时才打日志）。
             HealStaleLocalModalFlag();
-            bool blocked = _activationSelectionBusy || _noticeWindowOpen || _awaitingAnswerSeat != 0
-                || _choicesAwaitingPresentation.Count > 0;
+            bool blocked = AutoPassBlocked();
 
             for (int seat = 1; seat <= 2; seat++)
             {
@@ -15511,11 +15872,15 @@ namespace Script.UI
                 var st = AutoPassOf(seat);
                 if (!st.Any) continue;
                 TickAutoPassForSeat(seat, client, st, blocked);
+                if (_passPrompt != null) return;
             }
         }
 
+        private bool AutoPassBlocked() => _activationSelectionBusy || _noticeWindowOpen ||
+            _awaitingAnswerSeat != 0 || _choicesAwaitingPresentation.Count > 0;
+
         /// <summary>单座位的让过推进（Tick 的实体；判据与节流都在这里，状态落在 <paramref name="st"/>）。</summary>
-        private void TickAutoPassForSeat(int seat, IMatchClientView client, AutoPassSeatState st, bool blocked)
+        private void TickAutoPassForSeat(int seat, IMatchClientView client, AutoPassSeatState st, bool blocked, bool confirmed = false)
         {
             var tm = client.ClientTurnManager;
             if (tm == null) return;
@@ -15552,7 +15917,7 @@ namespace Script.UI
             //    手牌/合法性投影都是按座位下发的，用当前视角的那份会算到别人手上）
             var snapshot = client.LastSnapshot;
             bool hasPriority = tm.PriorityPlayerId == seat;
-            blocked |= snapshot?.PendingInput != null;
+            blocked |= snapshot?.PendingInput != null || snapshot?.ActionWindowLocked == true;
 
             bool should;
             if (st.Target >= 0)
@@ -15599,6 +15964,7 @@ namespace Script.UI
             string sig = $"{tm.TurnCount}|{(int)tm.CurrentPhase}|{areaNo}|{tm.PriorityPlayerId}";
             if (sig == st.LastSig
                 && (double)(now - st.LastSentAtMs) < AutoPassMinIntervalMs) return;
+            if (!confirmed && TryPromptPass(seat, automatic: true)) return;
             st.LastSig = sig;
             st.LastSentAtMs = now;
 
@@ -16328,8 +16694,7 @@ namespace Script.UI
                 if (_assetMaskFrame != null && GodotObject.IsInstanceValid(_assetMaskFrame))
                     _assetMaskFrame.QueueFree();
                 var sb = new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0f), BorderColor = MaskGreen };
-                sb.SetBorderWidthAll(3);
-                sb.SetCornerRadiusAll(6);
+                sb.SetBorderWidthAll(0);
                 _assetMaskFrame = new Panel
                 {
                     Name = "AssetMaskFrame",
@@ -16340,6 +16705,8 @@ namespace Script.UI
                 _assetMaskFrame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
                 _assetMaskFrame.ZIndex = 200;   // 压在资产卡之上（否则被卡面盖住等于没画）
                 asset.AddChild(_assetMaskFrame);
+                CardGlow assetGlow = null;
+                CardGlow.Apply(_assetMaskFrame,ref assetGlow,Rim.Asset);
             }
             _assetMaskFrame.Visible = on;
         }
@@ -16390,6 +16757,10 @@ namespace Script.UI
         ///  ⑦ 其它需目标卡两者皆空 → 不发意图（等价单机退回手牌）。
         /// </summary>
         private void OnLocalHandCardDragEnded(CardUI cardUI, Vector2 dropPos)
+            => ResolveHandPlay(cardUI, dropPos, pickTargets: false);
+
+        // 两条输入路径共用蒙版、出牌门禁、选项分流和提交。只有拖拽按坐标推断目标及手牌行动。
+        private void ResolveHandPlay(CardUI cardUI, Vector2 dropPos, bool pickTargets, string selectedArea = null)
         {
             WebDiagnostics.Mark("hand.drop", $"card={cardUI?.Instance?.PlayerTemplate?.UID} busy={_activationSelectionBusy} notice={_noticeWindowOpen}");
             if (_handTargetArrow != null) _handTargetArrow.Visible = false;
@@ -16405,8 +16776,8 @@ namespace Script.UI
             // ① 拖回自己手牌区 = 取消打出（对齐单机）
             // 【2026-11-07·用户口径】蒙版下拖回手牌**必须同时退出蒙版**：提示窗文案早就写着
             // "或把卡拖回手牌区即取消"，但这里原来只 `return` ⇒ 卡回手了、提示窗和绿/紫高亮还亮着。
-            if ((_localHand != null && _localHand.GetGlobalRect().HasPoint(dropPos))
-                || cardUI.GetVisualGlobalRect().HasPoint(dropPos))
+            if (!pickTargets && ((_localHand != null && _localHand.GetGlobalRect().HasPoint(dropPos))
+                || cardUI.GetVisualGlobalRect().HasPoint(dropPos)))
             {
                 GD.Print($"[ArenaOl] 拖回手牌区，取消出牌：{tmpl.CardName}");
                 ExitOnlineMask("拖回手牌区取消");
@@ -16416,7 +16787,8 @@ namespace Script.UI
             // ② 蒙版模式（与单机 HandleMaskDrop 同义）
             if (_maskMode == MaskMode.DeployCovert)
             {
-                var areaUid = FindOwnAreaUidAt(dropPos);
+                if (pickTargets && selectedArea == null) { ChooseHandArea(cardUI); return; }
+                var areaUid = selectedArea ?? FindOwnAreaUidAt(dropPos);
                 if (string.IsNullOrEmpty(areaUid))
                 {
                     GD.Print("[ArenaOl] 派遣暗藏需拖到己方争夺区（服务端将拒绝非法落点）");
@@ -16436,9 +16808,11 @@ namespace Script.UI
             {
                 // 对齐单机 HandleMaskDrop：建立资产需落到「己方资产区」或「任一争夺区」，否则取消（不发意图）
                 var ownAsset = AssetCtr(_viewSeat);   // 【P1】视角归一
+                if (pickTargets && GodotObject.IsInstanceValid(ownAsset))
+                    dropPos = ownAsset.GetGlobalRect().GetCenter();
                 bool droppedOnAsset = ownAsset != null && GodotObject.IsInstanceValid(ownAsset)
                                       && ownAsset.GetGlobalRect().HasPoint(dropPos);
-                bool droppedOnArea = !string.IsNullOrEmpty(FindTargetAreaUidAt(dropPos));
+                bool droppedOnArea = !pickTargets && !string.IsNullOrEmpty(FindTargetAreaUidAt(dropPos));
                 if (!droppedOnAsset && !droppedOnArea)
                 {
                     GD.Print("[ArenaOl] 建立资产：需拖到己方资产区或争夺区，本次不发意图");
@@ -16461,6 +16835,7 @@ namespace Script.UI
             // 与"双击 → 取目标"同一出口（`SendActivation`）。对齐单机 `CardDragController.TryHandActivateDrop`。
             // **只在真的发动了**才提前返回 —— 手牌行动卡往往**同时是可正常打出的牌**（JC110 自身是 3 费角色卡），
             // 拖到己方争夺区的普通打出必须继续走下面的 `PlayCard` 流程（用户实测·JC110①："依然无法付费正面打出"）。
+            if (!pickTargets)
             {
                 var handAbility = ActivateEligibility.GetHandScopedActivateAbility(inst);
                 if (handAbility != null)
@@ -16473,7 +16848,7 @@ namespace Script.UI
                         GD.Print($"[ArenaOl] 手牌行动拖拽发动：{tmpl.CardName} → 目标 {dropHit.Instance.PlayerTemplate?.CardName}" +
                                  $"（{handAbility.EffectId}，上行 ActivateAbility 由服务端裁决）");
                         ClearHandDragTargetHighlights();
-                        SendActivation(inst, handAbility);
+                        ChooseActivationAbility(inst, handAbility);
                         return;
                     }
                     GD.Print($"[ArenaOl] 手牌行动落点不是激活目标（落点={dropHit?.Instance?.PlayerTemplate?.CardName ?? "空"}）" +
@@ -16491,7 +16866,8 @@ namespace Script.UI
             }
 
             // 同时允许地区和卡牌目标时，拖拽只发起选择，多槽与模式由服务端收集。
-            if (HasCardAndAreaPlayTargets(tmpl))
+            if (HasCardAndAreaPlayTargets(tmpl) || (pickTargets && !isCharacter &&
+                (requiresTarget || tmpl.GetAllowedTargets().Contains(TargetKind.Area))))
             {
                 if (tmpl.PlayChoice || IsMultiTargetCard(inst)
                     || MultiTargetSlots.FindModeEffect(tmpl, EffectTiming.OnSorceryCast) != null)
@@ -16503,12 +16879,17 @@ namespace Script.UI
 
             // ③ 目标卡：仅"合法打出目标"才算命中（对齐单机 IsLegalCardTarget；避免把非法落点直接发给服务端）
             // 【P2】合法性判据优先取服务端投影（IsLegalPlayTargetForClient 内部：投影优先 + 同一规则函数兜底）
+            if (pickTargets && isCharacter && selectedArea == null)
+            {
+                ChooseHandArea(cardUI);
+                return;
+            }
             string targetCardUid = "";
-            var hitUi = PickFieldCardAt(dropPos);   // 仅争夺区/附属区（不含手牌，对齐单机 PickAreaCardAt）
+            var hitUi = pickTargets ? null : PickFieldCardAt(dropPos);   // 仅争夺区/附属区（不含手牌，对齐单机 PickAreaCardAt）
             if (hitUi?.Instance != null && clientCardMgr != null && IsLegalPlayTargetForClient(inst, hitUi.Instance))
                 targetCardUid = hitUi.Instance.UID;
             // 秘社（CouncilCardUI 不在 _cardUIMap）：命中本方秘社区且为合法目标时才取（对齐单机）
-            if (string.IsNullOrEmpty(targetCardUid) && clientCardMgr != null)
+            if (!pickTargets && string.IsNullOrEmpty(targetCardUid) && clientCardMgr != null)
             {
                 var councilContainer = CouncilCtr(_viewSeat);   // 【P1】视角归一
                 if (councilContainer != null && GodotObject.IsInstanceValid(councilContainer)
@@ -16525,7 +16906,7 @@ namespace Script.UI
             string targetAreaUid = "";
             if (string.IsNullOrEmpty(targetCardUid))
             {
-                if (isCharacter) targetAreaUid = FindOwnAreaUidAt(dropPos, includeAreaCard: true);
+                if (isCharacter) targetAreaUid = selectedArea ?? FindOwnAreaUidAt(dropPos, includeAreaCard: true);
                 else if (tmpl.GetAllowedTargets().Contains(TargetKind.Area)) targetAreaUid = FindTargetAreaUidAt(dropPos);
             }
 

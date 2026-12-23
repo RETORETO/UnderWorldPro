@@ -133,6 +133,7 @@ namespace Script.Tests
             h.SendEnveloped(NetEnvelope.Types.LobbyRequest, HelloJson("hello1"));
             h.SendEnveloped(NetEnvelope.Types.LobbyRequest, ReqJson("dup1", LobbyRequestKind.ListRooms));
             int downsAfterFirst = h.DownA.Count;
+            string firstReply = h.LastDown;
 
             // 同一 RequestId 再发一次：不得重复执行，且应回放缓存应答
             h.SendEnveloped(NetEnvelope.Types.LobbyRequest, ReqJson("dup1", LobbyRequestKind.ListRooms));
@@ -140,6 +141,7 @@ namespace Script.Tests
             Assert.AreEqual(1, h.Lobby.HandleCount, "重复 RequestId 只应执行一次（幂等）");
             Assert.AreEqual(downsAfterFirst + 1, h.DownA.Count, "重复请求应回放一条缓存应答");
             Assert.IsTrue(h.LastDown.Contains("dup1"), "回放的应答应是同一 RequestId");
+            Assert.AreEqual(firstReply, h.LastDown, "回放应保留完整消息信封，否则客户端无法识别");
 
             // 不同 RequestId 正常执行
             h.SendEnveloped(NetEnvelope.Types.LobbyRequest, ReqJson("dup2", LobbyRequestKind.ListRooms));

@@ -38,6 +38,7 @@ namespace Script.Manager
             {
                 ViewerPlayerId = viewerPlayerId,
                 PayableRevealUids = new List<string>(),
+                PassDestination = tm.PreviewPassDestination(viewerPlayerId),
                 PassBeforeNextContest = tm.ShouldPassBeforeNextContest(viewerPlayerId),
                 PlayLockedByStack = tm.IsStackLockedByNonResponsivePlay(),
             };
@@ -257,8 +258,11 @@ namespace Script.Manager
             {
                 if (card.ControllerId == viewerPlayerId && CardManager.IsCovertOnFieldForPaidReveal(card))
                 {
-                    if (tm.PaidRevealBlockReason(card) != null)
+                    if (tm.PaidRevealBlockReason(card) is string reason)
+                    {
                         view.PaidRevealBlockedUids.Add(card.UID);
+                        (view.PaidRevealBlockReasons ??= new())[card.UID] = reason;
+                    }
                     if (card.PlayerTemplate?.ExtraCost == null)
                         view.BasicPaidRevealQuotes[card.UID] = tm.QuoteBasicPaidReveal(card) ?? -1;
                     if (tm.CanAffordPaidReveal(viewerPlayerId, card))

@@ -19,6 +19,11 @@ namespace Script.Net
     /// </summary>
     public class GameSnapshot
     {
+        // 只下发权限和分支编号。种子、操作日志和未过滤的局面留在宿主内。
+        public int Timeline;
+        public int UndoRequestedBy;
+        public bool UndoEnabled;
+        public bool CanUndo;
         public int TurnCount;
         public int FirstPlayerId;
         public int PriorityPlayerId;
@@ -376,11 +381,17 @@ namespace Script.Net
 
         /// <summary>该座位控制的暗藏者中，受规则限制暂不能付费现身的卡。</summary>
         public List<string> PaidRevealBlockedUids = new List<string>();
+        // 仅下发给暗藏者控制方，沿用原来的受限卡列表兼容旧客户端。
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string> PaidRevealBlockReasons;
         public Dictionary<string, int> BasicPaidRevealQuotes = new Dictionary<string, int>();
         /// <summary>本座位此刻可付费现身的暗藏者，含有合法且付得起的额外费用选择。</summary>
         public List<string> PayableRevealUids;
         /// <summary>下一场对抗的己方当前或可现身贡献判定，null 表示当前不在该窗口。</summary>
         public bool? PassBeforeNextContest;
+        /// <summary>仅供让过按钮显示。当前窗口首次让过时，去向以对方也让过为条件。</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string PassDestination;
         /// <summary>仅下发与基础费用 1 不同的秘密派遣落点（含减至 0）。</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, int> DeployCosts;
@@ -456,6 +467,7 @@ namespace Script.Net
             copy.OpponentQuickResponses = OpponentQuickResponses?.ConvertAll(q => q == null ? null : q with { Restrictions = q.Restrictions?.Clone() as int[] });
             copy.StackAuraGrants = StackAuraGrants == null ? null : new(StackAuraGrants);
             copy.ActivatableUids = ActivatableUids == null ? null : new(ActivatableUids);
+            copy.PaidRevealBlockReasons = PaidRevealBlockReasons == null ? null : new(PaidRevealBlockReasons);
             copy.PaidRevealBlockedUids = PaidRevealBlockedUids == null ? null : new(PaidRevealBlockedUids);
             copy.BasicPaidRevealQuotes = BasicPaidRevealQuotes == null ? null : new(BasicPaidRevealQuotes);
             copy.PayableRevealUids = PayableRevealUids == null ? null : new(PayableRevealUids);

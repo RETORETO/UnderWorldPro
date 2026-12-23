@@ -241,7 +241,8 @@ namespace Script.Net.Lobby
                 if (session.RecentResponses.TryGetValue(req.RequestId, out var cached))
                 {
                     Log($"[ServerHost] 幂等：会话 {session.SessionId} 重复请求 {req.RequestId}，回放缓存应答");
-                    if (!string.IsNullOrEmpty(cached)) SendRaw(session.SessionId, cached);
+                    // 缓存只保存应答正文，回放也要附带与首次发送相同的消息类型。
+                    if (!string.IsNullOrEmpty(cached)) Send(session.SessionId, NetEnvelope.Types.LobbyResponse, cached);
                     return;
                 }
                 if (!session.InFlightRequests.Add(req.RequestId))

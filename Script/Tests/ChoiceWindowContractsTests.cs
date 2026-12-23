@@ -2228,6 +2228,79 @@ namespace Script.Tests
 
         // ==================== 装配 ====================
 
+        public sealed class CardGlowTests : TestRunner
+        {
+            public void TestGlow_LeavingCardDropsStackMarksDuringFlight()
+            {
+                using var rig = StartRig();
+                var layer = new CardFlyLayer();
+                rig.Arena.AddChild(layer);
+                var card = new CardUI();
+                rig.Arena.AddChild(card);
+                card.SetPickedHighlight(true);
+                card.SetStackMark(new StackMark(Own: 1, Attached: 2, Seal: 3));
+                var light = card.GetNode<CardGlow>("__Glow");
+                Assert.AreEqual(1,light.Mark.Own);
+                Assert.IsTrue(layer.Adopt(card,Vector2.Zero,new Vector2(500,0),true,true));
+                Assert.AreEqual(default(StackMark),light.Mark);
+                Assert.AreEqual(Rim.Pick,light.Mode);
+            }
+
+            public void TestGlow_AttachmentAndHostFollowLiveStack()
+            {
+                using var rig = StartRig();
+                var g = rig.Host.Game;
+                BtFixture.Action(g);
+                var host = JzWmFixture.Field(g,ChoiceSpecTextSource.LoadByCardId("LC006"));
+                var source = g.CardManager.CreateCardInstance(ChoiceSpecTextSource.LoadByCardId("LC010"),1);
+                g.ZoneManager.AttachAndRegister(source,host,host.ZoneDetailId);
+                var effect = new StackEntry(1,"附属测试") { SourceCard = source, SourceCardUid = source.UID };
+                g.StackManager.Push(effect);
+                rig.Host.PushSnapshot();
+                CardUI Field() => rig.Arena.CardUIForTest(host.UID);
+                CardGlow Light(CardUI card) => card?.GetNodeOrNull<CardGlow>("__Glow");
+                Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Light(Field())?.Mark.Attached == 1,10000),
+                    "客户端从真实快照重建附属的宿主侧标");
+                var peek = new CardBadgePeek();
+                rig.Arena.AddChild(peek);
+                var projected = Field().Instance.AttachedCards.Single(c=>c.UID == source.UID);
+                peek.ShowNear(Field(),"附属",new[]{projected},null,null);
+                var mirror = Descendants<CardUI>(peek).Single(c=>c.Instance?.UID == source.UID);
+                Assert.AreEqual(Rim.Source,Light(mirror).Mode);
+                Assert.AreEqual(1,Light(mirror).Mark.Own);
+                Assert.AreEqual(1,Light(mirror).Mark.Kind);
+                Assert.AreEqual(0,Light(Field()).Mark.Own);
+                Field().SetPickedHighlight(true);
+                Assert.AreEqual(Rim.Pick,Light(Field()).Mode);
+                Assert.AreEqual(1,Light(Field()).Mark.Attached);
+                g.StackManager.RemoveWhere(e=>e == effect);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Light(Field())?.Mark.Attached == 0 &&
+                    Light(mirror)?.Mark.Own == 0,10000),"离栈时同步清除宿主和已打开的镜像");
+            }
+
+            public void TestGlow_StackRanksAndPrivacy()
+            {
+                var index = new StackHighlights();
+                var host = new CardInstance(null,"host");
+                var seal = new CardInstance(null,"seal") { SealedBy = host };
+                var entry = new StackEntry(1,"封印") { SourceCard = seal, SourceCardUid = seal.UID };
+                entry.FaceDown = true;
+                index.Add(entry,1,false);
+                Assert.AreEqual(0,index.Count);
+                entry.FaceDown = false;
+                index.Add(entry,1,false);
+                index.Add(new StackEntry(1,"本体"){SourceCard=host,SourceCardUid=host.UID},2,false);
+                index.Add(entry,3,false);
+                Assert.AreEqual(2,index.For(host.UID).Own);
+                Assert.AreEqual(1,index.For(host.UID).Seal);
+                Assert.AreEqual(1,index.For(seal.UID).Extra);
+                Assert.AreEqual(2,index.For(seal.UID).Kind);
+                index.Clear();
+                Assert.AreEqual(default(StackMark),index.For(host.UID));
+            }
+        }
+
         private sealed class Rig : IDisposable
         {
             public LocalMatchLauncher Launcher;

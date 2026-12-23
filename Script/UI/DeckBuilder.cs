@@ -618,7 +618,7 @@ public partial class DeckBuilder : Control
     public override void _Process(double delta)
     {
         // 【账号 · 2026-11-13】**组卡器也要驱动大厅会话**（0 项副作用，1 行必需）：
-        //   会话是进程级对象（`OnlineClientContext`），离开大厅页时只反订阅、不断开；
+        //   会话由 OnlineClientContext 持有。大厅点返回会断开，首页登录后可直接沿用连接。
         //   但 `ClientSession.Poll()` 每帧只能被驱动一次，全凭"当前活着的页面"来调 ——
         //   组卡器原先不调 ⇒ socket 不再被读，心跳发不出去，服务端 300s 空闲超时把连接掐掉，
         //   于是"登录了却提示卡组只存本地"（用户报障）。这里补上轮询，登录态与云端保存才真正延续过来。
@@ -1069,7 +1069,8 @@ public partial class DeckBuilder : Control
     {
         bool bound = Script.IO.OnlineClientPrefs.AccountBound
                      && !string.IsNullOrEmpty(Script.IO.OnlineClientPrefs.LoginName);
-        bool online = Script.UI.Online.OnlineClientContext.Session?.IsHelloAcked == true;
+        bool online = OnlineClientContext.Session is { IsConnected: true, IsHelloAcked: true }
+                      && !string.IsNullOrEmpty(OnlineClientPrefs.AuthToken);
 
         var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 24) };
         row.AddThemeConstantOverride("separation", 8);
@@ -1093,7 +1094,7 @@ public partial class DeckBuilder : Control
         }
         else
         {
-            state.Text = "未连接服务端：本次只存本地，进入联机大厅时自动补同步";
+            state.Text = "当前显示云端缓存，保存或删除云端卡组时将尝试重连";
             state.AddThemeColorOverride("font_color", UITheme.Gold);
         }
         row.AddChild(state);
@@ -1333,12 +1334,92 @@ public partial class DeckBuilder : Control
             return;
         }
 
-        var session = OnlineClientContext.Session;
-        var token = OnlineClientPrefs.AuthToken;
-        if (!OnlineClientPrefs.AccountBound || string.IsNullOrEmpty(token)
-            || session == null || !session.IsConnected || !session.IsHelloAcked)
+        OnlineClientPrefs.EnsureLoaded();
+        LogDeckConnection("DeleteDeck", OnlineClientContext.Session);
+        if (!HomeLoginPanel.IsLoggedIn)
         {
-            ShowMessage("请登录并连接联机服务器，再删除云端卡组。");
+            ShowMessage("请回首页登录这份云端卡组所属的账号，再删除。");
+            return;
+        }
+
+        WithCloudSession(_deckDeleteButton, "未发送删除请求。", session => SendCloudDelete(session, path));
+    }
+
+    // 浏览器刷新后 IndexedDB 保留账号和卡组，WebSocket 会话需要重新建立。
+    private void WithCloudSession(Button button, string failure, System.Action<ClientSession> ready)
+    {
+        var session = OnlineClientContext.Session;
+        if (session == null || !session.IsConnected)
+        {
+            CloudDeckSync.Cancel();
+            OnlineClientContext.Disconnect();
+            session = ClientSession.Connect(OnlineClientPrefs.LastHost, OnlineClientPrefs.LastPort,
+                OnlineClientPrefs.LastName);
+            OnlineClientContext.SetSession(session);
+        }
+        if (session.IsConnected && session.IsHelloAcked)
+        {
+            ready(session);
+            return;
+        }
+
+        string login = OnlineClientPrefs.LoginName;
+        var timeout = GetTree().CreateTimer(12);
+        var save = GetNode<Button>("DeckPanel/DeckBar/SaveButton");
+        bool saveDisabled = save.Disabled;
+        save.Disabled = true;
+        _deckDeleteButton.Disabled = true;
+        string oldText = button.Text;
+        button.Text = "连接中…";
+
+        bool Finish()
+        {
+            session.OnLobbyResponse -= OnHello;
+            session.OnDisconnected -= OnFailure;
+            timeout.Timeout -= OnFailure;
+            TreeExiting -= OnExit;
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return false;
+            save.Disabled = saveDisabled;
+            _deckDeleteButton.Disabled = false;
+            button.Text = oldText;
+            return ReferenceEquals(session, OnlineClientContext.Session);
+        }
+
+        void OnExit() => Finish();
+        void OnFailure()
+        {
+            if (Finish()) ShowMessage(failure + "无法连接联机服务器，请检查网络和首页服务器地址后重试。");
+        }
+
+        void OnHello(LobbyResponse response)
+        {
+            if (response == null || string.IsNullOrEmpty(response.SessionId)) return;
+            if (!Finish()) return;
+            // Hello 会续签令牌，也可能退回游客。只允许原账号继续。
+            if (!response.Ok || !session.IsHelloAcked || !session.IsConnected
+                || response.Account?.HasPassword != true || response.Account.LoginName != login
+                || OnlineClientPrefs.LoginName != login || !OnlineClientPrefs.AccountBound
+                || string.IsNullOrEmpty(OnlineClientPrefs.AuthToken))
+            {
+                ShowMessage(failure + "未能恢复原账号，请回首页重新登录并同步卡组。");
+                return;
+            }
+            ready(session);
+        }
+
+        session.OnLobbyResponse += OnHello;
+        session.OnDisconnected += OnFailure;
+        timeout.Timeout += OnFailure;
+        TreeExiting += OnExit;
+        if (session.LinkFailed || session.UnsupportedOnWeb) OnFailure();
+    }
+
+    private void SendCloudDelete(ClientSession session, string path)
+    {
+        var token = OnlineClientPrefs.AuthToken;
+        if (!OnlineClientPrefs.AccountBound || string.IsNullOrEmpty(token))
+        {
+            ShowMessage("登录凭据已失效，请回首页重新登录后再删除。");
             return;
         }
         if (CloudDeckSync.Active)
@@ -1350,7 +1431,7 @@ public partial class DeckBuilder : Control
         string name = DeckCatalog.DisplayName(path);
         var request = new LobbyRequest
         {
-            RequestId = "delete-deck-" + System.Guid.NewGuid().ToString("N"),
+            // 与保存共用 ClientSession.Send 的会话内序号，避免 Web 端重复请求被回放。
             Kind = LobbyRequestKind.DeleteDeck,
             DeckName = name,
         };
@@ -1382,7 +1463,8 @@ public partial class DeckBuilder : Control
 
         void OnResponse(LobbyResponse response)
         {
-            if (finished || response?.RequestId != request.RequestId) return;
+            if (finished || string.IsNullOrEmpty(request.RequestId) || response?.RequestId != request.RequestId) return;
+            GD.Print($"[DeckBuilder] DeleteDeck session={session.MySessionId} id={request.RequestId} ok={response.Ok} error={response.ErrorCode}");
             Finish();
             if (!SameAccount()) return;
             if (!response.Ok)
@@ -3840,31 +3922,62 @@ public partial class DeckBuilder : Control
         DeckSelection.Remember(path);
         GD.Print($"【DeckBuilder】卡组已保存：{path}");
 
-        // 【账号 · 2026-11-13】**保存目标按登录态决定**（用户口径），提示语必须与**真实结果**一致：
-        //  · 未登录 ⇒ 只存本地（游客不能用云端卡组），提示里说明"登录后会补同步"；
-        //  · 已登录 + 会话在线 ⇒ 本地 + 云端各一份，提示"本地 + 云端"；
-        //  · 已登录但当前没连接 ⇒ 只存本地，并说明"进入联机大厅时自动补同步"。
-        // 三句提示分开写，是因为玩家据此判断"换台电脑还在不在"——含糊其辞比不提示更糟。
-        bool bound = Script.IO.OnlineClientPrefs.AccountBound
-                     && !string.IsNullOrEmpty(Script.IO.OnlineClientPrefs.AuthToken);
-        if (!bound)
+        LogDeckConnection("SaveDeck", OnlineClientContext.Session);
+        if (!HomeLoginPanel.IsLoggedIn)
         {
-            ShowMessage("已保存到本地。\n\n现在还没登录：卡组只存这台设备（浏览器里就是本站的站点数据）。"
-                + "\n登录账号后会自动把本地卡组同步到云端。");
+            ShowMessage("已保存到本地。登录账号后会自动把本地卡组同步到云端。");
             return;
         }
 
-        var session = Script.UI.Online.OnlineClientContext.Session;
-        if (Script.Net.Godot.CloudDeckSync.TrySaveCloudDeck(session, DeckCatalog.DisplayName(path), DeckListLoader.ToJsonText(deck)))
+        string json = DeckListLoader.ToJsonText(deck);
+        WithCloudSession(GetNode<Button>("DeckPanel/DeckBar/SaveButton"), "已保存到本地，未上传云端。",
+            session => SendCloudSave(session, path, json));
+    }
+
+    private void SendCloudSave(ClientSession session, string path, string json)
+    {
+        string token = OnlineClientPrefs.AuthToken;
+        if (string.IsNullOrEmpty(token))
         {
-            ShowMessage("已保存：本地一份 + 云端一份（账号："
-                + Script.IO.OnlineClientPrefs.LoginName + "）。");
+            ShowMessage("已保存到本地。请回首页重新登录后再上传云端。");
+            return;
         }
-        else
+        var button = GetNode<Button>("DeckPanel/DeckBar/SaveButton");
+        string label = button.Text;
+        button.Disabled = true;
+        button.Text = "上传中…";
+        CloudDeckSync.SendSave(session, DeckCatalog.DisplayName(path), json, GetTree().CreateTimer(12), response =>
         {
-            ShowMessage("已保存到本地。\n\n当前没有连上服务端，所以这次没能上传云端；"
-                + "下次进入联机大厅时会自动同步。");
-        }
+            bool visible = GodotObject.IsInstanceValid(this) && IsInsideTree();
+            if (visible)
+            {
+                button.Disabled = false;
+                button.Text = label;
+            }
+            if (!ReferenceEquals(session, OnlineClientContext.Session) || !OnlineClientPrefs.AccountBound
+                || OnlineClientPrefs.AuthToken != token || response == null)
+            {
+                if (visible) ShowMessage("已保存到本地。未能确认云端保存结果，请重新同步后查看。");
+                return;
+            }
+            if (!response.Ok)
+            {
+                if (visible) ShowMessage("已保存到本地。云端保存失败：" + (response.ErrorText ?? response.ErrorCode.ToString()));
+                return;
+            }
+            string savedName = response.Deck?.Name ?? DeckCatalog.DisplayName(path);
+            bool mirrored = CloudDeckCache.WriteRaw(savedName, json);
+            if (mirrored) DeckListLoader.FlushWebUserFs();
+            if (!visible) return;
+            RefreshDeckLoadList();
+            ShowMessage(mirrored ? "已保存：本地一份 + 云端一份（账号：" + OnlineClientPrefs.LoginName + "）。"
+                : "本地和云端均已保存，但云端列表更新失败，请重新同步。");
+        });
+    }
+
+    private static void LogDeckConnection(string action, ClientSession session)
+    {
+        GD.Print($"[DeckBuilder] {action} session={session?.MySessionId ?? "none"} connected={session?.IsConnected} hello={session?.IsHelloAcked} failed={session?.LinkFailed} bound={OnlineClientPrefs.AccountBound} token={!string.IsNullOrEmpty(OnlineClientPrefs.AuthToken)}");
     }
 
     private void OnBack()

@@ -132,6 +132,7 @@ namespace Script.UI
 
         internal void OnMouseEnteredPreview()
         {
+            _glowHover = true; RefreshGlow();
             var style = CardHoverPolicy.ForCouncil();
             _hoverStyle = style;
             if (style.Scale) _hoverTarget = 1;
@@ -144,6 +145,7 @@ namespace Script.UI
 
         private void OnMouseExitedPreview()
         {
+            _glowHover = false; RefreshGlow();
             _hoverTarget = 0;
             CardPreviewBus.EndHover(this);
         }
@@ -374,7 +376,7 @@ namespace Script.UI
         {
             if (_targetHighlight == on) return;
             _targetHighlight = on;
-            Modulate = on ? new Color(1f, 1f, 0.6f, 0.85f) : Colors.White;
+            RefreshGlow();
         }
 
         // ============================================================
@@ -392,18 +394,24 @@ namespace Script.UI
         {
             if (_showSelectableHighlight == on) return;
             _showSelectableHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
 
-        public override void _Draw()
+        private bool _timePicked;
+        internal void SetTimeChoice(bool candidate,bool picked)
         {
-            base._Draw();
-            if (_showSelectableHighlight)
-            {
-                // 外扩 2px，与 CardUI 同款（黄框 + 宽 6）
-                DrawRect(new Rect2(new Vector2(-2, -2), Size + new Vector2(4, 4)),
-                    new Color(1f, 0.85f, 0.1f), false, 6f);
-            }
+            _targetHighlight = candidate;
+            _timePicked = picked;
+            RefreshGlow();
+        }
+        private CardGlow _glow;
+        private StackMark _mark;
+        private bool _glowHover;
+        internal void SetStackMark(StackMark mark) { if (_mark == mark) return; _mark = mark; RefreshGlow(); }
+        private void RefreshGlow()
+        {
+            var mode = _timePicked ? Rim.Pick : _targetHighlight || _showSelectableHighlight ? Rim.Target : Rim.None;
+            CardGlow.Apply(this,ref _glow,mode,_mark,_glowHover);
         }
     }
 }

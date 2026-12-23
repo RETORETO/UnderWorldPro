@@ -81,6 +81,7 @@ public class PlayerActionService
 
     /// <summary>最近一次出牌被拒的可读原因（`PlayCard` 返回 false 后可直接展示给玩家）。</summary>
     public string LastPlayDenyReason => _turnManager.LastPlayDenyReason;
+    internal string LastRevealDenyReason => _turnManager.LastRevealDenyReason;
 
     /// <summary>最近一次出牌被拒的分类（行动权 / 门禁 / 目标 / 费用 / 忠诚）。</summary>
     public TurnManager.PlayDenyStage LastPlayDenyStage => _turnManager.LastPlayDenyStage;

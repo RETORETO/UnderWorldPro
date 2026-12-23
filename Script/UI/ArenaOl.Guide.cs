@@ -20,7 +20,7 @@ namespace Script.UI
         {
             var panel = GetNode<Control>("ActionPanel");
             _guideExpanded = _guideSessionPreference ?? simple;
-            _guideToggle = new Button { Name = "GuideToggle", Position = new(8, 123), Size = new(124, 40) };
+            _guideToggle = new Button { Name = "GuideToggle", Position = new(8, 224), Size = new(124, 40) };
             UITheme.ApplySecondaryButton(_guideToggle);
             MakeMouseOnly(_guideToggle);
             panel.AddChild(_guideToggle);
@@ -30,19 +30,19 @@ namespace Script.UI
                 _guideSessionPreference = _guideExpanded;
                 _guideDelay = 0;
             };
-            _guideTitle = new Label { Name = "GuideTitle", Position = new(4, 178), Size = new(132, 32),
+            _guideTitle = new Label { Name = "GuideTitle", Position = new(4, 267), Size = new(132, 32),
                 HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             _guideTitle.AddThemeFontSizeOverride("font_size", 18);
             _guideTitle.AddThemeColorOverride("font_color", new Color("ffdb82"));
             panel.AddChild(_guideTitle);
             _guideHint = new Label
             {
-                Name = "GuideHint", Position = new(8, 218), Size = new(124, 168),
+                Name = "GuideHint", Position = new(8, 302), Size = new(124, 130),
                 AutowrapMode = TextServer.AutowrapMode.Arbitrary,
                 MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center
             };
             UITheme.ApplyBody(_guideHint);
-            _guideHint.AddThemeFontSizeOverride("font_size", 18);
+            _guideHint.AddThemeFontSizeOverride("font_size", 16);
             _guideHint.AddThemeConstantOverride("line_spacing", 2);
             panel.AddChild(_guideHint);
 
@@ -60,7 +60,7 @@ namespace Script.UI
             var local = LocalMatchLauncher.Instance;
             if (local == null || local.Seat1IsBot || !local.Seat2IsBot) return;
             if (_guideToggle == null) CreateGuide(local.Seat2BotDifficulty == BotDifficulty.Normal);
-            bool visible = _viewSeat == 1 && _matchClient != null && !IsMatchOverForAutoPass(_matchClient);
+            bool visible = !local.BotsPaused && _viewSeat == 1 && _matchClient != null && !IsMatchOverForAutoPass(_matchClient);
             _guideToggle.Visible = visible;
             _guideTitle.Visible = _guideHint.Visible = visible && _guideExpanded;
             if (!_guideHint.Visible)

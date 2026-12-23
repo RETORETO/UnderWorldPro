@@ -1018,7 +1018,6 @@ namespace Script.Tests
                 Assert.IsTrue(DeckListLoader.Save(deck, local));
                 OnlineClientPrefs.SaveAccount("fixture-token", true, "fixture");
                 OnlineClientContext.SetSession(session);
-                Reply(new LobbyResponse { Ok = true, RequestId = "fixture-hello", SessionId = "fixture" });
 
                 Call(b, "LoadDeckFromFile", cloud);
                 Assert.AreEqual(cloud, (string)Fld(b, "_loadedDeckPath"));
@@ -1027,6 +1026,13 @@ namespace Script.Tests
                 Assert.IsNull(sent, "没确认前不能发送云端删除");
                 Assert.IsNotNull(FindButton(modal, "取消"));
                 FindButton(modal, "确认").EmitSignal(BaseButton.SignalName.Pressed);
+                Assert.IsNull(sent, "连接尚未完成身份确认时不能发送删除");
+                Reply(new LobbyResponse
+                {
+                    Ok = true, RequestId = "fixture-hello", SessionId = "fixture",
+                    Account = new Script.Net.Account.AccountView { HasPassword = true, LoginName = "fixture" },
+                    AuthToken = "renewed-fixture-token"
+                });
                 Assert.IsNotNull(sent);
                 Assert.AreEqual(LobbyRequestKind.DeleteDeck, sent.Kind);
                 Assert.AreEqual(name, sent.DeckName);

@@ -145,9 +145,16 @@ namespace Script.UI.Online
                     _openingStep++;
                     return;
                 }
+                if (_openingStep == 3)
+                {
+                    BindLocalSeats(_localLauncher);
+                    _openingStep++;
+                    if (_arena.BeginOpeningLayer()) return;
+                }
+                else if (_arena.PrepareOpeningLayer()) return;
+
                 _openingStep = 0;
                 _arena.StageLocalOpening = false;
-                BindLocalSeats(_localLauncher);
                 _arena.ProcessMode = ProcessModeEnum.Inherit;
                 _localLauncher.PreparingArena = false;
                 return;
@@ -245,7 +252,7 @@ namespace Script.UI.Online
             if (state.Phase == RoomPhase.Finished)
             {
                 int winner = state.MatchSummary?.WinnerSeat ?? 0;
-                if (_localLauncher?.Challenge != null && winner == 1 && state.ViewerSeat == 1 &&
+                if (_localLauncher?.RecordsChallenge == true && winner == 1 && state.ViewerSeat == 1 &&
                     Script.IO.SoloChallenge.Pending && OnlineClientContext.Session is { IsConnected: true } online)
                     Script.IO.SoloChallenge.Sync(online);
                 GD.Print($"[OnlineArenaEntry] 对局结束：获胜座位 {winner}，战场页展示结果（稍后自动回到房间）");

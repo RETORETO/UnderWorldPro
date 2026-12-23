@@ -275,6 +275,7 @@ namespace Script.Tests
         public void TestSnapshot_跨局复位结束标志()
         {
             var pm = new PlayerManager();
+            using var cleanup = new StandaloneNode(pm);
             pm.ApplySnapshot(new List<PlayerSnapshot>
             {
                 new PlayerSnapshot { PlayerId = 1, IsGameOver = true },

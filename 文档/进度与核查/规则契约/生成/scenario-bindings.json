@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "generatedBy": "python \u5DE5\u5177/\u89C4\u5219\u5951\u7EA6.py export\uFF08\u53CD\u5C04\u5BFC\u51FA\uFF0C\u7981\u6B62\u624B\u6539\uFF09",
   "counts": {
-    "suites": 563,
-    "methods": 6853,
+    "suites": 567,
+    "methods": 7012,
     "declared": 2893,
     "distinctScenarios": 2759,
     "sharedScenarios": 100,
@@ -11609,7 +11609,7 @@
     {
       "scenarioId": "SCN-WM080-PREP-TRAUMA-LOCKS-RECIPIENT",
       "suite": "Sys03VersionLockTests",
-      "method": "TestWM080_\u51C6\u5907\u6B65\u9AA4\u7684\u65E7\u521B\u4F24\u4E0D\u5199\u5165\u4ECD\u6709\u5C01\u5370\u7684\u6539\u63A7\u65B0\u7248\u672C"
+      "method": "TestWM080_\u51C6\u5907\u6B65\u9AA4\u7684\u65E7\u521B\u4F24\u4E0D\u5199\u5165\u4ECD\u6709\u5C01\u5370\u7684\u65B0\u7248\u672C"
     },
     {
       "scenarioId": "SCN-WM080-QUICK-SEAL-LOCKS-HOST",

@@ -347,6 +347,12 @@ namespace Script.Net.Godot
             if (!EnsureDeck(1, seat1DeckPath, out error)) return false;
             if (!EnsureDeck(2, seat2DeckPath, out error)) return false;
 
+            StartWithSubmittedDecks(seat1DeckPath, seat2DeckPath);
+            return true;
+        }
+
+        private void StartWithSubmittedDecks(string seat1DeckPath, string seat2DeckPath)
+        {
             // Wait until the player commits both decks. Cover the host and both projections.
             if (AutoEnterArena) WebArenaOpening.OnSceneChange(true);
 
@@ -358,8 +364,9 @@ namespace Script.Net.Godot
             if (Seat1IsBot) EnsureSeatBot(1);
             if (Seat2IsBot) EnsureSeatBot(2);
 
+            _host.LocalFactory.ConfigureLocalBots = ConfigureLocalBots;
+            _host.LocalFactory.ReplayInspection = ReplayInspection;
             Enter(Stage.SubmittingDecks);
-            return true;
         }
 
         /// <summary>把 Bot 挂到座位2（幂等）。托管模式：不自己 Poll 传输层、不跑大厅流程。</summary>
@@ -387,6 +394,7 @@ namespace Script.Net.Godot
                 Verbose = true,
                 Tag = seat == 1 ? "P1" : "P2",
                 ReadStatistics = () => _playStatistics?.Decisions,
+                RestoredInspection = () => _restoredHands[seat],
                 ReadRemainingShields = archetype == "white-anglican" ? view => ReadLocalShieldCount(view, seat) : null,
                 Archetype = archetype,
                 Throne = BotTactics.UsesThrone(release.Strategy),
@@ -644,9 +652,15 @@ namespace Script.Net.Godot
                 AddChild(_openingCards);
             }
             _openingScene ??= ResourceLoader.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
-            var card = _openingScene.Instantiate<Script.UI.CardUI>();
-            _openingCards.AddChild(card);
-            card.PrepareBattlePlate();
+            // 快速开局可用的房间帧很少。只在首张预热后仍有余量时再做一张，
+            // 不为补满储备延迟对局，也不复用已绑定过实例、动画或高亮的旧节点。
+            for (int i = 0; i < 2 && _openingCards.GetChildCount() < 7; i++)
+            {
+                var card = _openingScene.Instantiate<Script.UI.CardUI>();
+                _openingCards.AddChild(card);
+                card.PrepareBattlePlate();
+                if (Time.GetTicksUsec() - start >= 2000) break;
+            }
 #endif
         }
 
@@ -731,6 +745,11 @@ namespace Script.Net.Godot
             _seat1?.Poll();
             _seat2?.Poll();
 
+            if (BotsPaused)
+            {
+                if (_stage == Stage.StartingMatch) AdvanceStage();
+                return;
+            }
             // 【人机 / 双 Bot】Bot 跟着本类每帧推进一步（它自己不 Poll 传输层，见 `Seat2IsBot` 说明）。
             // 放在两条会话都 Poll 完之后：这一帧收到的快照已经落地，Bot 的决策当帧就能上行。
             // 两个 Bot 顺序驱动（座位1 先）：两条会话各自独立，顺序不影响正确性，只影响同帧内的相对先后。
@@ -889,14 +908,19 @@ namespace Script.Net.Godot
                 if (room?.Match is MatchHost match)
                 {
                     match.IncludeQuickResponseForecast = IsBotSeat;
-                    if (Seat1Bot?.Difficulty == BotDifficulty.Hard)
-                        HardBotLibraryPolicy.Attach(match.Game, 1, Seat1Bot.Archetype);
-                    if (Bot?.Difficulty == BotDifficulty.Hard)
-                        HardBotLibraryPolicy.Attach(match.Game, 2, Bot.Archetype);
-                    if (BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
+                    if (_currentMatch != match)
+                    {
+                        _host.LocalFactory.LocalResume = null;
+                        _onImportFailed = null;
+                        _currentMatch = match;
+                        match.BeforeRewind += EndObservation;
+                        match.AfterRewind += PauseIfBotToAct;
+                        if (UsesSave) PauseIfBotToAct();
+                    }
+                    if (!_observationEnded && !UsesSave && BothSeatsAreBots && _playStatistics == null && BotPlayReportPath == null)
                         _playStatistics = new BotMatchPlayStatistics(match, room);
 #if !GODOT_WEB
-                    if (Seat1IsBot != Seat2IsBot && _demo == null && (AutoEnterArena || DemoTestFolder != null))
+                    if (!_observationEnded && !UsesSave && Seat1IsBot != Seat2IsBot && _demo == null && (AutoEnterArena || DemoTestFolder != null))
                     {
                         int human = Seat1IsBot ? 2 : 1;
                         _demo = HumanDemonstration.Open(human == 1 ? _seat1 : _seat2, match, human,
@@ -908,7 +932,7 @@ namespace Script.Net.Godot
             }
             if (state?.Phase == RoomPhase.Finished)
             {
-                if (Challenge != null && state.MatchSummary != null)
+                if (RecordsChallenge && state.MatchSummary != null)
                     SoloChallenge.Finish(Challenge, Seat2BotDifficulty, state.MatchSummary.WinnerSeat);
                 if (!Seat1IsBot) FinishDemo(state);
                 FinishBotPlayStatistics(state.MatchSummary?.WinnerSeat, staged: true);
@@ -992,7 +1016,12 @@ namespace Script.Net.Godot
             GD.PrintErr($"[LocalMatchLauncher] 座位{seat} 的大厅请求被拒：{res.ErrorCode} {res.ErrorText}");
         }
 
-        private void OnSeat1Notice(ServerNotice notice) => LogNotice(1, notice);
+        private void OnSeat1Notice(ServerNotice notice)
+        {
+            if (UsesSave && _stage == Stage.StartingMatch && notice?.Code == LobbyErrorCode.Internal)
+                _importFailure = notice.Text ?? "无法还原存档。";
+            LogNotice(1, notice);
+        }
         private void OnSeat2Notice(ServerNotice notice) => LogNotice(2, notice);
 
         private void LogNotice(int seat, ServerNotice notice)
@@ -1080,6 +1109,7 @@ namespace Script.Net.Godot
                     break;
 
                 case Stage.StartingMatch:
+                    if (_importFailure != null) { Fail(_importFailure); return; }
                     if (_room1 == null || _room1.Phase != RoomPhase.InMatch) return;
                     if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("room.start.ready");
                     Enter(Stage.InMatch);
@@ -1159,7 +1189,8 @@ namespace Script.Net.Godot
             LastError = reason;
             GD.PrintErr($"[LocalMatchLauncher] 本地对局启动失败：{reason}");
 
-            var cb = _onFailed;
+            var cb = _onImportFailed ?? _onFailed;
+            _onImportFailed = null;
             _onFailed = null;
 
             // 【为什么要 _stopping 包一层】下面 `Dispose()` 会**同步**触发两条会话的 `OnDisconnected`，

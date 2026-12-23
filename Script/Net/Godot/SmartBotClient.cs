@@ -91,7 +91,8 @@ namespace Script.Net.Godot
         private IReadOnlyDictionary<string, int> Inventory(GameSnapshot snap)
             => Exploration == null ? null : ExplorationInventory?.Invoke(snap);
 
-        private readonly BotHandInspection _inspection = new();
+        private BotHandInspection _inspection = new();
+        internal Func<BotHandInspection> RestoredInspection { get; init; }
 
         private BotOpponentInfo PlanningView(GameSnapshot snap)
         {
@@ -240,6 +241,8 @@ namespace Script.Net.Godot
             mv.OnClientSnapshot += OnSnapshot;
             mv.OnClientChoiceRequest += OnChoiceRequest;
             mv.OnClientIntentRejected += OnIntentRejected;
+            // 读档落在 BOT 的窗口时，可能先收到恢复帧，按「继续 BOT」后才第一次订阅。
+            if (mv.LastSnapshot is { Timeline: > 0 } restored) OnSnapshot(restored);
             Log($"已接入对局（座位 {MySeat}），开始自动对战");
         }
 
@@ -393,9 +396,26 @@ namespace Script.Net.Godot
                 });
         }
 
+        private int _timeline;
         private void OnSnapshot(GameSnapshot snap)
         {
             if (snap == null) return;
+            if (_timeline != snap.Timeline)
+            {
+                _timeline = snap.Timeline;
+                _windowKey = null;
+                _delayedPlay = null;
+                _declinedTriggerContext = null;
+                _answeredRequests.Clear();
+                _inspection = RestoredInspection?.Invoke() ?? new();
+                _plannedActivation = _plannedUnseal = null;
+                _activationTurn = snap.TurnCount;
+                _activationsThisTurn = snap.PublicHistory?.Count(e => e.Seat == MySeat &&
+                    e.Turn == snap.TurnCount && e.Kind == PublicHistoryKind.Activate) ?? 0;
+                _signatureSnapshot = null;
+                _timer = 0;
+                ClearPlayAttempt();
+            }
             if ((TurnManager.TurnPhase)snap.CurrentPhase != TurnManager.TurnPhase.Mulligan) _mulliganSent = false;
             if (_delayedPlay != null && (snap.TurnCount != _delayedPlay.Turn ||
                 (TurnManager.TurnPhase)snap.CurrentPhase == TurnManager.TurnPhase.Mulligan)) _delayedPlay = null;

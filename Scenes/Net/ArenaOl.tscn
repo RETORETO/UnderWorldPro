@@ -93,9 +93,9 @@ grow_vertical = 0
 
 [node name="ScoreZone" type="Panel" parent="Player1Area" unique_id=473622576]
 layout_mode = 0
-offset_left = 1250.0
+offset_left = 1312.0
 offset_top = 94.0
-offset_right = 1446.0
+offset_right = 1452.0
 offset_bottom = 290.0
 
 [node name="ScoreLabel" type="Label" parent="Player1Area/ScoreZone" unique_id=336436700]
@@ -115,7 +115,7 @@ horizontal_alignment = 1
 
 [node name="CardContainer" type="Control" parent="Player1Area/ScoreZone" unique_id=16017608]
 anchors_preset = 0
-offset_right = 196.0
+offset_right = 140.0
 offset_bottom = 196.0
 
 [node name="HandContainer" type="Control" parent="Player1Area" unique_id=284468618]
@@ -126,7 +126,7 @@ offset_bottom = 290.0
 
 [node name="AssetContainer" type="Control" parent="Player1Area" unique_id=813767860]
 anchors_preset = 0
-offset_left = 1500.0
+offset_left = 1580.0
 offset_right = 1900.0
 offset_bottom = 210.0
 
@@ -135,7 +135,7 @@ z_index = 650
 z_as_relative = false
 layout_mode = 0
 offset_top = 210.0
-offset_right = 400.0
+offset_right = 320.0
 offset_bottom = 252.0
 
 [node name="CouncilContainer" type="Control" parent="Player1Area" unique_id=1054534558]
@@ -179,8 +179,8 @@ grow_vertical = 2
 [node name="GraveyardZone" type="Panel" parent="Player1Area" unique_id=1611069934 node_paths=PackedStringArray("_cardContainer", "_countLabel")]
 z_index = 350
 layout_mode = 0
-offset_left = 1350.0
-offset_right = 1450.0
+offset_left = 1464.0
+offset_right = 1564.0
 offset_bottom = 140.0
 script = ExtResource("3_rremj")
 _cardContainer = NodePath("CardContainer")
@@ -232,8 +232,8 @@ offset_bottom = 250.0
 
 [node name="ScoreZone" type="Panel" parent="Player2Area" unique_id=1594959310]
 layout_mode = 0
-offset_left = 1250.0
-offset_right = 1446.0
+offset_left = 1312.0
+offset_right = 1452.0
 offset_bottom = 196.0
 
 [node name="ScoreLabel" type="Label" parent="Player2Area/ScoreZone" unique_id=950149439]
@@ -250,7 +250,7 @@ horizontal_alignment = 1
 
 [node name="CardContainer" type="Control" parent="Player2Area/ScoreZone" unique_id=1588912882]
 anchors_preset = 0
-offset_right = 196.0
+offset_right = 140.0
 offset_bottom = 196.0
 
 [node name="HandContainer" type="Control" parent="Player2Area" unique_id=1106344150]
@@ -261,17 +261,18 @@ offset_bottom = 240.0
 
 [node name="AssetContainer" type="Control" parent="Player2Area" unique_id=757878163]
 anchors_preset = 0
-offset_left = 1500.0
+offset_left = 1580.0
+offset_top = 64.0
 offset_right = 1900.0
-offset_bottom = 210.0
+offset_bottom = 250.0
 
 [node name="AssetLabel" type="Label" parent="Player2Area/AssetContainer" unique_id=2036160825]
 z_index = 650
 z_as_relative = false
 layout_mode = 0
-offset_top = 150.0
-offset_right = 400.0
-offset_bottom = 192.0
+offset_top = 144.0
+offset_right = 320.0
+offset_bottom = 186.0
 
 [node name="CouncilContainer" type="Control" parent="Player2Area" unique_id=1001878460]
 anchors_preset = 0
@@ -315,9 +316,9 @@ grow_vertical = 2
 [node name="GraveyardZone" type="Panel" parent="Player2Area" unique_id=139620376 node_paths=PackedStringArray("_cardContainer", "_countLabel")]
 z_index = 350
 layout_mode = 0
-offset_left = 1350.0
+offset_left = 1464.0
 offset_top = 110.0
-offset_right = 1450.0
+offset_right = 1564.0
 offset_bottom = 250.0
 script = ExtResource("3_rremj")
 _cardContainer = NodePath("CardContainer")

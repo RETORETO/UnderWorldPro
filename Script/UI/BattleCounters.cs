@@ -138,14 +138,18 @@ void fragment() {
             Text = $"{key}×{count}";
             AccessibilityName = prefix + Text;
             Caption = count > 1 ? $"×{count}" : "";
-            _ink = side == 1 ? CardBadgeStyle.RedSide : side == 2 ? CardBadgeStyle.BlueSide : new Color("fff4d4");
+            _ink = new Color("fff9e8");
             var font = GetThemeDefaultFont();
-            _fontSize = Mathf.Clamp((int)(diameter * .72f), 12, 18);
-            float TextWidth() => Caption.Length == 0 ? 0 : 4 + Mathf.Ceil(font.GetStringSize(Caption, fontSize: _fontSize).X);
-            while (_fontSize > 10 && diameter + TextWidth() > available) _fontSize--;
-            _captionWidth = TextWidth();
-            _diameter = Mathf.Min(diameter, Mathf.Max(14, available - _captionWidth));
-            _width = Mathf.Min(available, _diameter + _captionWidth);
+            // 按整行可用空间等比适配硬币和数字，避免把多位数横向挤扁。
+            _diameter = diameter;
+            do
+            {
+                _fontSize = Mathf.Max(1, Mathf.FloorToInt(_diameter));
+                _captionWidth = Caption.Length == 0 ? 0 : 6 + Mathf.Ceil(font.GetStringSize(Caption, fontSize: _fontSize).X);
+                if (_diameter + _captionWidth <= available || _diameter <= 8) break;
+                _diameter--;
+            } while (true);
+            _width = _diameter + _captionWidth;
             FitFace();
             QueueRedraw();
             return _width;
@@ -159,9 +163,7 @@ void fragment() {
             var font = GetThemeDefaultFont();
             var baseline = new Vector2(x + _diameter + 2,
                 Mathf.Round((Size.Y + font.GetAscent(_fontSize) - font.GetDescent(_fontSize)) / 2));
-            // 任务卡的竖栏较窄，保留完整数字，图标始终等比。
-            float sx = Mathf.Min(1, (_width - _diameter - 3) / (_captionWidth - 4));
-            DrawSetTransform(baseline, 0, new Vector2(sx, 1));
+            DrawSetTransform(baseline);
             DrawStringOutline(font, Vector2.Zero, Caption, HorizontalAlignment.Left, -1, _fontSize, 4, new Color("241911"));
             DrawString(font, Vector2.Zero, Caption, HorizontalAlignment.Left, -1, _fontSize, _ink);
         }
@@ -175,6 +177,8 @@ void fragment() {
         private Vector2 _travel;
         private float? _beforeAllocation;
         internal bool HasOverflow => Visible && _limit > 0 && !_beforeAllocation.HasValue;
+        private float _dragOrigin;
+        private bool _singlePage;
         private float _rowHeight;
         private float ThumbHeight => Mathf.Max(6, Size.Y * Size.Y / (Size.Y + _limit));
         private Vector2 _origin;
@@ -228,6 +232,8 @@ void fragment() {
             window.FitHost();
             window.Size = bounds.Size;
             window.Visible = host is CardUI ui ? ui.VisualFaceUp : ((CouncilCardUI)host).IsFaceUp;
+            window._singlePage = host is CardUI { Instance: { } instance }
+                && (instance.EffectiveCategoryFlag & Script.Enums.CardCategory.Character) != 0;
             window.SetRows(counters);
         }
 
@@ -275,9 +281,9 @@ void fragment() {
         private void LayoutRows()
         {
             float available = Size.X - 4;
-            int lines = Mathf.Max(1, Mathf.FloorToInt(Size.Y / 30));
+            int lines = _singlePage ? 1 : Mathf.Max(1, Mathf.FloorToInt(Size.Y / 30));
             _rowHeight = Size.Y / lines;
-            bool pair = GetChildCount() > 1 && available >= 64;
+            bool pair = !_singlePage && GetChildCount() > 1 && available >= 64;
             float cell = Mathf.Floor((available - 4) / 2);
             float diameter = Mathf.Min(_rowHeight, pair ? Mathf.Clamp(cell - 12, 18, 28) : 32);
             float x = 0, y = 0;
@@ -287,7 +293,7 @@ void fragment() {
                 float width = glyph.Bind(glyph.Key, glyph.Count, diameter, pair && glyph.Count < 10 ? cell : available);
                 // 同一行两列位置固定，数量从一枚变为多枚时右侧的币不跟着移动。
                 float span = pair ? Mathf.Max(width, cell) : width;
-                if (x > 0 && x + span > available)
+                if (x > 0 && (_singlePage || x + span > available))
                 {
                     x = 0;
                     y += _rowHeight;
@@ -300,6 +306,7 @@ void fragment() {
             ClipContents = _limit > 0;
             if (_limit == 0) _scrolling = false;
             _scroll = Mathf.Min(_scroll, _limit);
+            if (_singlePage) _scroll = Mathf.Round(_scroll / _rowHeight) * _rowHeight;
             PositionCounters(_scroll);
             if (_beforeAllocation.HasValue) FocusTime();
         }
@@ -344,6 +351,7 @@ void fragment() {
         {
             float old = _scroll;
             _scroll = Mathf.Clamp(value, 0, _limit);
+            if (_singlePage) _scroll = Mathf.Round(_scroll / _rowHeight) * _rowHeight;
             PositionCounters(_scroll - old);
         }
 
@@ -399,6 +407,12 @@ void fragment() {
                 _travel += motion.Relative;
                 if (!_dragged && _travel.LengthSquared() < 36) return true;
                 _dragged = true;
+                if (_singlePage)
+                {
+                    float distance = _dragThumb ? _travel.Y : -_travel.Y;
+                    SlideTo(_dragOrigin + Mathf.Round(distance / Scale.Y / Size.Y) * Size.Y);
+                    return true;
+                }
                 float ratio = _dragThumb ? _limit / (Size.Y - ThumbHeight) : -1;
                 _scroll = Mathf.Clamp(_scroll + motion.Relative.Y * ratio / Scale.Y, 0, _limit);
             }
@@ -407,6 +421,12 @@ void fragment() {
                 if (!button.Pressed && button.ButtonIndex == MouseButton.Left && _scrolling)
                 {
                     _scrolling = false;
+                    if (_singlePage && _dragged)
+                    {
+                        if (_scroll == _dragOrigin && Mathf.Abs(_travel.Y) > 6)
+                            SlideTo(_scroll + ((_travel.Y < 0) != _dragThumb ? Size.Y : -Size.Y));
+                        return true;
+                    }
                     if (!_dragged && new Rect2(Vector2.Zero, Size).HasPoint(GetTransform().AffineInverse() * button.Position))
                     {
                         // 轻点向后翻一屏，最后一屏再点回到开头。
@@ -420,6 +440,7 @@ void fragment() {
                 if (button.ButtonIndex == MouseButton.Left)
                 {
                     InputRevision++;
+                    _dragOrigin = _scroll;
                     _travel = Vector2.Zero;
                     _dragged = false;
                     _scrolling = true;

@@ -20477,13 +20477,21 @@ namespace Script.Manager
         /// 仅用于付费现身通道（`TurnManager.RevealCovert` / 额外费用前置 / 客户端投影），**不影响效果翻面**。
         /// </summary>
         public bool IsPaidRevealBlocked(CardInstance card, int revealingPlayerId)
+            => PaidRevealRestriction(card, revealingPlayerId) != null;
+
+        internal string PaidRevealRestriction(CardInstance card, int revealingPlayerId)
         {
-            if (IsRevealBlocked(card)) return true;
-            if (card == null || !card.IsCovert) return false;
-            if (TurnManagerRef?.IsStackLockedByNonResponsivePlay() == true) return true;
+            if (IsRevealBlocked(card))
+            {
+                if (IsAllCovertRevealBlockedThisTurn()) return "本回合所有暗藏者都不能现身";
+                if (IsFlipBlocked(card)) return "这张牌被禁止翻面";
+                return "当前效果禁止秘社牌现身";
+            }
+            if (card == null || !card.IsCovert) return null;
+            if (TurnManagerRef?.IsStackLockedByNonResponsivePlay() == true) return "当前堆叠中的打出不能被响应";
             int actor = revealingPlayerId > 0 ? revealingPlayerId : card.EffectiveControllerId;
-            if (actor <= 0) return false;
-            if (ZoneManagerRef?.IsCoreRunawayPlayBlocked(card, actor) == true) return true;
+            if (actor <= 0) return null;
+            if (ZoneManagerRef?.IsCoreRunawayPlayBlocked(card, actor) == true) return "修格斯失控时只能使用本方核心角色和命令牌";
             foreach (var uid in _enemyPaidRevealOnlyOwnActionBy)
             {
                 var src = CM?.GetInstance(uid);
@@ -20492,9 +20500,9 @@ namespace Script.Manager
                 if (!src.IsExertingEffects) continue;   // 暗藏/文本失效时不生效
                 if (src.EffectiveControllerId == actor) continue;   // 只限制敌方玩家
                 if (TurnManagerRef?.IsPlayerOwnActionStep(actor) != true)
-                    return true;
+                    return "受对方效果限制，只能在你的行动步骤付费现身";
             }
-            return false;
+            return null;
         }
 
         private void SetEnemyPaidRevealOnlyOwnAction(CardInstance card, bool active)

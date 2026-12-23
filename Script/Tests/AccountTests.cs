@@ -101,6 +101,54 @@ namespace Script.Tests
             finally { host.Stop(); Cleanup(dir); }
         }
 
+        public void Test同一会话云端保存回执和删除均以磁盘为准()
+        {
+            var (svc, _, _, dir) = NewServer();
+            var bus = new Script.Net.LocalMatchTransport();
+            var host = new ServerHost(bus, new ServerConfig(), null, accounts: svc);
+            try
+            {
+                host.Start();
+                using var session = Script.Net.Godot.ClientSession.ConnectLocal(bus, "decktest");
+                LobbyResponse last = null;
+                session.OnLobbyResponse += reply => last = reply;
+                void Pump() { host.Poll(); session.Poll(); }
+                session.Poll();
+                Pump();
+                Assert.IsTrue(session.IsHelloAcked);
+                var id = session.MySessionId;
+                session.Send(new LobbyRequest { Kind = LobbyRequestKind.Login,
+                    AccountName = "decktest", Password = "test-only-123" });
+                Pump();
+                Assert.IsTrue(last.Ok);
+                var owner = last.Account.AccountId;
+                const string name = "保存删除验证", json = "{\"cards\":[]}";
+                LobbyResponse Save(string deckName)
+                {
+                    LobbyResponse result = null;
+                    var tree = (Godot.SceneTree)Godot.Engine.GetMainLoop();
+                    Script.Net.Godot.CloudDeckSync.SendSave(session, deckName, json,
+                        tree.CreateTimer(12), reply => result = reply);
+                    Assert.IsNull(result, "提交时不能提前报成功");
+                    Pump();
+                    Assert.IsNotNull(result);
+                    return result;
+                }
+                Assert.IsTrue(Save(name).Ok);
+                Assert.AreEqual(json, new FileAccountStore(dir).Load(owner).FindDeck(name).Json);
+                Assert.IsFalse(Save("").Ok, "服务端拒绝须传回客户端");
+                Assert.IsTrue(session.IsConnected && session.IsHelloAcked);
+                Assert.AreEqual(id, session.MySessionId);
+                session.Send(new LobbyRequest { Kind = LobbyRequestKind.DeleteDeck, DeckName = name });
+                Pump();
+                Assert.IsTrue(last.Ok);
+                Assert.IsNull(new FileAccountStore(dir).Load(owner).FindDeck(name));
+                Assert.IsTrue(session.IsConnected && session.IsHelloAcked);
+                Assert.AreEqual(id, session.MySessionId);
+            }
+            finally { host.Stop(); Cleanup(dir); }
+        }
+
         public void Test首次进来自动建游客账号且落盘()
         {
             var (svc, store, _, dir) = NewServer();

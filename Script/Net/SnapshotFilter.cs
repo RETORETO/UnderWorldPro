@@ -173,6 +173,10 @@ namespace Script.Net
 
             var filtered = new GameSnapshot
             {
+                Timeline = full.Timeline,
+                UndoRequestedBy = full.UndoRequestedBy,
+                UndoEnabled = full.UndoEnabled,
+                CanUndo = full.CanUndo,
                 TurnCount = full.TurnCount,
                 GraveyardLocked = full.GraveyardLocked,
                 OwnDeckSearchBlocked = full.OwnDeckSearchBlocked,

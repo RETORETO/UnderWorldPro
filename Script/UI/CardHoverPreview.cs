@@ -33,6 +33,19 @@ namespace Script.UI
 
         private PanelContainer _frame;
         private TextureRect _image;
+        private CardGlow _sourceGlow;
+        private StackMark _sourceMark;
+        private Rim _choice;
+        internal void ShareChoice(Rim choice)
+        {
+            _choice = choice;
+            SetStackMark(_sourceMark);
+        }
+        internal void SetStackMark(StackMark mark)
+        {
+            _sourceMark = mark;
+            if (_image != null) CardGlow.Apply(_image,ref _sourceGlow,_choice,mark);
+        }
         private Label _caption;
         private Label _hint;
         private CardInstance _current;
@@ -321,12 +334,152 @@ namespace Script.UI
         }
 
         private float LiveScale => (PreviewScale > 0f ? PreviewScale : 1f) * UserZoom * DefaultPercent / 100f;
+        internal string SourceUid => _current?.UID ?? (CurrentOwner as AreaCardUI)?.InstanceUid ?? _curUid;
+        private readonly List<Button> _actions = new();
+        internal object ActionSnapshot;
+        internal string ActionSource;
+        internal int ActionCount { get; private set; }
+        internal bool ActionHit(Vector2 point)
+        {
+            for (int i = 0; i < ActionCount; i++)
+                if (_actions[i].IsVisibleInTree() && _actions[i].GetGlobalRect().HasPoint(point)) return true;
+            return false;
+        }
+        private readonly List<System.Action> _callbacks = new();
+        internal void AddAction(string name, string title, System.Action callback, string hint = "")
+        {
+            int index = ActionCount++;
+            if (_actions.Count == index)
+            {
+                var button = new Button { FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand };
+                UITheme.ApplyPrimaryButton(button, shellFeedback: true);
+                button.Pressed += () => { if (index < ActionCount && !Pinching && ClickPinned) _callbacks[index](); };
+                _actions.Add(button);
+                AddChild(button);
+            }
+            var action = _actions[index];
+            action.Name = name;
+            action.Text = title;
+            action.TooltipText = hint;
+            _callbacks.Add(callback);
+            action.Show();
+        }
+        internal void ClearActions()
+        {
+            ActionSnapshot = null;
+            ActionSource = null;
+            for (int i = 0; i < ActionCount; i++)
+            {
+                _actions[i].Hide();
+                _actions[i].Name = "UnusedAction" + i;
+            }
+            _callbacks.Clear();
+            ActionCount = 0;
+            _actionBackdrop?.Hide();
+        }
+        private Panel _actionBackdrop;
+        private const float FooterPadding = 10f;
+        internal void LayoutActionFooter(Rect2 obstruction = default)
+        {
+            if (!IsShowing || ActionCount == 0)
+            {
+                _actionBackdrop?.Hide();
+                return;
+            }
+            if (_actionBackdrop == null)
+            {
+                _actionBackdrop = new Panel { Name = "HandPreviewBackdrop", MouseFilter = MouseFilterEnum.Ignore };
+                var style = new StyleBoxFlat { BgColor = new Color(0, 0, 0, .88f) };
+                style.SetCornerRadiusAll(9);
+                _actionBackdrop.AddThemeStyleboxOverride("panel", style);
+                AddChild(_actionBackdrop);
+                MoveChild(_actionBackdrop, 0);
+            }
+            var safe = GetViewportRect().Grow(-FooterPadding);
+            const float gap = 8f;
+            float width = Mathf.Min(ActionCount == 1 ? 156 : 132, (safe.Size.X - gap * (ActionCount - 1)) / ActionCount);
+            var button = new Vector2(0, 58);
+            for (int i = 0; i < ActionCount; i++)
+            {
+                var item = _actions[i];
+                item.Disabled = Pinching;
+                int fontSize = width < 110 ? 15 : 19;
+                if (item.GetThemeFontSize("font_size") != fontSize) item.AddThemeFontSizeOverride("font_size", fontSize);
+                item.Size = new Vector2(width, 58);
+                button.X += item.Size.X + (i > 0 ? gap : 0);
+                button.Y = Mathf.Max(button.Y, item.Size.Y);
+            }
+            var card = GetFrameGlobalRect();
+            float footer = button.Y + FooterPadding;
+            float fit = Mathf.Min(1f, Mathf.Min(safe.Size.X / card.Size.X, (safe.Size.Y - footer) / card.Size.Y));
+            if (fit > 0 && fit < 1)
+            {
+                _frame.Scale *= fit;
+                card = GetFrameGlobalRect();
+            }
+            if (ProtectedPopover != null && !_reading)
+            {
+                var desired = _frame.Size + Vector2.Down * footer;
+                var box = PlaceOutsidePopover(_curAnchor, desired, GetViewportRect().Size, ProtectedPopover().Grow(FooterPadding));
+                if (box.Size.Y > footer)
+                {
+                    float scale = Mathf.Min(box.Size.X / _frame.Size.X, (box.Size.Y - footer) / _frame.Size.Y);
+                    _frame.Scale = Vector2.One * scale;
+                    _frame.GlobalPosition = box.Position + Vector2.Right * (box.Size.X - _frame.Size.X * scale) / 2;
+                    card = GetFrameGlobalRect();
+                }
+            }
+            var total = card.Size + Vector2.Down * footer;
+            var origin = !_reading && _side == PreviewSide.Above
+                ? ComputeFramePosition(_curAnchor, total, GetViewportRect().Size, _side)
+                : card.Position;
+            var pos = origin.Clamp(safe.Position, (safe.End - total).Max(safe.Position));
+            // PM 窗在预览上层。卡面和按钮当作一整块避让，不改窗口布局或用户保存的状态。
+            if (obstruction.HasArea() && !_reading)
+            {
+                float widthNeeded = Mathf.Max(button.X, total.X);
+                var group = new Rect2(pos - Vector2.Right * ((widthNeeded - total.X) / 2),
+                    new Vector2(widthNeeded, total.Y));
+                if (group.Grow(FooterPadding).Intersects(obstruction))
+                {
+                    var space = PlaceOutsidePopover(group, group.Size, GetViewportRect().Size, obstruction.Grow(FooterPadding));
+                    if (space.Size.X >= button.X && space.Size.Y > footer &&
+                        (ProtectedPopover == null || !space.Grow(FooterPadding).Intersects(ProtectedPopover())))
+                    {
+                        float scale = Mathf.Min(1f, Mathf.Min(space.Size.X / card.Size.X, (space.Size.Y - footer) / card.Size.Y));
+                        _frame.Scale *= scale;
+                        card = GetFrameGlobalRect();
+                        pos = space.Position + Vector2.Right * ((space.Size.X - card.Size.X) / 2);
+                        pos = pos.Clamp(safe.Position, (safe.End - card.Size - Vector2.Down * footer).Max(safe.Position));
+                    }
+                }
+            }
+            _frame.GlobalPosition = pos;
+            var center = Mathf.Clamp(pos.X + card.Size.X / 2, safe.Position.X + button.X / 2, safe.End.X - button.X / 2);
+            var cursor = new Vector2(center - button.X / 2, pos.Y + card.Size.Y + FooterPadding);
+            var bounds = GetFrameGlobalRect().Merge(new Rect2(cursor, button)).Grow(FooterPadding);
+            for (int i = 0; i < ActionCount; i++)
+            {
+                _actions[i].GlobalPosition = cursor;
+                cursor.X += _actions[i].Size.X + gap;
+            }
+            _actionBackdrop.GlobalPosition = bounds.Position;
+            _actionBackdrop.Size = bounds.Size;
+            _actionBackdrop.Show();
+        }
+
         internal bool ClickPinned { get; private set; }
         private Vector2? _pinStart;
 
         internal void HandlePin(InputEvent ev)
         {
             if (!IsShowing || !IsVisibleInTree()) return;
+            if (ev is InputEventMouse pointer && ActionHit(pointer.GlobalPosition)) return;
+            if (_reading && ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } tap)
+            {
+                if (!ContainsGlobalPoint(tap.GlobalPosition)) HidePreview();
+                return;
+            }
             if (ClickPinned && ev.IsActionPressed("ui_cancel")) { HidePreview(); return; }
             if (ev is InputEventMouseMotion motion && _pinStart is Vector2 start &&
                 start.DistanceTo(motion.GlobalPosition) > 7)
@@ -471,12 +624,86 @@ namespace Script.UI
         /// <summary>测试/诊断：清掉"已消费滚轮"的去重标记。</summary>
         internal static void ResetWheelRoutingForTest() => _lastWheelEvent = null;
 
+        private int _fingerA = -1, _fingerB = -1;
+        private Vector2 _pointA, _pointB, _zoomCenter;
+        private float _initialSpan, _initialScale;
+        private ulong _suppressMouseUntil;
+        private bool _reading;
+        internal bool Pinching => _fingerB >= 0;
+        internal void PinCurrent()
+        {
+            if (!IsShowing) return;
+            _pinStart = null;
+            _curAnchor = AnchorRectNow();
+            ClickPinned = true;
+        }
+
+        // 使用本视口坐标。独立选卡窗口和附属面板各自拥有预览，不改共享滚轮比例。
+        internal bool HandleReadingTouch(InputEvent ev)
+        {
+            if (ev is InputEventMouse mouse && mouse.Device == InputEvent.DeviceIdEmulation &&
+                (Pinching || Time.GetTicksMsec() < _suppressMouseUntil ||
+                 _fingerA >= 0)) return true;
+
+            if (ev is InputEventScreenTouch t)
+            {
+                if (t.Pressed && !t.Canceled)
+                {
+                    if (_fingerA < 0)
+                    {
+                        if (!IsShowing || !IsVisibleInTree() || !GetFrameGlobalRect().HasPoint(t.Position)) return false;
+                        _fingerA = t.Index;
+                        _pointA = t.Position;
+                        return true;
+                    }
+                    if (t.Index == _fingerA || Pinching) return true;
+                    _fingerB = t.Index;
+                    _pointB = t.Position;
+                    _initialSpan = Mathf.Max(1, _pointA.DistanceTo(_pointB));
+                    _initialScale = _frame.Scale.X;
+                    _zoomCenter = GetFrameGlobalRect().GetCenter();
+                    _reading = true;
+                    PinCurrent();
+                    return true;
+                }
+                if (t.Index != _fingerA && t.Index != _fingerB) return Pinching;
+                if (t.Index == _fingerA)
+                {
+                    _fingerA = _fingerB;
+                    _pointA = _pointB;
+                }
+                _fingerB = -1;
+                if (_reading) _suppressMouseUntil = Time.GetTicksMsec() + 80;
+                if (t.Canceled) _fingerA = _fingerB = -1;
+                return true;
+            }
+            if (ev is not InputEventScreenDrag d || _fingerA < 0) return false;
+            if (d.Index == _fingerA) _pointA = d.Position;
+            else if (d.Index == _fingerB) _pointB = d.Position;
+            else return Pinching;
+            if (!Pinching || !IsShowing) return true;
+            var safe = GetViewportRect().Grow(-12);
+            var size = _frame.Size;
+            float max = Mathf.Min(safe.Size.X / size.X, safe.Size.Y / size.Y);
+            if (max <= 0) return true;
+            float scale = Mathf.Clamp(_initialScale * _pointA.DistanceTo(_pointB) / _initialSpan,
+                Mathf.Min(.55f, max), max);
+            _frame.Scale = Vector2.One * scale;
+            _frame.GlobalPosition = (_zoomCenter - size * scale * .5f).Clamp(safe.Position, safe.End - size * scale);
+            return true;
+        }
+
         /// <summary>
         /// 浮层自己收滚轮（见上方段落注释）。只在本实例**正显示且已接管滚轮**（停留 ≥ 2s）时介入，
         /// 且不改 `MouseFilter` —— `_Input` 与 GUI 命中是两条互不影响的通道。
         /// </summary>
         public override void _Input(InputEvent @event)
         {
+            if (HandleReadingTouch(@event))
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             HandlePin(@event);
             if (@event is not InputEventMouseButton mb || !mb.Pressed) return;
             if (mb.ButtonIndex != MouseButton.WheelUp && mb.ButtonIndex != MouseButton.WheelDown) return;
@@ -734,6 +961,7 @@ namespace Script.UI
             _curTemplate = template;
             _curInstance = inst;
             _curUid = uidOverride;
+            ArenaOl.BindMirror(this,inst?.UID ?? uidOverride);
             _curAreaHint = areaHint;
             _curAnchor = anchorRect;
             _curSide = side;
@@ -865,6 +1093,12 @@ namespace Script.UI
         public void HidePreview()
         {
             ClickPinned = false;
+            if (_fingerA >= 0) _suppressMouseUntil = Time.GetTicksMsec() + 80;
+            _fingerA = _fingerB = -1;
+            if ((_reading || _actionBackdrop?.Visible == true) && _frame != null) _frame.Scale = Vector2.One;
+            _actionBackdrop?.Hide();
+            ClearActions();
+            _reading = false;
             _pinStart = null;
             _current = null;
             CurrentOwner = null;
@@ -888,7 +1122,8 @@ namespace Script.UI
 
         /// <summary>浮层矩形是否包含该全局点（含 6px 容差）。浮层自身 `Ignore` 收不到事件，只能几何判。</summary>
         public bool ContainsGlobalPoint(Vector2 globalPos)
-            => IsShowing && GetFrameGlobalRect().Grow(PointerHoldGrowPx).HasPoint(globalPos);
+            => IsShowing && (GetFrameGlobalRect().Grow(PointerHoldGrowPx).HasPoint(globalPos)
+                || (_actionBackdrop?.Visible == true && _actionBackdrop.GetGlobalRect().HasPoint(globalPos)));
 
         /// <summary>归属卡被移出：能接力就挂起关闭（返回 true＝本次不关，交给每帧的指针轮询）。</summary>
         public bool TryHoldOnPointerExit()

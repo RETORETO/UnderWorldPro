@@ -185,34 +185,37 @@ namespace Script.Net.Godot
         }
 
         /// <summary>
-        /// 【保存】把一份卡组存到云端账号（组卡器点保存时调用）。
-        ///
-        /// 返回 false = 没提交（未登录 / 没有活跃会话 / 发送失败），调用方应当告诉玩家"只存了本地"。
-        /// 提交成功时**顺手写一份镜像**：组卡器/房间页的卡组清单是同步读取的，
-        /// 不写镜像就会"刚存的卡组在列表里看不到，刷新之后才出现"。
-        /// 应答若失败（配额满等），下一次同步会用服务端的真实列表把镜像纠回来。
+        /// 只认本次保存的回执。断线或超时无法判断服务端是否落盘，传回 null。
         /// </summary>
-        public static bool TrySaveCloudDeck(ClientSession session, string name, string json)
+        internal static void SendSave(ClientSession session, string name, string json,
+            SceneTreeTimer timer, Action<LobbyResponse> completed)
         {
-            if (session == null || !session.IsHelloAcked) return false;
-            // 【2026-11-13】`Send` 在链路已断时**照样返回 RequestId**（它只把字节交给传输层），
-            // 所以必须自己看 `IsConnected` —— 否则会告诉玩家"已同步到云端"，而那条请求从没上线。
-            if (!session.IsConnected) return false;
-            if (!OnlineClientPrefs.AccountBound || string.IsNullOrEmpty(OnlineClientPrefs.AuthToken)) return false;
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(json)) return false;
-
-            string id = session.Send(new LobbyRequest
+            var request = new LobbyRequest
             {
-                Kind = LobbyRequestKind.SaveDeck,
-                DeckName = name,
-                DeckJson = json,
-            });
-            if (string.IsNullOrEmpty(id)) return false;
+                // Web 导出的 Guid 可能重复，由 ClientSession.Send 在发包前分配会话内序号。
+                Kind = LobbyRequestKind.SaveDeck, DeckName = name, DeckJson = json
+            };
+            bool finished = false;
+            void Complete(LobbyResponse result)
+            {
+                if (finished) return;
+                finished = true;
+                session.OnLobbyResponse -= OnReply;
+                session.OnDisconnected -= Unconfirmed;
+                timer.Timeout -= Unconfirmed;
+                GD.Print($"[CloudDeckSync] SaveDeck session={session.MySessionId} id={request.RequestId} ok={result?.Ok} error={result?.ErrorCode} connected={session.IsConnected}");
+                completed(result);
+            }
+            void OnReply(LobbyResponse reply)
+            {
+                if (!string.IsNullOrEmpty(request.RequestId) && reply?.RequestId == request.RequestId) Complete(reply);
+            }
+            void Unconfirmed() => Complete(null);
 
-            CloudDeckCache.WriteRaw(name, json);
-            DeckListLoader.FlushWebUserFs();
-            GD.Print($"[CloudDeckSync] 卡组已提交云端：{name}（{WebSafeText.Int(json.Length)} 字符）");
-            return true;
+            session.OnLobbyResponse += OnReply;
+            session.OnDisconnected += Unconfirmed;
+            timer.Timeout += Unconfirmed;
+            if (string.IsNullOrEmpty(session.Send(request))) Unconfirmed();
         }
 
         private static void Finish()

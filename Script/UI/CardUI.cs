@@ -369,6 +369,8 @@ namespace Script.UI
             _flipExtraLegs = extraLegs;
 
             ApplyFaceVisual(fromFaceUp);   // 前半段显示旧面
+            _hoverGlow = false;
+            RefreshGlow();
             _hoverTarget = 0;              // 悬浮回落（逐帧 MoveToward，不硬切）
             CardPreviewBus.EndHover(this); // 浮层上挂的是翻面前的卡面，必须关掉
         }
@@ -418,8 +420,7 @@ namespace Script.UI
         ///  · `Scale.Y` 微膨胀 —— 透视补偿（近大远小），转起来看着略高一点。
         /// 上浮不在这里写位置（会被 `_Process` 的插值覆盖），走 `FlipOffset()` 并入目标位。
         ///
-        /// ⚠️ `Modulate` 与"取目标高亮"共用（`SetTargetHighlight`）⇒ 那边加了 `_flipping` 守卫，
-        /// 翻面期间只记意图不写渲染，翻完由 `EndFlipState()` 按最新意图补齐。
+        /// 翻面只调整亮度，卡牌选中及发动信息由 CardGlow 维护。
         /// </summary>
         private void ApplyFlipPose(float t)
         {
@@ -430,7 +431,7 @@ namespace Script.UI
             ApplyVisualScale();
 
             float shade = CardFlipAnim.Shade(t);
-            var b = _targetHighlight ? TargetHighlightColor : Colors.White;
+            var b = Colors.White;
             Modulate = new Color(b.R * shade, b.G * shade, b.B * shade, b.A);
         }
 
@@ -444,8 +445,8 @@ namespace Script.UI
             _flipSY = 1f;
             ApplyFaceVisual(IsFaceUp);   // 与权威值对齐（防中途又被 SetFace 改过）
             ApplyVisualScale();          // 只复位翻面那一份，区域尺寸系数可能仍在推进
-            // 用**当前意图**复位而不是写死白：翻面期间可能被置过"可取目标"高亮
-            Modulate = _targetHighlight ? TargetHighlightColor : Colors.White;
+            // 边光由子节点独立维护，翻面结束只恢复卡图亮度。
+            Modulate = Colors.White;
         }
 
         /// <summary>翻面上浮偏移（并入 `_Process` 的目标位，不走 `GlobalPosition` 直写，避免被插值覆盖）。</summary>
@@ -761,9 +762,11 @@ namespace Script.UI
 
         internal void SetHandOrder(int z)
         {
+            // 极端手牌不能穿过操作栏和悬浮层。同层由手牌节点顺序决定。
+            z = Mathf.Min(z, Layers.ZoneContainerPanel - 1);
             if (MoveZApplied) MoveSavedZ = z;
             if (_hoverZSaved) _hoverSavedZ = z;
-            if (!_isDragging) ZIndex = _hoverZSaved ? Layers.CardDragging - 1 : z;
+            if (!_isDragging) ZIndex = _hoverZSaved && _hoverTarget > 0 ? Layers.CardDragging - 1 : z;
         }
 
         internal bool IsHandContext => GetParent() is Control p && p.Name == "HandContainer";
@@ -788,9 +791,9 @@ namespace Script.UI
                 // 缩放值不在这里写：交给 `ApplyVisualScale()` 与区域尺寸系数相乘后统一落地
                 _hoverScaleApplied = true;
                 if (!_hoverZSaved) { _hoverSavedZ = ZIndex; _hoverZSaved = true; }
-                ZIndex = IsHandContext ? Layers.CardDragging - 1 : Layers.CardBase + 45;   // 悬停中的卡压住同排其它卡（仍低于拖拽层 400）
+                ZIndex = IsHandContext ? (_hoverTarget > 0 ? Layers.CardDragging - 1 : _hoverSavedZ) : Layers.CardBase + 45;   // 悬停中的卡压住同排其它卡（仍低于拖拽层 400）
             }
-            else if (_hoverScaleApplied)
+            else if (_hoverScaleApplied || _hoverZSaved)
             {
                 ApplyVisualScale();
                 if (_hoverZSaved) { ZIndex = _hoverSavedZ; _hoverZSaved = false; }
@@ -811,6 +814,8 @@ namespace Script.UI
             var zone = _instance?.CurrentZone ?? CardZone.Deck;
             var style = CardHoverPolicy.For(zone, IsHandContext, StackedMode);
             _hoverStyle = style;
+            _hoverGlow = (_gridCandidate || style.Scale || style.Preview) && !SuppressHoverLift;
+            RefreshGlow();
 
             if (style.Scale)
             {
@@ -818,7 +823,15 @@ namespace Script.UI
                 // 两套动画同时抢位置会抖（见 ArenaOl 注释）。
                 bool blocked = IsHandContext && SuppressHoverLift;
                 _hoverTarget = blocked ? 0 : 1;
-                if (!blocked) WakeMotion();
+                if (!blocked)
+                {
+                    WakeMotion();
+                    if (IsHandContext)
+                    {
+                        if (!_hoverZSaved) { _hoverSavedZ = ZIndex; _hoverZSaved = true; }
+                        ZIndex = Layers.CardDragging - 1;
+                    }
+                }
             }
 
             // 【2026-11-07·G7】原"只抬层不缩放"分支已删：`CardHoverPolicy` 表内没有任何一项是
@@ -837,6 +850,10 @@ namespace Script.UI
         private void OnMouseExitedPreview()
         {
             _hoverTarget = 0;
+            _hoverGlow = false;
+            RefreshGlow();
+            // 回落动画仍在播放，但已移出的卡不应继续盖住当前悬浮卡。
+            if (IsHandContext && _hoverZSaved) ZIndex = _hoverSavedZ;
             CardPreviewBus.EndHover(this);
         }
 
@@ -1007,6 +1024,8 @@ namespace Script.UI
         private static bool HasHandScopedActivation(CardInstance inst)
             => Script.Manager.ActivateEligibility.HasHandScopedActivation(inst);
         // GuiInput 处理按下/释放（Godot 命中分发正常时走这里；若命中失败则由 Arena 全局 _Input 驱动）
+        internal System.Func<CardUI, Vector2, bool> HandPress;
+
         private void OnGuiInput(InputEvent @event)
         {            // 【2026-09 诊断】"卡有高亮但双击完全没日志"（用户实测，单机）：需要区分
             // "事件压根没到卡 UI（被上层遮挡/吞掉）"与"到了但链路静默 return"。
@@ -1022,6 +1041,19 @@ namespace Script.UI
                 GD.Print($"[CardUI] 左键到达卡 UI：{_instance.PlayerTemplate?.CardName} 双击={diagMouse.DoubleClick} " +
                          $"区={_instance.CurrentZone} 附属={_instance.IsAttached} →{(diagMouse.DoubleClick ? "请求激活" : "（等待第二次点击）")}");
             }
+            // 有暗藏者专属行动时，点选和混合模式可轻触打开选择。普通暗藏仍沿用双击现身。
+            if (OpenCovertAction != null && HandControls.Click && _instance?.IsCovert == true &&
+                @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: false } tap)
+            {
+                var start = _covertTap;
+                _covertTap = tap.Pressed ? tap.GlobalPosition : null;
+                if (!tap.Pressed && start.HasValue && start.Value.DistanceTo(tap.GlobalPosition) <= 7 &&
+                    GetVisualGlobalRect().HasPoint(tap.GlobalPosition) && OpenCovertAction(this))
+                {
+                    AcceptEvent();
+                    return;
+                }
+            }
             // 双击场上的合格暗藏者即请求付费现身。
             // 先于 CanDrag 判断，因为暗藏者通常 CanDrag=false（背面不可拖拽出牌）。
             if (@event is InputEventMouseButton revealMouse
@@ -1030,7 +1062,10 @@ namespace Script.UI
                 && revealMouse.DoubleClick
                 && global::CardManager.IsCovertOnFieldForPaidReveal(_instance))
             {
-                if (!_paidRevealBlocked) EmitSignal(SignalName.CovertRevealRequested, this);
+                _covertTap = null;
+                if (OpenCovertAction?.Invoke(this) == true) { AcceptEvent(); return; }
+                if (_paidRevealBlocked) PaidRevealDenied?.Invoke(this);
+                else EmitSignal(SignalName.CovertRevealRequested, this);
                 AcceptEvent();
                 return;
             }
@@ -1074,6 +1109,12 @@ namespace Script.UI
                 return;
             }
 
+            if (UsesHandTargetArrow && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } down
+                && HandPress?.Invoke(this, down.GlobalPosition) == true)
+            {
+                AcceptEvent();
+                return;
+            }
             if (!CanDrag) return;
 
             if (@event is InputEventMouseButton mouse)
@@ -1427,6 +1468,8 @@ namespace Script.UI
             FinishArtInvert();
             SnapRotation();
             _hoverTarget = 0;
+            _hoverGlow = false;
+            RefreshGlow();
             _hoverT = 0;
             _hoverScaleApplied = _hoverZSaved = false;
             FreezeSmoothMove = PinnedTargetPosition = StackedMode = CanDrag = false;
@@ -1437,11 +1480,18 @@ namespace Script.UI
             SetRestVisualScale(1f);
             ResetCollapseScale();
             ResetVisualScale();
+            ChoiceChanged = null;
+            _sharedChoice = Rim.None;
+            _stackMark = default;
+            _gridCandidate = _combatCandidate = _guardLocked = false;
             SetSelected(false);
             SetActivatableHighlight(false);
             SetSelectableHighlight(false);
             SetPickedHighlight(false);
             SetTargetHighlight(false);
+            OpenCovertAction = null;
+            _covertTap = null;
+            PaidRevealDenied = null;
             SetPaidRevealBlocked(false);
             ClearDamageDisplay();
             SetMask(null);
@@ -1552,8 +1602,7 @@ namespace Script.UI
         public void SetSelected(bool selected)
         {
             IsSelected = selected;
-            if (_selectionHighlight != null)
-                _selectionHighlight.Modulate = new Color(1, 1, 1, selected ? 0.4f : 0f);
+            RefreshGlow();
         }
 
         /// <summary>横置表现：绕中心旋转 90°，逻辑尺寸保持 100x140 不变。
@@ -1757,6 +1806,9 @@ namespace Script.UI
         /// </summary>
         public bool IsTargetHighlighted => _targetHighlight;
 
+        internal System.Func<CardUI, bool> OpenCovertAction;
+        private Vector2? _covertTap;
+        internal System.Action<CardUI> PaidRevealDenied;
         private bool _paidRevealBlocked;
 
         public void SetPaidRevealBlocked(bool blocked)
@@ -1767,61 +1819,66 @@ namespace Script.UI
                 _backface.Modulate = blocked ? new Color(0.55f, 0.55f, 0.55f) : Colors.White;
         }
 
-        /// <summary>
-        /// "可取目标"高亮的配色。**提取成常量**是因为翻面动画也要按这个意图复算 `Modulate`
-        /// （见 `ApplyFlipPose` / `EndFlipState`），两处写死颜色必然漂移。
-        /// </summary>
-        private static readonly Color TargetHighlightColor = new Color(1f, 1f, 0.6f, 0.85f);
+        private CardGlow _glow;
+        private StackMark _stackMark;
+        private bool _gridCandidate, _hoverGlow, _combatCandidate, _guardLocked, _traumaOnly;
+        private Rim _action, _sharedChoice;
+        internal System.Action<CardUI,Rim> ChoiceChanged;
+        private Rim _publishedChoice;
+        internal Rim Choice => _publishedChoice;
+        internal void ShareChoice(Rim mode)
+        {
+            if (mode == _sharedChoice) return;
+            _sharedChoice = mode;
+            RefreshGlow();
+        }
+        internal void SetMirrorHover(bool hover)
+        {
+            _hoverGlow = hover;
+            RefreshGlow();
+        }
+        internal void SetStackMark(StackMark mark) { if (_stackMark == mark) return; _stackMark = mark; RefreshGlow(); }
+        internal void SetGridCandidate(bool on) { if (_gridCandidate == on) return; _gridCandidate = on; RefreshGlow(); }
+        internal void SetCombatCandidate(bool on, bool locked)
+        {
+            if ((_combatCandidate,_guardLocked) == (on,locked)) return;
+            (_combatCandidate,_guardLocked) = (on,locked);
+            RefreshGlow();
+        }
+        private void RefreshGlow()
+        {
+            var mode = _showDamageHighlight ? (_traumaOnly ? Rim.Trauma : Rim.Damage)
+                : _showPickedHighlight || IsSelected ? Rim.Pick
+                : _targetHighlight || _showSelectableHighlight || _combatCandidate ? Rim.Target
+                : _gridCandidate ? Rim.Grid : _action;
+            if (mode != _publishedChoice)
+            {
+                _publishedChoice = mode;
+                ChoiceChanged?.Invoke(this,mode);
+            }
+            if (_sharedChoice > mode) mode = _sharedChoice;
+            CardGlow.Apply(this,ref _glow,mode,_stackMark,_hoverGlow,_showActivateHighlight,_guardLocked);
+        }
 
         public void SetTargetHighlight(bool on)
         {
             if (_targetHighlight == on) return;
             _targetHighlight = on;
-            // 【2026-11-04】翻面期间 `Modulate` 由 `ApplyFlipPose` 接管（它要逐帧写暗度），
-            // 这里只记意图；翻完 `EndFlipState()` 会按最新意图一次补齐。
-            if (_flipping) return;
-            Modulate = on ? TargetHighlightColor : Colors.White;
+            RefreshGlow();
         }
 
         // 卡牌基础尺寸：唯一真源在 CardLayoutHelper（禁止在此写死数字）
         private const float CARD_WIDTH = CardLayoutHelper.CARD_WIDTH;
         private const float CARD_HEIGHT = CardLayoutHelper.CARD_HEIGHT;
 
-        // ============================================================
-        // 蒙版（可拖拽态提示）：ColorRect 作为 CardUI 子节点，默认隐藏
-        //  - 派遣暗藏蒙版：角色卡显示灰色蒙版
-        //  - 建立资产蒙版：所有手牌显示绿色蒙版
-        // ============================================================
-        private ColorRect _maskRect;
-
-        /// <summary>设置蒙版。maskColor 传 null 表示清除蒙版（隐藏 ColorRect）。</summary>
         public void SetMask(Color? maskColor)
         {
-            if (_maskRect == null)
-                _maskRect = GetNodeOrNull<ColorRect>("ColorRect");
-            if (_maskRect == null) return;
-
-            if (maskColor.HasValue)
-            {
-                _maskRect.Color = maskColor.Value;
-                _maskRect.Visible = true;
-            }
-            else
-            {
-                _maskRect.Visible = false;
-            }
+            var next = maskColor is Color c ? (c.B > c.G ? Rim.Covert : Rim.Asset) : Rim.None;
+            if (_action == next) return;
+            _action = next;
+            RefreshGlow();
         }
-
-        /// <summary>当前蒙版是否可见（供 Arena 判断是否需清除）。</summary>
-        public bool MaskVisible
-        {
-            get
-            {
-                if (_maskRect == null)
-                    _maskRect = GetNodeOrNull<ColorRect>("ColorRect");
-                return _maskRect != null && _maskRect.Visible;
-            }
-        }
+        public bool MaskVisible => _action != Rim.None;
 
         /// <summary>获取真实视觉包围盒（旋转后的 AABB）。
         /// Godot 的 GetGlobalRect() 返回的是 Rect2(transform.origin, scale*size)，
@@ -1846,33 +1903,6 @@ namespace Script.UI
                 return;
             }
 
-            // 伤害高亮边框：在本地坐标系中绘制，会随节点旋转而旋转，
-            // 因此视觉上始终与卡牌真实区域重合。
-            if (_showDamageHighlight)
-            {
-                DrawRect(new Rect2(Vector2.Zero, Size), new Color(1, 0.2f, 0.2f), false, 4f);
-            }
-
-            // 可发动激活高亮边框（D9）：绿色常亮边框，提示玩家此卡可拖拽发动能力。
-            if (_showActivateHighlight)
-            {
-                DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.2f, 1f, 0.3f), false, 5f);
-            }
-
-            // 选目标高光：黄色常亮边框，提示玩家此卡是当前触发/行动效果的"可选目标"。
-            // 与激活绿框、伤害红框区分；用独立边框标志绘制，不干扰 Modulate 蒙版与拖拽半透明高亮。
-            if (_showSelectableHighlight)
-            {
-                // 外扩 2px 避免与激活/伤害边框重叠时相互遮挡
-                DrawRect(new Rect2(new Vector2(-2, -2), Size + new Vector2(4, 4)), new Color(1f, 0.85f, 0.1f), false, 6f);
-            }
-
-            // 【选卡/找卡 UI 优化·批次 2】选择窗内"已选中"高光：**绿色粗框**。
-            // 与选目标黄框语义分离（方案 8.5：不得复用 `SetSelectableHighlight` 的选目标语义）。
-            if (_showPickedHighlight)
-            {
-                DrawRect(new Rect2(new Vector2(-3, -3), Size + new Vector2(6, 6)), new Color(0.25f, 0.95f, 0.45f), false, 7f);
-            }
         }
 
         /// <summary>选目标（触发/行动效果）可选目标黄色高光边框。由协调器在弹出选目标窗口时按合法集切换，选完后清除。</summary>
@@ -1880,7 +1910,7 @@ namespace Script.UI
         {
             if (_showSelectableHighlight == on) return;
             _showSelectableHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
         private bool _showSelectableHighlight = false;
 
@@ -1893,7 +1923,7 @@ namespace Script.UI
         {
             if (_showPickedHighlight == on) return;
             _showPickedHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
         private bool _showPickedHighlight = false;
 
@@ -1903,12 +1933,32 @@ namespace Script.UI
             CanActivate = on;
             if (_showActivateHighlight == on) return;
             _showActivateHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
         private bool _showActivateHighlight = false;
 
         // ---------- 战斗对抗：伤害分配显示 ----------
         private bool _showDamageHighlight;
+        private Tween _amountTween;
+        private int _lastAmount;
+        private StyleBoxFlat _allocationStyle;
+
+        internal void LayoutAllocation()
+        {
+            var label = _damageAllocationLabel;
+            if (label == null || !label.Visible) return;
+            float height = Size.Y*Mathf.Abs(Mathf.Cos(Rotation))+Size.X*Mathf.Abs(Mathf.Sin(Rotation));
+            label.Size = label.GetMinimumSize();
+            label.PivotOffset = label.Size/2;
+            label.Rotation = -Rotation;
+            label.Position = Size/2 - label.Size/2 + new Vector2(0,-height/2-5-label.Size.Y/2).Rotated(-Rotation);
+        }
+        internal void RejectAllocation()
+        {
+            if (_glow == null || !CardGlow.Motion || !IsInsideTree()) return;
+            _glow.Reject();
+        }
+
 
 
         /// <summary>显示分配伤害数字（战斗对抗窗口调用）。amount<=0 时隐藏。文本为"分配伤害X点"。</summary>
@@ -1938,6 +1988,7 @@ namespace Script.UI
                     _damageAllocationLabel.Text = "";
                     _damageAllocationLabel.Visible = false;
                 }
+                _lastAmount = 0;
                 SetDamageHighlight(false);
                 return;
             }
@@ -1953,10 +2004,32 @@ namespace Script.UI
             _damageAllocationLabel.ZAsRelative = false;
             _damageAllocationLabel.ZIndex = Layers.StatsLabel;
             _damageAllocationLabel.MouseFilter = MouseFilterEnum.Ignore;
-            var minimum = _damageAllocationLabel.GetMinimumSize();
-            _damageAllocationLabel.Size = minimum;
-            _damageAllocationLabel.Position = new Vector2((Size.X - minimum.X) / 2, -2 - minimum.Y);
+            if (_allocationStyle == null)
+            {
+                _allocationStyle = new StyleBoxFlat { BgColor = new Color("101622f2") };
+                _allocationStyle.SetContentMarginAll(4);
+                _allocationStyle.SetBorderWidthAll(1);
+                _allocationStyle.SetCornerRadiusAll(4);
+                _damageAllocationLabel.AddThemeStyleboxOverride("normal",_allocationStyle);
+                _damageAllocationLabel.AddThemeFontSizeOverride("font_size",12);
+                _damageAllocationLabel.HorizontalAlignment = HorizontalAlignment.Center;
+            }
+            _allocationStyle.BorderColor = damage > 0 ? CardGlow.Red : trauma > 0 ? CardGlow.Rose : CardGlow.Gold;
+            LayoutAllocation();
+            int amount = damage+trauma;
+            _amountTween?.Kill();
+            _damageAllocationLabel.Scale = Vector2.One;
+            if (amount != _lastAmount && CardGlow.Motion && IsInsideTree())
+            {
+                _damageAllocationLabel.Scale = Vector2.One*(amount > _lastAmount ? 1.16f : .88f);
+                _amountTween = CreateTween();
+                _amountTween.TweenMethod(Callable.From<float>(factor => _damageAllocationLabel.Scale = Vector2.One*factor),
+                    _damageAllocationLabel.Scale.X,1f,.16);
+            }
+            _lastAmount = amount;
+            _traumaOnly = damage == 0 && trauma > 0;
             SetDamageHighlight(damage > 0 || trauma > 0);
+            RefreshGlow();
         }
 
         /// <summary>已分配伤害的红色高亮边框（由 _Draw 绘制，确保与旋转后的视觉区域严格重合）。</summary>
@@ -1964,12 +2037,13 @@ namespace Script.UI
         {
             if (_showDamageHighlight == on) return;
             _showDamageHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
 
         /// <summary>清除战斗对抗的伤害显示（数字 + 高亮边框），窗口关闭/清空时调用。</summary>
         public void ClearDamageDisplay()
         {
+            SetCombatCandidate(false,false);
             SetAllocationDisplay(0, 0);   // 【LC·创伤 N】伤害与创伤一起清（旧行为＝只清伤害，逐字一致）
             SetDamageHighlight(false);
         }

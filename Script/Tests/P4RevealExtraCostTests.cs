@@ -287,6 +287,39 @@ namespace Script.Tests
 
         // ==================== ③ 无额外费用：现身行为不变（回归） ====================
 
+        public void Test现身拒绝_同步回执与选择后费用不足()
+        {
+            var game = NewGame();
+            using var gameLifetime = new StandaloneNode(game);
+            string area = game.AreaManager.GetOrderedAreaUids()[0];
+            GiveMana(game, 1, 3, CardColor.White);
+            var probe = game.CardManager.CreateCardInstance(CharProbe("deny_reveal", 5, null), 1);
+            game.ZoneManager.MoveToHand(probe, 1);
+            DeployedCovert(game, probe, 1, area);
+            Ready(game, 1);
+            var hub = new Script.Net.IntentHub(new Script.Net.Godot.GodotIntentRouter(game.PlayerActionService, game.CardManager));
+            var intent = new Script.Net.PlayerIntent { PlayerId = 1, IntentKind = Script.Net.PlayerIntent.Kind.RevealCovert };
+            intent.Args.Add(probe.UID);
+            var result = Script.Net.IntentSerializer.DeserializeResult(hub.HandleIntent("test", 1,
+                Script.Net.IntentSerializer.SerializeIntent(intent)));
+            Assert.IsFalse(result.Success);
+            Assert.IsTrue(result.Error.Contains("需要 5") && result.Error.Contains("当前可用 3"), result.Error);
+            var card = game.CardManager.CreateCardInstance(Load("JC081_yaluoer"), 1);
+            game.ZoneManager.MoveToHand(card, 1);
+            DeployedCovert(game, card, 1, area);
+            var hand = game.CardManager.CreateCardInstance(CharProbe("deny_extra", 1, null), 1);
+            game.ZoneManager.MoveToHand(hand, 1);
+            game.TurnManager.InputGateway = new RevealGateway { HandAnswer = hand.UID };
+            int recipient = 0;
+            string message = null;
+            game.TurnManager.OnAsyncRevealDenied += (seat, reason) => { recipient = seat; message = reason; };
+            Assert.IsFalse(game.TurnManager.RevealCovertWithExtraCostAsync(1, card.UID).GetAwaiter().GetResult());
+            Assert.AreEqual(1, recipient);
+            Assert.IsTrue(message?.Contains("费用不足") == true, message);
+            Assert.IsTrue(card.IsCovert && probe.IsCovert);
+            Assert.AreEqual(3, game.PlayerManager.GetAvailableMana(1));
+        }
+
         public void TestRevealExtraCost_无额外费用行为不变()
         {
             var game = NewGame();

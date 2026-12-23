@@ -87,6 +87,8 @@ public partial class TurnManager : Node
 
     /// <summary>C/S 化：网络化异步决策结算（触发排序/选目标等）全部完成后触发。
     /// 服务端 NetworkMatchLauncher 订阅后主动广播快照，客户端才能及时看到续算结果。</summary>
+    // 额外费用的选择在初始意图受理后完成，拒绝原因只通知请求席位。
+    internal event Action<int, string> OnAsyncRevealDenied;
     public event Action OnAsyncSettlementCompleted;
     internal event Action<int, StackEffectInstance> OnTriggerDispatched;
     internal event Action<StackEntry> OnStackEntrySuspended;
@@ -472,6 +474,8 @@ public partial class TurnManager : Node
     // EquivalenceProjectionRunner 也读取当前窗口的让过记录。
     private readonly HashSet<int> _passedPlayers = new();
 
+    internal int PassedSeatsMask => (_passedPlayers.Contains(1) ? 1 : 0) | (_passedPlayers.Contains(2) ? 2 : 0);
+    internal long PublicHistorySequence => _publicHistorySeq;
     private void ResetPassWindow() => _passedPlayers.Clear();
 
     private void ResetPriorityWindow()
@@ -7966,7 +7970,7 @@ public partial class TurnManager : Node
     /// 【忠诚不足】生成"缺哪个颜色/领域、差多少"的可读说明（与 `CanPayLoyalty` 同一份数据源）。
     /// 精确匹配已经失败（本方法只在失败后调用），因此这里只列差额；替代许可不在本方法内判定。
     /// </summary>
-    private string DescribeLoyaltyShortfall(int playerId, PlayerCardData tmpl)
+    private string DescribeLoyaltyShortfall(int playerId, PlayerCardData tmpl, string action = "打出")
     {
         var colors = _playerManager?.GetColorLoyalty(playerId) ?? new Dictionary<CardColor, int>();
         var domains = _playerManager?.GetDomainLoyalty(playerId) ?? new Dictionary<MagicDomain, int>();
@@ -7990,7 +7994,7 @@ public partial class TurnManager : Node
             }
         }
         string detail = parts.Count == 0 ? "" : "（" + string.Join("；", parts) + "）";
-        return $"忠诚不足，无法打出「{tmpl?.CardName}」{detail}";
+        return $"忠诚不足，无法{action}「{tmpl?.CardName}」{detail}";
     }
 
     /// <summary>
@@ -9160,6 +9164,14 @@ public partial class TurnManager : Node
         return true;
     }
 
+    internal string LastRevealDenyReason { get; private set; }
+
+    private bool DenyReveal(string reason)
+    {
+        LastRevealDenyReason = "暗藏者无法现身：" + reason;
+        return false;
+    }
+
     internal bool CanStartPaidReveal(int playerId, CardInstance instance)
         => CanEnterPaidRevealWindow(playerId, instance) && PaidRevealBlockReason(instance) == null;
 
@@ -9174,9 +9186,11 @@ public partial class TurnManager : Node
         if (template == null || template.Cost < 0 || template.CannotBePlayedNormally)
             return "卡文或模板不允许付费现身";
         int seat = instance.EffectiveControllerId;
-        if (EE?.IsPlayBlockedByRememberedCost(instance, seat) == true || EE?.IsPaidRevealBlocked(instance, seat) == true)
-            return "受到持续或静止规则限制";
-        return _playerManager?.CanPayLoyalty(seat, template, "现身") == true ? null : "忠诚需求不满足";
+        if (EE?.IsPlayBlockedByRememberedCost(instance, seat) == true)
+            return $"印刷费用为 {template.Cost} 的牌受到禁令限制";
+        if (EE?.PaidRevealRestriction(instance, seat) is string restriction) return restriction;
+        return _playerManager?.CanPayLoyalty(seat, template, "现身") == true
+            ? null : DescribeLoyaltyShortfall(seat, template, "现身");
     }
 
     internal int? QuoteBasicPaidReveal(CardInstance instance)
@@ -9237,12 +9251,15 @@ public partial class TurnManager : Node
     public bool RevealCovert(int playerId, string cardUid,
         string extraSacrificeUid = null, System.Collections.Generic.IList<string> extraRevealUids = null)
     {
+        LastRevealDenyReason = null;
         var instance = _cardManager?.GetInstance(cardUid);
         // 现身是快速能力，允许持有优先权的玩家在对手行动步骤或堆叠非空时使用。
         if (!CanEnterPaidRevealWindow(playerId, instance))
         {
             GD.Print($"❌ [TurnManager] 玩家{playerId} 不具备现身资格（阶段 {CurrentPhase}，优先权 {PriorityPlayerId}，原子锁 {IsAtomicLocked}）");
-            return false;
+            return DenyReveal(_playerManager?.IsGameOver == true ? "对局已结束" :
+                IsAtomicLocked ? "请等待当前选择或结算完成" :
+                PriorityPlayerId != playerId ? "当前没有行动权" : "这张牌不是你控制的场上暗藏者");
         }
 
         int controller = instance.ControllerId;
@@ -9251,7 +9268,7 @@ public partial class TurnManager : Node
         if (PaidRevealBlockReason(instance) is { } reason)
         {
             GD.Print($"❌ [TurnManager] 玩家{controller} {tmpl?.CardName} 无法付费现身：{reason}");
-            return false;
+            return DenyReveal(reason);
         }
 
         // 进入原子操作：从费用支付起加锁
@@ -9268,7 +9285,7 @@ public partial class TurnManager : Node
         {
             GD.PrintErr($"❌ [TurnManager] 【K10 额外费用】{tmpl.CardName} 现身：{extraFail} → 拒绝现身（fail-closed）");
             ReleaseAtomicAndFlushTriggers();
-            return false;
+            return DenyReveal(extraFail ?? "无法支付额外费用");
         }
 
         // 费用校验与支付（按控制者，原始 Cost − 时效减免 − 展示减免 + 额外支付的 X）
@@ -9287,7 +9304,7 @@ public partial class TurnManager : Node
         if (!CheckRevealTax(instance, baseCost, out int revealTax))
         {
             ReleaseAtomicAndFlushTriggers();
-            return false;
+            return DenyReveal($"无法支付额外的 {revealTax} 点现身费用，已按规则移入墓地");
         }
         int totalCost = baseCost + revealTax;
 
@@ -9317,13 +9334,13 @@ public partial class TurnManager : Node
             {
                 GD.Print($"❌ [TurnManager] 暗藏者现身费用不足！需要 {totalCost}（含额外费用 {extraMana}），当前 {_playerManager.GetAvailableMana(controller)}");
                 ReleaseAtomicAndFlushTriggers();
-                return false;
+                return DenyReveal($"费用不足，需要 {totalCost} 点，当前可用 {_playerManager.GetAvailableMana(controller)} 点");
             }
             if (!_playerManager.SpendMana(controller, totalCost))
             {
                 GD.Print($"❌ [TurnManager] 暗藏者现身费用支付失败");
                 ReleaseAtomicAndFlushTriggers();
-                return false;
+                return DenyReveal("现身费用支付失败");
             }
             GD.Print($"[TurnManager] 玩家{controller} 支付暗藏者现身费用 {totalCost}（含额外费用 {extraMana}），剩余可用 {_playerManager.GetAvailableMana(controller)}");
             // 资产卡因付费被横置，经事件总线通知 UI 刷新横置表现（与打牌/派遣暗藏一致，MVC：逻辑层只发事件）。
@@ -9461,10 +9478,15 @@ public partial class TurnManager : Node
             return RevealCovert(playerId, cardUid);
         if (!CanStartPaidReveal(playerId, inst)) return false;
 
+        bool RejectExtraCost(string reason)
+        {
+            OnAsyncRevealDenied?.Invoke(playerId, "暗藏者无法现身：" + reason);
+            return false;
+        }
         if (spec.Kind == ExtraCostKind.PayTargetCost)
         {
             GD.PrintErr($"[K10 额外费用·联机] {tmpl.CardName} 的额外费用需先选定目标，**现身路径无目标交互** → 拒绝现身（fail-closed）");
-            return false;
+            return RejectExtraCost("额外费用需要指定目标，付费现身不能指定目标");
         }
 
         string sacrificeUid = null;
@@ -9478,7 +9500,7 @@ public partial class TurnManager : Node
             if (spec.Kind == ExtraCostKind.PayOneCard && ExtraCostAppliesNow(spec, inst))
             {
                 string paidCardUid = await AskMandatoryPlayCardPaymentAsync(playerId, inst, spec.CardPayment);
-                if (string.IsNullOrEmpty(paidCardUid)) return false;
+                if (string.IsNullOrEmpty(paidCardUid)) return RejectExtraCost("没有选定符合额外费用要求的牌");
                 revealUids.Add(paidCardUid);
             }
             else if (spec.Kind == ExtraCostKind.PayFixedMana && ExtraCostAppliesNow(spec, inst))
@@ -9494,7 +9516,7 @@ public partial class TurnManager : Node
                 if (cands.Count == 0)
                 {
                     GD.PrintErr($"[K10 额外费用·联机] {tmpl.CardName} 现身：无合法牺牲对象 → 拒绝现身");
-                    return false;
+                    return RejectExtraCost("没有符合额外费用要求的可牺牲角色");
                 }
                 var req = new Script.Net.ChoiceRequest
                 {
@@ -9530,7 +9552,7 @@ public partial class TurnManager : Node
                 if (need < 0 || (need > 0 && cands.Count < need))
                 {
                     GD.PrintErr($"[K10 额外费用·联机] {tmpl.CardName} 现身：可牺牲的角色不足（需 {need}，仅 {cands.Count}）→ 拒绝现身");
-                    return false;
+                    return RejectExtraCost($"可牺牲角色不足，需要 {need} 个，当前有 {cands.Count} 个");
                 }
                 if (cands.Count > 0)
                 {
@@ -9570,7 +9592,7 @@ public partial class TurnManager : Node
                             || res.SelectedUids.Distinct().Count() != res.SelectedUids.Count))
                     {
                         GD.PrintErr($"[K10 额外费用·联机] {tmpl.CardName} 现身：回包含非法/重复牺牲候选 → 拒绝现身（fail-closed）");
-                        return false;
+                        return RejectExtraCost("所选牺牲角色重复或已不符合条件");
                     }
                     if (res.SelectedUids != null)
                         foreach (var uid in res.SelectedUids)
@@ -9626,6 +9648,7 @@ public partial class TurnManager : Node
 
         if (settlementGeneration != EE.SettlementGeneration) return false;
         bool ok = RevealCovert(playerId, cardUid, sacrificeUid, revealUids.Count > 0 ? revealUids : null);
+        if (!ok && LastRevealDenyReason != null) OnAsyncRevealDenied?.Invoke(playerId, LastRevealDenyReason);
         OnAsyncSettlementCompleted?.Invoke();
         return ok;
     }
@@ -10494,6 +10517,36 @@ public partial class TurnManager : Node
         return true;
     }
 
+    internal string PreviewPassDestination(int seat)
+    {
+        if (seat != PriorityPlayerId || seat is not (1 or 2) || IsAtomicLocked ||
+            _passedPlayers.Contains(seat) ||
+            _stackManager?.IsEmpty == false || _playerManager?.IsGameOver == true) return null;
+
+        if (CurrentPhase == TurnPhase.PreCombat || IsCombatPhase(CurrentPhase))
+        {
+            var next = FindNextContest();
+            if (next.StepIndex < 0) return GetPhaseDisplayName(next.Phase);
+            int number = _areaManager?.GetSlotIndex(_combatAreaUids[next.AreaIndex]) ?? 0;
+            return GetPhaseDisplayName(next.Phase, number > 0 ? number : next.AreaIndex + 1)
+                + (next.RepeatsPower ? "（追加）" : "");
+        }
+        // 不能调用 BeginCombatPhase，它会修改地区游标。
+        TurnPhase? phase = CurrentPhase switch
+        {
+            TurnPhase.StartReset => TurnPhase.StartPrepare,
+            TurnPhase.StartPrepare => TurnPhase.StartDraw,
+            TurnPhase.StartDraw => TurnPhase.ActionFirst,
+            TurnPhase.ActionFirst => TurnPhase.ActionSecond,
+            TurnPhase.ActionSecond => _combatManager?.GetOrderedAreaUids()?.Count > 0
+                ? TurnPhase.PreCombat : TurnPhase.EndCleanup,
+            TurnPhase.EndCleanup => TurnPhase.EndRecover,
+            TurnPhase.EndRecover when RecoverCanLeave() => TurnPhase.EndPassTurn,
+            _ => null
+        };
+        return phase.HasValue ? GetPhaseDisplayName(phase.Value) : null;
+    }
+
     private void AdvancePhase()
     {
         TurnPhase nextPhase;
@@ -11302,7 +11355,7 @@ public partial class TurnManager : Node
             TurnCount = TurnCount,
             FirstPlayerId = FirstPlayerId,
             PriorityPlayerId = PriorityPlayerId,
-            PassedSeatsMask = (_passedPlayers.Contains(1) ? 1 : 0) | (_passedPlayers.Contains(2) ? 2 : 0),
+            PassedSeatsMask = this.PassedSeatsMask,
             CurrentPhase = (int)CurrentPhase,
             // 【联机】对抗步骤的地区序号随快照下行（客户端没有权威地区游标，否则联机只显示"调查对抗步骤"）。
             CombatAreaNo = IsCombatPhase(CurrentPhase) ? CurrentCombatAreaNo : 0,

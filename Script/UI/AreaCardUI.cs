@@ -110,6 +110,7 @@ namespace Script.UI
 
         internal void OnMouseEnteredPreview()
         {
+            _glowHover = true; RefreshGlow();
             if (!_isFaceUp) return;
             // 【2026-10-21】策略表：争夺区槽位 / 分数区赢取地区 = 放大 + 浮层；世界牌堆 = 不响应；
             // 堆叠面板副本 = 只弹浮层（见 `CardHoverPolicy.ForAreaCard`）。
@@ -138,6 +139,7 @@ namespace Script.UI
 
         private void OnMouseExitedPreview()
         {
+            _glowHover = false; RefreshGlow();
             _hoverTarget = 0;
             CardPreviewBus.EndHover(this);
         }
@@ -244,7 +246,7 @@ namespace Script.UI
             if (_influenceSide != 0)
             {
                 bool red = _influenceSide == 1;
-                float width = _influenceLabel.Bind(GameMarkers.AreaPower, red ? redSide : blueSide, MarkerSize, 46, _influenceSide);
+                float width = _influenceLabel.Bind(GameMarkers.AreaPower, red ? redSide : blueSide, MarkerSize, 130, _influenceSide);
                 _influenceLabel.Size = new Vector2(width, MarkerSize);
             }
             else _influenceLabel.Order = 0;
@@ -292,7 +294,7 @@ namespace Script.UI
             _timeMarkCount = count > 0 ? count : 0;
             if (_timeMarkCount > 0)
             {
-                float width = _timeMarkLabel.Bind(GameMarkers.Time, _timeMarkCount, MarkerSize, 46);
+                float width = _timeMarkLabel.Bind(GameMarkers.Time, _timeMarkCount, MarkerSize, 130);
                 _timeMarkLabel.Size = new Vector2(width, MarkerSize);
             }
             else _timeMarkLabel.Order = 0;
@@ -324,12 +326,17 @@ namespace Script.UI
             SortPair(ref first, ref second);
             SortPair(ref second, ref third);
             SortPair(ref first, ref second);
-            float x = MarkerLeft;
+            float x = MarkerLeft, y = MarkerTop;
             void Place(CounterGlyph glyph)
             {
                 if (glyph?.Visible != true) return;
-                glyph.Position = new Vector2(x, MarkerTop);
-                x += glyph == _destroyLabel ? MarkerSize + MarkerGap : 46 + MarkerGap;
+                if (x > MarkerLeft && x + glyph.Size.X > 145)
+                {
+                    x = MarkerLeft;
+                    y -= MarkerSize + MarkerGap;
+                }
+                glyph.Position = new Vector2(x, y);
+                x += Mathf.Max(glyph.Size.X, glyph == _destroyLabel ? MarkerSize : 46) + MarkerGap;
             }
             Place(first);
             Place(second);
@@ -643,7 +650,7 @@ namespace Script.UI
             if (_showSelectableHighlight == on && _selectableHighlightColor == c) return;
             _showSelectableHighlight = on;
             _selectableHighlightColor = c;
-            QueueRedraw();
+            RefreshGlow();
         }
 
         /// <summary>地区卡"已选中"青色粗框（由 AreaSlot.SetSelected 转发；与可选黄框区分）。</summary>
@@ -651,25 +658,19 @@ namespace Script.UI
         {
             if (_showChosenHighlight == on) return;
             _showChosenHighlight = on;
-            QueueRedraw();
+            RefreshGlow();
         }
 
-        public override void _Draw()
+        private CardGlow _glow;
+        private StackMark _mark;
+        private bool _glowHover;
+        internal void SetStackMark(StackMark mark) { if (_mark == mark) return; _mark = mark; RefreshGlow(); }
+        private void RefreshGlow()
         {
-            base._Draw();
-            if (_showChosenHighlight)
-            {
-                // 已选中：**青色粗框**（宽 8、外扩 3），与"可选"黄框（宽 6、外扩 2）明显区分
-                DrawRect(new Rect2(new Vector2(-3, -3), Size + new Vector2(6, 6)),
-                    new Color(0.15f, 0.85f, 1f), false, 8f);
-            }
-            else if (_showSelectableHighlight)
-            {
-                // 外扩 2px、宽 6，与 CardUI / CouncilCardUI 同款视觉
-                DrawRect(new Rect2(new Vector2(-2, -2), Size + new Vector2(4, 4)),
-                    _selectableHighlightColor, false, 6f);
-            }
+            var mode = _showChosenHighlight ? Rim.Pick : !_showSelectableHighlight ? Rim.None :
+                _selectableHighlightColor == SelectableHighlightColor ? Rim.Target :
+                _selectableHighlightColor.B > _selectableHighlightColor.G ? Rim.Covert : Rim.Asset;
+            CardGlow.Apply(this,ref _glow,mode,_mark,_glowHover);
         }
-
     }
 }

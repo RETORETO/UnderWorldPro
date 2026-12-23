@@ -132,6 +132,27 @@ namespace Script.Tests
 
         // ---------------- 3. 缓存 + 同步回调 ----------------
 
+        public void TestCacheEvictsColdArtWithoutInvalidatingDisplayedTextures()
+        {
+            var cache = new CardArtStore.ArtCache();
+            using var a = new PlaceholderTexture2D { Size = new Vector2(4, 4) };
+            using var b = new PlaceholderTexture2D { Size = new Vector2(4, 4) };
+            using var c = new PlaceholderTexture2D { Size = new Vector2(4, 4) };
+            cache.Store("a", a, 128);
+            cache.Store("b", b, 128);
+            Assert.IsTrue(ReferenceEquals(a, cache.Get("a")));
+            cache.Store("c", c, 128);
+            Assert.IsNull(cache.Get("b"));
+            Assert.IsTrue(GodotObject.IsInstanceValid(b));
+            Assert.AreEqual(128L, cache.Bytes);
+            cache.Store("a", c, 32);
+            Assert.AreEqual(1, cache.Count);
+            Assert.AreEqual(64L, cache.Bytes);
+            Assert.IsTrue(ReferenceEquals(c, cache.Get("a")));
+            cache.Clear();
+            Assert.AreEqual(0L, cache.Bytes);
+        }
+
         public void TestCacheReturnsSameInstance()
         {
             CardArtStore.Clear();

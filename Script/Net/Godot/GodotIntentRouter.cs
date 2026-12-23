@@ -108,7 +108,7 @@ namespace Script.Net.Godot
             // 【K10·联机】现身时若有额外费用（JC081「展示手牌减费」等）→ 服务端接管：经网关收集选择后再现身。
             if (_service.TryBeginRevealCovertExtraCostOnline(playerId, cardUid)) return;
             if (!_service.RevealCovert(playerId, cardUid))
-                throw new System.InvalidOperationException("当前无法付费现身该暗藏者");
+                throw new System.InvalidOperationException(_service.LastRevealDenyReason ?? "当前无法付费现身该暗藏者");
         }
         public bool EstablishAsset(int playerId, string cardUid, out string error)
         {

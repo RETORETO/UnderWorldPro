@@ -116,9 +116,15 @@ namespace Script.UI
             {
                 var host = TimeMarkerHost(uid);
                 if (!GodotObject.IsInstanceValid(host)) continue;
-                if (host is CardUI card) card.SetTargetHighlight(true);
-                if (host is CouncilCardUI council) council.SetTargetHighlight(true);
-                CardBadges.ShowTimeAllocation(host, _timeMarkerPicks.Count(id => id == uid), cap);
+                int selected = _timeMarkerPicks.Count(id => id == uid);
+                bool candidate = selected < cap && _timeMarkerPicks.Count < call.MaxCount;
+                if (host is CardUI card)
+                {
+                    card.SetTargetHighlight(candidate);
+                    card.SetPickedHighlight(selected > 0);
+                }
+                if (host is CouncilCardUI council) council.SetTimeChoice(candidate,selected > 0);
+                CardBadges.ShowTimeAllocation(host, selected, cap);
             }
             int total = _timeMarkerPicks.Count;
             string range = call.MinCount == call.MaxCount ? $"须选 {call.MaxCount} 个" : $"可选 {call.MinCount}～{call.MaxCount} 个";
@@ -130,7 +136,13 @@ namespace Script.UI
         {
             if (_fieldTimeMarkers == null) return;
             foreach (string uid in _fieldTimeMarkers.TimeMarkerLimits.Keys)
-                CardBadges.ClearTimeAllocation(TimeMarkerHost(uid));
+            {
+                var host = TimeMarkerHost(uid);
+                if (!GodotObject.IsInstanceValid(host)) continue;
+                if (host is CardUI card) card.SetPickedHighlight(false);
+                if (host is CouncilCardUI council) council.SetTimeChoice(false,false);
+                CardBadges.ClearTimeAllocation(host);
+            }
             _fieldTimeMarkers = null;
             _timeMarkerPicks.Clear();
             if (GodotObject.IsInstanceValid(_onlineTargetWindow))

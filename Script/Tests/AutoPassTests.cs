@@ -266,7 +266,9 @@ namespace Script.Tests
         public void Test_手牌可打判定_费用不足视为打不出()
         {
             var tm = MakeTurn(priority: 1, TurnManager.TurnPhase.ActionFirst);
+            using var tmLifetime = new StandaloneNode(tm);
             var pm = new PlayerManager();   // 无 ZoneManager ⇒ 可用费＝临时费用（初始 0）
+            using var pmLifetime = new StandaloneNode(pm);
 
             var cheap = new CardInstance(new PlayerCardData
             {
@@ -299,6 +301,7 @@ namespace Script.Tests
         public void Test_手牌可打判定_非行动步骤视为打不出()
         {
             var pm = new PlayerManager();
+            using var pmLifetime = new StandaloneNode(pm);
             pm.GrantTemporaryMana(1, 9);
             var card = new CardInstance(new PlayerCardData
             {
@@ -310,11 +313,13 @@ namespace Script.Tests
 
             // 行动权在 P1，但阶段是 P2 的行动步骤 ⇒ P1 没有基础行动窗
             var tm = MakeTurn(priority: 1, TurnManager.TurnPhase.ActionSecond);
+            using var tmLifetime = new StandaloneNode(tm);
             Assert.IsFalse(AutoPassRule.HandHasPlayableCandidate(new[] { card }, 1, tm, pm),
                 "P1 在 ActionSecond（P1 是先手）不应有基础行动窗，0 费牌也打不出");
 
             // 同一张卡、同一费用，换到自己的行动步骤 ⇒ 可打（证明上面那条不是"费用/模板"导致的假阴性）
             var tm2 = MakeTurn(priority: 1, TurnManager.TurnPhase.ActionFirst);
+            using var tm2Lifetime = new StandaloneNode(tm2);
             Assert.IsTrue(AutoPassRule.HandHasPlayableCandidate(new[] { card }, 1, tm2, pm),
                 "换到自己的行动步骤后同一张卡应判为可打出");
 
@@ -343,6 +348,7 @@ namespace Script.Tests
         public void Test_手牌可打判定_空手牌与缺管理器()
         {
             var pm = new PlayerManager();
+            using var pmLifetime = new StandaloneNode(pm);
             var card = new CardInstance(new PlayerCardData { CardName = "探针", Cost = 0, CategoryFlag = CardCategory.Sorcery }, "ap_c3");
             card.ControllerId = 1;
 
@@ -364,7 +370,9 @@ namespace Script.Tests
         public void Test_基础行动_算可操作内容且受次数阶段手牌约束()
         {
             var tm = MakeTurn(priority: 1, TurnManager.TurnPhase.ActionFirst);
+            using var tmLifetime = new StandaloneNode(tm);
             var pm = new PlayerManager();
+            using var pmLifetime = new StandaloneNode(pm);
             pm.GrantTemporaryMana(1, 1);   // 1 点：够派暗藏，不够打 3 费牌
 
             var sorcery = new CardInstance(new PlayerCardData
@@ -407,12 +415,14 @@ namespace Script.Tests
                 "被封锁秘密派遣 ⇒ 不算可操作");
             // 费用不足 ⇒ 不可（暗藏基础费用 1）
             var broke = new PlayerManager();   // 0 点可用费
+            using var brokeLifetime = new StandaloneNode(broke);
             Assert.IsFalse(AutoPassRule.HasBasicActionContent(new[] { character }, 1, tm, broke,
                     hasEstablishCharge: false, hasCovertCharge: true, deployCovertBlocked: false),
                 "付不起 1 点派遣费用 ⇒ 不算可操作");
 
             // ④ 只能在自己的行动步骤：P1 是先手，ActionSecond 里 P1 没有基础行动窗
             var tmOther = MakeTurn(priority: 1, TurnManager.TurnPhase.ActionSecond);
+            using var tmOtherLifetime = new StandaloneNode(tmOther);
             Assert.IsFalse(AutoPassRule.HasBasicActionContent(new[] { sorcery }, 1, tmOther, pm,
                     hasEstablishCharge: true, hasCovertCharge: true, deployCovertBlocked: false),
                 "不是自己的行动步骤 ⇒ 两个基础行动都不可用 ⇒ 不算可操作");
@@ -447,6 +457,7 @@ namespace Script.Tests
         public void Test_基础行动次数投影_未下发按有次数走快照后按权威值()
         {
             var pm = new PlayerManager();
+            using var pmLifetime = new StandaloneNode(pm);
             Assert.IsTrue(pm.HasEstablishAssetChargeProjected(1), "未收到快照 ⇒ 建立资产按「还有次数」处理");
             Assert.IsTrue(pm.HasDeployCovertChargeProjected(1), "未收到快照 ⇒ 派遣暗藏按「还有次数」处理");
 
@@ -470,6 +481,7 @@ namespace Script.Tests
 
             // 老服务端不下发（缺省 -1）⇒ 不写入投影 ⇒ 仍按"还有次数"（保守）
             var legacy = new PlayerManager();
+            using var legacyLifetime = new StandaloneNode(legacy);
             legacy.ApplySnapshot(new List<Script.Net.PlayerSnapshot>
             {
                 new Script.Net.PlayerSnapshot { PlayerId = 1 },
@@ -488,10 +500,309 @@ namespace Script.Tests
         ///  ① 还在结束步骤 ⇒ 保持启用；
         ///  ② 快照跳过恢复步骤（直接到下一回合准备）⇒ 必须取消。
         /// </summary>
+        public void Test让过预告_复用跳过步骤且查询不消耗()
+        {
+            var game = new GameInitializer { DebugSeed = 131 };
+            using var gameLifetime = new StandaloneNode(game);
+            game.InitializeAll();
+            game.PlayerActionService.SetupInitialAreas(1);
+            var tm = game.TurnManager;
+            var area = game.AreaManager.GetOrderedAreaUids()[0];
+            game.EffectEngine.RegisterAreaCombatSkipThisTurn(area, new List<string> { "调查" });
+            tm.FirstPlayerId = 1;
+            tm.EnterPhase(TurnManager.TurnPhase.ActionFirst);
+            Assert.AreEqual("后手行动步骤", game.BuildSnapshotFor(1).View.PassDestination);
+            Assert.IsTrue(tm.PreviewPassDestination(2) == null);
+            tm.EnterPhase(TurnManager.TurnPhase.ActionSecond);
+            Assert.AreEqual(2, tm.PriorityPlayerId);
+            Assert.AreEqual("机动轮", tm.PreviewPassDestination(2));
+            var stream = new Script.Net.SnapshotStreamState();
+            var wire = stream.BuildWire(game.BuildSnapshotFor(2));
+            var full = Script.Net.SnapshotSerializer.Deserialize(wire.Substring(Script.Net.SnapshotSerializer.SnapPrefix.Length));
+            Assert.AreEqual("机动轮", full.View.PassDestination);
+            full.View.PassDestination = null;
+            Assert.AreEqual("机动轮", ArenaOl.PassLabelForSeat(full, 2));
+            Assert.IsNull(ArenaOl.PassLabelForSeat(full, 1));
+            full.Stack.Add(new Script.Net.StackEntrySnap());
+            Assert.IsNull(ArenaOl.PassLabelForSeat(full, 2));
+            full.Stack.Clear();
+            tm.Pass(tm.PriorityPlayerId);
+            Assert.AreEqual("机动轮", game.BuildSnapshotFor(tm.PriorityPlayerId).View.PassDestination);
+            tm.Pass(tm.PriorityPlayerId);
+            Assert.AreEqual(TurnManager.TurnPhase.PreCombat, tm.CurrentPhase);
+            var expected = tm.PreviewPassDestination(tm.PriorityPlayerId);
+            var legacy = game.BuildSnapshotFor(tm.PriorityPlayerId);
+            legacy.View.PassDestination = null;
+            Assert.AreEqual(expected, ArenaOl.PassLabelForSeat(legacy, tm.PriorityPlayerId));
+            Assert.IsTrue(expected?.Contains("战斗") == true, "先手预告也要跳过调查");
+            tm.Pass(tm.PriorityPlayerId);
+            int seat = tm.PriorityPlayerId;
+            Assert.AreEqual(2, seat);
+            var deltaWire = stream.BuildWire(game.BuildSnapshotFor(2));
+            var delta = Script.Net.SnapshotSerializer.DeserializeDelta(deltaWire.Substring(Script.Net.SnapshotSerializer.DeltaPrefix.Length));
+            var projected = Script.Net.SnapshotDeltaApply.Apply(full, delta);
+            Assert.AreEqual(expected, ArenaOl.PassLabelForSeat(projected, 2));
+            string warning = ArenaOl.PassWarning(projected, 2);
+            Assert.IsTrue(warning?.Contains("调查步骤已经跳过") == true && warning.Contains(expected), warning);
+            var label = game.BuildSnapshotFor(seat).View.PassDestination;
+            Assert.IsTrue(label?.Contains("战斗") == true, label);
+            Assert.AreEqual(label, tm.PreviewPassDestination(seat));
+            Assert.AreEqual(seat, tm.PriorityPlayerId);
+            Assert.AreEqual(TurnManager.TurnPhase.PreCombat, tm.CurrentPhase);
+            tm.Pass(seat);
+            Assert.AreEqual(label, tm.CurrentPhaseDisplayName);
+        }
+
+        public void Test让过标红_仅自身行动及机动对抗下回合()
+        {
+            var snap = MakeSnap(1, TurnManager.TurnPhase.ActionFirst, 1);
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 1, ArenaOl.PassLabelForSeat(snap, 1)));
+            snap.PriorityPlayerId = 2;
+            Assert.IsFalse(ArenaOl.PassShouldBeRed(snap, 2, ArenaOl.PassLabelForSeat(snap, 2)));
+            snap.CurrentPhase = (int)TurnManager.TurnPhase.ActionSecond;
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, ArenaOl.PassLabelForSeat(snap, 2)));
+            snap.CurrentPhase = (int)TurnManager.TurnPhase.StartDraw;
+            Assert.IsFalse(ArenaOl.PassShouldBeRed(snap, 2, "先手行动步骤"));
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, "机动轮"));
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, "2地区调查步骤"));
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, "2地区势力步骤（追加）"));
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, "移交先手"));
+            Assert.IsFalse(ArenaOl.PassShouldBeRed(snap, 2, "结束步骤"));
+            Assert.IsTrue(ArenaOl.PassShouldBeRed(snap, 2, "恢复步骤"), "恢复及移交先手自动衔接到下回合");
+            snap.Stack.Add(new StackEntrySnap());
+            Assert.IsFalse(ArenaOl.PassShouldBeRed(snap, 2, ArenaOl.PassLabelForSeat(snap, 2)));
+        }
+
+        public void Test强化提示_行动归属及连续跳过()
+        {
+            var first = MakeSnap(1, TurnManager.TurnPhase.ActionFirst, 1);
+            Assert.AreEqual("双方让过后将进入后手行动步骤，是否继续让过？", ArenaOl.PassWarning(first, 1));
+            first.PassedSeatsMask = 2;
+            Assert.AreEqual("继续让过将进入后手行动步骤，是否继续让过？", ArenaOl.PassWarning(first, 1));
+            first.PassedSeatsMask = 0;
+            first.PriorityPlayerId = 2;
+            Assert.IsNull(ArenaOl.PassWarning(first, 2));
+            var second = MakeSnap(1, TurnManager.TurnPhase.ActionSecond, 2);
+            Assert.IsNotNull(ArenaOl.PassWarning(second, 2));
+            second.Stack.Add(new StackEntrySnap());
+            Assert.IsNull(ArenaOl.PassWarning(second, 2));
+            var snap = MakeSnap(1, TurnManager.TurnPhase.CombatStrength, 2);
+            snap.CombatAreaNo = 1;
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "b", ZoneDetailId = "2" });
+            snap.AreaCards.Add(new ZoneCardRef { Uid = "a", ZoneDetailId = "1" });
+            snap.SkippedAreaContests = new() { ["a"] = 5, ["b"] = 1 };
+            var message = ArenaOl.PassWarning(snap, 2);
+            Assert.IsTrue(message != null && message.Contains("1地区势力步骤、2地区调查步骤")
+                && message.Contains("2地区战斗步骤") && !message.Contains("1地区调查步骤"), message);
+            snap.SkippedAreaContests["b"] = 7;
+            Assert.IsTrue(ArenaOl.PassWarning(snap, 2).Contains("进入结束步骤"));
+            snap.CurrentPhase = (int)TurnManager.TurnPhase.CombatPower;
+            snap.View = new GameViewSnap { ViewerPlayerId = 2, PassDestination = "1地区势力步骤（追加）" };
+            Assert.IsNull(ArenaOl.PassWarning(snap, 2), "追加对抗优先，不能预告后面的跳过");
+        }
+
+        public void Test强化提示_手动让过取消确认及过期()
+        {
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            var setting = typeof(GameHints).GetProperty("ConfirmPass",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            bool old = GameHints.ConfirmPass;
+            int sent = 0;
+            client.BindSender((kind, args) => { if (kind == PlayerIntent.Kind.Pass) sent++; return "ok"; }, null);
+            Window Current()
+            {
+                foreach (var child in arena.GetChildren())
+                    if (child is Window w && w.Visible && w.Title == "确认让过") return w;
+                return null;
+            }
+            try
+            {
+                setting.SetValue(null, true);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, 1));
+                arena.AttachMatchClient(client, 1);
+                var pass = arena.GetNode<Button>("Player1Area/PassActionBar/PassButton");
+                pass.EmitSignal(Button.SignalName.Pressed);
+                var first = Current();
+                Assert.IsNotNull(first);
+                Assert.IsFalse(arena.PassAsPriority());
+                Assert.AreEqual(0, sent);
+                first.GetNode<Button>("Content/Actions/Cancel").EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(0, sent);
+                Assert.IsNull(Current());
+                arena.PassAsPriority();
+                var confirm = Current().GetNode<Button>("Content/Actions/Confirm");
+                confirm.EmitSignal(Button.SignalName.Pressed);
+                confirm.EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(1, sent);
+                arena.DoPass(1);
+                var stale = Current().GetNode<Button>("Content/Actions/Confirm");
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, 2));
+                Assert.IsNull(Current());
+                stale.EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(1, sent);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, 1));
+                setting.SetValue(null, false);
+                arena.DoPass(1);
+                Assert.AreEqual(2, sent);
+                Assert.IsNull(Current());
+                arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(3, sent);
+                Assert.IsNull(Current());
+            }
+            finally
+            {
+                setting.SetValue(null, old);
+                FreeArena(host, arena);
+            }
+        }
+
+        public void Test强化提示_自动让过() => CheckAutoWarning(false);
+        public void Test强化提示_智能让过() => CheckAutoWarning(true);
+
+        private static void CheckAutoWarning(bool smart)
+        {
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            var setting = typeof(GameHints).GetProperty("ConfirmPass",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            bool old = GameHints.ConfirmPass;
+            int sent = 0;
+            client.BindSender((kind, args) => { if (kind == PlayerIntent.Kind.Pass) sent++; return "ok"; }, null);
+            Window Current()
+            {
+                foreach (var child in arena.GetChildren())
+                    if (child is Window w && w.Visible && w.Title == "确认让过") return w;
+                return null;
+            }
+            void Start()
+            {
+                if (smart) FindByName<Button>(arena, "SmartPassButton").EmitSignal(Button.SignalName.Pressed);
+                else arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
+                arena.TickAutoPassForTest();
+            }
+            GameSnapshot Snap(TurnManager.TurnPhase phase)
+            {
+                var snap = MakeSnap(1, phase, 1);
+                snap.View = new GameViewSnap { ViewerPlayerId = 1 };
+                return snap;
+            }
+            try
+            {
+                setting.SetValue(null, true);
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.ActionFirst));
+                arena.AttachMatchClient(client, 1);
+                Start();
+                var first = Current();
+                Assert.IsNotNull(first, "空堆叠自动操作必须先确认");
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(first, Current());
+                Assert.AreEqual(0, sent);
+                first.GetNode<Button>("Content/Actions/Cancel").EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.IsNull(Current());
+                Assert.IsFalse(arena.AutoPassActiveForTest || arena.SmartPassActiveForTest);
+                Assert.AreEqual(0, sent);
+                Start();
+                var confirm = Current().GetNode<Button>("Content/Actions/Confirm");
+                confirm.EmitSignal(Button.SignalName.Pressed);
+                confirm.EmitSignal(Button.SignalName.Pressed);
+                arena.TickAutoPassForTest();
+                Assert.IsNull(Current());
+                Assert.AreEqual(1, sent);
+                Assert.AreEqual(1, arena.AutoPassSentCountForTest);
+                Assert.IsTrue(smart ? arena.SmartPassActiveForTest : arena.AutoPassActiveForTest);
+                var skip = Snap(TurnManager.TurnPhase.PreCombat);
+                skip.AreaCards.Add(new ZoneCardRef { Uid = "area", ZoneDetailId = "1" });
+                skip.SkippedAreaContests = new() { ["area"] = 1 };
+                client.ApplySnapshot(skip);
+                arena.TickAutoPassForTest();
+                Assert.IsNotNull(Current(), "连续模式遇到跳过也要再次确认");
+                var stale = Current().GetNode<Button>("Content/Actions/Confirm");
+                Assert.AreEqual(1, sent);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.PreCombat, 2));
+                stale.EmitSignal(Button.SignalName.Pressed);
+                Assert.AreEqual(1, sent);
+                Assert.IsNull(Current());
+                setting.SetValue(null, false);
+                client.ApplySnapshot(skip);
+                arena.TickAutoPassForTest();
+                Assert.IsNull(Current());
+                Assert.AreEqual(2, sent);
+            }
+            finally
+            {
+                setting.SetValue(null, old);
+                FreeArena(host, arena);
+            }
+        }
+
+        public void TestUi_右上角工具默认收起且连续让过和原子锁期间可用()
+        {
+            var arena = MakeArena(out var host);
+            using var client = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            try
+            {
+                GameSnapshot Snap(TurnManager.TurnPhase phase, string match = "tool-lock")
+                {
+                    var snap = MakeSnap(1, phase, priority: 1);
+                    snap.PublicHistoryMatchId = match;
+                    snap.ActionWindowLocked = true;
+                    return snap;
+                }
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.StartDraw));
+                arena.AttachMatchClient(client, 1);
+                var pad = arena.GetNode<Script.UI.Pm.PmPad>("PmPad");
+                var history = arena.GetNode<MatchHistoryDrawer>("MatchHistory");
+                var settings = arena.GetNode<Button>("SettingsButton");
+                void Click(Button button)
+                {
+                    Assert.IsTrue(button.IsVisibleInTree() && !button.Disabled, button.Text);
+                    GuiInputDriver.Click(arena, button.GetGlobalRect().GetCenter());
+                }
+                Assert.IsFalse(pad.IsOpen || history.IsOpen);
+                Assert.IsNull(arena.GetNodeOrNull<SettingsWindow>("SettingsWindow"));
+                pad.SetCollapsed(false);
+                pad.RestoreLayout();
+                Assert.IsFalse(pad.IsOpen, "旧布局只能恢复位置");
+                arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
+                arena.EnablePhaseBanner = true;
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.StartDraw));
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.ActionFirst));
+                arena._Process(0);
+                Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
+                int sent = arena.IntentSentCountForTest;
+                Click(pad.EntryButton);
+                Assert.IsTrue(pad.IsOpen, "PM 可展开");
+                Click(history.EntryButton);
+                Assert.IsTrue(history.IsOpen && !pad.IsOpen, "历史可展开");
+                Click(settings);
+                var dialog = arena.GetNode<SettingsWindow>("SettingsWindow");
+                Assert.IsTrue(dialog.Visible && !dialog.GuiDisableInput && !history.IsOpen);
+                var mode = dialog.GetNode<OptionButton>("Content/HandPlayMode");
+                Assert.IsFalse(mode.GetPopup().GuiDisableInput);
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.ActionSecond));
+                arena._Process(0.1);
+                Assert.IsTrue(dialog.Visible && !dialog.GuiDisableInput);
+                Assert.IsFalse(mode.GetPopup().GuiDisableInput);
+                dialog.YieldToMatch();
+                Click(pad.EntryButton);
+                Assert.IsTrue(pad.IsOpen);
+                arena.DoPass(1);
+                arena.TickAutoPassForTest();
+                Assert.AreEqual(sent, arena.IntentSentCountForTest);
+                Assert.IsTrue(arena.AutoPassActiveForTest);
+                client.ApplySnapshot(Snap(TurnManager.TurnPhase.ActionSecond, "tool-next"));
+                Assert.IsFalse(pad.IsOpen || history.IsOpen || dialog.Visible, "新对局收起全部工具");
+            }
+            finally { FreeArena(host, arena); }
+        }
+
         public void TestUi_阶段横幅_锁住手动和自动让过并在最新阶段释放()
         {
             var arena = MakeArena(out var host);
-            using var client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+            using var client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
             var window = new Window { Visible = false };
             arena.AddChild(window);
             try
@@ -499,9 +810,32 @@ namespace Script.Tests
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1));
                 arena.AttachMatchClient(client, 1);
                 arena.ActivateAutoPass(AutoPassRule.GameEndTarget);
+                var pass = arena.GetNode<Button>("Player1Area/PassActionBar/PassButton");
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 2));
+                Assert.IsTrue(pass.Disabled, "优先权交给对方时让过按钮置灰");
+                Assert.AreEqual("让过\n ", pass.Text);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1, stackBusy: true));
+                Assert.IsFalse(pass.Disabled, "堆叠非空时拿回行动权也应恢复按钮");
+                Assert.AreEqual("让过\n ", pass.Text);
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 2, stackBusy: true));
+                Assert.IsTrue(pass.Disabled, "即使预告文案无变化也要禁用");
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1));
+                Assert.IsFalse(pass.Disabled);
+                Assert.IsTrue(pass.Text.Contains("先手行动步骤"));
                 arena.EnablePhaseBanner = true;
                 var bar = arena.GetNode<HBoxContainer>("Player1Area/PassActionBar");
-                var pass = bar.GetNode<Button>("PassButton");
+                var before = MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1);
+                before.View = new Script.Net.GameViewSnap { ViewerPlayerId = 1, PassDestination = "先手行动步骤" };
+                client.ApplySnapshot(before);
+                Assert.IsTrue(pass.Text.Contains("双方让过后"));
+                before.PassedSeatsMask = 2;
+                client.ApplySnapshot(before);
+                Assert.IsFalse(pass.Text.Contains("双方让过后"), "对方已经让过，移除条件说明");
+                Assert.IsTrue(pass.Text.Contains("先手行动步骤") && pass.CustomMinimumSize.X >= 160 && pass.CustomMinimumSize.Y >= 52);
+                var red = ((StyleBoxFlat)pass.GetThemeStylebox("normal")).BgColor;
+                Assert.IsFalse(red.R > red.G * 2, "抓牌步骤推进到行动步骤仅预告，不标红");
+                client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.StartDraw, priority: 1));
+                Assert.IsTrue(pass.Text.Contains("先手行动步骤") && pass.Text.Contains("双方让过后"), "旧服快照也有预告");
                 var auto = FindByName<Button>(bar, "AutoPassButton");
                 var smart = bar.GetNode<Button>("SmartPassButton");
                 var picker = FindByName<OptionButton>(bar, "AutoPassPhasePicker");
@@ -511,6 +845,14 @@ namespace Script.Tests
                 var group = bar.GetNode<PanelContainer>("AutoPassGroup");
                 group.Notification(sortChildren);
                 auto.GetParent().Notification(sortChildren);
+                foreach (var button in new Button[] { picker, smart,
+                    arena.GetNode<Button>("Player1Area/EstablishAssetButton"),
+                    arena.GetNode<Button>("Player1Area/DeployCovertButton") })
+                {
+                    Assert.AreEqual(auto.Size.Y, button.Size.Y, button.Name.ToString());
+                    Assert.IsTrue(Mathf.Abs(auto.GetGlobalRect().GetCenter().Y - button.GetGlobalRect().GetCenter().Y) <= 1,
+                        $"底栏中心不齐 {button.Name} {button.GetGlobalRect()} {auto.GetGlobalRect()}");
+                }
 
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 Assert.IsTrue(arena.ActivePhaseBanner.IsPlaying);
@@ -618,7 +960,7 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView client = null;
             try
             {
-                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.EndCleanup, priority: 1));
                 arena.AttachMatchClient(client, 1);
 
@@ -650,7 +992,7 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView client = null;
             try
             {
-                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.PreCombat, priority: 1));
                 arena.AttachMatchClient(client, 1);
 
@@ -679,7 +1021,7 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView client = null;
             try
             {
-                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+                client = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
                 client.ApplySnapshot(MakeSnap(1, TurnManager.TurnPhase.PreCombat, priority: 1));
                 arena.AttachMatchClient(client, 1);
 
@@ -744,7 +1086,7 @@ namespace Script.Tests
 
                 var pass = FindByName<Button>(bar, "PassButton");
                 Assert.IsNotNull(pass, "按钮栏应有「让过」");
-                Assert.AreEqual("让过", pass.Text, "无条件让过按钮文案");
+                Assert.AreEqual("让过\n ", pass.Text, "无条件让过按钮文案");
 
                 var picker = FindByName<OptionButton>(bar, "AutoPassPhasePicker");
                 Assert.IsNotNull(picker, "应有阶段下拉框");
@@ -866,7 +1208,8 @@ namespace Script.Tests
             };
             foreach (var scenario in cases)
             {
-                using var game = new GameInitializer { DebugSeed = 131 };
+                var game = new GameInitializer { DebugSeed = 131 };
+                using var gameLifetime = new StandaloneNode(game);
                 game.InitializeAll();
                 game.PlayerActionService.SetupInitialAreas(1);
                 var tm = game.TurnManager;
@@ -908,7 +1251,7 @@ namespace Script.Tests
                 Assert.AreEqual(version, role.VersionId, "预判不改变真实卡身份");
                 Assert.IsTrue(game.StackManager.IsEmpty, "预判不入栈");
                 var arena = MakeArena(out var host);
-                using var client = new ClientMatchView(new NetClientCardManager(), 1);
+                using var client = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
                 try
                 {
                     int passes = 0;
@@ -931,7 +1274,8 @@ namespace Script.Tests
 
         public void TestUi_智能让过_动态减费到零时保留打出机会()
         {
-            using var game = new GameInitializer { DebugSeed = 131 };
+            var game = new GameInitializer { DebugSeed = 131 };
+            using var gameLifetime = new StandaloneNode(game);
             game.InitializeAll();
             game.PlayerActionService.SetupInitialAreas(1);
             var tm = game.TurnManager;
@@ -971,7 +1315,7 @@ namespace Script.Tests
             snapshot = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(snapshot));
 
             var arena = MakeArena(out var host);
-            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat, ownsCardManager: true);
             try
             {
                 client.ApplySnapshot(snapshot);
@@ -999,7 +1343,8 @@ namespace Script.Tests
 
         public void TestUi_智能让过_展示牺牲横置及标志减费到零()
         {
-            using var game = new GameInitializer { DebugSeed = 131 };
+            var game = new GameInitializer { DebugSeed = 131 };
+            using var gameLifetime = new StandaloneNode(game);
             game.InitializeAll();
             game.PlayerActionService.SetupInitialAreas(1);
             var tm = game.TurnManager;
@@ -1047,7 +1392,7 @@ namespace Script.Tests
                 new ExtraCostSpec { Kind = ExtraCostKind.DynamicDiscount, DiscountExpr = "计数:区域:手牌:任意:自己" },
             };
             var arena = MakeArena(out var host);
-            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat, ownsCardManager: true);
             try
             {
                 int passes = 0;
@@ -1093,7 +1438,8 @@ namespace Script.Tests
 
         public void TestUi_智能让过_机动轮零费只保留实际能现身的暗藏者()
         {
-            using var game = new GameInitializer { DebugSeed = 131 };
+            var game = new GameInitializer { DebugSeed = 131 };
+            using var gameLifetime = new StandaloneNode(game);
             game.InitializeAll();
             game.PlayerActionService.SetupInitialAreas(1);
             var tm = game.TurnManager;
@@ -1140,7 +1486,7 @@ namespace Script.Tests
             Assert.IsTrue(snapshot.View.PayableRevealUids.Contains(payable.UID), "可以零费现身噩梦残像");
 
             var arena = MakeArena(out var host);
-            using var client = new ClientMatchView(new NetClientCardManager(), seat);
+            using var client = new ClientMatchView(new NetClientCardManager(), seat, ownsCardManager: true);
             try
             {
                 int passes = 0;
@@ -1184,8 +1530,8 @@ namespace Script.Tests
         public void TestUi_智能让过_双方预判空对抗且响应时只看栈顶()
         {
             var arena = MakeArena(out var host);
-            using var c1 = new ClientMatchView(new NetClientCardManager(), 1);
-            using var c2 = new ClientMatchView(new NetClientCardManager(), 2);
+            using var c1 = new ClientMatchView(new NetClientCardManager(), 1, ownsCardManager: true);
+            using var c2 = new ClientMatchView(new NetClientCardManager(), 2, ownsCardManager: true);
             try
             {
                 void Apply(GameSnapshot snap)
@@ -1247,8 +1593,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 c2.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 arena.AttachLocalSeats(c1, c2, viewSeat: 1);
@@ -1308,8 +1654,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 c2.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1));
                 arena.AttachLocalSeats(c1, c2, viewSeat: 1);
@@ -1318,6 +1664,13 @@ namespace Script.Tests
                 Assert.IsTrue(arena.SwitchViewSeat(2), "切到 P2 看");
 
                 arena.TickAutoPassForTest();
+                if (GameHints.ConfirmPass)
+                {
+                    Assert.AreEqual(0, arena.AutoPassSentCountForTest, "P1 的自动让过仍需本人确认");
+                    var prompt = arena.GetNode<Window>("PassConfirmation");
+                    Assert.IsTrue(prompt.Visible);
+                    prompt.GetNode<Button>("Content/Actions/Confirm").EmitSignal(Button.SignalName.Pressed);
+                }
                 Assert.AreEqual(1, arena.LastAutoPassSeatForTest,
                     "P1 持行动权 ⇒ 即使在看 P2，也要替 P1 上行让过");
                 Assert.AreEqual(1, arena.AutoPassSentCountForTest, "应上行过 1 次");
@@ -1348,8 +1701,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 // 基础行动次数给 1：蒙版进入要过权威门禁（`CanEnterBasicActionMask` + 次数投影）
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1));
@@ -1409,8 +1762,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1));
                 c2.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
@@ -1490,8 +1843,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 var ok = MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1);
                 c1.ApplySnapshot(ok);
@@ -1595,8 +1948,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 // 行动权在 P2 ⇒ P1 点按钮必须被拦
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 2,
                     deployCovertCount: 1, establishAssetCount: 1));
@@ -1644,8 +1997,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 2,
                     deployCovertCount: 1, establishAssetCount: 1));
                 c2.ApplySnapshot(c1.LastSnapshot);
@@ -1681,8 +2034,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 // FirstPlayerId=1 ⇒ P1 的步骤是 ActionFirst；这里推到 ActionSecond 且行动权仍在 P1
                 c1.ApplySnapshot(MakeSnap(3, TurnManager.TurnPhase.ActionSecond, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1));
@@ -1718,8 +2071,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 var ok = MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1);
                 c1.ApplySnapshot(ok);
@@ -1771,8 +2124,8 @@ namespace Script.Tests
             Script.Net.Godot.ClientMatchView c1 = null, c2 = null;
             try
             {
-                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
-                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2);
+                c1 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
+                c2 = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 2, ownsCardManager: true);
                 var ok = MakeSnap(3, TurnManager.TurnPhase.ActionFirst, priority: 1,
                     deployCovertCount: 1, establishAssetCount: 1);
                 c1.ApplySnapshot(ok);

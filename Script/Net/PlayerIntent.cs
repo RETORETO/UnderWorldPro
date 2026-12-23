@@ -69,8 +69,11 @@ namespace Script.Net
                                 //   Args: cardUid。服务端校验操控者/归属秘社/行动窗口/原子状态/费用后
                                 //   付 1 点法力、放 1 枚「推进标志」，并按既有全回合规则重开行动权。
                                 //   与 `ActivateAbility` 分开：推进**不进堆叠、不可响应**，且不是"发动效果"。
+            UndoRequest, UndoAccept, UndoClose, Undo,
         }
 
+        // 仅服务端 MatchHost 处理。回退后拒绝上一分支仍在途的指令。
+        public int Timeline;
         public Kind IntentKind;
         /// <summary>意图参数（按 Kind 约定顺序填充，字符串承载，服务端解析为对应类型）。</summary>
         public List<string> Args = new List<string>();

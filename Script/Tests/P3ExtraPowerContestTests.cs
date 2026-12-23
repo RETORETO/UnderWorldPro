@@ -180,8 +180,14 @@ namespace Script.Tests
             int firstMark = game.AreaManager.GetPowerMark(areas[0], 2);
             Assert.AreEqual(controlMark, firstMark, "实验：第一次势力对抗的产出与对照相同");
 
-            // 再让过两轮 → 触发"额外一次势力对抗"并原地重入 CombatPower
-            PassTwice(game);
+            // 查询追加预告不消费次数，第二次让过才真正进入追加步骤。
+            game.TurnManager.Pass(game.TurnManager.PriorityPlayerId);
+            int seat = game.TurnManager.PriorityPlayerId;
+            var destination = game.TurnManager.PreviewPassDestination(seat);
+            Assert.IsTrue(destination?.EndsWith("（追加）") == true, destination);
+            Assert.AreEqual(destination, game.TurnManager.PreviewPassDestination(seat));
+            Assert.AreEqual(firstMark, game.AreaManager.GetPowerMark(areas[0], 2));
+            game.TurnManager.Pass(seat);
             Assert.AreEqual(global::TurnManager.TurnPhase.CombatPower, game.TurnManager.CurrentPhase,
                 "追加的势力对抗：原地重入同一阶段（而不是推进地区游标）");
             int extraMark = game.AreaManager.GetPowerMark(areas[0], 2);

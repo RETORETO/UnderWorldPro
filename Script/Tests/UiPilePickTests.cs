@@ -227,7 +227,11 @@ namespace Script.Tests
                 "已在面板之前时必须早退，否则每帧 MoveChild 会抖");
 
             // 两个打开入口都必须**无条件**调 EnsureBadgePeek（旧的 `if (null)` 守卫会把修树序整个跳过）
-            Assert.IsTrue(pile.Contains("EnsureBadgePeek()"), "资产区入口必须调 EnsureBadgePeek");
+            Assert.IsTrue(pile.Contains("OpenPilePeek(host, title, members)"), "资产区命中后必须进入统一打开流程");
+            string pileOpen = MethodBody(ol, "private void OpenPilePeek(");
+            int ensureIndex = pileOpen.IndexOf("EnsureBadgePeek()", StringComparison.Ordinal);
+            Assert.IsTrue(ensureIndex >= 0 && pileOpen.IndexOf("_badgePeek.ShowNear(", StringComparison.Ordinal) > ensureIndex,
+                "资产区入口必须先调 EnsureBadgePeek 再显示面板");
             string badgeEntry = MethodBody(ol, "private void ShowBadgePeek(Control host, CardBadgeKind kind)");
             Assert.IsTrue(badgeEntry.Contains("ShowBadgePeekAt(host, kind, GetGlobalMousePosition())"),
                 "角标入口须将实时鼠标位置传给面板打开流程");

@@ -21,9 +21,9 @@ namespace Script.UI.Pm
     ///   · 只有 `move` 例外：4 个控件装不进一行，第二行不带按钮、缩进对齐到参数位。
     ///
     /// ── 三态（形态设计的关键）────────────────────────────────────────────
-    ///   · 收起：右侧竖条，不挡战场（默认态，也是拥挤问题的真正解法）；
-    ///   · 展开：960×760 停靠窗，标题条可拖动，位置/收起态持久化到 `user://pm_pad.cfg`；
-    ///   · 让位：<see cref="SetArmed"/> 为真时**整窗收起成竖条** + 顶部横幅 + 战场目标描金
+    ///   · 收起：每局默认只显示右上角的 PM 按钮；
+    ///   · 展开：960×760 停靠窗，标题条可拖动，仅将位置保存到 `user://pm_pad.cfg`；
+    ///   · 让位：<see cref="SetArmed"/> 为真时**收起面板并显示取消选卡按钮** + 顶部横幅 + 战场目标描金
     ///     ⇒ 拾取时不遮任何卡（这是"额外开一个窗口"做不到的）。
     ///
     /// ── 层级 ───────────────────────────────────────────────────────────
@@ -35,8 +35,8 @@ namespace Script.UI.Pm
         private const string CfgPath = "user://pm_pad.cfg";
         private const float PadWidth = 960f;    // 两列（原来是 480 单列）
         private const float PadHeight = 760f;
-        private const float RightGap = MatchHistoryDrawer.EntryEdge + MatchHistoryDrawer.EntryWidth + MatchHistoryDrawer.EntryGap;
-        private const float TopGap = 64f;
+        private const float RightGap = MatchHistoryDrawer.EntryEdge;
+        private const float TopGap = MatchHistoryDrawer.PanelTop;
         /// <summary>行首「执行」按钮宽度：所有行都按这个宽度留位，第二行才能精确缩进对齐。</summary>
         private const float RowButtonWidth = 58f;
         private const float RowSeparation = 6f;
@@ -82,6 +82,7 @@ namespace Script.UI.Pm
         // ==================== 控件 ====================
         private Panel _body;
         private Button _strip;
+        internal Button EntryButton => _strip;
         private Panel _banner;
         private Label _bannerLabel;
         private HBoxContainer _specColumns;
@@ -366,16 +367,10 @@ namespace Script.UI.Pm
 
         private void BuildStrip()
         {
-            _strip = new Button { Name = "Strip", Text = "PM 面板", Visible = false, MouseForcePassScrollEvents = false, FocusMode = FocusModeEnum.None };
-            _strip.AnchorLeft = 1f;
-            _strip.AnchorRight = 1f;
-            _strip.OffsetLeft = -MatchHistoryDrawer.EntryEdge - MatchHistoryDrawer.EntryWidth;
-            _strip.OffsetRight = -MatchHistoryDrawer.EntryEdge;
-            _strip.OffsetTop = MatchHistoryDrawer.EntryTop + MatchHistoryDrawer.EntryHeight + MatchHistoryDrawer.EntryGap;
-            _strip.OffsetBottom = _strip.OffsetTop + MatchHistoryDrawer.EntryHeight;
-            UITheme.ApplySecondaryButton(_strip, shellFeedback: true);
+            _strip = new Button { Name = "Strip", Text = "PM", Visible = false, MouseForcePassScrollEvents = false, FocusMode = FocusModeEnum.None };
             _strip.Pressed += () => { if (_armed) CancelRequested?.Invoke(); else Toggle(); };
             AddChild(_strip);
+            MatchHistoryDrawer.PlaceEntry(_strip, MatchHistoryDrawer.Tool.Pm);
         }
 
         private void BuildBanner()
@@ -1074,7 +1069,7 @@ namespace Script.UI.Pm
                 entry.Line.AddThemeStyleboxOverride("normal", on ? _lineArmed : _lineNormal);
         }
 
-        /// <summary>进入/退出拾取态：让位（整窗收起成竖条）+ 顶部横幅。</summary>
+        /// <summary>进入/退出拾取态：让位（收起面板并显示取消选卡按钮）+ 顶部横幅。</summary>
         public void SetArmed(bool armed)
         {
             EnsureBuilt();
@@ -1115,7 +1110,6 @@ namespace Script.UI.Pm
             _collapsed = collapsed;
             if (!collapsed) _armed = false;
             UpdateVisibility();
-            SaveLayout();
         }
 
         public void Toggle()
@@ -1130,11 +1124,13 @@ namespace Script.UI.Pm
             if (!_armed && !_collapsed) EnsureSpecs();
             _body.Visible = !_armed && !_collapsed;
             _strip.Visible = true;
-            _strip.Text = _armed ? "选卡中 · Esc" : "PM 面板";
+            _strip.Text = _armed ? "取消选卡" : "PM";
             _banner.Visible = _armed;
         }
 
         /// <summary>点击位置是否落在面板可见区域（`ArenaOl._Input` 用它决定"让给 GUI"还是"面板接管"）。</summary>
+        internal Rect2 OpenBodyBounds => _body?.IsVisibleInTree() == true ? _body.GetGlobalRect() : default;
+
         public bool ContainsGlobalPoint(Vector2 globalPos)
         {
             if (!_built) return false;
@@ -1295,7 +1291,7 @@ namespace Script.UI.Pm
                 float top = _dragStartOffsets.Y + d.Y;
                 _body.OffsetLeft = Mathf.Clamp(left, -1700f, -PadWidth - RightGap);
                 _body.OffsetRight = _body.OffsetLeft + PadWidth;
-                _body.OffsetTop = Mathf.Clamp(top, 0f, 900f);
+                _body.OffsetTop = Mathf.Clamp(top, TopGap, 900f);
                 _body.OffsetBottom = _body.OffsetTop + PadHeight;
             }
         }
@@ -1303,17 +1299,17 @@ namespace Script.UI.Pm
         public void SaveLayout()
         {
             if (_body == null) return;
-            var cfg = new ConfigFile();
+            using var cfg = new ConfigFile();
             cfg.SetValue("pad", "left", _body.OffsetLeft);
             cfg.SetValue("pad", "top", _body.OffsetTop);
-            cfg.SetValue("pad", "collapsed", _collapsed);
             cfg.Save(CfgPath);
         }
 
         public void RestoreLayout()
         {
             EnsureBuilt();
-            var cfg = new ConfigFile();
+            _collapsed = true; // 旧配置中的展开状态不跨局恢复。
+            using var cfg = new ConfigFile();
             if (cfg.Load(CfgPath) != Error.Ok) { UpdateVisibility(); return; }
             if (_body != null)
             {
@@ -1321,10 +1317,9 @@ namespace Script.UI.Pm
                 float top = (float)cfg.GetValue("pad", "top", _body.OffsetTop);
                 _body.OffsetLeft = Mathf.Clamp(left, -1700f, -PadWidth - RightGap);
                 _body.OffsetRight = _body.OffsetLeft + PadWidth;
-                _body.OffsetTop = Mathf.Clamp(top, 0f, 900f);
+                _body.OffsetTop = Mathf.Clamp(top, TopGap, 900f);
                 _body.OffsetBottom = _body.OffsetTop + PadHeight;
             }
-            _collapsed = (bool)cfg.GetValue("pad", "collapsed", false);
             UpdateVisibility();
         }
 

@@ -39,7 +39,7 @@ namespace Script.Tests
     /// 【为什么必须手动 pump 两个东西】(1) `CardUI._Process`：换区动画的 `Lerp` 在 headless 不自动跑，
     /// 卡会停在起点（手牌位）；(2) 开局调度要用 `AdvanceToFirstTurn` 显式推进（否则 `Priority=0`）。
     /// </summary>
-    public class GuiInputSmokeTests : TestRunner
+    public partial class GuiInputSmokeTests : TestRunner
     {
         /// <summary>与既有套件错开的端口段（ChoiceWindowContractsTests=18986、ChoiceLifecycleTests=18981~18985）。</summary>
 
@@ -53,10 +53,17 @@ namespace Script.Tests
             public LocalMatchLauncher Launcher;
             public ArenaOl Arena;
             public MatchHost Host;
+            // 旧拖拽用例要求按下即起拖，隔离本机保存的点击/混合设置，只修改测试进程内的模式。
+            private readonly HandPlayMode _previousMode = HandControls.Mode;
+            private static readonly System.Reflection.PropertyInfo Mode = typeof(HandControls).GetProperty(
+                "Mode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            public Rig(HandPlayMode mode) => SetMode(mode);
+            internal void SetMode(HandPlayMode mode) => Mode.SetValue(null, mode);
             public bool PrevAutoEnterArena;
 
             public void Dispose()
             {
+                Mode.SetValue(null, _previousMode);
                 if (Arena != null && GodotObject.IsInstanceValid(Arena))
                 {
                     Arena.DetachLauncher();
@@ -69,9 +76,9 @@ namespace Script.Tests
             }
         }
 
-        private static Rig StartRig(string firstSeatDeck = null, string secondSeatDeck = null)
+        private static Rig StartRig(string firstSeatDeck = null, string secondSeatDeck = null, HandPlayMode mode = HandPlayMode.Drag)
         {
-            var rig = new Rig { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
+            var rig = new Rig(mode) { PrevAutoEnterArena = LocalMatchLauncher.AutoEnterArena };
             LocalMatchLauncher.AutoEnterArena = false;
             try
             {
@@ -1043,8 +1050,20 @@ namespace Script.Tests
                 int stackBefore = game.StackManager.Entries.Count;
                 int stepPriority = game.TurnManager.GetPriorityPlayer();
 
-                // 双击面板成员（半注入入口：只绕过"悬停开面板"）
+                var field = rig.Arena.CardUIForTest(card.UID);
+                var container = (Control)field.GetParent();
+                var open = typeof(ArenaOl).GetMethod("OpenPilePeek", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                open.Invoke(rig.Arena, new object[] { container, "资产", new List<Script.Game.Entities.CardInstance> { field.Instance } });
+                var peek = rig.Arena.GetNode<CardBadgePeek>("CardBadgePeek");
+                var mirror = peek.FindChildren("*", "Control", true, false).OfType<CardUI>().Single(c => c.Instance == field.Instance);
+                peek.PreviewAssetTap(card.UID, "rejected");
+                Assert.IsTrue(mirror.IsTapped && !field.Instance.IsTapped, "预览不能改写权威横置状态");
+                peek.ReconcileAssetTaps("rejected");
+                Assert.IsFalse(mirror.IsTapped, "拒绝后恢复竖向");
                 rig.Arena.SimulatePileMemberActivatedForTest(card.UID);
+                Assert.IsTrue(mirror.IsTapped && Mathf.Abs(mirror.RotationDegrees - 90) < .01f,
+                    "取费上行当帧，悬浮窗中的卡应立即横置");
+                Assert.IsTrue(mirror.GetParent<Control>().CustomMinimumSize.X > mirror.GetParent<Control>().CustomMinimumSize.Y);
 
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => pm.GetTemporaryMana(owner) == tempBefore + 1, 15000),
                     $"资产卡双击取费 ⇒ 临时费用应 +1（玩家{owner}：{tempBefore} → {tempBefore + 1}）");
@@ -1065,6 +1084,21 @@ namespace Script.Tests
             {
                 if (rig != null) rig.Dispose(); else CleanupStatic();
             }
+        }
+
+        private static CardHoverPreview PinMember(Rig rig, string uid)
+        {
+            var field = rig.Arena.CardUIForTest(uid);
+            typeof(ArenaOl).GetMethod("EnsureBadgePeek", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .Invoke(rig.Arena, null);
+            var peek = rig.Arena.GetNode<CardBadgePeek>("CardBadgePeek");
+            peek.ShowNear(rig.Arena, "行动测试", new[] { field.Instance }, null, null);
+            var preview = peek.MemberPreview;
+            preview.ShowFor(field.Instance, peek.GetGlobalRect(), peek, PreviewSide.Right);
+            preview.PinCurrent();
+            rig.Arena._Process(0);
+            Assert.IsTrue(preview.ClickPinned, "成员预览应维持固定");
+            return preview;
         }
 
         public sealed class BqAssetActionGuiTests : TestRunner
@@ -1104,6 +1138,14 @@ namespace Script.Tests
                 var client = (IMatchClientView)rig.Launcher.Seat1;
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => client.LastSnapshot?.View?.ActivatableUids.Contains(senator.UID) == true, 15000));
+                var member = PinMember(rig, senator.UID);
+                var activate = member.GetNodeOrNull<Button>("ActivateAbility");
+                var tap = member.GetNodeOrNull<Button>("TapForMana");
+                Assert.IsNotNull(activate, "可激活的资产应显示行动");
+                Assert.IsNotNull(tap, "可横置的资产应同时显示取费");
+                Assert.AreEqual(activate.GlobalPosition.Y, tap.GlobalPosition.Y);
+                Assert.IsTrue(activate.GetGlobalRect().End.X < tap.GlobalPosition.X);
+                rig.Arena.GetNode<CardBadgePeek>("CardBadgePeek").HideNow();
                 rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => FindWindow<AssetGestureChoiceWindow>(rig.Arena) is { Visible: true, PlayDisabled: false }, 15000));
@@ -1185,6 +1227,10 @@ namespace Script.Tests
                 ui.CovertRevealRequested += _ => notifications++;
                 PressDoubleClick(ui);
                 Assert.AreEqual(0, notifications, "受限控件不发出现身请求");
+                var notice = FindWindow<OnlineNoticeWindow>(rig.Arena);
+                Assert.IsTrue(notice?.MessageForTest?.Contains("你的行动步骤") == true, "双击置灰的暗藏者应解释现身限制");
+                Assert.IsFalse(opponent.LastSnapshot.View.PaidRevealBlockReasons?.ContainsKey(covert.UID) == true);
+                notice.DismissForTest();
                 int mana = game.PlayerManager.GetAvailableMana(2);
                 Assert.IsTrue(covert.IsCovert);
 
@@ -3427,6 +3473,164 @@ namespace Script.Tests
             Assert.IsTrue(scoreRect.Size.X > scoreRect.Size.Y);
         }
 
+        public sealed class HandControlsGuiTests : TestRunner
+        {
+            public void Test点选手牌_查看后打出_地区卡只提交一次() => VerifyClick(HandPlayMode.Click);
+            public void Test双模式_轻点与拖动互斥() => VerifyClick(HandPlayMode.Both);
+
+            public void Test对局设置_右上角入口与已有手牌即时切换()
+            {
+                using var rig = StartRig(mode: HandPlayMode.Click);
+                var arena = rig.Arena;
+                arena.SwitchViewSeat(1);
+                AdvanceToFirstTurn(rig);
+                BtFixture.Action(rig.Host.Game);
+                var source = BtFixture.Hand(rig.Host.Game, "JC110_xianrendelvdi");
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(arena, () => arena.CardUIForTest(source.UID) != null, 10000));
+                PumpArena(arena, 500);
+                var ui = arena.CardUIForTest(source.UID);
+                Assert.IsFalse(ui.CanDrag);
+                var pm = arena.GetNode<Button>("PmPad/Strip");
+                var history = arena.GetNode<Button>("MatchHistory/HistoryButton");
+                var settings = arena.GetNode<Button>("SettingsButton");
+                var asset = arena.GetNode<Control>("Player2Area/AssetContainer").GetGlobalRect();
+                float end = 0;
+                foreach (var button in new[] { pm, history, settings })
+                {
+                    var rect = button.GetGlobalRect();
+                    Assert.IsTrue(button.IsVisibleInTree() && !button.Disabled, button.Text);
+                    Assert.AreEqual(pm.GlobalPosition.Y, rect.Position.Y);
+                    Assert.AreEqual(pm.Size.Y, rect.Size.Y);
+                    Assert.IsTrue(rect.Position.X > end && !rect.Intersects(asset), $"{button.Text} {rect} / {asset}");
+                    MoveMouseTo(arena, rect.GetCenter());
+                    Assert.AreEqual(button, arena.GetViewport().GuiGetHoveredControl(), button.Text);
+                    end = rect.End.X;
+                }
+                Assert.IsTrue(Mathf.Abs(end - arena.GetGlobalRect().End.X + MatchHistoryDrawer.EntryEdge) < 1);
+                var bar = arena.GetNode<HBoxContainer>("Player1Area/PassActionBar");
+                bar.Notification((int)Container.NotificationSortChildren);
+                var bottom = new Control[] {
+                    arena.GetNode<Button>("Player1Area/EstablishAssetButton"),
+                    arena.GetNode<Button>("Player1Area/DeployCovertButton"),
+                    bar.GetNode<Button>("PassButton"), bar.GetNode<PanelContainer>("AutoPassGroup"),
+                    bar.GetNode<Button>("SmartPassButton")
+                };
+                for (int i = 1; i < bottom.Length; ++i)
+                    Assert.IsTrue(Mathf.Abs(bottom[i].GetGlobalRect().Position.X -
+                        bottom[i-1].GetGlobalRect().End.X - 8) < 1, "底栏各组间距应统一为8");
+                foreach (string player in new[] { "Player1Area", "Player2Area" })
+                {
+                    var score = arena.GetNode<Control>(player + "/ScoreZone").GetGlobalRect();
+                    foreach (string pile in new[] { "DeckZone", "GraveyardZone" })
+                        Assert.IsFalse(score.Intersects(arena.GetNode<Control>(player + "/" + pile).GetGlobalRect()),
+                            player + " 分数区不能与" + pile + "重叠");
+                }
+                GuiInputDriver.Click(arena, settings.GetGlobalRect().GetCenter());
+                var dialog = arena.GetNodeOrNull<SettingsWindow>("SettingsWindow");
+                Assert.IsTrue(dialog?.Visible == true, "点击设置打开与首页共用的窗口");
+                var tabs = dialog.GetNode<TabBar>("Content/Tabs");
+                tabs.CurrentTab = 2;
+                var selector = dialog.GetNode<OptionButton>("Content/HandPlayMode");
+                Assert.AreEqual((int)HandPlayMode.Click, selector.Selected);
+                int before = arena.IntentSentCountForTest;
+                foreach (var mode in new[] { HandPlayMode.Both, HandPlayMode.Click, HandPlayMode.Drag })
+                {
+                    rig.SetMode(mode); // 只修改设置的内存值，避免覆盖用户配置文件。
+                    arena._Process(0);
+                    Assert.AreEqual(mode != HandPlayMode.Click, ui.CanDrag);
+                }
+                dialog.YieldToMatch();
+                Assert.IsFalse(dialog.Visible);
+                GuiInputDriver.Click(arena, settings.GetGlobalRect().GetCenter());
+                Assert.IsTrue(dialog.Visible);
+                Assert.AreEqual((int)HandPlayMode.Drag, selector.Selected);
+                Assert.AreEqual(before, arena.IntentSentCountForTest);
+                dialog.YieldToMatch();
+            }
+
+            private static void VerifyClick(HandPlayMode selected)
+            {
+                using var rig = StartRig(mode: selected);
+                var arena = rig.Arena;
+                arena.SwitchViewSeat(1);
+                AdvanceToFirstTurn(rig);
+                var game = rig.Host.Game;
+                var tm = game.TurnManager;
+                tm.JumpToPhase(TurnManager.TurnPhase.ActionFirst, 1, out _);
+                if (tm.PriorityPlayerId != 1) tm.JumpToPhase(TurnManager.TurnPhase.ActionSecond, 1, out _);
+                game.PlayerManager.GrantTemporaryMana(1, 20);
+                var role = PickHandCharacter(rig);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(arena, () => arena.CardUIForTest(role.UID) != null &&
+                    ((IMatchClientView)rig.Launcher.Seat1).ClientTurnManager?.CurrentPhase == tm.CurrentPhase, 15000));
+                PumpArena(arena, 400);
+                var ui = arena.CardUIForTest(role.UID);
+                PumpCardToTarget(ui);
+                Assert.AreEqual(selected == HandPlayMode.Both, ui.CanDrag);
+                var vp = ui.GetViewport();
+                void Tap(Vector2 pos)
+                {
+                    vp.PushInput(new InputEventMouseMotion { Position = pos, GlobalPosition = pos }, true);
+                    foreach (bool pressed in new[] { true, false })
+                        vp.PushInput(new InputEventMouseButton { Position = pos, GlobalPosition = pos,
+                            ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
+                }
+                int count = arena.PlayCardSentCountForTest;
+                var origin = ui.GetVisualGlobalRect().GetCenter();
+                vp.PushInput(new InputEventMouseMotion { Position = origin, GlobalPosition = origin }, true);
+                vp.PushInput(new InputEventMouseButton { Position = origin, GlobalPosition = origin, ButtonIndex = MouseButton.Left, Pressed = true }, true);
+                Assert.IsFalse(ui.IsDragging, "按下时还不能判定拖拽");
+                var displaced = origin + new Vector2(24, 0);
+                vp.PushInput(new InputEventMouseMotion { Position = displaced, GlobalPosition = displaced, ButtonMask = MouseButtonMask.Left }, true);
+                Assert.AreEqual(selected == HandPlayMode.Both, ui.IsDragging);
+                vp.PushInput(new InputEventMouseButton { Position = displaced, GlobalPosition = displaced, ButtonIndex = MouseButton.Left, Pressed = false }, true);
+                Assert.AreEqual(count, arena.PlayCardSentCountForTest);
+                if (selected == HandPlayMode.Both)
+                {
+                    var view = ((IMatchClientView)rig.Launcher.Seat1).LastSnapshot.View;
+                    view.ActivatableUids.Add(role.UID);
+                    view.ActivationAbilities.Add(new Script.Net.ActivationAbilitySnap
+                        { SourceUid = role.UID, EffectId = "ui_test", Activatable = true });
+                }
+                Tap(ui.GetVisualGlobalRect().GetCenter());
+                var preview = arena.GetNode<CardHoverPreview>("CardHoverPreview");
+                Assert.AreEqual(role.UID, preview.Current?.UID, "点击只查看");
+                Assert.IsTrue(preview.ClickPinned);
+                var play = preview.GetNode<Button>("PlayFromHand");
+                Assert.IsTrue(play.IsVisibleInTree(), "应出现打出按钮");
+                var backdrop = preview.GetNode<Panel>("HandPreviewBackdrop").GetGlobalRect();
+                var face = preview.GetFrameGlobalRect();
+                var button = play.GetGlobalRect();
+                if (selected == HandPlayMode.Both)
+                {
+                    var action = preview.GetNode<Button>("ActivateAbility").GetGlobalRect();
+                    Assert.AreEqual(action.Position.Y, button.Position.Y);
+                    Assert.IsTrue(action.Position.X > button.End.X && backdrop.Encloses(action));
+                    button = button.Merge(action);
+                }
+                Assert.IsTrue(button.Position.Y >= face.End.Y && Mathf.Abs(button.GetCenter().X - face.GetCenter().X) < 1,
+                    "打出按钮位于卡图正下方");
+                Assert.IsTrue(backdrop.Encloses(face) && backdrop.Encloses(button) && vp.GetVisibleRect().Grow(1).Encloses(backdrop),
+                    "黑底应同时包住卡图、按钮并留在视口内");
+                Tap(play.GetGlobalRect().GetCenter());
+                Assert.AreEqual(count, arena.PlayCardSentCountForTest);
+                var area = game.AreaManager.GetOrderedAreaUids().First();
+                var slot = arena.AreaSlotForTest(area);
+                Assert.IsTrue(slot.IsTargetSelectable, "打出后可选地区");
+                if (selected == HandPlayMode.Both)
+                {
+                    var window = arena.GetChildren().OfType<TargetSelectionWindow>().First(w => w.Visible);
+                    window.OnCancelled.Invoke();
+                    Assert.IsTrue(preview.ClickPinned && !slot.IsTargetSelectable);
+                    Assert.AreEqual(count, arena.PlayCardSentCountForTest);
+                    Tap(play.GetGlobalRect().GetCenter());
+                }
+                Tap(slot.GetAreaCardUI().GetVisualGlobalRect().GetCenter());
+                Assert.AreEqual(count + 1, arena.PlayCardSentCountForTest, "点地区只提交一次");
+            }
+        }
+
         public void TestDragToPlay_手牌角色拖到地区卡面()
         {
             Rig rig = null;
@@ -4402,17 +4606,27 @@ namespace Script.Tests
             return null;
         }
 
-        /// <summary>读某张卡 UI 右下角指示物角标的文字（`CardBadges` 的 `__CardCounters` 根 + `CounterN` 标签）。</summary>
+        /// <summary>逐页点读角色标志，确认每页只显示一种并循环回到原页。</summary>
         private static List<string> BadgeTexts(ArenaOl arena, string uid)
         {
             var list = new List<string>();
             var ui = arena?.CardUIForTest(uid);
             if (ui == null || !GodotObject.IsInstanceValid(ui)) return list;
-            var root = ui.GetNodeOrNull<Control>("__CardCounters");
-            if (root == null) return list;
-            foreach (var n in root.GetChildren())
-                if (n is CounterGlyph glyph && glyph.Visible && glyph.Icon != null)
-                    list.Add(glyph.Text);
+            var root = ui.GetNodeOrNull<BattleCounters>("__CardCounters");
+            if (root == null || !root.IsVisibleInTree()) return list;
+            using var tap = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = root.GetRect().GetCenter() };
+            int pages = root.GetChildCount();
+            for (int i = 0; i < pages; i++)
+            {
+                var glyph = root.GetChildren().OfType<CounterGlyph>().SingleOrDefault(x => x.Visible);
+                if (glyph?.Icon == null) break;
+                list.Add(glyph.Text);
+                if (!root.HasOverflow) break;
+                tap.Pressed = true;
+                Assert.IsTrue(root.HandleInput(tap));
+                tap.Pressed = false;
+                Assert.IsTrue(root.HandleInput(tap));
+            }
             return list;
         }
 
@@ -5685,9 +5899,16 @@ namespace Script.Tests
             }
 
             [Scenario("SCN-XG018-NETWORK-ASSET-CHARACTER-PLAY")]
-            public void TestNetXG018_资产区选择打出后可以点地区()
+            public void TestNetXG018_资产区选择打出后可以点地区() => VerifyXG018(HandPlayMode.Drag);
+            public void TestXG018_资产打出点击() => VerifyXG018(HandPlayMode.Click);
+            public void TestXG018_资产打出混合() => VerifyXG018(HandPlayMode.Both);
+
+            public void TestXG018_主动取费后打出() => VerifyXG018(HandPlayMode.Click, true);
+            public void TestXG018_混合主动取费后打出() => VerifyXG018(HandPlayMode.Both, true);
+
+            private static void VerifyXG018(HandPlayMode mode, bool tapFirst = false)
             {
-                using var rig = StartRig();
+                using var rig = StartRig(mode: mode);
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -5702,11 +5923,31 @@ namespace Script.Tests
                 rig.Host.PushSnapshot();
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => client.LastSnapshot?.View?.AssetPlayUids?.Contains(monk.UID) == true
                     && rig.Arena.AnyCardUIForTest(monk.UID) != null, 15000));
-                rig.Arena.SimulatePileMemberActivatedForTest(monk.UID);
-                var gesture = FindWindow<AssetGestureChoiceWindow>(rig.Arena);
-                Assert.IsTrue(gesture is { Visible: true });
-                ButtonsOf(gesture).Single(b => b.Text.StartsWith("从资产区打出")).EmitSignal(BaseButton.SignalName.Pressed);
-                Assert.IsTrue(PumpUntilArena(rig.Arena, () => monk.IsTapped
+                AssetGestureChoiceWindow gesture = null;
+                if (mode == HandPlayMode.Drag)
+                {
+                    rig.Arena.SimulatePileMemberActivatedForTest(monk.UID);
+                    gesture = FindWindow<AssetGestureChoiceWindow>(rig.Arena);
+                    Assert.IsTrue(gesture is { Visible: true });
+                    ButtonsOf(gesture).Single(b => b.Text.StartsWith("从资产区打出")).EmitSignal(BaseButton.SignalName.Pressed);
+                }
+                else
+                {
+                    var preview = PinMember(rig, monk.UID);
+                    Assert.IsNotNull(preview.GetNodeOrNull<Button>("PlayAsset"));
+                    Assert.IsNotNull(preview.GetNodeOrNull<Button>("TapForMana"));
+                    if (tapFirst)
+                    {
+                        Press(rig, preview, "TapForMana");
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => monk.IsTapped &&
+                            rig.Arena.CardUIForTest(monk.UID)?.Instance?.IsTapped == true, 4000));
+                        Assert.AreEqual(9, game.PlayerManager.GetTemporaryMana(1));
+                        preview = PinMember(rig, monk.UID);
+                    }
+                    Press(rig, preview, "PlayAsset");
+                }
+                bool tapped = mode == HandPlayMode.Drag || tapFirst;
+                Assert.IsTrue(PumpUntilArena(rig.Arena, () => monk.IsTapped == tapped
                     && (!GodotObject.IsInstanceValid(gesture) || !gesture.Visible)
                     && FindWindow<TargetSelectionWindow>(rig.Arena) is { Visible: true }, 15000));
                 Assert.IsTrue(rig.Arena.ActivationTargetSelectionActiveForTest, "资产角色打出后应进入选地区");
@@ -5720,7 +5961,7 @@ namespace Script.Tests
                 int exposed2 = CouncilMarks.CountFor(game.ZoneManager, 2, CouncilMarks.Exposed);
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => !game.StackManager.IsEmpty, 15000),
                     "点击地区应通过客户端上行并使角色入栈");
-                Assert.AreEqual(6, game.PlayerManager.GetTemporaryMana(1), "原有8 + 自动横置1 - 实付3");
+                Assert.AreEqual(tapped ? 6 : 5, game.PlayerManager.GetTemporaryMana(1), "原有8 + 横置所得 - 实付3");
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
                 {
                     var pending = rig.Host.Gateway.PeekPendingRequest(1);
@@ -5763,14 +6004,16 @@ namespace Script.Tests
                     Assert.IsTrue(rig.Arena.SwitchViewSeat(seat));
                     rig.Host.PushSnapshot();
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => CanUse(client) && rig.Arena.CardUIForTest(club.UID) != null, 15000));
-                    rig.Arena.SimulateBadgeMemberActivatedForTest(club.UID);
+                    if (seat == 1) rig.Arena.SimulateBadgeMemberActivatedForTest(club.UID);
+                    else PinMember(rig, club.UID).GetNode<Button>("ActivateAbility").EmitSignal(Button.SignalName.Pressed);
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
                         !game.StackManager.IsEmpty || rig.Host.Gateway.PeekPendingRequest(seat) != null, 15000));
                     if (game.StackManager.IsEmpty)
                     {
                         var request = rig.Host.Gateway.PeekPendingRequest(seat);
                         Assert.IsTrue(request.OptionUids.Contains(pay.UID), "只能用发动方自己的牌支付");
-                        client.SendChoiceResult(new ChoiceResult { RequestId = request.RequestId, SelectedUid = pay.UID });
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.ActivationTargetSelectionActiveForTest, 8000), "支付选手牌窗");
+                        FindWindow<TargetSelectionWindow>(rig.Arena).PickFromArena(pay.UID);
                     }
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => !game.StackManager.IsEmpty, 15000));
                     Assert.AreEqual(Script.Enums.CardZone.Graveyard, pay.CurrentZone);
@@ -5802,9 +6045,13 @@ namespace Script.Tests
             ///  · 候选只含**相邻地区**的**敌方**角色（同地区、本方、非相邻都不入）。
             /// </summary>
             [Scenario("SCN-XG025-NETWORK-SEALED-BADGE-ACTIVATION")]
-            public void TestNetXG025_角色封印徽章可发动而秘社封印不可()
+            public void TestNetXG025_角色封印徽章可发动而秘社封印不可() => VerifyXG025(HandPlayMode.Drag);
+            public void TestXG025_角色封印点击() => VerifyXG025(HandPlayMode.Click);
+            public void TestXG025_角色封印混合() => VerifyXG025(HandPlayMode.Both);
+
+            private static void VerifyXG025(HandPlayMode mode)
             {
-                using var rig = StartRig();
+                using var rig = StartRig(mode: mode);
                 AdvanceToFirstTurn(rig);
                 var game = rig.Host.Game;
                 BtFixture.Action(game);
@@ -5853,7 +6100,14 @@ namespace Script.Tests
                     "对手那一席不得到「可发动」结论（不是双方可发动能力）");
 
                 // 从**角色封印徽章**双击发动（面板成员 → 双击出口 → 取目标态）
-                rig.Arena.SimulateBadgeMemberActivatedForTest(ghost.UID);
+                var ghostPreview = PinMember(rig, ghost.UID);
+                Assert.IsNotNull(ghostPreview.GetNodeOrNull<Button>("ActivateAbility"), "角色封印可激活");
+                if (mode == HandPlayMode.Drag)
+                {
+                    rig.Arena.GetNode<CardBadgePeek>("CardBadgePeek").HideNow();
+                    rig.Arena.SimulateBadgeMemberActivatedForTest(ghost.UID);
+                }
+                else Press(rig, ghostPreview, "ActivateAbility");
                 Assert.IsTrue(rig.Arena.ActivationTargetSelectionActiveForTest,
                     "★徽章双击后进入「场上点选激活目标」态");
                 Assert.AreEqual(1, rig.Arena.ActivationLegalTargetCountForTest,
@@ -5957,45 +6211,47 @@ namespace Script.Tests
                     game.PlayerManager.GrantTemporaryMana(1, 8);
                     int before = game.PlayerManager.GetAvailableMana(1);
                     rig.Host.PushSnapshot();
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(spell.UID)?.CanDrag == true, 15000));
-                    Assert.IsTrue(TryDragHandCardOnce(rig, spell.UID, JzWmFixture.Area(game)));
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.CardUIForTest(spell.UID)?.CanDrag == true, 15000), "XG043 第" + picked + "轮可拖动");
+                    // 连续弃牌后等整手牌移位及上一张选牌窗退场，避免用正在重叠的牌心作触点。
+                    PumpArena(rig.Arena, 450);
+                    Assert.IsTrue(TryDragHandCardOnce(rig, spell.UID, JzWmFixture.Area(game)), "XG043 第" + picked + "轮开始拖动");
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Host.Gateway.PeekPendingRequest(1)?.RequestKind
-                        == ChoiceRequest.Kind.SelectPlayer, 15000));
+                        == ChoiceRequest.Kind.SelectPlayer, 15000), "XG043 第" + picked + "轮出现选玩家请求");
                     var request = rig.Host.Gateway.PeekPendingRequest(1);
-                    Assert.IsTrue(request.OptionPlayerIds.ToHashSet().SetEquals(new[] { 1, 2 }));
+                    Assert.IsTrue(request.OptionPlayerIds.ToHashSet().SetEquals(new[] { 1, 2 }), "XG043 第" + picked + "轮选项包括双方");
                     Assert.AreEqual(before, game.PlayerManager.GetAvailableMana(1));
-                    Assert.IsTrue(game.StackManager.IsEmpty);
+                    Assert.IsTrue(game.StackManager.IsEmpty, "XG043 第" + picked + "轮选人前空堆叠");
                     string label = picked == 0 ? "放弃" : request.OptionLabels[request.OptionPlayerIds.IndexOf(picked)];
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindChoicePanel(rig.Arena, label) != null, 15000));
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => FindChoicePanel(rig.Arena, label) != null, 15000), "XG043 第" + picked + "轮选人弹窗");
                     var panel = FindChoicePanel(rig.Arena, label);
                     ButtonsOf(panel).Single(b => b.Text == label).EmitSignal(BaseButton.SignalName.Pressed);
                     if (picked == 0)
                     {
                         Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Host.Gateway.PeekPendingRequest(1) == null
-                            && !game.TurnManager.IsAtomicLocked, 15000));
+                            && !game.TurnManager.IsAtomicLocked, 15000), "XG043 第" + picked + "轮取消后解锁");
                         Assert.AreEqual(before, game.PlayerManager.GetAvailableMana(1));
                         Assert.AreEqual(Script.Enums.CardZone.Hand, spell.CurrentZone);
-                        Assert.IsTrue(game.StackManager.IsEmpty);
+                        Assert.IsTrue(game.StackManager.IsEmpty, "XG043 第" + picked + "轮取消后空堆叠");
                         continue;
                     }
-                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => game.StackManager.Top?.SourceCardUid == spell.UID, 15000));
+                    Assert.IsTrue(PumpUntilArena(rig.Arena, () => game.StackManager.Top?.SourceCardUid == spell.UID, 15000), "XG043 第" + picked + "轮法术入栈");
                     Assert.AreEqual(picked, game.StackManager.Top.TargetPlayerId);
                     Assert.AreEqual(before - 3, game.PlayerManager.GetAvailableMana(1));
-                    var seat = (IMatchClientView)(picked == 1 ? rig.Launcher.Seat1 : rig.Launcher.Seat2);
                     JzWmFixture.Invoke(game, "ResolveStackTop");
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Host.Gateway.PeekPendingRequest(picked)?.RequestKind
-                        == ChoiceRequest.Kind.SelectHandCard, 15000));
+                        == ChoiceRequest.Kind.SelectHandCard, 15000), "XG043 第" + picked + "轮弃牌窗口");
                     Assert.IsNull(rig.Host.Gateway.PeekPendingRequest(3 - picked));
                     for (int i = 0; i < 2; i++)
                     {
                         var discard = rig.Host.Gateway.PeekPendingRequest(picked);
                         Assert.IsNotNull(discard);
-                        seat.SendChoiceResult(new ChoiceResult { RequestId = discard.RequestId, SelectedUid = discard.OptionUids[0] });
+                        Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.ActivationTargetSelectionActiveForTest, 8000), "弃牌选手牌窗");
+                        FindWindow<TargetSelectionWindow>(rig.Arena).PickFromArena(discard.OptionUids[0]);
                         Assert.IsTrue(PumpUntilArena(rig.Arena, () =>
-                            rig.Host.Gateway.PeekPendingRequest(picked)?.RequestId != discard.RequestId, 15000));
+                            rig.Host.Gateway.PeekPendingRequest(picked)?.RequestId != discard.RequestId, 15000), "XG043 第" + picked + "轮弃牌响应");
                     }
                     Assert.IsTrue(PumpUntilArena(rig.Arena, () => spell.CurrentZone == Script.Enums.CardZone.Graveyard
-                        && !game.TurnManager.IsAtomicLocked, 15000));
+                        && !game.TurnManager.IsAtomicLocked, 15000), "XG043 第" + picked + "轮结算完毕");
                 }
             }
         }

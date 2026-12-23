@@ -39,12 +39,32 @@ namespace Script.UI
         private long _anchorSeq;
         private float _anchorOffset;
 
+        internal Button EntryButton => _entry;
         public bool IsOpen => _panel?.Visible == true;
-        internal const float EntryWidth = 176f;
-        internal const float EntryHeight = 44f;
         internal const float EntryEdge = 16f;
-        internal const float EntryTop = 76f;
-        internal const float EntryGap = 8f;
+        internal const float PanelTop = 64f;
+        private const float EntryGap = 8f;
+        private const float SideWidth = 112f;
+        private const float HistoryWidth = 160f;
+
+        // 保留各面板原本的焦点及命中处理，统一以右边缘定位三个入口。
+        internal enum Tool { Pm, History, Settings }
+        internal static void PlaceEntry(Button button, Tool tool)
+        {
+            float right = EntryEdge + (tool switch
+            {
+                Tool.Pm => SideWidth + HistoryWidth + 2 * EntryGap,
+                Tool.History => SideWidth + EntryGap,
+                _ => 0f
+            });
+            UITheme.ApplySecondaryButton(button, shellFeedback: true);
+            button.AddThemeFontSizeOverride("font_size", 20);
+            button.AnchorLeft = button.AnchorRight = 1;
+            button.OffsetLeft = -right - (tool == Tool.History ? HistoryWidth : SideWidth);
+            button.OffsetRight = -right;
+            button.OffsetTop = 10;
+            button.OffsetBottom = PanelTop - EntryGap;
+        }
         internal event System.Action Opening;
 
         public override void _Ready()
@@ -55,8 +75,9 @@ namespace Script.UI
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
             _entry = MakeButton("操作历史");
-            UITheme.ApplySecondaryButton(_entry, shellFeedback: true);
+            _entry.Name = "HistoryButton";
             AddChild(_entry);
+            PlaceEntry(_entry, Tool.History);
             _entry.Pressed += () => SetOpen(!_open);
 
             _panel = new PanelContainer { Visible = false, MouseForcePassScrollEvents = false };
@@ -112,9 +133,7 @@ namespace Script.UI
         private void LayoutDrawer()
         {
             float width = Mathf.Min(390, Size.X * 0.42f);
-            _entry.Position = new Vector2(Mathf.Max(0, Size.X - EntryEdge - EntryWidth), EntryTop);
-            _entry.Size = new Vector2(EntryWidth, EntryHeight);
-            _panel.Position = new Vector2(Mathf.Max(0, _entry.Position.X - EntryGap - width), EntryTop);
+            _panel.Position = new Vector2(Mathf.Max(0, Size.X - EntryEdge - width), PanelTop);
             _panel.Size = new Vector2(width, Mathf.Max(160, Size.Y - 156));
         }
 

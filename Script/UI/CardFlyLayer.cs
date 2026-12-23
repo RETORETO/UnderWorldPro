@@ -372,6 +372,16 @@ namespace Script.UI
 
             Node parent = card.GetParent();
             if (parent == null) return false;
+            // 离场投影已脱离战场索引，后续离栈刷新不会再触达它。保留落地后仍在场的卡。
+            if (!keepOnLand)
+            {
+                switch (card)
+                {
+                    case CardUI field: field.SetStackMark(default); break;
+                    case CouncilCardUI council: council.SetStackMark(default); break;
+                    case AreaCardUI area: area.SetStackMark(default); break;
+                }
+            }
             // 【P2a】允许已经挂在本层的卡（`AdoptFresh` 的预测卡先 AddChild 才有 GlobalPosition 可比）：
             // 只有父节点不是本层时才搬家，避免"自己从自己身上 RemoveChild"。
             if (parent != this)

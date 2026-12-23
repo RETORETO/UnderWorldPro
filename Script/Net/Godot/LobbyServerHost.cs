@@ -24,6 +24,7 @@ namespace Script.Net.Godot
 
         public ServerHost Host => _host;
         public LobbyServer Lobby => _lobby;
+        internal ServerMatchFactory LocalFactory => _transport is LocalMatchTransport ? _matchFactory : null;
         public ServerConfig Config { get; private set; }
         /// <summary>是否已成功启动（端口占用等失败时为 false）。</summary>
         public bool Started { get; private set; }

@@ -1917,7 +1917,7 @@ JC128@Cards/Cost,JC128,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,
 JC128@Effects/JC128_A_BribeOrSacrifice,JC128,ability,player,JC128_A_BribeOrSacrifice,,Effects/JC128_A_BribeOrSacrifice,,OnSorceryCast,BribeOrSacrifice,Target,TARGET.ELIGIBILITY,8294e27375256f3b,1
 JC128@Effects/JC128_A_BribeOrSacrifice/Actions/0,JC128,action,player,JC128_A_BribeOrSacrifice,,Effects/JC128_A_BribeOrSacrifice/Actions/0,JC128@Effects/JC128_A_BribeOrSacrifice,,BribeOrSacrifice,"Args=3,角色",,81e98ed8843d7e5d,1
 JC129@Cards/Cost,JC129,card,player,,Cost,Cards/Cost,,,,Cost=3,,17e9d5fa18d8b302,1
-JC129@Effects/JC129_1_GainControlUntilEndOfTurn,JC129,ability,player,JC129_1_GainControlUntilEndOfTurn,,Effects/JC129_1_GainControlUntilEndOfTurn,,OnSorceryCast,GainControl,Target,TARGET.ELIGIBILITY,c13cc639d510632a,1
+JC129@Effects/JC129_1_GainControlUntilEndOfTurn,JC129,ability,player,JC129_1_GainControlUntilEndOfTurn,,Effects/JC129_1_GainControlUntilEndOfTurn,,OnSorceryCast,GainControl,Target,TARGET.ELIGIBILITY,cb209457af9b645a,1
 JC129@Effects/JC129_1_GainControlUntilEndOfTurn/Actions/0,JC129,action,player,JC129_1_GainControlUntilEndOfTurn,,Effects/JC129_1_GainControlUntilEndOfTurn/Actions/0,JC129@Effects/JC129_1_GainControlUntilEndOfTurn,,GainControl,"Args=目标,直到回合结束",,ae301924bdc9a0df,1
 JC130@Cards/Cost,JC130,card,player,,Cost,Cards/Cost,,,,Cost=2,,17e671fa18d5d33f,1
 JC130@Effects/JC130_1_DrawTwoDiscardOne,JC130,ability,player,JC130_1_DrawTwoDiscardOne,,Effects/JC130_1_DrawTwoDiscardOne,,OnSorceryCast,Discard;Draw,,ACTION.COMPLETION;CHOICE.PROTOCOL,a1aa31c3b84ad44a,1
@@ -3153,9 +3153,9 @@ WM071@Cards/UniqueField,WM071,cardRule,player,,UniqueField,Cards/UniqueField,,,,
 WM071@Effects/WM071_1_Leader,WM071,ability,player,WM071_1_Leader,,Effects/WM071_1_Leader,,Continuous,,,,70af73e4e50693e8,1
 WM071@Effects/WM071_1b_Confusion,WM071,ability,player,WM071_1b_Confusion,,Effects/WM071_1b_Confusion,,Continuous,,,,caecdee0e134e98c,1
 WM071@Effects/WM071_2_ManeuverIfSecret,WM071,ability,player,WM071_2_ManeuverIfSecret,,Effects/WM071_2_ManeuverIfSecret,,Continuous,,PrereqKind=CouncilMark,,211fc638e4677404,1
-WM071@Effects/WM071_3_RebirthFromGraveyard,WM071,ability,player,WM071_3_RebirthFromGraveyard,,Effects/WM071_3_RebirthFromGraveyard,,OnEnterGraveyard,ShuffleIntoDeck,,,06e3dc27006d152c,1
+WM071@Effects/WM071_3_RebirthFromGraveyard,WM071,ability,player,WM071_3_RebirthFromGraveyard,,Effects/WM071_3_RebirthFromGraveyard,,OnEnterGraveyard,ShuffleIntoDeck,RequireSourceVersionUnchanged,IDENTITY.SELECTED_OBJECT,330f9f7a49563831,1
 WM071@Effects/WM071_3_RebirthFromGraveyard/Actions/0,WM071,action,player,WM071_3_RebirthFromGraveyard,,Effects/WM071_3_RebirthFromGraveyard/Actions/0,WM071@Effects/WM071_3_RebirthFromGraveyard,,ShuffleIntoDeck,Args=自身,,8693c6055d31d1af,1
-WM071@Effects/WM071_3b_RebirthFromSealed,WM071,ability,player,WM071_3b_RebirthFromSealed,,Effects/WM071_3b_RebirthFromSealed,,OnSealed,ShuffleIntoDeck,,,a5bbe58bdce0a8e2,1
+WM071@Effects/WM071_3b_RebirthFromSealed,WM071,ability,player,WM071_3b_RebirthFromSealed,,Effects/WM071_3b_RebirthFromSealed,,OnSealed,ShuffleIntoDeck,RequireSourceVersionUnchanged,IDENTITY.SELECTED_OBJECT,fa1a03e12cf76b68,1
 WM071@Effects/WM071_3b_RebirthFromSealed/Actions/0,WM071,action,player,WM071_3b_RebirthFromSealed,,Effects/WM071_3b_RebirthFromSealed/Actions/0,WM071@Effects/WM071_3b_RebirthFromSealed,,ShuffleIntoDeck,Args=自身,,8693c6055d31d1af,1
 WM071@Effects/WM071_4_EndSearchDreamCharacter,WM071,ability,player,WM071_4_EndSearchDreamCharacter,,Effects/WM071_4_EndSearchDreamCharacter,,OnTurnEnded,Search,,CHOICE.PROTOCOL,b10bc3aa06f2eb62,1
 WM071@Effects/WM071_4_EndSearchDreamCharacter/Actions/0,WM071,action,player,WM071_4_EndSearchDreamCharacter,,Effects/WM071_4_EndSearchDreamCharacter/Actions/0,WM071@Effects/WM071_4_EndSearchDreamCharacter,,Search,"Args=类别:角色;子类别:梦境,梦魇",CHOICE.PROTOCOL,68d60166ee518e1d,1

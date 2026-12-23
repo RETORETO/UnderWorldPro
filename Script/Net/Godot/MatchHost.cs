@@ -26,13 +26,13 @@ namespace Script.Net.Godot
     ///   · 卡组可由 `GameInitializer.P1DeckOverride/P2DeckOverride` 显式指定，服务端不再读 UI 单例。
     ///   （`EffectEngine.Instance`/`CardManager.Instance`/`TurnManager.Instance` 仅作未注入时的兜底，生产路径不依赖。）
     /// </summary>
-    public class MatchHost : IRoomMatchHost
+    public partial class MatchHost : IRoomMatchHost
     {
         /// <summary>本场对局标识（房间 id；单场装配器可用 "match_1"）。</summary>
         public string MatchId { get; }
 
         /// <summary>本场对局的服务端权威组合根（**本场独有**的一套 Manager）。</summary>
-        public GameInitializer Game { get; }
+        public GameInitializer Game { get; private set; }
 
         /// <summary>服务端自省/测试：每次下发后给出完整快照（未过滤）。</summary>
         public Action<GameSnapshot> OnServerSnapshot;
@@ -144,6 +144,9 @@ namespace Script.Net.Godot
                 publishStateBeforeChoice: PushSnapshot,
                 projectChoice: (request, seat) => SnapshotFilter.ProjectChoiceTargets(request, seat, Game.CardManager))
             {
+                Replaying = _replaying,
+                Timeline = _timeline,
+                Sequence = _choiceSequence,
                 ChoiceOpened = OnChoiceOpened,
                 ChoiceAnswered = OnChoiceAnswered,
                 AckIssued = (seat, ack) => OnChoiceJudged?.Invoke(seat, ack),
@@ -162,6 +165,7 @@ namespace Script.Net.Godot
 
             // 异步决策续算完成后主动广播快照（避免客户端完成选择后 UI 无反馈）
             _onAsyncSettlementCompletedHandler = RequestSnapshot;
+            Game.TurnManager.OnAsyncRevealDenied += SendRevealDenial;
             Game.TurnManager.OnAsyncSettlementCompleted += _onAsyncSettlementCompletedHandler;
 
             // 【联机开局·第0回合调度步骤】**此处不再触发调度**：
@@ -176,6 +180,7 @@ namespace Script.Net.Godot
 
             // 【行动权超时 · 2026-11-05】建局即起表：建局时优先权可能已经确立（`PriorityPlayerId=1/2`），
             // 不为此起表的话"先手玩家挂机"永远不会被判负。之后的每次转移由 `OnPriorityChanged` 接管。
+            if (_replaying) return;
             _clock = new ActionClock(ActionTimeoutMs > 0 ? ActionTimeoutMs : ActionClock.DefaultTimeoutMs);
             if (Game.TurnManager != null)
             {
@@ -231,10 +236,26 @@ namespace Script.Net.Godot
         public void StopServing()
         {
             if (!_serving) return;
+            DetachGame();
+            _clockSubs.Clear();
+            _seatToSession.Clear();
+            _sessionToSeat.Clear();
+            _snapStreams.Clear();
+            _steps.Clear();
+            _lastCheckpoint = -1;
+            _historyFull = false;
+            _undoRequestedBy = 0;
+            _consented = false;
+            GD.Print($"[MatchHost] {MatchId} 已停止托管");
+        }
+
+        private void DetachGame()
+        {
             _serving = false;
             _publicationPending = false;
             _gateway?.Close();
 
+            if (Game?.TurnManager != null) Game.TurnManager.OnAsyncRevealDenied -= SendRevealDenial;
             if (_onAsyncSettlementCompletedHandler != null && Game?.TurnManager != null)
                 Game.TurnManager.OnAsyncSettlementCompleted -= _onAsyncSettlementCompletedHandler;
             _onAsyncSettlementCompletedHandler = null;
@@ -244,7 +265,6 @@ namespace Script.Net.Godot
             _priorityHandler = null;
             _clock?.ClearAll();
             _clock = null;
-            _clockSubs.Clear();   // 时钟订阅是"本场"状态，重开一局必须归零
 
             if (Game?.PlayerManager != null)
                 Game.PlayerManager.OnGameOver -= OnPlayerManagerGameOver;
@@ -253,11 +273,6 @@ namespace Script.Net.Godot
             if (Game?.CombatManager != null) Game.CombatManager.InputGateway = null;
             // 与 StartServing 对称：解除引擎侧网关注入（避免跨局串扰 / 悬挂网关）
             if (Game?.EffectEngine != null) Game.EffectEngine.InputGateway = null;
-
-            _seatToSession.Clear();
-            _sessionToSeat.Clear();
-            _snapStreams.Clear();   // 【B-2】增量基准是"本场发给这个座位"的状态，重开一局必须归零
-            GD.Print($"[MatchHost] {MatchId} 已停止托管");
         }
 
         private void OnPlayerManagerGameOver(int winnerId)
@@ -464,12 +479,21 @@ namespace Script.Net.Godot
                 return true;
             }
 
+            if (HandleTimelineIntent(sessionId, seat, intent)) return true;
+            var checkpoint = CaptureCheckpoint(intent);
             bool mulligan = Game.TurnManager.IsMulliganPhase;
             using var batch = new PublicationBatch(this);
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.intent");
-            var resultJson = _hub.HandleIntent(sessionId, seat, payload);
+            var resultJson = BlockedPm(intent)
+                ? IntentSerializer.SerializeResult(new IntentResult
+                {
+                    IntentId = intent.IntentId, Success = false, Error = "双方同意开启撤销模式后才能使用 PM 命令。"
+                })
+                : _hub.HandleIntent(sessionId, seat, payload);
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.intent.done");
             bool success = IntentSerializer.DeserializeResult(resultJson)?.Success == true;
+            if (success && !IsOver && intent != null && RebuildGame != null)
+                Remember(new BattleStep { Seat = seat, Action = intent, Before = checkpoint });
             OnIntentJudged?.Invoke(seat, intent, success);
             // 等待选择时，其他意图不能为正在作答的座位续时。调度也只认当前阶段有效的上报。
             if (!IsOver && _clock != null && _gateway.PendingCount() == 0 && _clock.IsTiming(seat)
@@ -496,6 +520,13 @@ namespace Script.Net.Godot
             using var batch = new PublicationBatch(this);
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice");
             bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
+            if (handled && !IsOver && RebuildGame != null && _gateway.LastAck?.Ok == true)
+            {
+                var answer = ChoiceSerializer.DeserializeResult(NetEnvelope.UnwrapPayload(payload));
+                // 同一段前缀跨几次回退，重放时请求序号仍然连续。
+                if (_timeline > 0) answer.RequestId = answer.RequestId[($"t{_timeline}_").Length..];
+                Remember(new BattleStep { Seat = seat, Reply = answer });
+            }
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice.done");
             if (handled && _transport is LocalMatchTransport local) local.OnChoiceProcessed();
             if (handled && !IsOver) PublishActionWindowIfReopened();
@@ -581,6 +612,7 @@ namespace Script.Net.Godot
 
         public void PushSnapshot()
         {
+            if (_replaying) return;
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("snapshot.build");
             // 本地传输只入队，整次同步发布内规则状态不变。回调和远程传输保持独立。
             using var publication = _transport is LocalMatchTransport && OnServerSnapshot == null
@@ -601,6 +633,7 @@ namespace Script.Net.Godot
         private void Publish(GameSnapshot snap, bool fresh)
         {
             if (snap == null) return;
+            StampTimeline(snap);
             _publicationPending = false;
             _publishedActionWindowLocked = snap.ActionWindowLocked;
 
@@ -659,6 +692,15 @@ namespace Script.Net.Godot
         }
 
         /// <summary>座位 → 快照下发流（全量/增量基准）。首次访问自动创建。</summary>
+        private void SendRevealDenial(int seat, string reason)
+        {
+            var session = SessionOfSeat(seat);
+            if (!_serving || string.IsNullOrEmpty(session) || string.IsNullOrEmpty(reason)) return;
+            // 此时原意图已经受理，不关联其它待确认的本地动作。
+            var payload = IntentSerializer.SerializeResult(new IntentResult { Success = false, Error = reason });
+            _transport.SendToSession(session, NetEnvelope.Wrap(NetEnvelope.Types.IntentResult, payload));
+        }
+
         private SnapshotStreamState SnapshotStreamOf(int seat)
         {
             if (!_snapStreams.TryGetValue(seat, out var s))
@@ -688,6 +730,7 @@ namespace Script.Net.Godot
             if (string.IsNullOrEmpty(sid) || !_transport.IsSessionConnected(sid)) return;
             var snap = seat > 0 ? PublicationSource() : Game?.BuildSnapshot();
             if (snap == null) return;
+            StampTimeline(snap);
             var legality = BuildLegalityView(seat);
             SnapshotStreamOf(seat).Reset();
             SendSnapshotToSeat(seat, sid, snap, legality);

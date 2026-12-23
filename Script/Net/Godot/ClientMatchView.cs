@@ -424,6 +424,7 @@ namespace Script.Net.Godot
             GD.Print($"[ClientMatchView] 应用快照 手牌 {before}→{after} 总卡数={snap.Zones.Count} " +
                      $"堆叠={ClientStackManager.Entries.Count} 世界牌堆={ClientWorldDeckManager.Count} 地区={ClientAreaManager.GetOrderedAreaUids().Count} " +
                      $"地区标记={snap.AreaMarks.Count} 阶段={ClientTurnManager.CurrentPhase} 优先权={ClientTurnManager.PriorityPlayerId}");
+            if (LastSnapshot?.Timeline != snap.Timeline) _heldChoice = null;
             LastSnapshot = snap;   // 供晚订阅者（战场页）补帧
             OnClientSnapshot?.Invoke(snap);
         }

@@ -10,6 +10,30 @@ namespace Script.UI
         private CardUI _cardUI;
         private AreaCardUI _areaCardUI;
         private Panel _effectPanel;
+        internal System.Action<StackEntryUI,bool> FocusSource;
+        private Label _rank;
+        internal void SetSourceRank(StackEntry entry, int rank)
+        {
+            if (entry.IsCard || entry.FaceDown || entry.SourceCard?.IsHidden == true || string.IsNullOrEmpty(entry.SourceCardUid))
+            {
+                _rank?.Hide();
+                return;
+            }
+            if (_rank == null)
+            {
+                _rank = new Label { MouseFilter = MouseFilterEnum.Ignore, ZIndex = 6, Position = new Vector2(6,4) };
+                _rank.AddThemeStyleboxOverride("normal",new StyleBoxFlat { BgColor = new Color("101622"), ContentMarginLeft = 5, ContentMarginRight = 5 });
+                AddChild(_rank);
+                MouseEntered += () => FocusSource?.Invoke(this,true);
+                MouseExited += () => FocusSource?.Invoke(this,false);
+            }
+            _rank.Show();
+            bool att = entry.SourceCard?.AttachedTo != null, seal = entry.SourceCard?.SealedBy != null;
+            string title = (att ? "◇附 " : seal ? "◎封 " : "✦ ") + rank;
+            if (_rank.Text == title) return;
+            _rank.Text = title;
+            _rank.AddThemeColorOverride("font_color",att ? CardGlow.Blue : seal ? CardGlow.Pink : CardGlow.Purple);
+        }
         private Label _effectBadge;
         private Label _effectText;
         private TextureRect _triggerCardArt;

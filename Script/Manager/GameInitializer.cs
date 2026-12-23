@@ -67,6 +67,8 @@ public partial class GameInitializer : Node
     /// 正式运行请保持 null（自动生成随机种子）。
     /// </summary>
     [Export] public int DebugSeed = -1;
+    // 正式对局的种子可以为负数（包括 -1），重放时不可套用调试哨兵。
+    internal int? ReplaySeed;
 
     /// <summary>本局加载的 P1 卡组（含卡组与秘社），供 SetupCouncils 按玩家读取秘社；null=该方无专属卡组。</summary>
     private DeckList _deckP1;
@@ -182,7 +184,7 @@ private System.Action<int> _turnStartAuraHandler;
 
         // 0.5 随机源（必须最先创建：DeckManager / WorldDeckManager 洗牌都依赖它）
         //    DebugSeed >= 0 时使用固定种子，牌序可复现；否则自动生成。
-        RandomSource = new SeededRandomSource(DebugSeed >= 0 ? DebugSeed : (int?)null);
+        RandomSource = new SeededRandomSource(ReplaySeed ?? (DebugSeed >= 0 ? DebugSeed : (int?)null));
         if (VerboseSetup) GD.Print($"  🎲 RandomSource 种子 = {((SeededRandomSource)RandomSource).Seed}" +
                  (DebugSeed >= 0 ? "（固定种子，牌序可复现）" : "（自动生成，记录此值可复现本局）"));
 

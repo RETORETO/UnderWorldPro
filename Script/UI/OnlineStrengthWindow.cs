@@ -150,7 +150,7 @@ namespace Script.UI
         /// </summary>
         public void SetGuardNeeds(List<string> uids, List<int> amounts)
         {
-            foreach (var uid in _guardNeed.Keys) FindCardUI?.Invoke(uid)?.ClearDamageDisplay();
+            foreach (var uid in _targetUids) FindCardUI?.Invoke(uid)?.ClearDamageDisplay();
             _guardNeed.Clear();
             _targetUids.Clear();
             if (uids == null) { RefreshAll(); return; }
@@ -198,7 +198,10 @@ namespace Script.UI
             // 所以这里只在伤害池的「增加」方向拦；减少方向与创伤分配一律放行。
             if (!_traumaMode && delta > 0
                 && !GuardAllocationRule.CanAssignDamage(_targetUids, _guardNeed, DamageByUid(), inst.UID ?? ""))
+            {
+                cardUI.RejectAllocation();
                 return false;
+            }
             // 【LC·创伤 N】点卡分配到"当前模式"的池子：伤害模式→伤害池，创伤模式→创伤池。
             var pool = _traumaMode ? _trauma : _damage;
             int left = _traumaMode ? TraumaLeft : DamageLeft;
@@ -265,6 +268,14 @@ namespace Script.UI
         /// </summary>
         private void RefreshAll()
         {
+            var damage = DamageByUid();
+            bool hasPoints = (_traumaMode ? TraumaLeft : DamageLeft) > 0;
+            foreach (var uid in _targetUids)
+            {
+                bool blocked = !_traumaMode && hasPoints &&
+                    !GuardAllocationRule.CanAssignDamage(_targetUids, _guardNeed, damage, uid);
+                FindCardUI?.Invoke(uid)?.SetCombatCandidate(hasPoints && !blocked,blocked);
+            }
             int dmg = SumOf(_damage);
             int tr = SumOf(_trauma);
             bool hasTrauma = _capacity > 0;

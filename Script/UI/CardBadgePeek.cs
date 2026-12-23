@@ -77,6 +77,8 @@ namespace Script.UI
         ///  · 而且总线解析的是"窗口自带浮层"，在面板语境下没有意义。
         /// 名字故意不叫 `CardHoverPreview`，避免被 `CardPreviewBus.ResolveOverlay` 的 `GetNodeOrNull` 误认。
         /// </summary>
+        internal CardHoverPreview MemberPreview => _memberPreview;
+        internal CardBadgePeek NestedPeek => _nested;
         private CardHoverPreview _memberPreview;
 
         /// <summary>成员命中槽 ↔ 镜像卡（几何轮询用；`ShowNear` 每次重建）。</summary>
@@ -225,7 +227,7 @@ namespace Script.UI
             if (!Visible) return false;
             if (GetGlobalRect().Grow(4f).HasPoint(globalPos)) return true;
             if (_memberPreview != null && _memberPreview.IsShowing
-                && _memberPreview.GetFrameGlobalRect().Grow(4f).HasPoint(globalPos)) return true;
+                && (_memberPreview.ContainsGlobalPoint(globalPos) || _memberPreview.GetFrameGlobalRect().Grow(4f).HasPoint(globalPos))) return true;
             // 【2026-11-20】嵌套子窗（含它自己的成员浮层）也算本窗的域：
             // 鼠标移到子窗上时父窗必须保持打开 —— 这正是用户要的"新窗打开不能关掉原本那层"。
             if (_nested != null && GodotObject.IsInstanceValid(_nested) && _nested.ContainsGlobalPoint(globalPos))
@@ -492,6 +494,8 @@ namespace Script.UI
         {
             if (host == null || !GodotObject.IsInstanceValid(host) || members == null || members.Count == 0) return;
 
+            int scroll = Visible && _host == host ? _scroll.ScrollHorizontal : 0;
+            if (_host != host) _pendingAssetTaps.Clear();
             _host = host;
             _onPick = onPick;
             _onActivate = onActivate;
@@ -537,6 +541,9 @@ namespace Script.UI
                 // 一律画成正立会直接把判断带偏。
                 bool area = inst.AreaTemplate != null && CanShowFace(inst);
                 bool tapped = inst.IsTapped;
+                if (tapped) _pendingAssetTaps.Remove(inst.UID);
+                else if (inst.CurrentZone == Script.Enums.CardZone.AssetZone)
+                    tapped = _pendingAssetTaps.ContainsKey(inst.UID);
                 float slotW = tapped ? cardH : cardW;
                 float slotH = tapped ? cardW : cardH;
                 var slotSize = area ? new Vector2(cardH, cardW) : new Vector2(slotW, slotH);
@@ -563,6 +570,7 @@ namespace Script.UI
                     slot.AddChild(areaUi);
                     areaUi.Setup(inst.AreaTemplate, inst.UID);
                     areaUi.SetFace(true);
+                    ArenaOl.BindMirror(areaUi,inst.UID);
                     areaUi.SetRestVisualScale(scale);
                     if (inst.Counters != null)
                     {
@@ -586,6 +594,9 @@ namespace Script.UI
                 if (PrepareCard != null) PrepareCard(ui, inst);
                 else ui.Setup(inst);
                 ui.SetFace(CanShowFace(inst));
+                ArenaOl.BindMirror(ui,inst.UID);
+                slot.MouseEntered += () => ui.SetMirrorHover(true);
+                slot.MouseExited += () => ui.SetMirrorHover(false);
                 // 【2026-11-01 用户口径】面板里的卡必须与玩家地区内的卡**显示一致**：
                 // 指示物（`时间标志×1`）与「封印区×N / 附属区×N」角标都要画出来。
                 // 这些镜像卡只作展示 ⇒ `registerHover: false`：不在面板内部再登记一层角标悬停
@@ -593,15 +604,7 @@ namespace Script.UI
                 if (CanShowFace(inst)) CardBadges.ApplyFor(ui, inst, registerHover: false);
                 // 【2026-10-19】可发动绿框：折叠成角标后，这是玩家唯一能看出"这张现在能发动"的地方
                 ui.SetActivatableHighlight(ActivatableProbe?.Invoke(inst) == true);
-                if (tapped)
-                {
-                    ui.SetTapped(true);
-                    ui.SnapRotation(90f);   // 面板内小卡瞬置，不播过渡（它画在角度已定死的槽里）
-                    // pivot=(0,0) 时变换＝R·S·p + Position ⇒ 旋转后落在 x∈[-卡高·s, 0]，
-                    // 必须右移一个"视觉宽度"才落进槽里。
-                    ui.Position = new Vector2(cardH, 0f);
-                }
-                else ui.Position = Vector2.Zero;
+                SetMemberPose(ui, tapped, cardH);
                 // **最后**再压 MouseFilter：`CardUI._Ready`（AddChild 时执行）会把它设回 Stop。
                 ui.MouseFilter = MouseFilterEnum.Ignore;
 
@@ -616,12 +619,82 @@ namespace Script.UI
             }
 
             // 短列表贴合内容，长列表按可视张数和视口限宽。
+            if (_pendingAssetTaps.Count > 0)
+            {
+                foreach (var uid in new List<string>(_pendingAssetTaps.Keys))
+                    if (!_slots.Exists(entry => entry.Ui?.Instance?.UID == uid &&
+                        entry.Ui.Instance.CurrentZone == Script.Enums.CardZone.AssetZone))
+                        _pendingAssetTaps.Remove(uid);
+            }
+            LayoutNear(host, cardW, cardH, contentWidth, scroll);
+        }
+
+        private static void SetMemberPose(CardUI ui, bool tapped, float cardH)
+        {
+            if (tapped)
+            {
+                ui.SetTapped(true);
+                ui.SnapRotation(90f);
+                ui.Position = new Vector2(cardH, 0);
+            }
+            else
+            {
+                ui.SetTapped(false);
+                ui.SnapRotation();
+                ui.Position = Vector2.Zero;
+            }
+        }
+
+        // 只改展开面板内的镜像，绝不提前改实例横置状态或费用。
+        private readonly Dictionary<string, (string Intent, ulong Until)> _pendingAssetTaps = new();
+        internal bool AwaitingTap(string uid) => _pendingAssetTaps.ContainsKey(uid);
+
+        internal void PreviewAssetTap(string uid, string intent)
+        {
+            if (!Visible || BrowseOnly || string.IsNullOrEmpty(intent)) return;
+            foreach (var entry in _slots)
+            {
+                var ui = entry.Ui;
+                if (ui?.Instance?.UID != uid || ui.Instance.CurrentZone != Script.Enums.CardZone.AssetZone) continue;
+                if (!ui.Instance.IsTapped) _pendingAssetTaps[uid] = (intent, Time.GetTicksMsec() + 3000);
+                ResizeAsset(entry.Slot, ui, true);
+                return;
+            }
+        }
+
+        internal void ReconcileAssetTaps(string rejected = null)
+        {
+            if (_pendingAssetTaps.Count == 0) return;
+            foreach (var entry in _slots)
+            {
+                var ui = entry.Ui;
+                if (ui?.Instance == null || !_pendingAssetTaps.TryGetValue(ui.Instance.UID, out var pending)) continue;
+                if (!ui.Instance.IsTapped && pending.Intent != rejected && Time.GetTicksMsec() < pending.Until) continue;
+                _pendingAssetTaps.Remove(ui.Instance.UID);
+                if (ui.IsTapped != ui.Instance.IsTapped) ResizeAsset(entry.Slot, ui, ui.Instance.IsTapped);
+            }
+        }
+
+        private void ResizeAsset(Control slot, CardUI ui, bool tapped)
+        {
+            if (!GodotObject.IsInstanceValid(_host)) return;
+            float w = CardLayoutHelper.CARD_WIDTH * ui.Scale.X;
+            float h = CardLayoutHelper.CARD_HEIGHT * ui.Scale.Y;
+            SetMemberPose(ui, tapped, h);
+            slot.CustomMinimumSize = tapped ? new Vector2(h, w) : new Vector2(w, h);
+            float width = 0;
+            foreach (var item in _slots) width += item.Slot.CustomMinimumSize.X + Gap;
+            LayoutNear(_host, w, h, width, _scroll.ScrollHorizontal);
+        }
+
+        private void LayoutNear(Control host, float cardW, float cardH, float contentWidth, int scroll)
+        {
             var viewport = GetViewportRect().Size;
             float visibleW = Mathf.Min(viewport.X - 24f, VisibleCards * (cardW + Gap) - Gap);
             visibleW = Mathf.Min(visibleW, Mathf.Max(contentWidth - Gap, _title.GetCombinedMinimumSize().X));
             float rowH = cardH + ScrollBarH;            // 卡面 + 底部横向滚动条
             _scroll.CustomMinimumSize = new Vector2(visibleW, rowH);
-            _scroll.ScrollHorizontal = 0;
+            _scroll.ScrollHorizontal = scroll;
             float titleH = _title.Visible ? _title.GetCombinedMinimumSize().Y : 0f;
             float sep = _title.Visible ? 4f : 0f;       // 与 `_column` 的 separation 一致
             Vector2 want = new Vector2(visibleW + Pad * 2f, titleH + sep + rowH + Pad * 2f);
@@ -683,6 +756,17 @@ namespace Script.UI
             if (ev is not InputEventMouseButton mb || mb.ButtonIndex != MouseButton.Left) return;
             if (mb.Pressed)
             {
+                // 触屏首次按下可能早于悬停轮询。沿用预览自己的按下/松开判定，拖动仍取消固定。
+                if (!BrowseOnly && !mb.DoubleClick && !_memberPreview.ClickPinned && _memberPreview.SourceUid != uid)
+                {
+                    var slot = _slots.Find(entry => (entry.Ui?.Instance ?? entry.Area)?.UID == uid).Slot;
+                    if (slot != null)
+                    {
+                        _hoverSlot = slot;
+                        ShowMemberPreview(slot);
+                        _memberPreview.HandlePin(mb);
+                    }
+                }
                 _dragging = false;
                 var bar = _scroll.GetHScrollBar();
                 if (!mb.DoubleClick && bar.MaxValue > bar.Page + 1)
@@ -729,6 +813,7 @@ namespace Script.UI
         public void HideNow()
         {
             if (!Visible) return;
+            _pendingAssetTaps.Clear();
             _dragStart = null;
             _dragging = false;
             _mouseInside = false;

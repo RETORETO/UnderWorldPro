@@ -40896,7 +40896,7 @@
       "contractIds": [
         "TARGET.ELIGIBILITY"
       ],
-      "fingerprint": "c13cc639d510632a",
+      "fingerprint": "cb209457af9b645a",
       "resourcePath": "res://Cards/Data/PlayerCards/JC/JC129_caokongxinzhi.tres",
       "registered": true,
       "note": null
@@ -67396,9 +67396,13 @@
       "verbs": [
         "ShuffleIntoDeck"
       ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "06e3dc27006d152c",
+      "fields": [
+        "RequireSourceVersionUnchanged"
+      ],
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "330f9f7a49563831",
       "resourcePath": "res://Cards/Data/PlayerCards/WM/WM071_beilandanna.tres",
       "registered": true,
       "note": null
@@ -67438,9 +67442,13 @@
       "verbs": [
         "ShuffleIntoDeck"
       ],
-      "fields": [],
-      "contractIds": [],
-      "fingerprint": "a5bbe58bdce0a8e2",
+      "fields": [
+        "RequireSourceVersionUnchanged"
+      ],
+      "contractIds": [
+        "IDENTITY.SELECTED_OBJECT"
+      ],
+      "fingerprint": "fa1a03e12cf76b68",
       "resourcePath": "res://Cards/Data/PlayerCards/WM/WM071_beilandanna.tres",
       "registered": true,
       "note": null

@@ -310,6 +310,7 @@ namespace Script.Net.Godot
         {
             if (_disposed) return null;
             var intent = PlayerIntent.Create(MySeat, kind, args);
+            intent.Timeline = _match?.LastSnapshot?.Timeline ?? 0;
 #if GODOT_WEB
             if (kind != PlayerIntent.Kind.ClockSync)
                 WebDiagnostics.Mark("intent.send", $"seat={MySeat} kind={kind} id={intent.IntentId}");

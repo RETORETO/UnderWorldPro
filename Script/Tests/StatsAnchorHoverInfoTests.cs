@@ -48,6 +48,85 @@ namespace Script.Tests
             finally { DetachForTest(host, banner); }
         }
 
+        public void Test密集手牌_回扫未落下时选择当前悬浮实例()
+        {
+            var hand = new Control { Name = "HandContainer" };
+            var root = AttachForTest(hand);
+            var arena = new ArenaOl();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var map = (System.Collections.Generic.Dictionary<string, CardUI>)typeof(ArenaOl).GetField("_cardUIMap", flags).GetValue(arena);
+            var hit = typeof(ArenaOl).GetMethod("PickHandCardAt", flags);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                var scene = GD.Load<PackedScene>("res://Scenes/UI/CardUI.tscn");
+                for (int i = 0; i < 150; i++)
+                {
+                    var ui = scene.Instantiate<CardUI>();
+                    hand.AddChild(ui);
+                    var inst = new Script.Game.Entities.CardInstance(data, "dense" + i)
+                        { OwnerId = 1, CurrentZone = Script.Enums.CardZone.Hand };
+                    ui.Setup(inst);
+                    ui.SetHandOrder(Layers.CardBase + i);
+                    map.Add(inst.UID, ui);
+                }
+                foreach (int count in new[] { 10, 50, 100, 150 })
+                foreach (int width in new[] { 640, 960 })
+                {
+                    int i = 0;
+                    foreach (var ui in map.Values)
+                    {
+                        ui.Visible = i < count;
+                        ui.Position = new Vector2(i++ * (width - 140f) / (count - 1), 40);
+                        ui.TargetPosition = ui.GlobalPosition;
+                    }
+                    var previous = map["dense" + (count - 1)];
+                    var current = map["dense" + (count - 2)];
+                    previous.OnMouseEnteredPreview();
+                    previous._Process(.1);
+                    previous.EmitSignal(Control.SignalName.MouseExited);
+                    previous._Process(.01);
+                    current.OnMouseEnteredPreview();
+                    current._Process(.02);
+                    var pt = current.GetVisualGlobalRect().GetCenter();
+                    var selected = (CardUI)hit.Invoke(arena, new object[] { pt });
+                    Assert.AreEqual(current.Instance.UID, selected.Instance.UID, $"手牌 {count}，容器 {width}");
+                    current.EmitSignal(Control.SignalName.MouseExited);
+                    current._Process(.2);
+                    previous._Process(.2);
+                }
+            }
+            finally { arena.Free(); DetachForTest(root, hand); }
+        }
+
+        public void Test双指缩放_松手保留关闭重置()
+        {
+            var preview = new CardHoverPreview();
+            var host = AttachForTest(preview);
+            try
+            {
+                var data = GD.Load<PlayerCardData>(PlayerCardTres);
+                void Open() => preview.ShowFor(data, new Rect2(100, 100, 140, 196), this, PreviewSide.Right);
+                Open();
+                var initial = preview.GetFrameGlobalRect();
+                var center = initial.GetCenter();
+                foreach (int i in new[] { 0, 1 })
+                    Assert.IsTrue(preview.HandleReadingTouch(new InputEventScreenTouch {
+                        Index = i, Position = center + Vector2.Right * i * 30, Pressed = true }));
+                preview.HandleReadingTouch(new InputEventScreenDrag { Index = 1, Position = center + Vector2.Right * 120 });
+                var enlarged = preview.GetFrameGlobalRect();
+                Assert.IsTrue(enlarged.Size.Y > initial.Size.Y && preview.GetViewportRect().Encloses(enlarged));
+                foreach (int i in new[] { 0, 1 })
+                    preview.HandleReadingTouch(new InputEventScreenTouch { Index = i, Pressed = false });
+                Assert.IsTrue(preview.ClickPinned && !preview.Pinching);
+                Assert.AreEqual(enlarged, preview.GetFrameGlobalRect());
+                preview.HidePreview();
+                Open();
+                Assert.AreEqual(initial.Size, preview.GetFrameGlobalRect().Size);
+            }
+            finally { DetachForTest(host, preview); }
+        }
+
         public void Test视频设置_切换时保留音量且显示悬浮大小()
         {
             var settings = new SettingsWindow { Visible = false };
@@ -57,7 +136,23 @@ namespace Script.Tests
                 var tabs = settings.GetNode<TabBar>("Content/Tabs");
                 var volume = settings.GetNode<HSlider>("Content/Volume");
                 var zoom = settings.GetNode<HSlider>("Content/PreviewScale");
+                Assert.AreEqual(volume.CustomMinimumSize.Y, zoom.CustomMinimumSize.Y);
+                Assert.AreEqual(volume.CustomMinimumSize.Y,
+                    settings.GetNode<OptionButton>("Content/HandPlayMode").CustomMinimumSize.Y);
+                Assert.AreEqual(volume.CustomMinimumSize.Y,
+                    settings.GetNode<CheckBox>("Content/ConfirmPass").CustomMinimumSize.Y);
                 double old = volume.Value;
+                Assert.AreEqual(HandPlayMode.Drag, HandControls.DefaultFor(false));
+                Assert.AreEqual(HandPlayMode.Click, HandControls.DefaultFor(true));
+                tabs.CurrentTab = 3;
+                var hints = settings.GetNode<CheckBox>("Content/ConfirmPass");
+                Assert.IsTrue(hints.Visible && !volume.Visible && !zoom.Visible);
+                Assert.AreEqual(GameHints.ConfirmPass, hints.ButtonPressed);
+                tabs.CurrentTab = 2;
+                var mode = settings.GetNode<OptionButton>("Content/HandPlayMode");
+                Assert.IsTrue(mode.Visible && !volume.Visible && !zoom.Visible);
+                Assert.AreEqual(3, mode.ItemCount);
+                Assert.AreEqual((int)HandControls.Mode, mode.Selected);
                 tabs.CurrentTab = 1;
                 Assert.IsTrue(zoom.Visible && !volume.Visible);
                 Assert.AreEqual(CardHoverPreview.DefaultPercent, (int)zoom.Value);
@@ -490,6 +585,17 @@ namespace Script.Tests
                 var rows = card.GetNode<BattleCounters>("__CardCounters");
                 Assert.IsTrue(rows.ClipContents, "标志应裁剪在卡框内");
                 Assert.AreEqual(3, rows.GetChildCount(), "保留全部标志");
+                for (int page = 0; page < 3; page++)
+                {
+                    for (int i = 0; i < 3; i++)
+                        Assert.AreEqual(page == i, rows.GetChild<CounterGlyph>(i).Visible, "角色一页只显示一个标志");
+                    using var tap = new InputEventMouseButton { Position = rows.GetRect().GetCenter(), ButtonIndex = MouseButton.Left };
+                    tap.Pressed = true;
+                    Assert.IsTrue(rows.HandleInput(tap));
+                    tap.Pressed = false;
+                    Assert.IsTrue(rows.HandleInput(tap));
+                }
+                Assert.AreEqual(0f, rows.Scroll, "末页点击回到首个标志");
                 Assert.AreEqual("×3", rows.GetChild<CounterGlyph>(0).Caption);
                 Assert.AreEqual("", rows.GetChild<CounterGlyph>(1).Caption);
                 Assert.IsTrue(rows.GetChild<CounterGlyph>(0).Icon.ResourcePath.EndsWith("/time.webp", System.StringComparison.Ordinal));
@@ -644,16 +750,18 @@ namespace Script.Tests
                 slot.UpdateMarks(12, 0);
                 slot.UpdateDestroyMark(true);
                 slot.UpdateTimeMark(10);
-                float left = ui.GlobalPosition.X + 11;
+                var occupied = new System.Collections.Generic.List<Rect2>();
                 foreach (string name in new[] { "__InfluenceBadge", "__DestroyBadge", "__TimeMarkBadge" })
                 {
                     var glyph = ui.GetNode<CounterGlyph>(name);
                     var rect = glyph.GetGlobalRect();
-                    Assert.IsTrue(glyph.Visible && rect.Position.X >= left && rect.End.X <= ui.GlobalPosition.X + 145);
-                    Assert.IsTrue(Mathf.Abs(rect.GetCenter().Y - ui.GlobalPosition.Y - 94) < .1f &&
+                    Assert.IsTrue(glyph.Visible && rect.Position.X >= ui.GlobalPosition.X + 11 && rect.End.X <= ui.GlobalPosition.X + 145);
+                    Assert.IsFalse(occupied.Exists(other => other.Intersects(rect)), "换行不能互相遮挡");
+                    Assert.IsTrue(rect.Position.Y >= ui.GlobalPosition.Y && rect.GetCenter().Y <= ui.GlobalPosition.Y + 94 &&
+                                  (occupied.Count > 0 || Mathf.Abs(rect.GetCenter().Y - ui.GlobalPosition.Y - 94) < .1f) &&
                                   rect.End.Y + 4 < stats.GlobalPosition.Y,
                         $"描述框应容纳 {name}，标志 {rect}，属性条 {stats.GetGlobalRect()}");
-                    left = rect.End.X;
+                    occupied.Add(rect);
                 }
             }
             finally { DetachForTest(host, slot); }

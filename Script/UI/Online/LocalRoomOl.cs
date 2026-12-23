@@ -37,6 +37,7 @@ namespace Script.UI.Online
         private OptionButton _seat2Option;
         private Button _beginButton;
         private Button _backButton;
+        private Button _importButton;
         /// <summary>「座位2 由电脑操作」勾选框（程序化创建，见 <see cref="BuildBotToggle"/>）。</summary>
         private CheckBox _botCheck;      // 座位2
         private CheckBox _botCheck1;     // 座位1（双 Bot 观战）
@@ -108,6 +109,15 @@ namespace Script.UI.Online
                 };
             }
 
+            _importButton = new Button
+            {
+                Name = "ImportBattle", Text = "导入对战存档", Position = new Vector2(692, 438),
+                Size = new Vector2(224, 36), Disabled = true,
+                TooltipText = "使用文件中的双方卡组、BOT 和难度继续单人对战。读档不更新战绩及挑战进度。"
+            };
+            GetNode<Control>("Panel").AddChild(_importButton);
+            UITheme.ApplySecondaryButton(_importButton, shellFeedback: true);
+            _importButton.Pressed += () => BattleFiles.Import(this, OnImport, SetStatus);
             ApplyTheme();
             var rival = LocalMatchLauncher.Instance?.Challenge;
             if (rival != null)
@@ -475,6 +485,7 @@ namespace Script.UI.Online
             }
 
             bool waiting = launcher.IsWaitingDecksStage;
+            _importButton.Disabled = !waiting || _begun;
             SetSeatStatus(_seat1StatusLabel, launcher, 1);
             SetSeatStatus(_seat2StatusLabel, launcher, 2);
 
@@ -558,6 +569,23 @@ namespace Script.UI.Online
         }
 
         // ==================== 按钮 ====================
+
+        private void OnImport(string text)
+        {
+            if (_begun || LocalMatchLauncher.Instance is not { } launcher) return;
+            try
+            {
+                launcher.ImportBattle(text, reason =>
+                {
+                    if (GodotObject.IsInstanceValid(this) && IsInsideTree())
+                        SetStatus($"存档未载入，请返回主菜单重试。{reason}");
+                });
+                _begun = true;
+                SetStatus("正在恢复存档，读档对局不计战绩和挑战进度。");
+                RefreshState();
+            }
+            catch (System.Exception e) { SetStatus("导入失败：" + e.Message); }
+        }
 
         /// <summary>「开始对战」：没有准备按钮，直接进开局流程（准备由启动器内部代劳）。</summary>
         private void OnBeginPressed()

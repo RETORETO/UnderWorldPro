@@ -31,18 +31,63 @@ namespace Script.UI
         /// <summary>导出目录里卡图的静态子目录名（与 `res://` 相对路径一一对应）。</summary>
         public const string WebArtFolder = "art/";
 
-        /// <summary>缓存上限。手牌+堆叠+墓地同屏常见 60~90 张，留一倍余量；
-        /// 640×896 的 RGBA 纹理约 2.3MB/张 ⇒ 200 张约 460MB，属于可接受上限。</summary>
+        /// <summary>所有平台保留条数保护。Web 额外限制估算的 RGBA 像素量，避免大图撑满缓存。</summary>
         private const int MaxCached = 200;
+        private const long WebCacheBytes = 96L * 1024 * 1024;
 
         /// <summary>并发下载数。浏览器对同域并发有上限（HTTP/1.1 通常 6），取 4 兼顾吞吐与队列。</summary>
         private const int HttpParallel = 4;
 
-        private static readonly Dictionary<string, Texture2D> Cache =
-            new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+        private static readonly ArtCache Cache = new();
 
-        /// <summary>FIFO 淘汰顺序（先进先出足够：卡图的复用局部性很强）。</summary>
-        private static readonly List<string> CacheOrder = new List<string>();
+        internal sealed class ArtCache
+        {
+            private readonly record struct Entry(string Path, Texture2D Texture, long Bytes);
+            private readonly Dictionary<string, LinkedListNode<Entry>> _entries = new(StringComparer.Ordinal);
+            private readonly LinkedList<Entry> _recent = new();
+            internal int Count => _entries.Count;
+            internal long Bytes { get; private set; }
+
+            internal Texture2D Get(string path)
+            {
+                if (!_entries.TryGetValue(path, out var node)) return null;
+                if (!GodotObject.IsInstanceValid(node.Value.Texture))
+                {
+                    Remove(node);
+                    return null;
+                }
+                if (node != _recent.Last)
+                {
+                    _recent.Remove(node);
+                    _recent.AddLast(node);
+                }
+                return node.Value.Texture;
+            }
+
+            internal void Store(string path, Texture2D texture, long budget)
+            {
+                if (_entries.TryGetValue(path, out var previous)) Remove(previous);
+                long bytes = 4L * texture.GetWidth() * texture.GetHeight();
+                _entries[path] = _recent.AddLast(new Entry(path, texture, bytes));
+                Bytes += bytes;
+                // 超大单图仍保留最近一次命中，避免重复下载。显示中的 TextureRect 另持有引用。
+                while (Count > MaxCached || (Count > 1 && Bytes > budget)) Remove(_recent.First);
+            }
+
+            private void Remove(LinkedListNode<Entry> node)
+            {
+                Bytes -= node.Value.Bytes;
+                _entries.Remove(node.Value.Path);
+                _recent.Remove(node);
+            }
+
+            internal void Clear()
+            {
+                _entries.Clear();
+                _recent.Clear();
+                Bytes = 0;
+            }
+        }
 
         private static readonly Dictionary<string, List<Action<Texture2D>>> Waiters =
             new Dictionary<string, List<Action<Texture2D>>>(StringComparer.Ordinal);
@@ -201,7 +246,6 @@ namespace Script.UI
             }
             Pool.Clear();
             Cache.Clear();
-            CacheOrder.Clear();
             Waiters.Clear();
             Failed.Clear();
             InFlight.Clear();
@@ -229,9 +273,11 @@ namespace Script.UI
         /// </summary>
         private static bool TryGetSync(string resPath, out Texture2D tex)
         {
-            tex = null;
-            if (Cache.TryGetValue(resPath, out var hit) && GodotObject.IsInstanceValid(hit)) { tex = hit; return true; }
+            tex = Cache.Get(resPath);
+            if (tex != null) return true;
             if (Failed.Contains(resPath)) return true;
+            // Get 后紧接 Request 或多个镜像同时绑定时，不重复穿过资源加载器。
+            if (InFlight.Contains(resPath)) return false;
 
             if (!_pretendNotInPackage && ResourceLoader.Exists(resPath))
             {
@@ -251,8 +297,8 @@ namespace Script.UI
         private static void Enqueue(string resPath)
         {
             if (string.IsNullOrEmpty(resPath)) return;
-            if (Failed.Contains(resPath) || Cache.ContainsKey(resPath)) return;
-            if (InFlight.Add(resPath)) Queue.Add(resPath);
+            if (!InFlight.Add(resPath)) return;
+            Queue.Add(resPath);
             Pump();
         }
 
@@ -279,17 +325,7 @@ namespace Script.UI
         }
 
         private static void Store(string resPath, Texture2D tex)
-        {
-            if (Cache.ContainsKey(resPath)) { Cache[resPath] = tex; return; }
-            Cache[resPath] = tex;
-            CacheOrder.Add(resPath);
-            while (CacheOrder.Count > MaxCached)
-            {
-                string old = CacheOrder[0];
-                CacheOrder.RemoveAt(0);
-                Cache.Remove(old);   // 只丢我们的引用；已赋给 TextureRect 的由节点自己持有
-            }
-        }
+            => Cache.Store(resPath, tex, IsWeb ? WebCacheBytes : long.MaxValue);
 
         private static void MarkFailed(string resPath, string why)
         {

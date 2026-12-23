@@ -166,7 +166,9 @@ namespace Script.UI
                     ui.PivotOffset = Vector2.Zero;
                     ui.Scale = new Vector2(cardScale, cardScale);
                     ui.Position = Vector2.Zero;
-                    ui.Setup(inst);               // 再 Setup（否则 _Ready 的 SetFace(false) 盖成卡背）
+                    ui.Setup(inst);
+                    ui.SetGridCandidate(true);
+                    ArenaOl.BindMirror(ui,inst.UID,grid:true);
                     ui.SetFace(!inst.IsHidden && !inst.IsPlanFaceDown);
                     if (ui.VisualFaceUp) CardBadges.ApplyFor(ui, inst, registerHover: false);
                     var captured = ui;
@@ -298,6 +300,8 @@ namespace Script.UI
                 _scroll?.EnsureControlVisible(ui);
             }
 
+            foreach (var card in _cardUis.Values)
+                card.SetGridCandidate(_req.MaxCount <= 0 || _picked.Count < _req.MaxCount);
             if (_countLabel != null) _countLabel.Text = CountText();
             RefreshConfirm();
         }
@@ -332,6 +336,8 @@ namespace Script.UI
                 if (_cardUis.TryGetValue(uid, out var ui) && ui?.Instance != null) picked.Add(ui.Instance);
 
             _done = true;
+            if (GetParent() is ArenaOl arena)
+                foreach (var card in _cardUis.Values) arena.ReleaseGrid(card);
             // 先关窗、再回调：回调里常会立刻开下一个窗口，本窗仍是可见模态时会把新窗吞掉
             PopupTransition.Close(this, free: true);
             _req?.OnConfirmed?.Invoke(picked);
@@ -341,6 +347,8 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
+            if (GetParent() is ArenaOl arena)
+                foreach (var card in _cardUis.Values) arena.ReleaseGrid(card);
             PopupTransition.Close(this, free: true);
             _req?.OnCancelled?.Invoke();
         }

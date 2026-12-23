@@ -301,11 +301,9 @@ namespace Script.Tests
             Assert.IsFalse(ui.Contains("GlobalPosition = _targetPosition + HoverOffset() + FlipOffset()"),
                 "不得直写 GlobalPosition");
 
-            // ③ 复位必须按"当前意图"，否则翻面期间被置过高亮的卡会被写回纯白
-            Assert.IsTrue(ui.Contains("Modulate = _targetHighlight ? TargetHighlightColor : Colors.White;"),
-                "收尾与高亮必须共用同一份颜色常量与同一份意图判断");
-            Assert.IsTrue(ui.Contains("if (_flipping) return;"),
-                "翻面期间 SetTargetHighlight 只记意图、不写渲染（否则每帧被压暗覆盖）");
+            // ③ 翻面只处理亮度，选中状态由独立节点保持。
+            Assert.IsFalse(ui.Contains("_targetHighlight ? TargetHighlightColor"),
+                "翻面和目标提示不能再共同写卡面颜色");
 
             // ④ 中断与正常结束必须走同一个收尾（否则某条分支会漏复位 Scale/Modulate）
             int end = ui.IndexOf("private void EndFlipState()", System.StringComparison.Ordinal);

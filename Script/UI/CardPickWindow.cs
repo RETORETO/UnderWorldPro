@@ -235,7 +235,9 @@ namespace Script.UI
                     ui.PivotOffset = Vector2.Zero;      // 缩放锚点归零：否则缩放会把卡面推离左上角
                     ui.Scale = new Vector2(cardScale, cardScale);
                     ui.Position = Vector2.Zero;
-                    ui.Setup(inst);               // 再 Setup（否则 _Ready 的 SetFace(false) 盖成卡背）
+                    ui.Setup(inst);
+                    ui.SetGridCandidate(true);
+                    ArenaOl.BindMirror(ui,inst.UID,grid:true);
                     // 隐藏占位（对手手牌/牌库）只画卡背；其余一律显示真卡面（单机热座无信息隔离问题）
                     ui.SetFace(!inst.IsHidden && !inst.IsPlanFaceDown);
                     if (ui.VisualFaceUp) CardBadges.ApplyFor(ui, inst, registerHover: false);
@@ -288,6 +290,9 @@ namespace Script.UI
                     };
                     string capturedUid = areaUid;
                     UITheme.ApplySecondaryButton(btn);
+                    CardGlow areaGlow = null;
+                    CardGlow.Apply(btn,ref areaGlow,Rim.Grid);
+                    btn.Toggled += on => CardGlow.Apply(btn,ref areaGlow,on ? Rim.Pick : Rim.Grid);
                     btn.Pressed += () => SelectArea(capturedUid);
                     col.AddChild(btn);
                     _areaButtons[areaUid] = btn;
@@ -523,7 +528,7 @@ namespace Script.UI
             _selectedAreaUid = areaUid;
             foreach (var kv in _areaButtons)
                 if (kv.Value != null && GodotObject.IsInstanceValid(kv.Value))
-                    kv.Value.SetPressedNoSignal(kv.Key == areaUid);
+                    kv.Value.ButtonPressed = (kv.Key == areaUid);
             if (_confirmBtn != null) _confirmBtn.Disabled = false;
         }
 
@@ -532,13 +537,22 @@ namespace Script.UI
             _selectedAreaUid = null;
             foreach (var kv in _areaButtons)
                 if (kv.Value != null && GodotObject.IsInstanceValid(kv.Value))
-                    kv.Value.SetPressedNoSignal(false);
+                    kv.Value.ButtonPressed = false;
         }
 
         /// <summary>多选模式下刷新"已选 X/N"提示与"确认"可用性（选满才能点）。</summary>
         private void UpdateMultiConfirmState()
         {
             int got = _selectedUids.Count;
+            foreach (var (id, card) in _cardUis)
+            {
+                bool available = got < NeedCount && (!TimeAllocation ||
+                    _selectedUids.Count(x => x == id) < _req.TimeMarkerLimits.GetValueOrDefault(id));
+                if (available && _req.DistinctCardNames)
+                    available = !_selectedUids.Any(x => _cardUis[x].Instance?.PlayerTemplate?.CardName ==
+                        card.Instance?.PlayerTemplate?.CardName);
+                card.SetGridCandidate(available);
+            }
             if (_hintRow != null) _hintRow.Text = MultiHint(got);
             if (_confirmBtn != null) _confirmBtn.Disabled = got < NeedMin;
         }
@@ -626,6 +640,8 @@ namespace Script.UI
         {
             if (_done) return;
             _done = true;
+            if (GetParent() is ArenaOl arena)
+                foreach (var card in _cardUis.Values) arena.ReleaseGrid(card);
             PopupTransition.Close(this, free: true, animate: _req?.PrivateChoice != true);
         }
     }
