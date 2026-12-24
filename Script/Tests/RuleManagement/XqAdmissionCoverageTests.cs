@@ -740,7 +740,7 @@ namespace Script.Tests
             var white = JzWmFixture.Field(g, BladeProbe("xq030_snap_white", 0, 2));
             string area = JzWmFixture.Area(g);
 
-            var view = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1);
+            var view = new Script.Net.Godot.ClientMatchView(new Script.Net.Godot.NetClientCardManager(), 1, ownsCardManager: true);
             try
             {
                 view.ApplySnapshot(g.BuildSnapshotFor(1));

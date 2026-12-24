@@ -41,6 +41,16 @@ namespace Script.Manager
             string area = target.ZoneDetailId;
             if (string.IsNullOrEmpty(area)) return false;
 
+            var (mine,theirs) = SpiritCounts(target,zm);
+            bool prevent = theirs < mine;
+            LogSpirit(target,area,mine,theirs,prevent);
+            return prevent;
+        }
+
+        internal static (int Mine,int Theirs) SpiritCounts(CardInstance target,ZoneManager zm)
+        {
+            string area = target.ZoneDetailId;
+            if (string.IsNullOrEmpty(area)) return default;
             int mine = 0, theirs = 0;
             foreach (var c in zm.GetAllCardsInAreaIncludingAttached(area))
             {
@@ -51,10 +61,13 @@ namespace Script.Manager
                 else theirs += icons;
             }
 
-            bool prevent = theirs < mine;
+            return (mine,theirs);
+        }
+
+        private static void LogSpirit(CardInstance target,string area,int mine,int theirs,bool prevent)
+        {
             Godot.GD.Print($"[灵体] {target.PlayerTemplate?.CardName} @地区{area}：本方(含自身)领域图标={mine}，" +
                            $"对手={theirs} → {(prevent ? "防止本次伤害" : "不防止（对手图标不少于本方）")}");
-            return prevent;
         }
     }
 }

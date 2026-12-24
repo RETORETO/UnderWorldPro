@@ -274,7 +274,7 @@ namespace Script.Tests
         {
             var ee = new EffectEngine();
             // 时效还原链路需要 EffectEngine 能按 UID 取回实例（CM.GetInstance），故注入本测试的 CardManager。
-            var cm = new CardManager(); cm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
             ee.CardManagerRef = cm;
 
             var tmpl = new PlayerCardData

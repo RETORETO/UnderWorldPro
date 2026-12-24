@@ -82,10 +82,10 @@ namespace Script.Tests
             server.StartMatch();
 
             // 2) 客户端：独立 CardManager（从模板重建）+ 独立 ZoneManager/DeckManager（模拟跨进程，不共享实例）
-            var clientCard = new ClientCardManager(BuildTemplateIndex());
-            var clientDeck = new DeckManager();
+            var clientCard = OwnFixture(new ClientCardManager(BuildTemplateIndex()));
+            var clientDeck = OwnFixture(new DeckManager());
             clientDeck.Initialize(clientCard, new Script.Game.SeededRandomSource(1));
-            var clientZone = new ZoneManager();
+            var clientZone = OwnFixture(new ZoneManager());
             clientZone.Initialize(clientCard, clientDeck);
             clientCard.SetZoneManager(clientZone);
 
@@ -135,8 +135,8 @@ namespace Script.Tests
             server.StartMatch();
 
             // 客户端独立 CardManager（从模板重建，不共享服务端实例）+ Loopback 回环
-            var clientCard = new ClientCardManager(BuildTemplateIndex());
-            var launcher = new NetworkMatchLauncher();
+            var clientCard = OwnFixture(new ClientCardManager(BuildTemplateIndex()));
+            var launcher = OwnFixture(new NetworkMatchLauncher());
             var loop = new LoopbackTransport();
             launcher.StartLocalLoopback(server, port, loop, loop, clientCard);
 
@@ -184,7 +184,7 @@ namespace Script.Tests
             Assert.AreEqual(0, raw.EffectDataList.Count, "前置：注入前 JC012 模板效果应为空（复现客户端初始态）");
 
             // ② 走生产客户端重建路径（真实 NetClientCardManager）：必须完成「注册构建器 + 注入模板效果」。
-            var client = new NetClientCardManager();
+            var client = OwnFixture(new NetClientCardManager());
             var inst = client.RebuildFromRef(new ZoneCardRef
             {
                 Uid = "inst_900012",
@@ -214,7 +214,7 @@ namespace Script.Tests
                 "客户端重建的 JC012 应带 TargetRules（打出目标=本方秘社），否则目标合法性判定失效");
 
             // ③ 客户端上行 ActivateAbility 用的 effectId，必须能被服务端 GetEffectData 解析（同一构建器 → EffectId 一致）。
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             var serverLike = cm.CreateCardInstance(tmpl, 1);
             Assert.IsNotNull(cm.GetEffectData(serverLike.UID, "JC012_1_CostReduce"),
                 "服务端应能按 effectId=JC012_1_CostReduce 解析出效果");

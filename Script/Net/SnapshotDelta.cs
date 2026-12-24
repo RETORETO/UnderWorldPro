@@ -183,6 +183,7 @@ namespace Script.Net
             h = MixStr(h, c.CardNameOverride);
             h = MixBool(h, c.PrintedEffectsSuppressed);
             h = c._grantedKeywords.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._grantedKeywords.Existing);
+            h = MixInt(h, c.BarrierActive.HasValue ? c.BarrierActive.Value ? 2 : 1 : 0);
             h = MixInt(h, c.SpiritActive.HasValue ? c.SpiritActive.Value ? 2 : 1 : 0);
             h = MixBool(h, c.ShieldTriggerBlocked);
             h = c._grantedIcons.IsDeferred ? MixInt(h, 0) : MixStrList(h, c._grantedIcons.Existing);

@@ -26,7 +26,7 @@ namespace Script.Net.Lobby
         /// <summary>目标房间（`JoinRoom` 必填；`CreateRoom` 可留空=服务端生成）。</summary>
         public string RoomId;
 
-        /// <summary>房间设置（仅 `CreateRoom`）。</summary>
+        /// <summary>建房时指定设置。SetSeed 修改公开种子，SetReady 回传本方已见的种子。</summary>
         public RoomSettings RoomSettings;
 
         /// <summary>准备状态（仅 `SetReady`）。</summary>
@@ -101,5 +101,8 @@ namespace Script.Net.Lobby
         /// 只有最后一批需要回全量内容，前面的批次只确认结果。
         /// </summary>
         public bool DeckSyncFinal;
+        public bool TrainingConsent;
+        public string TrainingId;
+        public string TrainingData;
     }
 }

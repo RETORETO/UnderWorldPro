@@ -37,7 +37,8 @@ namespace Script.UI.Online
         private OptionButton _seat2Option;
         private Button _beginButton;
         private Button _backButton;
-        private Button _importButton;
+        private RoomTools _tools;
+        private int? _seed;
         /// <summary>「座位2 由电脑操作」勾选框（程序化创建，见 <see cref="BuildBotToggle"/>）。</summary>
         private CheckBox _botCheck;      // 座位2
         private CheckBox _botCheck1;     // 座位1（双 Bot 观战）
@@ -98,26 +99,8 @@ namespace Script.UI.Online
 
             if (_beginButton != null) _beginButton.Pressed += OnBeginPressed;
             if (_backButton != null) _backButton.Pressed += OnBackPressed;
-            if (GetNodeOrNull<Button>("Panel/BotStatsButton") is { } statsButton)
-            {
-                string folder = ProjectSettings.GlobalizePath(BotMatchPlayStatistics.ReportDirectory);
-                statsButton.Visible = !OS.HasFeature("web") && DirAccess.DirExistsAbsolute(folder);
-                UITheme.ApplySecondaryButton(statsButton, shellFeedback: true);
-                statsButton.Pressed += () =>
-                {
-                    if (OS.ShellOpen(folder) != Error.Ok) SetStatus($"BOT 出牌统计保存于 {folder}");
-                };
-            }
-
-            _importButton = new Button
-            {
-                Name = "ImportBattle", Text = "导入对战存档", Position = new Vector2(692, 438),
-                Size = new Vector2(224, 36), Disabled = true,
-                TooltipText = "使用文件中的双方卡组、BOT 和难度继续单人对战。读档不更新战绩及挑战进度。"
-            };
-            GetNode<Control>("Panel").AddChild(_importButton);
-            UITheme.ApplySecondaryButton(_importButton, shellFeedback: true);
-            _importButton.Pressed += () => BattleFiles.Import(this, OnImport, SetStatus);
+            _tools = new RoomTools(GetNode<Control>("Panel"), seed => { _seed = seed; RefreshState(); },
+                RefreshState, SetStatus, () => BattleFiles.Import(this, OnImport, SetStatus));
             ApplyTheme();
             var rival = LocalMatchLauncher.Instance?.Challenge;
             if (rival != null)
@@ -485,7 +468,7 @@ namespace Script.UI.Online
             }
 
             bool waiting = launcher.IsWaitingDecksStage;
-            _importButton.Disabled = !waiting || _begun;
+            _tools.Update(_seed, waiting && !_begun);
             SetSeatStatus(_seat1StatusLabel, launcher, 1);
             SetSeatStatus(_seat2StatusLabel, launcher, 2);
 
@@ -514,7 +497,7 @@ namespace Script.UI.Online
             }
             if (_beginButton != null)
             {
-                _beginButton.Disabled = !canBegin;
+                _beginButton.Disabled = !canBegin || _tools.Editing;
                 _beginButton.Text = _begun ? "正在开始…" : "开始对战";
             }
             if (_seat1Option != null) _seat1Option.Disabled = _begun || !waiting;
@@ -590,7 +573,7 @@ namespace Script.UI.Online
         /// <summary>「开始对战」：没有准备按钮，直接进开局流程（准备由启动器内部代劳）。</summary>
         private void OnBeginPressed()
         {
-            if (_begun) return;
+            if (_begun || _tools.Editing) return;
             var launcher = LocalMatchLauncher.Instance;
             if (launcher == null) { SetStatus("单机对局未启动，请返回主菜单重新进入。"); return; }
 
@@ -602,7 +585,7 @@ namespace Script.UI.Online
             }
 
             _begun = true;                                   // 先锁 UI，避免连点两次发两轮 SelectDeck
-            if (!launcher.BeginMatch(SelectedDeckPath(1), SelectedDeckPath(2), out var error))
+            if (!launcher.BeginMatch(SelectedDeckPath(1), SelectedDeckPath(2), out var error, _seed))
             {
                 _begun = false;
                 SetStatus($"无法开始：{error}");

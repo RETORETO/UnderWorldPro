@@ -84,14 +84,27 @@ namespace Script.UI.Online
             AttachExistingSession();
         }
 
+        private CheckBox _trainingToggle;
+        private ClientSession _trainingSession;
+        private double _trainingSeconds;
         public override void _ExitTree()
         {
+            _trainingSession?.Dispose();
+            _trainingSession = null;
             Detach();
             base._ExitTree();
         }
 
         public override void _Process(double delta)
         {
+            if (_trainingSession != null)
+            {
+                _trainingSeconds += delta;
+                try { _trainingSession.Poll(); }
+                catch { _trainingSeconds = 999; }
+                if (_trainingSeconds > 40 || _trainingSession.TrainingQueueStopped || _trainingSession.LinkFailed || !TrainingClientQueue.Enabled)
+                { _trainingSession.Dispose(); _trainingSession = null; }
+            }
             if (_probeStep != 0) TickProbe(delta);
             if (_pending == Pending.None) return;
             _waitSeconds += delta;
@@ -175,6 +188,17 @@ namespace Script.UI.Online
             _hintLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
             UITheme.ApplyBody(_hintLabel);
             box.AddChild(_hintLabel);
+            _trainingToggle = new CheckBox { Text = "赛后提交对局用于 BOT 训练", ButtonPressed = Script.IO.OnlineClientPrefs.TrainingOptIn };
+            _trainingToggle.Toggled += value =>
+            {
+                Script.IO.OnlineClientPrefs.SetTrainingOptIn(value);
+                if (value && IsLoggedIn && string.IsNullOrEmpty(Script.IO.OnlineClientPrefs.TrainingOwner) && _pending == Pending.None)
+                { var (host, port) = PrefsEndpoint(); EnsureConnected(host, port); }
+            };
+            box.AddChild(_trainingToggle);
+            var trainingHint = new Label { Text = "自愿分享己方可见局面（含手牌）与操作，仅用于 BOT 训练；关闭后不再提交。联机需所有真人同意。", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            UITheme.ApplyBody(trainingHint);
+            box.AddChild(trainingHint);
 
             // 回车 = 提交（键盘输入完直接按回车是最顺手的路径）
             if (_accountInput != null) _accountInput.TextSubmitted += _ => OnPrimaryPressed();
@@ -194,6 +218,7 @@ namespace Script.UI.Online
         private void ApplyIdentityUi()
         {
             bool on = IsLoggedIn;
+            _trainingToggle?.SetPressedNoSignal(Script.IO.OnlineClientPrefs.TrainingOptIn);
             if (_credBox != null) _credBox.Visible = !on;
             if (_guestBtn != null) _guestBtn.Visible = !on;
             if (_loginBtn != null) _loginBtn.Text = on ? "退出登录" : "登录 / 注册";
@@ -358,6 +383,19 @@ namespace Script.UI.Online
             OnlineClientContext.LastHost = host;
             OnlineClientContext.LastPort = port;
             Script.IO.OnlineClientPrefs.SaveConnection(host, port, Script.IO.OnlineClientPrefs.LastName);
+        }
+
+        internal void SyncTrainingRecords()
+        {
+            if (!TrainingClientQueue.HasPending()) return;
+            if (_session is { IsConnected: true, IsHelloAcked: true, TrainingSecureEndpoint: true })
+                _session.SyncTrainingRecords();
+            else if (_trainingSession == null && _pending == Pending.None)
+            {
+                // Dedicated TLS submission; never switch or disconnect the game's existing transport.
+                try { _trainingSeconds = 0; _trainingSession = ClientSession.ConnectTraining(); }
+                catch { }
+            }
         }
 
         internal void SyncChallenge()

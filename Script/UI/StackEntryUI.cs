@@ -12,6 +12,19 @@ namespace Script.UI
         private Panel _effectPanel;
         internal System.Action<StackEntryUI,bool> FocusSource;
         private Label _rank;
+        private StackProtection _protection;
+        internal void SetProtection(Script.Net.StackEntrySnap row)
+        {
+            var flags = CardCue.Protection(row);
+            if (_protection == null && flags == 0) return;
+            if (_protection == null)
+            {
+                _protection = new StackProtection { MouseFilter = MouseFilterEnum.Ignore, ZIndex = 7 };
+                AddChild(_protection);
+                _protection.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            }
+            _protection.UpdateFlags(flags,row);
+        }
         internal void SetSourceRank(StackEntry entry, int rank)
         {
             if (entry.IsCard || entry.FaceDown || entry.SourceCard?.IsHidden == true || string.IsNullOrEmpty(entry.SourceCardUid))

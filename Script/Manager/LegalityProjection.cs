@@ -37,6 +37,7 @@ namespace Script.Manager
             var view = new GameViewSnap
             {
                 ViewerPlayerId = viewerPlayerId,
+                ActionCues = new(),
                 PayableRevealUids = new List<string>(),
                 PassDestination = tm.PreviewPassDestination(viewerPlayerId),
                 PassBeforeNextContest = tm.ShouldPassBeforeNextContest(viewerPlayerId),
@@ -171,6 +172,7 @@ namespace Script.Manager
                     AddPlaySource(asset);
                 }
 
+            if (core != null) view.Offer(core.UID, false, view.CorePlayUids.Contains(core.UID));
             bool quoteNormalPlay = tm.PriorityPlayerId == viewerPlayerId && !tm.IsAtomicLocked;
             var facts = quoteNormalPlay ? new TurnManager.ProjectedPlayFacts(view.PlayLockedByStack) : null;
             CardManager.ProjectedTarget[] targetFacts = null;
@@ -225,11 +227,25 @@ namespace Script.Manager
                 if (hand == core && view.CorePlayUids.Contains(hand.UID))
                     entry.CorePayment = new CorePaymentSnap(coreQuote.OrdinaryMana, coreQuote.RestTotal, coreQuote.MinRenown, coreQuote.MaxRenown);
                 view.PlayTargets.Add(entry);
+                void OfferPlay()
+                {
+                    if (hand == core || hand.IsHidden) return;
+                    bool response = hand.PlayerTemplate.CanPlayAsResponse() || quick;
+                    // Ordinary hand characters and attachments retain the existing drag hints.
+                    if (hand.CurrentZone == CardZone.Hand && !response &&
+                        (hand.PlayerTemplate.CategoryFlag & CardCategory.Sorcery) == 0) return;
+                    bool available = quoteNormalPlay && !view.PlayLockedByStack && !entry.NormalPlayBlocked &&
+                        !entry.ChoicePending && !view.AssetPlayBlockReasons.ContainsKey(hand.UID) &&
+                        (entry.OptionalArea || entry.LegalAreaUids is not { Count: 0 }) &&
+                        entry.MinimumPlayMana is int amount && amount <= pm.GetAvailableMana(viewerPlayerId);
+                    view.Offer(hand.UID, response, available);
+                }
                 // 费用和可选地区仍需投影，只有卡牌目标枚举可以跳过。
                 if (!CardManager.RequiresCardTarget(hand.PlayerTemplate))
                 {
                     if (quoteNormalPlay && !entry.NormalPlayBlocked)
                         entry.MinimumPlayMana = tm.QuoteMinimumPlayMana(viewerPlayerId, hand);
+                    OfferPlay();
                     continue;
                 }
                 int actingPlayerId = hand.CurrentZone == CardZone.SealedZone ? viewerPlayerId : -1;
@@ -250,6 +266,7 @@ namespace Script.Manager
                             (entry.TargetCosts ??= new Dictionary<string, int>())[t.UID] = amount;
                     }
                 }
+                OfferPlay();
             }
 
             // ---------- 2) 可发动 + 3) 激活类效果的合法目标 ----------
@@ -265,7 +282,9 @@ namespace Script.Manager
                     }
                     if (card.PlayerTemplate?.ExtraCost == null)
                         view.BasicPaidRevealQuotes[card.UID] = tm.QuoteBasicPaidReveal(card) ?? -1;
-                    if (tm.CanAffordPaidReveal(viewerPlayerId, card))
+                    bool reveal = tm.CanAffordPaidReveal(viewerPlayerId, card);
+                    view.Offer(card.UID, true, reveal);
+                    if (reveal)
                         view.PayableRevealUids.Add(card.UID);
                 }
 
@@ -280,10 +299,11 @@ namespace Script.Manager
 
                 // 【WM010·2026-11-30】**付费推进**：判据与 `TurnManager.AdvancePlan` 同一份
                 //（`CanAdvancePlan` 已含阶段/行动权/原子锁/归属秘社/费用），客户端只做成员判断。
-                if (card.PlayerTemplate?.CanAdvance == true
-                    && tm.CanAdvancePlan(viewerPlayerId, card.UID, out _))
+                if (card.PlayerTemplate?.CanAdvance == true && card.ControllerId == viewerPlayerId)
                 {
-                    view.AdvancePlanUids.Add(card.UID);
+                    bool advance = tm.CanAdvancePlan(viewerPlayerId, card.UID, out _);
+                    view.Offer(card.UID, false, advance);
+                    if (advance) view.AdvancePlanUids.Add(card.UID);
                 }
 
                 // 【2026-09 修复·JC019 宿主无法拖拽】"能否用拖拽表达"由服务端算一次并投影：
@@ -307,6 +327,11 @@ namespace Script.Manager
                     if (effectActivatable && (card.PlayerTemplate == null ||
                         e.Timing is EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated))
                         activatable = true;
+                    if (!card.IsCovert && !card.IsHidden && EffectEngine.IsEffectActiveInZone(e,card)
+                        && (!card.IsPlanFaceDown || card.ControllerId == viewerPlayerId)
+                        && (card.ControllerId == viewerPlayerId || ActivateEligibility.IsBothSidesActivatable(e))
+                        && e.Timing is EffectTiming.CharacterActivated or EffectTiming.AttachmentActivated or EffectTiming.CouncilActivated)
+                        view.Offer(card.UID, ActivateEligibility.IsQuickActionWindow(e.ActivateWindow), effectActivatable);
                     var engine = tm.EffectEngineRef ?? EffectEngine.Instance;
                     int payer = ActivateEligibility.IsBothSidesActivatable(e) ? viewerPlayerId : card.ControllerId;
                     bool useRenown = effectActivatable && e.RenownAltCost > 0 &&
@@ -367,6 +392,7 @@ namespace Script.Manager
                         var declared = ee.GetAreaActivatedEffect(areaUid);   // 该地区是否声明了「行动」能力
                         if (declared == null) continue;
                         var ok = ee.GetAreaActivatableEffect(areaUid, viewerPlayerId, out string blockReason);
+                        view.Offer(areaUid, ActivateEligibility.IsQuickActionWindow(declared.ActivateWindow), ok != null);
                         view.AreaAbilities.Add(new AreaAbilitySnap
                         {
                             AreaUid = areaUid,
@@ -524,7 +550,7 @@ namespace Script.Manager
         private static bool HasBothSidesAbility(CardInstance card)
         {
             // 双方可发动的正面能力在潜伏后休眠。即使置灰，向对手发送效果 ID 也会暴露底牌。
-            if (card == null || card.IsCovert) return false;
+            if (card == null || card.IsCovert || card.IsPlanFaceDown || card.IsHidden) return false;
             foreach (var e in EnumerateActivationEffects(card))
             {
                 if (e == null) continue;

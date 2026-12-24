@@ -22,6 +22,9 @@ namespace Script.Tests
     /// </summary>
     public class CqTkThirdBatchTests : TestRunner
     {
+        // TK009 的连续装配重复加载同一批资源，在用例边界等待旧资源终结。
+        protected override bool CollectBetweenCases => true;
+
         private const string CqDir = "res://Cards/Data/PlayerCards/CQ/";
         private const string TkDir = "res://Cards/Data/PlayerCards/TK/";
 

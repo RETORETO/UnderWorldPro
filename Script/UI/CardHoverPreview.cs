@@ -41,10 +41,20 @@ namespace Script.UI
             _choice = choice;
             SetStackMark(_sourceMark);
         }
+        private bool _bindingCue;
+        private CardCue _cue;
+        internal void SetCue(CardCue cue)
+        {
+            if (_cue == cue) return;
+            _cue = cue;
+            SetStackMark(_sourceMark);
+            if (!_bindingCue && IsShowing && _curTemplate != null)
+                ShowTemplateCore(_curTemplate, _curAnchor, _curSide, _curAreaHint, _curInstance, _curUid);
+        }
         internal void SetStackMark(StackMark mark)
         {
             _sourceMark = mark;
-            if (_image != null) CardGlow.Apply(_image,ref _sourceGlow,_choice,mark);
+            if (_image != null) CardGlow.Apply(_image,ref _sourceGlow,_choice,mark,cue:_cue);
         }
         private Label _caption;
         private Label _hint;
@@ -945,6 +955,11 @@ namespace Script.UI
             // （实例编号 / 类别 / 子类型 / 领域 / 需求势力 / 分数…，即卡面上原本那批提示性文字）。
             // 关闭时高度归零 ⇒ 浮层尺寸与旧版逐像素一致。
             string info = CardTextVisibility.ShowHintText ? BuildTestInfo(template, inst, uidOverride) : null;
+            _bindingCue = true;
+            try { ArenaOl.BindMirror(this,inst?.UID ?? uidOverride); }
+            finally { _bindingCue = false; }
+            string description = _cue.Explain();
+            if (description.Length > 0) info = string.IsNullOrEmpty(info) ? description : description + "\n" + info;
             bool showHint = !string.IsNullOrEmpty(info);
             // 宽度随共享缩放一起变（否则放大后信息块仍按旧宽度折行，右侧留一大条空）
             float contentW = (landscape ? PREVIEW_HEIGHT : PREVIEW_WIDTH) * LiveScale - 8f;
@@ -961,7 +976,7 @@ namespace Script.UI
             _curTemplate = template;
             _curInstance = inst;
             _curUid = uidOverride;
-            ArenaOl.BindMirror(this,inst?.UID ?? uidOverride);
+
             _curAreaHint = areaHint;
             _curAnchor = anchorRect;
             _curSide = side;

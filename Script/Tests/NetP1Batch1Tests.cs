@@ -27,31 +27,31 @@ namespace Script.Tests
     {
         // ---------- 轻量装配 helpers ----------
 
-        private static CardManager NewCardManager()
+        private CardManager NewCardManager()
         {
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             CardManager.Instance = cm; // RebuildFromRef 经 CardManager.Instance 取卡
             return cm;
         }
 
-        private static DeckManager NewDeckManager(CardManager cm)
+        private DeckManager NewDeckManager(CardManager cm)
         {
             // 注入确定性随机源，使牌库分支（RemoveFromDeck 等）可复现且无外部依赖
-            var dm = new DeckManager();
+            var dm = OwnFixture(new DeckManager());
             dm.Initialize(cm, new Script.Game.SeededRandomSource(12345));
             return dm;
         }
 
-        private static ZoneManager NewZoneManager(CardManager cm, DeckManager dm)
+        private ZoneManager NewZoneManager(CardManager cm, DeckManager dm)
         {
-            var zm = new ZoneManager();
+            var zm = OwnFixture(new ZoneManager());
             zm.Initialize(cm, dm); // 注入真实 DeckManager：MoveToX/RemoveFromAllZones 的牌库分支不再 NRE
             cm.SetZoneManager(zm);
             return zm;
         }
 
         /// <summary>构造一个含多区域/多运行时状态的小场景，用于快照导出→重建对比。</summary>
-        private static (CardManager cm, ZoneManager zm, List<CardInstance> all) BuildScenario()
+        private (CardManager cm, ZoneManager zm, List<CardInstance> all) BuildScenario()
         {
             var cm = NewCardManager();
             var dm = NewDeckManager(cm);

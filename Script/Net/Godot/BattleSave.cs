@@ -26,6 +26,7 @@ namespace Script.Net.Godot
         public string Bot1, Bot2, Strategy1, Strategy2, Challenge;
         public int Level1, Level2;
         public List<BattleStep> Steps;
+        public int UndoFloor;
         public string State;
 
         internal static string Fingerprint(GameInitializer game)
@@ -58,7 +59,7 @@ namespace Script.Net.Godot
         private void Validate()
         {
             if (Version != CurrentVersion) throw new InvalidDataException("不支持这个存档版本。");
-            if (State?.Length != 64 || Steps == null || Steps.Count is < 2 or > MaxSteps)
+            if (State?.Length != 64 || Steps == null || Steps.Count is < 2 or > MaxSteps || UndoFloor < 0 || UndoFloor > Steps.Count)
                 throw new InvalidDataException("存档缺少对局记录或超出长度限制。");
             CheckDeck(Deck1);
             CheckDeck(Deck2);

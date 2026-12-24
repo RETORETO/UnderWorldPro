@@ -92,6 +92,7 @@ namespace Script.Net.Godot
             => Exploration == null ? null : ExplorationInventory?.Invoke(snap);
 
         private BotHandInspection _inspection = new();
+        internal Func<bool> PauseAnswers { get; init; }
         internal Func<BotHandInspection> RestoredInspection { get; init; }
 
         private BotOpponentInfo PlanningView(GameSnapshot snap)
@@ -492,7 +493,7 @@ namespace Script.Net.Godot
 
         private void Answer(ChoiceRequest req, GameSnapshot snap)
         {
-            if (_room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
+            if (PauseAnswers?.Invoke() == true || _room?.Phase == RoomPhase.Finished || snap?.View?.ViewerPlayerId > 0 && snap.View.ViewerPlayerId != MySeat ||
                 !ClaimChoice(req, MySeat, _answeredRequests)) return;
 #if GODOT_WEB && !UWPRO_WEB_RELEASE
             bool audit = WebPerfParams.FrameAudit;

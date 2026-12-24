@@ -1,20 +1,22 @@
 using Godot;
+using Script.Net;
 using System.Collections.Generic;
 
 namespace Script.UI;
 
-internal enum Rim { None, Hover, Ready, Source, Asset, Covert, Grid, Target, Pick, Damage, Trauma, AttachSignal, SealSignal }
+internal enum Rim { None, Hover, Ready, Source, Asset, Covert, Grid, Target, Pick, Damage, Trauma, AttachSignal, SealSignal, ActionReady, DualReady }
 internal readonly record struct StackMark(int Own = 0, int Attached = 0, int Seal = 0,
-    int Extra = 0, int Kind = 0, bool Focus = false);
+    int Extra = 0, int Kind = 0, bool Focus = false, int FocusKind = 0);
 
 internal partial class CardGlow : Control
 {
     internal static readonly Color Gold = new("ffd66b"), Cyan = new("52f4ec"), Purple = new("bf97ff"),
         Blue = new("75baff"), Pink = new("ff99dc"), Green = new("61e99b"), Red = new("ff665e"), Rose = new("ff6097");
     private static readonly Color[] Palette = { Colors.Transparent, new("e8f4ff"), Green, Purple,
-        new("56da87"), new("9982f5"), Gold, Gold, Cyan, Red, Rose, Blue, Pink };
+        new("56da87"), new("9982f5"), Gold, Gold, Cyan, Red, Rose, Blue, Pink, new("ffb748"), new("ffb748") };
     private static readonly Dictionary<(Rim, bool, bool), ShaderMaterial> Materials = new();
-    private static Texture2D _readyIcon;
+    private static Texture2D _readyIcon, _actionIcon;
+    internal CardCue Cue { get; private set; }
     private static Shader _shader;
     private static bool? _motion;
     private const string Path = "user://card_glow.cfg";
@@ -46,6 +48,8 @@ internal partial class CardGlow : Control
             render_mode unshaded;
             uniform vec4 ink : source_color;
             uniform bool motion;
+            uniform bool dual;
+            uniform vec4 quick : source_color;
             uniform bool dashed;
             uniform bool breathe;
             uniform bool sweep;
@@ -61,21 +65,24 @@ internal partial class CardGlow : Control
                 vec2 size_px = 1.0 / max(fwidth(UV), vec2(0.00001));
                 vec2 p = (UV - 0.5) * size_px;
                 vec2 q = abs(p) - (size_px * 0.5 - border_px);
+                // The action strip contributes zero alpha outside this band.
+                if (bottom_only && (p.y < 0.0 || q.y < -10.0 || q.x > q.y)) discard;
                 vec2 outside = max(q + 3.0,vec2(0.0));
                 float d = min(max(q.x,q.y)+3.0,0.0)+length(outside)-3.0;
-                if (d < -10.0 || (bottom_only && p.y < 0.0)) discard;
+                if (d < -10.0) discard;
                 float corner = smoothstep(-19.0,-14.0,min(q.x,q.y));
                 float t = motion ? TIME : 0.0;
                 float a = power_scale;
                 if (corners_only) a *= corner;
-                if (bottom_only) a *= step(0.0,p.y)*step(q.x,q.y)*smoothstep(0.0,8.0,-q.x);
+                if (bottom_only) a *= smoothstep(0.0,8.0,-q.x);
                 if (dashed) a *= mix(0.1,1.0,step(0.34,fract((p.x+p.y)*0.065-t*0.52)));
                 if (breathe && motion) a *= 0.83 + 0.17*sin(t*2.618);
                 float spark = 0.0;
                 if (sweep && motion) spark = pow(max(0.0,cos(atan(p.y,p.x+0.0001)-t*2.244)),12.0);
                 float core = 1.0-smoothstep(weight+corner-0.65,weight+corner+0.35,abs(d));
                 float glow = exp(-abs(d)*0.26) * (0.70+spark) * (1.0-smoothstep(7.0,10.0,d));
-                vec3 rgb = mix(ink.rgb,vec3(1.0),min(1.0,core*(0.15+corner*0.34)+spark));
+                vec3 tint = dual ? mix(ink.rgb,quick.rgb,smoothstep(-3.0,3.0,p.x)) : ink.rgb;
+                vec3 rgb = mix(tint,vec3(1.0),min(1.0,core*(0.15+corner*0.34)+spark));
                 COLOR = vec4(rgb, COLOR.a * min(1.0,(core+glow)*a));
             }
             """ };
@@ -83,11 +90,14 @@ internal partial class CardGlow : Control
         m.SetShaderParameter("ink",Palette[(int)mode]);
         m.SetShaderParameter("motion",Motion);
         m.SetShaderParameter("dashed",mode is Rim.Asset or Rim.Covert);
-        m.SetShaderParameter("breathe",mode is Rim.Target or Rim.Ready or Rim.SealSignal);
+        bool bottom = mode is Rim.Ready or Rim.ActionReady or Rim.DualReady;
+        m.SetShaderParameter("dual",mode == Rim.DualReady);
+        m.SetShaderParameter("quick",Green);
+        m.SetShaderParameter("breathe",bottom || mode is Rim.Target or Rim.SealSignal);
         m.SetShaderParameter("sweep",(mode == Rim.Source || mode == Rim.AttachSignal) && top);
         m.SetShaderParameter("corners_only",mode == Rim.Grid && !hover);
-        m.SetShaderParameter("bottom_only",mode == Rim.Ready);
-        m.SetShaderParameter("weight",mode >= Rim.Pick ? 1.65f : 1.1f);
+        m.SetShaderParameter("bottom_only",bottom);
+        m.SetShaderParameter("weight",!bottom && mode >= Rim.Pick ? 1.65f : 1.1f);
         m.SetShaderParameter("power_scale",hover ? 1.45f : mode == Rim.Grid ? .65f : mode == Rim.Source && !top ? .74f : 1f);
         return Materials[key] = m;
     }
@@ -98,11 +108,12 @@ internal partial class CardGlow : Control
     private bool _hover, _ready, _locked;
     private Tween _fade;
     private ColorRect _signal;
-    // One small animated strip per active host, independent of the action rim.
+    // The focused stack entry takes precedence over the top entry on the same host.
+    private bool _signalSeal;
     private void ShowSignal(StackMark mark)
     {
-        bool seal = mark.Seal == 1;
-        bool attachment = mark.Attached == 1;
+        bool seal = mark.FocusKind == 2 || mark.FocusKind == 0 && mark.Seal == 1;
+        bool attachment = mark.FocusKind == 1 || mark.FocusKind == 0 && mark.Attached == 1;
         if (!attachment && !seal)
         {
             _signal?.Hide();
@@ -110,12 +121,13 @@ internal partial class CardGlow : Control
         }
         if (_signal == null)
         {
-            _signal = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true,
-                Size = new Vector2(34,64) };
+            _signal = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true };
             AddChild(_signal);
         }
+        _signalSeal = seal;
         _signal.Show();
         _signal.Material = MaterialFor(seal ? Rim.SealSignal : Rim.AttachSignal,false,true);
+        _signal.Size = BadgeBox(seal ? "◎封"+mark.Seal : "◇附"+mark.Attached,0,0).Size + Vector2.One*20;
         _signal.PivotOffset = _signal.Size/2;
         PositionSignal();
     }
@@ -126,29 +138,42 @@ internal partial class CardGlow : Control
         float a = GetParent<Control>().Rotation;
         float width = Size.X*Mathf.Abs(Mathf.Cos(a))+Size.Y*Mathf.Abs(Mathf.Sin(a));
         _signal.Rotation = -a;
-        _signal.Position = Size/2 + new Vector2(width/2,Mark.Seal == 1 ? 26 : 0).Rotated(-a) - _signal.Size/2;
+        _signal.Position = Size/2 + new Vector2(width/2-16,_signalSeal ? 26 : 0).Rotated(-a) - _signal.Size/2;
     }
 
     internal static void Apply(Control owner, ref CardGlow view, Rim mode, StackMark mark = default,
-        bool hover = false, bool ready = false, bool locked = false)
+        bool hover = false, bool ready = false, bool locked = false, CardCue cue = default)
     {
         if (mode == Rim.None && mark.Own > 0) mode = Rim.Source;
-        if (mode == Rim.None && ready) mode = Rim.Ready;
+        if (cue.Actions == 0 && ready) cue = cue with { Actions = ActionCue.Quick | ActionCue.QuickReady };
+        if (mode == Rim.None) mode = (cue.Actions & ActionCue.Ready) switch
+        {
+            ActionCue.Ready => Rim.DualReady,
+            ActionCue.ActionReady => Rim.ActionReady,
+            ActionCue.QuickReady => Rim.Ready,
+            _ => Rim.None
+        };
         if (mode == Rim.None && hover) mode = Rim.Hover;
         if (view == null)
         {
-            if (mode == Rim.None && mark == default && !locked) return;
+            if (mode == Rim.None && mark == default && !locked && cue == default) return;
             view = new CardGlow { Name = "__Glow", MouseFilter = MouseFilterEnum.Ignore, ZIndex = 5 };
             owner.AddChild(view);
             view.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            view._rim = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true, Visible = false };
-            view.AddChild(view._rim);
-            view._rim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            view._rim.GrowHorizontal = GrowDirection.Both;
-            view._rim.OffsetLeft = view._rim.OffsetTop = -10;
-            view._rim.OffsetRight = view._rim.OffsetBottom = 10;
         }
-        view.UpdateState(mode,mark,hover,ready,locked);
+        view.UpdateState(mode,mark,hover,ready,locked,cue);
+    }
+
+    // A disabled action or persistent trait needs only the parent's draw commands.
+    private void EnsureRim()
+    {
+        if (_rim != null) return;
+        _rim = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true, Visible = false };
+        AddChild(_rim);
+        _rim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _rim.GrowHorizontal = GrowDirection.Both;
+        _rim.OffsetLeft = _rim.OffsetTop = -10;
+        _rim.OffsetRight = _rim.OffsetBottom = 10;
     }
 
     internal static void ConfirmFlash(Control owner)
@@ -169,14 +194,24 @@ internal partial class CardGlow : Control
     private void LockScale(float value) => _rim.Scale = Vector2.One * value;
     private void Shake(float x) => Position = new Vector2(x,0);
 
-    private void UpdateState(Rim mode, StackMark mark, bool hover, bool ready, bool locked)
+    private void UpdateState(Rim mode, StackMark mark, bool hover, bool ready, bool locked, CardCue cue)
     {
-        if ((Mode,Mark,_hover,_ready,_locked) == (mode,mark,hover,ready,locked)) return;
+        if ((Mode,Mark,_hover,_ready,_locked) == (mode,mark,hover,ready,locked) &&
+            Cue.Actions == cue.Actions && Cue.Traits == cue.Traits && Cue.Mine == cue.Mine && Cue.Theirs == cue.Theirs)
+        {
+            // Only the hover description changed.
+            Cue = cue;
+            return;
+        }
+        bool threatened = !Cue.Has(Trait.GraveThreat) && cue.Has(Trait.GraveThreat);
+        Cue = cue;
         bool animate = Motion && IsInsideTree() && (Mode != mode || Mark != mark || hover != _hover);
         bool enteringPick = mode == Rim.Pick && Mode != Rim.Pick;
         (Mode,Mark,_hover,_ready,_locked) = (mode,mark,hover,ready,locked);
-        SetNotifyTransform(mark != default || locked || ready || mode >= Rim.Pick);
-        bool show = mode != Rim.None || mark != default || locked;
+        SetNotifyTransform(cue != default || mark != default || locked || ready || mode >= Rim.Pick);
+        bool show = mode != Rim.None || mark != default || locked || cue != default;
+        ShowSignal(mark);
+        QueueRedraw();
         _fade?.Kill();
         _fade = null;
         if (!show && animate && Visible)
@@ -187,10 +222,15 @@ internal partial class CardGlow : Control
             return;
         }
         Visible = show;
+        if (threatened) Pulse(Trait.Eternal);
         Modulate = Colors.White;
-        ShowSignal(mark);
-        _rim.Visible = mode != Rim.None;
-        if (_rim.Visible) _rim.Material = MaterialFor(mode,hover || mark.Focus,mark.Own == 1 || mark.Focus);
+        if (mode != Rim.None)
+        {
+            EnsureRim();
+            _rim.Visible = true;
+            _rim.Material = MaterialFor(mode,hover || mark.Focus,mark.Own == 1 || mark.Focus);
+        }
+        else _rim?.Hide();
         if (animate && show)
         {
             Modulate = new Color(1,1,1,hover ? .82f : .52f);
@@ -203,8 +243,7 @@ internal partial class CardGlow : Control
                 _fade.Parallel().TweenMethod(Callable.From<float>(LockScale),1.04f,1f,.18);
             }
         }
-        if (!enteringPick || !animate) _rim.Scale = Vector2.One;
-        QueueRedraw();
+        if (_rim != null && (!enteringPick || !animate)) _rim.Scale = Vector2.One;
     }
 
     private Tween _reject;
@@ -242,7 +281,7 @@ internal partial class CardGlow : Control
             Size.Y*Mathf.Abs(Mathf.Cos(angle))+Size.X*Mathf.Abs(Mathf.Sin(angle)));
         DrawSetTransform(Size/2,-angle);
         if (Mode == Rim.Pick) Badge("✓",Cyan,0,7-bounds.Y/2);
-        if (_ready) ReadyBadge(bounds.Y/2-6);
+        DrawCues(bounds);
         if (_locked) Badge("锁",new Color("c2cad4"),0,bounds.Y/2-25);
         float x = bounds.X/2;
         if (Mark.Own > 0)
@@ -255,33 +294,26 @@ internal partial class CardGlow : Control
         if (Mark.Seal > 0) Side("◎封"+Mark.Seal,Pink,x,26,Mark.Seal);
     }
 
-    // 复用项目行动图标，保持纹理原色和原有标记边框。
-    private void ReadyBadge(float y)
-    {
-        var box = new Rect2(-10,y-10,20,20);
-        DrawRect(box,new Color("101622"));
-        DrawRect(box,Green,false,1.5f);
-        _readyIcon ??= GD.Load<Texture2D>("res://Assets/Icons/Symbol/fast_action.webp");
-        if (_readyIcon == null) return;
-        var size = _readyIcon.GetSize();
-        if (size.X <= 0 || size.Y <= 0) return;
-        var fitted = size * (16f / Mathf.Max(size.X,size.Y));
-        DrawTextureRect(_readyIcon,new Rect2(new Vector2(0,y)-fitted/2,fitted),false);
-    }
-
     private void Side(string text,Color c,float x,float y,int rank)
     {
-        float glow = Mark.Focus || rank == 1 ? 1 : .55f;
-        for (int i=3;i>0;i--) DrawLine(new(x,y-14),new(x,y+14),new Color(c,.26f*glow),i*6);
-        DrawLine(new(x,y-14),new(x,y+14),c,3);
+        bool focused = Mark.Focus && (Mark.FocusKind == 0 || (Mark.FocusKind == 1 ? y == 0 : y == 26));
+        float glow = focused || rank == 1 ? 1 : .55f;
+        var rect = BadgeBox(text,x-16,y);
+        for (int i=3;i>0;i--) DrawRect(rect.Grow(i*1.5f),new Color(c,.13f*glow),false,2);
         Badge(text,c,x-16,y);
+    }
+
+    internal Rect2 BadgeBox(string text,float x,float y)
+    {
+        float w = GetThemeDefaultFont().GetStringSize(text,fontSize:14).X+10;
+        return new Rect2(x-w/2,y-10,w,20);
     }
 
     private void Badge(string text,Color c,float x,float y)
     {
         var font = GetThemeDefaultFont();
-        float w = font.GetStringSize(text,fontSize:14).X+10;
-        var box = new Rect2(x-w/2,y-10,w,20);
+        var box = BadgeBox(text,x,y);
+        float w = box.Size.X;
         DrawRect(box,new Color("101622"));
         DrawRect(box,c,false,1.5f);
         DrawString(font,new Vector2(x+5-w/2,y+5),text,HorizontalAlignment.Left,-1,14,c);

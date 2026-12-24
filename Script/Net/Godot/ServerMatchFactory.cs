@@ -22,6 +22,7 @@ namespace Script.Net.Godot
         private readonly INetTransport _transport;
         private readonly Dictionary<string, MatchHost> _games = new();
         internal BattleSave LocalResume { get; set; }
+        internal Func<RoomSession, TrainingTrace> CreateTrainingTrace { get; set; }
         internal Action<GameInitializer> ConfigureLocalBots { get; set; }
         internal Action<GameInitializer, ChoiceRequest> ReplayInspection { get; set; }
 
@@ -50,13 +51,16 @@ namespace Script.Net.Godot
             Destroy(room);
 
             var resume = _transport is LocalMatchTransport ? LocalResume : null;
-            var game = CreateGame(room, resume?.Seed);
+            var game = CreateGame(room, resume?.Seed ?? room.Settings?.Seed);
             var host = new MatchHost(room.RoomId, game, _transport)
             {
+                PublicSeed = room.Settings?.Seed.HasValue == true,
                 RebuildGame = seed => CreateGame(room, seed),
                 ReplayInspection = _transport is LocalMatchTransport ? ReplayInspection : null,
                 ReleaseGame = old => FreeGameNode(room.RoomId, old),
             };
+            if (resume == null)
+                try { host.Training = CreateTrainingTrace?.Invoke(room); } catch { }
             if (ActionTimeoutMs > 0) host.ActionTimeoutMs = ActionTimeoutMs;
             host.OnGameOver = winner => GD.Print($"[ServerMatchFactory] 房间 {room.RoomId} 对局结束，获胜座位 {winner}");
             _games[room.RoomId] = host;

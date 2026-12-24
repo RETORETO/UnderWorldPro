@@ -412,6 +412,7 @@ public partial class StackManager : Node
             // 【2026-11·堆叠区精确卡文】分支 → 单条 → 来源卡整段 → 空（客户端回退 EffectText）
             EffectCardText = BuildEffectCardText(e),
             IsCard = e.IsCard,
+            NonResponsive = publicFace && TurnManager.IsNonResponsiveEntry(e),
             NonResponsiveCoreEntry = e.NonResponsiveCoreEntry,
             Kind = (int)e.Kind,
             // 客户端堆叠 UI 对齐单机所需（箭头/地区卡面/来源卡图）

@@ -1,4 +1,6 @@
 using Godot;
+using Script.Enums;
+using Script.Net;
 using Script.Game.Entities;
 using System.Collections.Generic;
 
@@ -27,7 +29,8 @@ internal sealed class StackHighlights
         m = For(host.UID);
         _marks[host.UID] = m with {
             Attached = kind == 1 && (m.Attached == 0 || focus) ? rank : m.Attached,
-            Seal = kind == 2 && (m.Seal == 0 || focus) ? rank : m.Seal, Focus = m.Focus || focus };
+            Seal = kind == 2 && (m.Seal == 0 || focus) ? rank : m.Seal,
+            FocusKind = focus ? kind : m.FocusKind, Focus = m.Focus || focus };
     }
 }
 
@@ -79,6 +82,7 @@ public partial class ArenaOl
                 };
             else arena._mirrorUids[view] = uid;
             ApplyMirror(view,arena._stackLights.For(uid));
+            arena.ApplyCue(view,uid);
             if (string.IsNullOrEmpty(uid))
             {
                 if (view is CardHoverPreview empty) empty.ShareChoice(Rim.None);
@@ -106,6 +110,138 @@ public partial class ArenaOl
         else if (view is AreaCardUI area) area.SetStackMark(mark);
         else if (view is CardHoverPreview preview) preview.SetStackMark(mark);
     }
+
+    private readonly Dictionary<string,CardCue> _cues = new();
+    private CardCue CueFor(string uid) => string.IsNullOrEmpty(uid) ? default : _cues.GetValueOrDefault(uid);
+
+    private void ApplyCue(Control view,string uid)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        var cue = CueFor(uid);
+        switch (view)
+        {
+            case CardUI card: card.SetCue(cue,ClientLegalityView?.ActionCues != null); break;
+            case CouncilCardUI council: council.SetCue(cue); break;
+            case AreaCardUI area: area.SetCue(cue); break;
+            case CardHoverPreview preview: preview.SetCue(cue); break;
+        }
+    }
+
+    private void PulseEnemyShields(int acting)
+    {
+        if (acting <= 0) return;
+        foreach (var view in _cardUIMap.Values)
+            if (GodotObject.IsInstanceValid(view)) view.PulseShield(acting);
+        foreach (var view in _mirrorUids.Keys)
+            if (view is CardUI card && GodotObject.IsInstanceValid(card)) card.PulseShield(acting);
+    }
+
+    private readonly HashSet<string> _graveThreats = new();
+    private readonly List<CardInstance> _displayCards = new();
+    private readonly Dictionary<(string Area,int Seat),(int Mine,int Theirs)> _domainCounts = new();
+    private void RefreshCues()
+    {
+        _cues.Clear();
+        var zones = _matchClient.ClientZoneManager;
+        var viewState = ClientLegalityView;
+        var actions = viewState?.ActionCues;
+        if (actions != null)
+            foreach (var (uid,bits) in actions) _cues[uid] = new(bits);
+
+        // Only repeat public denial text when no ability of this source is available.
+        void Explain(string uid,string reason)
+        {
+            if (string.IsNullOrEmpty(reason) || string.IsNullOrEmpty(uid) ||
+                !_cues.TryGetValue(uid,out var cue) || cue.Reason != null || (cue.Actions & ActionCue.Ready) != 0) return;
+            _cues[uid] = cue with { Reason = reason };
+        }
+        if (viewState?.PaidRevealBlockReasons != null)
+            foreach (var (uid,reason) in viewState.PaidRevealBlockReasons) Explain(uid,reason);
+        if (viewState?.AreaAbilities != null)
+            foreach (var area in viewState.AreaAbilities)
+                if (area != null) Explain(area.AreaUid,area.BlockReason);
+        if (viewState?.ActivationAbilities != null)
+            foreach (var ability in viewState.ActivationAbilities)
+                if (ability != null && !ability.Activatable && !string.IsNullOrEmpty(ability.SourceUid) &&
+                    _cues.TryGetValue(ability.SourceUid,out var offer) && offer.Actions is ActionCue.Action or ActionCue.Quick &&
+                    _matchClient.ClientCardManager.GetInstance(ability.SourceUid) is { IsCovert:false, IsHidden:false })
+                    Explain(ability.SourceUid,ability.BlockReason);
+
+        void Add(string uid,Trait flags)
+        {
+            if (string.IsNullOrEmpty(uid) || flags == 0) return;
+            var old = CueFor(uid);
+            _cues[uid] = old with { Traits = old.Traits | flags };
+        }
+        bool assets = false;
+        _domainCounts.Clear();
+        zones.CopyFieldForDisplay(_displayCards);
+        try
+        {
+            foreach (var card in _displayCards)
+            {
+                if (card == null || card.IsHidden || string.IsNullOrEmpty(card.UID)) continue;
+                if (card.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.AssetZone &&
+                    _cardUIMap.TryGetValue(card.UID,out var ui) && GodotObject.IsInstanceValid(ui))
+                {
+                    ui.SetPaidRevealBlocked(IsPaidRevealBlockedForClient(card));
+                    ui.SetActivatableHighlight(IsActivatableForClient(card));
+                }
+                var old = CueFor(card.UID);
+                var cue = CardCue.Field(card,zones,_domainCounts);
+                cue = cue with { Actions = old.Actions, Reason = old.Reason, Traits = old.Traits | cue.Traits };
+                if (cue != default) _cues[card.UID] = cue;
+                bool ready = (cue.Actions & ActionCue.Ready) != 0;
+                if (card.CurrentZone == CardZone.AssetZone && ready) assets = true;
+                if (card.AttachedTo is { IsHidden:false } host)
+                {
+                    if (ready) Add(host.UID,Trait.Attachment);
+                    if (cue.Has(Trait.Shield)) Add(host.UID,Trait.ProtectedAttachment);
+                }
+                if (ready && card.SealedBy is { IsHidden:false } owner) Add(owner.UID,Trait.Seal);
+            }
+        }
+        finally { _displayCards.Clear(); }
+        _graveThreats.Clear();
+        void Threat(StackBoardChangeSnap change)
+        {
+            if (change?.CardUid != null && change.Verb is Script.Data.Effects.ActionVerb.Destroy or Script.Data.Effects.ActionVerb.Sacrifice)
+                _graveThreats.Add(change.CardUid);
+        }
+        if (_matchClient.ClientStackSnapshot is { } stack)
+            foreach (var row in stack)
+            {
+                if (row == null || row.FaceDown) continue;
+                Threat(row.BoardChange);
+                if (row.BoardSteps != null)
+                    foreach (var step in row.BoardSteps) Threat(step?.Change);
+                var flags = CardCue.Protection(row);
+                if (flags == 0) continue;
+                Add(row.SourceUid,flags & (Trait.Chain | Trait.Silence));
+                if (row.Targets != null)
+                    foreach (var target in row.Targets)
+                        Add(target?.CardUid,flags & (Trait.Trauma | Trait.Pierce));
+            }
+        foreach (var uid in _graveThreats)
+            if (CueFor(uid).Has(Trait.Eternal)) Add(uid,Trait.GraveThreat);
+        foreach (var (uid,card) in _cardUIMap) ApplyCue(card,uid);
+        foreach (var (uid,card) in _councilCardUIMap) ApplyCue(card,uid);
+        foreach (var (uid,card) in _graveyardCardUIMap) ApplyCue(card,uid);
+        if (_areaSlots != null)
+            foreach (var slot in _areaSlots)
+                if (GodotObject.IsInstanceValid(slot)) ApplyCue(slot.GetAreaCardUI(),slot.AreaUID);
+        foreach (var (view,uid) in _mirrorUids) ApplyCue(view,uid);
+        if (AssetLabelCtr(_viewSeat) is { } container)
+        {
+            if (GodotObject.IsInstanceValid(_assetCue) && _assetCue.GetParent() != container)
+            {
+                _assetCue.QueueFree();
+                _assetCue = null;
+            }
+            CardGlow.Apply(container,ref _assetCue,Rim.None,cue: assets ? new(Traits:Trait.Asset) : default);
+        }
+    }
+    private CardGlow _assetCue;
 
     private void FocusSource(StackEntryUI row, bool active)
     {

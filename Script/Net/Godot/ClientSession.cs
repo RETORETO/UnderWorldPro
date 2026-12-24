@@ -103,6 +103,18 @@ namespace Script.Net.Godot
         /// <summary>服务端分配的会话 id（Hello 应答回填；未登录前为空）。</summary>
         public string MySessionId { get; private set; }
         internal string ChallengeOwner { get; private set; }
+        internal bool TrainingOfficialEndpoint => _transport is GodotWebSocketTransport ws &&
+            ws.ServerAddress == Script.IO.OnlineDefaults.Host && ws.Port == Script.IO.OnlineDefaults.Port;
+        internal bool TrainingSecureEndpoint => TrainingOfficialEndpoint && _transport is GodotWebSocketTransport ws && ws.Url == TrainingClientQueue.SecureUrl;
+        private bool _trainingOnly;
+        internal bool TrainingQueueStopped => _trainingRejected || (IsHelloAcked && _trainingRequest == null);
+        private string _trainingRequest, _trainingFile;
+        private bool _trainingRejected;
+        internal void SyncTrainingRecords()
+        {
+            if (_trainingRequest == null && !_trainingRejected && !_disposed)
+                _trainingRequest = TrainingClientQueue.Next(this, out _trainingFile);
+        }
 
         /// <summary>
         /// 大厅登录（Hello）是否已成功应答。
@@ -224,6 +236,15 @@ namespace Script.Net.Godot
             return session;
         }
 
+        internal static ClientSession ConnectTraining()
+        {
+            var transport = new GodotWebSocketTransport(EnetRole.Client) { ServerAddress = Script.IO.OnlineDefaults.Host,
+                Port = Script.IO.OnlineDefaults.Port, Url = TrainingClientQueue.SecureUrl };
+            var session = new ClientSession(transport, Script.IO.OnlineClientPrefs.LastName) { _trainingOnly = true };
+            try { transport.Start(); return session; }
+            catch { session.Dispose(); throw; }
+        }
+
         internal static ClientSession ConnectLocal(LocalMatchTransport transport, string playerName)
         {
             var endpoint = transport.CreateClient();
@@ -270,7 +291,7 @@ namespace Script.Net.Godot
                 //  · GuestKey 兜底（首次进游戏的设备身份，服务端据此建/认游客号）；
                 //  · 两个都为空时服务端按"临时游客"处理 —— 这正是旧客户端的行为，向后兼容。
                 AuthToken = useOnlineIdentity ? Script.IO.OnlineClientPrefs.AuthToken : null,
-                GuestKey = useOnlineIdentity ? Script.IO.OnlineClientPrefs.GuestKey : null,
+                GuestKey = useOnlineIdentity && !_trainingOnly ? Script.IO.OnlineClientPrefs.GuestKey : null,
             };
             _helloRequestId = Send(hello);
             GD.Print($"[ClientSession] 已连接，已发送 Hello（协议版本 {LobbyProtocol.ProtocolVersion}）");
@@ -297,6 +318,11 @@ namespace Script.Net.Godot
         {
             if (_disposed) return null;
             if (req == null) return null;
+            if (req.Kind == LobbyRequestKind.SetReady && req.Ready && _transport is not LocalMatchTransport.ClientEndpoint)
+                req.TrainingConsent = TrainingOfficialEndpoint && TrainingClientQueue.Enabled;
+            if (req.Kind == LobbyRequestKind.SetReady && req.Ready && req.RoomSettings == null &&
+                CurrentRoom?.Settings?.Seed is int seed)
+                req.RoomSettings = new RoomSettings { Seed = seed };
             if (string.IsNullOrEmpty(req.RequestId)) req.RequestId = $"c{++_requestSeq}";
             _transport.SendToServer(NetEnvelope.Wrap(NetEnvelope.Types.LobbyRequest, LobbySerializer.Serialize(req)));
             return req.RequestId;
@@ -448,13 +474,16 @@ namespace Script.Net.Godot
                         if (!string.IsNullOrEmpty(res.SessionId)) MySessionId = res.SessionId;
                         // 【账号 · 2026-11-13】服务端在 Hello / 绑定 / 登录 / 登出时都会续签令牌并带回账号视图，
                         // 客户端立刻覆盖落盘：令牌带 180 天有效期，每次续签一次就不会"某天突然要重登"。
-                        if (_transport is not LocalMatchTransport.ClientEndpoint
+                        if (_trainingOnly && res.Ok && res.Account?.HasPassword == true)
+                            ChallengeOwner = res.Account.AccountId;
+                        if (!_trainingOnly && _transport is not LocalMatchTransport.ClientEndpoint
                             && (res.Account != null || !string.IsNullOrEmpty(res.AuthToken)))
                         {
                             Script.IO.OnlineClientPrefs.SaveAccount(
                                 res.AuthToken,
                                 res.Account != null && res.Account.HasPassword,
-                                res.Account?.LoginName);
+                                res.Account?.LoginName,
+                                TrainingOfficialEndpoint ? res.Account?.AccountId : null);
                             if (res.Ok && res.Account != null)
                             {
                                 ChallengeOwner = res.Account.AccountId;
@@ -483,7 +512,18 @@ namespace Script.Net.Godot
                         // 若上抛，"大厅页"会把它当成一次成功的空操作（无害但噪声），
                         // 而 "BOT 的连续失败计数" 会被它无条件清零（`NetBotClient.OnResponse` 的成功分支）。
                         if (!string.IsNullOrEmpty(_heartbeatRequestId) && res.RequestId == _heartbeatRequestId) break;
+                        if (_trainingRequest != null && res.RequestId == _trainingRequest)
+                        {
+                            if (res.Ok && _trainingFile != null)
+                                _trainingRejected = !TrainingClientQueue.Acknowledge(_trainingFile);
+                            if (!res.Ok) _trainingRejected = res.ErrorCode != LobbyErrorCode.InvalidTrainingRecord ||
+                                !TrainingClientQueue.Quarantine(_trainingFile);
+                            _trainingRequest = _trainingFile = null;
+                            SyncTrainingRecords();
+                            break;
+                        }
                         OnLobbyResponse?.Invoke(res);
+                        if (res.Ok && res.Account != null) SyncTrainingRecords();
                         break;
                     }
                 case NetEnvelope.Types.RoomState:

@@ -564,6 +564,8 @@ namespace Script.Game.Entities
         /// </summary>
         public bool IsPlanFaceDown { get; set; }
         public bool HasGuard { get; set; }
+        // Display facts only. Server-side rules continue to evaluate live keyword grants and suppression.
+        internal bool? ProjectedSpirit, ProjectedBarrier;
         public bool IsCovert { get; set; }        // 暗藏状态(背面朝上,场上暗藏者)
         public bool ExtraCostPaid { get; set; }   // 额外费用是否已支付(结算时玩家选择)
 

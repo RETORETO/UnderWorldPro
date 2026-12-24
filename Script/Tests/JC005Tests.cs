@@ -82,12 +82,12 @@ namespace Script.Tests
         /// <summary>装配 ZoneManager/CardManager/PlayerManager 并注入 TargetValidity.PlayerManagerRef；hasMind 时在资产区放一张【心】资产。</summary>
         private void InjectSetup(bool hasMind)
         {
-            var zm = new ZoneManager();
+            var zm = OwnFixture(new ZoneManager());
             zm._Ready();
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             zm.Initialize(cm, null); // 注入 _cardManager，否则 FireMoved→NotifyCardStateChanged 空引用
-            var pm = new PlayerManager();
+            var pm = OwnFixture(new PlayerManager());
             pm._Ready();
             pm.SetZoneManager(zm);
             if (hasMind)
@@ -111,7 +111,7 @@ namespace Script.Tests
         public void TestJC005_T1_有心_可灭任意附属()
         {
             InjectSetup(true);
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             var sorcery = new CardInstance(MakeSorceryTemplate(), "JC005_inst")
             {
@@ -132,7 +132,7 @@ namespace Script.Tests
         public void TestJC005_T2_无心_仅灭结附角色()
         {
             InjectSetup(false);
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             var sorcery = new CardInstance(MakeSorceryTemplate(), "JC005_inst")
             {
@@ -169,7 +169,7 @@ namespace Script.Tests
         {
             InjectSetup(false); // 无【心】
             var spec = SorceryTarget();
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             var sorcery = new CardInstance(MakeSorceryTemplate(), "JC005_inst")
             {

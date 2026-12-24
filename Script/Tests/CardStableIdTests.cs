@@ -34,7 +34,7 @@ namespace Script.Tests
         /// <summary>`CreateCardInstance` 必须分配唯一且非零的 `StableId`（0 ＝"未分配"，会被判成不可用）。</summary>
         public void TestStableId_建实例必须分配且唯一()
         {
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm.Reset();
             var a = cm.CreateCardInstance(null, 1);
             var b = cm.CreateCardInstance(null, 2);

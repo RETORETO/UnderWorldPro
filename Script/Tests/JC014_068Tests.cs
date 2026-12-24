@@ -153,7 +153,7 @@ namespace Script.Tests
             var allowed = tmpl.GetAllowedTargets();
             Assert.IsTrue(allowed.Contains(TargetKind.Council), $"打出目标应含 Council，实际={string.Join(",", allowed)}");
 
-            var cm = new CardManager(); cm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
             var src = NewAttached("src", 1);
             var selfCouncil = new CardInstance(new CouncilCardData { CardName = "本方秘社" }, "c1");
             selfCouncil.ControllerId = 1; selfCouncil.CurrentZone = CardZone.CouncilZone;

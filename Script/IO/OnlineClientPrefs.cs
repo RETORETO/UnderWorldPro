@@ -42,6 +42,9 @@ namespace Script.IO
 
         /// <summary>账号是否已绑定（最近一次服务端应答的快照；仅用于界面展示，权威在服务端）。</summary>
         public static bool AccountBound { get; private set; }
+        public static bool TrainingOptIn { get; private set; }
+        public static string TrainingOwner { get; private set; }
+        public static void SetTrainingOptIn(bool value) { EnsureLoaded(); TrainingOptIn = value; Save(); }
 
         /// <summary>登录名（未绑定为空）。</summary>
         public static string LoginName { get; private set; } = "";
@@ -79,6 +82,8 @@ namespace Script.IO
             AuthToken = cfg.GetValue(AccountSection, "auth_token", "").AsString();
             LoginName = cfg.GetValue(AccountSection, "login_name", "").AsString();
             AccountBound = (bool)cfg.GetValue(AccountSection, "account_bound", false);
+            TrainingOptIn = (bool)cfg.GetValue(AccountSection, "training_opt_in", false);
+            TrainingOwner = cfg.GetValue(AccountSection, "training_owner", "").AsString();
             NickEdited = (bool)cfg.GetValue(AccountSection, "nick_edited", false);
             EnsureGuestKey();
             // 【账号】口径：大厅玩家名**默认与账号一致**。玩家手动改过就尊重他的选择，不再覆盖。
@@ -124,11 +129,13 @@ namespace Script.IO
         /// 令牌是**服务端续签**的（每次 Hello 都会换一份新的），所以每次应答都要覆盖写，
         /// 不能只在登录时写一次 —— 否则 180 天后老令牌过期、玩家被迫重登。
         /// </summary>
-        public static void SaveAccount(string token, bool bound, string loginName)
+        public static void SaveAccount(string token, bool bound, string loginName, string trainingOwner = null)
         {
             EnsureLoaded();
             if (!string.IsNullOrEmpty(token)) AuthToken = token;
+            if (AccountBound && (!bound || !string.Equals(LoginName, loginName, System.StringComparison.Ordinal))) TrainingOptIn = false;
             AccountBound = bound;
+            TrainingOwner = bound ? trainingOwner : null;
 
             string newLogin = loginName ?? "";
             bool loginChanged = !string.Equals(newLogin, LoginName, System.StringComparison.Ordinal);
@@ -147,6 +154,8 @@ namespace Script.IO
             EnsureLoaded();
             AuthToken = "";
             AccountBound = false;
+            TrainingOptIn = false;
+            TrainingOwner = null;
             LoginName = "";
             Save();
         }
@@ -186,6 +195,8 @@ namespace Script.IO
                 cfg.SetValue(AccountSection, "auth_token", AuthToken);
                 cfg.SetValue(AccountSection, "login_name", LoginName);
                 cfg.SetValue(AccountSection, "account_bound", AccountBound);
+                cfg.SetValue(AccountSection, "training_opt_in", TrainingOptIn);
+                cfg.SetValue(AccountSection, "training_owner", TrainingOwner ?? "");
                 cfg.SetValue(AccountSection, "nick_edited", NickEdited);
                 var err = cfg.Save(Path);
                 if (err != Error.Ok) GD.PrintErr($"[OnlineClientPrefs] 偏好写入失败：{err}");

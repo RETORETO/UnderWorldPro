@@ -103,7 +103,7 @@ namespace Script.Tests
             Assert.IsTrue(allowed.Contains(TargetKind.Character), $"打出目标应含 Character，实际={string.Join(",", allowed)}");
             Assert.IsFalse(allowed.Contains(TargetKind.Area), "打出目标不应含 Area（不能结附地区，D48）");
 
-            var cm = new CardManager(); cm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
             var src = NewAttached("src", 1);
             var faceUp = NewCharacter("正面角色", 1, "areaA");
             Assert.IsTrue(cm.IsLegalPlayTarget(src, faceUp), "本方正面角色应合法");
@@ -231,8 +231,8 @@ namespace Script.Tests
 
         public void TestJC020_T8_牺牲离场清结附关系()
         {
-            var cm = new CardManager(); cm._Ready();
-            var zm = new ZoneManager(); zm.Initialize(cm, null);
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var zm = OwnFixture(new ZoneManager()); zm.Initialize(cm, null);
             cm.SetZoneManager(zm);
 
             var host = NewCharacter("宿主", 1, "areaA");

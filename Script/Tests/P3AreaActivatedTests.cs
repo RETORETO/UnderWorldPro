@@ -246,11 +246,13 @@ namespace Script.Tests
 
             EnterActionStep(game, 1);
             game.PlayerManager.GrantTemporaryMana(1, 3);
+            Assert.IsTrue((game.BuildSnapshotFor(1).View.ActionCues[area] & Script.Net.ActionCue.Ready) != 0);
             Assert.IsTrue(game.EffectEngine.ActivateAreaAbility(1, area, null, mine1.UID, out string e1),
                 "P1 第一次发动应成功：" + e1);
             Drain(game);
 
             // P1 第二次：次数上限（每回合 1 次），且**只影响 P1 自己**
+            Assert.AreEqual(Script.Net.ActionCue.None,game.BuildSnapshotFor(1).View.ActionCues[area] & Script.Net.ActionCue.Ready);
             Assert.IsNull(game.EffectEngine.GetAreaActivatableEffect(area, 1, out string r1),
                 "P1 本回合已用过 ⇒ 不可再发动");
             Assert.IsTrue(r1 != null && r1.Contains("上限"), "拒绝原因应指明次数上限，实际：" + r1);

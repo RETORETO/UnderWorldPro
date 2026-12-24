@@ -472,6 +472,7 @@ namespace Script.Tests
                 new P5VictoryAndUniqueTests(),         // 【2026-10-27 规则书批次】防御0进场即死 / 灵体与光能盾不防创伤 / 同分继续 / 抓牌失败判负与平局 / 独有身份复数裁决
                 new TraumaMarkerTests(),               // 【2026-11-16 创伤模型改造】创伤＝「创伤标志」（可复制/搬运）⇒ 上限 -1 / 判据不重复计创伤 / 无防御不受削减
                 new BattleTimelineTests(),
+                new TrainingRecordTests(),
                 new LocalMatchFlowTests(),             // 【单机改造·批 2】本地对局启动器：内嵌服务端+双会话自动走完开局 / 两座位各收快照 / Stop 收干净 / 源码契约
                 new ArenaInputFocusTests(),            // 【2026-10-27 报障】PM 命令框抢焦点 ⇒ 空格/F1/F2 失效：点框外须摘焦点、点框内须保留、键盘守卫源码契约
                 new SnapshotRoundTripTests(),          // 【结算回滚·第1步】Build→RestoreFromSnapshot→Build 逐字段相等 / 移卡后真回退 / 幂等 / 两处已知缺口(G1临时费用 G2行动次数)

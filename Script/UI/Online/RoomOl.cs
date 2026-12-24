@@ -33,6 +33,7 @@ namespace Script.UI.Online
         private readonly Button[] _seatKick = new Button[3];
 
         private Button _readyButton, _startButton, _addBotButton, _leaveButton;
+        private RoomTools _tools;
 
         /// <summary>下拉框「显示名 → 卡组全路径」的映射（两个座位共用同一份目录）。</summary>
         private readonly List<string> _deckPaths = new List<string>();
@@ -87,6 +88,10 @@ namespace Script.UI.Online
             if (_addBotButton != null) _addBotButton.Pressed += OnAddBotPressed;
             if (_leaveButton != null) _leaveButton.Pressed += LeaveRoom;
 
+            _tools = new RoomTools(GetNode<Control>("Panel"), seed => SendRoomAction(new LobbyRequest
+            {
+                Kind = LobbyRequestKind.SetSeed, RoomSettings = new RoomSettings { Seed = seed },
+            }), RefreshActionButtons, SetStatus);
             ApplyTheme();
             BuildDeckDropdowns();
 
@@ -333,6 +338,8 @@ namespace Script.UI.Online
         private void OnRoomState(RoomState state)
         {
             if (state == null) return;
+            if (_room != null && _room.Settings?.Seed != state.Settings?.Seed && state.ViewerSeat != state.HostSeat)
+                SetStatus("房主更改了种子，请确认设置后重新准备。");
             _room = state;
 
             // 开局：切到战场页（由 OnlineArenaEntry 负责挂 ArenaOl 并 attach 本会话）
@@ -589,6 +596,8 @@ namespace Script.UI.Online
                 else RefreshActionButtons();
                 if (res.Ok && _pendingAction == LobbyRequestKind.StartMatch)
                     SetStatus("正在装配对局…");
+                else if (res.Ok && _pendingAction == LobbyRequestKind.SetSeed)
+                    SetStatus("种子设置已更新，请确认后重新准备。");
                 else if (res.Ok)
                     SetStatus(_room?.SeatState(_room.ViewerSeat)?.Ready == true ? "已准备" : "已取消准备");
                 else SetStatus($"请求失败（{res.ErrorCode}）：{res.ErrorText}");
@@ -629,7 +638,7 @@ namespace Script.UI.Online
 
         private void StartMatch()
         {
-            if (_room == null || _room.HostSeat != _room.ViewerSeat || _room.Phase != RoomPhase.Ready) return;
+            if (_room == null || _room.HostSeat != _room.ViewerSeat || _room.Phase != RoomPhase.Ready || _tools.Editing) return;
             SendRoomAction(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
         }
 
@@ -645,18 +654,20 @@ namespace Script.UI.Online
         {
             if (_room == null) return;
             bool busy = _actionRequestId != null;
+            _tools.Update(_room.Settings?.Seed, !busy && (_room.Phase is RoomPhase.Waiting or RoomPhase.Ready),
+                _room.ViewerSeat == _room.HostSeat);
             bool starting = _room.Phase == RoomPhase.Starting;
             bool ready = _room.SeatState(_room.ViewerSeat)?.Ready == true;
             if (_readyButton != null)
             {
-                _readyButton.Disabled = busy || starting;
+                _readyButton.Disabled = busy || starting || _tools.Editing;
                 _readyButton.Text = busy && _pendingAction == LobbyRequestKind.SetReady
                     ? "提交中…" : ready ? "取消准备" : "准备";
             }
             if (_startButton != null)
             {
                 _startButton.Visible = _room.HostSeat == _room.ViewerSeat;
-                _startButton.Disabled = busy || _room.Phase != RoomPhase.Ready;
+                _startButton.Disabled = busy || _tools.Editing || _room.Phase != RoomPhase.Ready;
                 _startButton.Text = starting || (busy && _pendingAction == LobbyRequestKind.StartMatch)
                     ? "开局中…" : "开始对局";
             }

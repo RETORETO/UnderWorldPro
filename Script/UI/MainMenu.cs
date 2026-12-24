@@ -106,6 +106,7 @@ public partial class MainMenu : Control
         _loginPanel.Changed += OnAccountStateChanged;
         SoloChallenge.Load();
         if (SoloChallenge.Pending) _loginPanel.SyncChallenge();
+        _loginPanel.SyncTrainingRecords();
         RefreshAccountUi(null);
     }
 

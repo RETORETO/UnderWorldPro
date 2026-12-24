@@ -504,6 +504,56 @@ namespace Script.Tests
 
         // ==================== 流程 3：权限与边界 ====================
 
+        public void TestPublicSeedIsHostControlledAndInvalidatesReady()
+        {
+            using var rig = StartRig();
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.CreateRoom });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1 != null));
+            var id = rig.Last1.RoomId;
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.JoinRoom, RoomId = id });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last2?.ViewerSeat == 2));
+            var deck = DeckJson();
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = deck });
+            rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.SelectDeck, DeckJson = deck });
+            Assert.IsTrue(Pump(rig, 4000, () => rig.Last1.SeatState(1).DeckValid && rig.Last2.SeatState(2).DeckValid));
+            void Ready()
+            {
+                rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+                rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true });
+                Assert.IsTrue(Pump(rig, 3000, () => rig.Last1.Phase == RoomPhase.Ready && rig.Last2.Phase == RoomPhase.Ready));
+            }
+            static LobbyRequest Set(int? seed) => new()
+            {
+                Kind = LobbyRequestKind.SetSeed, RoomSettings = new RoomSettings { Seed = seed, InitialAreaCount = 8 }
+            };
+            Ready();
+            var denied = rig.Guest2.Send(Set(-7));
+            Assert.IsTrue(Pump(rig, 3000, () => rig.ResH2.Exists(r => r.RequestId == denied && r.ErrorCode == LobbyErrorCode.NotHost)));
+            Assert.IsTrue(rig.Last1.Settings.Seed == null && rig.Last1.Phase == RoomPhase.Ready);
+
+            rig.Host1.Send(Set(0));
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1.Settings.Seed == 0 && rig.Last2.Settings.Seed == 0));
+            Assert.IsFalse(rig.Last1.SeatState(1).Ready || rig.Last1.SeatState(2).Ready);
+            Assert.AreEqual(3, rig.Last1.Settings.InitialAreaCount);
+            var stale = rig.Guest2.Send(new LobbyRequest { Kind = LobbyRequestKind.SetReady, Ready = true, RoomSettings = new RoomSettings() });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.ResH2.Exists(r => r.RequestId == stale && !r.Ok)));
+            var early = rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+            Assert.IsTrue(Pump(rig, 3000, () => rig.ResH1.Exists(r => r.RequestId == early && !r.Ok)));
+            rig.Host1.Send(Set(null));
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1.Settings.Seed == null && rig.Last2.Settings.Seed == null));
+            rig.Host1.Send(Set(-7));
+            Assert.IsTrue(Pump(rig, 3000, () => rig.Last1.Settings.Seed == -7 && rig.Last2.Settings.Seed == -7));
+            Ready();
+            rig.Host1.Send(new LobbyRequest { Kind = LobbyRequestKind.StartMatch });
+            Assert.IsTrue(Pump(rig, 6000, () => rig.Last1.Phase == RoomPhase.InMatch && rig.Last2.Phase == RoomPhase.InMatch));
+            int actual = Script.Game.SeededRandomSource.SeedOverride ?? -7;
+            Assert.IsTrue(rig.Host1.MatchView.LastSnapshot.ExportSeed == actual && rig.Guest2.MatchView.LastSnapshot.ExportSeed == actual);
+            Assert.IsFalse(rig.Host1.MatchView.LastSnapshot.UndoEnabled);
+            var late = rig.Host1.Send(Set(2));
+            Assert.IsTrue(Pump(rig, 3000, () => rig.ResH1.Exists(r => r.RequestId == late && r.ErrorCode == LobbyErrorCode.PhaseMismatch)));
+            Assert.IsTrue(rig.Last1.Settings.Seed == -7);
+        }
+
         public void TestRoomPermissionFlow()
         {
             using var rig = StartRig();

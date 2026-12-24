@@ -20,6 +20,9 @@ namespace Script.Tests
     /// </summary>
     public class TkCqFirstBatchTests : TestRunner
     {
+        // 多个用例反复加载 TK002 模板，先排空旧资源的终结器，避免与下一次加载交错。
+        protected override bool CollectBetweenCases => true;
+
         private const string TkDir = "res://Cards/Data/PlayerCards/TK/";
         private const string CqDir = "res://Cards/Data/PlayerCards/CQ/";
 

@@ -26,6 +26,7 @@ class BadgeExport extends EditorExportPlugin:
 	func _export_end() -> void:
 		if _web_path.is_empty():
 			return
+		_recycle_gl_ids(_web_path.get_basename() + ".js")
 		var destination := _web_path.get_base_dir()
 		# 必须先于引擎启动。独立查看页不加载 WASM，即使游戏启动即崩也能取证。
 		for file in ["web-diagnostics.js", "arena-opening.js", "diagnostics.html"]:
@@ -56,3 +57,36 @@ class BadgeExport extends EditorExportPlugin:
 			return
 		var template := FileAccess.get_file_as_string("res://addons/loading_badges/loading-badges.js")
 		script.store_string(template.replace("/* EXPORTED_BADGES */ []", JSON.stringify(files)))
+
+	# 4.7.2 Web 模板按全局递增编号填充所有句柄表，即使资源已销毁也保留空槽。
+	# 只在原表复用已成功释放的名字。保留 WebGL 的 0 号解绑语义和原生销毁调用。
+	# 着色器、程序及其 uniform 映射的生命周期不变。
+	func _recycle_gl_ids(path: String) -> void:
+		if not FileAccess.file_exists(path):
+			return
+		var js := FileAccess.get_file_as_string(path)
+		var allocator := "getNewId:table=>{var ret=GL.counter++;for(var i=table.length;i<ret;i++){table[i]=null}return ret}"
+		var deletions := {
+			"buffers": "GLctx.deleteBuffer(buffer);buffer.name=0;",
+			"textures": "GLctx.deleteTexture(texture);texture.name=0;",
+			"syncs": "GLctx.deleteSync(sync);sync.name=0;",
+			"vaos": "GLctx.deleteVertexArray(GL.vaos[id]);",
+		}
+		# 模板升级或压缩格式改变时整组回退，不能只替换申请或释放的一端。
+		if js.contains("uwFreeIds"):
+			return
+		if js.count(allocator) != 1:
+			push_warning("Web GL allocator differs from the tested template. Keeping the original loader.")
+			return
+		for kind in deletions:
+			var table := "GL." + str(kind)
+			var release: String = deletions[kind] + table + "[id]=null"
+			if js.count(release) != 1:
+				push_warning("Web GL release differs for " + str(kind) + ". Keeping the original loader.")
+				return
+			var recycle := "if(id>0&&" + table + "[id]){"+table+"[id]=null;("+table+".uwFreeIds??=[]).push(id)}"
+			js = js.replace(release, deletions[kind] + recycle)
+		js = js.replace(allocator, allocator.replace("var ret=", "if(table.uwFreeIds?.length)return table.uwFreeIds.pop();var ret="))
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file == null or not file.store_string(js):
+			push_error("Could not write Web GL loader " + path)

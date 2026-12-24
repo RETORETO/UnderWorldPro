@@ -108,7 +108,7 @@ namespace Script.Tests
             Assert.IsTrue(tmpl.TargetRules[0].Restrictions.Contains(TargetRestriction.Friendly), "限**本方**秘社");
             Assert.IsTrue(tmpl.GetAllowedTargets().Contains(TargetKind.Council), "允许目标大类应含秘社");
 
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             var src = new CardInstance(tmpl, "TS_path_src") { OwnerId = 1, ControllerId = 1 };
             src.CurrentZone = CardZone.Hand;

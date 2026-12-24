@@ -407,11 +407,18 @@ namespace Script.UI
         private CardGlow _glow;
         private StackMark _mark;
         private bool _glowHover;
+        private CardCue _cue;
+        internal void SetCue(CardCue cue)
+        {
+            if (_cue == cue) return;
+            _cue = cue;
+            RefreshGlow();
+        }
         internal void SetStackMark(StackMark mark) { if (_mark == mark) return; _mark = mark; RefreshGlow(); }
         private void RefreshGlow()
         {
             var mode = _timePicked ? Rim.Pick : _targetHighlight || _showSelectableHighlight ? Rim.Target : Rim.None;
-            CardGlow.Apply(this,ref _glow,mode,_mark,_glowHover);
+            CardGlow.Apply(this,ref _glow,mode,_mark,_glowHover,cue:_cue);
         }
     }
 }

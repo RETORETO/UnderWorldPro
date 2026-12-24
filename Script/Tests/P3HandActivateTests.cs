@@ -118,6 +118,9 @@ namespace Script.Tests
             Assert.IsTrue(ActivateEligibility.CanActivate(unit, game.TurnManager, game.PlayerManager, game.CardManager),
                 "手牌中的『手牌行动』卡可发动（候选/高亮纳入手牌）");
 
+            var view = game.BuildSnapshotFor(1).View;
+            Assert.IsTrue((view.ActionCues[unit.UID] & Script.Net.ActionCue.ActionReady) != 0);
+            Assert.IsFalse(game.BuildSnapshotFor(2).View.ActionCues?.ContainsKey(unit.UID) == true);
             // 把卡移到场上（不再是手牌）→ 生效区不符 → 拒绝
             game.ZoneManager.MoveToArea(unit, area, 1);
             int manaBefore = game.PlayerManager.GetAvailableMana(1);

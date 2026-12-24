@@ -22,16 +22,16 @@ namespace Script.Net
         /// 座位（=对局内 playerId 1/2）→ 会话 id 的解析器：对局层把 Seat↔Session 绑定后注入。
         /// 默认按**回环约定** `"p" + seat`（`LoopbackTransport` 测试用）；真实传输必须显式传入（见 `NetworkMatchLauncher`）。
         /// </summary>
-        private readonly Func<int, string> _seatToSession;
+        private Func<int, string> _seatToSession;
 
         /// <summary>
         /// 【掉线重连 · 2026-11-05】座位 → 该座位当前是否**在线**。
         /// 为 null 时一律视为在线（回环/单测的旧行为不变）。
         /// 有了它，网关才能在"玩家掉了但服务端正在等他选牌"时选择**挂起等重连**而不是替他取消。
         /// </summary>
-        private readonly Func<int, bool> _seatOnline;
-        private readonly Action _publishStateBeforeChoice;
-        private readonly Func<ChoiceRequest, int, ChoiceRequest> _projectChoice;
+        private Func<int, bool> _seatOnline;
+        private Action _publishStateBeforeChoice;
+        private Func<ChoiceRequest, int, ChoiceRequest> _projectChoice;
         /// <summary>挂起中的请求：完成源 + 该请求应回答的座位（M4：防止对手代答/取消本方决策）。</summary>
         private sealed class Pending
         {
@@ -51,6 +51,54 @@ namespace Script.Net
         internal Action<int> ChoiceAnswered { private get; set; }
         internal Action CheckDeadline { private get; set; }
         private volatile bool _closed;
+
+        // Keep the awaited tasks alive. A replacement gateway would strand the effect.
+        internal void ResumeFromReplay(NetworkInputGateway live)
+        {
+            lock (_lock)
+            {
+                Timeline = live.Timeline;
+                _seatToSession = live._seatToSession;
+                _seatOnline = live._seatOnline;
+                _publishStateBeforeChoice = live._publishStateBeforeChoice;
+                _projectChoice = live._projectChoice;
+                ChoiceOpened = live.ChoiceOpened;
+                ChoiceAnswered = live.ChoiceAnswered;
+                CheckDeadline = live.CheckDeadline;
+                AckIssued = live.AckIssued;
+                var entries = new List<Pending>(_pending.Values);
+                _pending.Clear();
+                foreach (var entry in entries)
+                {
+                    entry.Req.RequestId = $"t{Timeline}_{entry.Req.RequestId}";
+                    _pending.Add(entry.Req.RequestId, entry);
+                }
+                Replaying = false;
+            }
+        }
+
+        internal void AddPendingState(ref HashCode hash)
+        {
+            lock (_lock)
+            {
+                if (_pending.Count == 0) return;
+                hash.Add(_pending.Count);
+                foreach (var entry in _pending.Values)
+                {
+                    var req = entry.Req;
+                    hash.Add((entry.Seat, req.RequestKind, req.SourceUid, req.SelectCount));
+                    if (req.OptionUids != null)
+                        foreach (var uid in req.OptionUids) hash.Add(uid);
+                }
+            }
+        }
+
+        internal ChoiceRequest FindPending(string id, int seat)
+        {
+            lock (_lock)
+                return id != null && _pending.TryGetValue(id, out var pending)
+                    && (seat == 0 || pending.Seat == seat) ? pending.Req : null;
+        }
 
         /// <summary>
         /// 对局结束或停止托管时解除所有挂起请求的引用。不得向引擎回填取消、默认答案或异常：

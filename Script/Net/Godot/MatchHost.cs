@@ -36,6 +36,13 @@ namespace Script.Net.Godot
 
         /// <summary>服务端自省/测试：每次下发后给出完整快照（未过滤）。</summary>
         public Action<GameSnapshot> OnServerSnapshot;
+        internal TrainingTrace Training;
+        private void FinishTraining()
+        {
+            if (Training == null || !IsOver) return;
+            try { Training.FinishIfWon(Game.TurnManager.FirstPlayerId, Game.PlayerManager.GetScoreTotal(1), Game.PlayerManager.GetScoreTotal(2)); }
+            catch { Training.Cancel(); }
+        }
         // Offline loopback can queue an owned, seat-filtered view in wire order.
         internal Action<string, GameSnapshot> LocalSeatSink { get; set; }
         internal event Action<int, PlayerIntent, bool> OnIntentJudged;
@@ -97,6 +104,7 @@ namespace Script.Net.Godot
         {
             if (IsOver || (seat != 1 && seat != 2)) return;
             GD.Print($"[MatchHost] {MatchId} 座位 {seat} 判负（{reason}）");
+            Training?.Cancel("forfeit");
             _clock?.ClearAll();
             Game?.PlayerManager?.Concede(seat);
             if (IsOver) PushSnapshot();
@@ -149,10 +157,16 @@ namespace Script.Net.Godot
                 Sequence = _choiceSequence,
                 ChoiceOpened = OnChoiceOpened,
                 ChoiceAnswered = OnChoiceAnswered,
-                AckIssued = (seat, ack) => OnChoiceJudged?.Invoke(seat, ack),
+                AckIssued = (seat, ack) => { Training?.Ack(seat, ack.RequestId, ack.Ok); OnChoiceJudged?.Invoke(seat, ack); },
                 CheckDeadline = () => CheckTimeout(Now()),
             };
 
+            if (_resumeGateway != null)
+            {
+                _resumeGateway.ResumeFromReplay(_gateway);
+                _gateway = _resumeGateway;
+                _resumeGateway = null;
+            }
             Game.TurnManager.InputGateway = _gateway;
             Game.CombatManager.InputGateway = _gateway;
             // 【P0·联机决策接线修复】**必须同时注入 `EffectEngine`**：效果层的大量"玩家选择"
@@ -190,6 +204,12 @@ namespace Script.Net.Godot
                 if (priority == 1 || priority == 2) _clock.Reset(priority, Now());
             }
 
+            if (_gateway.PendingCount() != 0)
+            {
+                _clock.ClearAll();
+                for (int seat = 1; seat <= 2; seat++)
+                    if (_gateway.PendingCount(seat) > 0) _clock.Reset(seat, Now());
+            }
             PushSnapshot();
             GD.Print($"[MatchHost] {MatchId} 已接管网络侧（座位绑定数 {_seatToSession.Count}）");
         }
@@ -236,14 +256,15 @@ namespace Script.Net.Godot
         public void StopServing()
         {
             if (!_serving) return;
+            FinishTraining();
+            Training?.Cancel();
             DetachGame();
             _clockSubs.Clear();
             _seatToSession.Clear();
             _sessionToSeat.Clear();
             _snapStreams.Clear();
             _steps.Clear();
-            _lastCheckpoint = -1;
-            _historyFull = false;
+            _window.Reset();
             _undoRequestedBy = 0;
             _consented = false;
             GD.Print($"[MatchHost] {MatchId} 已停止托管");
@@ -281,8 +302,10 @@ namespace Script.Net.Godot
             Game.TurnManager.RecordPublicGameOver(winnerId);
             _clock?.ClearAll();   // 对局结束：不再有人需要被计时
             WinnerSeat = winnerId;
+            Training?.Winner(winnerId);
             GD.Print($"[MatchHost] {MatchId} 对局结束：获胜座位 {winnerId}");
             OnGameOver?.Invoke(winnerId);
+            if (_batchDepth == 0) FinishTraining();
         }
 
         // ==================== 行动与决策共用时限 ====================
@@ -480,6 +503,7 @@ namespace Script.Net.Godot
             }
 
             if (HandleTimelineIntent(sessionId, seat, intent)) return true;
+            Training?.Intent(seat, intent);
             var checkpoint = CaptureCheckpoint(intent);
             bool mulligan = Game.TurnManager.IsMulliganPhase;
             using var batch = new PublicationBatch(this);
@@ -492,9 +516,12 @@ namespace Script.Net.Godot
                 : _hub.HandleIntent(sessionId, seat, payload);
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.intent.done");
             bool success = IntentSerializer.DeserializeResult(resultJson)?.Success == true;
+            if (success && checkpoint.HasValue && CompareState(intent) && checkpoint == BattlePoint.Read(Game))
+                checkpoint = null;
             if (success && !IsOver && intent != null && RebuildGame != null)
                 Remember(new BattleStep { Seat = seat, Action = intent, Before = checkpoint });
             OnIntentJudged?.Invoke(seat, intent, success);
+            if (intent != null) Training?.Ack(seat, intent.IntentId, success);
             // 等待选择时，其他意图不能为正在作答的座位续时。调度也只认当前阶段有效的上报。
             if (!IsOver && _clock != null && _gateway.PendingCount() == 0 && _clock.IsTiming(seat)
                 && intent != null && success)
@@ -519,13 +546,19 @@ namespace Script.Net.Godot
         {
             using var batch = new PublicationBatch(this);
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice");
+            var answer = ChoiceSerializer.DeserializeResult(NetEnvelope.UnwrapPayload(payload));
+            var request = _gateway?.FindPending(answer?.RequestId, seat);
+            if (Training?.Active(seat) == true && request != null)
+                try { Training.Choice(seat, SnapshotFilter.ProjectChoiceTargets(request, seat, Game.CardManager), answer); }
+                catch { Training.Cancel(); }
+            var before = ChoicePoint(request);
             bool handled = _gateway != null && _gateway.TryHandleResult(payload, seat);
             if (handled && !IsOver && RebuildGame != null && _gateway.LastAck?.Ok == true)
             {
-                var answer = ChoiceSerializer.DeserializeResult(NetEnvelope.UnwrapPayload(payload));
+
                 // 同一段前缀跨几次回退，重放时请求序号仍然连续。
                 if (_timeline > 0) answer.RequestId = answer.RequestId[($"t{_timeline}_").Length..];
-                Remember(new BattleStep { Seat = seat, Reply = answer });
+                Remember(new BattleStep { Seat = seat, Reply = answer, Before = before });
             }
             if (WebPerfParams.SnapshotPerf) WebDiagnostics.Mark("rules.choice.done");
             if (handled && _transport is LocalMatchTransport local) local.OnChoiceProcessed();
@@ -566,7 +599,9 @@ namespace Script.Net.Godot
 
             public void Dispose()
             {
-                if (--_host._batchDepth != 0 || !_host._publicationPending) return;
+                if (--_host._batchDepth != 0) return;
+                _host.FinishTraining();
+                if (!_host._publicationPending) return;
                 if (_host._transport is LocalMatchTransport local)
                 {
                     bool spent = false;
@@ -668,6 +703,9 @@ namespace Script.Net.Godot
         /// </summary>
         private void SendSnapshotToSeat(int seat, string sid, GameSnapshot snap, GameViewSnap legality, bool fresh = false)
         {
+            if (Training?.Active(seat) == true)
+                try { Training.View(seat, SnapshotFilter.ForPlayer(snap, seat, legality)); }
+                catch { Training.Cancel(); }
             if (_transport is LoopbackTransport && LocalSeatSink != null)
             {
                 LocalSeatSink(sid, SnapshotFilter.ForLocalPlayer(snap, seat, legality));

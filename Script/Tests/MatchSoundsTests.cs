@@ -11,6 +11,16 @@ namespace Script.Tests
         private readonly MatchSounds _sounds = new();
         private static GameSnapshot At(Step step) => new() { CurrentPhase = (int)step, TurnCount = 1 };
 
+        public void TestSound_Web混音挂起时限制节点并允许空闲复用()
+        {
+            int voices = 0;
+            for (int i = 0; i < 10000; i++)
+                if (!GameSfx.WebVoiceLimitReached(voices, false)) voices++;
+            Assert.AreEqual(8, voices);
+            Assert.IsFalse(GameSfx.WebVoiceLimitReached(voices, true));
+            Assert.IsTrue(GameSfx.WebVoiceLimitReached(voices + 1, false));
+        }
+
         public void TestSound_七种音效均可解码()
         {
             foreach (var id in new[] { GameSfx.Click, GameSfx.Draw, GameSfx.Move, GameSfx.Shuffle, GameSfx.Phase,

@@ -7883,31 +7883,32 @@ public partial class TurnManager : Node
         var sm = StackManagerRef;
         if (sm == null || sm.IsEmpty) return false;
         foreach (var e in sm.Entries)
-        {
-            if (e == null) continue;
-            if (e.NonResponsiveCoreEntry) return true;
-
-            if (e.IsCard)
-            {
-                // 卡片型＝"打出这张卡"。只读出牌级声明，激活能力上的「不能被响应」不在此列（R02 误伤）。
-                var list = e.SourceCard?.PlayerTemplate?.EffectDataList;
-                if (list == null) continue;
-                foreach (var eff in list)
-                {
-                    if (eff == null || IsActivationOnlyTiming(eff.Timing)) continue;
-                    if (eff.PlayTiming == Script.Data.Effects.PlayTiming.NonResponsive || eff.CannotBeRespondedTo)
-                        return true;
-                }
-                continue;
-            }
-
-            // 效果型＝"某条能力/效果在堆叠上"。读它自己那一条（R02 漏判：WM094 的激活能力条）。
-            var own = e.EffectDataEffect ?? e.StackEffect?.EffectDataRef;
-            if (own == null) continue;
-            if (own.PlayTiming == Script.Data.Effects.PlayTiming.NonResponsive || own.CannotBeRespondedTo)
-                return true;
-        }
+            if (IsNonResponsiveEntry(e)) return true;
         return false;
+    }
+
+    internal static bool IsNonResponsiveEntry(Script.Game.Entities.StackEntry e)
+    {
+        if (e == null) return false;
+        if (e.NonResponsiveCoreEntry) return true;
+
+        if (e.IsCard)
+        {
+            // 卡片型＝"打出这张卡"。只读出牌级声明，激活能力上的「不能被响应」不在此列（R02 误伤）。
+            var list = e.SourceCard?.PlayerTemplate?.EffectDataList;
+            if (list == null) return false;
+            foreach (var eff in list)
+            {
+                if (eff == null || IsActivationOnlyTiming(eff.Timing)) continue;
+                if (eff.PlayTiming == Script.Data.Effects.PlayTiming.NonResponsive || eff.CannotBeRespondedTo)
+                    return true;
+            }
+            return false;
+        }
+
+        // 效果型＝"某条能力/效果在堆叠上"。读它自己那一条（R02 漏判：WM094 的激活能力条）。
+        var own = e.EffectDataEffect ?? e.StackEffect?.EffectDataRef;
+        return own != null && (own.PlayTiming == Script.Data.Effects.PlayTiming.NonResponsive || own.CannotBeRespondedTo);
     }
 
     /// <summary>

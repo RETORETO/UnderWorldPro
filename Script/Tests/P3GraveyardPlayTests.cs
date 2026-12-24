@@ -111,6 +111,7 @@ namespace Script.Tests
             game.ZoneManager.MoveToGraveyard(zombie, 1);
             Assert.IsTrue(zombie.PlayerTemplate.PlayableFromGraveyard, "JC085 声明了『墓地行动』");
 
+            Assert.IsTrue((game.BuildSnapshotFor(1).View.ActionCues[zombie.UID] & Script.Net.ActionCue.ActionReady) != 0);
             Assert.IsTrue(game.TurnManager.PlayCard(1, zombie.UID), "墓地行动：可从墓地正面打出");
             ResolveStackOnce(game);
 

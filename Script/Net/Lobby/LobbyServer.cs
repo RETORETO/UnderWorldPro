@@ -75,6 +75,7 @@ namespace Script.Net.Lobby
                 case LobbyRequestKind.CreateRoom: HandleCreateRoom(sessionId, req); break;
                 case LobbyRequestKind.JoinRoom: HandleJoinRoom(sessionId, req); break;
                 case LobbyRequestKind.LeaveRoom: HandleLeaveRoom(sessionId, req); break;
+                case LobbyRequestKind.SetSeed: HandleSetSeed(sessionId, req, room); break;
                 case LobbyRequestKind.SetReady: HandleSetReady(sessionId, req, room); break;
                 case LobbyRequestKind.SelectDeck: HandleSelectDeck(sessionId, req, room); break;
                 case LobbyRequestKind.StartMatch: HandleStartMatch(sessionId, req, room); break;
@@ -377,6 +378,37 @@ namespace Script.Net.Lobby
         // 房间：准备 / 卡组
         // ====================================================================
 
+        private void HandleSetSeed(string sessionId, LobbyRequest req, RoomSession room)
+        {
+            var seat = room?.SeatOfSession(sessionId);
+            if (seat == null) { Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.NotInRoom); return; }
+            if (seat.Seat != room.HostSeat)
+            {
+                Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.NotHost, "只有房主可以设置种子。");
+                return;
+            }
+            if (!room.IsLobbyPhase)
+            {
+                Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.PhaseMismatch, "开始后不能更改种子。");
+                return;
+            }
+            int? seed = req.RoomSettings?.Seed;
+            if (seed != room.Settings.Seed)
+            {
+                room.Settings.Seed = seed;
+                // 对手准备时看到的是旧设置。电脑无需手动确认，保留它已有的准备状态。
+                for (int i = 1; i <= 2; i++)
+                    if (!room.Seat(i).IsBot) room.Seat(i).Ready = false;
+                room.RefreshLobbyPhase();
+                room.LastActiveTick = Now();
+            }
+            var res = LobbyResponse.Success(req.RequestId);
+            res.SessionId = sessionId;
+            res.RoomState = room.ToState(IsConnected).ForViewer(seat.Seat);
+            Host?.Respond(sessionId, res);
+            Broadcast(room);
+        }
+
         private void HandleSetReady(string sessionId, LobbyRequest req, RoomSession room)
         {
             if (room == null) { Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.NotInRoom); return; }
@@ -388,6 +420,13 @@ namespace Script.Net.Lobby
             var seat = room.SeatOfSession(sessionId);
             if (seat == null) { Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.NotInRoom); return; }
 
+            if (req.Ready && !seat.IsBot && req.RoomSettings?.Seed != room.Settings.Seed)
+            {
+                Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.PhaseMismatch, "种子已变更，请确认后重新准备。");
+                Broadcast(room);
+                return;
+            }
+
             if (req.Ready && !seat.DeckValid)
             {
                 // D6：违规卡组点准备 → 报"卡组违规"，准备不生效
@@ -398,6 +437,7 @@ namespace Script.Net.Lobby
             }
 
             seat.Ready = req.Ready;
+            seat.TrainingConsent = req.Ready && !seat.IsBot && req.TrainingConsent;
             room.RefreshLobbyPhase();
             room.LastActiveTick = Now();
             Log($"[Lobby] 房间 {room.RoomId} 座位 {seat.Seat}（{seat.PlayerName}）{(req.Ready ? "已准备" : "取消准备")} → 阶段 {room.Phase}");
@@ -498,6 +538,12 @@ namespace Script.Net.Lobby
                 Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.InvalidDeck,
                     $"座位 {s} 卡组违规，已取消其准备：{st.DeckError}");
                 Broadcast(room);
+                return;
+            }
+
+            if (!room.BothReady)
+            {
+                Host?.RespondFail(Host?.GetSession(sessionId), req, LobbyErrorCode.PhaseMismatch, "请双方确认房间设置并准备。");
                 return;
             }
 

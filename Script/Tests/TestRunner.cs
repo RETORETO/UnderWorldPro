@@ -18,7 +18,25 @@ namespace Script.Tests
             public StandaloneNode(Node node) => _node = node;
             public void Dispose()
             {
+                if (ReferenceEquals(CardManager.Instance, _node)) CardManager.Instance = null;
                 if (GodotObject.IsInstanceValid(_node)) _node.Free();
+            }
+        }
+
+        // 只接管用例明确登记的独立对象。场景树和 GameInitializer 自己拥有的子节点不在这里登记。
+        private readonly Stack<IDisposable> _fixtures = new();
+        protected T OwnFixture<T>(T instance) where T : class, IDisposable
+        {
+            _fixtures.Push(instance is Node node ? new StandaloneNode(node) : instance);
+            return instance;
+        }
+
+        private void InvokeCase(System.Reflection.MethodInfo method)
+        {
+            try { method.Invoke(this, null); }
+            finally
+            {
+                while (_fixtures.TryPop(out var fixture)) fixture.Dispose();
             }
         }
 
@@ -139,7 +157,7 @@ namespace Script.Tests
                         Script.Manager.TriggerRegistry.OnTestCollected = e => FixedEffectTrace.Collected(e, traces);
                     }
                     GameInitializer.OnTestGameInitialized = games.Add;
-                    try { m.Invoke(this, null); }
+                    try { InvokeCase(m); }
                     finally
                     {
                         GameInitializer.OnTestGameInitialized = outer;
@@ -153,7 +171,7 @@ namespace Script.Tests
                         }
                     }
 #else
-                    m.Invoke(this, null);
+                    InvokeCase(m);
 #endif
                     if (known)
                     {

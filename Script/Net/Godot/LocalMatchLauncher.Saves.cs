@@ -16,6 +16,7 @@ namespace Script.Net.Godot
         internal bool UsesSave { get; private set; }
         internal bool RecordsChallenge => Challenge != null && !UsesSave;
         internal bool BotsPaused { get; private set; }
+        internal bool SaveLimitReached => _currentMatch?.SaveLimitReached == true;
         internal bool CanExport => IsInMatchStage && _currentMatch?.CanExport == true;
 
         internal void ExportBattle(Action<string> write)
@@ -105,6 +106,7 @@ namespace Script.Net.Godot
         {
             // 原分支的示范和出牌统计已经失效，换引擎前先退订，避免写出一局混合记录。
             _observationEnded = true;
+            _currentMatch?.Training?.Cancel("saved-or-rewound");
             _demo?.Finish(null, "撤销");
             _demo = null;
             _playStatistics?.Dispose();
@@ -113,7 +115,11 @@ namespace Script.Net.Godot
 
         private void PauseIfBotToAct()
         {
-            BotsPaused = IsBotSeat(_currentMatch.Game.TurnManager.PriorityPlayerId);
+            var gateway = _currentMatch.Gateway;
+            BotsPaused = gateway.PendingCount() == 0
+                ? IsBotSeat(_currentMatch.Game.TurnManager.PriorityPlayerId)
+                : (IsBotSeat(1) && gateway.PendingCount(1) > 0)
+                  || (IsBotSeat(2) && gateway.PendingCount(2) > 0);
             if (BotsPaused) _currentMatch.Clock.ClearAll();
         }
 
@@ -121,7 +127,14 @@ namespace Script.Net.Godot
         {
             if (!BotsPaused || _currentMatch == null || _currentMatch.IsOver) return;
             BotsPaused = false;
-            _currentMatch.Clock.Reset(_currentMatch.Game.TurnManager.PriorityPlayerId, _currentMatch.Now());
+            if (_currentMatch.Gateway.PendingCount() == 0)
+                _currentMatch.Clock.Reset(_currentMatch.Game.TurnManager.PriorityPlayerId, _currentMatch.Now());
+            else for (int seat = 1; seat <= 2; seat++)
+            {
+                if (_currentMatch.Gateway.PendingCount(seat) == 0) continue;
+                _currentMatch.Clock.Reset(seat, _currentMatch.Now());
+                if (IsBotSeat(seat)) _currentMatch.ResendPendingChoices(seat);
+            }
         }
     }
 }

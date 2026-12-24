@@ -63,7 +63,7 @@ namespace Script.Tests
                 "势力对抗步骤带『3地区』前缀");
 
             // 回合状态标签四行口径（与 UI 共用唯一出口）
-            var tm = new global::TurnManager();
+            var tm = OwnFixture(new global::TurnManager());
             tm.TurnCount = 2;
             tm.FirstPlayerId = 2;
             tm.PriorityPlayerId = 1;

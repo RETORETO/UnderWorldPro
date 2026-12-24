@@ -69,6 +69,8 @@ namespace Script.Net.Godot
             _lobby.OnMatchAssemblyReleased = room => _matchFactory.Destroy(room);
 
             _accounts = localTransport is null ? BuildAccounts(Config) : null;
+            if (localTransport is null && _accounts != null)
+                _matchFactory.CreateTrainingTrace = room => TrainingTrace.Online(room, Config.DataDir);
             _host = new ServerHost(_transport, Config, _lobby, _lobby, _accounts)
             {
                 LogHook = msg => GD.Print(msg),

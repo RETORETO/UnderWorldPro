@@ -42,17 +42,17 @@ namespace Script.Tests
             server.CardManager.MoveCardToArea(hand[0], areaUid);
 
             // 客户端独立投影（模拟跨进程：独立 CardManager + 投影 Manager，与服务端不共享实例）
-            var clientCard = new NetClientCardManager();
-            var clientDeck = new DeckManager();
+            var clientCard = OwnFixture(new NetClientCardManager());
+            var clientDeck = OwnFixture(new DeckManager());
             clientDeck.Initialize(clientCard, new Script.Game.SeededRandomSource(1));
-            var clientZone = new ZoneManager();
+            var clientZone = OwnFixture(new ZoneManager());
             clientZone.Initialize(clientCard, clientDeck);
             clientCard.SetZoneManager(clientZone);
-            var clientPlayer = new PlayerManager();
+            var clientPlayer = OwnFixture(new PlayerManager());
             clientPlayer.SetZoneManager(clientZone);
-            var clientStack = new StackManager();
+            var clientStack = OwnFixture(new StackManager());
             clientStack.SetCardManager(clientCard);
-            var clientTurn = new TurnManager();
+            var clientTurn = OwnFixture(new TurnManager());
             clientTurn.Initialize(clientDeck, clientPlayer, clientCard);
             clientTurn.SetZoneManager(clientZone);
             clientTurn.SetStackManager(clientStack);

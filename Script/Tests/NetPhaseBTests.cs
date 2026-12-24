@@ -116,7 +116,7 @@ namespace Script.Tests
             var hiddenRef = new ZoneCardRef { Uid = "hidden_0_2_0", Zone = CardZone.Hand, ZoneOwnerId = 2, IsHidden = true };
 
             // 路径一：共享/单进程 CardManager（loopback 与单机测试路径）
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             var inst = cm.RebuildFromRef(hiddenRef);
             Assert.IsNotNull(inst, "共享 CardManager 应能解析占位引用");
             Assert.IsTrue(inst.IsHidden, "占位实例应标记 IsHidden");
@@ -125,7 +125,7 @@ namespace Script.Tests
             Assert.IsTrue(ReferenceEquals(inst, again), "同一占位 UID 应复用同一实例（跨快照稳定）");
 
             // 路径二：跨进程客户端 CardManager（无模板库命中）
-            var ncm = new NetClientCardManager();
+            var ncm = OwnFixture(new NetClientCardManager());
             var inst2 = ncm.RebuildFromRef(hiddenRef);
             Assert.IsNotNull(inst2, "跨进程客户端 CardManager 应能解析占位引用");
             Assert.IsTrue(inst2.IsHidden && inst2.Template == null, "跨进程占位实例同样不携带模板");
@@ -146,7 +146,7 @@ namespace Script.Tests
         /// </summary>
         public void TestRebuildRef_区域字段随引用还原_手牌不标成牌库()
         {
-            var ncm = new NetClientCardManager();
+            var ncm = OwnFixture(new NetClientCardManager());
             var r = new ZoneCardRef
             {
                 Uid = "jc114_hand_p2_0",

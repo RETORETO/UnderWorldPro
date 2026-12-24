@@ -2,11 +2,15 @@ using System.Collections.Generic;
 
 namespace Script.Net.Lobby
 {
-    /// <summary>房间设置（仅房主在创建房间时决定；本批只有初始地区数）。</summary>
+    /// <summary>房主设置的开局参数，双方可见。</summary>
     public class RoomSettings
     {
         /// <summary>初始地区数量（服务端建局时使用；默认 3，与现有 `SetupInitialAreas(3)` 一致）。</summary>
         public int InitialAreaCount = 3;
+        /// <summary>仅存手动指定的种子，null 表示开局时随机生成，不把随机结果写回房间。</summary>
+        public int? Seed;
+
+        internal RoomSettings Copy() => new() { InitialAreaCount = InitialAreaCount, Seed = Seed };
     }
 
     /// <summary>一个座位的状态（服务端权威）。</summary>
@@ -108,7 +112,7 @@ namespace Script.Net.Lobby
                 Phase = Phase,
                 HostSeat = HostSeat,
                 ViewerSeat = viewerSeat,
-                Settings = Settings == null ? null : new RoomSettings { InitialAreaCount = Settings.InitialAreaCount },
+                Settings = Settings?.Copy(),
                 MatchSummary = MatchSummary == null ? null : new MatchSummary { WinnerSeat = MatchSummary.WinnerSeat, Reason = MatchSummary.Reason },
                 Slots = new List<RoomSeatState>(),
             };

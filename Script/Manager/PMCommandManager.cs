@@ -784,7 +784,7 @@ public partial class PMCommandManager : Node
                 : DescribeCardLookupFailureAnyPlayer(token);
             return false;
         }
-        int pickIndex = candidates.Count == 1 ? 0 : _rng.Next(candidates.Count);
+        int pickIndex = candidates.Count == 1 ? 0 : (GameRef?.RandomSource?.Next(candidates.Count) ?? _rng.Next(candidates.Count));
         card = candidates[pickIndex];
         how = $"编号「{code}」·{labels[pickIndex]}";
         return true;
@@ -869,7 +869,7 @@ public partial class PMCommandManager : Node
         if (matches.Count == 0)
             return Fail(DescribeCardLookupFailure(codeToken, playerId));
 
-        var pick = matches.Count == 1 ? matches[0] : matches[_rng.Next(matches.Count)];
+        var pick = matches.Count == 1 ? matches[0] : matches[(GameRef?.RandomSource?.Next(matches.Count) ?? _rng.Next(matches.Count))];
         TurnManagerRef.RemoveCardFromDeckOf(playerId, pick);   // 先从牌库数据层移出（牌库不在区域桶里）
         _zoneManager.MoveToHand(pick, playerId);               // 再加入**该玩家**手牌（照常广播移动事件）
         GD.Print($"✅ 定向取牌：P{playerId} 卡组 → P{playerId} 手牌 1 张（编号「{want}」）：" +

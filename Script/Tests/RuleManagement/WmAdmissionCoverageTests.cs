@@ -1115,36 +1115,44 @@ namespace Script.Tests
         {
             var clientCards = new Script.Net.Godot.NetClientCardManager();
             var clientZones = new ZoneManager();
-            clientZones.Initialize(clientCards, null);
-            clientCards.SetZoneManager(clientZones);
-            foreach (string id in new[] { "WM003", "WM023", "WM040", "WM049", "WM050", "WM060" })
+            try
             {
-                var game = BtFixture.Game();
-                var source = Hand(game, id);
-                var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
-                Assert.IsNotNull(council, "真实秘社承载暴露标志");
-                Assert.IsTrue(game.TurnManager.CanDeployCovert(source), id);
+                clientZones.Initialize(clientCards, null);
+                clientCards.SetZoneManager(clientZones);
+                foreach (string id in new[] { "WM003", "WM023", "WM040", "WM049", "WM050", "WM060" })
+                {
+                    var game = BtFixture.Game();
+                    var source = Hand(game, id);
+                    var council = CouncilMarks.GetCouncil(game.ZoneManager, 1);
+                    Assert.IsNotNull(council, "真实秘社承载暴露标志");
+                    Assert.IsTrue(game.TurnManager.CanDeployCovert(source), id);
 
-                // 用投影状态重建另一个卡片管理器时，也应读取该视角最新的本方标志。
-                game.CardManager.AddCounter(council, CouncilMarks.Exposed, 1);
-                clientZones.ApplySnapshot(game.BuildSnapshotFor(1).Zones
-                    .Where(c => c.Uid == source.UID || c.Uid == council.UID).ToList());
-                var projectedCard = clientCards.GetInstance(source.UID);
-                Assert.IsNotNull(projectedCard);
-                Assert.IsFalse(DeployCovertEligibility.IsEligible(projectedCard), id + " 客户端有暴露时不可派遣");
+                    // 用投影状态重建另一个卡片管理器时，也应读取该视角最新的本方标志。
+                    game.CardManager.AddCounter(council, CouncilMarks.Exposed, 1);
+                    clientZones.ApplySnapshot(game.BuildSnapshotFor(1).Zones
+                        .Where(c => c.Uid == source.UID || c.Uid == council.UID).ToList());
+                    var projectedCard = clientCards.GetInstance(source.UID);
+                    Assert.IsNotNull(projectedCard);
+                    Assert.IsFalse(DeployCovertEligibility.IsEligible(projectedCard), id + " 客户端有暴露时不可派遣");
 
-                int mana = game.PlayerManager.GetAvailableMana(1);
-                Assert.IsFalse(game.PlayerActionService.DeployCovert(1, source.UID, JzWmFixture.Area(game)), id);
-                Assert.AreEqual(CardZone.Hand, source.CurrentZone);
-                Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
+                    int mana = game.PlayerManager.GetAvailableMana(1);
+                    Assert.IsFalse(game.PlayerActionService.DeployCovert(1, source.UID, JzWmFixture.Area(game)), id);
+                    Assert.AreEqual(CardZone.Hand, source.CurrentZone);
+                    Assert.AreEqual(mana, game.PlayerManager.GetAvailableMana(1));
 
-                game.CardManager.RemoveCounter(council, CouncilMarks.Exposed, 1);
-                clientZones.ApplySnapshot(game.BuildSnapshotFor(1).Zones
-                    .Where(c => c.Uid == source.UID || c.Uid == council.UID).ToList());
-                Assert.IsTrue(DeployCovertEligibility.IsEligible(clientCards.GetInstance(source.UID)), id + " 暴露撤销后投影恢复");
-                Assert.IsTrue(game.PlayerActionService.DeployCovert(1, source.UID, JzWmFixture.Area(game)), id);
-                Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
-                Assert.IsTrue(source.IsCovert);
+                    game.CardManager.RemoveCounter(council, CouncilMarks.Exposed, 1);
+                    clientZones.ApplySnapshot(game.BuildSnapshotFor(1).Zones
+                        .Where(c => c.Uid == source.UID || c.Uid == council.UID).ToList());
+                    Assert.IsTrue(DeployCovertEligibility.IsEligible(clientCards.GetInstance(source.UID)), id + " 暴露撤销后投影恢复");
+                    Assert.IsTrue(game.PlayerActionService.DeployCovert(1, source.UID, JzWmFixture.Area(game)), id);
+                    Assert.AreEqual(CardZone.AreaZone, source.CurrentZone);
+                    Assert.IsTrue(source.IsCovert);
+                }
+            }
+            finally
+            {
+                clientZones.Free();
+                clientCards.Free();
             }
         }
 

@@ -38,6 +38,8 @@ StackManager="*res://Script/Manager/StackManager.cs"
 [debug]
 
 file_logging/enable_file_logging=true
+; Web already has console output and bounded diagnostics. A file copy grows in MEMFS all session.
+file_logging/enable_file_logging.web=false
 file_logging/log_path="user://logs/uwpro.log"
 
 [display]

@@ -1485,6 +1485,7 @@ namespace Script.UI
             _stackMark = default;
             _gridCandidate = _combatCandidate = _guardLocked = false;
             SetSelected(false);
+            SetCue(default);
             SetActivatableHighlight(false);
             SetSelectableHighlight(false);
             SetPickedHighlight(false);
@@ -1837,6 +1838,20 @@ namespace Script.UI
             _hoverGlow = hover;
             RefreshGlow();
         }
+        private TraumaCrack _crack;
+        internal void PulseShield(int seat)
+        {
+            if (_cue.Has(Trait.Shield) && Instance?.ControllerId != seat) _glow?.Pulse(Trait.Shield);
+        }
+        private CardCue _cue;
+        private bool _projectedActions;
+        internal void SetCue(CardCue cue,bool projectedActions = false)
+        {
+            if (_cue == cue && _projectedActions == projectedActions) return;
+            _projectedActions = projectedActions;
+            _cue = cue;
+            RefreshGlow();
+        }
         internal void SetStackMark(StackMark mark) { if (_stackMark == mark) return; _stackMark = mark; RefreshGlow(); }
         internal void SetGridCandidate(bool on) { if (_gridCandidate == on) return; _gridCandidate = on; RefreshGlow(); }
         internal void SetCombatCandidate(bool on, bool locked)
@@ -1857,7 +1872,7 @@ namespace Script.UI
                 ChoiceChanged?.Invoke(this,mode);
             }
             if (_sharedChoice > mode) mode = _sharedChoice;
-            CardGlow.Apply(this,ref _glow,mode,_stackMark,_hoverGlow,_showActivateHighlight,_guardLocked);
+            CardGlow.Apply(this,ref _glow,mode,_stackMark,_hoverGlow,_showActivateHighlight && !_projectedActions,_guardLocked,cue:_cue);
         }
 
         public void SetTargetHighlight(bool on)
@@ -1981,6 +1996,16 @@ namespace Script.UI
         public void SetAllocationDisplay(int damage, int trauma, string extraLine = null)
         {
             if (_damageAllocationLabel == null) return;
+            if (trauma > 0 && _crack == null)
+            {
+                _crack = new TraumaCrack { MouseFilter = MouseFilterEnum.Ignore };
+                _damageAllocationLabel.AddChild(_crack);
+            }
+            if (_crack != null)
+            {
+                _crack.Visible = trauma > 0;
+                _crack.Position = new Vector2(-6,13 + (damage > 0 ? _damageAllocationLabel.GetLineHeight()+3 : 0));
+            }
             if (damage <= 0 && trauma <= 0 && string.IsNullOrEmpty(extraLine))
             {
                 if (_damageAllocationLabel.Visible)

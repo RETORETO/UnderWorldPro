@@ -372,6 +372,7 @@ namespace Script.Net.Lobby
             LobbyRequestKind.DeleteDeck => true,
             LobbyRequestKind.SyncDecks => true,
             LobbyRequestKind.SyncChallenge => true,
+            LobbyRequestKind.UploadTrainingRecord => true,
             _ => false,
         };
 
@@ -480,6 +481,26 @@ namespace Script.Net.Lobby
                     var result = LobbyResponse.Success(req.RequestId);
                     result.Account = AccountView.From(cur);
                     Respond(session, result);
+                    return;
+                }
+
+                case LobbyRequestKind.UploadTrainingRecord:
+                {
+                    var cur = LoadAccount(session);
+                    if (cur == null || !cur.HasPassword)
+                    { RespondFail(session, req, LobbyErrorCode.NotLoggedIn); return; }
+                    byte[] bytes = null;
+                    try
+                    {
+                        if (req.TrainingData != null && req.TrainingData.Length <= ((TrainingRecordStore.MaxCompressed + 2) / 3) * 4)
+                            bytes = Convert.FromBase64String(req.TrainingData);
+                    }
+                    catch { }
+                    if (!TrainingRecordStore.Validate(req.TrainingId,bytes,"client"))
+                    { RespondFail(session,req,LobbyErrorCode.InvalidTrainingRecord,"训练记录格式无效。"); return; }
+                    if (!TrainingRecordStore.Save(_config.DataDir,cur.AccountId,req.TrainingId,bytes,"client",validated:true))
+                    { RespondFail(session,req,LobbyErrorCode.StorageUnavailable,"训练记录存储不可用或限额已满。"); return; }
+                    Respond(session, LobbyResponse.Success(req.RequestId));
                     return;
                 }
 

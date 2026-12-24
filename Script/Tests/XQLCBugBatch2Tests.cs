@@ -142,6 +142,31 @@ namespace Script.Tests
             Assert.AreEqual(2, stacked.OwnerId, "归属不变：仍属 P2");
             Assert.AreEqual(CardZone.Graveyard, spell.CurrentZone, "XQ004 结算后自身进墓");
         }
+
+        public void TestXQ004_雷鸟在堆叠可被终止且进场后才有屏障()
+        {
+            var game = NewGame();
+            var spell = InHand(game, Load("XQ004_mochuxianshi"), 1);
+            var bird = InHand(game, JzWmFixture.Load("JZ", "JZ047_leiniao"), 2);
+            GiveMana(game, 1, 10);
+            GiveLoyalty(game, 1, (CardColor)1, (MagicDomain)2);
+            game.ZoneManager.MoveToStack(bird, 2);
+            game.StackManager.Push(new StackEntry(2, bird) { Kind = ResolveKind.PlayToArea, ControllerId = 2 });
+            game.TurnManager.PriorityPlayerId = 1;
+            var view = LegalityProjection.Build(game.CardManager, game.PlayerManager, game.TurnManager, game.ZoneManager, 1);
+            Assert.IsTrue(view.PlayTargets.Find(x => x.SourceUid == spell.UID)?.TargetUids.Contains(bird.UID) == true,
+                "抹除现实的投影应包含堆叠中的雷鸟");
+            Assert.IsTrue(game.TurnManager.GetLegalPlayTargetUids(spell).Contains(bird.UID));
+            Assert.IsTrue(game.TurnManager.PlayCard(1, spell.UID, null, bird.UID,
+                null, -1, null, null, freePlay: true, asIfQuick: true));
+            game.TurnManager.Pass(game.TurnManager.PriorityPlayerId);
+            game.TurnManager.Pass(game.TurnManager.PriorityPlayerId);
+            Assert.AreEqual(CardZone.Graveyard, bird.CurrentZone, "结算复检不能被雷鸟的固有屏障拦截");
+            Assert.IsFalse(TargetValidity.IsBarrierBlocking(bird, 1));
+            game.ZoneManager.MoveToArea(bird, game.AreaManager.GetOrderedAreaUids()[0], 2);
+            Assert.IsTrue(TargetValidity.IsBarrierBlocking(bird, 1));
+            Assert.IsFalse(TargetValidity.IsBarrierBlocking(bird, 2));
+        }
     }
 }
 

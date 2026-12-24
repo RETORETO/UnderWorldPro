@@ -48,6 +48,7 @@ namespace Script.Net.Lobby
         ///   · **房主转移**：房主走了不能把房主身份甩给 BOT（否则房间归一个没人操作的座位）。
         /// </summary>
         public bool IsBot;
+        public bool TrainingConsent;
 
         // ---- 卡组（仅本人可见，D7）----
         public DeckList Deck;
@@ -276,7 +277,7 @@ namespace Script.Net.Lobby
                 RoomName = RoomName,
                 Phase = Phase,
                 HostSeat = HostSeat,
-                Settings = new RoomSettings { InitialAreaCount = Settings.InitialAreaCount },
+                Settings = Settings.Copy(),
                 MatchSummary = Summary == null ? null : new MatchSummary { WinnerSeat = Summary.WinnerSeat, Reason = Summary.Reason },
                 Slots = new List<RoomSeatState>(),
             };

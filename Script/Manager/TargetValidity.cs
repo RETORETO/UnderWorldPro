@@ -314,8 +314,9 @@ namespace Script.Manager
             if (target == null) return false;
             if (sourceController <= 0) return false;                     // 来源控制者未知 → 不判
             if (target.ControllerId == sourceController) return false;    // 己方来源不受屏障限制
-            bool guarded = target.HasGuard
-                || target.HasActiveKeyword("屏障");   // 【2026-09】背面朝上的卡不提供屏障（暗藏者效果休眠）
+            // 只有场上正面卡可凭印刷词条提供屏障。明确跨区授予的屏障（如 XG023 保护墓地牌）仍有效。
+            bool onField = target.CurrentZone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.CouncilZone;
+            bool guarded = target.HasGuard || (onField ? target.HasActiveKeyword("屏障") : target.HasKeyword("屏障"));
             return guarded && !target.IsKeywordSuppressed("屏障");
         }
 

@@ -46,7 +46,7 @@ namespace Script.Tests
         {
             try
             {
-                var f = FileAccess.Open("res://" + resRelative, FileAccess.ModeFlags.Read);
+                using var f = FileAccess.Open("res://" + resRelative, FileAccess.ModeFlags.Read);
                 return f?.GetAsText();
             }
             catch (Exception)
@@ -133,14 +133,14 @@ namespace Script.Tests
             files = 0;
             error = null;
             var sb = new System.Text.StringBuilder();
-            var dir = DirAccess.Open(TestsDir);
+            using var dir = DirAccess.Open(TestsDir);
             if (dir == null) { error = $"无法打开 {TestsDir}"; return ""; }
             foreach (var f in dir.GetFiles())
             {
                 if (!f.EndsWith(".cs", StringComparison.Ordinal)) continue;
                 if (f.StartsWith("BugIndexAuditTests", StringComparison.Ordinal)) continue;
                 string txt = ReadProjectText("Script/Tests/" + f);
-                if (txt == null) continue;
+                if (txt == null) { error = $"无法读取 {TestsDir}/{f}"; return ""; }
                 files++;
                 sb.Append('\n').Append(txt);
             }

@@ -377,9 +377,9 @@ namespace Script.UI
             {
                 switch (card)
                 {
-                    case CardUI field: field.SetStackMark(default); break;
-                    case CouncilCardUI council: council.SetStackMark(default); break;
-                    case AreaCardUI area: area.SetStackMark(default); break;
+                    case CardUI field: field.SetActivatableHighlight(false); field.SetCue(default); field.SetStackMark(default); break;
+                    case CouncilCardUI council: council.SetCue(default); council.SetStackMark(default); break;
+                    case AreaCardUI area: area.SetCue(default); area.SetStackMark(default); break;
                 }
             }
             // 【P2a】允许已经挂在本层的卡（`AdoptFresh` 的预测卡先 AddChild 才有 GlobalPosition 可比）：

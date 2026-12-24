@@ -223,8 +223,8 @@ namespace Script.Tests
             var bus = new RecordingBus();
             var emit = new TriggerEmitPoints(bus.Bus);
 
-            var cm = new CardManager(); cm._Ready();
-            var zm = new ZoneManager(); zm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var zm = OwnFixture(new ZoneManager()); zm._Ready();
             zm.Initialize(cm, null);
             cm.SetZoneManager(zm);
             zm.SetTriggerEmitPoints(emit);
@@ -256,8 +256,8 @@ namespace Script.Tests
             var bus = new RecordingBus();
             var emit = new TriggerEmitPoints(bus.Bus);
 
-            var cm = new CardManager(); cm._Ready();
-            var zm = new ZoneManager(); zm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var zm = OwnFixture(new ZoneManager()); zm._Ready();
             zm.Initialize(cm, null);
             cm.SetZoneManager(zm);
             zm.SetTriggerEmitPoints(emit);
@@ -278,8 +278,8 @@ namespace Script.Tests
         {
             var bus = new RecordingBus();
             var emit = new TriggerEmitPoints(bus.Bus);
-            var cm = new CardManager(); cm._Ready();
-            var zm = new ZoneManager(); zm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var zm = OwnFixture(new ZoneManager()); zm._Ready();
             zm.Initialize(cm, null);
             cm.SetZoneManager(zm);
             zm.SetTriggerEmitPoints(emit);
@@ -311,8 +311,8 @@ namespace Script.Tests
             var bus = new RecordingBus();
             var emit = new TriggerEmitPoints(bus.Bus);
 
-            var cm = new CardManager(); cm._Ready();
-            var am = new AreaManager();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var am = OwnFixture(new AreaManager());
             am.SetTriggerEmitPoints(emit);
             am.RegisterArea("AreaSlot_1", 1, null);
 
@@ -439,7 +439,7 @@ namespace Script.Tests
             var card = new CardInstance(tmpl, "icon_1") { OwnerId = 1, ControllerId = 1, CurrentZone = CardZone.AreaZone };
             card.ResetToBaseValues(false);
 
-            var pm = new PlayerManager();
+            var pm = OwnFixture(new PlayerManager());
             pm._Ready();
             pm.SetFirstPlayer(1);
 
@@ -526,7 +526,7 @@ namespace Script.Tests
         /// <summary>Latent（潜伏）/ Uncover（现身）：经 SetCovert 收口，翻面即 BumpVersion。</summary>
         public void TestP1_动词_潜伏与现身()
         {
-            var ee = new EffectEngine();
+            var ee = new EffectEngine { CardManagerRef = OwnFixture(new CardManager()) };
             var tmpl = ProbeTemplate("T_latent", null);
             var card = new CardInstance(tmpl, "latent_1") { OwnerId = 1, ControllerId = 1, CurrentZone = CardZone.AreaZone };
             int v0 = card.VersionId;

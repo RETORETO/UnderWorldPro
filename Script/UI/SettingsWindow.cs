@@ -185,7 +185,11 @@ namespace Script.UI
                 CustomMinimumSize = new Vector2(0, 48)
             };
             UITheme.ApplyCheckBox(hints);
-            var motion = new CheckBox { Name = "GlowMotion", Text = "动态高亮", Visible = false, ButtonPressed = CardGlow.Motion };
+            var motion = new CheckBox
+            {
+                Name = "GlowMotion", Text = "动态高亮", Visible = false, ButtonPressed = CardGlow.Motion,
+                CustomMinimumSize = hints.CustomMinimumSize
+            };
             UITheme.ApplyCheckBox(motion);
             motion.Toggled += enabled => CardGlow.Motion = enabled;
             box.AddChild(motion);

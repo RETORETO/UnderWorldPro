@@ -54,6 +54,7 @@ namespace Script.Tests
             GameManager.Instance.AddChild(toast);
             try
             {
+                toast.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
                 toast.Size = new Vector2(960, 540);
                 toast.Push(new RevealEventSnap
                 {
@@ -2230,6 +2231,167 @@ namespace Script.Tests
 
         public sealed class CardGlowTests : TestRunner
         {
+            public void TestGlow_DisabledIconUsesNoRimUntilNeeded()
+            {
+                using var rig = StartRig();
+                var card = new CardUI();
+                rig.Arena.AddChild(card);
+                card.SetCue(new(ActionCue.Action,Trait.Shield));
+                var glow = card.GetNode<CardGlow>("__Glow");
+                Assert.IsTrue(glow.Visible);
+                Assert.AreEqual(0,glow.GetChildCount());
+                card.SetCue(new(ActionCue.Action,Trait.Shield,Reason:"费用不足"));
+                Assert.AreEqual("费用不足",glow.Cue.Reason);
+                Assert.AreEqual(0,glow.GetChildCount());
+                card.SetPickedHighlight(true);
+                Assert.AreEqual(Rim.Pick,glow.Mode);
+                var rim = glow.GetChild<ColorRect>(0);
+                Assert.IsTrue(rim.Visible);
+                card.SetPickedHighlight(false);
+                Assert.IsFalse(rim.Visible);
+                card.SetCue(new(ActionCue.Action | ActionCue.ActionReady));
+                Assert.IsTrue(rim.Visible);
+                Assert.AreEqual(1,glow.GetChildCount());
+            }
+
+            public void TestGlow_BothSpeedsAndHigherPriority()
+            {
+                using var rig = StartRig();
+                var card = new CardUI { Size = new Vector2(120,168) };
+                rig.Arena.AddChild(card);
+                var view = new GameViewSnap();
+                view.Offer("x",false,true);
+                view.Offer("x",false,false);
+                view.Offer("x",true,true);
+                var cue = new CardCue(view.ActionCues["x"],Trait.Shield | Trait.Spirit,3,2);
+                card.SetCue(cue);
+                var glow = card.GetNode<CardGlow>("__Glow");
+                Assert.AreEqual(Rim.DualReady,glow.Mode);
+                card.SetTargetHighlight(true);
+                Assert.AreEqual(Rim.Target,glow.Mode);
+                card.SetPickedHighlight(true);
+                Assert.AreEqual(Rim.Pick,glow.Mode);
+                card.SetDamageHighlight(true);
+                Assert.AreEqual(Rim.Damage,glow.Mode);
+                Assert.AreEqual(cue,glow.Cue);
+                card.SetDamageHighlight(false);
+                card.SetPickedHighlight(false);
+                card.SetTargetHighlight(false);
+                card.SetCue(new(ActionCue.Action | ActionCue.ActionReady));
+                Assert.AreEqual(Rim.ActionReady,glow.Mode);
+                card.SetCue(new(ActionCue.Action | ActionCue.Quick | ActionCue.QuickReady));
+                Assert.AreEqual(Rim.Ready,glow.Mode);
+                card.SetCue(new(ActionCue.Action | ActionCue.Quick));
+                Assert.AreEqual(Rim.None,glow.Mode);
+                card.SetCue(default);
+                Assert.AreEqual(default(CardCue),glow.Cue);
+                card.SetCue(default,projectedActions:true);
+                card.SetActivatableHighlight(true);
+                Assert.AreEqual(Rim.None,glow.Mode,"新版投影缺少能力时不从旧的可发动标记推断为快速行动");
+            }
+
+            public void TestGlow_WM092ViewerAndWindow()
+            {
+                using var rig = StartRig();
+                var g = rig.Host.Game;
+                BtFixture.Action(g);
+                var council = CouncilMarks.GetCouncil(g.ZoneManager,1);
+                var plan = g.CardManager.CreateCardInstance(JzWmFixture.Load("WM","WM092_jihuashenmixueyanjiu"),1);
+                g.ZoneManager.AttachAndRegister(plan,council);
+                g.PlayerManager.GrantTemporaryMana(1,3);
+                GameViewSnap View(int seat) => LegalityProjection.Build(g.CardManager,g.PlayerManager,g.TurnManager,g.ZoneManager,seat);
+                ActionCue Ready() => View(1).ActionCues[plan.UID] & ActionCue.Ready;
+                Assert.AreEqual(ActionCue.Ready,Ready());
+                g.StackManager.Push(new StackEntry(2,"响应测试"));
+                Assert.AreEqual(ActionCue.QuickReady,Ready());
+                g.TurnManager.PriorityPlayerId = 2;
+                Assert.AreEqual(ActionCue.None,Ready());
+                plan.IsPlanFaceDown = true;
+                Assert.IsFalse(View(2).ActionCues?.ContainsKey(plan.UID) == true);
+            }
+
+            public void TestGlow_ShieldSuppressionAndEternal()
+            {
+                var g = BtFixture.Game();
+                var card = JzWmFixture.Field(g,ChoiceSpecTextSource.LoadByCardId("LC015"));
+                card.HasGuard = true;
+                CardCue Read() => CardCue.Field(card,g.ZoneManager);
+                Assert.IsTrue(Read().Has(Trait.Shield));
+                Assert.IsTrue(Read().Has(Trait.Eternal));
+                card.SuppressKeyword("屏障",true);
+                Assert.IsFalse(Read().Has(Trait.Shield));
+                g.ZoneManager.MoveToHand(card,1);
+                Assert.IsFalse(Read().Has(Trait.Eternal));
+            }
+
+            public void TestGlow_SpiritStrictLeadAndCovert()
+            {
+                var g = BtFixture.Game();
+                var card = JzWmFixture.Field(g,ChoiceSpecTextSource.LoadByCardId("JC013"));
+                var enemy = JzWmFixture.Field(g,JzWmFixture.Probe("enemy"),2);
+                card.MagicDomains.Clear();
+                enemy.MagicDomains.Clear();
+                for(int i=0;i<2;i++) { card.MagicDomains.Add((MagicDomain)i); enemy.MagicDomains.Add((MagicDomain)i); }
+                void Check(int mine,int theirs)
+                {
+                    var cue = CardCue.Field(card,g.ZoneManager);
+                    Assert.IsTrue(cue.Has(Trait.Spirit));
+                    Assert.AreEqual(mine,cue.Mine);
+                    Assert.AreEqual(theirs,cue.Theirs);
+                    Assert.AreEqual(mine > theirs,DamageRules.IsSpiritPrevention(card,g.ZoneManager));
+                }
+                Check(2,2);
+                card.MagicDomains.Add((MagicDomain)2);
+                Check(3,2);
+                card.MagicDomains.RemoveAt(2);
+                enemy.MagicDomains.Add((MagicDomain)2);
+                Check(2,3);
+                enemy.IsCovert = true;
+                Check(2,0);
+            }
+
+            public void TestGlow_SuppressionReachesExistingFieldAndMirror()
+            {
+                using var rig = StartRig();
+                var g = rig.Host.Game;
+                BtFixture.Action(g);
+                var spirit = JzWmFixture.Field(g,ChoiceSpecTextSource.LoadByCardId("JC013"));
+                spirit.HasGuard = true;
+                rig.Host.PushSnapshot();
+                CardUI Field() => rig.Arena.CardUIForTest(spirit.UID);
+                CardCue Cue(CardUI c) => c?.GetNodeOrNull<CardGlow>("__Glow")?.Cue ?? default;
+                bool Active(CardUI c) => Cue(c).Has(Trait.Spirit) && Cue(c).Has(Trait.Shield);
+                Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Active(Field()),10000));
+                var mirror = new CardUI();
+                rig.Arena.AddChild(mirror);
+                ArenaOl.BindMirror(mirror,spirit.UID);
+                Assert.IsTrue(Active(mirror));
+                spirit.SuppressKeyword("灵体",true);
+                spirit.SuppressKeyword("屏障",true);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Field() != null &&
+                    !Cue(Field()).Has(Trait.Spirit | Trait.Shield) && !Cue(mirror).Has(Trait.Spirit | Trait.Shield),10000));
+                spirit.SuppressKeyword("灵体",false);
+                spirit.SuppressKeyword("屏障",false);
+                rig.Host.PushSnapshot();
+                Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Active(Field()) && Active(mirror),10000));
+            }
+
+            public void TestGlow_StackProtectionIsPerEntry()
+            {
+                var row = new StackEntrySnap { TerminationProtectors = new() { "guard" } };
+                Assert.AreEqual(Trait.Chain,CardCue.Protection(row));
+                row.TerminationProtectors.Clear();
+                Assert.AreEqual((Trait)0,CardCue.Protection(row));
+                row.NonResponsive = true;
+                Assert.AreEqual(Trait.Silence,CardCue.Protection(row));
+                row.FixedTargetTrauma = 2;
+                row.FixedTargetUnpreventableDamage = 1;
+                Assert.AreEqual(Trait.Silence | Trait.Trauma | Trait.Pierce,CardCue.Protection(row));
+                row.FaceDown = true;
+                Assert.AreEqual((Trait)0,CardCue.Protection(row));
+            }
+
             public void TestGlow_LeavingCardDropsStackMarksDuringFlight()
             {
                 using var rig = StartRig();
@@ -2238,11 +2400,14 @@ namespace Script.Tests
                 var card = new CardUI();
                 rig.Arena.AddChild(card);
                 card.SetPickedHighlight(true);
+                card.SetActivatableHighlight(true);
+                card.SetCue(new(ActionCue.Action | ActionCue.ActionReady,Trait.Spirit));
                 card.SetStackMark(new StackMark(Own: 1, Attached: 2, Seal: 3));
                 var light = card.GetNode<CardGlow>("__Glow");
                 Assert.AreEqual(1,light.Mark.Own);
                 Assert.IsTrue(layer.Adopt(card,Vector2.Zero,new Vector2(500,0),true,true));
                 Assert.AreEqual(default(StackMark),light.Mark);
+                Assert.AreEqual(default(CardCue),light.Cue);
                 Assert.AreEqual(Rim.Pick,light.Mode);
             }
 
@@ -2277,6 +2442,30 @@ namespace Script.Tests
                 rig.Host.PushSnapshot();
                 Assert.IsTrue(PumpUntilArena(rig.Arena,()=>Light(Field())?.Mark.Attached == 0 &&
                     Light(mirror)?.Mark.Own == 0,10000),"离栈时同步清除宿主和已打开的镜像");
+            }
+
+            public void TestGlow_RankFrameTracksFocusedBadgeAtAnyAngle()
+            {
+                using var rig = StartRig();
+                var card = new CardUI { Size = new Vector2(140,196) };
+                rig.Arena.AddChild(card);
+                foreach (int angle in new[]{0,15,30,45,60,75,90})
+                foreach (int focus in new[]{1,2})
+                {
+                    card.RotationDegrees = angle;
+                    card.SetStackMark(new StackMark(Attached:1,Seal:12,Focus:true,FocusKind:focus));
+                    var glow = card.GetNode<CardGlow>("__Glow");
+                    var frame = glow.GetChildren().OfType<ColorRect>().Single(r => r.Visible);
+                    var box = glow.BadgeBox(focus == 1 ? "◇附1" : "◎封12",0,0);
+                    Assert.IsTrue((frame.Size - Vector2.One*20).IsEqualApprox(box.Size));
+                    float a = card.Rotation;
+                    float width = glow.Size.X*Mathf.Abs(Mathf.Cos(a))+glow.Size.Y*Mathf.Abs(Mathf.Sin(a));
+                    var center = (frame.Position + frame.Size/2 - glow.Size/2).Rotated(a);
+                    Assert.IsTrue(center.DistanceTo(new Vector2(width/2-16,focus == 1 ? 0 : 26)) < .01f);
+                    Assert.IsTrue(Mathf.IsZeroApprox(frame.Rotation + a));
+                }
+                card.SetStackMark(default);
+                Assert.IsFalse(card.GetNode<CardGlow>("__Glow").GetChildren().OfType<ColorRect>().Any(r => r.Visible));
             }
 
             public void TestGlow_StackRanksAndPrivacy()

@@ -39,7 +39,7 @@ namespace Script.Tests
             // 注意：server 与 client 共用同一 LoopbackTransport 实例，使其内部 serverHandler 与 clientHandler 互通，
             // 从而意图上行（ClientReply）→ 服务端裁决 → 快照下行（Send→clientHandler→ApplySnapshot）形成闭环。
             var loop = new Script.Net.LoopbackTransport();
-            var launcher = new NetworkMatchLauncher();
+            var launcher = OwnFixture(new NetworkMatchLauncher());
             launcher.StartLocalLoopback(game, port, loop, loop);
 
             // 3) 客户端上行抽牌意图（count=1）
@@ -85,7 +85,7 @@ namespace Script.Tests
             game.InitializeAll();
             game.StartMatch();
 
-            var launcher = new NetworkMatchLauncher();
+            var launcher = OwnFixture(new NetworkMatchLauncher());
             var loop2 = new Script.Net.LoopbackTransport();
             launcher.StartLocalLoopback(game, port, loop2, loop2);
 
@@ -122,7 +122,7 @@ namespace Script.Tests
             game.InitializeAll();
             game.StartMatch();
 
-            var launcher = new NetworkMatchLauncher();
+            var launcher = OwnFixture(new NetworkMatchLauncher());
             var loop = new Script.Net.LoopbackTransport();
             launcher.StartLocalLoopback(game, port, loop, loop);
 
@@ -168,7 +168,7 @@ namespace Script.Tests
             game.InitializeAll();
             game.StartMatch();
 
-            var launcher = new NetworkMatchLauncher();
+            var launcher = OwnFixture(new NetworkMatchLauncher());
             var loop = new Script.Net.LoopbackTransport();
             launcher.StartLocalLoopback(game, port, loop, loop);
 

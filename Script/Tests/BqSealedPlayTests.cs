@@ -109,6 +109,9 @@ namespace Script.Tests
             Assert.IsTrue(palace.HasActiveKeyword("灵体"));
 
             var ownView = SnapshotSerializer.Deserialize(SnapshotSerializer.Serialize(game.BuildSnapshotFor(1)));
+            Assert.IsTrue(ownView.View.ActionCues.ContainsKey(otherSeatCovert.UID));
+            Assert.IsFalse(game.BuildSnapshotFor(2).View.ActionCues?.ContainsKey(otherSeatCovert.UID) == true);
+            Assert.IsFalse(ownView.View.ActionCues.ContainsKey(wrongOwner.UID));
             Assert.IsTrue(ownView.View.SealedPlayUids.Contains(otherSeatCovert.UID));
             Assert.AreEqual(otherSeatCovert.PlayerTemplate.UID,
                 ownView.Zones.Single(card => card.Uid == otherSeatCovert.UID).TemplateUid);

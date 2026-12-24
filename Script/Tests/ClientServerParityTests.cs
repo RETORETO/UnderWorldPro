@@ -65,7 +65,7 @@ namespace Script.Tests
                 _server.ZoneManager.MoveToAsset(_server.CardManager.CreateCardInstance(jc001, 1), 1);
 
             // 客户端投影（含 ClientMatchView.Assemble：注入本局 PlayerManagerRef / 建投影 Manager）
-            _client = new ClientMatchView(new NetClientCardManager(), viewerSeat);
+            _client = OwnFixture(new ClientMatchView(new NetClientCardManager(), viewerSeat, ownsCardManager: true));
             _client.ApplySnapshot(_server.BuildSnapshotFor(viewerSeat));
         }
 

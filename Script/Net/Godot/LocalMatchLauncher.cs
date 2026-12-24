@@ -330,7 +330,7 @@ namespace Script.Net.Godot
         /// </summary>
         /// <param name="seat1DeckPath">座位1（玩家甲）卡组路径；为空表示"用该座位已提交的，否则用默认卡组"。</param>
         /// <param name="seat2DeckPath">座位2（玩家乙）卡组路径；同上。</param>
-        public bool BeginMatch(string seat1DeckPath, string seat2DeckPath, out string error)
+        public bool BeginMatch(string seat1DeckPath, string seat2DeckPath, out string error, int? seed = null)
         {
             error = null;
             if (_stage != Stage.WaitingDecks)
@@ -347,6 +347,12 @@ namespace Script.Net.Godot
             if (!EnsureDeck(1, seat1DeckPath, out error)) return false;
             if (!EnsureDeck(2, seat2DeckPath, out error)) return false;
 
+            if (seed.HasValue)
+            {
+                // 和联机房间走相同的设置流程，等双席看到新种子后再自动准备。
+                _room1 = _room2 = null;
+                _seat1.Send(new LobbyRequest { Kind = LobbyRequestKind.SetSeed, RoomSettings = new RoomSettings { Seed = seed } });
+            }
             StartWithSubmittedDecks(seat1DeckPath, seat2DeckPath);
             return true;
         }
@@ -366,6 +372,11 @@ namespace Script.Net.Godot
 
             _host.LocalFactory.ConfigureLocalBots = ConfigureLocalBots;
             _host.LocalFactory.ReplayInspection = ReplayInspection;
+            _host.LocalFactory.CreateTrainingTrace = room =>
+                AutoEnterArena && !UsesSave && Seat1IsBot != Seat2IsBot && TrainingClientQueue.Enabled
+                ? TrainingClientQueue.Open(room, Seat1IsBot, Seat2IsBot,
+                    (Seat1IsBot ? Seat1BotDifficulty : Seat2BotDifficulty).ToString(),
+                    Challenge != null ? "challenge" : "solo") : null;
             Enter(Stage.SubmittingDecks);
         }
 
@@ -395,6 +406,7 @@ namespace Script.Net.Godot
                 Tag = seat == 1 ? "P1" : "P2",
                 ReadStatistics = () => _playStatistics?.Decisions,
                 RestoredInspection = () => _restoredHands[seat],
+                PauseAnswers = () => BotsPaused,
                 ReadRemainingShields = archetype == "white-anglican" ? view => ReadLocalShieldCount(view, seat) : null,
                 Archetype = archetype,
                 Throne = BotTactics.UsesThrone(release.Strategy),

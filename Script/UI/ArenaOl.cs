@@ -825,6 +825,13 @@ namespace Script.UI
                             RebuildHandPart(RebuildPart.Hand2, 2, zone.GetZoneCards(CardZone.Hand, 2), true);
                             BeginPart(RebuildPart.Council, SigCouncil(_openingSnapshot), true);
                             RebuildCouncils(_openingSnapshot);
+                            // Reuse the visible hand views while the opening overlay is up. The first
+                            // committed snapshot still applies complete traits, reasons and choices.
+                            if (_openingSnapshot.View?.ActionCues is { Count: > 0 } offers)
+                                foreach (var (uid,ui) in _cardUIMap)
+                                    if (ui?.Instance is { CurrentZone:CardZone.Hand, IsHidden:false } &&
+                                        offers.TryGetValue(uid,out var bits))
+                                        ui.SetCue(new CardCue(bits),projectedActions:true);
                             break;
                         case 3:
                             var areas = _matchClient.ClientAreaManager?.GetOrderedAreaInstances();
@@ -2095,8 +2102,9 @@ namespace Script.UI
         private bool TryAssetPile(Vector2 mouse, out Control host, out List<CardInstance> members)
         {
             host = null; members = null;
-            foreach (var ctr in new Control[] { AssetCtr(1), AssetCtr(2) })   // 【P1】视角归一
+            for (int seat=1; seat<=2; seat++)
             {
+                var ctr = AssetCtr(seat);
                 if (ctr == null || !GodotObject.IsInstanceValid(ctr)) continue;
                 if (!ctr.GetGlobalRect().HasPoint(mouse)) continue;
                 var list = CollectCardInstances(ctr);
@@ -2112,21 +2120,22 @@ namespace Script.UI
         private bool TryGravePile(Vector2 mouse, out Control host, out List<CardInstance> members)
         {
             host = null; members = null;
-            foreach (var zone in new Control[] { GraveZoneOf(1), GraveZoneOf(2) })   // 【P1】视角归一
+            for (int seat=1; seat<=2; seat++)
             {
-                if (zone == null || !GodotObject.IsInstanceValid(zone)) continue;
-                var list = CollectCardInstances(zone);
-                if (list.Count < 2) continue;
+                var zone = GraveZoneOf(seat);
+                if (!GodotObject.IsInstanceValid(zone) || zone.GetCards().Count < 2) continue;
                 bool inside = zone.GetGlobalRect().Grow(8f).HasPoint(mouse);
                 if (!inside)
                 {
-                    foreach (Node ch in zone.GetChildren())
+                    foreach (var c in zone.GetCards())
                     {
-                        if (ch is not CardUI c || !GodotObject.IsInstanceValid(c)) continue;
+                        if (!GodotObject.IsInstanceValid(c) || c.GetParent() != zone) continue;
                         if (c.GetGlobalRect().HasPoint(mouse)) { inside = true; break; }
                     }
                 }
                 if (!inside) continue;
+                var list = CollectCardInstances(zone);
+                if (list.Count < 2) continue;
                 host = zone; members = list;
                 return true;
             }
@@ -2136,8 +2145,9 @@ namespace Script.UI
         private bool TryScorePile(Vector2 mouse, out Control host, out List<CardInstance> members)
         {
             host = null; members = null;
-            foreach (var container in new[] { ScoreCtr(1), ScoreCtr(2) })
+            for (int seat=1; seat<=2; seat++)
             {
+                var container = ScoreCtr(seat);
                 if (container == null || !container.GetGlobalRect().HasPoint(mouse)) continue;
                 var cards = CollectCardInstances(container);
                 if (cards.Count == 0) continue;
@@ -2653,6 +2663,7 @@ namespace Script.UI
             if (inst == null) return false;
             int owner = inst.EffectiveControllerId;
             if (!SendIntentWithSeat(owner, PlayerIntent.Kind.AdvancePlan, inst.UID)) return false;
+            _revealToast?.PushText("推进计划 · 不入堆叠，不可响应");
             GD.Print($"[ArenaOl] {origin} 双击推进：{inst.PlayerTemplate?.CardName}（{inst.UID}）→ 付 1 费放 1 枚推进标志");
             return true;
         }
@@ -7329,20 +7340,6 @@ namespace Script.UI
                 if (view is CardUI mirror && mirror.Instance is { IsHidden:false } instance &&
                     _gridViews.GetValueOrDefault(instance.UID) != mirror)
                     mirror.SetActivatableHighlight(IsCardActivatableForUi(instance));
-            RefreshField(zone.GetZoneCards(CardZone.AreaZone, 0));
-            RefreshField(zone.GetZoneCards(CardZone.AttachedZone, 0));
-            RefreshField(zone.GetZoneCards(CardZone.AssetZone, 0));
-            void RefreshField(List<CardInstance> instances)
-            {
-                foreach (var inst in instances)
-                {
-                    if (inst == null || inst.IsHidden) continue;   // 占位实例（信息隔离）不参与可发动判定
-                    if (!_cardUIMap.TryGetValue(inst.UID, out var ui)) continue;
-                    if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
-                    ui.SetPaidRevealBlocked(IsPaidRevealBlockedForClient(inst));
-                    ui.SetActivatableHighlight(IsActivatableForClient(inst));
-                }
-            }
             // 【2026-10 用户口径·JC085·联机】**墓地行动**卡的高亮：与单机同一门禁
             // （`TurnManager.CanPlayFromGraveyardNow`，喂**快照投影**态）＋"服务端投影里该卡是可打出源"
             // （`GameViewSnap.PlayTargets` 含 SourceUid ⇒ 服务端认可"就是其在你的手上一样"）。
@@ -7354,6 +7351,7 @@ namespace Script.UI
                 if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
                 ui.SetActivatableHighlight(IsCardActivatableForUi(inst));
             }
+            RefreshCues();
         }
 
         /// <summary>
@@ -8556,6 +8554,7 @@ namespace Script.UI
                 if (ui != null)
                 {
                     ui.UpdateProjectedEntry(entry);
+                    ui.SetProtection(snap);
                     if (i >= prefix && ui.GetIndex() != i) _stackContainer.MoveChild(ui, i);
                     _stackEntryUIMap[ui] = entry;
                     if (i == followIndex) FollowStackEntry(ui);
@@ -8581,6 +8580,7 @@ namespace Script.UI
                     ? ResolveSnapshotSourceArtPath(snap) : null;
                 bool areaArt = snap?.SourceIsArea == true && !string.IsNullOrEmpty(artPath);
                 ui.SetupProjected(entry, null, areaArt ? string.Empty : artPath);
+                ui.SetProtection(snap);
                 if (entry.IsCard && entry.SourceCard != null && _stackInFlights.Contains(entry.SourceCard.StableId))
                     ui.ShownCard?.Hide();
                 StartFadeIn(ui);
@@ -10652,7 +10652,12 @@ namespace Script.UI
                 ClearHandDragTargetHighlights();
                 return;
             }
-            if (!ReferenceEquals(_handDragHighlightSource, dragging)) ClearHandDragTargetHighlights();
+            if (!ReferenceEquals(_handDragHighlightSource, dragging))
+            {
+                ClearHandDragTargetHighlights();
+                if (dragging.Instance.PlayerTemplate is { } template && CardManager.RequiresCardTarget(template))
+                    PulseEnemyShields(_viewSeat);
+            }
             _handDragHighlightSource = dragging;
 
             var cardMgr = _matchClient?.ClientCardManager;
@@ -10815,6 +10820,7 @@ namespace Script.UI
         /// <summary>进入"场上点击高亮"选目标：计算合法目标、高亮对应卡 UI、打开复用提示窗。</summary>
         private void BeginActivationTargetSelection(CardInstance source, EffectData ability)
         {
+            PulseEnemyShields(_actingSeat);
             var legal = ComputeLegalCardTargetUids(source, ability);
             if (legal.Count == 0)
             {

@@ -925,6 +925,8 @@ public partial class CardManager : Node
         inst.ChosenSubCategory = r.ChosenSubCategory ?? "";
         inst.RememberedPrintedCost = r.RememberedPrintedCost;
         inst.RememberedMagicDomain = r.RememberedMagicDomain;
+        inst.ProjectedSpirit = r.SpiritActive;
+        inst.ProjectedBarrier = r.BarrierActive;
         inst.HasGuard = r.HasGuard;                   // 【P3】屏障：影响客户端本地目标合法性判定
         inst.IsTapped = r.IsTapped;
         inst.MagicDomains.Clear();

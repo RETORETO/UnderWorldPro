@@ -1123,6 +1123,9 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntilArena(rig.Arena, () => rig.Arena.AnyCardUIForTest(senator.UID) != null, 15000));
                 Assert.IsTrue(DismissPendingTriggerOrder(rig));
 
+                var cue = rig.Arena.AnyCardUIForTest(senator.UID).GetNode<Script.UI.CardGlow>("__Glow").Cue;
+                Assert.IsTrue(cue.Actions != 0 && (cue.Actions & Script.Net.ActionCue.Ready) == 0,
+                    "两点名誉可取费但不能发动，行动标记应为灰色");
                 rig.Arena.SimulatePileMemberActivatedForTest(senator.UID);
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => FindWindow<AssetGestureChoiceWindow>(rig.Arena) is { Visible: true, PlayDisabled: true }, 15000),
@@ -1139,6 +1142,9 @@ namespace Script.Tests
                 Assert.IsTrue(PumpUntilArena(rig.Arena,
                     () => client.LastSnapshot?.View?.ActivatableUids.Contains(senator.UID) == true, 15000));
                 var member = PinMember(rig, senator.UID);
+                var lit = rig.Arena.AnyCardUIForTest(senator.UID).GetNode<Script.UI.CardGlow>("__Glow").Cue;
+                Assert.IsTrue((lit.Actions & Script.Net.ActionCue.Ready) != 0,"三点名誉时行动可用");
+                Assert.AreEqual(lit,((Script.UI.CardGlow)member.FindChild("__Glow",true,false)).Cue);
                 var activate = member.GetNodeOrNull<Button>("ActivateAbility");
                 var tap = member.GetNodeOrNull<Button>("TapForMana");
                 Assert.IsNotNull(activate, "可激活的资产应显示行动");
@@ -5634,6 +5640,8 @@ namespace Script.Tests
                     "前置：WM092 的「快速行动」此刻应可发动（服务端投影结论，"
                     + $"实际条数={rig.Arena.ActivatableAbilityCountForTest(plan.UID)}）");
 
+                var cue = rig.Arena.CardUIForTest(plan.UID).GetNode<Script.UI.CardGlow>("__Glow").Cue;
+                Assert.AreEqual(Script.Net.ActionCue.Ready,cue.Actions & Script.Net.ActionCue.Ready);
                 int Marks() => plan.Counters.TryGetValue("推进标志", out int n) ? n : 0;
 
                 // ---------- ① 两项都合法 ⇒ 弹二选一窗，且**不提交任何东西** ----------

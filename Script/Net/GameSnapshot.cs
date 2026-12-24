@@ -19,11 +19,14 @@ namespace Script.Net
     /// </summary>
     public class GameSnapshot
     {
-        // 只下发权限和分支编号。种子、操作日志和未过滤的局面留在宿主内。
+        // 随机局的种子仅在允许撤销时发送。操作日志和完整局面留在宿主内。
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? ExportSeed;
         public int Timeline;
         public int UndoRequestedBy;
         public bool UndoEnabled;
         public bool CanUndo;
+        public bool UndoLimitReached;
         public int TurnCount;
         public int FirstPlayerId;
         public int PriorityPlayerId;
@@ -356,6 +359,13 @@ namespace Script.Net
         internal PublicZoneMoveSnap CopyForLocal() => (PublicZoneMoveSnap)MemberwiseClone();
     }
 
+    [System.Flags]
+    public enum ActionCue : byte
+    {
+        None = 0, Action = 1, Quick = 2, ActionReady = 4, QuickReady = 8,
+        Ready = ActionReady | QuickReady
+    }
+
     /// <summary>服务端用生产规则函数计算的查看者操作合法性。</summary>
     public class GameViewSnap
     {
@@ -449,6 +459,18 @@ namespace Script.Net
         /// </summary>
         public List<AreaAbilitySnap> AreaAbilities = new List<AreaAbilitySnap>();
 
+        // Only include capabilities visible to this viewer. Absence never implies a disabled ability.
+        public Dictionary<string, ActionCue> ActionCues;
+        internal void Offer(string uid, bool quick, bool available)
+        {
+            if (string.IsNullOrEmpty(uid)) return;
+            ActionCues ??= new();
+            ActionCues.TryGetValue(uid, out var current);
+            var kind = quick ? ActionCue.Quick : ActionCue.Action;
+            if (available) kind |= quick ? ActionCue.QuickReady : ActionCue.ActionReady;
+            ActionCues[uid] = current | kind;
+        }
+
         /// <summary>
         /// 【WM010·2026-11-30】**付费推进**（标准行动能力）的逐座位投影：该查看者此刻可以推进的计划 UID。
         ///
@@ -463,6 +485,7 @@ namespace Script.Net
         {
             var copy = (GameViewSnap)MemberwiseClone();
             copy.InspectableCovertUids = InspectableCovertUids == null ? null : new(InspectableCovertUids);
+            copy.ActionCues = ActionCues == null ? null : new(ActionCues);
             copy.QuickPlayUids = QuickPlayUids == null ? null : new(QuickPlayUids);
             copy.OpponentQuickResponses = OpponentQuickResponses?.ConvertAll(q => q == null ? null : q with { Restrictions = q.Restrictions?.Clone() as int[] });
             copy.StackAuraGrants = StackAuraGrants == null ? null : new(StackAuraGrants);
@@ -769,6 +792,7 @@ namespace Script.Net
         /// <summary>运行时授予的关键字（如持续效果授予的【公开】）。消费点：`HasKeyword` / `HasPublicKeyword`。</summary>
         public List<string> GrantedKeywords { get => Extra._grantedKeywords.Value; set => Extra._grantedKeywords.Value = value; }
         public bool? SpiritActive;
+        public bool? BarrierActive;
         public bool ShieldTriggerBlocked;
         /// <summary>运行时授予的图标。消费点：`HasIcon` 与卡面图标显示。</summary>
         public List<string> GrantedIcons { get => Extra._grantedIcons.Value; set => Extra._grantedIcons.Value = value; }
@@ -937,6 +961,8 @@ namespace Script.Net
     public class StackEntrySnap
     {
         public int OwnerId;
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool NonResponsive;
         public bool NonResponsiveCoreEntry;
         public StackImpact Impact;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

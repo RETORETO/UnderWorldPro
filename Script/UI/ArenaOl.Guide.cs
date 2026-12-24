@@ -20,7 +20,7 @@ namespace Script.UI
         {
             var panel = GetNode<Control>("ActionPanel");
             _guideExpanded = _guideSessionPreference ?? simple;
-            _guideToggle = new Button { Name = "GuideToggle", Position = new(8, 224), Size = new(124, 40) };
+            _guideToggle = new Button { Name = "GuideToggle", Position = new(8, 244), Size = new(124, 40) };
             UITheme.ApplySecondaryButton(_guideToggle);
             MakeMouseOnly(_guideToggle);
             panel.AddChild(_guideToggle);
@@ -30,14 +30,14 @@ namespace Script.UI
                 _guideSessionPreference = _guideExpanded;
                 _guideDelay = 0;
             };
-            _guideTitle = new Label { Name = "GuideTitle", Position = new(4, 267), Size = new(132, 32),
+            _guideTitle = new Label { Name = "GuideTitle", Position = new(4, 287), Size = new(132, 32),
                 HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             _guideTitle.AddThemeFontSizeOverride("font_size", 18);
             _guideTitle.AddThemeColorOverride("font_color", new Color("ffdb82"));
             panel.AddChild(_guideTitle);
             _guideHint = new Label
             {
-                Name = "GuideHint", Position = new(8, 302), Size = new(124, 130),
+                Name = "GuideHint", Position = new(8, 320), Size = new(124, 112),
                 AutowrapMode = TextServer.AutowrapMode.Arbitrary,
                 MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center
             };

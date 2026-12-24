@@ -94,6 +94,9 @@ namespace Script.Net.Lobby
         /// </summary>
         SyncDecks,
         SyncChallenge,
+        /// <summary>房主在准备阶段设置或清除下一局的公开种子。</summary>
+        SetSeed,
+        UploadTrainingRecord,
     }
 
     /// <summary>大厅/房间请求的错误码（`LobbyResponse.ErrorCode` 与 `ServerNotice.Code` 共用）。</summary>
@@ -174,6 +177,7 @@ namespace Script.Net.Lobby
         NotLoggedIn,
         /// <summary>云端不存在该名字的卡组。</summary>
         DeckNotFound,
+        InvalidTrainingRecord,
     }
 
     /// <summary>房间阶段（服务端权威；客户端只读）。</summary>

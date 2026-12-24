@@ -587,6 +587,7 @@ namespace Script.Tests
             {
                 "Players", "Zones", "Stack", "WorldDeckCards", "AreaMarks", "AreaCards",
                 "PendingInput", "Random", "CostMods", "InvestigationCards", "DeckTopPeekPlayers",
+                "ExportSeed", // 可空的单个整数随快照头重发，关闭撤销后不能复用上一帧授权的值。
                 "DeckTopReveal", "RevealLog", "PublicHistoryMatchId", "PublicHistory", "View",
                 // 核心区持有者和休整标志最多两席，随快照头完整发送。
                 "CoreAreaPlayers", "CoreRestMarks", "HeadquartersPlayers",

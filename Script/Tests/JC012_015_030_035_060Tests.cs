@@ -90,7 +90,7 @@ namespace Script.Tests
             Assert.IsTrue(allowed.Contains(TargetKind.Council), $"打出目标应含 Council，实际={string.Join(",", allowed)}");
 
             // 本方秘社合法：来源控制者=1，目标秘社控制者=1 → Friendly 通过
-            var cm = new CardManager(); cm._Ready();
+            var cm = OwnFixture(new CardManager()); cm._Ready();
             var src = NewInstance(MakeTemplate(), "src", 1);
             var councilSelf = new CardInstance(new CouncilCardData { CardName = "本方秘社" }, "c1");
             councilSelf.ControllerId = 1;
@@ -586,8 +586,8 @@ namespace Script.Tests
 
         private void 搭建光环环境(out CardInstance src, out CardInstance noDomain, out CardInstance hasDomain, out CardInstance enemy)
         {
-            var cm = new CardManager(); cm._Ready();
-            var zm = new ZoneManager(); zm.Initialize(cm, null);   // 无牌库管理器
+            var cm = OwnFixture(new CardManager()); cm._Ready();
+            var zm = OwnFixture(new ZoneManager()); zm.Initialize(cm, null);   // 无牌库管理器
             cm.SetZoneManager(zm);
             // 注入引擎引用（光环 ApplyAura 需 ZoneManagerRef；还原需 CardManagerRef）
             EffectEngine.Instance.ZoneManagerRef = zm;

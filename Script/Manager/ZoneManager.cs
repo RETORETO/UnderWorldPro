@@ -1802,6 +1802,17 @@ public partial class ZoneManager : Node
         }
     }
 
+    // 同一份客户端快照只复制一次。调用方复用自己的缓冲区，不能持有区域内部列表。
+    internal void CopyFieldForDisplay(List<CardInstance> buffer)
+    {
+        buffer.Clear();
+        buffer.AddRange(_area);
+        buffer.AddRange(_attached);
+        foreach (var list in _asset.Values) buffer.AddRange(list);
+        foreach (var list in _council.Values) buffer.AddRange(list);
+        buffer.AddRange(_sealed);
+    }
+
     internal int StackProjectionCount => _stack.Count;
     internal void AppendStackForProjection(List<CardInstance> target) => target.AddRange(_stack);
 
@@ -2192,7 +2203,12 @@ public partial class ZoneManager : Node
         r.PrintedEffectsSuppressed = c.IsPrintedEffectsSuppressed;
         if (c.GrantedKeywords != null)
             foreach (var k in c.GrantedKeywords) r.GrantedKeywords.Add(k);
-        if (zone == CardZone.AreaZone && !c.IsCovert) r.SpiritActive = Script.Manager.DamageRules.IsSpirit(c);
+        if (!c.IsCovert && !c.IsPlanFaceDown && !c.IsSealedFaceDown &&
+            zone is CardZone.AreaZone or CardZone.AttachedZone or CardZone.AssetZone or CardZone.CouncilZone or CardZone.SealedZone)
+        {
+            r.BarrierActive = Script.Manager.TargetValidity.IsBarrierBlocking(c,3-c.ControllerId);
+            if (zone == CardZone.AreaZone) r.SpiritActive = Script.Manager.DamageRules.IsSpirit(c);
+        }
         if (zone is CardZone.AreaZone or CardZone.AttachedZone && c.Counters?.GetValueOrDefault(GameMarkers.Shield) > 0)
             r.ShieldTriggerBlocked = Script.Manager.EffectEngine.Instance?.IsAbilityLocked(c, "触发") == true;
         if (c.HasKeyword(ConfusionEntryRule.Keyword) && !r.GrantedKeywords.Contains(ConfusionEntryRule.Keyword))

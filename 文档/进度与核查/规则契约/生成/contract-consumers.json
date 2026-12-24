@@ -1593,6 +1593,7 @@
       ],
       "relatedSuites": [
         "BotBrainTests",
+        "CardGlowTests",
         "P3DomainSuppressionTests",
         "P3IconSuppressionTests"
       ],
@@ -2287,6 +2288,7 @@
         "BotExceptionPathTests",
         "BotExplorationTests",
         "CardArtPathTests",
+        "CardGlowTests",
         "CovertFieldIdentityTests",
         "DeckBackIncrementalTests",
         "JCEffectSelfAuditTests",

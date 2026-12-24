@@ -175,11 +175,17 @@ namespace Script.UI
             return PitchCycle[step % PitchCycle.Length];
         }
 
+        // 浏览器尚未解锁音频或后台暂停混音时，Playing 会一直为真，Finished 也不会触发。
+        // 保留四路常驻和四路阶段重叠。满载期间丢弃新音效，不把旧事件积压到下一局。
+        internal static bool WebVoiceLimitReached(int count, bool hasIdleVoice)
+            => !hasIdleVoice && count >= 8;
+
         private void EmitClip(string id)
         {
             if (_quitting || _volume == 0) return;
             ulong now = Time.GetTicksMsec();
             var voice = _voices.Find(v => !v.Playing);
+            if (OS.HasFeature("web") && WebVoiceLimitReached(_voices.Count, voice != null)) return;
             if (ShouldSkip(id, now, voice == null && _voices.Count >= 4, _last)) return;
             if (!_clips.TryGetValue(id, out var clip))
             {

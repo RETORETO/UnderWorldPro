@@ -204,7 +204,7 @@ namespace Script.Tests
         {
             var bus = new RecordingBus();
             var emit = new TriggerEmitPoints(bus.Bus);
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
             cm._Ready();
             cm.SetTriggerEmitPoints(emit);
 

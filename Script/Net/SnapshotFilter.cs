@@ -173,10 +173,12 @@ namespace Script.Net
 
             var filtered = new GameSnapshot
             {
+                ExportSeed = full.ExportSeed,
                 Timeline = full.Timeline,
                 UndoRequestedBy = full.UndoRequestedBy,
                 UndoEnabled = full.UndoEnabled,
                 CanUndo = full.CanUndo,
+                UndoLimitReached = full.UndoLimitReached,
                 TurnCount = full.TurnCount,
                 GraveyardLocked = full.GraveyardLocked,
                 OwnDeckSearchBlocked = full.OwnDeckSearchBlocked,
@@ -200,7 +202,8 @@ namespace Script.Net
                     (pending.SecretDuelScores?.Count > 0 || pending.MovingCardUid != null || pending.SealHostUid != null ||
                      pending.SearchPayload != null ||
                      pending.OptionSealedHostControllers?.Any(seat => seat > 0) == true) ? null : full.PendingInput,
-                Random = full.Random,
+                // 玩家视图不能经旧的随机流快照绕过种子导出权限。
+                Random = full.ExportSeed.HasValue ? full.Random : null,
                 CostMods = full.CostMods?.Where(mod => mod != null
                     && (string.IsNullOrEmpty(mod.AffectedCardUid) || mod.PlayerId == viewerPlayerId)).ToList(),
                 Zones = zones,

@@ -8,14 +8,35 @@ namespace Script.Net.Godot
 {
     // 恢复点从宿主的真实状态推导，不采信存档中的权限、胜负或分支编号。
     internal readonly record struct BattlePoint(int Turn, int Phase, int First, int Priority, int Passed,
-        int Stack, long History, int Mana1, int Mana2)
+        int Stack, long History, int Mana1, int Mana2, int Board)
     {
-        internal static BattlePoint Read(GameInitializer game)
+        internal static BattlePoint Read(GameInitializer game, NetworkInputGateway pending = null)
         {
             var turn = game.TurnManager;
+            // This signature lives only in memory. Recompute it on import, never trust a file.
+            var hash = new HashCode();
+            for (int seat = 1; seat <= 2; seat++)
+            {
+                var player = game.PlayerManager.GetPlayer(seat);
+                hash.Add((player.DeployCovertCount, player.EstablishAssetCount));
+            }
+            foreach (var card in game.CardManager.GetAllInstances())
+            {
+                hash.Add((card.UID, card.CurrentZone, card.ZoneDetailId, card.ControllerId));
+                hash.Add((card.IsTapped, card.IsCovert, card.Damage, card.Trauma));
+                foreach (var counter in card.Counters) hash.Add(counter);
+            }
+            foreach (var card in game.DeckManager.GetDeckPlayer1()) hash.Add(card.UID);
+            hash.Add(game.DeckManager.GetPlayer1DeckCount());
+            foreach (var card in game.DeckManager.GetDeckPlayer2()) hash.Add(card.UID);
+            foreach (var uid in game.AreaManager.GetOrderedAreaUids())
+                hash.Add((uid, game.AreaManager.GetMarks(uid)));
+            foreach (var item in game.StackManager.Entries)
+                hash.Add((item.SourceCardUid, item.ControllerId, item.EffectDataEffect?.EffectId));
+            (pending ?? turn.InputGateway as NetworkInputGateway)?.AddPendingState(ref hash);
             return new(turn.TurnCount, (int)turn.CurrentPhase, turn.FirstPlayerId, turn.PriorityPlayerId,
                 turn.PassedSeatsMask, game.StackManager.Entries.Count, turn.PublicHistorySequence,
-                game.PlayerManager.GetAvailableMana(1), game.PlayerManager.GetAvailableMana(2));
+                game.PlayerManager.GetAvailableMana(1), game.PlayerManager.GetAvailableMana(2), hash.ToHashCode());
         }
     }
 
@@ -27,8 +48,37 @@ namespace Script.Net.Godot
         internal BattlePoint? Before;
     }
 
+    // Raw replay offsets and player decisions are different units. Popping a decision
+    // never brings an evicted one back, even on a new branch or after a save round trip.
+    internal sealed class UndoWindow
+    {
+        internal const int Capacity = 1000;
+        private readonly List<int> _points = new(Capacity + 1);
+        internal int Floor { get; private set; }
+        internal int Last => _points.Count == 0 ? -1 : _points[^1];
+        internal bool AtLimit => Last < 0 && Floor > 0;
+
+        internal void Reset(int floor = 0)
+        {
+            Floor = floor;
+            _points.Clear();
+        }
+
+        internal void Add(int offset)
+        {
+            if (offset < Floor) return;
+            _points.Add(offset);
+            if (_points.Count <= Capacity) return;
+            Floor = _points[0] + 1;
+            _points.RemoveAt(0);
+        }
+
+        internal void Pop() => _points.RemoveAt(_points.Count - 1);
+    }
+
     public partial class MatchHost
     {
+        internal bool PublicSeed { get; init; }
         internal Func<int, GameInitializer> RebuildGame;
         internal Action<GameInitializer> ReleaseGame;
         internal event Action BeforeRewind;
@@ -36,7 +86,10 @@ namespace Script.Net.Godot
         internal Action<GameInitializer, ChoiceRequest> ReplayInspection;
         private readonly List<BattleStep> _steps = new();
         private int _timeline, _undoRequestedBy, _choiceSequence;
-        private bool _consented, _replaying, _historyFull;
+        private bool _consented, _replaying;
+        private NetworkInputGateway _resumeGateway;
+        internal bool SaveLimitReached => _steps.Count > BattleSave.MaxSteps;
+        private readonly UndoWindow _window = new();
         private bool Local => _transport is LocalMatchTransport;
         private bool UndoEnabled => Local || _consented;
 
@@ -51,56 +104,41 @@ namespace Script.Net.Godot
         private bool Stable => Game.TurnManager.TurnCount > 0 && !Game.TurnManager.IsMulliganPhase &&
             !Game.TurnManager.IsAtomicLocked && !Game.EffectEngine.HasPendingSettlement &&
             Game.StackManager.Resolving == null && _gateway.PendingCount() == 0 && !IsOver;
-        internal bool CanExport => Local && _serving && RebuildGame != null && !_historyFull && Stable;
-        private int _lastCheckpoint = -1;
+        internal bool CanExport => Local && _serving && RebuildGame != null && !SaveLimitReached && Stable;
+
 
         private void StampTimeline(GameSnapshot snap)
         {
+            snap.ExportSeed = (PublicSeed || UndoEnabled) && Game.RandomSource is SeededRandomSource source
+                ? source.Seed : null;
             snap.Timeline = _timeline;
             snap.UndoRequestedBy = _undoRequestedBy;
             snap.UndoEnabled = UndoEnabled;
-            snap.CanUndo = UndoEnabled && _lastCheckpoint >= 0 && !_historyFull && !IsOver;
+            snap.CanUndo = UndoEnabled && _window.Last >= 0 && !IsOver;
+            snap.UndoLimitReached = UndoEnabled && _window.AtLimit && !IsOver;
         }
 
         private BattlePoint? CaptureCheckpoint(PlayerIntent intent)
         {
-            if (intent == null || !Stable) return null;
-            // 普通让过、调度、检视和选目标都不是一次出牌。只有第二次让过会结算栈顶。
-            if (intent.IntentKind == Kind.Pass)
-            {
-                var turn = Game.TurnManager;
-                if (Game.StackManager.IsEmpty || turn.PassedSeatsMask != (1 << (2 - intent.PlayerId)) ||
-                    turn.PriorityPlayerId != intent.PlayerId) return null;
-            }
-            else if (intent.IntentKind is not (Kind.PlayCard or Kind.DeployCovert or Kind.RevealCovert or
-                Kind.EstablishAsset or Kind.ActivateAbility or Kind.ActivateAreaAbility or Kind.AdvancePlan))
+            if ((!_replaying && RebuildGame == null) || intent == null || Game.TurnManager.IsMulliganPhase || Game.TurnManager.TurnCount <= 0 ||
+                intent.IntentKind is Kind.MulliganReport or Kind.InspectByHover or Kind.Concede)
                 return null;
             return BattlePoint.Read(Game);
         }
 
+        private BattlePoint? ChoicePoint(ChoiceRequest request) =>
+            (_replaying || RebuildGame != null) && request != null && request.RequestKind != ChoiceRequest.Kind.InspectCards &&
+            Game.TurnManager.TurnCount > 0 && !Game.TurnManager.IsMulliganPhase
+                ? BattlePoint.Read(Game) : null;
+
+        private static bool CompareState(PlayerIntent action) =>
+            action?.IntentKind is Kind.DebugCommand or Kind.DealDamage or Kind.DealAreaDamage
+                or Kind.ReturnCardToDeck or Kind.ReturnCardToHand or Kind.DrawCards or Kind.ResetActionCharges;
+
         private void Remember(BattleStep step)
         {
-            if (_historyFull) return;
-            if (_steps.Count >= BattleSave.MaxSteps)
-            {
-                _historyFull = true;
-                _steps.Clear();
-                _lastCheckpoint = -1;
-                return;
-            }
-            // 现身等异步行动会先被接收，再由玩家确认。未改变局面的取消不能多占一次撤销。
-            // 仍保留请求及回答，让重放时的请求序号和随机源与原局一致。
-            if (step.Before.HasValue && Stable && step.Before == BattlePoint.Read(Game))
-                step.Before = null;
-            if (step.Before.HasValue) _lastCheckpoint = _steps.Count;
+            if (step.Before.HasValue) _window.Add(_steps.Count);
             _steps.Add(step);
-            if (step.Reply != null && _lastCheckpoint >= 0 && Stable &&
-                _steps[_lastCheckpoint].Before == BattlePoint.Read(Game))
-            {
-                _steps[_lastCheckpoint].Before = null;
-                _lastCheckpoint = _steps.FindLastIndex(s => s.Before.HasValue);
-                if (!_replaying) RequestSnapshot();
-            }
         }
 
         private bool HandleTimelineIntent(string sessionId, int seat, PlayerIntent intent)
@@ -140,36 +178,40 @@ namespace Script.Net.Godot
 
         private string Rewind()
         {
-            int end = _lastCheckpoint;
-            if (end < 0 || RebuildGame == null || _historyFull) return "还没有可撤销的出牌或结算。";
+            int end = _window.Last;
+            if (end < 0 || RebuildGame == null) return _window.AtLimit ? "已达到撤销上限。" : "没有更早的操作。";
             GameInitializer candidate = null;
             int sequence;
             try
             {
                 candidate = RebuildGame(((SeededRandomSource)Game.RandomSource).Seed);
                 sequence = Replay(candidate, _steps, end, importing: false);
-                if (BattlePoint.Read(candidate) != _steps[end].Before)
+                if (BattlePoint.Read(candidate, _resumeGateway) != _steps[end].Before)
                     throw new InvalidOperationException("重放结果与原行动窗口不符");
             }
             catch (Exception e)
             {
+                _resumeGateway?.Close();
+                _resumeGateway = null;
                 if (candidate != null) ReleaseGame(candidate);
                 global::Godot.GD.PrintErr($"[Undo] {e}");
                 return "无法重建本次结算，已保留当前对局。";
             }
 
+            Training?.Cancel("rewind");
             BeforeRewind?.Invoke();
             var old = Game;
             DetachGame();
             Game = candidate;
             _steps.RemoveRange(end, _steps.Count - end);
-            _lastCheckpoint = _steps.FindLastIndex(s => s.Before.HasValue);
+            _window.Pop();
             _choiceSequence = sequence;
             _timeline++;
             foreach (var stream in _snapStreams.Values) stream.Reset();
             ReleaseGame(old);
             StartServing();
             AfterRewind?.Invoke();
+            for (int seat = 1; seat <= 2; seat++) ResendPendingChoices(seat);
             return null;
         }
 
@@ -188,12 +230,15 @@ namespace Script.Net.Godot
                     if (step.Action is { } action)
                     {
                         if (importing) step.Before = sandbox.CaptureCheckpoint(action);
+                        var prior = importing && CompareState(action) ? step.Before : null;
                         var result = sandbox._hub.HandleIntent(null, step.Seat, IntentSerializer.SerializeIntent(action));
                         accepted = IntentSerializer.DeserializeResult(result)?.Success == true;
+                        if (prior.HasValue && prior == BattlePoint.Read(game)) step.Before = null;
                     }
                     else
                     {
                         var input = sandbox._gateway;
+                        if (importing) step.Before = sandbox.ChoicePoint(input.FindPending(step.Reply.RequestId, step.Seat));
                         if (ReplayInspection != null && input.PeekPendingRequest(step.Seat) is
                             { RequestKind: ChoiceRequest.Kind.InspectCards } req && req.RequestId == step.Reply.RequestId)
                             ReplayInspection(game, req);
@@ -203,6 +248,12 @@ namespace Script.Net.Godot
                     if (!accepted || sandbox.IsOver)
                         throw new InvalidOperationException($"第 {i + 1} 步无法重放，卡组或规则可能已变更。");
                     if (importing) sandbox.Remember(step);
+                }
+                if (!importing && sandbox._gateway.PendingCount() > 0)
+                {
+                    _resumeGateway = sandbox._gateway;
+                    sandbox._gateway = null;
+                    return _resumeGateway.Sequence;
                 }
                 if (!sandbox.Stable) throw new InvalidOperationException("存档未停在可继续的行动窗口。");
                 return sandbox._gateway.Sequence;
@@ -219,11 +270,14 @@ namespace Script.Net.Godot
             _timeline = 1;
             _startingMulligan = true;
             _steps.AddRange(save.Steps);
-            _lastCheckpoint = _steps.FindLastIndex(s => s.Before.HasValue);
+            _window.Reset(save.UndoFloor);
+            for (int i = save.UndoFloor; i < _steps.Count; i++)
+                if (_steps[i].Before.HasValue) _window.Add(i);
         }
 
         internal BattleSave ExportLocalSave()
         {
+            if (SaveLimitReached) throw new InvalidOperationException("对局记录超过 10,000 条，无法导出存档。仍可继续对战和撤销。");
             if (!CanExport)
                 throw new InvalidOperationException("请在调度结束、完成所有待选项后存档。");
             return new BattleSave
@@ -231,7 +285,7 @@ namespace Script.Net.Godot
                 Version = BattleSave.CurrentVersion,
                 Seed = ((SeededRandomSource)Game.RandomSource).Seed,
                 Deck1 = Game.P1DeckOverride, Deck2 = Game.P2DeckOverride,
-                Steps = _steps.ToList(), State = BattleSave.Fingerprint(Game),
+                UndoFloor = _window.Floor, Steps = _steps.ToList(), State = BattleSave.Fingerprint(Game),
             };
         }
     }

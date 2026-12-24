@@ -533,8 +533,8 @@ namespace Script.Tests
             var high = JzWmFixture.Field(game, JzWmFixture.Load("WM", "WM050_gaowenkaersen"));
             var dream = BtFixture.Hand(game, "WM066_yuanchumuzhebeilasikesi");
             Script.IO.CardTemplateLookup.RegisterTemplate(high.PlayerTemplate);
-            using var firstSeatCards = new Script.Net.Godot.NetClientCardManager();
-            using var secondSeatCards = new Script.Net.Godot.NetClientCardManager();
+            var firstSeatCards = OwnFixture(new Script.Net.Godot.NetClientCardManager());
+            var secondSeatCards = OwnFixture(new Script.Net.Godot.NetClientCardManager());
             var seats = new[]
             {
                 (1, new SnapshotStreamState(), new SnapshotStreamAssembler(), firstSeatCards),

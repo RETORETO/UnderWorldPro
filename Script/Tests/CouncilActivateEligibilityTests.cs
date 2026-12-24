@@ -365,6 +365,8 @@ namespace Script.Tests
             Assert.IsTrue(ActivateEligibility.CanActivate(council, game.TurnManager, game.PlayerManager, game.CardManager),
                 "候选侧：条件齐备时应可发动");
 
+            var cues = game.BuildSnapshotFor(1).View.ActionCues;
+            Assert.IsTrue((cues[council.UID] & Script.Net.ActionCue.Ready) != 0);
             // ③ 权威路径：经 PlayerActionService 激活 → 必须入堆叠（原先在这里被生效区门禁拒绝）
             int handBefore = game.TurnManager.GetHandOf(1).Count;
             int manaBefore = game.PlayerManager.GetAvailableMana(1);

@@ -114,10 +114,10 @@ namespace Script.Tests
         /// 造一张"争夺区角色 + 单条角色激活能力"的最小棋盘：
         /// 优先权在 P1（能力门禁要求控制者持优先权），但阶段是 StartDraw（**不是任何人的行动步骤**）。
         /// </summary>
-        private static (TurnManager tm, PlayerManager pm, CardManager cm, CardInstance card) NewActivationRig(
+        private (TurnManager tm, PlayerManager pm, CardManager cm, CardInstance card) NewActivationRig(
             string activateWindow)
         {
-            var tm = new TurnManager();
+            var tm = OwnFixture(new TurnManager());
             tm.SetStackManager(NewEmptyStack());
             tm.Initialize(null, NewPlayerManagerWithMana(4), null);
             SetMember(tm, "FirstPlayerId", 1);
@@ -125,7 +125,7 @@ namespace Script.Tests
             SetMember(tm, "CurrentPhase", global::TurnManager.TurnPhase.StartDraw);
 
             var pm = tm.PlayerManagerRef;
-            var cm = new CardManager();
+            var cm = OwnFixture(new CardManager());
 
             var tmpl = new PlayerCardData
             {
@@ -149,13 +149,13 @@ namespace Script.Tests
             return (tm, pm, cm, card);
         }
 
-        private static StackManager NewEmptyStack() => new StackManager();
+        private StackManager NewEmptyStack() => OwnFixture(new StackManager());
 
         /// <summary>给 P1 若干可用费用（横置资产＝可用费用），保证"费用不足"不会挡住窗口门禁的判定。</summary>
-        private static PlayerManager NewPlayerManagerWithMana(int mana)
+        private PlayerManager NewPlayerManagerWithMana(int mana)
         {
-            var pm = new PlayerManager();          // 构造即 InitPlayers（1/2 号玩家，与真实对局同口径）
-            var zm = new ZoneManager();
+            var pm = OwnFixture(new PlayerManager());          // 构造即 InitPlayers（1/2 号玩家，与真实对局同口径）
+            var zm = OwnFixture(new ZoneManager());
             zm.Initialize(null, null);
             var assetDict = (System.Collections.Generic.Dictionary<int, List<CardInstance>>)GetField(zm, "_asset");
             var list = new List<CardInstance>();
