@@ -3662,6 +3662,103 @@ namespace Script.Tests
             Assert.IsTrue(memory.Current(snap, 1) == null);
         }
 
+        public void TestStackGainUsesOnlySurvivingSacrificesAndIncludesBothSeats()
+        {
+            var s = Snap();
+            ZoneCardRef Attachment(string id, int seat) => new()
+            {
+                Uid = id, ControllerId = seat, Zone = CardZone.AttachedZone,
+                TemplateUid = "XQ032_mianbikuxiu"
+            };
+            s.Zones.Add(Attachment("one", 2));
+            var fire = new StackEntrySnap { IsCard = true, SourceTemplateUid = "BQ108_shanhuo", ControllerId = 1 };
+            double Value() => new BotTactics(s, 1).Wildfire(1);
+            Assert.IsTrue(Value() > 0);
+            s.Stack.Add(fire);
+            Assert.AreEqual(0.0, Value());
+            s.Stack.Add(BoardChange(ActionVerb.TerminateSelectedStackEntry, null, 0));
+            Assert.IsTrue(Value() > 0, "第一张将被终止时仍可补第二张");
+            s.Stack.Clear();
+            fire.FaceDown = true;
+            s.Stack.Add(fire);
+            Assert.IsTrue(Value() > 0);
+            fire.FaceDown = false;
+            fire.BoardForecastOpaque = true;
+            Assert.IsTrue(Value() > 0);
+            fire.BoardForecastOpaque = false;
+            s.Zones.Add(Attachment("two", 2));
+            Assert.IsTrue(Value() > 0);
+            s.Zones[1].AttachedToUid = "one";
+            Assert.IsTrue(Value() > 0, "对手可先牺牲挂件，仍有宿主值得处理");
+            s.Zones[0].ControllerId = 1;
+            s.Zones.Add(Attachment("valuable", 2));
+            s.Zones[2].CurrentPower = 4;
+            s.FirstPlayerId = 1;
+            Assert.AreEqual(0.0, Value(), "先手宿主离场带走挂件，后手必须牺牲另一个附属");
+            s.FirstPlayerId = 2;
+            Assert.IsTrue(Value() > 0, "换先手后对手可先牺牲挂件，保住高价值附属");
+            s.Zones.RemoveAt(2);
+            s.Zones[0].ControllerId = 2;
+            s.Zones[1].AttachedToUid = null;
+            s.Stack.Add(new StackEntrySnap { EffectId = "JC113_A_EnterEachPlayerSacrificesAttachment", ControllerId = 2 });
+            Assert.AreEqual(0.0, Value());
+            s.Stack.Clear();
+            s.Zones.Add(Attachment("own", 1));
+            Assert.AreEqual(0.0, Value(), "双方等值牺牲不能只算对方损失");
+        }
+
+        public void TestStackGainReservesEachDistrictMarkOnce()
+        {
+            var s = Snap();
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "a", P2 = 1 });
+            double Value() => new BotTactics(s, 1).Wildfire(0);
+            Assert.IsTrue(Value() > 0);
+            var time = new StackEntrySnap { ControllerId = 1, EffectId = "JC044_B_RemoveTimeMarkerToCurb" };
+            s.Stack.Add(time);
+            Assert.AreEqual(0.0, Value());
+            s.AreaMarks.Add(new AreaMarkSnap { AreaUid = "b", P2 = 1 });
+            Assert.IsTrue(Value() > 0);
+            s.AreaMarks.RemoveAt(1);
+            time.ControllerId = 2;
+            Assert.IsTrue(Value() > 0, "对方遏制己方，不消耗对方的标志");
+            s.Stack.Clear();
+            var accident = new StackEntrySnap { ControllerId = 1, SourceTemplateUid = "JZ074_yiwaishigu" };
+            s.Stack.Add(accident);
+            Assert.IsTrue(Value() > 0, "来源卡名无法证明是该法术本身");
+            accident.IsCard = true;
+            Assert.AreEqual(0.0, Value(), "意外事故的遏制已覆盖唯一标志");
+            accident.Resolving = true;
+            Assert.IsTrue(Value() > 0, "结算中的层不重复扣减快照中的标志");
+        }
+
+        public void TestStackGainPreservesShieldBreakersAndNonlethalHits()
+        {
+            var s = Snap();
+            FieldCardOf(s, "victim", 2, 3);
+            var top = BoardChange(ActionVerb.DealDamage, "victim");
+            top.ControllerId = 1;
+            s.Stack.Add(top);
+            var hit = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.DealDamage, Args = { "2" } } } };
+            var tap = new EffectData { Actions = { new EffectAction { Verb = ActionVerb.Tap } } };
+            bool Covered(EffectData effect) => new BotTactics(s, 1).RedundantTarget("victim", effect);
+            top.FixedTargetDamage = 2;
+            Assert.IsFalse(Covered(hit));
+            top.FixedTargetDamage = 3;
+            Assert.IsTrue(Covered(hit));
+            s.Zones[0].Counters[GameMarkers.Shield] = 1;
+            Assert.IsFalse(Covered(hit));
+            s.Zones[0].Counters.Clear();
+            top.BoardChange = new StackBoardChangeSnap(ActionVerb.Tap, "victim", null, false, false);
+            top.FixedTargetDamage = null;
+            Assert.IsTrue(Covered(tap));
+            Assert.IsFalse(Covered(hit));
+            top.BoardForecastOpaque = true;
+            Assert.IsFalse(Covered(tap));
+            top.BoardForecastOpaque = false;
+            s.Stack.Add(BoardChange(ActionVerb.TerminateSelectedStackEntry, null, 0));
+            Assert.IsFalse(Covered(tap));
+        }
+
         public void TestRemovalSkipsOnlySamePendingVictim()
         {
             var s = Snap();

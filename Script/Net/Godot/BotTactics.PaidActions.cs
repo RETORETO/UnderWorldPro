@@ -151,8 +151,7 @@ namespace Script.Net.Godot
             if (material == null) return DeclinePaidAction;
             if (effectId == TimeCurb)
             {
-                double gain = _snapshot.AreaMarks.Where(m => m != null && (_seat == 1 ? m.P2 : m.P1) > 0)
-                    .Select(m => CurbLoss(m.AreaUid, 1, 3 - _seat)).DefaultIfEmpty(0).Min();
+                double gain = AddedResourceValue(ResourceStep.CurbOpponent);
                 double payment = TimePaymentValue(material.Uid);
                 gain += PreserveDraw && (IsCard(material, "JC045") || IsCard(material, "TK009"))
                     ? payment : Math.Min(0, payment);

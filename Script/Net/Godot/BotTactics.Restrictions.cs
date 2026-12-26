@@ -141,13 +141,7 @@ namespace Script.Net.Godot
             return (card.ControllerId == _seat ? -worth : worth) + SealReturn(card.Uid);
         }
 
-        internal double AttachmentSacrificeSwing()
-        {
-            var attachments = _cards.Where(c => c.Zone == CardZone.AttachedZone || c.Zone == CardZone.AreaZone && c.IsAttached)
-                .ToLookup(c => c.ControllerId);
-            return attachments[_seat].Select(AttachmentRemovalValue).DefaultIfEmpty(0).Max() +
-                attachments[3 - _seat].Select(AttachmentRemovalValue).DefaultIfEmpty(0).Min();
-        }
+        internal double AttachmentSacrificeSwing() => AddedResourceValue(ResourceStep.SacrificeAttachments);
 
         internal double AttachmentEntryRemoval(string area)
         {
@@ -185,10 +179,7 @@ namespace Script.Net.Godot
 
         internal double Wildfire(int price)
         {
-            // The opponent may curb their least valuable eligible district.
-            double curb = _snapshot.AreaMarks.Where(mark => mark != null && (_seat == 1 ? mark.P2 : mark.P1) > 0)
-                .Select(mark => CurbLoss(mark.AreaUid, 1, perspective: 3 - _seat)).DefaultIfEmpty(0).Min();
-            double value = AttachmentSacrificeSwing() + curb - price * 2;
+            double value = AddedResourceValue(ResourceStep.SacrificeAttachments | ResourceStep.CurbOpponent) - price * 2;
             return value > 1 ? 27 + value * 2 : 0;
         }
 

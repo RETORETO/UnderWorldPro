@@ -29,9 +29,9 @@ namespace Script.Net.Godot
         // 独立御守具有附属目标资格。只读正面公开模板，暗藏者不按原身份参与预测。
         internal static bool MatchesStackAttachment(ZoneCardRef card)
             => card != null && !card.IsCovert && (card.Zone == CardZone.AttachedZone
-                || card.Zone == CardZone.AreaZone && !card.IsHidden
+                || card.Zone == CardZone.AreaZone && (card.IsAttached || !card.IsHidden
                     && Template(card) is { CharacterWhileAttached: true } template
-                    && template.CategoryFlag.HasFlag(CardCategory.Attachment));
+                    && template.CategoryFlag.HasFlag(CardCategory.Attachment)));
 
         private int ProjectedBattleLoss(ZoneCardRef target, StackBoard board)
         {
@@ -69,7 +69,7 @@ namespace Script.Net.Godot
 
         private StackBoard ProjectStack(StackEntrySnap ignored = null, string shieldTarget = null,
             (string Uid, ActionVerb Verb)? first = null, Action<StackBoard> afterResolution = null,
-            Action<StackBoard> beforeResolution = null)
+            Action<StackBoard> beforeResolution = null, Action<StackBoard, StackEntrySnap> onLiveEntry = null)
         {
             var board = ReadStackBoard(shieldTarget);
             if (first is { } opener && board.Cards.TryGetValue(opener.Uid, out var initial))
@@ -92,6 +92,8 @@ namespace Script.Net.Godot
                     }
                     RecheckProjectedDeaths(board);
                 }
+                if (onLiveEntry != null && (entry.BoardChange == null || !IsInvalid(board, entry, entry.BoardChange)))
+                    onLiveEntry(board, entry);
                 if (entry.BoardSteps is { Count: > 0 } steps)
                 {
                     int group = -1;
@@ -374,10 +376,7 @@ namespace Script.Net.Godot
                 (after.Departure != null || action.Verb == ActionVerb.Tap && ProjectedStack.ChangedTargets.Contains(target.Uid)))
             {
                 var actingNow = ProjectStack(first: (target.Uid, action.Verb));
-                if (ProjectedStack.Cards.Count == actingNow.Cards.Count &&
-                    ProjectedStack.Cards.All(pair => actingNow.Cards.TryGetValue(pair.Key, out var alternate) &&
-                        SameStackOutcome(pair.Value, alternate)) &&
-                    ProjectedStack.Skipped.SetEquals(actingNow.Skipped)) return -85;
+                if (SameOutcome(ProjectedStack, actingNow)) return -85;
                 if (ProjectedStack.Cards.Values.Any(card => card.Card.ControllerId == _seat && card.Departure != null &&
                     actingNow.Cards.TryGetValue(card.Card.Uid, out var alternate) && alternate.Departure == null)) return 25;
             }

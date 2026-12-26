@@ -705,8 +705,8 @@ namespace Script.Net.Godot
                     if (spellControl && BotTactics.IsCard(card, "XG003") && Control(target) != 3 - seat) return;
                     if (forceWindow && BotTactics.IsCard(card, "BQ073") && tactics.WaitForPeace(uid, target)) return;
                     if (competitive && target != null && tactics.DelayGate(card, target)) return;
-                    if (competitive && !stackEmpty && effects is [ { } removal ] &&
-                        tactics.RedundantRemoval(target, removal)) return;
+                    if (competitive && !stackEmpty && effects is [ { } targeted ] &&
+                        tactics.RedundantTarget(target, targeted)) return;
                     if (forceWindow && BotTactics.IsCard(card, "XQ003") &&
                         !(Control(target) == seat && BotTactics.IsCard(Visible(target), "XG001")))
                     {

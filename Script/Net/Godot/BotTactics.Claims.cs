@@ -151,12 +151,14 @@ namespace Script.Net.Godot
                     IsCard(c, "MSBQ02") && !c.PrintedEffectsSuppressed);
         }
 
-        internal double CurbLoss(string area, int take, int perspective = 0)
+        internal double CurbLoss(string area, int take, int perspective = 0, int spent = 0, int opponentSpent = 0)
         {
             if (take <= 0) return 0;
             var (mine, enemy) = ClaimMarks(area);
             int player = perspective > 0 ? perspective : _seat;
             if (player != _seat) (mine, enemy) = (enemy, mine);
+            mine = Math.Max(0, mine - spent);
+            enemy = Math.Max(0, enemy - opponentSpent);
             int margin = Pending(area, CombatType.Power) ? Total(area, player, CombatType.Power) - Total(area, 3 - player, CombatType.Power) : 0;
             int before = mine + Math.Max(0, margin);
             int foe = enemy + Math.Max(0, -margin);
